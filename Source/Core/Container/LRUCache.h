@@ -128,7 +128,7 @@ namespace sw
         LRUCache& operator=( const LRUCache& ) = default;
         /** @brief 옮겨 온 쪽은 빈 맵이 됩니다(순서의 처음 · 끝이 사라진 엔트리를 가리키지 않게). */
         LRUCache( LRUCache&& other ) noexcept
-            : Base{ std::move( other ) }
+            : Base{ static_cast<Base&&>( other ) } // 기반 몫만 옮긴다. 아래 순서 칸은 아직 그대로다
             , _oldest{ std::exchange( other._oldest, kNoEntry ) }
             , _newest{ std::exchange( other._newest, kNoEntry ) }
         {
@@ -137,7 +137,7 @@ namespace sw
         {
             if ( this != &other )
             {
-                Base::operator=( std::move( other ) );
+                Base::operator=( static_cast<Base&&>( other ) ); // 기반 몫만 옮긴다. 아래 순서 칸은 아직 그대로다
                 _oldest = std::exchange( other._oldest, kNoEntry );
                 _newest = std::exchange( other._newest, kNoEntry );
             }

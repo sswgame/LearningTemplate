@@ -63,10 +63,10 @@ namespace sw::editor
                 {
                     const int32 parentIndex = track._listParentIndex[boneIndex];
                     if ( parentIndex >= 0 )
-                        queue.drawLine( origin, inoutListPosition[static_cast<size_t>( parentIndex )], inoutListPosition[boneIndex], color, 0.0f, category );
+                        queue.drawLine( origin, inoutListPosition[static_cast<size_t>( parentIndex )], inoutListPosition[boneIndex], color, Duration::zero(), category );
                 }
                 if ( bLabel && frame._state._stateName.empty() == false )
-                    queue.drawText( origin, inoutListPosition[0] + float3{ 0.0f, kLabelLift, 0.0f }, frame._state._stateName.c_str(), color, 0.0f, category );
+                    queue.drawText( origin, inoutListPosition[0] + float3{ 0.0f, kLabelLift, 0.0f }, frame._state._stateName.c_str(), color, Duration::zero(), category );
             }
 
             [[nodiscard]] static bool readTrackCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -160,7 +160,7 @@ namespace sw::editor
         AnimationRewindRecorder::setRecordingRequested( bRecord );
     }
 
-    void AnimationRewindViewModel::setRequestedWindowSeconds( float32 seconds )
+    void AnimationRewindViewModel::setRequestedWindowSeconds( Duration seconds )
     {
         AnimationRewindRecorder::setRequestedWindowSeconds( seconds );
     }

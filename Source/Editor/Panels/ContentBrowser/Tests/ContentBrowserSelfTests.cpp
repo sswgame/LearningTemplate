@@ -1,0 +1,288 @@
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
+
+#include "Editor/Common/Commands/Asset/EditorFolderListing.h"
+#include "Editor/Common/EditorSelfTestCase.h"
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Panels/ContentBrowser/ContentBrowserPanel.h"
+
+#include "Engine/Config/GameConfig.h"
+#include "Engine/Content/AssetPaths.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+
+namespace sw::editor
+{
+    namespace
+    {
+        /**
+         * @brief 콘텐츠 브라우저의 결함 재현 테스트입니다.
+         * @details 테스트가 디스크에 만드는 테스트 폴더는 끝나는 단계에서 지운다. 실패로 일찍 끝나도 같은 정리 단계를 거친다.
+         */
+        struct ContentBrowserSelfTestsInternal
+        {
+            static constexpr const utf8* kContentBrowserPanelID    = ContentBrowserPanel::kPanelID;
+            static constexpr const utf8* kContentBrowserPanelTitle = ContentBrowserPanel::kPanelTitle;
+            static constexpr const utf8* kProbeFolderID            = "scratch/editorselftest"; ///< 테스트 폴더(작업 도메인 — 실행 뿌리 아래). 끝나면 지운다
+            static constexpr uint32      kMaxWaitStepCount         = 180;                      ///< 폴더 목록(워커)과 파일 감시를 기다리는 최대 프레임 수
+
+            /** @brief 콘텐츠 브라우저 테스트의 진행 상태입니다. */
+            struct ContentBrowserTestState
+            {
+                /** @brief 테스트 폴더를 비운 채 새로 만들고 그 안에 파일 하나를 씁니다. */
+                bool makeProbeFolder( const utf8* pFileName )
+                {
+                    // 추적하지 않는 작업 도메인(scratch)에 쓴다 - 예전에는 활성 게임 팩(추적 원본) 아래에 써, 시나리오의 쓰기 게이트가 거절했고 죽은 실행은 저장소에 폴더를 남겼다.
+                    // 작업 도메인은 이 프로세스의 실행 뿌리 아래라(`AssetPaths::getScratchFolderPath`) 백엔드마다 나란히 도는 실행이 서로의 폴더를 지우지 않는다.
+                    _folderAbs = AssetPaths::getScratchFolderPath().getParent().join( kProbeFolderID ); // id 는 작업 도메인(`scratch/…`)이다
+                    if ( FileUtil::removeDirectory( _folderAbs ).has_value() == false )                 // 앞 실행이 남긴 폴더다
+                        return false;
+                    if ( FileUtil::ensureDirectoryExists( _folderAbs ).has_value() == false )
+                        return false;
+                    return FileUtil::writeFile( _folderAbs.join( pFileName ), "editor self test" ).has_value();
+                }
+                /** @brief 테스트 폴더를 지우고 상태를 비웁니다. */
+                void removeProbeFolder( test::TestStepContext& context )
+                {
+                    if ( _folderAbs.empty() == false )
+                        (void)context.expect( FileUtil::removeDirectory( _folderAbs ).has_value(), "could not remove the self test folder" );
+                    *this = ContentBrowserTestState{};
+                }
+                /** @brief 다음 단계로 넘어갑니다. 기다림 한도는 새 단계의 시작부터 셉니다. */
+                void enterPhase( uint32 phase, uint32 stepIndex )
+                {
+                    _phase          = phase;
+                    _phaseStartStep = stepIndex;
+                }
+                /** @brief 지금 단계가 기다림 한도를 넘었으면 true 입니다. */
+                bool hasPhaseTimedOut( uint32 stepIndex ) const
+                {
+                    return stepIndex - _phaseStartStep > kMaxWaitStepCount;
+                }
+                static test::TestStep runDeleteRefreshesTheList( test::TestStepContext& context )
+                {
+                    constexpr uint32      kPhaseWaitListing = 1;
+                    constexpr uint32      kPhaseWaitDeleted = 2;
+                    constexpr uint32      kPhaseWaitAdded   = 3;
+                    constexpr uint32      kPhaseCleanup     = 4;
+                    constexpr const utf8* kDeletedFileName  = "probe.txt";
+                    constexpr const utf8* kAddedFileName    = "added.txt";
+
+                    ContentBrowserTestState& probe     = context.getTestState<ContentBrowserTestState>();
+                    const uint32             stepIndex = context.getStepIndex();
+                    ContentBrowserPanel*     pPanel    = findVisibleContentBrowser( context );
+                    if ( pPanel == nullptr )
+                        probe.enterPhase( kPhaseCleanup, stepIndex );
+
+                    if ( stepIndex == 0 && pPanel != nullptr )
+                    {
+                        if ( context.expect( probe.makeProbeFolder( kDeletedFileName ), "could not write the self test folder" ) == false )
+                        {
+                            probe.removeProbeFolder( context );
+                            return test::TestStep::Done;
+                        }
+                        pPanel->openFolder( probe._folderAbs );
+                        probe.enterPhase( kPhaseWaitListing, stepIndex );
+                        return test::TestStep::Continue;
+                    }
+
+                    switch ( probe._phase )
+                    {
+                        case kPhaseWaitListing:
+                        {
+                            if ( pPanel->getEntryCount() != 1 || pPanel->isFolderRefreshPending() )
+                            {
+                                if ( probe.hasPhaseTimedOut( stepIndex ) )
+                                {
+                                    fixed_string<constant::buffer::kMax512> text;
+                                    formatstring( text.data(), text.capacity(), "the self test folder listing never arrived (entries %#, refresh pending %#, folder %#)", pPanel->getEntryCount(),
+                                                  pPanel->isFolderRefreshPending(), probe._folderAbs.str() );
+                                    (void)context.expect( false, text.c_str() );
+                                    probe.enterPhase( kPhaseCleanup, stepIndex );
+                                }
+                                return test::TestStep::Continue;
+                            }
+                            // 우클릭 Delete 와 같은 경로로 확인 모달을 열고 확인한다.
+                            pPanel->requestDeleteAsset( probe._folderAbs.join( kDeletedFileName ) );
+                            (void)context.expect( pPanel->confirmDeleteAsset(), "confirming the delete did not delete the asset" );
+                            // 파일 감시도 같은 변경을 알리지만 프레임이 지난 뒤다. 지운 직후 바로 다시 읽어야 한다.
+                            (void)context.expect( pPanel->isFolderRefreshPending(), "deleting an asset did not refresh the folder listing" );
+                            probe.enterPhase( kPhaseWaitDeleted, stepIndex );
+                            return test::TestStep::Continue;
+                        }
+                        case kPhaseWaitDeleted:
+                        {
+                            if ( pPanel->getEntryCount() != 0 || pPanel->isFolderRefreshPending() )
+                            {
+                                if ( probe.hasPhaseTimedOut( stepIndex ) )
+                                {
+                                    (void)context.expect( false, "the deleted asset stayed in the list" );
+                                    probe.enterPhase( kPhaseCleanup, stepIndex );
+                                }
+                                return test::TestStep::Continue;
+                            }
+                            // 에디터 밖(탐색기, git)의 변경을 흉내 낸다. 패널을 건드리지 않고 파일만 쓴다.
+                            (void)context.expect( FileUtil::writeFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
+                                                  "could not write the added file" );
+                            probe.enterPhase( kPhaseWaitAdded, stepIndex );
+                            return test::TestStep::Continue;
+                        }
+                        case kPhaseWaitAdded:
+                        {
+                            if ( pPanel->getEntryCount() != 1 )
+                            {
+                                if ( probe.hasPhaseTimedOut( stepIndex ) )
+                                {
+                                    (void)context.expect( false, "a file added outside the editor did not show up (file watch)" );
+                                    probe.enterPhase( kPhaseCleanup, stepIndex );
+                                }
+                                return test::TestStep::Continue;
+                            }
+                            probe.enterPhase( kPhaseCleanup, stepIndex );
+                            return test::TestStep::Continue;
+                        }
+                        default:
+                        {
+                            break;
+                        }
+                    }
+                    probe.removeProbeFolder( context );
+                    return test::TestStep::Done;
+                }
+
+            private:
+                AbsolutePath _folderAbs{};
+                uint32       _phase{ 0 };
+                uint32       _phaseStartStep{ 0 };
+            };
+
+            /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
+            static ContentBrowserPanel* findVisibleContentBrowser( test::TestStepContext& context )
+            {
+                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kContentBrowserPanelID, true );
+                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<ContentBrowserPanel>();
+                if ( context.expect( pPanel != nullptr, "no content browser panel" ) == false )
+                    return nullptr;
+                ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kContentBrowserPanelTitle ).c_str() );
+                return pPanel;
+            }
+
+            // ------------------------------------------------------------------------------
+            // contentBrowser.deleteRefreshesTheList: 삭제는 확인을 거쳐 지우고 목록에서 바로 빠진다. 에디터 밖에서 추가한 파일은 파일 감시로 목록에 들어온다
+            // ------------------------------------------------------------------------------
+
+            // ------------------------------------------------------------------------------
+            // contentBrowser.treeDoesNotReadTheDiskEveryFrame: 폴더 트리는 처음 그릴 때만 하위 폴더를 디스크에서 읽는다. 프레임마다 읽으면 Debug 에서 16.8 ms 가 걸린다
+            // ------------------------------------------------------------------------------
+            /** @brief 폴더 트리 테스트의 진행 상태입니다. 앞 테스트가 지운 폴더의 파일 감시 이벤트가 캐시를 비울 수 있으므로 변경 번호가 멈출 때까지 기다립니다. */
+            struct FolderTreeTestState
+            {
+                static test::TestStep runTreeDoesNotReadTheDiskEveryFrame( test::TestStepContext& context )
+                {
+                    constexpr uint32 kPhaseStability     = 0; ///< `Content/` 변경 번호가 멈추기를 기다린다
+                    constexpr uint32 kPhaseWarmUp        = 1; ///< 캐시를 비우고 트리가 다시 그려지기를 기다린다(정지 대기)
+                    constexpr uint32 kPhaseSteady        = 2; ///< 그 뒤의 프레임들은 디스크를 읽지 않아야 한다
+                    constexpr uint32 kStabilityStepCount = 10;
+                    constexpr uint32 kSteadyStepCount    = 10;
+                    constexpr uint32 kMaxTotalStepCount  = 600;
+
+                    FolderTreeTestState& probe     = context.getTestState<FolderTreeTestState>();
+                    const uint32         stepIndex = context.getStepIndex();
+                    ContentBrowserPanel* pPanel    = findVisibleContentBrowser( context );
+                    if ( pPanel == nullptr )
+                        return test::TestStep::Done;
+                    if ( stepIndex > kMaxTotalStepCount )
+                    {
+                        (void)context.expect( false, "the asset folder kept changing - could not measure the folder tree" );
+                        return test::TestStep::Done;
+                    }
+
+                    // 변경 번호가 바뀌면 패널이 캐시를 비우므로 처음부터 다시 측정한다.
+                    const uint64 contentSerial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+                    if ( stepIndex == 0 || contentSerial != probe._contentSerial )
+                    {
+                        probe._contentSerial  = contentSerial;
+                        probe._phase          = kPhaseStability;
+                        probe._phaseStartStep = stepIndex;
+                        return test::TestStep::Continue;
+                    }
+
+                    const uint32 phaseStepCount = stepIndex - probe._phaseStartStep;
+                    switch ( probe._phase )
+                    {
+                        case kPhaseStability:
+                        {
+                            if ( phaseStepCount < kStabilityStepCount )
+                                return test::TestStep::Continue;
+                            pPanel->clearFolderTreeCache();
+                            probe._scanCountAtStart = EditorFolderListing::getChildFolderScanCount();
+                            probe._phase            = kPhaseWarmUp;
+                            probe._phaseStartStep   = stepIndex;
+                            return test::TestStep::WaitStable;
+                        }
+                        case kPhaseWarmUp:
+                        {
+                            probe._scanCountAfterWarmUp = EditorFolderListing::getChildFolderScanCount();
+                            if ( context.expect( probe._scanCountAfterWarmUp > probe._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
+                                return test::TestStep::Done;
+                            probe._phase          = kPhaseSteady;
+                            probe._phaseStartStep = stepIndex;
+                            return test::TestStep::Continue;
+                        }
+                        default:
+                        {
+                            if ( phaseStepCount < kSteadyStepCount )
+                                return test::TestStep::Continue;
+                            (void)context.expect( EditorFolderListing::getChildFolderScanCount() == probe._scanCountAfterWarmUp,
+                                                  "the folder tree read the disk again on later frames" );
+                            return test::TestStep::Done;
+                        }
+                    }
+                }
+
+            private:
+                uint64 _contentSerial{ 0 };
+                uint64 _scanCountAtStart{ 0 };
+                uint64 _scanCountAfterWarmUp{ 0 };
+                uint32 _phase{ 0 };
+                uint32 _phaseStartStep{ 0 };
+            };
+
+            // ------------------------------------------------------------------------------
+            // contentBrowser.showsActivePackOnly: 게임 루트는 활성 팩(`GameConfig::_packRoot`) 하나다
+            // ------------------------------------------------------------------------------
+            struct ActivePackTestState
+            {
+                static test::TestStep runShowsActivePackOnly( test::TestStepContext& context )
+                {
+                    const ContentBrowserPanel* pPanel = findVisibleContentBrowser( context );
+                    if ( pPanel == nullptr )
+                        return test::TestStep::Done;
+                    // 루트 목록은 패널을 그릴 때 다시 짓는다 — 케이스 순서가 섞여 앞 케이스가 루트를 무효로 만든 직후일 수 있으니 그리기가 안정된 뒤 본다.
+                    if ( context.getStepIndex() == 0 )
+                        return test::TestStep::WaitStable;
+                    const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+                    (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
+                    (void)context.expect( pPanel->getGameRootCount() == 1, "the content browser lists game packs other than the active one" );
+                    return test::TestStep::Done;
+                }
+            };
+        };
+    } // namespace
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    SW_EDITOR_SELF_TEST( contentBrowser, deleteRefreshesTheList, &ContentBrowserSelfTestsInternal::ContentBrowserTestState::runDeleteRefreshesTheList )
+    SW_EDITOR_SELF_TEST( contentBrowser, treeDoesNotReadTheDiskEveryFrame, &ContentBrowserSelfTestsInternal::FolderTreeTestState::runTreeDoesNotReadTheDiskEveryFrame )
+    SW_EDITOR_SELF_TEST( contentBrowser, showsActivePackOnly, &ContentBrowserSelfTestsInternal::ActivePackTestState::runShowsActivePackOnly )
+} // namespace sw::editor

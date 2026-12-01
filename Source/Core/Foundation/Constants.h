@@ -66,6 +66,10 @@ namespace sw::constant::time
     inline constexpr int64 kSecondsPerHour = 3600LL;
     /** @brief 1일당 초 수입니다. */
     inline constexpr int64 kSecondsPerDay = 86400LL;
+    /** @brief 1시간당 분 수입니다. 분 값(시각의 분 · 하루 안의 분)은 int32 로 다루므로 int32 다. */
+    inline constexpr int32 kMinutesPerHour = 60;
+    /** @brief 1일당 분 수입니다. */
+    inline constexpr int32 kMinutesPerDay = 24 * kMinutesPerHour;
     /**
      * @brief 고정 스텝 시뮬레이션의 기본 한 걸음(60 Hz)입니다. 고정 스텝 타이머 · 시나리오 · VFX 시계 · 키트의 결정적 세계가 따로 정하지 않을 때 쓴다.
      * @details 예전에는 같은 `1.0f / 60.0f` 가 스무 곳에 따로 적혀 있었다. 기본을 바꾸면 결정적 재생 · 골든이 함께 바뀌므로 한 값으로 둔다.

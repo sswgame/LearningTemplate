@@ -29,7 +29,7 @@ namespace sw
                 for ( const LedgerBalance& balance : listBalance )
                 {
                     hashed_string listedName;
-                    if ( findSuffix( balance._assetID, prefix, listedName ) && listedName == name )
+                    if ( findSuffix( balance._assetID.getText(), prefix, listedName ) && listedName == name )
                         return true;
                 }
                 return false;
@@ -54,7 +54,7 @@ namespace sw
         for ( const LedgerBalance& balance : listBalance )
         {
             hashed_string currency;
-            if ( EconomyMirrorInternal::findSuffix( balance._assetID, kCurrencyPrefix, currency ) )
+            if ( EconomyMirrorInternal::findSuffix( balance._assetID.getText(), kCurrencyPrefix, currency ) )
                 EconomyMirrorInternal::setWalletBalance( inoutWallet, currency, balance._amount );
         }
         if ( bSnapshot == false )
@@ -93,7 +93,7 @@ namespace sw
         for ( const LedgerBalance& balance : listBalance )
         {
             hashed_string itemID;
-            if ( EconomyMirrorInternal::findSuffix( balance._assetID, kItemPrefix, itemID ) == false )
+            if ( EconomyMirrorInternal::findSuffix( balance._assetID.getText(), kItemPrefix, itemID ) == false )
                 continue;
             const int64 target  = balance._amount > 0 ? balance._amount : 0; // 아이템의 빚은 0으로 반영한다
             const int64 current = inoutInventory.getItemCount( itemID );

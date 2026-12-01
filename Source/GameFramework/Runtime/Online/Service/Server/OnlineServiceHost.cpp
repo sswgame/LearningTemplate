@@ -220,7 +220,7 @@ namespace sw
         : _settings{}
         , _endpoint{}
         , _requestServer{}
-        , _ephemeralRouter{}
+        , _cacheRouter{}
         , _accountBucket{}
         , _remoteBucket{}
         , _listService{}
@@ -297,7 +297,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not listen for the admin port", settings._adminListenAddress.toString() } );
         }
         if ( settings._pCacheStore != nullptr )
-            _ephemeralRouter.initialize( *settings._pCacheStore );
+            _cacheRouter.initialize( *settings._pCacheStore );
         _bInitialized = SW_TRUE;
         return {};
     }
@@ -307,7 +307,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return;
         _bInitialized = SW_FALSE;
-        _ephemeralRouter.shutdown(); // 기다리던 캐시 요청은 Unavailable 로 한 번씩 — 서비스를 내리기 전
+        _cacheRouter.shutdown(); // 기다리던 캐시 요청은 Unavailable 로 한 번씩 — 서비스를 내리기 전
         // 서비스가 가진 호스트 포인터 · 구독을 여기서 분리하게 한다 — 서비스 객체는 호스트보다 늦게 종료돼도 된다(사라진 호스트를 부르지 않는다).
         for ( size_t index = _listService.size(); index > 0; --index )
         {
@@ -393,7 +393,7 @@ namespace sw
         (void)_endpoint.poll( *this );
         closeExpiredHelloConnections();
         _requestServer.update();
-        (void)_ephemeralRouter.poll();
+        (void)_cacheRouter.poll();
         if ( _settings._pServerBusTransport != nullptr )
         {
             _listBusScratch.clear();
@@ -497,7 +497,7 @@ namespace sw
 
     CacheStoreRouter* OnlineServiceHost::getCacheRouter()
     {
-        return _settings._pCacheStore != nullptr ? &_ephemeralRouter : nullptr;
+        return _settings._pCacheStore != nullptr ? &_cacheRouter : nullptr;
     }
 
     Subscription OnlineServiceHost::subscribeServerBus( string_view topic, IOnlineServerService* pService )

@@ -3,14 +3,18 @@
  * @brief 전용 서버가 띄우는 온라인 서비스(로그인, 채팅, 디렉터리, 매칭 …)의 운영 설정입니다. 서버 설정 파일 옆의 `<이름>.online.json` 에서 읽습니다.
  * @details - 서버 설정이 `Config/Server/Playground.json` 이면 온라인 설정은 `Config/Server/Playground.online.json` 입니다. 파일이 없으면 온라인 서비스를 띄우지 않습니다.
  *            서비스 포트는 서버 설정의 `_servicePort`, 저장소와 캐시 항목은 서버 설정의 `_listStore` · `_listCache` 를 이름으로 가리킵니다.
- *          - 키트 항목(`_listKit`)은 이름과 키트 설정 객체(`_settings`)입니다. 띄울 키트는 모두 적어야 합니다(비우면 기동 실패). 칸의 뜻과 범위는 키트의 설정 구조체(`<키트>KitConfig`)의 `PROPERTY` 가 정본입니다.
+ *          - 키트 표(`_mapKit`)는 키트 이름 → 키트 설정 객체입니다. 띄울 키트는 모두 적어야 합니다(비우면 기동 실패). 칸의 뜻과 범위는 키트의 설정 구조체(`<키트>KitConfig`)의 `PROPERTY` 가 정본입니다.
  *            언리얼 ini 의 서브시스템 섹션, Nakama 설정 파일의 런타임 항목에 해당합니다.
+ *          - 다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적습니다(`readFile`, 합치기는 `PlatformConfigOverride::apply`). 키트 표가 객체라 키트 설정도 키 단위로 합쳐진다.
+ *            바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 파일이 빈 값으로 명시해 끈다. 배포 구성은 그 칸이 남아 있으면 기동을 멈춘다(DevOnline 단위가 없다).
  *          - 비밀(티켓 키, DB 비밀번호)은 이 파일에 쓰지 않습니다. 설정에는 환경 변수 이름만 둡니다(`ServerSecret::read`).
  */
 #pragma once
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
+#include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -107,9 +111,15 @@ namespace sw
         /** @brief 서버 한 대인지 여러 대인지입니다. 필수다 — 배치를 숨은 기본값으로 정하지 않는다. */
         PROPERTY( Required )
         OnlineServerTopology _topology{ OnlineServerTopology::SingleServer };
-        /** @brief 띄울 키트입니다. 설정에 적은 순서와 상관없이 키트의 시작 순서로 붙습니다. */
+        /**
+         * @brief 띄울 키트입니다. 키는 키트 이름(`account`, `chat` …), 값은 키트 설정 객체(`OnlineServerKitEntry::_settings` 로 넘어간다)입니다. 키트의 시작 순서로 붙습니다.
+         * @details 객체인 까닭은 `_base` 위에 덮을 때 키트 설정이 키 단위로 합쳐지게 하려는 것이다(배열은 덮어쓰기가 통째로 바꾼다). 옛 배열 꼴(`_listKit`)은 모르는 키로 거절된다.
+         */
         PROPERTY()
-        vector<OnlineServerKitEntry> _listKit{};
+        map<string, string> _mapKit{};
+        /** @brief 바탕 파일(프로젝트 루트 상대 또는 절대)입니다. 비면 이 파일 하나가 전부다. 바탕은 다시 `_base` 를 두지 않는다(한 층). */
+        PROPERTY()
+        string _base{};
         /** @brief 서버 설정 `_listStore` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 저장소도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
         PROPERTY()
         string _storeName{};
@@ -189,5 +199,13 @@ namespace sw
 
         /** @brief 서버 설정 파일 경로에서 온라인 설정 파일 경로를 만듭니다(`x.json` → `x.online.json`). */
         static string makeConfigPath( string_view serverConfigPath );
+
+        /**
+         * @brief 온라인 설정 파일 @p path 를 @p outConfig 로 엄격하게 읽습니다. `_base` 가 있으면 바탕 파일 위에 이 파일을 덮은 글을 읽는다.
+         * @return 파일이 없으면 `Missing`(로그 없음), 틀렸거나 바탕을 못 읽거나 바탕이 다시 `_base` 를 두면 `Invalid`(오류를 남겼다)
+         */
+        [[nodiscard]] static ReadResult readFile( OnlineServerConfig& outConfig, const DiskPath& path );
+        /** @brief `readFile` 의 글 판입니다(테스트). @p pSourceLabel 은 오류 글의 출처다. */
+        [[nodiscard]] static ReadResult readText( OnlineServerConfig& outConfig, string_view jsonText, const utf8* pSourceLabel );
     };
 } // namespace sw

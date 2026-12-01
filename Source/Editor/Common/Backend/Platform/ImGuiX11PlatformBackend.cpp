@@ -173,7 +173,7 @@ namespace sw::editor
             uint32 maskReturn{ 0 };
             if ( XQueryPointer( _pDisplay, _mainWindow, &rootReturn, &childReturn, &rootX, &rootY, &winX, &winY, &maskReturn ) )
             {
-                // 바뀔 때만 알린다(Win32 · Wayland 의 이벤트와 같다). 매 프레임 알리면 움직이지 않은 실제 포인터가 시나리오의 가상 입력(`EditorSelfTestInput`)을 덮는다.
+                // 바뀔 때만 알린다(Win32 · Wayland 의 이벤트와 같다). 매 프레임 알리면 움직이지 않은 실제 포인터가 시나리오의 가상 입력(`EditorAutomationInput`)을 덮는다.
                 const uint32 buttonMask = maskReturn & ( Button1Mask | Button2Mask | Button3Mask );
                 // 뷰포트가 켜지면 ImGui 좌표는 화면 기준이다(주 뷰포트의 Pos 도 getWindowPos 의 화면 좌표다) - imgui_impl_win32 와 같다. 창 기준으로 넘기면 창이 (0, 0) 이 아닐 때 그만큼 빗나간다.
                 const bool bScreenSpace  = ( io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable ) != 0;

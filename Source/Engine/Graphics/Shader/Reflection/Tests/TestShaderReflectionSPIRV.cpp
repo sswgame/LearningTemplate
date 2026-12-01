@@ -135,10 +135,10 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, MalformedModulesDoNotHang )
  */
 SW_TEST_CASE( ShaderReflectionSPIRVTest, ReflectFailsInsteadOfReturningEmpty )
 {
-    SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>{}, ShaderTargetFormat::SPIRV_Vulkan ).has_value() );
-    SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>( 64, 0 ), ShaderTargetFormat::WGSL_WebGPU ).has_value() );
-    SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>( 64, 0 ), ShaderTargetFormat::Count ).has_value() );
-    SW_EXPECT_TRUE( ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), ShaderTargetFormat::SPIRV_Vulkan ).has_value() );
+    SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>{}, RHIBackend::Vulkan ).has_value() );
+    SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>( 64, 0 ), RHIBackend::WebGPU ).has_value() );
+    SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>( 64, 0 ), RHIBackend::Count ).has_value() );
+    SW_EXPECT_TRUE( ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), RHIBackend::Vulkan ).has_value() );
 }
 
 /**
@@ -149,13 +149,13 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsComputeThreadGroupSize )
 {
     SPIRVBuilder compute = makeConstantBufferModule();
     compute.add( SPIRVOp::ExecutionMode, { 50u, word( SPIRVExecutionMode::LocalSize ), 8u, 4u, 2u } );
-    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_TRUE( reflected->_groupSize._x == 8u && reflected->_groupSize._y == 4u && reflected->_groupSize._z == 2u );
 
     SPIRVBuilder pixel = makeConstantBufferModule();
     pixel.add( SPIRVOp::ExecutionMode, { 50u, word( SPIRVExecutionMode::OriginUpperLeft ) } );
-    const expected<ShaderReflectionData> reflectedPixel = ShaderReflectionData::reflect( pixel.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    const expected<ShaderReflectionData> reflectedPixel = ShaderReflectionData::reflect( pixel.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPixel.has_value() );
     SW_EXPECT_FALSE( reflectedPixel->_groupSize.isValid() );
 }
@@ -191,11 +191,11 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, SumsWorkgroupVariableBytes )
     compute.add( SPIRVOp::TypePointer, { kStructPointer, word( SPIRVStorageClass::Workgroup ), kStruct } );
     compute.add( SPIRVOp::Variable, { kArrayPointer, kArrayVariable, word( SPIRVStorageClass::Workgroup ) } );
     compute.add( SPIRVOp::Variable, { kStructPointer, kStructVariable, word( SPIRVStorageClass::Workgroup ) } );
-    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_EQUAL( 2068u, reflected->_groupSharedBytes );
 
-    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPlain.has_value() );
     SW_EXPECT_EQUAL( 0u, reflectedPlain->_groupSharedBytes );
 }
@@ -222,13 +222,13 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsPushConstantBlockEnd )
     module.add( SPIRVOp::TypeStruct, { kBlock, kUint, kUint } );
     module.add( SPIRVOp::TypePointer, { kPointer, word( SPIRVStorageClass::PushConstant ), kBlock } );
     module.add( SPIRVOp::Variable, { kPointer, kVariable, word( SPIRVStorageClass::PushConstant ) } );
-    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( module.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( module.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_EQUAL( 12u, reflected->findRootConstantBytes() );
     SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listConstantBuffer.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listResource.size() );
 
-    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPlain.has_value() );
     SW_EXPECT_EQUAL( 0u, reflectedPlain->findRootConstantBytes() );
 }

@@ -43,7 +43,7 @@ namespace sw
     class SW_GF_API GameStateSnapshot
     {
     public:
-        /** @brief 엔진 컴포넌트(지형)와 정적으로 등록된 프레임워크 컴포넌트를 올립니다. */
+        /** @brief 빈 스냅샷입니다. 엔진 · 프레임워크 형식은 정의한 쪽이 코덱 표에 정적으로 올려 두었다. */
         GameStateSnapshot();
         ~GameStateSnapshot();
 
@@ -61,12 +61,13 @@ namespace sw
         {
             addCodec( TCodec::template make<TComponent>( nullptr ) );
         }
-        /** @brief 디렉터(`GameModeComponent` 파생) 하나를 올립니다. 상태를 싣고 돌려주며, 저장하기 전에 세운 것을 걷습니다. */
-        template <typename TDirector>
+        /** @brief 디렉터(`GameModeComponent` 파생) 하나를 올립니다. 상태를 싣고 돌려주며, 저장하기 전에 세운 것을 걷습니다(걷기도 같은 코덱 줄에 둔다). */
+        template <typename TDirector, typename TCodec = ComponentStateCodec>
         void registerGameMode()
         {
-            registerStatefulComponent<TDirector>();
-            _listDespawn.push_back( &GameStateSnapshot::despawnComponentViews<TDirector> );
+            TCodec codec         = TCodec::template make<TDirector>( nullptr );
+            codec._pDespawnViews = &GameStateSnapshot::despawnComponentViews<TDirector>;
+            addCodec( codec );
         }
 
         /** @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜬 뒤 세운 것을 모두 걷습니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다. */
@@ -89,9 +90,12 @@ namespace sw
          *          `SceneBroken`(교체 중에 졌다 — 세이브를 막아야 한다)인지 돌려준다.
          *          머리의 씬 정체(찍을 때 활성 씬의 에셋 id)가 지금 활성 씬과 다르면 `Rejected` 다 — 그 씬을 연 뒤에 읽는다(`readSceneID` 로 먼저 본다).
          *          리플렉션 상태가 있으면 그 타입은 기본 생성할 수 있어야 한다(검증 사본) — 아니면 `Rejected` 다.
+         *          머리의 프로세스 토큰은 같은 프로세스에서 원래 id 를 되살리는 빠른 길만 고른다. 다른 실행의 봉투는 새 id 를 받는다.
+         * @param pOutMapObjectID 있으면 성공 때 씬 섹션 오브젝트의 찍을 때 id → 지금 id 표를 담는다(같은 프로세스면 같은 값). 봉투 밖에서 오브젝트 id 로
+         *        짝지은 상태(리플레이 키의 물리 상태)가 이 표로 지금 오브젝트를 찾는다.
          */
         [[nodiscard]] expected<void, SnapshotRestoreFailure> readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
-                                                                           uint32 size );
+                                                                           uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
         /**
          * @brief 옛 판 봉투 @p inoutBytes 를 이 빌드의 판까지 제자리에서 올립니다(형식의 단계 `FormatDesc`) — 슬롯에서 읽은 바이트를 풀기 전에 한 번 부른다. 이 판이면 할 일이 없다.
          * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
@@ -115,8 +119,6 @@ namespace sw
         [[nodiscard]] static optional<SaveInfo> readSaveInfo( const void* pInBuffer, uint32 size );
 
     private:
-        using DespawnFunction = void ( * )( const SceneIterationKey& key, GameObjectManager& manager );
-
         /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */
         struct RestoredState
         {
@@ -166,7 +168,6 @@ namespace sw
         void addCodec( const ComponentStateCodec& codec );
 
     private:
-        vector<DespawnFunction>                 _listDespawn;      ///< 저장 전에 세운 것을 걷는 일(등록 순서)
         vector<unique_ptr<ComponentStateCodec>> _listCodec;        ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다 — 소멸자가 뺀다)
         unordered_map<uint64, vector<uint8>>    _mapCapturedState; ///< `beginCapture` 가 뜬 오브젝트 id → 컴포넌트 상태(`writeEnvelope` 가 싣고 비운다)
     };

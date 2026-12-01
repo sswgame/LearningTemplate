@@ -26,7 +26,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 from common.config_file import read_json
 from lint.function_spans import find_closing_brace
-from lint.index_cache import Facts, compute_version, CACHE_FOLDER, open_facts, write_json
+from lint.index_cache import Facts, compute_version, get_cache_root, open_facts, write_json
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files
 from lint.shader_code import COMMENT_PATTERN, EXTENSIONS, PREPROCESSOR_PATTERN
@@ -308,7 +308,7 @@ class KillOrderPart(RulePart):
                              want=want, contribute=fold_functions)
 
         list_row = [parse_row(token) for token in open_functions(()).summary]
-        result_path = self.root / CACHE_FOLDER / "shaders-kill-order" / "result.json"
+        result_path = get_cache_root(self.root) / "shaders-kill-order" / "result.json"   # 판정 열쇠가 본문 해시라 워크트리끼리 함께 써도 된다
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
         try:
             document = read_json(result_path)

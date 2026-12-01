@@ -35,8 +35,8 @@ namespace sw
         TimingWindow _window{}; ///< 판정기가 그대로 받는 창(등급 · 이른 폭 · 늦은 폭 · 점수 · 콤보 끊김)
         PROPERTY( Tooltip = "Life added by a judgment in this window" )
         float32 _lifeDelta{ 0.0f };
-        PROPERTY( Min = -1.0, Max = 1.0, Tooltip = "Accuracy weight of a judgment; negative uses the score divided by the score of the narrowest window" )
-        float32 _accuracyWeight{ -1.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Accuracy weight of a judgment; empty uses the score divided by the score of the narrowest window" )
+        optional<float32> _accuracyWeight{};
     };
 } // namespace sw
 

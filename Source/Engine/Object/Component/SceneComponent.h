@@ -71,8 +71,8 @@ namespace sw
     class SW_API SceneComponent : public Component
     {
         friend class SceneTransformHierarchy;
-        friend class GameObject;      ///< 붙일 때 `bindToManager`
-        friend class GameObjectStore; ///< 해체할 때 `unbindFromManager`
+        friend class GameObject;         ///< 붙일 때 `bindToManager`
+        friend class GameObjectRegistry; ///< 해체할 때 `unbindFromManager`
         friend class SceneMoveConsumer;
         friend class SceneMoveDispatch; ///< 움직임 줄 — 칸의 관심 · 줄 비트
 
@@ -277,7 +277,7 @@ namespace sw
         SceneAttachReference getLoadedAttachReference() const;
         /**
          * @brief 찾지 못한 부착 참조를 남깁니다. 다음 저장이 살아 있는 부모(없음)에서 필드를 다시 만들어 연결을 지우지 않게 합니다.
-         * @details 프리팹이 없는 엔티티의 자식이나 아직 없는 부모처럼 나중에 찾을 수 있는 참조다(유니티의 missing reference 에 해당).
+         * @details 프리팹이 없는 씬 오브젝트의 자식이나 아직 없는 부모처럼 나중에 찾을 수 있는 참조다(유니티의 missing reference 에 해당).
          *          붙이거나 떼면(`attachToComponent`, `detachFromComponent`) 이 참조를 버린다.
          */
         void keepUnresolvedAttach( const SceneAttachReference& reference );
@@ -300,7 +300,7 @@ namespace sw
          *          씬 컴포넌트만 하는 일이라 `Component` 의 가상 함수로 두지 않는다 — 부르는 쪽이 `isSceneComponent` 로 고른다.
          */
         void bindToManager( GameObjectManager& manager );
-        /** @brief 루트 SceneComponent 캐시에서 자기를 빼고 매니저를 놓습니다(해체 한 곳 `GameObjectStore` 가 `dispatchUnregister` 뒤에 부른다). */
+        /** @brief 루트 SceneComponent 캐시에서 자기를 빼고 매니저를 놓습니다(해체 한 곳 `GameObjectRegistry` 가 `dispatchUnregister` 뒤에 부른다). */
         void unbindFromManager( GameObjectManager& manager );
         /** @brief 매니저가 병렬 틱 중(트랜스폼 읽기 전용)이면 true 입니다. 이때 세터는 바로 쓰지 않고 틱 뒤에 적용합니다. */
         bool isInParallelTick() const;

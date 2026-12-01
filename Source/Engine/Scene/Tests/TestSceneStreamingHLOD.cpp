@@ -19,12 +19,12 @@ namespace
     struct SceneStreamingHLODTestInternal
     {
         static constexpr uint32  kWholeBudgetMicroseconds = 1'000'000'000u; ///< 한 프레임에 모두 짓는 예산
-        static constexpr uint32  kTinyBudgetMicroseconds  = 1u;             ///< 프레임마다 엔티티 하나
+        static constexpr uint32  kTinyBudgetMicroseconds  = 1u;             ///< 프레임마다 씬 오브젝트 하나
         static constexpr int32   kCellCount               = 6;
         static constexpr uint64  kProxyFileIDBase         = 100; ///< 셀 x 의 대리 파일 id = 100 + x
         static constexpr float32 kCellSize                = 10.0f;
 
-        /** @brief 셀 (0,0) ~ (5,0) 에 상자 하나씩(파일 id 1 부터)이고, 셀 0 · 2 에 HLOD 대리(늘 올라 있는 엔티티, 파일 id 100 · 102)가 있는 스트리밍 문서입니다. */
+        /** @brief 셀 (0,0) ~ (5,0) 에 상자 하나씩(파일 id 1 부터)이고, 셀 0 · 2 에 HLOD 대리(늘 올라 있는 씬 오브젝트, 파일 id 100 · 102)가 있는 스트리밍 문서입니다. */
         static SceneDocument makeDocument( uint32 budgetMicroseconds )
         {
             SceneDocument doc{};
@@ -126,7 +126,7 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyShownOnlyWhileFragmentIsNotLoaded )
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 2 ) );
 }
 
-/** @brief [SceneStreamingHLODTest] 다 짓기 전의 조각은 대리가 켜진 채다 — 예산이 엔티티 하나라 셀 0 이 지어지기 전에는 대리가 그린다(구멍이 나지 않는다) */
+/** @brief [SceneStreamingHLODTest] 다 짓기 전의 조각은 대리가 켜진 채다 — 예산이 씬 오브젝트 하나라 셀 0 이 지어지기 전에는 대리가 그린다(구멍이 나지 않는다) */
 SW_TEST_CASE( SceneStreamingHLODTest, ProxyStaysUntilFragmentIsBuilt )
 {
     const ScopedHLODFreeRunningPolicy policy;

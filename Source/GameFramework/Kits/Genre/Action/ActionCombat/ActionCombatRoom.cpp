@@ -69,7 +69,7 @@ namespace sw
         , _layout{}
         , _kind{ ActionCombatRoomKind::None }
         , _layers{}
-        , _listActor{}
+        , _listCombatant{}
         , _projectiles{}
         , _listMonsterDef{}
         , _listMonsterShot{}
@@ -91,7 +91,7 @@ namespace sw
     void ActionCombatRoom::clear()
     {
         _kind = ActionCombatRoomKind::None;
-        _listActor.clear();
+        _listCombatant.clear();
         _projectiles.clear();
         _listMonsterDef.clear();
         _listMonsterShot.clear();
@@ -170,10 +170,10 @@ namespace sw
         // 보스 룸 적 전부의 HP 합이다. 보스가 하나면 그 보스의 비율이고, 쓰러진 적은 0이다.
         float32 hp    = 0.0f;
         float32 hpMax = 0.0f;
-        for ( const Actor& actor : _listActor )
+        for ( const Combatant& combatant : _listCombatant )
         {
-            hp += actor._hp;
-            hpMax += static_cast<float32>( _listMonsterDef[actor._defIndex]._stats._maxHP );
+            hp += combatant._hp;
+            hpMax += static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP );
         }
         if ( hpMax <= 0.0f )
             return 0.0f;
@@ -183,9 +183,9 @@ namespace sw
     int32 ActionCombatRoom::getAliveEnemyCount() const
     {
         int32 count = 0;
-        for ( const Actor& actor : _listActor )
+        for ( const Combatant& combatant : _listCombatant )
         {
-            if ( actor._bAlive == SW_TRUE )
+            if ( combatant._bAlive == SW_TRUE )
                 ++count;
         }
         return count;
@@ -213,7 +213,7 @@ namespace sw
         }
 
         tryPlayerAttack( input );
-        updateActors( frameTime, input._playerPos._x, input._playerPos._y, result );
+        updateCombatant( frameTime, input._playerPos._x, input._playerPos._y, result );
         updateProjectiles( deltaTime );
         resolvePlayerHits( input._playerPos._x, input._playerPos._y, result );
         refreshCleared( result );
@@ -237,14 +237,14 @@ namespace sw
             return;
         const MonsterDef& def = _listMonsterDef[static_cast<size_t>( defIndex )];
 
-        Actor actor{};
-        actor._position = position;
-        actor._hp       = static_cast<float32>( def._stats._hp );
-        actor._defIndex = static_cast<uint16>( defIndex );
+        Combatant combatant{};
+        combatant._position = position;
+        combatant._hp       = static_cast<float32>( def._stats._hp );
+        combatant._defIndex = static_cast<uint16>( defIndex );
         // 쏘는 종만 시간을 측정한다. 첫 발은 나타난 뒤 `_firstAttackDelaySeconds` 가 지나야 나간다.
         if ( def._listShot.empty() == false )
-            actor._attackTimer.start( def._ai._firstAttackDelaySeconds );
-        _listActor.push_back( actor );
+            combatant._attackTimer.start( def._ai._firstAttackDelaySeconds );
+        _listCombatant.push_back( combatant );
     }
 
     int32 ActionCombatRoom::getOrCreateMonsterDef( const hashed_string& monsterID )
@@ -285,50 +285,50 @@ namespace sw
 
         _attackCooldown.start( _settings._attackCooldownSeconds );
         const AABB atk = playerAttackBox( input._playerPos._x, input._playerPos._y, input._facing );
-        for ( Actor& actor : _listActor )
+        for ( Combatant& combatant : _listCombatant )
         {
-            if ( actor._bAlive == SW_FALSE )
+            if ( combatant._bAlive == SW_FALSE )
                 continue;
-            if ( queryOverlaps( atk, kLayerPlayerAtk, computeActorBounds( actor ), kLayerEnemy, _layers ) == false )
+            if ( queryOverlaps( atk, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
             // 방어 공식은 유닛 스탯과 같다(고정 방어를 빼고 최소 1을 보장한다). 같은 몬스터 정의를 두 곳이 다르게 읽지 않는다.
-            const float32 defense = static_cast<float32>( _listMonsterDef[actor._defIndex]._stats._def );
-            if ( DepletingValue::take( actor._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_TRUE )
-                actor._bAlive = SW_FALSE;
+            const float32 defense = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
+            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_TRUE )
+                combatant._bAlive = SW_FALSE;
         }
     }
 
-    void ActionCombatRoom::updateActors( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult )
+    void ActionCombatRoom::updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult )
     {
         const float32 deltaTime = frameTime.count();
-        for ( Actor& actor : _listActor )
+        for ( Combatant& combatant : _listCombatant )
         {
-            if ( actor._bAlive == SW_FALSE )
+            if ( combatant._bAlive == SW_FALSE )
                 continue;
-            const MonsterDef& def = _listMonsterDef[actor._defIndex];
+            const MonsterDef& def = _listMonsterDef[combatant._defIndex];
 
-            const float2 toPlayer = float2{ playerX - actor._position._x, playerY - actor._position._y }.normalize();
-            actor._position._x += toPlayer._x * def._stats._speed * deltaTime;
-            actor._position._y += toPlayer._y * def._stats._speed * deltaTime;
+            const float2 toPlayer = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalize();
+            combatant._position._x += toPlayer._x * def._stats._speed * deltaTime;
+            combatant._position._y += toPlayer._y * def._stats._speed * deltaTime;
 
             if ( def._listShot.empty() )
                 continue;
-            actor._attackTimer.update( frameTime );
-            if ( actor._attackTimer.isActive() )
+            combatant._attackTimer.update( frameTime );
+            if ( combatant._attackTimer.isActive() )
                 continue;
             // 늦은 시간을 이어서 발사 빈도가 fps 에 묶이지 않게 한다(최대 한 간격까지만 이어 가므로, 멈춘 프레임 뒤에 몰아 쏘지 않는다).
-            actor._attackTimer.restart( def._ai._attackCoolTimeSeconds );
+            combatant._attackTimer.restart( def._ai._attackCoolTimeSeconds );
             ++outResult._enemyVolleyCount;
 
             // 탄은 정의의 줄마다 한 발이다. 겨냥 방향을 `_angle` 만큼 돌린 쪽으로 난다(0은 겨냥 방향, π/2 는 (−y, x) 방향). 수치는 그 줄의 탄 정의다.
-            const float2                aim      = float2{ playerX - actor._position._x, playerY - actor._position._y }.normalize();
-            const vector<ResolvedShot>& listShot = _listMonsterShot[actor._defIndex];
+            const float2                aim      = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalize();
+            const vector<ResolvedShot>& listShot = _listMonsterShot[combatant._defIndex];
             for ( size_t shotIndex = 0; shotIndex < def._listShot.size(); ++shotIndex )
             {
                 const float32 radian = def._listShot[shotIndex]._angle.radians();
                 const float32 cosine = MathUtil::cos( radian );
                 const float32 sine   = MathUtil::sin( radian );
-                const float3  origin{ actor._position._x, actor._position._y, 0.0f };
+                const float3  origin{ combatant._position._x, combatant._position._y, 0.0f };
                 const float3  direction{ aim._x * cosine - aim._y * sine, aim._x * sine + aim._y * cosine, 0.0f };
                 // 룸 평면(법선 Z)에는 중력이 없다 — −Y 중력을 넘기면 평면 안에서 탄을 끌어내린다.
                 (void)_projectiles.spawn( ProjectileState::launch( listShot[shotIndex], origin, direction, 0.0f ) ); // 탄 id 는 쓰지 않는다
@@ -349,13 +349,13 @@ namespace sw
 
         // 룸이 반환하는 피해는 방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다.
         const AABB hurt = playerHurtBox( playerX, playerY );
-        for ( const Actor& actor : _listActor )
+        for ( const Combatant& combatant : _listCombatant )
         {
-            if ( actor._bAlive == SW_FALSE )
+            if ( combatant._bAlive == SW_FALSE )
                 continue;
-            if ( queryOverlaps( hurt, kLayerPlayer, computeActorBounds( actor ), kLayerEnemy, _layers ) == false )
+            if ( queryOverlaps( hurt, kLayerPlayer, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
-            outResult._damageToPlayer += _listMonsterDef[actor._defIndex]._stats._atk;
+            outResult._damageToPlayer += _listMonsterDef[combatant._defIndex]._stats._atk;
             _invulnerable.start( _settings._hitInvulnerableSeconds );
             return;
         }
@@ -380,7 +380,7 @@ namespace sw
         _bCleared                    = SW_TRUE;
         outResult._bClearedThisFrame = SW_TRUE;
         // 적을 하나도 세우지 못한 보스 룸(배치 없음 · 카탈로그 오류)은 비어서 끝난 것이지 보스를 쓰러뜨린 것이 아니다.
-        if ( _kind == ActionCombatRoomKind::Boss && _listActor.empty() == false )
+        if ( _kind == ActionCombatRoomKind::Boss && _listCombatant.empty() == false )
             outResult._bBossDefeated = SW_TRUE;
         // 이긴 방에서 남은 탄에 맞아 지지 않게 탄을 지운다(건전 · 하데스처럼 클리어가 탄을 거둔다).
         _projectiles.clear();
@@ -393,12 +393,12 @@ namespace sw
         sendGateState( false, false );
     }
 
-    AABB ActionCombatRoom::computeActorBounds( const Actor& actor ) const
+    AABB ActionCombatRoom::computeCombatantBounds( const Combatant& combatant ) const
     {
-        const float32 radius = _listMonsterDef[actor._defIndex]._stats._radius;
+        const float32 radius = _listMonsterDef[combatant._defIndex]._stats._radius;
         return AABB{
-            float3{actor._position._x - radius, 0.0f, actor._position._y - radius},
-            float3{actor._position._x + radius, 1.0f, actor._position._y + radius}
+            float3{combatant._position._x - radius, 0.0f, combatant._position._y - radius},
+            float3{combatant._position._x + radius, 1.0f, combatant._position._y + radius}
         };
     }
 
@@ -473,16 +473,16 @@ namespace sw
         }
 
         // 적마다 위치(8) + 체력(4) + 사격 시간(4) + 종 인덱스(2) + 생존(1) 바이트
-        io.list( _listActor, 19, [&]( Actor& actor )
+        io.list( _listCombatant, 19, [&]( Combatant& combatant )
         {
-            io.value( actor._position );
-            io.value( actor._hp );
-            io.value( actor._attackTimer );
-            io.value( actor._defIndex );
-            SW_STATE_BITFLAG( io, actor._bAlive );
-            if ( io.check( actor._defIndex < defCount ) )
+            io.value( combatant._position );
+            io.value( combatant._hp );
+            io.value( combatant._attackTimer );
+            io.value( combatant._defIndex );
+            SW_STATE_BITFLAG( io, combatant._bAlive );
+            if ( io.check( combatant._defIndex < defCount ) )
             {
-                io.check( 0.0f <= actor._hp && actor._hp <= static_cast<float32>( _listMonsterDef[actor._defIndex]._stats._maxHP ) );
+                io.check( 0.0f <= combatant._hp && combatant._hp <= static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP ) );
             }
         } );
 

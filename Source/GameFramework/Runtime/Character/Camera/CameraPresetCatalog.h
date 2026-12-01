@@ -3,7 +3,7 @@
  * @brief 데이터로 적는 카메라 프리셋과 그 프리셋을 읽는 `CameraPresetCatalog` 를 정의합니다.
  * @details 프리셋은 XML 자식 원소 하나가 섹션 하나이다.
  *          섹션은 시점(`<View>`), 렌즈(`<Lens>`), 감쇠(`<Damping>`), 들어오기 블렌드(`<BlendIn>`), 입력(`<Input>`), 제약(`<Confiner>`),
- *          프레이밍(`<Framing>`), 충돌(`<Collision>`), 손떨림(`<Noise>`), 훑기(`<Sweep>`), 돌리 레일(`<Dolly>`), 카메라별 후처리(`<PostProcess>`)가 있다.
+ *          프레이밍(`<Framing>`), 충돌(`<Collision>`), 가림(`<Occlusion>`), 손떨림(`<Noise>`), 훑기(`<Sweep>`), 돌리 레일(`<Dolly>`), 카메라별 후처리(`<PostProcess>`)가 있다.
  *          섹션을 더하려면 구조체 하나와 원소 하나를 더하면 된다.
  *          프리셋 사이의 블렌드 표도 여기서 읽는다. 프리셋을 포즈로 푸는 계산은 `CameraModeState.h` 에 있다.
  *          Cinemachine 의 가상 카메라(Body, Aim, Lens, Noise, Confiner, Deoccluder, Composer)와 Custom Blends, 언리얼의 카메라 모드와 SpringArm 을 참고했다.
@@ -22,6 +22,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Presentation/InstanceCameraFade.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -240,9 +241,9 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Farthest distance / largest ortho height; 0 has no limit", Units = m )
         float32 _zoomMax{ 0.0f };
         PROPERTY( Tooltip = "Lowest corner of the box the camera stays in", Units = m )
-        float3 _boundsMin{};
+        optional<float3> _boundsMin{};
         PROPERTY( Tooltip = "Highest corner of the box the camera stays in", Units = m )
-        float3 _boundsMax{};
+        optional<float3> _boundsMax{};
         PROPERTY( Tooltip = "Keep the camera (ortho: the focus X and Z) inside the box" )
         bool _bBounds{ false };
     };
@@ -303,6 +304,36 @@ namespace sw
         vector<hashed_string> _listLayer{}; ///< 막는 물리 레이어. `<Collision>` 이 있으면 반드시 적는다(비면 프리셋을 넣지 않는 오류, 감사 G-11)
         PROPERTY( Tooltip = "Sweep the arm against the scene" )
         bool _bEnabled{ SW_FALSE };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 가림 섹션(`<Occlusion>`)입니다. 대상 초점(피벗)에서 카메라까지 가린 물체를 스프링 암처럼 당기지 않고 디더로 흐리거나 구멍을 냅니다.
+     * @details 언리얼 게임들이 카메라와 폰 사이의 물체를 찾아 머티리얼 디더로 페이드하는 것, Cinemachine Deoccluder 의 Transparent Layers(암을 막지 않는 레이어)와 같은 자리다.
+     *          레이어는 스프링 암과 같은 규칙이다 — 섹션이 있으면 반드시 적고, 대상 자신은 늘 빠진다. 벽을 흐리려면 그 레이어를 `<Collision layers>` 에서 빼고 여기에 적는다.
+     *          들어갈 때와 나올 때 모두 `fadeSeconds` 동안 불투명도가 1 과 `opacity` 사이를 곧게 오간다.
+     */
+    REFLECT()
+    struct SW_GF_API CameraOcclusionDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "How occluders between the target and the camera are shown (Fade: whole mesh, Hole: a screen circle around the target)" )
+        CameraOcclusionMode _mode{ CameraOcclusionMode::None };
+        PROPERTY( Name = "layers", Tooltip = "Physics layers whose objects fade instead of blocking (required, like the Collision layers)" )
+        vector<hashed_string> _listLayer{};
+        PROPERTY( Min = 0.0, Tooltip = "Radius of the probe sphere", Units = m )
+        float32 _radius{ 0.1f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Pixels kept of an occluder once faded (Hole: at the circle centre)" )
+        float32 _opacity{ 0.25f };
+        PROPERTY( Min = 0.0, Tooltip = "Time to fade in and out" )
+        Duration _fadeSeconds{ Duration::fromSeconds( 0.25 ) };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Hole radius as a fraction of the screen height" )
+        float32 _holeRadius{ 0.2f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Width of the hole's soft edge as a fraction of the screen height" )
+        float32 _holeSoftness{ 0.08f };
     };
 } // namespace sw
 
@@ -451,6 +482,8 @@ namespace sw
         CameraFramingDef _framing{};
         PROPERTY()
         CameraCollisionDef _collision{};
+        PROPERTY()
+        CameraOcclusionDef _occlusion{};
         PROPERTY()
         CameraNoiseDef _noise{};
         PROPERTY()

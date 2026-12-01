@@ -306,7 +306,8 @@ namespace sw
             threadCount = kMaxWorkerCount;
 
         _mainThreadID = std::this_thread::get_id();
-        _bStop        = false;
+        ThreadUtil::setSimulationFloatingPointMode(); // 메인 스레드도 일을 나눠 돈다 — 워커(`thread` 시작)와 같은 반올림 · 비정규 수 모드로 맞춘다
+        _bStop = false;
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
         _mainThreadParkedSlot.store( -1, std::memory_order_relaxed );
         _runningWorkerCount.store( threadCount, std::memory_order_relaxed ); // 스레드를 시작하기 전에 정한다. 워커는 나갈 때 하나씩 내린다

@@ -23,6 +23,6 @@ namespace sw
         AnimationCodecID   getID() const override { return AnimationCodecID::ACL; }
         const utf8*        getName() const override { return "acl"; }
         [[nodiscard]] bool compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes ) const override;
-        [[nodiscard]] bool sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask = nullptr ) const override;
+        [[nodiscard]] bool sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const override;
     };
 } // namespace sw

@@ -12,8 +12,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
@@ -95,7 +95,7 @@ namespace sw::editor
             }
             {
                 const EditorTabScope debugTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Debug" ) );
-                EditorSelfTestMarks::record( "inputMap.tab.debug" );
+                EditorAutomationMarks::record( "inputMap.tab.debug" );
                 if ( debugTab )
                     drawDebugTab();
             }
@@ -140,7 +140,7 @@ namespace sw::editor
                                                          TextArgumentList().addInteger( "count", static_cast<int64>( listConflict.size() ) ) );
             EditorThemeUtil::textError( conflictText.c_str() );
         }
-        drawBundleFiles();
+        drawSourceFiles();
         ImGui::Separator();
 
         const float32 availWidth = ImGui::GetContentRegionAvail().x;
@@ -156,10 +156,10 @@ namespace sw::editor
             drawActionDetails();
     }
 
-    void InputMapPanel::drawBundleFiles()
+    void InputMapPanel::drawSourceFiles()
     {
         const InputMap& inputMap = _document.getInputMap();
-        if ( InputMapViewModel::isBundlePath( getLoadedAssetPath() ) == false || inputMap.getSourceCount() == 0 )
+        if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) == false || inputMap.getSourceCount() == 0 )
             return;
         const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
         const bool                bOpen      = openHeader.isOpen();
@@ -198,7 +198,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
                     _document.selectAction( actionName.view() );
             }
-            EditorSelfTestMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
+            EditorAutomationMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
             if ( bConflict )
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ActionConflictTip" ) );
             // 키 글리프는 오른쪽 끝에 맞춘다 — 고정 폭으로 비워 두면 "[ LeftControl+... ]" 같은 긴 글리프가 잘린다.
@@ -223,7 +223,7 @@ namespace sw::editor
         const hashed_string action( selectedAction.c_str() );
         ImGui::SeparatorText( selectedAction.c_str() );
         // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 파일을 고치면 다른 게임도 바뀐다.
-        if ( InputMapViewModel::isBundlePath( getLoadedAssetPath() ) )
+        if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) )
         {
             const string sourceText = _document.describeActionSource( action );
             ImGui::TextDisabled( "%s", sourceText.c_str() );
@@ -254,7 +254,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
             _document.beginNewBindingCapture();
-        EditorSelfTestMarks::record( "inputMap.addBinding" );
+        EditorAutomationMarks::record( "inputMap.addBinding" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "AddBindingTip" ) );
 
         drawActionConflicts( action );
@@ -325,7 +325,7 @@ namespace sw::editor
         const ActionTrigger   trigger  = inputMap.getBindingTrigger( action, bindIndex );
         const utf8*           pCurrent = getEnumName( trigger );
         const EditorMenuScope combo    = EditorWidgets::beginCombo( "##trigger", pCurrent != nullptr ? pCurrent : "?" );
-        EditorSelfTestMarks::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
+        EditorAutomationMarks::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TriggerTip" ) );
         if ( combo.isOpen() == false )
             return;
@@ -334,7 +334,7 @@ namespace sw::editor
             const ActionTrigger value = static_cast<ActionTrigger>( option );
             if ( EditorWidgets::drawSelectable( { getEnumName( value ), value == trigger } ) )
                 (void)_document.setBindingTrigger( action, bindIndex, value );
-            EditorSelfTestMarks::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
+            EditorAutomationMarks::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
         }
     }
 
@@ -930,12 +930,8 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const utf8* arrPos[] = { "Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right" }; // UICorner 차례
-        static_assert( SW_COUNT_OF( arrPos ) == static_cast<size_t>( UICorner::Count ) );
-        int32 posIndex = static_cast<int32>( config._position );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "ScreenAnchorPosition" ) );
-        if ( EditorWidgets::combo( SW_WIDGET_ID( "##ScreenAnchorPosition" ), &posIndex, arrPos, static_cast<int32>( SW_COUNT_OF( arrPos ) ) ) )
-            config._position = static_cast<UICorner>( posIndex );
+        (void)EditorWidgets::comboEnum( SW_WIDGET_ID( "##ScreenAnchorPosition" ), config._position );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayAnchorTip" ) );
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDOpacity" ) );

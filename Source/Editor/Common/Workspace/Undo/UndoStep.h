@@ -107,7 +107,7 @@ namespace sw::editor
      * @class UndoAssetRef
      * @brief 되돌리기 단계 인자의 에셋 참조입니다. 만들 때 경로의 정체성(GUID)을 적고, 실행할 때 지금 경로로 풉니다.
      * @details 단계 인자에 경로 글을 두면 에셋을 옮긴 뒤 Ctrl+Z 가 옛 자리를 가리켜 프리팹 연결이 끊기거나 파일을 옛 자리에 되살린다.
-     *          유니티 Undo 가 에셋을 GUID 로 적는 방식이다. 색인에 없는 경로(정체성 없는 파일)는 경로 글 그대로 든다(`AssetRegistry::makeIndexedReferenceText`).
+     *          유니티 Undo 가 에셋을 GUID 로 적는 방식이다. 색인에 없는 경로(정체성 없는 파일)는 경로 글 그대로 든다(`AssetIndex::makeIndexedReferenceText`).
      */
     class SW_EDITOR_API UndoAssetRef final
     {

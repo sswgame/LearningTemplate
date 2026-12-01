@@ -306,7 +306,7 @@ namespace sw::editor
             outState._outerName       = pOuter != nullptr ? pOuter->getName().c_str() : "";
             outState._outerPrefabPath = pOuter != nullptr ? string( workspace.findPrefabPath( pOuter ) ) : string();
 
-            // 씬 인스턴스 · 데이터 레이어 — 멤버의 레이어는 내부 씬의 엔티티와 앵커가 정하므로 여기서 고치지 않는다.
+            // 씬 인스턴스 · 데이터 레이어 — 멤버의 레이어는 내부 씬의 씬 오브젝트와 앵커가 정하므로 여기서 고치지 않는다.
             const string_view instancePath   = pScene->getSceneInstancePath( shownObjectID );
             const uint64      anchorObjectID = pScene->findInstanceAnchorObjectID( shownObjectID );
             outState._bInstanceRelated       = instancePath.empty() == false || anchorObjectID != 0 ? SW_TRUE : SW_FALSE;
@@ -314,12 +314,12 @@ namespace sw::editor
             outState._instanceLabel          = pAnchor != nullptr ? string( pAnchor->getName().c_str() ) : string( instancePath );
             if ( anchorObjectID == 0 )
             {
-                const vector<string>* pEntityLayer = pScene->findEntityDataLayers( shownObjectID );
+                const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( shownObjectID );
                 for ( const SceneDataLayerDef& layer : pScene->getSceneSettings()._listDataLayer )
                 {
                     InspectorDataLayerRow row;
                     row._name = layer._name;
-                    row._bOn  = pEntityLayer != nullptr && VectorUtil::contains( *pEntityLayer, layer._name ) ? SW_TRUE : SW_FALSE;
+                    row._bOn  = pSceneObjectLayer != nullptr && VectorUtil::contains( *pSceneObjectLayer, layer._name ) ? SW_TRUE : SW_FALSE;
                     outState._listDataLayer.push_back( std::move( row ) );
                 }
             }
@@ -464,18 +464,18 @@ namespace sw::editor
         if ( pScene == nullptr )
             return;
         vector<string>        listLayer;
-        const vector<string>* pEntityLayer = pScene->findEntityDataLayers( objectID );
-        if ( pEntityLayer != nullptr )
+        const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( objectID );
+        if ( pSceneObjectLayer != nullptr )
         {
-            for ( const string& entityLayer : *pEntityLayer )
+            for ( const string& sceneObjectLayer : *pSceneObjectLayer )
             {
-                if ( entityLayer != layerName )
-                    listLayer.push_back( entityLayer );
+                if ( sceneObjectLayer != layerName )
+                    listLayer.push_back( sceneObjectLayer );
             }
         }
         if ( bOn )
             listLayer.push_back( string( layerName ) );
-        (void)pScene->setEntityDataLayers( objectID, listLayer ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
+        (void)pScene->setSceneObjectDataLayers( objectID, listLayer ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
     }
 
     void InspectorViewModel::collectMultiEditTargets( vector<Component*>& outListComponent )

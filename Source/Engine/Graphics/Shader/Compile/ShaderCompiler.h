@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -111,20 +112,6 @@ namespace sw
         return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
     }
 
-    /**
-     * @enum ShaderTargetFormat
-     * @brief 컴파일 출력 바이트코드 포맷입니다.
-     */
-    enum class ShaderTargetFormat : uint8
-    {
-        DXBC_D3D11,   ///< Direct3D 11용 DXBC 바이트코드(d3dcompiler 사용)
-        DXIL_D3D12,   ///< Direct3D 12용 DXIL 바이트코드(dxc 사용)
-        SPIRV_Vulkan, ///< Vulkan 1.2용 SPIR-V 바이트코드(dxc -spirv 사용)
-        SPIRV_OpenGL, ///< OpenGL용 SPIR-V 바이트코드(dxc -spirv 사용)
-        WGSL_WebGPU,  ///< WebGPU 용 WGSL. dxc -spirv 로 낸 SPIR-V 를 Tint 가 WGSL 로 옮기고, 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer` — 리플렉션은 안의 SPIR-V 를 읽는다)
-        Count
-    };
-
     /** @brief 그 형식을 내는 컴파일러입니다. */
     enum class ShaderCompilerTool : uint8
     {
@@ -132,10 +119,13 @@ namespace sw
         Dxc, ///< dxc(SM6 프로파일)
     };
 
-    /** @brief 대상 형식 하나의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 안의 표(`ShaderCompilerInternal::kArrDxcTargetRow`)가 같은 순서로 든다. */
+    /**
+     * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 안의 표(`ShaderCompilerInternal::kArrDxcTargetRow`)가 같은 순서로 든다.
+     * @details 컴파일 대상은 백엔드 그대로다(`RHIBackend`) — 백엔드마다 바이트코드가 하나라 대상 형식 열거를 따로 두지 않는다. 한 백엔드가 여러 형식을 읽게 되면(언리얼 `EShaderPlatform`) 그때 나눈다.
+     */
     struct ShaderTargetFormatInfo
     {
-        ShaderTargetFormat _format;
+        RHIBackend         _backend;
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
         uint8              _bSpirv : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSpirv`)
@@ -145,17 +135,17 @@ namespace sw
     struct ShaderTargetFormatTable
     {
         static constexpr ShaderTargetFormatInfo kArrRow[] = {
-            {  ShaderTargetFormat::DXBC_D3D11, ShaderCompilerTool::Fxc, ".dxbc", 0},
-            {  ShaderTargetFormat::DXIL_D3D12, ShaderCompilerTool::Dxc, ".dxil", 0},
-            {ShaderTargetFormat::SPIRV_Vulkan, ShaderCompilerTool::Dxc,  ".spv", 1},
-            {ShaderTargetFormat::SPIRV_OpenGL, ShaderCompilerTool::Dxc,  ".spv", 1},
-            { ShaderTargetFormat::WGSL_WebGPU, ShaderCompilerTool::Dxc, ".wgsl", 1},
+            {RHIBackend::DirectX11, ShaderCompilerTool::Fxc, ".dxbc", 0}, // DXBC(d3dcompiler)
+            {RHIBackend::DirectX12, ShaderCompilerTool::Dxc, ".dxil", 0}, // DXIL
+            {   RHIBackend::Vulkan, ShaderCompilerTool::Dxc,  ".spv", 1}, // Vulkan 1.2 SPIR-V(dxc -spirv)
+            {   RHIBackend::OpenGL, ShaderCompilerTool::Dxc,  ".spv", 1}, // OpenGL SPIR-V(dxc -spirv)
+            {   RHIBackend::WebGPU, ShaderCompilerTool::Dxc, ".wgsl", 1}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
         };
 
-        /** @brief 형식의 행입니다. `Count` 이상이면 nullptr 입니다. */
-        static constexpr const ShaderTargetFormatInfo* find( ShaderTargetFormat format ) noexcept
+        /** @brief 백엔드의 행입니다. `Count` 이상이면 nullptr 입니다. */
+        static constexpr const ShaderTargetFormatInfo* find( RHIBackend backend ) noexcept
         {
-            return format < ShaderTargetFormat::Count ? &kArrRow[static_cast<size_t>( format )] : nullptr;
+            return backend < RHIBackend::Count ? &kArrRow[static_cast<size_t>( backend )] : nullptr;
         }
 
         /** @brief 행이 열거 순서로 하나씩 있는지 봅니다. */
@@ -164,14 +154,14 @@ namespace sw
             size_t index = 0;
             for ( const ShaderTargetFormatInfo& row : kArrRow )
             {
-                if ( static_cast<size_t>( row._format ) != index )
+                if ( static_cast<size_t>( row._backend ) != index )
                     return false;
                 ++index;
             }
-            return index == static_cast<size_t>( ShaderTargetFormat::Count );
+            return index == static_cast<size_t>( RHIBackend::Count );
         }
     };
-    static_assert( ShaderTargetFormatTable::isInEnumOrder(), "ShaderTargetFormatTable needs one row per ShaderTargetFormat, in enumerator order" );
+    static_assert( ShaderTargetFormatTable::isInEnumOrder(), "ShaderTargetFormatTable needs one row per RHIBackend, in enumerator order" );
 
     /**
      * @struct ShaderMacroDefine
@@ -229,11 +219,11 @@ namespace sw
      */
     struct ShaderCompileDesc
     {
-        ShaderSourceID            _source;                                          ///< HLSL 소스의 에셋 경로(디스크 경로가 아니다 — 쿠커도 에셋 경로를 넣는다)
-        string                    _entryPoint;                                      ///< 진입점 함수 이름(예: "VSMain", "CSMain")
-        vector<ShaderMacroDefine> _listDefine;                                      ///< 추가 전처리 매크로(-D NAME=VALUE)
-        ShaderStage               _stage        = ShaderStage::Vertex;              ///< 컴파일 대상 셰이더 스테이지
-        ShaderTargetFormat        _targetFormat = ShaderTargetFormat::SPIRV_Vulkan; ///< 출력 포맷
+        ShaderSourceID            _source;                             ///< HLSL 소스의 에셋 경로(디스크 경로가 아니다 — 쿠커도 에셋 경로를 넣는다)
+        string                    _entryPoint;                         ///< 진입점 함수 이름(예: "VSMain", "CSMain")
+        vector<ShaderMacroDefine> _listDefine;                         ///< 추가 전처리 매크로(-D NAME=VALUE)
+        ShaderStage               _stage        = ShaderStage::Vertex; ///< 컴파일 대상 셰이더 스테이지
+        RHIBackend                _targetFormat = RHIBackend::Vulkan;  ///< 출력 포맷
         /**
          * @brief 디버그 정보를 넣고 최적화를 끄는(`-Zi -Od` / `D3DCOMPILE_DEBUG|SKIP_OPTIMIZATION`) 컴파일인지 나타냅니다.
          * @details 요청하는 쪽이 정한다. 주의: 빌드 구성(SW_DEBUG)이 정하면 쿠킹된 바이너리(저장소에 커밋되고 배포에
@@ -371,7 +361,7 @@ namespace sw
          * @brief 목표 형식 @p targetFormat 이 정하는 define(단계 바인딩 한도 `SW_STAGE_TEXTURE_UNIT_LIMIT` · `SW_STAGE_STORAGE_BUFFER_LIMIT`)을 @p inoutList 뒤에 더합니다. 한도가 없는 형식은 넣지 않습니다.
          * @details 컴파일(`compileHLSL`)과 컴파일 계획(`--cook-shaders -shader-plan`)이 이 함수 하나로 같은 값을 얻는다. 계획에 이 값이 빠지면 shader-syntax 가 웹 · GL 의 한도 갈래를 보지 못한다.
          */
-        static void appendTargetDefines( vector<ShaderMacroDefine>& inoutList, ShaderTargetFormat targetFormat );
+        static void appendTargetDefines( vector<ShaderMacroDefine>& inoutList, RHIBackend targetFormat );
 
         /**
          * @brief 요청마다 컴파일한 바이트코드의 해시입니다 — 컴파일 기록이 지금 소스 · 헤더 · 도구와 맞는 것만, 없거나 낡았으면 빈 값입니다. 컴파일하지 않습니다(쿠킹본 판정).

@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -151,7 +151,7 @@ namespace sw
                             formatstring( message.data(), message.capacity(), "'%#' needs a _document path", pTag );
                             return fail( element, message );
                         }
-                        const expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( pFragment ); // 저장 꼴은 GUID 참조다
+                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pFragment ); // 저장 꼴은 GUID 참조다
                         if ( target.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
@@ -204,7 +204,7 @@ namespace sw
                         const utf8* pPath = item.getText();
                         if ( StringUtil::isNullOrEmpty( pPath ) )
                             return fail( item, "_listStyleSheet has an empty item" );
-                        const expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( pPath );
+                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pPath );
                         if ( target.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;

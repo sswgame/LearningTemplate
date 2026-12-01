@@ -73,6 +73,7 @@ namespace sw
             element._normalU                     = snorm8::fromFloat( octant._u.toFloat() ).getRaw();
             element._normalV                     = snorm8::fromFloat( octant._v.toFloat() ).getRaw();
         }
+        _contentID = IdentityToken::make();
         return true;
     }
 
@@ -169,6 +170,7 @@ namespace sw
         _duration          = duration;
         _loopMode          = ( flags & MeshVertexAnimationInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
         _bAnchorRootMotion = ( flags & MeshVertexAnimationInternal::kFlagAnchorRoot ) != 0 ? SW_TRUE : SW_FALSE;
+        _contentID         = IdentityToken::make();
         return true;
     }
 

@@ -14,12 +14,12 @@
  */
 SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
 {
-    sw::ValidatedChildActor actor;
-    actor._listPart.resize( 2 );
-    actor._listPart[1]._weight = 3.0f;
+    sw::ValidatedChildSubject subject;
+    subject._listPart.resize( 2 );
+    subject._listPart[1]._weight = 3.0f;
 
     const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildActor" ) );
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
     sw::ReflectVisitOptions options;
@@ -28,7 +28,7 @@ SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
     sw::vector<uint32>               listDepth;
     float32                          lastWeight = 0.0f;
     const sw::ReflectPropertyVisitor visitor{ registry, options };
-    const bool                       bFinished = visitor.visitProperties( *pType, static_cast<const void*>( &actor ), [&]( const sw::ReflectVisitConstField& field )
+    const bool                       bFinished = visitor.visitProperties( *pType, static_cast<const void*>( &subject ), [&]( const sw::ReflectVisitConstField& field )
                           {
         listVisited.push_back( field._property._name.c_str() );
         listDepth.push_back( field._depth );
@@ -51,17 +51,17 @@ SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
  */
 SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
 {
-    sw::ValidatedChildActor actor;
-    actor._listPart.resize( 3 );
+    sw::ValidatedChildSubject subject;
+    subject._listPart.resize( 3 );
     const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildActor" ) );
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
     sw::ReflectVisitOptions options;
     options._bIntoValues                        = SW_TRUE;
     uint32                           visitCount = 0;
     const sw::ReflectPropertyVisitor visitor{ registry, options };
-    const bool                       bFinished = visitor.visitProperties( *pType, static_cast<void*>( &actor ), [&visitCount]( const sw::ReflectVisitField& field )
+    const bool                       bFinished = visitor.visitProperties( *pType, static_cast<void*>( &subject ), [&visitCount]( const sw::ReflectVisitField& field )
                           {
         ++visitCount;
         return field._property._name == sw::hashed_string( "_max" ) ? sw::ReflectVisitFlow::Stop : sw::ReflectVisitFlow::Continue;
@@ -70,7 +70,7 @@ SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
     SW_EXPECT_EQUAL( visitCount, 3u ); // _name, _min, _max
 
     uint32 nestedCount = 0;
-    SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<void*>( &actor ), [&nestedCount]( const sw::ReflectVisitField& field )
+    SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<void*>( &subject ), [&nestedCount]( const sw::ReflectVisitField& field )
     {
         if ( field._depth > 0 )
             ++nestedCount;
@@ -85,7 +85,7 @@ SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
 SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
 {
     const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildActor" ) );
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
     sw::ReflectVisitOptions options;
@@ -110,7 +110,7 @@ SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
  */
 SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
 {
-    sw::NestedContainerActor nested;
+    sw::NestedContainerSubject nested;
     nested._grid = {
         { 1, 2 },
         { 3 }
@@ -120,7 +120,7 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
     nested._listInner[1]._x  = 5;
     nested._mapInner["k"]._x = 6;
     nested._inner._x         = 7;
-    sw::ContainerShapeActor shapes;
+    sw::ContainerShapeSubject shapes;
     shapes._uniqueID.insert( 8 );
     shapes._mapIDToName[9] = "nine";
     shapes._mapGroupToID["g"].insert( 10 );
@@ -133,8 +133,8 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
     { return value + 100; };
     sw::ReflectLeafRemapVisitor<int32, decltype( filter ), decltype( remap )> remapVisitor( registry, sw::hashed_string( "int32" ), filter, remap );
     const sw::ReflectPropertyVisitor                                          propertyVisitor{ registry, decltype( remapVisitor )::makeVisitOptions() };
-    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::NestedContainerActor::StaticType(), static_cast<void*>( &nested ), remapVisitor ) );
-    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::ContainerShapeActor::StaticType(), static_cast<void*>( &shapes ), remapVisitor ) );
+    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::NestedContainerSubject::StaticType(), static_cast<void*>( &nested ), remapVisitor ) );
+    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::ContainerShapeSubject::StaticType(), static_cast<void*>( &shapes ), remapVisitor ) );
     SW_EXPECT_FALSE( remapVisitor.takeRemapFailed() );
 
     SW_EXPECT_TRUE( nested._grid == ( sw::vector<sw::vector<int32>>{

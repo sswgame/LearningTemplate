@@ -4,7 +4,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -153,6 +153,36 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
     ScopedSceneStateRegistration::s_listRestored.clear();
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
     SW_EXPECT_TRUE( ( ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ ScopedSceneStateRegistration::kStateByte } ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 읽기는 찍을 때 오브젝트 id → 지금 id 표를 내준다. 같은 프로세스는 원래 id 를 되살리고, 머리의 프로세스 토큰이 다르면(다른 실행) 새 id 를 받는다
+ * @details 리플레이 키의 물리 상태는 바디를 주인 오브젝트 id 로 짝짓는다. 다른 실행에서 찍은 키를 되돌릴 때 그 짝을 이 표로 옮긴다(`ScenePhysicsSubsystem::restoreSimulationState`).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ReadReportsObjectIDMap )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    const uint64        savedID = pManager->findGameObjectByName( hashed_string( "Marker" ) )->getObjectID();
+    const vector<uint8> bytes   = captureEmptyEnvelope( snapshot );
+
+    unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ), &mapObjectID ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), mapObjectID.size() );
+    SW_EXPECT_EQUAL( savedID, mapObjectID[savedID] );
+
+    vector<uint8> otherRun = bytes;
+    otherRun[8]            = static_cast<uint8>( otherRun[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(형식 머리 4 + 4 바이트 뒤)
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &mapObjectID ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), mapObjectID.size() );
+    const uint64 liveID = mapObjectID[savedID];
+    SW_EXPECT_TRUE( liveID != savedID ); // 번호 공간은 되돌아가지 않는다(`ObjectIDAllocatorSubsystem`) — 새 id 다
+    SW_EXPECT_NOT_NULL( pManager->findGameObjectByID( liveID ) );
 }
 
 /** @brief [GameStateSnapshotTest] 잘린 버퍼는 어디서 잘렸든 거절한다 */
@@ -309,10 +339,10 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
 {
     const AssetGUID guid    = *AssetGUID::tryParse( "0000000000000000000000000005ce4e" );
     const auto      makeOne = [&guid]( const utf8* pAssetID )
-    { return std::move( *AssetRegistry::merge( vector<AssetRegistryLayer>{
-          AssetRegistryLayer{ "one", { AssetRegistryEntry{ guid, pAssetID } } }
+    { return std::move( *AssetIndex::merge( vector<AssetIndexLayer>{
+          AssetIndexLayer{ "one", { AssetIndexEntry{ guid, pAssetID } } }
  } ) ); };
-    AssetRegistry previous = AssetRegistry::install( makeOne( "scenes/a.scene.xml" ) );
+    AssetIndex previous = AssetIndex::install( makeOne( "scenes/a.scene.xml" ) );
 
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
@@ -325,12 +355,12 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
         bytes = captureEmptyEnvelope( snapshot );
         SW_REQUIRE_TRUE( bytes.empty() == false );
     }
-    (void)AssetRegistry::install( makeOne( "scenes/moved/b.scene.xml" ) );
+    (void)AssetIndex::install( makeOne( "scenes/moved/b.scene.xml" ) );
     const optional<string> moved = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
-    (void)AssetRegistry::install( AssetRegistry{} );
+    (void)AssetIndex::install( AssetIndex{} );
     SW_EXPECT_LOG( "GameStateSnapshot.SceneNotInIndex" );
     const optional<string> gone = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
-    (void)AssetRegistry::install( std::move( previous ) );
+    (void)AssetIndex::install( std::move( previous ) );
     SW_EXPECT_EQUAL( string( "scenes/moved/b.scene.xml" ), moved.value_or( string{} ) );
     SW_EXPECT_FALSE( gone.has_value() );
 }

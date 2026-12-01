@@ -101,7 +101,7 @@ namespace sw
         const CalendarDate date{ arrField[0], static_cast<int32>( arrField[1] ), static_cast<int32>( arrField[2] ) };
         if ( date.isValid() == false )
             return false; // 그 달에 없는 날(02-31)이 다음 달로 넘어가 다른 시각이 되지 않게 한다
-        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + arrField[3] * 3600 + arrField[4] * 60 + arrField[5] ) * constant::time::kMillisecondsPerSecond };
+        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + arrField[3] * constant::time::kSecondsPerHour + arrField[4] * constant::time::kSecondsPerMinute + arrField[5] ) * constant::time::kMillisecondsPerSecond };
         return true;
     }
 
@@ -112,7 +112,8 @@ namespace sw
         const int64                             secOfDay = totalSec - days * constant::time::kSecondsPerDay;
         const CalendarDate                      date     = CalendarDate::fromUnixDays( days );
         StringBuilder<constant::buffer::kMax64> text;
-        text.appendFormat( "%04d-%02d-%02dT%02d:%02d:%02d", date._year, date._month, date._day, secOfDay / 3600, secOfDay / 60 % 60, secOfDay % 60 );
+        text.appendFormat( "%04d-%02d-%02dT%02d:%02d:%02d", date._year, date._month, date._day, secOfDay / constant::time::kSecondsPerHour, secOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute,
+                           secOfDay % constant::time::kSecondsPerMinute );
         return string( text.view() );
     }
 

@@ -229,7 +229,7 @@ namespace sw
 
         /**
          * @brief 기록(명령 · 위치 · 보관한 내역)을 씁니다. 코드 단계를 가진 명령은 빼고 위치를 맞춘다. 진행 중인 트랜잭션은 쓰지 않는다.
-         * @details 편집기 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateStore`)에 맡긴다 — 리로드 · 백엔드 교체 뒤의 새 인스턴스가 `load` 로 되찾는다.
+         * @details 편집기 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateTable`)에 맡긴다 — 리로드 · 백엔드 교체 뒤의 새 인스턴스가 `load` 로 되찾는다.
          */
         void save( Archive& outArchive ) const;
         /** @brief `save` 가 쓴 기록으로 바꿉니다. 읽지 못하거나 편집이 열려 있으면(`isEditOpen`) false 이고 스택은 부르기 전 그대로입니다. 알림 처리기는 그대로입니다. */

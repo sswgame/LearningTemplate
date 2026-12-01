@@ -31,10 +31,10 @@ namespace sw
                 if ( parsed.has_value() == false )
                     return nullopt;
                 LedgerTransferRequest request;
-                request._journalKey = string( journalKey );
-                request._reason     = string( reason );
-                request._time       = now;
-                request._actorKind  = LedgerActorKind::System;
+                request._journalKey     = string( journalKey );
+                request._reason         = string( reason );
+                request._time           = now;
+                request._instigatorKind = LedgerInstigatorKind::System;
                 request.addPosting( from, to, *parsed, 1 );
                 return request;
             }

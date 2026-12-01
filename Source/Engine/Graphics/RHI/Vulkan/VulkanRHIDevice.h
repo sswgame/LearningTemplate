@@ -15,10 +15,10 @@
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
+#include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
-#include "Engine/Graphics/RHI/Backend/RHISwapChainSet.h"
+#include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -94,7 +94,7 @@ namespace sw
 
 namespace sw
 {
-    /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다.
+    /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다. 상수 칸(b)의 오프셋은 디스크립터에 쓰지 않고 동적 오프셋으로 겁니다.
     struct VulkanSlotBinding
     {
         VkBuffer _buffer{ nullptr };
@@ -116,8 +116,12 @@ namespace sw
         VulkanSlotBinding _arrSlot[shaderslot::vk::kSlotBindingCount]{};
         /// @brief _arrSlot 중 바인딩된 슬롯의 비트입니다(binding 번호가 비트 위치입니다).
         uint64 _slotSetMask{ 0 };
-        /// @brief 마지막으로 확정한 세트 이후 바뀌었는지 여부입니다.
+        /// @brief 마지막으로 확정한 세트 이후 디스크립터(버퍼 · 구간 크기)가 바뀌었는지 여부입니다. 참이면 세트를 새로 받아 씁니다.
         uint8 _bDirty{ SW_TRUE };
+        /// @brief 상수 칸의 오프셋만 바뀌었는지 여부입니다. 세트는 그대로 두고 동적 오프셋만 바꿔 다시 겁니다.
+        uint8 _bOffsetDirty{ SW_FALSE };
+        /// @brief 마지막으로 쓴 세트입니다. 오프셋만 바뀐 드로우가 이 세트를 다시 겁니다(상태가 커맨드 버퍼와 함께 비워지므로 풀 리셋 뒤에 남지 않는다).
+        VkDescriptorSet _set{ nullptr };
     };
 } // namespace sw
 
@@ -277,6 +281,7 @@ namespace sw
             caps._bTessellationStages          = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
             caps._bGPUBreadcrumbs              = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute                = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bCopyQueue                   = _copyQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bGraphicsShaderWrites        = _bFragmentStores;
             caps._bWaveOperations              = _bWaveOperations;
             caps._bPlacedTextures              = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
@@ -469,11 +474,16 @@ namespace sw
          * @struct VulkanTransferJob
          * @brief 텍스처 전송 제출 하나의 커맨드 버퍼와 펜스입니다. 제출 뒤에도 살아 있다가 펜스를 지나면 `_listFreeTransferJob` 으로 돌아가 다시 쓰인다.
          * @details 버퍼는 `_transferCommandPool` 에서 받는다(`_transferMutex` 가 풀을 지킨다). 펜스는 다시 쓰기 직전에 리셋한다.
+         *          복사 큐 작업은 버퍼가 둘이고 펜스가 없다. 복사 버퍼는 `_copyCommandPool`, acquire 버퍼는 `_transferCommandPool` 에서 받고, 끝은 acquire 타임라인이 `_copyValue` 에 이른 것으로 본다.
          */
         struct VulkanTransferJob
         {
             VkCommandBuffer _commandBuffer{ nullptr };
-            VkFence         _fence{ nullptr };
+            VkFence         _fence{ nullptr };                ///< 그래픽스 큐 작업만 있다
+            VkCommandBuffer _acquireCommandBuffer{ nullptr }; ///< 복사 큐 작업만 있다 — 그래픽스 큐가 낼 acquire 배리어
+            uint64          _copyValue{ 0 };                  ///< 복사 큐 제출이 복사 타임라인에 신호한 값(0 이면 아직 내지 않았다)
+
+            [[nodiscard]] bool isCopyQueue() const { return _acquireCommandBuffer != nullptr; }
         };
 
         /** @brief 영속 매핑한 호스트 가시 버퍼 하나입니다(링 · 단독 버퍼). 바이트는 `_memory._pMapped` 에 오프셋을 더해 읽고 쓴다(쓴 뒤 flush, 읽기 전 invalidate). */
@@ -518,7 +528,7 @@ namespace sw
         void* getNativeCommandQueue() const override { return _graphicsQueue; }
 
         /**
-         * @brief ImGui Vulkan 백엔드 초기화에 필요한 핸들(인스턴스, 물리 디바이스, 큐 패밀리, 백버퍼 렌더 패스, 이미지 수)까지 채웁니다.
+         * @brief 인스턴스, 물리 디바이스, 큐 패밀리, 백버퍼 렌더 패스, 이미지 수까지 채웁니다. 큐 제출 잠금은 넘기지 않는다(`RHINativeHandles` 설명).
          * @details 에디터는 이 클래스를 모른다. `IRHIDevice::queryNativeHandles` 가 버전을 대조한 뒤 이 훅을 부른다.
          */
         [[nodiscard]] bool queryNativeHandlesInternal( RHINativeHandles& outHandles ) const override
@@ -528,10 +538,8 @@ namespace sw
             outHandles._pInstance       = _instance;
             outHandles._pPhysicalDevice = _physicalDevice;
             outHandles._pRenderPass     = _swapChain.getRenderPass();
-            outHandles._pQueueMutex     = &_queueMutex;
             outHandles._queueFamily     = _graphicsQueueFamilyIndex;
-            // 실제 스왑체인 이미지 수를 그대로 알린다. 매직 넘버 2 를 쓰면 백버퍼 개수 계약이 바뀔 때
-            // ImGui 쪽만 옛 값으로 남는다.
+            // 실제 스왑체인 이미지 수를 그대로 알린다. 매직 넘버 2 를 쓰면 백버퍼 개수 계약이 바뀔 때 받는 쪽만 옛 값으로 남는다.
             outHandles._imageCount    = ( _swapChain.getImageCount() == 0 ) ? constant::render::kMaxFrameCountInFlight
                                                                             : _swapChain.getImageCount();
             outHandles._minImageCount = outHandles._imageCount;
@@ -880,13 +888,33 @@ namespace sw
         [[nodiscard]] RHISubmitResult allocateStagingSpan( VulkanStagingRing& ring, uint64 sizeBytes, uint32 usageFlags, const utf8* pCaller, RHIStagingSpan& outSpan );
         /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveSolo` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireFinishedTransfers` 가 부릅니다. */
         void destroyIdleSoloBuffer( VulkanStagingRing& ring );
-        /** @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 기록을 시작합니다. `_transferMutex` 를 쥐고 부릅니다. */
-        [[nodiscard]] bool beginTransferJob( VulkanTransferJob& outJob );
         /**
-         * @brief 기록을 끝내고 큐 락 안에서 작업의 펜스와 함께 제출한 뒤, 같은 락 안에서 시리얼을 매깁니다(계약 5). 완료를 기다리지 않습니다.
+         * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 기록을 시작합니다. `_transferMutex` 를 쥐고 부릅니다.
+         * @param bCopyQueue 참이면 복사 큐 작업이다(`_copyQueue` 가 있을 때만). 복사 버퍼와 acquire 버퍼를 함께 연다. 종류마다 놀고 있는 목록이 따로다.
+         */
+        [[nodiscard]] bool beginTransferJob( VulkanTransferJob& outJob, bool bCopyQueue );
+        /**
+         * @brief 기록을 끝내고 큐 락 안에서 제출한 뒤, 같은 락 안에서 시리얼을 매깁니다(계약 5). 완료를 기다리지 않습니다.
+         * @details 그래픽스 큐 작업은 작업의 펜스와 함께 `submitToGraphicsQueue` 로 낸다. 복사 큐 작업은 복사 타임라인에 다음 값을 신호하고, acquire 버퍼를 같은 락 안에서
+         *          `_listPendingAcquire` 에 넣는다. 그래서 이 뒤의 어느 그래픽스 큐 제출도 acquire 보다 앞서 이 텍스처를 만지지 못한다.
          * @return 시리얼입니다. 제출하지 못했으면 결과를 보고하고 작업을 돌려놓은 뒤 0 입니다. `_transferMutex` 를 쥐고 부릅니다.
          */
-        [[nodiscard]] uint64 submitTransferJob( const VulkanTransferJob& job, const utf8* pWhere );
+        [[nodiscard]] uint64 submitTransferJob( VulkanTransferJob& job, const utf8* pWhere );
+        /**
+         * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 모든 서브리소스가 UNDEFINED 이며, 앞선 쓰기 전송이 없을 때만 참입니다(DX12 `isCopyQueueUpload` 와 같은 범위).
+         * @details 처음 쓰는 이미지는 어느 패밀리든 이전 없이 소유할 수 있다(명세: 내용이 필요 없으면 이전을 건너뛴다). 그래서 복사 큐 쪽 release 하나와 그래픽스 큐 쪽 acquire 하나면 된다.
+         *          두 번째 쓰기부터는 그래픽스 큐가 읽는 중일 수 있어 그래픽스 큐에 낸다.
+         */
+        [[nodiscard]] bool isCopyQueueUpload( const VulkanTextureRecord& record ) const;
+        /** @brief 복사 큐의 풀과 두 타임라인 세마포어를 놓고 `_copyQueue` 를 비웁니다(없는 것은 건너뛴다). 만들다 실패했을 때와 `shutdownTransfers` 가 부른다. */
+        void destroyCopyQueueObjects();
+        /**
+         * @brief 그래픽스 큐의 모든 `vkQueueSubmit` 이 거치는 곳입니다. 복사 큐 업로드의 acquire 가 쌓였으면 그 배치(`VulkanRHIBarrier::QueueAcquireSubmit`)를 @p pSubmitInfo 앞에 낸다.
+         * @details acquire 배치는 복사 타임라인을 ALL_COMMANDS 에서 기다리고 acquire 배리어의 뒤 범위가 새 레이아웃의 쓰임이라, 뒤 배치가 이 텍스처를 만지는 일은 복사 뒤로 밀린다
+         *          (DX12 `waitForCopyQueue` 자리). @p pSubmitInfo 가 null 이면 acquire 배치만 낸다(낼 것이 없고 펜스도 없으면 아무것도 하지 않는다). 잃은 장치면 내지 않는다.
+         * @return VkResult 입니다(헤더가 Vulkan 헤더를 포함하지 않아 정수로 돌려준다).
+         */
+        [[nodiscard]] int32 submitToGraphicsQueue( const VkSubmitInfo* pSubmitInfo, VkFence fence ) SW_REQUIRES_LOCK( _queueMutex );
         /** @brief 펜스를 지난 작업을 놀고 있는 작업 목록으로 돌려놓습니다. */
         void recycleTransferJob( const VulkanTransferJob& job );
         /**
@@ -970,6 +998,14 @@ namespace sw
          *          제출은 `_queueMutex` 로 그래픽스 큐와 같이 직렬화한다.
          */
         VkQueue _asyncComputeQueue;
+        /**
+         * @brief 전송 전용 큐 패밀리(TRANSFER 만)의 큐입니다. 처음 올리는 텍스처의 전체 업로드를 낸다(`isCopyQueueUpload`).
+         * @details 그런 패밀리 · 타임라인 세마포어 · `vkGetSemaphoreCounterValue` 가 없으면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
+         *          다른 패밀리라 업로드마다 소유권을 넘긴다(복사 큐 release, 그래픽스 큐 acquire). 제출은 `_queueMutex` 아래다.
+         */
+        VkQueue _copyQueue{ nullptr };
+        uint32  _copyQueueFamilyIndex{ 0 };
+        void*   _pGetSemaphoreCounterValue{ nullptr }; ///< PFN_vkGetSemaphoreCounterValue(1.2 코어). Android 로더는 1.1 까지만 내보내므로 장치에서 받는다
 
         /// @brief 창 하나의 서피스, 스왑체인, 백버퍼입니다. 이미지, 뷰, 프레임버퍼, 세마포어가 모두 여기 있습니다.
         VulkanRHISwapChain _swapChain;
@@ -1016,7 +1052,7 @@ namespace sw
          *          리스트 소멸자가 종료된 디바이스에 쌍을 반납하려 하고, 쌍의 풀이 누수되어 검증 레이어가 잡는다.
          *          DX12 와 DX11 도 같은 보호를 둔다.
          */
-        RHILiveCommandListSet<VulkanRHICommandContext> _liveCommandLists;
+        RHILiveCommandListTracker<VulkanRHICommandContext> _liveCommandLists;
         /// @brief 이번 프레임에 큐에 넣을 커맨드 버퍼들입니다. 기록 순서가 곧 실행 순서입니다.
         vector<VkCommandBuffer> _listPendingSubmit;
         /// @brief 프레임 스트림을 리스트 제출 지점마다 잘라 쓰는 추가 세그먼트 버퍼입니다(프레임 슬롯별로 재사용합니다).
@@ -1039,7 +1075,7 @@ namespace sw
         vector<VkCommandBuffer>            _listCommandBuffer;
         vector<VkFence> _listInFlightFence SW_GUARDED_BY( _renderThread );
         /// @brief 다른 창(`createSwapChain`) · 이 프레임에 이미지를 잡은 창(`useSwapChain`, `endFrame` 이 신호 · 표시한 뒤 비운다) · 다음 프레임에 다시 만들 창.
-        RHISwapChainSet<VulkanRHISwapChain> _windowSwapChains;
+        RHISwapChainManager<VulkanRHISwapChain> _windowSwapChains;
         /// @brief 이 프레임에 새로 획득한 이미지의 acquire 세마포어입니다. 이 프레임의 첫 제출(즉시 모드 비우기 · `endFrame`)이 모두 기다리고 비운다.
         vector<VkSemaphore> _listPendingAcquireWait;
         /// @brief 조인이 남긴 컴퓨트 신호 세마포어입니다. 다음 그래픽스 제출(포크 · 조인의 비우기 · 즉시 모드 · `endFrame`)이 모두 기다리고 비운다.
@@ -1203,10 +1239,19 @@ namespace sw
          * @brief 텍스처 전송의 기록과 제출을 직렬화합니다. 전송 커맨드 풀, 전송이 바꾸는 레이아웃 기록의 순서를 지킨다.
          * @details 잡는 순서는 `_transferMutex` → `_queueMutex` → `_transferFenceQueue` 이다(레이아웃 기록은 레코드의 원자값이라 락이 없다). 링 할당과 소스 복사는 이 락 밖에서 한다.
          */
-        mutex                                          _transferMutex;
-        VkCommandPool                                  _transferCommandPool; ///< 텍스처 전송 전용 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
-        mutex                                          _transferJobMutex;    ///< `_listFreeTransferJob` 만 지키는 잎 락(펜스 줄의 회수 콜백 안에서 잡는다)
-        vector<VulkanTransferJob> _listFreeTransferJob SW_GUARDED_BY( _transferJobMutex );
+        mutex                                              _transferMutex;
+        VkCommandPool                                      _transferCommandPool; ///< 텍스처 전송 전용 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
+        mutex                                              _transferJobMutex;    ///< `_listFreeTransferJob` 만 지키는 잎 락(펜스 줄의 회수 콜백 안에서 잡는다)
+        vector<VulkanTransferJob> _listFreeTransferJob     SW_GUARDED_BY( _transferJobMutex );
+        vector<VulkanTransferJob> _listFreeCopyTransferJob SW_GUARDED_BY( _transferJobMutex ); ///< 복사 큐 작업(복사 버퍼 + acquire 버퍼)
+        VkCommandPool                                      _copyCommandPool{ nullptr };        ///< 복사 큐 패밀리의 전송 풀(RESET_COMMAND_BUFFER). `_transferMutex` 가 지킨다
+        /// @brief 복사 큐가 제출마다 다음 값을 신호하는 타임라인 세마포어입니다. 그래픽스 큐의 acquire 배치가 기다린다.
+        VkSemaphore _copyTimeline{ nullptr };
+        /// @brief 그래픽스 큐의 acquire 배치가 같은 값을 신호하는 타임라인 세마포어입니다. 복사 큐 작업은 이 값이 `_copyValue` 에 이르면 끝났다(acquire 버퍼까지 다 돌았다).
+        VkSemaphore               _acquireTimeline{ nullptr };
+        uint64 _copyTimelineValue SW_GUARDED_BY( _queueMutex ) = 0; ///< 복사 큐에 마지막으로 낸 값
+        /// @brief 복사 큐에 냈지만 그래픽스 큐에 아직 내지 않은 acquire 버퍼입니다(복사 제출 차례). 다음 `submitToGraphicsQueue` 가 모두 낸다.
+        vector<VkCommandBuffer> _listPendingAcquire SW_GUARDED_BY( _queueMutex );
 
         sw::unique_ptr<VulkanRHICommandContext> _frameStreamContext;
 

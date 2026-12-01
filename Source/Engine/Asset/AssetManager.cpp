@@ -21,8 +21,8 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
@@ -123,8 +123,8 @@ namespace sw
         , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
         , _listReloadEntry{}
         , _configReloadedSubscription{}
-        , _listBaseRegistryLayer{}
-        , _bSourceRegistryBaseReady{ SW_FALSE }
+        , _listBaseIndexLayer{}
+        , _bSourceIndexBaseReady{ SW_FALSE }
     {
         // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — Resource 는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
         // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다. 등록 · "내장인가" 판정이 모두 이 목록을 본다.
@@ -431,7 +431,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         }
         // GUID 참조는 이 색인으로 풀린다 — 게임 데이터를 읽기 전에 선다. 못 지으면 참조가 모두 풀리지 않으므로 기동을 멈춘다.
-        if ( installAssetRegistry( source ) == false )
+        if ( installAssetIndex( source ) == false )
             return SubsystemInitResult::Failed;
         return SubsystemInitResult::Succeeded;
     }
@@ -442,12 +442,12 @@ namespace sw
             publishLoadPolicy();
     }
 
-    bool AssetManager::rebuildAssetRegistry()
+    bool AssetManager::rebuildAssetIndex()
     {
-        return installAssetRegistry( _pPackManager->getContentSource() );
+        return installAssetIndex( _pPackManager->getContentSource() );
     }
 
-    bool AssetManager::buildBaseRegistryLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetRegistryLayer>& outListLayer ) const
+    bool AssetManager::buildBaseIndexLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const
     {
         outListLayer.clear();
         if ( source == ContentSource::Cooked )
@@ -467,19 +467,19 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %# '%#'", indexID, index.error().message(), index.error().detail() );
                     return false;
                 }
-                AssetRegistryLayer layer{ indexID, {} };
+                AssetIndexLayer layer{ indexID, {} };
                 layer._listRedirect = index->_listRedirect;
                 layer._listEntry.reserve( index->_listEntry.size() );
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
                 {
-                    layer._listEntry.push_back( AssetRegistryEntry{ entry._guid, AssetPaths::makeAssetID( domain, entry._path ) } );
+                    layer._listEntry.push_back( AssetIndexEntry{ entry._guid, AssetPaths::makeAssetID( domain, entry._path ) } );
                 }
                 outListLayer.push_back( std::move( layer ) );
             }
         }
         else
         {
-            // 기동 때 한 번 훑는다 — 에디터가 만들고 옮기고 임포트한 에셋은 그 자리에서 줄을 고친다(`AssetRegistry::record` · `move`, 파일 감시 `AssetHotReloadSubsystem::recordIdentity`).
+            // 기동 때 한 번 훑는다 — 에디터가 만들고 옮기고 임포트한 에셋은 그 자리에서 줄을 고친다(`AssetIndex::record` · `move`, 파일 감시 `AssetHotReloadSubsystem::recordIdentity`).
             const ProcessRoots& roots = ProcessRoots::get();
             AssetIdentityRules  rules;
             if ( rules.load( roots._project ) == false )
@@ -498,25 +498,25 @@ namespace sw
             if ( listIssue.empty() == false )
                 SW_LOG_WARNING_ID( "AssetManager.SourceIndexIssues", "Source content: %# asset identity issues (first: %#) - their GUID references will not resolve; run py -3 -m Scripts asset-ids --fix",
                                    listIssue.size(), listIssue.front().toString() );
-            outListLayer.push_back( database.makeRegistryLayer( roots._content.str() ) );
+            outListLayer.push_back( database.makeIndexLayer( roots._content.str() ) );
         }
         return true;
     }
 
-    bool AssetManager::installAssetRegistry( const ContentSource source )
+    bool AssetManager::installAssetIndex( const ContentSource source )
     {
         // 소스 바닥 층(콘텐츠 전체 스캔)은 한 번 지어 다시 쓴다 — 모드 적용 · 해제마다 훑지 않는다. 쿠킹 바닥 층(도메인 색인 몇 개)은 패치 팩이 도메인 색인 파일을
         // 덮을 수 있어 매번 다시 읽는다(싸다).
-        const bool bReuseSourceBase = source == ContentSource::Source && _bSourceRegistryBaseReady == SW_TRUE;
+        const bool bReuseSourceBase = source == ContentSource::Source && _bSourceIndexBaseReady == SW_TRUE;
         if ( bReuseSourceBase == false )
         {
-            vector<AssetRegistryLayer> listBase;
-            if ( buildBaseRegistryLayers( source, _pPackManager->getMountedDomainsByPriority(), listBase ) == false )
+            vector<AssetIndexLayer> listBase;
+            if ( buildBaseIndexLayers( source, _pPackManager->getMountedDomainsByPriority(), listBase ) == false )
                 return false;
-            _listBaseRegistryLayer    = std::move( listBase );
-            _bSourceRegistryBaseReady = source == ContentSource::Source ? SW_TRUE : SW_FALSE;
+            _listBaseIndexLayer    = std::move( listBase );
+            _bSourceIndexBaseReady = source == ContentSource::Source ? SW_TRUE : SW_FALSE;
         }
-        vector<AssetRegistryLayer> listLayer = _listBaseRegistryLayer;
+        vector<AssetIndexLayer> listLayer = _listBaseIndexLayer;
         // 패치 · 모드 팩이 실은 자기 색인(줄은 전체 에셋 id) — 도메인 층 뒤에 쌓아 그 팩의 새 에셋과 옮긴 줄이 이긴다. 색인을 싣지 않은 패치 팩(바뀐 파일만)은 건너뛴다.
         vector<string> listPatchText;
         vector<string> listPatchSource;
@@ -533,21 +533,21 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %# '%#'", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error().message(), index.error().detail() );
                 return false;
             }
-            AssetRegistryLayer layer{ listPatchSource[patchIndex], {}, index->_listRedirect };
+            AssetIndexLayer layer{ listPatchSource[patchIndex], {}, index->_listRedirect };
             for ( const AssetPackIndexEntry& entry : index->_listEntry )
             {
-                layer._listEntry.push_back( AssetRegistryEntry{ entry._guid, entry._path } );
+                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, entry._path } );
             }
             listLayer.push_back( std::move( layer ) );
         }
-        expected<AssetRegistry> registry = AssetRegistry::merge( listLayer );
+        expected<AssetIndex> registry = AssetIndex::merge( listLayer );
         if ( registry.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %# '%#'", registry.error().message(), registry.error().detail() );
             return false;
         }
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
-        (void)AssetRegistry::install( std::move( *registry ) );
+        (void)AssetIndex::install( std::move( *registry ) );
         return true;
     }
 

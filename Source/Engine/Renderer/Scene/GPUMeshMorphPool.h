@@ -31,7 +31,7 @@
  * 것과 같은 방식이다). 결과를 읽는 쪽(정점 셰이더)은 모프와 똑같아 새 그리기 코드가 없다.
  *
  * [모프 구간의 부분 갱신 — C-43]
- * 모프 메시는 정점 풀(`GPUMeshVertexPool`)과 같은 구조다. 메시마다 `SpanAllocator` 구간과 칸 번호를 받고, 집합이 바뀌면 들어온 메시의 레스트만
+ * 모프 메시는 정점 풀(`GPUMeshVertexPool`)과 같은 구간 풀(`GPUSpanPool`)을 쓴다. 메시마다 구간과 칸 번호를 받고, 집합이 바뀌면 들어온 메시의 레스트만
  * 그 구간에 올린다(`updateBufferRegions`, `Busy` 면 다음 `update` 가 처음부터 다시 꾸린다). 나간 메시의 구간은 그 `update` 의 펜스 값(`RHIFence`)을 GPU 가 끝낸 뒤에 돌려받는다. 칸 번호(레스트 노멀의 w)는
  * 메시가 풀에 있는 동안 바뀌지 않는다. 모프 구간의 길이는 용량이라 빈 자리가 섞인다 — 컴퓨트는 빈 자리도 돌지만 아무도 그 결과를 읽지 않는다.
  * 스킨 구간은 모프 용량 뒤에서 시작하므로 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 바뀌지 않는다.
@@ -43,9 +43,9 @@
  *
  * [스킨 원본의 구간 갱신]
  * 스킨 원본도 같은 구조다. 원본(스킨 데이터 번호)마다 레스트 구간 · 차이 구간(둘 다 레스트 버퍼 `_skinRest` 안, 원소 하나 = float4 셋)과 가중치 구간(`_skinWeight`)을
- * `SpanAllocator` 로 따로 받고, 새로 들어온 원본의 구간만 올린다. 나간 원본의 구간은 펜스 값이 끝난 뒤에 돌려받고, 다 차면 1.5 배로 다시 만들어 전부 올린다.
+ * 구간 풀(`GPUSpanPool`, 구간 셋 · 할당기 둘)에서 받고, 새로 들어온 원본의 구간만 올린다. 나간 원본의 구간은 펜스 값이 끝난 뒤에 돌려받고, 다 차면 1.5 배로 다시 만들어 전부 올린다.
  * 가중치 안의 차이 시작 번호는 원본의 차이 구간 시작에 대한 상대 번호라 다른 원본이 들고 나도 바뀌지 않는다. 구간 시작 셋(가중치 · 레스트 · 차이)은 인스턴스 표 줄이 싣는다.
- * 같은 원본을 쓰는 인스턴스는 한 구간을 나눠 쓰며 `_refCount` 로 센다. 언리얼 GPU Skin Cache 가 스켈레탈 메시마다 버퍼 구간을 나누고, 유니티 GPU skinning 이 메시 단위 버퍼 구간을 두는 것과 같은 선이다.
+ * 같은 원본을 쓰는 인스턴스는 한 구간을 나눠 쓰며 표시할 때 센다(`GPUSpanPool::Entry::_markCount`). 언리얼 GPU Skin Cache 가 스켈레탈 메시마다 버퍼 구간을 나누고, 유니티 GPU skinning 이 메시 단위 버퍼 구간을 두는 것과 같은 선이다.
  */
 #pragma once
 #include "Core/Container/IDAllocator.h"
@@ -59,10 +59,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
-#include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Graphics/RHI/SpanAllocator.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw
 {
@@ -258,28 +257,39 @@ namespace sw
         void release( IRHIDevice* pDevice );
 
     private:
-        /** @brief 모프 구간에 든 메시 하나의 기록입니다. */
-        struct MorphEntry
+        /** @brief 모프 구간 정책입니다. 메시 내용 토큰마다 레스트 구간 하나(정점 수)입니다. */
+        struct MorphSpanPolicy
         {
-            const Mesh* _pMesh{ nullptr };     ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
-            uint64      _seenUpdate{ 0 };      ///< 이 메시를 마지막으로 본 `update` 의 번호
-            uint32      _base{ kInvalidBase }; ///< 구간 시작. 못 들어갔으면 kInvalidBase
-            uint32      _count{ 0 };
-            uint32      _slot{ kInvalidBase }; ///< 칸 번호(`_listPoolMorph` 의 자리). 레스트 노멀의 w 가 이 번호 + 1 이다
+            using Key = IdentityToken;
+            struct Payload
+            {
+                const Mesh* _pMesh{ nullptr };     ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
+                uint32      _slot{ kInvalidBase }; ///< 칸 번호(`_listPoolMorph` 의 자리). 레스트 노멀의 w 가 이 번호 + 1 이다
+            };
+            static constexpr uint32 kSpanCount      = 1u;
+            static constexpr uint32 kAllocatorCount = 1u;
+            static constexpr uint32 getAllocatorOf( uint32 ) { return 0u; }
         };
+        using MorphSpanPool = GPUSpanPool<MorphSpanPolicy>;
+        using MorphEntry    = MorphSpanPool::Entry;
 
-        /// @brief 스킨 원본 하나의 기록입니다(스킨 데이터 번호가 키). 같은 원본을 쓰는 인스턴스는 한 구간을 나눠 쓴다.
-        struct SkinSource
+        static constexpr uint32 kSkinRestSpan   = 0u; ///< 레스트 구간(레스트 버퍼, 그릴 정점 수 = LOD 0 + 낮은 단계)
+        static constexpr uint32 kSkinDeltaSpan  = 1u; ///< 모프 차이 구간(레스트 버퍼, 차이 수 — 없으면 0 이고 시작도 0)
+        static constexpr uint32 kSkinWeightSpan = 2u; ///< 가중치 구간(가중치 버퍼, 그릴 정점 수)
+        /** @brief 스킨 원본 정책입니다. 스킨 데이터 번호마다 구간 셋이고, 레스트 · 차이는 레스트 버퍼 할당기(0), 가중치는 가중치 버퍼 할당기(1)에서 받는다. */
+        struct SkinSourcePolicy
         {
-            const Mesh* _pMesh{ nullptr };         ///< 이번 update 에서 본 대표 메시(그 호출 동안만 유효합니다)
-            uint64      _seenUpdate{ 0 };          ///< 이 원본을 마지막으로 본 `update` 의 번호
-            uint32      _refCount{ 0 };            ///< 이번 update 에서 이 원본을 쓰는 스킨 메시 수
-            uint32      _restBase{ kInvalidBase }; ///< 레스트 구간 시작(레스트 버퍼의 정점). 못 들어갔으면 kInvalidBase
-            uint32      _restCount{ 0 };           ///< 레스트 구간 길이 = 그릴 정점 수(LOD 0 + 낮은 단계)
-            uint32      _deltaBase{ 0 };           ///< 차이 구간 시작(레스트 버퍼의 원소)
-            uint32      _deltaCount{ 0 };
-            uint32      _weightBase{ 0 }; ///< 가중치 구간 시작(가중치 버퍼의 정점)
+            using Key = IdentityToken;
+            struct Payload
+            {
+                const Mesh* _pMesh{ nullptr }; ///< 이번 update 에서 본 대표 메시(그 호출 동안만 유효합니다)
+            };
+            static constexpr uint32 kSpanCount      = 3u;
+            static constexpr uint32 kAllocatorCount = 2u;
+            static constexpr uint32 getAllocatorOf( uint32 span ) { return span == kSkinWeightSpan ? 1u : 0u; }
         };
+        using SkinSourcePool  = GPUSpanPool<SkinSourcePolicy>;
+        using SkinSourceEntry = SkinSourcePool::Entry;
 
         /// @brief 모프 구간의 최소 용량(정점 수)입니다. 미리보기 메시 하나가 들어올 때마다 다시 채우지 않게 합니다.
         static constexpr uint32 kMinMorphVertices = 4u * 1024u;
@@ -291,10 +301,8 @@ namespace sw
         static bool isSameList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listBuiltContentID );
         /** @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본의 구간만 올리고, 나간 원본의 구간은 미뤄 돌려받습니다. */
         void rebuildSkinSources( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh );
-        /** @brief 새 원본에 레스트 · 차이 · 가중치 구간을 줍니다. @return 자리가 모자라거나 상한을 넘으면 false 입니다(호출자가 다시 채웁니다). */
-        [[nodiscard]] bool allocateSkinSource( struct SkinSource& inoutSource );
         /** @brief 원본의 레스트 · 차이 · 가중치를 올릴 조각으로 모읍니다(`flushSkinSourceUpload` 가 올립니다). */
-        void appendSkinSourceData( const struct SkinSource& source );
+        void appendSkinSourceData( const SkinSourceEntry& source );
         /** @brief 모은 조각을 레스트 · 가중치 버퍼에 올립니다. 못 올리면(`Busy`) 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`). */
         void flushSkinSourceUpload( IRHIDevice* pDevice );
         /** @brief 갱신 결과가 `Busy` 면 다음 update 가 모프 · 스킨 원본 구간을 처음부터 다시 꾸려 통째로 올리게 표시합니다. 어느 구간을 못 올렸는지는 따로 들지 않는다. */
@@ -310,16 +318,10 @@ namespace sw
          * @param bRepack 지난 갱신이 `Busy` 였다. 집합이 같아도 처음부터 다시 꾸린다.
          */
         bool updateMorphMeshes( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, bool bRepack );
-        /** @brief 목록의 메시를 이번 갱신 번호로 표시하고, 처음 보는 내용 토큰을 `_listScratchAdded` 에 모읍니다. @return 무엇이든 바뀌었으면 true 입니다. */
-        bool markListedMorphMeshes( const vector<Mesh*>& listMorphMesh );
-        /** @brief 이번 목록에 없는 메시의 구간과 칸을 돌려줍니다. @return 하나라도 지웠으면 true 입니다. */
-        bool sweepUnlistedMorphMeshes( uint64 retireFenceValue );
         /** @brief 들어온 메시에 구간과 칸을 주고 레스트를 올립니다. @return 자리가 모자라면 false 입니다(호출자가 다시 채웁니다). */
         [[nodiscard]] bool placeAddedMorphMeshes( IRHIDevice* pDevice );
-        /** @brief 모프 구간을 더 큰 새 레스트 버퍼로 다시 채웁니다. 살아 있는 모프 메시를 앞에서부터 다시 잇습니다. */
+        /** @brief 모프 구간을 새 레스트 버퍼로 다시 채웁니다. 살아 있는 모프 메시를 앞에서부터 다시 잇습니다. */
         void repackMorph( const RHIUploadPhase& phase );
-        /** @brief 메시의 모프 구간과 칸을 돌려줍니다(구간은 `retireFenceValue` 뒤에 다시 나갑니다). */
-        void releaseMorphEntry( MorphEntry& inoutEntry, uint64 retireFenceValue );
         /** @brief 메시의 레스트 정점을 칸 번호를 실어 `_listScratchRest` 에 덧붙입니다. */
         void appendRestVertices( const Mesh& mesh, uint32 slot );
 
@@ -335,13 +337,7 @@ namespace sw
         /// @brief 풀에 든 모프 메시(칸 순서)입니다. 레스트 노멀의 w 가 이 번호 + 1 입니다. 나간 메시의 칸은 nullptr 이고 `_freeMorphSlot` 에 있습니다.
         vector<const Mesh*>                  _listPoolMorph;
         IDAllocator<uint32, IDPolicy::Reuse> _freeMorphSlot;
-        /// @brief 모프 메시 내용 토큰 → 기록입니다(`_mapSkinSource` 와 같은 모양 — 키가 토큰을 들어 지운 메시의 주소가 새 메시의 키로 다시 쓰이지 않는다).
-        unordered_map<IdentityToken, MorphEntry> _mapMorphEntry;
-        SpanAllocator                            _morphAllocator;
-        /// @brief 이번 update 에 구간이 필요한 모프 메시, 예산 때문에 못 들어간 채 남은 메시, 나간 메시입니다(프레임마다 할당하지 않습니다).
-        vector<IdentityToken> _listScratchAdded;
-        vector<IdentityToken> _listScratchRetry;
-        vector<IdentityToken> _listScratchRemoved;
+        MorphSpanPool                        _morphSpans; ///< 모프 메시 내용 토큰 → 레스트 구간 · 칸(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         /// @brief 올릴 레스트와 조각입니다.
         vector<GPUMorphVertex>      _listScratchRest;
         vector<RHIBufferCopyRegion> _listScratchRegion;
@@ -349,7 +345,7 @@ namespace sw
         vector<uint64> _listDeformProgramGeneration;
         /// @brief 프로그램 버퍼를 모으는 버퍼입니다(바뀐 프레임에만 쓴다).
         vector<float4> _listScratchDeformProgram;
-        /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidBase` 다. `_skinResultOffsets` 에 그대로 올린다. 모프 메시는 `_mapMorphEntry` 에 있습니다.
+        /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidBase` 다. `_skinResultOffsets` 에 그대로 올린다. 모프 메시는 `_morphSpans` 에 있습니다.
         vector<GPUSkinResultOffset> _listSkinResultOffset;
         /// @brief 지난 update 의 스킨 메시 · 칸 목록과 내용 번호입니다(받은 그대로이며 풀에 들어가지 못한 것도 포함합니다).
         vector<AnimationSkinSlotKey> _listBuiltSkinSlot;
@@ -359,13 +355,9 @@ namespace sw
         vector<const Mesh*>        _listSkinMesh;
         vector<uint32>             _listSkinSlot;
         vector<GPUSkinInstanceRow> _listSkinRow;
-        /// @brief 풀에 든 스킨 원본(스킨 데이터 번호 → 기록)과 구간 할당기(레스트 버퍼 · 가중치 버퍼, 단위 = 원소 하나)입니다.
-        unordered_map<IdentityToken, SkinSource> _mapSkinSource; ///< 키가 원본 토큰을 들어 나간 원본의 주소가 새 원본의 키로 다시 쓰이지 않는다
-        SpanAllocator                            _skinRestAllocator;
-        SpanAllocator                            _skinWeightAllocator;
-        /// @brief 이번 update 에서 새로 들어온 원본, 올릴 데이터와 조각입니다(프레임마다 할당하지 않습니다).
-        vector<IdentityToken>       _listScratchSkinAdded;
-        vector<IdentityToken>       _listScratchSkinRemoved;
+        /// @brief 풀에 든 스킨 원본(스킨 데이터 번호 → 레스트 · 차이 · 가중치 구간, 단위 = 원소 하나)입니다.
+        SkinSourcePool _skinSources;
+        /// @brief 올릴 스킨 원본 데이터와 조각입니다(프레임마다 할당하지 않습니다).
         vector<GPUMorphVertex>      _listScratchSkinRest;
         vector<float4>              _listScratchSkinWeight;
         vector<RHIBufferCopyRegion> _listScratchSkinRestRegion;
@@ -380,8 +372,6 @@ namespace sw
         uint32         _skinBoneCount{ 0 };
         uint32         _skinSourceVertexCount{ 0 };
         uint32         _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
-        uint64         _updateCount{ 0 };                        ///< update 를 부른 수 — 이번 목록에서 본 메시 · 원본의 표시(`_seenUpdate`)다
-        RHIFence       _gpuFence;                                ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
         uint32         _skinParity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceSkinHistory` 가 바꾼다)
         uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
         uint8          _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다

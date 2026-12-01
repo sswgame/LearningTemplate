@@ -23,6 +23,7 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -178,14 +179,14 @@ namespace sw
     ENUM()
     enum class AsymmetricHorrorEventKind : uint8
     {
-        Hit = 0, ///< `_actor` 는 맞은 생존자이다
+        Hit = 0, ///< `_subject` 는 맞은 생존자이다
         Missed,
         Downed,
         PickedUp,
         Hooked, ///< `_value` 는 단계이다
         HookStageAdvanced,
         Sacrificed, ///< `_value` 가 1 이면 출혈사이다
-        Rescued,    ///< `_actor` 는 구한 쪽, `_target` 은 구해진 쪽이다
+        Rescued,    ///< `_subject` 는 구한 쪽, `_target` 은 구해진 쪽이다
         WiggledFree,
         Healed,             ///< `_target` 은 나은 쪽, `_value` 는 새 상태(SurvivorState)이다
         SkillCheckStarted,  ///< `_value` 는 목표 시각이다(그 일의 시계이며 `findActivityProgress` 로 얻는다)
@@ -202,7 +203,7 @@ namespace sw
         PalletDropped,
         KillerStunned, ///< `_value` 는 시간이다
         PalletBroken,
-        Vaulted, ///< `_actor` 가 -1 이면 살인마이고, `_target` 은 창틀이며, `_value` 가 1 이면 빠른 넘기이다
+        Vaulted, ///< `_subject` 가 -1 이면 살인마이고, `_target` 은 창틀이며, `_value` 가 1 이면 빠른 넘기이다
         WindowBlocked,
         LockerGrab,
         KillerAbilityUsed, ///< `_value` 는 능력이 이어지는 시간이다
@@ -215,7 +216,7 @@ namespace sw
         using Kind = AsymmetricHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `AsymmetricHorrorEventKind` 이다
         float3          _position{};
         float32         _value{ 0.0f };
-        optional<int32> _actor{};
+        optional<int32> _subject{};
         optional<int32> _target{};
         Kind            _kind{ Kind::Hit };
     };
@@ -321,12 +322,12 @@ namespace sw
         const InteractionProgress* findActivityProgress( int32 survivor ) const;
         void                       makeSnapshot( AsymmetricHorrorSnapshot& outSnapshot ) const;
         /** @brief 스냅샷(`AsymmetricHorrorSnapshot`)을 넷 채널의 종류 @p kind 로 등록합니다. 채널을 봉인하기 전에 부르고, 그 채널이 내준 호스트 설정으로 연결한다(핸드셰이크가 스키마를 확인한다). */
-        [[nodiscard]] static bool registerSnapshotMessage( NetMessageChannel& inoutChannel, uint8 kind );
+        [[nodiscard]] static bool registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind );
         /**
          * @brief 서버 권위 상태(`AsymmetricHorrorSnapshot`)를 봉인한 채널의 메시지(종류 바이트 + 스키마 해시 없는 본문)로 씁니다. 받는 쪽은 `NetMessageChannel::readMessage` 로 읽는다.
          * @return 범위 밖 값(255 개를 넘는 목록, 갈고리 단계 15 초과 등)이 있거나, 채널이 봉인 전이거나, 그 종류에 스냅샷을 등록하지 않았으면 false 입니다(잘라 쓰지 않는다).
          */
-        [[nodiscard]] bool writeSnapshotMessage( const NetMessageChannel& channel, uint8 kind, NetMessageWriter& outWriter ) const;
+        [[nodiscard]] bool writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const;
         /**
          * @brief 세이브와 핫 리로드용 전체 상태를 씁니다. 살인마 id, 판(`MatchState`), 걸음, 무대(위치, 판자, 사물함, 창틀, 발전기, 탈출구, 해치),
          *        생존자(체력, 치료 진행, 점수, 타이머, 갈고리, 하던 일), 살인마(점수, 위치, 쿨다운, 들고 있는 생존자), 엔드게임을 씁니다. 네트워크 스냅샷(`writeSnapshotMessage`)은
@@ -407,7 +408,7 @@ namespace sw
          */
         [[nodiscard]] bool isStateConsistent() const;
         void               makeNoise( int32 survivor, float32 radius, const float3& position );
-        void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> actor, optional<int32> target, float32 value, const float3& position );
+        void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
         SW_CODEC_STATE AsymmetricHorrorMatchSettings _settings;

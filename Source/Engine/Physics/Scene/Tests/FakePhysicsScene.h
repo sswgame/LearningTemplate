@@ -118,6 +118,8 @@ namespace sw
         bool                   setValidCharacterSize( PhysicsCharacterHandle, float32, float32 ) override { return false; }
         PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle, const PhysicsWheeledVehicleDesc& ) override { return PhysicsVehicleHandle{}; }
         PhysicsSoftBodyHandle  createValidSoftBody( const PhysicsSoftBodyDesc& ) override { return PhysicsSoftBodyHandle{}; }
+        bool                   saveValidSimulationState( vector<uint8>& ) const override { return false; }
+        bool                   restoreValidSimulationState( span<const uint8>, const unordered_map<uint64, uint64>& ) override { return false; }
 
     private:
         vector<ContactEvent>      _listContactEvent{};

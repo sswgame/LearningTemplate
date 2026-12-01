@@ -185,6 +185,16 @@ namespace sw
         return static_cast<float32>( quadrant == 1 || quadrant == 2 ? -value : value );
     }
 
+    float32 DeterministicMathUtil::asin( float32 x ) noexcept
+    {
+        using Internal       = DeterministicMathUtilInternal;
+        const bool bInDomain = x >= -1.0f && x <= 1.0f; // NaN 도 여기서 걸린다
+        if ( bInDomain == false )
+            return std::numeric_limits<float32>::quiet_NaN();
+        const float64 angle = Internal::asinUnit( std::fabs( static_cast<float64>( x ) ) );
+        return static_cast<float32>( std::signbit( x ) ? -angle : angle ); // -0 은 -0 이다(libm 과 같다)
+    }
+
     float32 DeterministicMathUtil::acos( float32 x ) noexcept
     {
         using Internal       = DeterministicMathUtilInternal;

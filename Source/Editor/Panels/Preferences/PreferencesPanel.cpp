@@ -10,7 +10,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -33,7 +33,7 @@ namespace sw::editor
     {
         // 체크를 먼저 둔다 — 검색 칸이 남은 폭을 다 쓰므로 뒤에 두면 창 밖으로 밀린다.
         (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ModifiedOnly" ), &_model.editModifiedOnly() } ); // 다음 그리드가 읽는다
-        EditorSelfTestMarks::record( "preferences.modifiedOnly" );
+        EditorAutomationMarks::record( "preferences.modifiedOnly" );
         ImGui::SameLine();
         _grid.drawSearchBar( "preferences.search" );
 
@@ -83,7 +83,7 @@ namespace sw::editor
             _grid.drawProperties( target, nullptr, _listHidden ); // 고른 섹션은 왼쪽 목록이 보인다 — 같은 이름을 머리글로 다시 쓰지 않는다
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetSection" ), "Reset Section" ) } ) )
                 _model.resetSelectedSection();
-            EditorSelfTestMarks::record( "preferences.resetSection" );
+            EditorAutomationMarks::record( "preferences.resetSection" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetSection" ) );
         }
         _model.flushEdit(); // 놓은 편집을 한 단계로 올린다

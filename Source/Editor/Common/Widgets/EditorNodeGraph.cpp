@@ -13,8 +13,8 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
@@ -55,7 +55,7 @@ namespace sw::editor
             static float2 toNodePosition( const ImVec2& canvasPoint ) { return float2{ MathUtil::floor( canvasPoint.x ), MathUtil::floor( canvasPoint.y ) }; }
 
             /// @brief 맞춤 · 미니맵 이동의 보기 움직임 시간(초) — 라이브러리 기본 스크롤 시간과 같은 결로 짧게 둔다.
-            static constexpr float32 kNavigateSeconds = 0.2f;
+            static constexpr Duration kNavigateSeconds = Duration::fromMilliseconds( 200 );
             /// @brief 핀에서 고른 노드가 나타나기를 기다리는 프레임 — 패널은 고른 프레임에 노드를 넣고 다음 프레임에 그린다. 넣지 못했으면(한도) 요청을 버린다.
             static constexpr uint32 kAutoLinkWaitFrames = 3;
             /// @brief 미니맵의 기본 크기(글자 줄 높이 배) — 언리얼 · Godot 미니맵처럼 캔버스 구석의 작은 판이다.
@@ -270,7 +270,7 @@ namespace sw::editor
         collectMinimap();
         measureCommentRequest();
         ed::End();
-        EditorSelfTestMarks::recordFormat( "%#.canvas", _markScope ); // 마지막 항목은 캔버스 자식 창이다
+        EditorAutomationMarks::recordFormat( "%#.canvas", _markScope ); // 마지막 항목은 캔버스 자식 창이다
         // 막대 · 미니맵은 캔버스 다음에 연 자식 창이라 캔버스 위에 놓이고 마우스도 먼저 받는다(노드 편집기는 그 아래를 누른 것으로 보지 않는다).
         drawViewBar();
         if ( _bMinimapVisible )
@@ -301,14 +301,14 @@ namespace sw::editor
     void EditorNodeGraph::endPin()
     {
         ed::EndPin();
-        if ( EditorSelfTestMarks::isEnabled() == false || _listFramePin.empty() )
+        if ( EditorAutomationMarks::isEnabled() == false || _listFramePin.empty() )
             return;
         // 캔버스 안의 항목 좌표는 캔버스 좌표다 — 화면 좌표로 바꿔 적는다(시나리오가 핀을 빈 곳으로 끈다).
         const ImVec2                           pinMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
         const ImVec2                           pinMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
         fixed_string<constant::buffer::kMax64> markName;
         formatstring( markName.data(), markName.capacity(), "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
-        EditorSelfTestMarks::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
+        EditorAutomationMarks::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
     }
 
     void EditorNodeGraph::applyViewRequests()
@@ -317,16 +317,16 @@ namespace sw::editor
         {
             // 언리얼 그래프의 Zoom to Fit(Home) 과 고른 노드로 가기(F)를 한 단추로 둔다 — 고른 노드가 있으면 그 노드로.
             if ( ed::GetSelectedObjectCount() > 0 )
-                ed::NavigateToSelection( false, EditorNodeGraphInternal::kNavigateSeconds );
+                ed::NavigateToSelection( false, EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32() );
             else
-                ed::NavigateToContent( EditorNodeGraphInternal::kNavigateSeconds, 1.0f );
+                ed::NavigateToContent( EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32(), 1.0f );
             _bPendingNavigate = SW_FALSE;
         }
         if ( _pendingFocusNodeID.has_value() )
         {
             const ImVec2 position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( *_pendingFocusNodeID ) );
             const ImVec2 size     = ed::GetNodeSize( EditorNodeGraphID::toNodeID( *_pendingFocusNodeID ) );
-            ed::NavigateToRect( position, ImVec2{ position.x + size.x, position.y + size.y }, false, EditorNodeGraphInternal::kNavigateSeconds );
+            ed::NavigateToRect( position, ImVec2{ position.x + size.x, position.y + size.y }, false, EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32() );
             _pendingFocusNodeID.reset();
         }
         if ( _pendingAlign == EditorGraphAlign::Count )
@@ -620,14 +620,14 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
                 _bPendingNavigate = SW_TRUE;
-            EditorSelfTestMarks::recordFormat( "%#.view.fit", _markScope );
+            EditorAutomationMarks::recordFormat( "%#.view.fit", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphFitTip" ) );
             if ( _bAutoLayout == false )
             {
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAlign" ), "Align" ) } ) )
                     EditorInputGUI::openPopup( "##graphAlignMenu" );
-                EditorSelfTestMarks::recordFormat( "%#.view.align", _markScope );
+                EditorAutomationMarks::recordFormat( "%#.view.align", _markScope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAlignTip" ) );
                 drawAlignMenu();
             }
@@ -636,7 +636,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphComment" ), "Comment" ) } ) )
                     _bCommentRequested = SW_TRUE;
-                EditorSelfTestMarks::recordFormat( "%#.view.comment", _markScope );
+                EditorAutomationMarks::recordFormat( "%#.view.comment", _markScope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphCommentTip" ) );
             }
             ImGui::SameLine();
@@ -647,7 +647,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ) } ) )
                     _bMinimapVisible = _bMinimapVisible == false;
             }
-            EditorSelfTestMarks::recordFormat( "%#.view.minimap", _markScope );
+            EditorAutomationMarks::recordFormat( "%#.view.minimap", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _viewBarSize         = float2{ barSize.x, barSize.y };
@@ -680,7 +680,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeStableLabel( item._pLabel, item._pMark ), false, ( selectedCount >= item._minCount ) ? nullptr : "" } ) )
                 _pendingAlign = item._align;
-            EditorSelfTestMarks::recordFormat( "%#%#", _markScope, item._pMark );
+            EditorAutomationMarks::recordFormat( "%#%#", _markScope, item._pMark );
             if ( selectedCount < item._minCount )
                 EditorWidgets::drawTooltip( item._minCount > 2 ? SW_LOCKEY( "EdCommon", "GraphNeedThreeNodes" ) : SW_LOCKEY( "EdCommon", "GraphNeedTwoNodes" ) );
         }
@@ -733,7 +733,7 @@ namespace sw::editor
             }
             ImGui::SetCursorScreenPos( mapMin );
             ImGui::InvisibleButton( "##graphMinimapArea", ImVec2{ width, height } );
-            EditorSelfTestMarks::recordFormat( "%#.minimap", _markScope );
+            EditorAutomationMarks::recordFormat( "%#.minimap", _markScope );
             // 누르거나 끄는 곳에 가장 가까운 노드로 보기를 옮긴다(Godot GraphEdit · 언리얼 머티리얼 그래프 미니맵의 끌어 옮기기).
             if ( ImGui::IsItemActive() && transform._scale > 0.0f )
             {

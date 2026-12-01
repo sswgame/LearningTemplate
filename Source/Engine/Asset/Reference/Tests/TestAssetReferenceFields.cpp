@@ -7,7 +7,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
@@ -165,10 +165,10 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const AssetGUID            guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e1" );
-    vector<AssetRegistryLayer> listLayer;
-    listLayer.push_back( AssetRegistryLayer{ "test", { AssetRegistryEntry{ guid, "game/x/A.material" } } } );
-    AssetRegistry previous = AssetRegistry::install( std::move( *AssetRegistry::merge( listLayer ) ) );
+    const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e1" );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/A.material" } } } );
+    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
 
     string               text     = "<M _materialPath=\"guid:0000000000000000000000000000f1e1\" _meshID=\"guid:0000000000000000000000000000dead\"/>\n";
     const vector<string> listPath = extractPaths( params, text, AssetReferenceSyntax::XML );
@@ -183,7 +183,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/a.material", "game/y/b.material", false ) ), 0u );
     SW_EXPECT_TRUE( text.find( "guid:0000000000000000000000000000f1e1" ) != string::npos );
 
-    (void)AssetRegistry::install( std::move( previous ) );
+    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /**

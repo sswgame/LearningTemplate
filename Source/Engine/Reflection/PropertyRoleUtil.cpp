@@ -2,6 +2,7 @@
 
 #include "Engine/Reflection/PropertyRoleUtil.h"
 
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"

@@ -27,6 +27,8 @@
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
+#include "Games/Playground/PlaygroundNetIDs.h"
+
 namespace sw
 {
     class BitReader;
@@ -200,9 +202,9 @@ namespace sw
     class HubSimulation final
     {
     public:
-        /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 는 1 부터라 둘은 겹치지 않는다(복제 엔티티 id 로 같이 쓴다). */
-        static constexpr uint32 kPlacementIDBase = 100000;
-        static constexpr uint32 kMaxPlacement    = 1024;
+        /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `PlaygroundNetIDs` 표가 나눠 준다. */
+        static constexpr uint32 kPlacementIDBase = PlaygroundNetIDs::kHubPlacementIDs._first;
+        static constexpr uint32 kMaxPlacement    = PlaygroundNetIDs::kHubPlacementIDs.getCount();
         static constexpr int32  kMaxLevelStep    = 64;
 
         HubSimulation();
@@ -240,7 +242,7 @@ namespace sw
          */
         float3 chooseAvatarStart() const;
         /** @brief 아바타 id 꼴인지 봅니다(1 이상, 놓인 것 id 아래). */
-        static bool isValidAvatarID( uint32 avatarID ) { return avatarID != 0 && avatarID < kPlacementIDBase; }
+        static bool isValidAvatarID( uint32 avatarID ) { return PlaygroundNetIDs::kHubAvatarIDs.contains( avatarID ); }
 
         const HubAvatar*         findAvatar( uint32 avatarID ) const;
         const HubAvatar*         findAvatarByAccount( uint64 accountID ) const;

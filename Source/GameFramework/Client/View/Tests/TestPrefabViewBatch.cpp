@@ -23,11 +23,11 @@ SW_TEST_CASE( PrefabViewBatchTest, UnusablePrefabIsRefusedOnce )
     for ( int32 frame = 0; frame < 2; ++frame )
     {
         batch.begin();
-        SW_EXPECT_FALSE( batch.show( manager, noPrefab, AbsolutePosition{}, unitScale, 0.0f, float4{} ) );
+        SW_EXPECT_FALSE( batch.show( manager, noPrefab, AbsolutePosition{}, unitScale, 0.0f, SRGBColor{} ) );
         batch.end( manager );
         SW_EXPECT_EQUAL( 0u, batch.getShownCount() );
     }
     batch.destroyAll( manager );
     batch.begin();
-    SW_EXPECT_FALSE( batch.show( manager, noPrefab, AbsolutePosition{}, unitScale, 0.0f, float4{} ) );
+    SW_EXPECT_FALSE( batch.show( manager, noPrefab, AbsolutePosition{}, unitScale, 0.0f, SRGBColor{} ) );
 }

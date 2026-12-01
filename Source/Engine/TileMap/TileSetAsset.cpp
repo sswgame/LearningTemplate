@@ -10,7 +10,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -327,9 +327,9 @@ namespace sw
         const XMLNode root = doc.appendRoot( "TileSet" );
         if ( _name.empty() == false )
             root.appendAttribute( "name", string_view( _name ) );
-        root.appendAttribute( "atlas", string_view{ AssetRegistry::makeIndexedReferenceText( _atlasPath ) } );
+        root.appendAttribute( "atlas", string_view{ AssetIndex::makeIndexedReferenceText( _atlasPath ) } );
         if ( _normalAtlasPath.empty() == false )
-            root.appendAttribute( "normalAtlas", string_view{ AssetRegistry::makeIndexedReferenceText( _normalAtlasPath ) } );
+            root.appendAttribute( "normalAtlas", string_view{ AssetIndex::makeIndexedReferenceText( _normalAtlasPath ) } );
         root.appendAttribute( "columns", _columnCount );
         root.appendAttribute( "rows", _rowCount );
         root.appendAttribute( "tileSize", _tileSize );

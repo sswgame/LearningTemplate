@@ -8,6 +8,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -99,8 +100,8 @@ namespace sw
         float32 _sizeZ{};
         PROPERTY()
         float32 _spin{ 0.0f }; ///< 운행 중 도는 빠르기(rad/s) — 적지 않으면 돌지 않는다
-        PROPERTY( Required, Meta = "Color" )
-        float4 _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
+        PROPERTY( Required )
+        SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };
 } // namespace sw
 
@@ -126,8 +127,8 @@ namespace sw
         Duration _loadTimeSeconds{};
         PROPERTY( Required, Min = 0 )
         int32 _cost{};
-        PROPERTY( Required, Meta = "Color" )
-        float4 _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
+        PROPERTY( Required )
+        SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };
 } // namespace sw
 
@@ -144,7 +145,7 @@ namespace sw
         string        _shape{ "Cylinder" };
         float3        _position{};
         float3        _size{ 4.0f, 1.0f, 4.0f };
-        float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+        SRGBColor     _color{};
         float32       _heading{ 0.0f }; ///< 코스터 스테이션의 방향(도)
         float32       _spin{ 0.0f };    ///< 평지 놀이기구가 운행 중 도는 빠르기(rad/s)
         Duration      _loadTimeSeconds{ Duration::fromSeconds( 15 ) };
@@ -170,7 +171,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "parklayout";
         /** @brief 이 데이터 종류입니다(등록은 `ThemeParkDataKinds.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{ "game/", {}, "/data/rides.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule::game( "/data/rides.xml" ), {} );
 
         ParkLayout();
 

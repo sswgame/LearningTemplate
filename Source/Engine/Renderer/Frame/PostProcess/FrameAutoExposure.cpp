@@ -248,7 +248,7 @@ namespace sw
             constants._source  = cmd.bindComputeTextureParameter( EngineTextureRole::SourceColor, source._srv );
             constants._history = cmd.bindComputeTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
             constants._output  = cmd.bindComputeRWTexture( ComputeRWTextureSlot::Slot0, current._uav );
-            cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+            cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             cmd.dispatchCompute( 1, 1, 1 );
             graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::AutoExposure ), target, current._srv );
@@ -262,7 +262,7 @@ namespace sw
         // 입력 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(auto_exposure.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         constants._source  = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
         constants._history = cmd.bindTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
-        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
         graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );

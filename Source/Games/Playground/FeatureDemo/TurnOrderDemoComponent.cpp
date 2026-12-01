@@ -24,7 +24,7 @@ namespace sw
         , _listSpeed{}
         , _previewCount{ 6 }
         , _seed{ 1 }
-        , _currentActor{ constant::invalid_index::kInt32 }
+        , _currentCombatant{ constant::invalid_index::kInt32 }
         , _round{ 0 }
         , _orderText{}
         , _order{}
@@ -41,9 +41,9 @@ namespace sw
             return false;
         }
         _order.initialize( _mode, _seed );
-        for ( size_t actorIndex = 0; actorIndex < _listSpeed.size(); ++actorIndex )
+        for ( size_t combatantIndex = 0; combatantIndex < _listSpeed.size(); ++combatantIndex )
         {
-            _order.addActor( static_cast<int32>( actorIndex ), _listSpeed[actorIndex] );
+            _order.addCombatant( static_cast<int32>( combatantIndex ), _listSpeed[combatantIndex] );
         }
         refreshState();
         return true;
@@ -51,12 +51,12 @@ namespace sw
 
     void TurnOrderDemoComponent::refreshState()
     {
-        vector<int32> listActor;
-        _order.previewOrder( _previewCount, listActor );
+        vector<int32> listCombatant;
+        _order.previewOrder( _previewCount, listCombatant );
         StringBuilder<constant::buffer::kMax128> text;
-        for ( const int32 actorID : listActor )
+        for ( const int32 combatantID : listCombatant )
         {
-            text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", actorID );
+            text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", combatantID );
         }
         _orderText = string( text.view() );
         _round     = _order.getRound();
@@ -64,26 +64,26 @@ namespace sw
 
     void TurnOrderDemoComponent::advanceTurn()
     {
-        _currentActor = _order.next().value_or( constant::invalid_index::kInt32 );
+        _currentCombatant = _order.next().value_or( constant::invalid_index::kInt32 );
         refreshState();
     }
 
-    void TurnOrderDemoComponent::delayActor( int32 actorID, float32 amount )
+    void TurnOrderDemoComponent::delayCombatant( int32 combatantID, float32 amount )
     {
-        _order.delayActor( actorID, amount );
+        _order.delayCombatant( combatantID, amount );
         refreshState();
     }
 
-    void TurnOrderDemoComponent::setPriority( int32 actorID, int32 priority )
+    void TurnOrderDemoComponent::setPriority( int32 combatantID, int32 priority )
     {
-        _order.setPriority( actorID, priority );
+        _order.setPriority( combatantID, priority );
         _order.restartRound();
         refreshState();
     }
 
-    void TurnOrderDemoComponent::removeActor( int32 actorID )
+    void TurnOrderDemoComponent::removeCombatant( int32 combatantID )
     {
-        _order.removeActor( actorID );
+        _order.removeCombatant( combatantID );
         refreshState();
     }
 

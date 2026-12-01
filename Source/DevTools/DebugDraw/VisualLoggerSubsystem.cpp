@@ -287,33 +287,33 @@ namespace sw
             {
                 case VisualLogShape::Text:
                 {
-                    queue.drawText( origin, entry._position, entry._text, entry._color, 0.0f, entry._category );
+                    queue.drawText( origin, entry._position, entry._text, entry._color, Duration::zero(), entry._category );
                     break;
                 }
                 case VisualLogShape::Line:
                 {
-                    queue.drawLine( origin, entry._position, entry._position + entry._extent, entry._color, 0.0f, entry._category );
+                    queue.drawLine( origin, entry._position, entry._position + entry._extent, entry._color, Duration::zero(), entry._category );
                     break;
                 }
                 case VisualLogShape::Sphere:
                 {
-                    queue.drawSphere( origin, entry._position, entry._radius, entry._color, 0.0f, entry._category );
+                    queue.drawSphere( origin, entry._position, entry._radius, entry._color, Duration::zero(), entry._category );
                     break;
                 }
                 case VisualLogShape::Box:
                 {
-                    queue.drawBox( origin, entry._position, entry._extent, entry._color, 0.0f, entry._category );
+                    queue.drawBox( origin, entry._position, entry._extent, entry._color, Duration::zero(), entry._category );
                     break;
                 }
                 case VisualLogShape::Arrow:
                 {
-                    queue.drawArrow( origin, entry._position, entry._position + entry._extent, entry._color, 0.0f, entry._category );
+                    queue.drawArrow( origin, entry._position, entry._position + entry._extent, entry._color, Duration::zero(), entry._category );
                     break;
                 }
             }
             // 도형에 붙은 설명은 시작점에 글로 그린다(글 기록은 위에서 이미 그렸다).
             if ( entry._shape != VisualLogShape::Text && entry._text.empty() == false )
-                queue.drawText( origin, entry._position, entry._text, entry._color, 0.0f, entry._category );
+                queue.drawText( origin, entry._position, entry._text, entry._color, Duration::zero(), entry._category );
         }
         return static_cast<uint32>( listEntry.size() );
     }

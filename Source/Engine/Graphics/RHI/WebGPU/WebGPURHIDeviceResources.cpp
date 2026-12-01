@@ -64,7 +64,7 @@ namespace sw
         string_view wgsl;
         if ( WebGPUShaderContainer::findWgsl( bytecode, wgsl ) == false )
         {
-            SW_LOG_ERROR_ID( "WebGPU.NotShaderContainer", "WebGPU: '%#' is not a WebGPU shader container (cook the shaders with the WGSL_WebGPU target)", pLabel );
+            SW_LOG_ERROR_ID( "WebGPU.NotShaderContainer", "WebGPU: '%#' is not a WebGPU shader container (cook the shaders for the WebGPU backend)", pLabel );
             return nullptr;
         }
         vector<uint32> listBinding;

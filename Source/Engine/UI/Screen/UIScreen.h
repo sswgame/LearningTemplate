@@ -26,9 +26,9 @@
 
 namespace sw
 {
-    class UIBindingSet;
+    class UIBindingManager;
     class UIInputRouter;
-    class UIStyleSet;
+    class UIStyleResolver;
     class UISubsystem;
     class UIThemeSubsystem;
     class UIViewModel;
@@ -99,7 +99,7 @@ namespace sw
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
         const vector<string>& getStyleSheets() const { return _listStyleSheet; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
-        UIStyleSet* getStyleSet() const { return _styleSet.get(); }
+        UIStyleResolver* getStyleResolver() const { return _styleResolver.get(); }
         /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
         void addBinding( const UIBindingDef& binding );
         /** @brief 트리에 없는 위젯(코드가 지운 행)에 붙은 바인딩 식을 제거합니다. 제거했으면 다음 바인딩 단계가 다시 연결합니다. */
@@ -108,10 +108,10 @@ namespace sw
          * @brief 뷰모델을 연결합니다(nullptr 이면 해제). 다음 바인딩 단계가 식을 다시 연결하고 모든 필드를 씁니다.
          * @details 소유는 게임이 한다. 화면보다 먼저 지우면 바인딩이 그 뷰모델을 놓는다(위젯 값은 마지막 값으로 남는다).
          */
-        void                setViewModel( UIViewModel* pViewModel );
-        UIViewModel*        getViewModel() const;
-        UIBindingSet&       getBindingSet() { return *_bindingSet; }
-        const UIBindingSet& getBindingSet() const { return *_bindingSet; }
+        void                    setViewModel( UIViewModel* pViewModel );
+        UIViewModel*            getViewModel() const;
+        UIBindingManager&       getBindingManager() { return *_bindingManager; }
+        const UIBindingManager& getBindingManager() const { return *_bindingManager; }
         /** @brief 트리의 위젯 @p widget 의 필드 @p propertyName 을 사용자 입력이 바꿨을 때 부릅니다(`Widget::notifyValueEdited`). 양방향 바인딩이 소스에 값을 되씁니다. */
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 이 화면의 애니메이션과 트윈 재생기입니다(`UISubsystem::update` 의 애니메이션 단계가 진행합니다). */
@@ -175,8 +175,8 @@ namespace sw
         AssetTagSet                                                         _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
         vector<UIBindingDef>                                                _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
         vector<string>                                                      _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
-        unique_ptr<UIStyleSet>                                              _styleSet;         ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
-        unique_ptr<UIBindingSet>                                            _bindingSet;       ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
+        unique_ptr<UIStyleResolver>                                         _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
+        unique_ptr<UIBindingManager>                                        _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
         UIAnimationPlayer                                                   _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
         unordered_map<hashed_string, CommandEntry, hashed_string::HashFunc> _mapCommandToHandler;
         IDAllocator<uint64>                                                 _commandIDAllocator; ///< 명령 등록 구독 번호

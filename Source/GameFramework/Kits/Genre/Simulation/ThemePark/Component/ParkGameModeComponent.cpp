@@ -439,7 +439,7 @@ namespace sw
     void ParkGameModeComponent::logStatus() const
     {
         SW_LOG_INFO_ID( "ParkGameMode.MinCashGuestsVisited", "[Park] %# min · cash $%# · guests %# (visited %#) · happiness %#%% · rating %# · rides %# · entry $%#",
-                        static_cast<int32>( _simulation.getElapsedTime() / 60.0f ), _wallet.getBalance( _settings._currency ), _simulation.getGuestCount(),
+                        static_cast<int32>( _simulation.getElapsedTime() / static_cast<float32>( constant::time::kSecondsPerMinute ) ), _wallet.getBalance( _settings._currency ), _simulation.getGuestCount(),
                         _simulation.getTotalVisitorCount(), static_cast<int32>( _simulation.getAverageHappiness() * 100.0f ), _simulation.getParkRating(),
                         static_cast<uint32>( _simulation.getRides().size() ), _simulation.getSettings()._entryFee );
         for ( [[maybe_unused]] const ParkRide& ride : _simulation.getRides() )

@@ -164,7 +164,7 @@ namespace sw
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
-                pMaterial->setVector( hashed_string( "_tint" ), Color::decodeSRGB( layer._tint ) );
+                pMaterial->setVector( hashed_string( "_tint" ), layer._tint.toLinear() );
                 pMaterial->setVector( hashed_string( "_impostorSphere" ), float4{ impostor._center._x, impostor._center._y, impostor._center._z, impostor._radius } );
                 pMaterial->setVector( hashed_string( "_impostorGrid" ), float4{ static_cast<float32>( impostor._framesPerAxis ), MathUtil::log2( static_cast<float32>( impostor._frameResolution ) ), 0.0f, 0.0f } );
                 pMaterial->setTexture( hashed_string( "_albedoMap" ), MeshImpostor::makeAlbedoPath( meshPath ) );
@@ -190,12 +190,12 @@ namespace sw
                 return static_cast<uint64>( indexCount / 3u ) * visibleEntryCount;
             }
 
-            /** @brief 머티리얼 @p path 를 잡고 레이어 색(적은 sRGB 를 선형으로 푼 값)을 싣습니다(못 잡으면 씬 기본 머티리얼 — 경고는 안에서). */
-            static unique_ptr<EnvironmentMaterial> makeLayerMaterial( string_view path, const float4& tint )
+            /** @brief 머티리얼 @p path 를 잡고 레이어 색(선형으로 푼 값)을 싣습니다(못 잡으면 씬 기본 머티리얼 — 경고는 안에서). */
+            static unique_ptr<EnvironmentMaterial> makeLayerMaterial( string_view path, const SRGBColor& tint )
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( path );
-                pMaterial->setVector( hashed_string( "_tint" ), Color::decodeSRGB( tint ) );
+                pMaterial->setVector( hashed_string( "_tint" ), tint.toLinear() );
                 return pMaterial;
             }
 
@@ -234,11 +234,12 @@ namespace sw
             /** @brief 셀 하나의 인스턴스들(@p listIndex 순서)의 내용 해시입니다. 같으면 셀 배치를 다시 만들지 않는다. */
             static uint64 computeCellHash( const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex )
             {
-                static_assert( sizeof( PlacementInstance ) == sizeof( float32 ) * 9 + sizeof( uint32 ) * 2, "PlacementInstance has padding - hash the fields instead of the bytes" );
                 Hasher hasher;
                 for ( const uint32 instanceIndex : listIndex )
                 {
-                    hasher.add( reinterpret_cast<const uint8*>( &listInstance[instanceIndex] ), sizeof( PlacementInstance ) );
+                    const PlacementInstance& instance = listInstance[instanceIndex];
+                    hasher.add( instance._normal ).add( instance._planePosition ).add( instance._height ).add( instance._scale ).add( instance._yaw ).add( instance._alignToNormal );
+                    hasher.add( instance._hash ).add( instance._entryIndex );
                 }
                 return hasher.finish();
             }

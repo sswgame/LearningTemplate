@@ -1,0 +1,983 @@
+/**
+ * @file GameObjectRegistry.cpp
+ * @brief 씬 하나의 오브젝트 레지스트리와 컴포넌트 풀 표(`ComponentPoolTable`), 시작 대기열(`ComponentBeginPlayQueue`)입니다.
+ */
+#include "pch.h"
+
+#include "Engine/Object/GameObject/GameObjectRegistry.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/span.h"
+#include "Core/Foundation/StdHeaders.h"
+#include "Core/Log/ScopedDeferredLog.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
+#include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
+#include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
+#include "Engine/Object/GameObject/Tick/TickRegistry.h"
+#include "Engine/Reflection/TypeInfo.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct GameObjectRegistryInternal
+        {
+            /** @brief 이 스레드가 들어가 있는 `forEachGameObject` 의 깊이입니다(`IterationScope`). Engine 의 이 TU 하나에만 있습니다. */
+            inline static thread_local uint32 s_iterationDepth = 0;
+            /** @brief `clear` 가 다시 거두는 횟수의 상한입니다. 해체가 만든 오브젝트의 해체가 또 만드는 사슬은 이보다 짧다(넘으면 콘텐츠 결함으로 알린다). */
+            static constexpr uint32 kMaxClearRounds = 16;
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    GameObjectRegistry::GameObjectRegistry( GameObjectManager& manager, SceneTickScheduler& tickScheduler, const StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& idSpace )
+        : _pManager{ &manager }
+        , _pIDSpace{ &idSpace }
+        , _pTickRegistry{ &tickScheduler.getTickRegistry() }
+        , _pStructuralChangeBuffer{ &structuralChangeBuffer }
+        , _poolGameObject{ 256, true }
+        , _componentPoolTable{}
+        , _listGameObject{}
+        , _mapNameToObject{}
+        , _mapNameSuffix{}
+        , _mapBaseNameToObject{}
+        , _nameFallbackSerial{ 0 }
+        , _mapIDToObject{}
+        , _objectSlotTable{}
+        , _overflowObjectCount{ 0 }
+        , _listPendingAdd{}
+        , _listStagedObject{}
+        , _listPendingDestroyObject{}
+        , _listPendingDestroyComponent{}
+        , _listProcessingDestroyObject{}
+        , _listProcessingDestroyComponent{}
+        , _mutex{}
+        , _bProcessingDestruction{ SW_FALSE }
+        , _listPlayIteration{}
+        , _beginPlayQueue{}
+        , _structureGeneration{ allocateID() << kStructureGenerationShift }
+    {
+    }
+
+    GameObjectRegistry::IterationScope::IterationScope()
+    {
+        ++GameObjectRegistryInternal::s_iterationDepth;
+    }
+
+    GameObjectRegistry::IterationScope::~IterationScope()
+    {
+        --GameObjectRegistryInternal::s_iterationDepth;
+    }
+
+    bool GameObjectRegistry::IterationScope::isIterating()
+    {
+        return GameObjectRegistryInternal::s_iterationDepth != 0;
+    }
+
+    GameObject* GameObjectRegistry::createGameObject( hashed_string name )
+    {
+        SW_ASSERT( IterationScope::isIterating() == false );
+        const ScopedDeferredLog  deferredLog;
+        UniqueLock<shared_mutex> lock{ _mutex };
+        return createGameObjectUnlocked( name, allocateID() );
+    }
+
+    GameObject* GameObjectRegistry::createGameObjectWithID( hashed_string name, uint64 objectID )
+    {
+        SW_ASSERT( IterationScope::isIterating() == false );
+        const ScopedDeferredLog  deferredLog;
+        UniqueLock<shared_mutex> lock{ _mutex };
+        if ( objectID == 0 )
+            return createGameObjectUnlocked( name, allocateID() );
+
+        // 그 id 로 등록된 것이 아직 있으면(삭제 대기 포함) 쓰지 않는다. 이전 오브젝트의 지연 파괴가 id 로 정리하는 항목을 새 오브젝트의 항목까지 지우게 된다.
+        if ( findRegisteredUnlocked( objectID ) != nullptr )
+        {
+            GameObject* pRenamed = createGameObjectUnlocked( name, allocateID() );
+            lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
+            SW_LOG_WARNING_ID( "GameObjectRegistry.CreateGameObjectWithIDIdStillRegistered", "createGameObjectWithID: id %# is still registered, so '%#' gets a new id. Handles to the old object will not follow it.", objectID, name.c_str() );
+            return pRenamed;
+        }
+
+        return createGameObjectUnlocked( name, _pIDSpace->reserveObjectID( objectID ) );
+    }
+
+    GameObject* GameObjectRegistry::createGameObjectUnlocked( hashed_string name, uint64 objectID )
+    {
+        SW_ASSERT( objectID <= GameObjectHandle::kMaxObjectID );
+        NameEntry           nameEntry{};
+        const hashed_string uniqueName = makeUniqueNameUnlocked( name, nameEntry );
+        GameObject*         pObj       = _poolGameObject.create( uniqueName );
+        pObj->_objectID                = objectID;
+        pObj->_pOwnerManager           = _pManager;
+
+        nameEntry._pObject = pObj;
+        _mapNameToObject.insert_or_assign( uniqueName, nameEntry );
+        addBaseNameUnlocked( uniqueName, pObj );
+        if ( _objectSlotTable.tryStore( objectID, pObj ) == false )
+        {
+            _mapIDToObject.insert_or_assign( objectID, pObj );
+            _overflowObjectCount.store( static_cast<uint32>( _mapIDToObject.size() ), std::memory_order_release );
+        }
+
+        _listPendingAdd.push_back( pObj );
+        notifyStructureChanged();
+        return pObj;
+    }
+
+    /**
+     * @brief 게임 오브젝트 이름이 바뀌면 이름 검색 맵을 갱신합니다.
+     */
+    void GameObjectRegistry::notifyNameChanged( GameObject* pObj, hashed_string oldName, hashed_string newName )
+    {
+        if ( pObj == nullptr )
+            return;
+        SW_ASSERT( IterationScope::isIterating() == false );
+
+        const ScopedDeferredLog  deferredLog;
+        UniqueLock<shared_mutex> lock{ _mutex };
+        if ( findRegisteredUnlocked( pObj->getObjectID() ) != pObj )
+            return;
+        notifyStructureChanged();
+
+        const auto oldIt         = _mapNameToObject.find( oldName );
+        const bool bOwnsOldEntry = oldIt != _mapNameToObject.end() && oldIt->second._pObject == pObj;
+
+        // 번호를 붙여 받은 이름(`Bullet_3`)을 그 밑 이름(`Bullet`)으로 되돌리는데 밑 이름을 다른 오브젝트가 쓰고 있으면, 다시 유일화해도
+        // 번호만 바뀐다. 그대로 둔다. 프리팹 스폰이 그 경우다. 만들 때 `Bullet_3`, 상태를 읽으며 저장된 이름 `Bullet` 으로 한 번,
+        // 인스턴스 이름을 다시 설정하며 또 한 번 바뀐다. 그때마다 유일화하면 스폰 하나가 번호 셋(intern 셋)을 쓴다.
+        const bool bKeepRenumberedName = bOwnsOldEntry && oldIt->second._suffix != 0 && oldIt->second._baseName == newName && isNameTakenUnlocked( newName );
+        if ( bKeepRenumberedName )
+        {
+            pObj->_name = oldName;
+            return;
+        }
+        if ( bOwnsOldEntry )
+        {
+            releaseNameSuffixUnlocked( oldIt->second );
+            _mapNameToObject.erase( oldIt );
+        }
+        removeBaseNameUnlocked( oldName, pObj );
+
+        NameEntry           nameEntry{};
+        const hashed_string uniqueName = makeUniqueNameUnlocked( newName, nameEntry );
+        if ( uniqueName != newName )
+            pObj->_name = uniqueName;
+        nameEntry._pObject = pObj;
+        _mapNameToObject.insert_or_assign( uniqueName, nameEntry );
+        addBaseNameUnlocked( uniqueName, pObj );
+    }
+
+    void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<GameObject*>& outListGameObject ) const
+    {
+        outListGameObject.clear();
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const auto                     it = _mapBaseNameToObject.find( baseName );
+        if ( it == _mapBaseNameToObject.end() )
+            return;
+        for ( GameObject* pObj : it->second )
+        {
+            if ( pObj->isPendingDestroy() == false )
+                outListGameObject.push_back( pObj );
+        }
+    }
+
+    void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<const GameObject*>& outListGameObject ) const
+    {
+        outListGameObject.clear();
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const auto                     it = _mapBaseNameToObject.find( baseName );
+        if ( it == _mapBaseNameToObject.end() )
+            return;
+        for ( const GameObject* pObj : it->second )
+        {
+            if ( pObj->isPendingDestroy() == false )
+                outListGameObject.push_back( pObj );
+        }
+    }
+
+    string_view GameObjectRegistry::computeBaseName( string_view name )
+    {
+        const size_t underscore = name.rfind( '_' );
+        const bool   bHasNumber = underscore != string_view::npos && underscore + 1 < name.size() && name[underscore + 1] != '0';
+        if ( bHasNumber == false )
+            return name;
+        for ( size_t index = underscore + 1; index < name.size(); ++index )
+        {
+            if ( name[index] < '0' || name[index] > '9' )
+                return name;
+        }
+        return name.substr( 0, underscore );
+    }
+
+    void GameObjectRegistry::addBaseNameUnlocked( hashed_string name, GameObject* pObj )
+    {
+        const string_view   text{ name.c_str() };
+        const string_view   base = computeBaseName( text );
+        const hashed_string key  = base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
+        _mapBaseNameToObject[key].push_back( pObj );
+    }
+
+    void GameObjectRegistry::removeBaseNameUnlocked( hashed_string name, GameObject* pObj )
+    {
+        const string_view   text{ name.c_str() };
+        const string_view   base = computeBaseName( text );
+        const hashed_string key  = base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
+        const auto          it   = _mapBaseNameToObject.find( key );
+        if ( it == _mapBaseNameToObject.end() )
+            return;
+        (void)VectorUtil::removeSingleSwap( it->second, pObj ); // 없으면 이미 빠진 것이다
+        if ( it->second.empty() )
+            _mapBaseNameToObject.erase( it );
+    }
+
+    GameObject* GameObjectRegistry::findGameObjectByName( hashed_string name ) const
+    {
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        auto                           it = _mapNameToObject.find( name );
+        if ( it == _mapNameToObject.end() )
+            return nullptr;
+        GameObject* pObj = it->second._pObject;
+        return ( pObj != nullptr && pObj->isPendingDestroy() == false ) ? pObj : nullptr;
+    }
+
+    bool GameObjectRegistry::ObjectSlotTable::tryStore( uint64 objectID, GameObject* pObject )
+    {
+        // 쓰기는 모두 매니저 락 안이라 여기서 두 스레드가 겹치지 않는다.
+        atomic<GameObject*>* pSlot = _listSlot.ensure( getSlotIndex( objectID ) );
+        if ( pSlot == nullptr )
+            return false;
+        const GameObject* pOccupant = pSlot->load( std::memory_order_relaxed );
+        if ( pOccupant != nullptr && pOccupant != pObject )
+            return false;
+        // 슬롯을 발행하기 전에 기록한다. 읽는 쪽은 슬롯을 acquire 로 읽은 뒤 이것을 보므로, 감긴 id 의 오브젝트를 보는 쪽은 반드시 true 를 본다.
+        if ( objectID >= kObjectSlotCount )
+            _compareFromID.store( 0, std::memory_order_relaxed );
+        pSlot->store( pObject, std::memory_order_release );
+        return true;
+    }
+
+    bool GameObjectRegistry::ObjectSlotTable::tryRemove( uint64 objectID, const GameObject* pObject )
+    {
+        // 지우는 경로라 청크를 새로 만들 이유가 없다.
+        atomic<GameObject*>* pSlot = _listSlot.find( getSlotIndex( objectID ) );
+        if ( pSlot == nullptr || pSlot->load( std::memory_order_relaxed ) != pObject )
+            return false;
+        pSlot->store( nullptr, std::memory_order_release );
+        return true;
+    }
+
+    GameObject* GameObjectRegistry::ObjectSlotTable::load( uint64 objectID ) const
+    {
+        const atomic<GameObject*>* pSlot = _listSlot.find( getSlotIndex( objectID ) );
+        if ( pSlot == nullptr )
+            return nullptr;
+        GameObject* pObject = pSlot->load( std::memory_order_acquire );
+        if ( pObject == nullptr )
+            return nullptr;
+        // 슬롯은 id 의 아래 비트라 같은 슬롯의 다른 id 가 들어 있을 수 있다. 묻는 id 가 감긴 것이거나, 감긴 id 가 들어온 적이 있을 때
+        // (`_compareFromID` 가 0)만 오브젝트의 id 와 비교한다. 둘 다 아니면 이 슬롯에는 슬롯 번호와 같은 id 만 들어 있을 수 있다.
+        if ( objectID >= _compareFromID.load( std::memory_order_relaxed ) && pObject->getObjectID() != objectID )
+            return nullptr;
+        return pObject;
+    }
+
+    void GameObjectRegistry::ObjectSlotTable::clear()
+    {
+        _listSlot.forEachElement( []( atomic<GameObject*>& slot )
+        {
+            slot.store( nullptr, std::memory_order_release );
+        } );
+        _compareFromID.store( kObjectSlotCount, std::memory_order_relaxed );
+    }
+
+    GameObject* GameObjectRegistry::findRegisteredUnlocked( uint64 objectID ) const
+    {
+        if ( GameObject* pSlotObject = _objectSlotTable.load( objectID ); pSlotObject != nullptr )
+            return pSlotObject;
+        const auto it = _mapIDToObject.find( objectID );
+        return ( it != _mapIDToObject.end() ) ? it->second : nullptr;
+    }
+
+    GameObject* GameObjectRegistry::findGameObjectByID( uint64 objectID ) const
+    {
+        // 빠른 경로: 잠금도 해시도 없다. 핸들 해석이 프레임당 오브젝트 수만큼 도는 곳이라
+        // 공유 잠금 하나가 곧 밀리초가 된다(벤치 실측: 호출당 110ns → 프레임당 2.2ms).
+        if ( GameObject* pSlotObject = _objectSlotTable.load( objectID ); pSlotObject != nullptr )
+            return ( pSlotObject->isPendingDestroy() == false ) ? pSlotObject : nullptr;
+
+        // 슬롯이 막혀 맵에 들어간 오브젝트가 있을 때만 맵을 본다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.
+        if ( _overflowObjectCount.load( std::memory_order_acquire ) == 0 )
+            return nullptr;
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        auto                           it = _mapIDToObject.find( objectID );
+        if ( it == _mapIDToObject.end() )
+            return nullptr;
+        GameObject* pObj = it->second;
+        return ( pObj != nullptr && pObj->isPendingDestroy() == false ) ? pObj : nullptr;
+    }
+
+    void GameObjectRegistry::getAllGameObjects( vector<GameObject*>& outListGameObject ) const
+    {
+        outListGameObject.clear();
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        outListGameObject.reserve( _listGameObject.size() + _listPendingAdd.size() );
+        outListGameObject.insert( outListGameObject.end(), _listGameObject.begin(), _listGameObject.end() );
+        outListGameObject.insert( outListGameObject.end(), _listPendingAdd.begin(), _listPendingAdd.end() );
+    }
+
+    void GameObjectRegistry::visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pObj ), void* pContext ) const
+    {
+        const ScopedDeferredLog        deferredLog; // 콜백은 부르는 쪽 코드라 로그를 남길 수 있다 — 잠금을 놓은 뒤에 쓴다
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const IterationScope           iterationScope{};
+        for ( GameObject* pObj : _listGameObject )
+        {
+            if ( pObj != nullptr && pObj->isPendingDestroy() == false )
+                pVisit( pContext, pObj );
+        }
+        for ( GameObject* pObj : _listPendingAdd )
+        {
+            if ( pObj != nullptr && pObj->isPendingDestroy() == false )
+                pVisit( pContext, pObj );
+        }
+    }
+
+    void GameObjectRegistry::visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const
+    {
+        if ( pToType == nullptr )
+            return;
+        const ScopedDeferredLog        deferredLog; // `visitGameObjects` 와 같은 까닭
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        const IterationScope           iterationScope{};
+        for ( const ComponentPoolEntry* pEntry : _componentPoolTable.getEntries() )
+        {
+            if ( isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
+                continue;
+            for ( Component* pComp : pEntry->_listComponent )
+            {
+                // Debug 에서만 불변식을 확인한다. 소유자를 먼저 읽어야 한다. 컴포넌트 표시가 오브젝트 표시보다 먼저라, 오브젝트가 삭제 대기인 것을
+                // 본 뒤에는 컴포넌트도 삭제 대기로 보인다. 순서를 바꾸면 그 사이에 표시한 다른 스레드 때문에 거짓으로 걸린다.
+                SW_ASSERT( pComp->getOwner()->isPendingDestroy() == false || pComp->isPendingDestroy() );
+                if ( pComp->isPendingDestroy() || pComp->isStaged() ) // 나눠 짓는 셀의 컴포넌트는 다 지어 드러날 때까지 보이지 않는다
+                    continue;
+                pVisit( pContext, pComp );
+            }
+        }
+    }
+
+    void GameObjectRegistry::beginPlay()
+    {
+        // 표시를 먼저 켠다. 순회하는 동안 onBeginPlay 가 붙이는 컴포넌트도 대기열에 들어간다(이미 시작했으면 비트가 걸러 낸다).
+        _beginPlayQueue.start();
+        mergePendingAdds();
+        // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. `forEachGameObject` 의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
+        // 태그를 붙일 때(`addTag` → `addComponent<TagComponent>` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
+        // 에디터 Play 가 멈춘다. 목록을 받아 잠금 없이 순회한다. 활성 여부와 무관하게
+        // 시작한다(언리얼과 같다. 짝은 컴포넌트의 "시작됨" 비트가 맞춘다). 순회하는 동안 생긴 오브젝트는 아래 대기열 처리가 시작한다.
+        getAllGameObjects( _listPlayIteration );
+        for ( GameObject* pObj : _listPlayIteration )
+        {
+            if ( pObj != nullptr && pObj->isPendingDestroy() == false )
+                pObj->beginPlay();
+        }
+        _listPlayIteration.clear();
+        dispatchPendingBeginPlay();
+    }
+
+    void GameObjectRegistry::endPlay()
+    {
+        _beginPlayQueue.stop();
+        getAllGameObjects( _listPlayIteration );
+        for ( GameObject* pObj : _listPlayIteration )
+        {
+            if ( pObj != nullptr && pObj->isPendingDestroy() == false )
+                pObj->endPlay();
+        }
+        _listPlayIteration.clear();
+    }
+
+    void ComponentBeginPlayQueue::stop()
+    {
+        _bHasBegunPlay.store( false, std::memory_order_release );
+        clear();
+    }
+
+    void ComponentBeginPlayQueue::push( ComponentHandle handle )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _listPending.push_back( handle );
+    }
+
+    void ComponentBeginPlayQueue::clear()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _listPending.clear();
+    }
+
+    void ComponentBeginPlayQueue::dispatch( const GameObjectRegistry& store )
+    {
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            if ( _listPending.empty() )
+                return;
+            _listProcessing.swap( _listPending );
+        }
+        // 삭제 대기면 dispatchBeginPlay 가 거른다.
+        vector<ComponentHandle> listStillStaged;
+        for ( const ComponentHandle handle : _listProcessing )
+        {
+            Component* pComp = store.resolveComponent( handle );
+            if ( pComp != nullptr && pComp->isStaged() )
+                listStillStaged.push_back( handle );
+            else if ( pComp != nullptr )
+                pComp->dispatchBeginPlay();
+        }
+        _listProcessing.clear();
+        if ( listStillStaged.empty() == false )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _listPending.insert( _listPending.end(), listStillStaged.begin(), listStillStaged.end() );
+        }
+    }
+
+    Component* GameObjectRegistry::resolveComponent( ComponentHandle handle ) const
+    {
+        if ( handle.isValid() == false )
+            return nullptr;
+        GameObject* pObj = findGameObjectByID( handle.objectID() );
+        if ( pObj == nullptr )
+            return nullptr;
+        return pObj->findComponentByID( handle.componentID(), true );
+    }
+
+    void GameObjectRegistry::destroyGameObject( GameObject* pObj )
+    {
+        if ( pObj == nullptr )
+            return;
+        SW_ASSERT( IterationScope::isIterating() == false );
+
+        // 표시를 먼저, 원자적으로 선점한다. 확인하고 나서 표시하면(check-then-set) 같은 오브젝트를 같은 프레임에
+        // 없애는 두 스레드가 나란히 통과해 파괴 목록에 같은 포인터가 두 번 들어가고
+        // `_poolGameObject.destroy` 가 같은 블록을 두 번 반납한다. `onTick` 은 병렬로 실행되므로
+        // (총알 둘이 같은 적을 맞히는) 그 경우는 흔하다. 선점한 스레드만 진행한다.
+        // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`). 이 함수는 저장소 잠금 밖에서 돌고
+        // 다른 스레드의 순회(`forEachComponentOfType`)는 공유 잠금 안에서 컴포넌트 표시만 읽으므로, 그 순서가 순회의 답을 정한다(헤더 설명).
+        // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
+        if ( pObj->tryMarkPendingDestroy() == false )
+            return;
+        // 표시한 순간 순회에서 빠진다. 해체(지연 파괴 · `clear`)는 늘 세대가 오른 뒤라, 포인터를 캐시한 쪽은 쓰기 전에 세대만 보면 해체된 포인터를 읽지 않는다.
+        notifyStructureChanged();
+
+        vector<GameObject*> listChildren;
+        pObj->getChildren( listChildren );
+        for ( GameObject* pChild : listChildren )
+        {
+            if ( pChild != nullptr && pChild->isKeptWhenParentDestroyed() == false )
+                destroyGameObject( pChild );
+        }
+
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            _listPendingDestroyObject.push_back( pObj );
+        }
+        // 틱 레지스트리에는 아무것도 알리지 않는다. 삭제 대기 오브젝트는 디스패치가 건너뛰고, 실제 파괴가 레지스트리에서 뺀다.
+    }
+
+    void GameObjectRegistry::destroyComponent( Component* pComp )
+    {
+        SW_ASSERT( IterationScope::isIterating() == false );
+        // destroyGameObject 와 같은 이유로 먼저 선점한다. 여기 목록에 두 번 들어가면
+        // `removeComponent` 가 두 번 불리고 컴포넌트 풀이 같은 블록을 두 번 받는다.
+        if ( pComp == nullptr || pComp->tryMarkPendingDestroy() == false )
+            return;
+
+        // 포인터가 아니라 핸들로 기록한다. 대기열에 선 뒤에도 즉시 경로(틱 밖의 `removeComponent`, 상태를 되돌리는 로드의
+        // `clearComponents`)가 먼저 해제할 수 있다. 날 포인터로 보관하면 처리할 때 해제된 블록을(그새 같은 위치에 새
+        // 컴포넌트가 들어왔으면 엉뚱한 컴포넌트를) 지운다. 핸들은 처리할 때 다시 찾아, 이미 없으면 건너뛴다.
+        UniqueLock<shared_mutex> lock{ _mutex };
+        _listPendingDestroyComponent.push_back( pComp->getHandle() );
+        // 틱에 참여하던 컴포넌트면 소유 오브젝트의 항목을 다시 만들게 한다. 나머지는 레지스트리와 무관하다.
+        if ( pComp->hasTickJobs() )
+            _pTickRegistry->markObjectDirty( pComp->getOwner() );
+    }
+
+    void GameObjectRegistry::destroyComponentInstance( Component* pComp )
+    {
+        if ( pComp == nullptr )
+            return;
+        // 해체는 동결 구간(틱 · 콜백) 밖에서만 한다. 구간 안의 제거와 비우기는 미뤄지고, 파괴 단계의 지연 파괴가 여기로 온다.
+        SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
+
+        // 버킷에서 먼저 뺀다. 오브젝트 목록에서 빠진 뒤라(`removeComponent`, `clearComponents`) 아래 콜백(onEndPlay, onUnregister) 동안
+        // 매니저 순회에도 보이지 않아야 오브젝트 순회와 같은 답이다. 배타 잠금을 새로 잡으므로 순회 콜백 안에서 부르면 멈춘다(단언으로 알린다).
+        ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
+        if ( pEntry != nullptr && pComp->_poolEntrySlot != Component::kNotInPoolEntry )
+        {
+            SW_ASSERT( IterationScope::isIterating() == false );
+            UniqueLock<shared_mutex> lock{ _mutex };
+            _componentPoolTable.removeFromBucket( pComp );
+        }
+
+        // 컴포넌트 해체는 여기 하나다. 등록 해제, 파괴 콜백, 소유자 연결 해제, 소멸, 반납 순서로 진행한다.
+        // 레지스트리는 raw 포인터를 가지고 있다(렌더 경로가 프레임마다 전부 훑으므로 핸들은 비싸다). 그래서 메모리를 실제로 해제하는
+        // 이 지점에서 등록을 해제해 "등록된 채로 해제"가 구조적으로 없게 한다. `onUnregister` 는 여기서 정확히 한 번 불린다.
+        // 소멸자 호출 전이어야 가상 디스패치가 유효하다. 시작했던 컴포넌트는 여기서 끝낸다. 분리, 비우기, 지연 파괴, 모듈 언로드가
+        // 모두 이 한 곳을 지나므로 onEndPlay 가 빠지는 경로가 없다(모듈 코드가 아직 로드되어 있는 시점이다).
+        pComp->dispatchEndPlay();
+        pComp->dispatchUnregister( *_pManager ); // 미룬 등록을 받기 전에 해체되면(씬을 버림) 부르지 않는다
+        if ( pComp->isSceneComponent() )
+            static_cast<SceneComponent*>( pComp )->unbindFromManager( *_pManager );
+        pComp->onDestroy();
+        pComp->setOwner( nullptr );
+
+        // 풀은 컴포넌트가 가지고 있다(`_pPoolEntry`. 생성할 때 기록한다). 이름이나 타입 테이블로 다시 찾지 않는다. 이름은 바뀔 수 있고
+        // 타입은 그새 해제될 수 있어, 찾지 못하면 풀 블록을 힙으로 반납해 힙이 깨진다(Shipping 0xc0000374). 항목은 한 번
+        // 만들어지면 매니저가 죽을 때까지 그 위치에 있고 풀은 자체 잠금을 가지고 있으므로 _mutex 없이 반납한다.
+        if ( pEntry != nullptr )
+        {
+            pComp->~Component();
+            pEntry->_pool.free( pComp );
+            return;
+        }
+
+        sw_delete( pComp );
+    }
+
+    void GameObjectRegistry::processDeferredDestruction()
+    {
+        // 처리 목록을 돌며 컴포넌트와 오브젝트 소멸자를 부른다. 그 안에서 다시 들어오면 순회 중인 목록을 맞바꿔 버린다.
+        SW_ASSERT( _bProcessingDestruction == false );
+        // 동결 구간 안이면 아래 `removeComponent` 가 다시 미루기만 해 아무것도 빠지지 않는다.
+        SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            if ( _listPendingDestroyObject.empty() && _listPendingDestroyComponent.empty() )
+                return;
+
+            _listProcessingDestroyObject.swap( _listPendingDestroyObject );
+            _listProcessingDestroyComponent.swap( _listPendingDestroyComponent );
+        }
+        _bProcessingDestruction = SW_TRUE;
+
+        for ( const ComponentHandle handle : _listProcessingDestroyComponent )
+        {
+            // 소유 오브젝트가 삭제 대기면 건너뛴다. 오브젝트를 없앨 때 컴포넌트도 함께 없앤다(아래). 즉시 경로가 이미 해제했으면
+            // 목록에 없다. 둘 다 아니고 여전히 삭제 표시된 것만 뺀다.
+            GameObject* pOwner = findGameObjectByID( handle.objectID() );
+            Component*  pComp  = ( pOwner != nullptr ) ? pOwner->findComponentByID( handle.componentID(), true ) : nullptr;
+            if ( pComp != nullptr && pComp->isPendingDestroy() )
+                (void)pOwner->removeComponent( pComp ); // 실패(목록에 없음)는 removeComponent 가 알린다
+        }
+
+        if ( _listProcessingDestroyObject.empty() == false )
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            for ( GameObject* pObj : _listProcessingDestroyObject )
+            {
+                if ( pObj != nullptr )
+                {
+                    const uint32 index = pObj->_managerIndex;
+                    if ( index < _listGameObject.size() && _listGameObject[index] == pObj )
+                    {
+                        GameObject* pBackObj    = _listGameObject.back();
+                        _listGameObject[index]  = pBackObj;
+                        pBackObj->_managerIndex = index;
+                        _listGameObject.pop_back();
+                    }
+                    else
+                    {
+                        // 본 목록에 없으면 이번 프레임에 만들어져 아직 병합되지 않은 것이다. 그때만 대기 목록을 훑는다
+                        // (항상 훑으면 프레임에 100 개를 만들고 100 개를 지울 때 만 번 비교한다).
+                        // 나눠 짓는 셀의 드러나지 않은 오브젝트(`stageGameObjects`)면 그 목록에 있다.
+                        if ( VectorUtil::removeSingleSwap( _listPendingAdd, pObj ) == false )
+                            (void)VectorUtil::removeSingleSwap( _listStagedObject, pObj ); // 없으면 이미 빠진 것이다
+                    }
+                    const auto nameIt = _mapNameToObject.find( pObj->getName() );
+                    if ( nameIt != _mapNameToObject.end() && nameIt->second._pObject == pObj )
+                    {
+                        releaseNameSuffixUnlocked( nameIt->second );
+                        _mapNameToObject.erase( nameIt );
+                    }
+                    removeBaseNameUnlocked( pObj->getName(), pObj );
+                    if ( _objectSlotTable.tryRemove( pObj->getObjectID(), pObj ) == false )
+                    {
+                        _mapIDToObject.erase( pObj->getObjectID() );
+                        _overflowObjectCount.store( static_cast<uint32>( _mapIDToObject.size() ), std::memory_order_release );
+                    }
+                }
+            }
+        }
+
+        // 처리 목록은 이 함수만 만진다(대기 목록과 맞바꾼 것이다). 지역 벡터로 복사하지 않는다. 목록은 용량을 가지고 있다.
+        for ( GameObject* pObj : _listProcessingDestroyObject )
+        {
+            if ( pObj == nullptr )
+                continue;
+#if defined( SW_DO_CHECKS )
+            // 순회가 컴포넌트 표시만 보는 근거(`GameObject::isPendingDestroy` 의 불변식)를 파괴 직전에 확인한다. 깨졌으면 그 프레임 동안 순회가
+            // 삭제 예정 오브젝트의 컴포넌트를 방문했다.
+            for ( const Component* pComp : pObj->getComponents() )
+            {
+                SW_ASSERT( pComp == nullptr || pComp->isPendingDestroy() );
+            }
+#endif
+            // 메모리를 해제하기 전에 레지스트리의 그룹 목록에서 뺀다. 제거한 컴포넌트 쪽은 소유 오브젝트가 표시되어 틱 전에 다시 만들어진다.
+            _pTickRegistry->unregisterObject( pObj );
+            _poolGameObject.destroy( pObj );
+        }
+        _listProcessingDestroyObject.clear();
+        _listProcessingDestroyComponent.clear();
+        _bProcessingDestruction = SW_FALSE;
+    }
+
+    void GameObjectRegistry::clear()
+    {
+        // 지연 파괴가 도는 목록을 여기서 비우면 그 루프가 풀린 메모리를 읽는다.
+        SW_ASSERT( _bProcessingDestruction == false );
+        // 해체 콜백(onDestroy · onEndPlay)이 새 오브젝트를 만들 수 있다(죽을 때 남기는 파편 · 드롭). 한 번만 거두면 그것들이 대기 목록에 남은 채 아래에서
+        // 풀이 비워져, 대기 목록 · 이름 색인이 풀린 메모리를 가리켰다. 거둘 것이 없어질 때까지 다시 거둔다(고정점). 언리얼은 월드 정리 중 생성을 막는다 —
+        // 여기서는 막지 않고 함께 거둔다(생성 경로마다 실패를 받게 하지 않는다).
+        uint32 round = 0;
+        for ( ;; )
+        {
+            vector<GameObject*> listToDestroy;
+            {
+                UniqueLock<shared_mutex> lock{ _mutex };
+
+                listToDestroy.reserve( _listGameObject.size() + _listPendingAdd.size() + _listStagedObject.size() );
+                listToDestroy.insert( listToDestroy.end(), _listGameObject.begin(), _listGameObject.end() );
+                listToDestroy.insert( listToDestroy.end(), _listPendingAdd.begin(), _listPendingAdd.end() );
+                listToDestroy.insert( listToDestroy.end(), _listStagedObject.begin(), _listStagedObject.end() );
+
+                _listPendingDestroyObject.clear();
+                _listPendingDestroyComponent.clear();
+                _listProcessingDestroyObject.clear();
+                _listProcessingDestroyComponent.clear();
+                _beginPlayQueue.clear();
+
+                _listGameObject.clear();
+                _listPendingAdd.clear();
+                _listStagedObject.clear();
+                _mapNameToObject.clear();
+                _mapNameSuffix.clear();
+                _mapBaseNameToObject.clear();
+                _mapIDToObject.clear();
+                _overflowObjectCount.store( 0, std::memory_order_release );
+                _objectSlotTable.clear();
+            }
+            if ( listToDestroy.empty() )
+                break;
+            notifyStructureChanged(); // 아래에서 해체한다 — 포인터를 캐시한 쪽이 세대로 알아챈다
+
+            for ( GameObject* pObj : listToDestroy )
+            {
+                if ( pObj != nullptr )
+                    _poolGameObject.destroy( pObj );
+            }
+            ++round;
+            // 해체가 해체를 끝없이 낳으면(만든 오브젝트의 해체가 또 만든다) 멈출 수 없다 — 그 콘텐츠 결함을 알리고 남은 것은 아래 풀 비우기에 맡긴다.
+            SW_LOG_ASSERT( round < GameObjectRegistryInternal::kMaxClearRounds, "GameObjectRegistry::clear: teardown callbacks kept creating objects for %# rounds", round );
+            if ( round >= GameObjectRegistryInternal::kMaxClearRounds )
+                break;
+        }
+
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            _poolGameObject.clear();
+            _componentPoolTable.clearPools();
+        }
+    }
+
+    void GameObjectRegistry::stageGameObjects( span<const uint64> listObjectID )
+    {
+        UniqueLock<shared_mutex> lock{ _mutex };
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* pObj = findRegisteredUnlocked( objectID );
+            if ( pObj == nullptr || VectorUtil::removeSingleSwap( _listPendingAdd, pObj ) == false )
+                continue;
+            _listStagedObject.push_back( pObj );
+            for ( Component* pComp : pObj->_listComponent )
+            {
+                if ( pComp != nullptr )
+                    pComp->_bStaged = SW_TRUE;
+            }
+        }
+    }
+
+    void GameObjectRegistry::releaseStagedGameObjects( span<const uint64> listObjectID, vector<GameObject*>& outListObject )
+    {
+        outListObject.clear();
+        UniqueLock<shared_mutex> lock{ _mutex };
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* pObj = findRegisteredUnlocked( objectID );
+            if ( pObj == nullptr || VectorUtil::removeSingleSwap( _listStagedObject, pObj ) == false )
+                continue;
+            _listPendingAdd.push_back( pObj );
+            for ( Component* pComp : pObj->_listComponent )
+            {
+                if ( pComp != nullptr )
+                    pComp->_bStaged = SW_FALSE;
+            }
+            outListObject.push_back( pObj );
+        }
+    }
+
+    void GameObjectRegistry::mergePendingAdds()
+    {
+        // 잠금 한 번에 옮긴다. 대기 목록을 지역 벡터로 옮기지 않는다(그러면 대기 목록이 매번 용량을 잃고 다음 스폰이 다시 할당한다).
+        // 이름 맵과 id 테이블은 만들 때(`createGameObjectUnlocked`) 이미 넣었다. 여기서 다시 넣지 않는다.
+        size_t firstNewIndex = 0;
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            if ( _listPendingAdd.empty() )
+                return;
+            firstNewIndex = _listGameObject.size();
+            _listGameObject.reserve( firstNewIndex + _listPendingAdd.size() );
+            for ( GameObject* pObj : _listPendingAdd )
+            {
+                if ( pObj != nullptr )
+                {
+                    pObj->_managerIndex = static_cast<uint32>( _listGameObject.size() );
+                    _listGameObject.push_back( pObj );
+                }
+            }
+            _listPendingAdd.clear();
+        }
+
+        // 계층 활성은 잠금 밖에서 맞춘다(컴포넌트 콜백이 돈다). 본 목록을 바꾸는 것은 게임 스레드의 병합과 파괴뿐이라 인덱스로 읽어도 된다.
+        for ( size_t objectIndex = firstNewIndex; objectIndex < _listGameObject.size(); ++objectIndex )
+        {
+            _listGameObject[objectIndex]->refreshActiveInHierarchy();
+        }
+        // 틱 항목은 addComponent 가 틱에 참여하는 컴포넌트를 붙일 때 이미 더티로 표시했다. 병합 자체는 멤버십을 바꾸지 않는다.
+    }
+
+    uint32 GameObjectRegistry::destroyComponentsOfModule( string_view moduleName )
+    {
+        SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
+        // 지연 파괴 목록부터 비운다. 거기 남은 컴포넌트의 소멸자도 모듈 코드이기 때문이다.
+        processDeferredDestruction();
+        {
+            // 숨긴 오브젝트는 아래 순회가 보지 않는다 — 나눠 짓던 서브시스템이 `onModuleUnloading` 에서 버렸어야 한다.
+            UniqueLock<shared_mutex> lock{ _mutex };
+            SW_ASSERT( _listStagedObject.empty() );
+        }
+
+        const hashed_string     hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
+        vector<ComponentHandle> listToDestroy;
+        forEachGameObject( [&]( GameObject* pObj )
+        {
+            pObj->forEachComponent( [&]( Component* pComp )
+            {
+                const TypeInfo* pTypeInfo = ( pComp != nullptr ) ? pComp->getTypeInfo() : nullptr;
+                if ( pTypeInfo != nullptr && pTypeInfo->_moduleName == hashModule )
+                    listToDestroy.push_back( pComp->getHandle() );
+            } );
+        } );
+        // 핸들로 모으고 매번 다시 찾는다. 지우는 동안 모듈 콜백(onEndPlay, onUnregister, onDestroy)이 돌고, 그 콜백이 형제 컴포넌트를
+        // 곧바로 지울 수 있다. 날 포인터로 순회하면 다음 차례가 풀에 반납된 위치(다른 컴포넌트가 다시 받았으면 엉뚱한 것)를
+        // 지운다. 지연 파괴(`processDeferredDestruction`)가 핸들로 다시 찾는 것과 같은 이유다.
+        uint32 count{ 0 };
+        for ( const ComponentHandle handle : listToDestroy )
+        {
+            Component* pComp = resolveComponent( handle );
+            if ( pComp == nullptr )
+                continue;
+            GameObject* pOwner = pComp->getOwner();
+            if ( pOwner == nullptr )
+                continue;
+            if ( pOwner->removeComponent( pComp ) )
+                ++count;
+        }
+        // removeComponent 는 막혀 있으면 미룬다. 위에서 단언했지만, 미뤄졌더라도 여기서 끝낸다.
+        processDeferredDestruction();
+
+        if ( count > 0 )
+            SW_LOG_INFO_ID( "GameObjectRegistry.DestroyedLiveComponentModule", "Destroyed %# live component(s) of module '%#' before unload.", count, moduleName );
+        return count;
+    }
+
+    uint64 GameObjectRegistry::allocateID()
+    {
+        return _pIDSpace->allocateObjectID();
+    }
+
+    bool GameObjectRegistry::isNameTakenUnlocked( hashed_string name ) const
+    {
+        const auto it = _mapNameToObject.find( name );
+        return it != _mapNameToObject.end() && it->second._pObject != nullptr && it->second._pObject->isPendingDestroy() == false;
+    }
+
+    void GameObjectRegistry::releaseNameSuffixUnlocked( const NameEntry& nameEntry )
+    {
+        if ( nameEntry._suffix == 0 )
+            return;
+        const auto stateIt = _mapNameSuffix.find( nameEntry._baseName );
+        if ( stateIt != _mapNameSuffix.end() )
+            stateIt->second._listFreeSuffix.push_back( nameEntry._suffix );
+    }
+
+    hashed_string GameObjectRegistry::makeUniqueNameUnlocked( hashed_string requested, NameEntry& outEntry )
+    {
+        if ( isNameTakenUnlocked( requested ) == false )
+            return requested;
+
+        const utf8* pBase = requested.c_str();
+        if ( StringUtil::isNullOrEmpty( pBase ) )
+            pBase = "GameObject";
+
+        string_view baseView{ pBase };
+        if ( baseView.size() > 96 )
+            baseView = baseView.substr( 0, 96 );
+
+        // 이름마다 번호 상태를 기억한다(언리얼의 MakeUniqueObjectName 에 해당). 매번 _2 부터 다시 물으면 같은
+        // 이름 N 개일 때 생성 하나가 N 번 조회다(8000 개에 2.6 초). 지운 오브젝트의 번호부터 재사용한다. 번호마다
+        // 이름을 intern 하므로, 오르기만 하면 스폰과 파괴를 거듭하는 이름이 전역 intern 풀을 채운다(`NameSuffixState` 설명 참고).
+        StringBuilder<constant::buffer::kMax128> sb;
+        const hashed_string                      baseKey( baseView.data(), static_cast<uint32>( baseView.size() ) );
+        NameSuffixState&                         suffixState = _mapNameSuffix[baseKey];
+        for ( uint32 probeCount = 0; probeCount < 10000; ++probeCount )
+        {
+            uint32 nameSuffix = 0;
+            if ( suffixState._listFreeSuffix.empty() == false )
+            {
+                nameSuffix = suffixState._listFreeSuffix.back();
+                suffixState._listFreeSuffix.pop_back();
+            }
+            else
+                nameSuffix = suffixState._nextSuffix++;
+            sb.clear();
+            sb.append( baseView ).append( '_' ).append( nameSuffix );
+            const hashed_string candidate( sb.c_str(), sb.size() );
+            if ( isNameTakenUnlocked( candidate ) == false )
+            {
+                // 같은 이름으로 여럿 만드는 것은 정상 사용(총알, 스폰)이라 조용히 번호를 붙인다(언리얼 MakeUniqueObjectName 도 조용하다).
+                // 로그는 쓰지 않는다 — 이 함수는 오브젝트 매니저의 잠금 안이고 잠금은 잎이라 그 안에서 로그를 쓰지 못한다(`sw::mutex` 의 잎 규칙).
+                outEntry._baseName = baseKey;
+                outEntry._suffix   = nameSuffix;
+                return candidate;
+            }
+            // 그 번호의 이름을 다른 오브젝트가 직접 받아 쓰고 있다(누가 `Bullet_7` 로 만들었다). 번호를 버린다. 그 오브젝트는
+            // 번호를 붙여 만든 이름이 아니라 사라져도 번호로 돌아오지 않는다.
+        }
+
+        for ( uint32 fallbackIndex = 0; fallbackIndex < 1024; ++fallbackIndex )
+        {
+            sb.clear();
+            sb.append( baseView ).append( "_x" ).append( _nameFallbackSerial++ );
+            const hashed_string fallback( sb.c_str(), sb.size() );
+            if ( isNameTakenUnlocked( fallback ) == false )
+            {
+                SW_LOG_ERROR_ID( "GameObjectRegistry.ExhaustedNumericSuffixesUsing", "Exhausted numeric suffixes for '%#' — using '%#'",
+                                 requested.c_str(), fallback.c_str() );
+                return fallback;
+            }
+        }
+
+        SW_LOG_ERROR_ID( "GameObjectRegistry.FailedUniquifyCreatingUnnamed", "Failed to uniquify '%#' — creating unnamed object", requested.c_str() );
+        sb.clear();
+        sb.append( "GameObject_anon_" ).append( _nameFallbackSerial++ );
+        return hashed_string( sb.c_str(), sb.size() );
+    }
+
+    ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize )
+    {
+        SW_ASSERT( IterationScope::isIterating() == false );
+        UniqueLock<shared_mutex> lock{ _mutex };
+        return _componentPoolTable.getOrCreate( pTypeInfo, typeSize );
+    }
+
+    void GameObjectRegistry::registerTypedComponent( Component* pComp )
+    {
+        if ( pComp->_pPoolEntry == nullptr )
+        {
+            // 항목이 없는 것은 타입 정보가 없어 힙에서 잡은 컴포넌트뿐이다. 타입이 있는데 항목이 없으면 순회에서 빠지므로 알린다.
+            SW_ASSERT( pComp->_pTypeInfo == nullptr );
+            return;
+        }
+        SW_ASSERT( IterationScope::isIterating() == false );
+        UniqueLock<shared_mutex> lock{ _mutex };
+        _componentPoolTable.addToBucket( pComp );
+    }
+
+    uint32 GameObjectRegistry::getTypedComponentBucketCount() const
+    {
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        return _componentPoolTable.getTypedBucketCount();
+    }
+
+    ComponentPoolEntry* ComponentPoolTable::getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize )
+    {
+        if ( pTypeInfo == nullptr || pTypeInfo->_fullyQualifiedName.empty() )
+            return nullptr;
+        auto iter = _mapEntry.find( pTypeInfo->_fullyQualifiedName );
+        if ( iter != _mapEntry.end() )
+            return iter->second.get();
+
+        unique_ptr<ComponentPoolEntry> pNewEntry  = make_unique<ComponentPoolEntry>( typeSize );
+        ComponentPoolEntry*            pRaw       = pNewEntry.get();
+        _mapEntry[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
+        _listEntry.push_back( pRaw );
+        return pRaw;
+    }
+
+    void ComponentPoolTable::addToBucket( Component* pComp )
+    {
+        ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
+        SW_ASSERT( pEntry != nullptr && pComp->_poolEntrySlot == Component::kNotInPoolEntry );
+        if ( pEntry->_listComponent.empty() )
+            pEntry->_pType = pComp->_pTypeInfo;
+        pComp->_poolEntrySlot = static_cast<uint32>( pEntry->_listComponent.size() );
+        pEntry->_listComponent.push_back( pComp );
+    }
+
+    void ComponentPoolTable::removeFromBucket( Component* pComp )
+    {
+        ComponentPoolEntry* pEntry     = pComp->_pPoolEntry;
+        vector<Component*>& listBucket = pEntry->_listComponent;
+        const uint32        slot       = pComp->_poolEntrySlot;
+        SW_ASSERT( slot < listBucket.size() && listBucket[slot] == pComp );
+        Component* pBack      = listBucket.back();
+        listBucket[slot]      = pBack;
+        pBack->_poolEntrySlot = slot;
+        pComp->_poolEntrySlot = Component::kNotInPoolEntry;
+        listBucket.pop_back();
+        // 비면 타입 포인터를 놓는다(묘비). 모듈 언로드 뒤에 남은 버킷이 해제된 `TypeInfo` 를 가리키지 않는다.
+        if ( listBucket.empty() )
+            pEntry->_pType = nullptr;
+    }
+
+    uint32 ComponentPoolTable::getTypedBucketCount() const
+    {
+        uint32 count{ 0 };
+        for ( const ComponentPoolEntry* pEntry : _listEntry )
+        {
+            if ( pEntry->_pType != nullptr )
+                ++count;
+        }
+        return count;
+    }
+
+    void ComponentPoolTable::clearPools()
+    {
+        for ( ComponentPoolEntry* pEntry : _listEntry )
+        {
+            // 오브젝트 소멸이 컴포넌트마다 `destroyComponentInstance` 를 지나 버킷을 비웠어야 한다. 남았으면 풀을 비우는 순간 매달린 포인터가 된다.
+            SW_ASSERT( pEntry->_listComponent.empty() && pEntry->_pType == nullptr );
+            pEntry->_pool.clear();
+        }
+    }
+} // namespace sw

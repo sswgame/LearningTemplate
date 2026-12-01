@@ -51,7 +51,7 @@ SW_TEST_CASE( CameraRegistrySerialTest, RegisterUnregisterAndSettersBumpOnlyOnRe
     const uint32 beforeFOV = registry.getRegistrySerial();
     pCamera->setFieldOfViewY( pCamera->getFieldOfViewY() );
     SW_EXPECT_EQUAL( beforeFOV, registry.getRegistrySerial() );
-    pCamera->setOrthographic( !pCamera->isOrthographic() );
+    pCamera->setOrthographic( pCamera->isOrthographic() == false );
     pCamera->setOrthoHeight( pCamera->getOrthoHeight() + 1.0f );
     SW_EXPECT_EQUAL( beforeFOV, registry.getRegistrySerial() );
     pCamera->setFieldOfViewY( pCamera->getFieldOfViewY() + 0.1f );

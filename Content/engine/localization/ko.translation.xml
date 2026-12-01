@@ -93,10 +93,6 @@
 		<entry key="Enum.SequenceItemField.Preset.Tooltip"
 		       text="대상 오브젝트가 입을 외형 프리셋의 id 입니다."
 		       sourceHash="8925b878bba0302e" />
-		<entry key="Enum.SequenceItemField.Scenario" text="시나리오" sourceHash="8a0834f3db621caf" />
-		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
-		       sourceHash="6e73bcd742ef07f9" />
 		<entry key="Enum.SequenceItemField.Sound" text="소리" sourceHash="2593d0c70a1c5074" />
 		<entry key="Enum.SequenceItemField.Sound.Tooltip"
 		       text="시작 프레임을 지날 때 보내고 구간이 끝나면 멈추는 오디오 이벤트입니다."

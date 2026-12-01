@@ -15,6 +15,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
@@ -46,7 +47,8 @@ namespace sw
      *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposeContext::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
      *          글은 하나라 핫 리로드 · 태그 다시 읽기(`reload`)는 그 경로의 엔진 판과 변형을 모두 다시 읽고 알림은 한 번이다.
      *          언리얼 위젯 디자이너가 미리보기 기기마다 위젯을 따로 짓는 것과 같은 자리다(기억) — 게임 UI 가 쓰는 엔진 판은 그대로다.
-     *          공용 표(`AssetLoadTable` 의 강한 참조 정책) 밖에 둔다. 게임 스레드 전용이라 찾기에 잠금이 없는데, 공용 표는 워커용 잠금을 찾을 때마다 잡는다.
+     *          칸은 프리팹과 같은 공용 강한 참조 표(`AssetLoadTable`, `AssetRetention::Strong`)에 든다. 찾을 때마다 잡는 표의 잠금은 다툼 없는 잠금 하나이고,
+     *          찾기마다 짓는 열쇠 문자열(`toCacheKey` · `makeKey`)보다 싸다. 읽기 · 파싱은 동기라 진행 중 로드는 없다.
      */
     class SW_API UITextAssetCache final : public AssetCacheBase
     {
@@ -71,15 +73,16 @@ namespace sw
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /** @brief 에셋 태그 · 층이 바뀌어 다시 읽습니다(`AssetManager` 의 합성 다시 읽기 — 배포 구성에도 있다). 들고 있지 않으면 false 입니다. */
         bool   reloadComposed( string_view relativePath ) override;
-        size_t getCachedCount() const override { return _mapKeyToEntry.size(); }
+        size_t getCachedCount() const override { return _table.countLive(); }
         /** @brief 읽어 둔 에셋마다 한 줄입니다. 파싱한 형식을 모르는 칸(`shared_ptr<const void>`)이라 CPU 바이트는 0 이다 — 그 몫은 메모리 태그(UI) 줄에 있다. */
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
         {
-            for ( const auto& [key, entry] : _mapKeyToEntry )
+            // 쥔 쪽은 칸이 아니라 안의 에셋을 받는다(`acquireAsset`) — 쥔 수는 에셋의 것에서 칸이 쥔 하나를 뺀다.
+            _table.forEachLive( [&outListEntry]( const string& key, const Entry& entry, uint32 /*referenceCount*/ )
             {
-                const auto useCount = entry._asset.use_count(); // 표가 쥔 하나를 뺀다
+                const auto useCount = entry._asset.use_count();
                 outListEntry.push_back( AssetMemoryEntry{ key, 0, 0, static_cast<uint32>( useCount > 1 ? useCount - 1 : 0 ) } );
-            }
+            } );
         }
         /** @brief 읽어 둔 에셋과 메모리 글을 모두 비웁니다. */
         void clear() override;
@@ -103,15 +106,27 @@ namespace sw
             shared_ptr<const void> _asset{};
         };
 
+        /** @brief 공용 표의 정책입니다. 열쇠는 `makeKey` 가 지은 그대로 넘긴다(경로 + 바꿔 끼운 태그). */
+        struct EntryPolicy
+        {
+            using ValueType                            = const Entry;
+            using LoadOperation                        = AssetLoadOperation; ///< 읽기 · 파싱이 동기라 진행 중 로드가 없다(`request` 를 부르지 않는다)
+            static constexpr AssetRetention kRetention = AssetRetention::Strong;
+
+            static string makeKey( string_view key ) { return string( key ); }
+        };
+
         /** @brief 정규화한 경로 @p path 와 바꿔 끼운 태그의 열쇠입니다(엔진 판은 경로 그대로). */
         [[nodiscard]] static string makeKey( const string& path, const AssetTagSet& tagOverride );
         /** @brief 텍스트를 찾습니다(메모리, 에셋, 절대 경로 순서). */
         [[nodiscard]] bool readText( const string& key, const AssetID& assetID, string& outText ) const;
         /** @brief @p text 를 경로 @p path · 바꿔 끼운 태그 @p tagOverride 의 합성 문맥으로 파싱합니다. */
         [[nodiscard]] expected<shared_ptr<const void>> parseText( string_view text, string_view path, const AssetTagSet& tagOverride );
+        /** @brief 파싱한 에셋 @p entry 를 열쇠 @p key 로 표에 넣습니다. */
+        void hold( const string& key, Entry entry );
 
     private:
-        unordered_map<string, Entry>  _mapKeyToEntry;       ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 맵입니다.
+        AssetLoadTable<EntryPolicy>   _table;               ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
         unordered_map<string, string> _mapPathToMemoryText; ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
         UIAssetReloadedEvent          _onReloaded;
         const utf8*                   _pAssetKindName;

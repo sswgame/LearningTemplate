@@ -126,7 +126,9 @@ struct VertexAnimation
 struct Appearance
 {
     static float computeDitherThreshold( float2 pixelPosition );
-    static void clipDither( float appearance, float2 pixelPosition );
+    static float2 makeVarying( float appearance, uint cameraFade ); // (등장 비율, 카메라 가림 — 버리는 비율, 구멍이면 음수)
+    static float computeHoleMask( float2 pixelPosition );           // 뷰의 구멍 원 안이면 1, 밖이면 0(가장자리는 부드럽게)
+    static void clipDither( float2 fade, float2 pixelPosition );
     static float computeLODFadeAppearance( float instanceAppearance, uint fadeCode );
 };
 
@@ -268,7 +270,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_PrevViewPosition;
     // 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, w 0). 머티리얼 그래프의 CameraPosition 노드가 읽는다. 시선 방향은 직교 카메라 때문에 View::computeToView 로 구한다.
     float4 g_ViewPosition;
-    // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), zw 는 0. TAA 가 돌지 않는 뷰는 0 이다(C++ TemporalJitterSequence).
+    // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), z 는 디더 문턱 오프셋(0 ~ 1, Appearance::clipDither), w 는 0.
+    // TAA 가 돌지 않는 뷰는 모두 0 이다(C++ TemporalJitterSequence).
     float4 g_TemporalJitter;
     // 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수). 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture)
     float4   g_TextureMipBias;
@@ -325,6 +328,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_SSRParams;
     float4 g_SSRHZBParams; // 화면 공간 반사의 HZB(hzb.hlsli) — xy 지은 깊이 사각형 px, z 밉 수, w 0. ScreenSpaceReflection 패스만 읽는다(C++ FrameRecorder::executeScreenSpaceReflectionPass)
     float4 g_CameraLens;   // 카메라별 피사계 심도 — x 초점 거리(m), y 착란원 반지름 배율(px, 반지름 = y · |1 - x / 깊이|), z 반지름 상한(px), w 켬 1 · 끔 0(depth_of_field.hlsl)
+    // 카메라 가림 구멍(C++ CameraComponent::setOcclusionHole) — xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율). 반지름 0 이면 구멍이 없다(binding.hlsli 8-1 절)
+    float4 g_CameraOcclusionHole;
     float4 g_OutlineColor;
     float4 g_OutlineParams;
     float4 g_SourceTexel; // xy = 1 / 원본(SourceColor 역할 입력) 크기, zw = 그 크기. 원본이 없는 패스는 프레임 크기 — 반해상도 첨부를 읽는 패스가 비켜 읽는 거리
@@ -939,7 +944,7 @@ static InstanceData InstanceData::load( uint instanceSlot )
         instance._boundsRadius         = 0;
         instance._meshBatchIndex       = 0;
         instance._materialIndex        = 0;
-        instance._blendMode            = 0;
+        instance._cameraFade           = 0u;
         instance._spinSeed             = 0;
         instance._sprite._uvStart      = 0u;          // (0, 0)
         instance._sprite._uvEnd        = 0xFFFFFFFFu; // (1, 1) — 텍스처 전체
@@ -994,12 +999,18 @@ static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 cur
 //      조기 깊이 검사를 잃지 않는다(배치 키가 퍼뮤테이션 해시라 등장 중인 것만 따로 배치된다, GPUSceneBuilder). 문턱은 화면 픽셀의 4x4 Bayer 행렬이라
 //      깊이 프리패스 · 그림자 · 기본 패스가 **같은 픽셀**을 버린다 — 프리패스가 쓴 깊이와 기본 패스가 남긴 픽셀이 어긋나 구멍이 나지 않는다.
 //      TAA 가 꺼진 품질 단계에서도 그대로 디더다: 등장 시간이 짧고(MeshComponent `_appearSeconds`), 알파 페이드는 불투명 정렬 · 깊이 쓰기를 깨기 때문이다.
+//      TAA 가 도는 뷰는 문턱을 프레임마다 옮긴다(g_TemporalJitter.z). 같은 픽셀이 프레임마다 남거나 버려져 누적이 반투명처럼 섞는다(언리얼 DitherTemporalAA).
+//      한 프레임 안의 패스들은 같은 값을 읽으므로 프리패스 · 기본 패스가 같은 픽셀을 버리는 것과 LOD 상보 패턴은 그대로다. 그림자 패스는 옮기지 않는다(뷰 화면의 누적과 무관하다).
 //
-//      쓰는 셰이더: VS 출력 구조체에 `SW_APPEARANCE_VARYING`, VS 끝에 `SW_APPEARANCE_WRITE( output, instance )`, PS 의 출력을 다 만든 **뒤**(반환 직전)에
+//      쓰는 셰이더: VS 출력 구조체에 `SW_APPEARANCE_VARYING`, VS 끝에 `SW_APPEARANCE_WRITE( output, Appearance::makeVarying( instance._appearance, instance._cameraFade ) )`, PS 의 출력을 다 만든 **뒤**(반환 직전)에
 //      `SW_APPEARANCE_CLIP( input )`. Vulkan 1.2 타깃의 `clip` 은 OpKill 이라 버린 픽셀이 쿼드 이웃의 미분(ddx · Sample 의 밉)에서 빠진다 — 텍스처 읽기 앞에서
 //      버리면 이웃의 밉이 틀린다. 1.3 의 demote(도움 호출로 남기기)를 요구하지 않으려고 순서로 막는다(constant::render::kVulkanRequiredMinor).
 //      순서는 커밋 훅의 린트(Scripts/lint/rules/shader_kill_order.py)가 본다 — 버리기 뒤에 미분을 쓰는 읽기 · 호출이 있는 함수는 커밋되지 않는다.
 //      변형이 아니면 셋 다 비어 바이트코드가 그대로다.
+//
+//      카메라 가림(C++ CameraOcclusionFader → MeshComponent::setCameraFade → InstanceData::_cameraFade)도 같은 변형 · 같은 문턱으로 버린다. 두 값이 같은 Bayer 문턱을
+//      쓰므로 함께 걸려도 남는 픽셀은 둘 중 작은 비율이다(LOD 크로스페이드의 상보 패턴과 겹쳐도 두 단계의 합이 가림 비율이 된다). 가림은 카메라를 위한 것이라
+//      그림자 패스(SW_PASS_SHADOW)에서는 버리지 않는다 — 흐린 벽의 그림자가 남는다. 구멍 방식은 뷰의 원(g_CameraOcclusionHole) 안에서만 버린다.
 // ------------------------------------------------------------------------------
 
 /** @brief 화면 픽셀 @p pixelPosition(SV_POSITION.xy)의 디더 문턱(0 ~ 1)입니다. 4x4 Bayer 행렬 — 16 단계가 화면에 고르게 흩어진다. */
@@ -1015,10 +1026,39 @@ static float Appearance::computeDitherThreshold( float2 pixelPosition )
  * @details **음수는 상보 패턴이다.** `[-1, 0)` 이면 문턱이 `appearance + 1` 보다 낮은 픽셀을 버린다 — 같은 값 p 에서 `appearance = p` 와 `appearance = p - 1` 은 겹치지도
  *          비지도 않고 화면을 나눈다. LOD 크로스페이드가 새 단계에 p, 옛 단계에 p - 1 을 준다(`Appearance::computeLODFadeAppearance`).
  */
-static void Appearance::clipDither( float appearance, float2 pixelPosition )
+static void Appearance::clipDither( float2 fade, float2 pixelPosition )
 {
+#if defined( SW_PASS_SHADOW )
     const float threshold = Appearance::computeDitherThreshold( pixelPosition );
-    clip( appearance >= 0.0f ? appearance - threshold : threshold - ( appearance + 1.0f ) );
+#else
+    const float threshold = frac( Appearance::computeDitherThreshold( pixelPosition ) + g_TemporalJitter.z ); // TAA 가 없으면 z 가 0 이라 고정 Bayer 다
+#endif
+    float kept = fade.x >= 0.0f ? fade.x - threshold : threshold - ( fade.x + 1.0f );
+#if !defined( SW_PASS_SHADOW )
+    const float removed = fade.y >= 0.0f ? fade.y : -fade.y * Appearance::computeHoleMask( pixelPosition );
+    kept                = min( kept, ( 1.0f - removed ) - threshold );
+#endif
+    clip( kept );
+}
+
+/** @brief 정점 단계가 넘길 (등장 비율, 카메라 가림)입니다. 가림의 y 는 버리는 비율이고 구멍 방식이면 음수다(SW_INSTANCE_CAMERA_FADE_HOLE). */
+static float2 Appearance::makeVarying( float appearance, uint cameraFade )
+{
+    const float removed = float( cameraFade & SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) / float( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK );
+    return float2( appearance, ( cameraFade & SW_INSTANCE_CAMERA_FADE_HOLE ) != 0u ? -removed : removed );
+}
+
+/**
+ * @brief 화면 픽셀 @p pixelPosition 이 뷰의 구멍 원(g_CameraOcclusionHole — 중심 xy 는 뷰 사각형 UV, z 반지름 · w 가장자리 폭은 화면 높이 비율) 안이면 1 입니다.
+ * @details 가장자리는 w 폭에서 1 에서 0 으로 내려간다. 반지름이 0 인 뷰(구멍을 걸지 않은 카메라 · 캡처)는 어디서나 0 이라 구멍 방식 메시를 버리지 않는다.
+ */
+static float Appearance::computeHoleMask( float2 pixelPosition )
+{
+    const float2 viewSize = max( g_ViewRectSize.xy, float2( 1.0f, 1.0f ) );
+    const float2 offset   = ( pixelPosition / viewSize - g_CameraOcclusionHole.xy ) * float2( viewSize.x / viewSize.y, 1.0f );
+    const float  distance = length( offset );
+    const float  inner    = g_CameraOcclusionHole.z - g_CameraOcclusionHole.w;
+    return g_CameraOcclusionHole.z > 0.0f ? 1.0f - smoothstep( inner, g_CameraOcclusionHole.z, distance ) : 0.0f;
 }
 
 /**
@@ -1034,12 +1074,12 @@ static float Appearance::computeLODFadeAppearance( float instanceAppearance, uin
 
 // 매크로로 남긴 이유: `SW_APPEARANCE_VARYING` 은 구조체 **필드 선언**이라 함수가 될 수 없고, 나머지 둘은 그 필드가 있을 때만 존재하는 구조체 멤버를 읽는다(퍼뮤테이션이 필드 유무를 가른다).
 #if defined( SW_APPEARANCE_DITHER )
-    #define SW_APPEARANCE_VARYING                   nointerpolation float _appearance : TEXCOORD15;
-    #define SW_APPEARANCE_WRITE( output, instance ) ( output )._appearance = ( instance )._appearance;
-    #define SW_APPEARANCE_CLIP( input )             Appearance::clipDither( ( input )._appearance, ( input )._position.xy );
+    #define SW_APPEARANCE_VARYING                nointerpolation float2 _appearance : TEXCOORD15;
+    #define SW_APPEARANCE_WRITE( output, value ) ( output )._appearance = ( value ); // value 는 Appearance::makeVarying 의 값 — 변형이 아니면 식째 사라진다
+    #define SW_APPEARANCE_CLIP( input )          Appearance::clipDither( ( input )._appearance, ( input )._position.xy );
 #else
     #define SW_APPEARANCE_VARYING
-    #define SW_APPEARANCE_WRITE( output, instance )
+    #define SW_APPEARANCE_WRITE( output, value )
     #define SW_APPEARANCE_CLIP( input )
 #endif
 

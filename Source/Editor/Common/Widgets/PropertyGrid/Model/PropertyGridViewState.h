@@ -105,6 +105,7 @@ namespace sw::editor
         uint8                      _bHandleUnavailable : 1;                  ///< 선택기를 그릴 수 없다(대상 타입 · 씬 없음) — `_valueText` 가 오류 글
         uint8                      _bCanAddRemove      : 1;                  ///< 컨테이너에 원소를 더하고 지울 수 있다
         uint8                      _bRemovable         : 1;                  ///< 자식 행 앞에 지우기 단추를 둔다(맵 항목 · `set` 원소)
+        uint8                      _bOptional          : 1;                  ///< optional 칸(`optional<T>`) — 추가 · 비우기 대신 "값 있음" 체크를 그린다
 
         PropertyValueRow();
 

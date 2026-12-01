@@ -93,9 +93,9 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
             continue;
         SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) );
         const ShaderStageFlag stages = ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages;
-        SW_EXPECT_TRUE( RHIBackendInfoTable::canCreatePipeline( ShaderTargetFormat::DXIL_D3D12, stages, true ) );
-        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( ShaderTargetFormat::SPIRV_OpenGL, stages, true ) );
-        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( ShaderTargetFormat::WGSL_WebGPU, stages, true ) );
+        SW_EXPECT_TRUE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::DirectX12, stages, true ) );
+        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::OpenGL, stages, true ) );
+        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::WebGPU, stages, true ) );
         if ( request._stage == ShaderStage::Vertex )
             ++tessellatedVertexCount;
     }

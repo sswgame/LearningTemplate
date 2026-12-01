@@ -54,7 +54,7 @@ namespace
         RHICapabilities startup      = device.getCapabilities();
         startup._bGeometryStage      = SW_TRUE; // 표의 선택 스테이지 패스가 앞단에서 거절되지 않게(그리지 않는 장치다)
         startup._bTessellationStages = SW_TRUE;
-        device.bindResourceFront( ShaderTargetFormat::SPIRV_Vulkan, startup );
+        device.bindResourceFront( RHIBackend::Vulkan, startup );
     }
 
     /** @brief 가짜 장치가 기억한 @p pso 의 첫 컬러 대상 포맷입니다. 장치가 만든 PSO 가 아니면 Unknown 입니다. */

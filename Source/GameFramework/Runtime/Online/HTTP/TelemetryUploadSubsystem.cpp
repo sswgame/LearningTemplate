@@ -127,7 +127,7 @@ namespace sw
         _crashWorker.start( GameFrameworkThreadAccess::getKey(), "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadSubsystem::uploadCrashReports, this ) );
         CrashUploadJob job;
         job._reportsFolder = reportsFolder;
-        if ( _crashWorker.submit( std::move( job ) ) == false )
+        if ( _crashWorker.submit( job ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the crash upload thread did not take the job" } );
         return {};
     }

@@ -93,7 +93,7 @@ namespace
         string sendMail( int64 amount, UnixMilliseconds expires = UnixMilliseconds{ 0 }, string_view idempotencyKey = "mail.a" )
         {
             ServiceMailMessage message;
-            message._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", amount } );
+            message._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), amount } );
             message._titleKey           = "mail.reward";
             message._idempotencyKey     = string( idempotencyKey );
             message._fundingHolder      = LedgerHolder::makeMint();
@@ -244,12 +244,12 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     MailboxFixture rig( settings );
 
     ServiceMailCampaign campaign;
-    campaign._campaignID = 1;
-    campaign._actorID    = 7;
-    campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
-    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
-    campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
     SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -271,12 +271,12 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 {
     MemoryServiceDatabase database;
     ServiceMailCampaign   campaign;
-    campaign._campaignID = 1;
-    campaign._actorID    = 7;
-    campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
-    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
-    campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
     SW_REQUIRE_TRUE( database.commit( created ) == ServiceStoreResult::Ok );
@@ -428,7 +428,7 @@ SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
 {
     constexpr const utf8* kServerJSON = R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "local", "_driver": "memory" } ] })";
-    constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "local", "_listKit": [ { "_name": "testLogin" }, { "_name": "mailbox", "_settings": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } ] })";
+    constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "testLogin": {}, "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })";
 
     MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다
     test::OnlineRuntimeFixture rig;
@@ -452,7 +452,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     SW_EXPECT_TRUE( bReplied );
 
     test::OnlineRuntimeFixture unnamed;
-    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "mailbox", "_settings": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } ] })" ), kNow );
+    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( R"({ "_mapKit": { "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })" ), kNow );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );

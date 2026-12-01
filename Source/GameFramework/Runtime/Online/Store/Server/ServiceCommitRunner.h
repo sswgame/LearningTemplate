@@ -36,7 +36,9 @@ namespace sw
     public:
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _readSet.readRecord( table, key, outRecord ); }
         /** @brief 읽은 레코드를 조건으로 붙여 커밋합니다. `Conflict` 면 시도 함수는 빈 값을 돌려주어 다시 불리거나, 어긋난 쓰기 번호로 업무 답을 정합니다. */
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override;
+        /** @brief 결과 정보를 받지 않는 커밋입니다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 오버로드로 둔다. */
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction ) { return commit( transaction, nullptr ); }
 
     private:
         friend struct ServiceCommitRunner;

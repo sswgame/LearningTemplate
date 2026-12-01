@@ -387,8 +387,7 @@ namespace
             settings._cache._driver                     = OnlineServerStoreConfig::kMemoryDriverName;
             for ( const utf8* pName : listKitName )
             {
-                OnlineServerKitEntry& entry = settings._config._listKit.emplace_back();
-                entry._name                 = pName;
+                settings._config._mapKit[string( pName )] = string(); // 설정을 적지 않은 키트는 빈 객체로 읽는다
             }
             return settings;
         }
@@ -446,6 +445,20 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingRequiredKitStopsStartup )
         runtime.shutdown();
     }
     SW_EXPECT_TRUE( getKitEventLog().empty() );
+}
+
+/** @brief [OnlineServerRuntimeTest] 설정을 코드로 채운 길도 memory 캐시에 건 링크 지연을 거절한다(설정 읽기를 거치지 않아도 말없이 버리지 않는다) */
+SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheLinkDelayStopsStartup )
+{
+    OnlineServerRuntimeConfig settings = makeSettings( { ProviderTestKit::kName } );
+    settings._cacheLinkDelay           = Duration::fromMilliseconds( 40 );
+    OnlineServerRuntime runtime;
+    const auto          failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+    SW_REQUIRE_FALSE( failed.has_value() );
+    StringBuilder<constant::buffer::kMax512> errorBuilder;
+    errorBuilder.appendFormat( "%# %#", failed.error().message(), failed.error().detail() );
+    SW_EXPECT_TRUE( sw::string( errorBuilder.view() ).find( "_linkDelayMs" ) != string::npos );
+    runtime.shutdown();
 }
 
 /** @brief [OnlineServerRuntimeTest] 의존 키트 이름은 받는 인터페이스 형식의 제공 키트 상수에서만 나온다 — 필수 · 선택은 형식 순서대로, 순서 없는 목록은 이름에 들지 않는다 */
@@ -563,8 +576,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithout
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown )
 {
     {
-        OnlineServerRuntimeConfig settings     = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
-        settings._config._listKit[1]._settings = R"({ "_failStage": "init" })";
+        OnlineServerRuntimeConfig settings                         = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
+        settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "init" })";
         OnlineServerRuntime runtime;
         const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
@@ -600,9 +613,9 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnknownKitStopsStartup )
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
 {
     {
-        OnlineServerRuntimeConfig settings     = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
-        settings._config._listKit[1]._settings = R"({ "_failStage": "start" })";
-        settings._listenAddress                = NetAddress::makeLoopback( 7452 );
+        OnlineServerRuntimeConfig settings                         = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
+        settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "start" })";
+        settings._listenAddress                                    = NetAddress::makeLoopback( 7452 );
         OnlineServerRuntime runtime;
         const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
@@ -760,6 +773,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_REQUIRE_TRUE( OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ) );
     SW_EXPECT_EQUAL( string( OnlineServerStoreConfig::kMemoryDriverName ), settings._store._driver );
     SW_EXPECT_EQUAL( string( OnlineServerStoreConfig::kMemoryDriverName ), settings._cache._driver );
+
+    serverConfig._listCache[0]._linkDelayMs = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
+    const auto failed4                      = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    SW_REQUIRE_FALSE( failed4.has_value() );
+    StringBuilder<constant::buffer::kMax512> error4Builder;
+    error4Builder.appendFormat( "%# %#", failed4.error().message(), failed4.error().detail() );
+    SW_EXPECT_TRUE( sw::string( error4Builder.view() ).find( "_linkDelayMs" ) != string::npos );
 }
 
 /** @brief [OnlineServerRuntimeTest] 게임 서버(공개 주소가 있다)는 기동 안에서 디렉터리에 자기 기록을 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭)가 이 서버를 본다.

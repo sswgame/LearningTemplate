@@ -1,5 +1,5 @@
 // InstancedMeshPackingTest — Packed Level(설계 "런타임 하위 레벨 · Packed Level · 원점 이동"): 정적 메시를 묶는 씬을 넣은 앵커의 멤버를 쿠커가 인스턴스 메시로 묶는다.
-// 움직이는 메시 · 가리켜지는 메시 · 다른 컴포넌트를 가진 엔티티는 그대로 두고, 묶은 엔티티는 앵커에 붙어 같은 자리에 그린다. 원본 문서(에디터)는 묶지 않는다.
+// 움직이는 메시 · 가리켜지는 메시 · 다른 컴포넌트를 가진 씬 오브젝트는 그대로 두고, 묶은 씬 오브젝트는 앵커에 붙어 같은 자리에 그린다. 원본 문서(에디터)는 묶지 않는다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -24,7 +24,7 @@ namespace
     {
         static constexpr const utf8* kNoAttach = "_attachOwner=\"None\" _attachComponent=\"None\"";
 
-        /** @brief 메시 엔티티 하나입니다. @p pBody 는 메시 요소의 자식(구조체 칸 — 예: `_renderFlags`)입니다. */
+        /** @brief 메시 씬 오브젝트 하나입니다. @p pBody 는 메시 요소의 자식(구조체 칸 — 예: `_renderFlags`)입니다. */
         static string makeMesh( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pStatic, const utf8* pAttach = kNoAttach, const utf8* pBody = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
@@ -34,14 +34,14 @@ namespace
             return string( builder.view() );
         }
 
-        /** @brief 엔티티 글 @p listEntity 를 차례로 담은 씬입니다. */
-        static string makeScene( const utf8* pName, const utf8* pPacking, std::initializer_list<string_view> listEntity )
+        /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
+        static string makeScene( const utf8* pName, const utf8* pPacking, std::initializer_list<string_view> listSceneObject )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
             builder.append( "<entities>" );
-            for ( const string_view entity : listEntity )
+            for ( const string_view sceneObject : listSceneObject )
             {
-                builder.append( entity );
+                builder.append( sceneObject );
             }
             builder.append( "</entities>" );
             test::SceneSettingsFixture settings{};
@@ -113,8 +113,8 @@ SW_TEST_CASE( InstancedMeshPackingTest, PackedAnchorMergesStaticMeshMembers )
     SW_EXPECT_EQUAL( 10.0f, pInstanced->getWorldPosition()._x );
 }
 
-/** @brief [InstancedMeshPackingTest] 묶지 않는 씬을 넣은 앵커는 그대로이고(쿠커가 문서를 바꾸지 않는다), 원본 문서를 지으면 멤버가 엔티티 그대로 선다(에디터는 원본을 편집한다) */
-SW_TEST_CASE( InstancedMeshPackingTest, UnpackedSourceKeepsMemberEntities )
+/** @brief [InstancedMeshPackingTest] 묶지 않는 씬을 넣은 앵커는 그대로이고(쿠커가 문서를 바꾸지 않는다), 원본 문서를 지으면 멤버가 씬 오브젝트 그대로 선다(에디터는 원본을 편집한다) */
+SW_TEST_CASE( InstancedMeshPackingTest, UnpackedSourceKeepsMemberSceneObjects )
 {
     const test::ScopedScratchDomain domain;
     Util::writeScenes( domain );

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -32,9 +33,9 @@ namespace sw
     {
     public:
         /** @brief Esc 를 이만큼 누르고 있으면 Esc 를 바인딩합니다(그 전에 떼면 취소). */
-        static constexpr float32 kEscapeHoldSeconds = 1.0f;
+        static constexpr Duration kEscapeHoldSeconds = Duration::fromSeconds( 1 );
         /** @brief 키를 기다리다 이 시간이 지나면 취소하고 닫습니다(패드 사용자도 빠져나올 길이 있어야 하고, 패드 B 는 바인딩할 수 있는 입력이라 취소 단추로 쓸 수 없습니다). */
-        static constexpr float32 kListenTimeoutSeconds = 10.0f;
+        static constexpr Duration kListenTimeoutSeconds = Duration::fromSeconds( 10 );
 
         KeyRebindScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~KeyRebindScreen() override;

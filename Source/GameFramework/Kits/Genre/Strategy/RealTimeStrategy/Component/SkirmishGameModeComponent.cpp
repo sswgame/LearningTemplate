@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 
-#include "Core/Math/MathUtil.h"
+#include "Core/Math/SecureRandom.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -138,9 +138,10 @@ namespace sw
         if ( _match.initialize( findCatalog(), _map, tileMap, *humanMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
             return false;
         _listStepEvent.clear();
+        // 판의 정체는 앞 판과 겹치지 않아야 하는 식별자라 운영체제 난수다. 판 걸음은 읽지 않고, 재생은 키 상태에서 되돌려 받는다.
         do
         {
-            _matchID = MathUtil::getRandom<uint64>();
+            _matchID = SecureRandom::nextUint64();
         } while ( _matchID == 0 );
         return true;
     }

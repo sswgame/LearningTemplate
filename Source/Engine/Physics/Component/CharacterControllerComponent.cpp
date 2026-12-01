@@ -5,6 +5,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -15,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -38,7 +39,7 @@ namespace sw
         , _character{}
         , _state{}
         , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
+        , _commandSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
         , _frameMoveScale{ 1.0f }
@@ -65,12 +66,12 @@ namespace sw
         , _suspensionIDAllocator{}
         , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
+        _commandSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
     }
 
     CharacterControllerComponent::~CharacterControllerComponent()
     {
-        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().freeSlot( _commandSlot );
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand3D>().freeSlot( _commandSlot );
     }
 
     template <typename TFunction>
@@ -704,7 +705,7 @@ namespace sw
             for ( int32 direction = 0; direction < kSpotDirectionCount; ++direction )
             {
                 const float32 angle = MathUtil::kTwoPi * static_cast<float32>( direction ) / static_cast<float32>( kSpotDirectionCount );
-                const float3  spot{ feet._x + MathUtil::sin( angle ) * distance, feet._y, feet._z + MathUtil::cos( angle ) * distance };
+                const float3  spot{ feet._x + DeterministicMathUtil::sin( angle ) * distance, feet._y, feet._z + DeterministicMathUtil::cos( angle ) * distance };
                 if ( isSpotFree( spot ) )
                     return spot;
             }

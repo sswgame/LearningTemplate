@@ -20,20 +20,20 @@ namespace sw
         class ShaderCookService final : public IShaderCookService
         {
         public:
-            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, ShaderCookScope scope ) override
+            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) override
             {
                 const ShaderCookSummary summary = ShaderCookDriver::cookAllShaders( cookedDir, {}, listFormat, scope );
                 return summary.isClean();
             }
 
-            bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat ) override
+            bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
             {
                 vector<string> listProblem;
                 ShaderCookDriver::verifyCookedShaders( cookedDir, listFormat, listProblem );
                 return logProblems( listProblem );
             }
 
-            bool cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat format, const unordered_set<string>& setReachedAsset,
+            bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend format, const unordered_set<string>& setReachedAsset,
                                      unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapRequestedBinary ) override
             {
                 vector<string> listProblem;

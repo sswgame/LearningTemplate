@@ -333,7 +333,7 @@ SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
 
 SW_TEST_CASE( UIPreviewLogicTest, TimeLabelShowsBothTimes )
 {
-    SW_EXPECT_TRUE( UIPreviewLogic::makeTimeLabel( 1.5f, 3.0f ) == "1.50 / 3.00 s" );
+    SW_EXPECT_TRUE( UIPreviewLogic::makeTimeLabel( 1.5f, Duration::fromSeconds( 3 ) ) == "1.50 / 3.00 s" );
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, BoxReorderMovesPastTheCentersItCrosses )

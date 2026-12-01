@@ -4,17 +4,24 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 // ReflectionContainersTest · ReflectionInnerTypesTest · ReflectionBitfieldTest — 리플렉션이 보는 메모리 배치(컨테이너 래퍼 · 중첩 타입 · 비트필드).
 
 // 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳).
-sw::float3 sw::ExternalStorageTestActor::s_arrExternalPosition[4]{};
+sw::float3 sw::ExternalStorageTestSubject::s_arrExternalPosition[4]{};
 
 /**
  * @brief [ReflectionContainersTest] Vector 래퍼
@@ -369,7 +376,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldPropertyMetadata )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pPropActive = pType->findProperty( sw::hashed_string( "_bActive" ) );
@@ -398,7 +405,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldPropertyMetadata )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pPropActive  = pType->findProperty( sw::hashed_string( "_bActive" ) );
@@ -408,33 +415,33 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
     SW_REQUIRE_NOT_NULL( pPropInvuln );
     SW_REQUIRE_NOT_NULL( pPropCanJump );
 
-    sw::BitfieldTestActor actor;
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bActive );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bInvulnerable );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bCanJump );
+    sw::BitfieldTestSubject subject;
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bActive );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bInvulnerable );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bCanJump );
 
     // 1) _bActive = SW_TRUE
-    pPropActive->setValue<bool>( &actor, true );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bActive );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bInvulnerable );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bCanJump );
-    SW_EXPECT_TRUE( pPropActive->getValue<bool>( &actor ) );
-    SW_EXPECT_FALSE( pPropInvuln->getValue<bool>( &actor ) );
+    pPropActive->setValue<bool>( &subject, true );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bActive );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bInvulnerable );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bCanJump );
+    SW_EXPECT_TRUE( pPropActive->getValue<bool>( &subject ) );
+    SW_EXPECT_FALSE( pPropInvuln->getValue<bool>( &subject ) );
 
     // 2) _bCanJump = true (인접 비트 _bActive 유지 검증)
-    pPropCanJump->setValue<bool>( &actor, true );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bActive );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bInvulnerable );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bCanJump );
-    SW_EXPECT_TRUE( pPropCanJump->getValue<bool>( &actor ) );
+    pPropCanJump->setValue<bool>( &subject, true );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bActive );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bInvulnerable );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
+    SW_EXPECT_TRUE( pPropCanJump->getValue<bool>( &subject ) );
 
     // 3) _bActive = SW_FALSE
-    pPropActive->setValue<bool>( &actor, false );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bActive );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bInvulnerable );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bCanJump );
-    SW_EXPECT_FALSE( pPropActive->getValue<bool>( &actor ) );
-    SW_EXPECT_TRUE( pPropCanJump->getValue<bool>( &actor ) );
+    pPropActive->setValue<bool>( &subject, false );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bActive );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bInvulnerable );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
+    SW_EXPECT_FALSE( pPropActive->getValue<bool>( &subject ) );
+    SW_EXPECT_TRUE( pPropCanJump->getValue<bool>( &subject ) );
 }
 
 /**
@@ -442,10 +449,10 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
-    sw::BitfieldTestActor source;
+    sw::BitfieldTestSubject source;
     source._bActive       = SW_TRUE;
     source._bInvulnerable = SW_FALSE;
     source._bCanJump      = SW_TRUE;
@@ -456,7 +463,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
     SW_EXPECT_TRUE( json.find( "_bActive" ) != sw::string::npos );
     SW_EXPECT_TRUE( json.find( "_bCanJump" ) != sw::string::npos );
 
-    sw::BitfieldTestActor jsonTarget;
+    sw::BitfieldTestSubject jsonTarget;
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pType, json ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, jsonTarget._bActive );
     SW_EXPECT_EQUAL( SW_FALSE, jsonTarget._bInvulnerable );
@@ -464,8 +471,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
     SW_EXPECT_EQUAL( 777, jsonTarget._score );
 
     // 2) XML 직렬화 & 역직렬화
-    const sw::string      xml = sw::XMLSerializer::serialize( &source, *pType );
-    sw::BitfieldTestActor xmlTarget;
+    const sw::string        xml = sw::XMLSerializer::serialize( &source, *pType );
+    sw::BitfieldTestSubject xmlTarget;
     SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pType, xml ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, xmlTarget._bActive );
     SW_EXPECT_EQUAL( SW_FALSE, xmlTarget._bInvulnerable );
@@ -475,7 +482,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
     // 3) Binary 직렬화 & 역직렬화
     sw::vector<uint8> listBin;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, listBin ) );
-    sw::BitfieldTestActor binTarget;
+    sw::BitfieldTestSubject binTarget;
     SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, binTarget._bActive );
     SW_EXPECT_EQUAL( SW_FALSE, binTarget._bInvulnerable );
@@ -488,7 +495,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pProp16A = pType->findProperty( sw::hashed_string( "_bFlag16_A" ) );
@@ -512,40 +519,40 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
     SW_EXPECT_EQUAL( SW_TRUE, pProp64A->_bIsBitField );
     SW_EXPECT_EQUAL( SW_TRUE, pProp64B->_bIsBitField );
 
-    sw::WideBitfieldTestActor actor;
+    sw::WideBitfieldTestSubject subject;
 
     // 1) uint16 비트필드 쓰기 및 읽기
-    pProp16A->setValue<bool>( &actor, true );
-    pProp16B->setValue<bool>( &actor, false );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag16_A );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bFlag16_B );
-    SW_EXPECT_TRUE( pProp16A->getValue<bool>( &actor ) );
-    SW_EXPECT_FALSE( pProp16B->getValue<bool>( &actor ) );
+    pProp16A->setValue<bool>( &subject, true );
+    pProp16B->setValue<bool>( &subject, false );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag16_A );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bFlag16_B );
+    SW_EXPECT_TRUE( pProp16A->getValue<bool>( &subject ) );
+    SW_EXPECT_FALSE( pProp16B->getValue<bool>( &subject ) );
 
     // 2) uint32 비트필드 쓰기 및 읽기
-    pProp32A->setValue<bool>( &actor, false );
-    pProp32B->setValue<bool>( &actor, true );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bFlag32_A );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag32_B );
-    SW_EXPECT_FALSE( pProp32A->getValue<bool>( &actor ) );
-    SW_EXPECT_TRUE( pProp32B->getValue<bool>( &actor ) );
+    pProp32A->setValue<bool>( &subject, false );
+    pProp32B->setValue<bool>( &subject, true );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bFlag32_A );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag32_B );
+    SW_EXPECT_FALSE( pProp32A->getValue<bool>( &subject ) );
+    SW_EXPECT_TRUE( pProp32B->getValue<bool>( &subject ) );
 
     // 3) uint64 비트필드 쓰기 및 읽기
-    pProp64A->setValue<bool>( &actor, true );
-    pProp64B->setValue<bool>( &actor, true );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag64_A );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag64_B );
-    SW_EXPECT_TRUE( pProp64A->getValue<bool>( &actor ) );
-    SW_EXPECT_TRUE( pProp64B->getValue<bool>( &actor ) );
+    pProp64A->setValue<bool>( &subject, true );
+    pProp64B->setValue<bool>( &subject, true );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag64_A );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag64_B );
+    SW_EXPECT_TRUE( pProp64A->getValue<bool>( &subject ) );
+    SW_EXPECT_TRUE( pProp64B->getValue<bool>( &subject ) );
 
     // 4) 독립성 검증: uint16_B를 true로 수정해도 다른 필드 영향 없음
-    pProp16B->setValue<bool>( &actor, true );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag16_A );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag16_B );
-    SW_EXPECT_EQUAL( SW_FALSE, actor._bFlag32_A );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag32_B );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag64_A );
-    SW_EXPECT_EQUAL( SW_TRUE, actor._bFlag64_B );
+    pProp16B->setValue<bool>( &subject, true );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag16_A );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag16_B );
+    SW_EXPECT_EQUAL( SW_FALSE, subject._bFlag32_A );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag32_B );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag64_A );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bFlag64_B );
 }
 
 /**
@@ -553,10 +560,10 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
-    sw::WideBitfieldTestActor source;
+    sw::WideBitfieldTestSubject source;
     source._bFlag16_A = SW_TRUE;
     source._bFlag16_B = SW_FALSE;
     source._bFlag32_A = SW_FALSE;
@@ -565,8 +572,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
     source._bFlag64_B = SW_TRUE;
 
     // 1) JSON 직렬화 & 역직렬화
-    const sw::string          json = sw::JSONSerializer::serialize( &source, *pType ).value();
-    sw::WideBitfieldTestActor jsonTarget;
+    const sw::string            json = sw::JSONSerializer::serialize( &source, *pType ).value();
+    sw::WideBitfieldTestSubject jsonTarget;
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pType, json ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, jsonTarget._bFlag16_A );
     SW_EXPECT_EQUAL( SW_FALSE, jsonTarget._bFlag16_B );
@@ -576,8 +583,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
     SW_EXPECT_EQUAL( SW_TRUE, jsonTarget._bFlag64_B );
 
     // 2) XML 직렬화 & 역직렬화
-    const sw::string          xml = sw::XMLSerializer::serialize( &source, *pType );
-    sw::WideBitfieldTestActor xmlTarget;
+    const sw::string            xml = sw::XMLSerializer::serialize( &source, *pType );
+    sw::WideBitfieldTestSubject xmlTarget;
     SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pType, xml ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, xmlTarget._bFlag16_A );
     SW_EXPECT_EQUAL( SW_FALSE, xmlTarget._bFlag16_B );
@@ -589,7 +596,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
     // 3) Binary 직렬화 & 역직렬화
     sw::vector<uint8> listBin;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, listBin ) );
-    sw::WideBitfieldTestActor binTarget;
+    sw::WideBitfieldTestSubject binTarget;
     SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, binTarget._bFlag16_A );
     SW_EXPECT_EQUAL( SW_FALSE, binTarget._bFlag16_B );
@@ -641,7 +648,7 @@ SW_TEST_CASE( ReflectionContainersTest, FixedArrayFillsTheSlotOfEachElement )
  */
 SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
 {
-    const sw::TypeInfo* pType = sw::EnumArrayActor::StaticType();
+    const sw::TypeInfo* pType = sw::EnumArraySubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pScore = pType->findPropertyInHierarchy( "_arrScore" );
     SW_REQUIRE_NOT_NULL( pScore );
@@ -650,7 +657,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     SW_REQUIRE_NOT_NULL( pMap );
     SW_EXPECT_TRUE( pMap->isFixedSize() );
 
-    sw::EnumArrayActor source;
+    sw::EnumArraySubject source;
     source._arrScore[sw::TestTrailingCountEnum::Alpha] = 5;
     source._arrScore[sw::TestTrailingCountEnum::Beta]  = -2;
     source._arrScore[sw::TestTrailingCountEnum::Gamma] = 900;
@@ -658,27 +665,27 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     SW_EXPECT_EQUAL( size_t( 3 ), pMap->getSize( &source._arrScore ) );
     SW_EXPECT_FALSE( pMap->eraseAt( &source._arrScore, 0 ) );
 
-    const auto isSame = []( const sw::EnumArrayActor& actor )
+    const auto isSame = []( const sw::EnumArraySubject& subject )
     {
-        return actor._arrScore[sw::TestTrailingCountEnum::Alpha] == 5 && actor._arrScore[sw::TestTrailingCountEnum::Beta] == -2 &&
-               actor._arrScore[sw::TestTrailingCountEnum::Gamma] == 900 && actor._after == 42;
+        return subject._arrScore[sw::TestTrailingCountEnum::Alpha] == 5 && subject._arrScore[sw::TestTrailingCountEnum::Beta] == -2 &&
+               subject._arrScore[sw::TestTrailingCountEnum::Gamma] == 900 && subject._after == 42;
     };
 
-    const sw::string   xml = sw::XMLSerializer::serialize( &source, *pType );
-    sw::EnumArrayActor fromXML;
+    const sw::string     xml = sw::XMLSerializer::serialize( &source, *pType );
+    sw::EnumArraySubject fromXML;
     SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
     SW_EXPECT_TRUE_MSG( xml.find( "\"Gamma\"" ) != sw::string::npos, xml.c_str() ); // 키는 열거자 이름이다
     SW_EXPECT_TRUE_MSG( xml.find( "\"Count\"" ) == sw::string::npos, xml.c_str() ); // 개수 표식은 칸이 아니다
 
-    const sw::string   json = sw::JSONSerializer::serialize( &source, *pType ).value();
-    sw::EnumArrayActor fromJSON;
+    const sw::string     json = sw::JSONSerializer::serialize( &source, *pType ).value();
+    sw::EnumArraySubject fromJSON;
     SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
 
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, bytes ) );
-    sw::EnumArrayActor fromBinary;
+    sw::EnumArraySubject fromBinary;
     SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( isSame( fromBinary ) );
 
@@ -689,7 +696,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     const size_t nextEntry = partial.find( "<entry", alphaBegin + 1 );
     SW_REQUIRE_TRUE( nextEntry != sw::string::npos );
     partial.erase( alphaBegin, nextEntry - alphaBegin );
-    sw::EnumArrayActor fromPartial;
+    sw::EnumArraySubject fromPartial;
     fromPartial._arrScore[sw::TestTrailingCountEnum::Alpha] = 77;
     SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromPartial, *pType, partial ).isRead(), partial.c_str() );
     SW_EXPECT_EQUAL( 0, fromPartial._arrScore[sw::TestTrailingCountEnum::Alpha] );
@@ -702,28 +709,28 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
  */
 SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
 {
-    const sw::TypeInfo* pType = sw::RequiredEnumArrayActor::StaticType();
+    const sw::TypeInfo* pType = sw::RequiredEnumArraySubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
 
-    sw::RequiredEnumArrayActor source;
+    sw::RequiredEnumArraySubject source;
     source._arrName[sw::TestTrailingCountEnum::Alpha] = sw::hashed_string( "AlphaSound" );
     source._arrName[sw::TestTrailingCountEnum::Gamma] = sw::hashed_string( "GammaSound" ); // Beta 는 빈 값 = 소리 없음
-    const auto isSame                                 = []( const sw::RequiredEnumArrayActor& actor )
+    const auto isSame                                 = []( const sw::RequiredEnumArraySubject& subject )
     {
-        return actor._arrName[sw::TestTrailingCountEnum::Alpha] == sw::hashed_string( "AlphaSound" ) && actor._arrName[sw::TestTrailingCountEnum::Beta].empty() &&
-               actor._arrName[sw::TestTrailingCountEnum::Gamma] == sw::hashed_string( "GammaSound" );
+        return subject._arrName[sw::TestTrailingCountEnum::Alpha] == sw::hashed_string( "AlphaSound" ) && subject._arrName[sw::TestTrailingCountEnum::Beta].empty() &&
+               subject._arrName[sw::TestTrailingCountEnum::Gamma] == sw::hashed_string( "GammaSound" );
     };
 
     const sw::string xml = sw::XMLSerializer::serialize( &source, *pType );
     SW_EXPECT_TRUE_MSG( xml.find( "key=\"Beta\"" ) != sw::string::npos, xml.c_str() ); // 빈 칸도 키를 쓴다
-    sw::RequiredEnumArrayActor fromXML;
+    sw::RequiredEnumArraySubject fromXML;
     fromXML._arrName[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "Stale" );
     SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
 
     const sw::string json = sw::JSONSerializer::serialize( &source, *pType ).value();
     SW_EXPECT_TRUE_MSG( json.find( "\"Beta\"" ) != sw::string::npos, json.c_str() );
-    sw::RequiredEnumArrayActor fromJSON;
+    sw::RequiredEnumArraySubject fromJSON;
     SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
 
@@ -735,10 +742,10 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     SW_REQUIRE_TRUE( nextEntry != sw::string::npos );
     xmlMissing.erase( betaBegin, nextEntry - betaBegin );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    sw::RequiredEnumArrayActor fromMissingXML;
+    sw::RequiredEnumArraySubject fromMissingXML;
     SW_EXPECT_FALSE_MSG( sw::XMLSerializer::deserialize( &fromMissingXML, *pType, xmlMissing ).isRead(), xmlMissing.c_str() );
 
-    sw::RequiredEnumArrayActor jsonSource                = source;
+    sw::RequiredEnumArraySubject jsonSource              = source;
     jsonSource._arrName[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "BetaSound" );
     sw::string   jsonMissing                             = sw::JSONSerializer::serialize( &jsonSource, *pType ).value();
     const size_t betaMember                              = jsonMissing.find( "\"Beta\"" );
@@ -747,6 +754,213 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     SW_REQUIRE_TRUE( gammaMember != sw::string::npos );
     jsonMissing.erase( betaMember, gammaMember - betaMember ); // 멤버는 열거자 순서라 Beta 의 이름 · 값 · 쉼표가 Gamma 앞에서 끝난다
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    sw::RequiredEnumArrayActor fromMissingJSON;
+    sw::RequiredEnumArraySubject fromMissingJSON;
     SW_EXPECT_FALSE_MSG( sw::JSONSerializer::deserialize( &fromMissingJSON, *pType, jsonMissing ).isRead(), jsonMissing.c_str() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 파서가 `optional<T>` 칸을 원소 0 · 1 개인 시퀀스(`OptionalWrapper`)로 등록한다
+ * @details 원소 형식은 별칭을 벗긴 T 이고, 시간 길이 원소는 칸 이름의 단위를 받는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSequence )
+{
+    const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delaySeconds" );
+    SW_REQUIRE_NOT_NULL( pDelay );
+    SW_REQUIRE_NOT_NULL( pDelay->_containerWrapper );
+    const sw::ISequenceContainerWrapper* pSequence = pDelay->_containerWrapper->asSequence();
+    SW_REQUIRE_NOT_NULL( pSequence );
+    SW_EXPECT_TRUE( pSequence->isOptional() );
+    SW_EXPECT_FALSE( pSequence->isFixedSize() );
+    SW_EXPECT_TRUE( pDelay->_elementTypeName == sw::hashed_string( "Duration" ) );
+    SW_EXPECT_TRUE( pDelay->getDurationKeyUnit() != 0 );
+    SW_EXPECT_TRUE( sw::PropertySerializer::findOptional( *pDelay ) == pSequence );
+
+    // 래퍼는 둘째 원소를 받지 않는다 — 마지막 값으로 덮어쓰면 "적은 값 둘" 이 조용히 하나가 된다.
+    sw::OptionalFieldSubject subject;
+    SW_EXPECT_EQUAL( size_t( 0 ), pSequence->getSize( &subject._delaySeconds ) );
+    SW_EXPECT_TRUE( pSequence->appendElement( &subject._delaySeconds, 0, [&]( void* pElement ) -> bool
+    {
+        *static_cast<sw::Duration*>( pElement ) = sw::Duration::fromSeconds( 2 );
+        return true;
+    } ) );
+    SW_EXPECT_FALSE( pSequence->appendElement( &subject._delaySeconds, 1, [&]( void* ) -> bool
+    { return true; } ) );
+    SW_EXPECT_TRUE( subject._delaySeconds == sw::Duration::fromSeconds( 2 ) );
+    SW_EXPECT_TRUE( pSequence->eraseAt( &subject._delaySeconds, 0 ) );
+    SW_EXPECT_FALSE( subject._delaySeconds.has_value() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] optional 칸은 빈 값 · 0 · 값이 XML · JSON · 바이너리 · 스키마 속성(`XMLFields`)에서 서로 다르게 왕복한다
+ * @details 글 형식은 원소를 칸의 값 하나로 쓰고 빈 값은 칸을 적지 않는다. 읽기는 없는 칸을 빈 값으로 받아 읽기 전 값이 남지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue )
+{
+    const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    sw::OptionalFieldSubject listCase[3];
+    listCase[1]._delaySeconds = sw::Duration::zero();
+    listCase[2]._delaySeconds = sw::Duration::fromMilliseconds( 250 );
+    listCase[2]._pick         = sw::TestTrailingCountEnum::Gamma;
+    for ( sw::OptionalFieldSubject& subject : listCase )
+    {
+        subject._after = 42;
+    }
+
+    for ( const sw::OptionalFieldSubject& source : listCase )
+    {
+        const auto isSame = [&source]( const sw::OptionalFieldSubject& subject )
+        { return subject._delaySeconds == source._delaySeconds && subject._pick == source._pick && subject._after == 42; };
+        // 읽기 전 값을 채워 둔다 — 없는 칸이 빈 값으로 읽히지 않으면 이 값이 남는다.
+        const auto makeDirty = []()
+        {
+            sw::OptionalFieldSubject dirty;
+            dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
+            dirty._pick         = sw::TestTrailingCountEnum::Alpha;
+            return dirty;
+        };
+
+        const sw::string xml = sw::XMLSerializer::serialize( &source, *pType );
+        SW_EXPECT_TRUE_MSG( source._delaySeconds.has_value() == ( xml.find( "_delaySeconds" ) != sw::string::npos ), xml.c_str() ); // 빈 값은 속성을 쓰지 않는다
+        sw::OptionalFieldSubject fromXML = makeDirty();
+        SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
+        SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
+
+        const sw::string json = sw::JSONSerializer::serialize( &source, *pType ).value();
+        SW_EXPECT_TRUE_MSG( source._delaySeconds.has_value() == ( json.find( "_delaySeconds" ) != sw::string::npos ), json.c_str() );
+        sw::OptionalFieldSubject fromJSON = makeDirty();
+        SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
+        SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
+
+        sw::vector<uint8> bytes;
+        SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, bytes ) );
+        sw::OptionalFieldSubject fromBinary = makeDirty();
+        SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ).isRead() );
+        SW_EXPECT_TRUE( isSame( fromBinary ) );
+
+        // 스키마 속성은 기본값(빈 값)을 생략하고, 적은 0 은 쓴다.
+        sw::XMLDocument   document;
+        const sw::XMLNode root = document.appendRoot( "Row" );
+        sw::XMLFields::writeProperties( root, source );
+        const utf8* const pDelayText = root.findAttribute( "delaySeconds" );
+        SW_EXPECT_TRUE( source._delaySeconds.has_value() == ( pDelayText != nullptr ) );
+        if ( source._delaySeconds == sw::Duration::zero() && pDelayText != nullptr )
+            SW_EXPECT_EQUAL( sw::string( "0" ), sw::string( pDelayText ) );
+        sw::OptionalFieldSubject fromParams = makeDirty();
+        SW_EXPECT_TRUE( sw::XMLFields::tryReadProperties( root, fromParams, "OptionalFieldSubject" ).has_value() );
+        SW_EXPECT_TRUE( isSame( fromParams ) );
+    }
+
+    // 범위(Min = 0)는 적은 원소에 걸린다.
+    sw::XMLDocument   negative;
+    const sw::XMLNode negativeRoot = negative.appendRoot( "Row" );
+    negativeRoot.appendAttribute( "delaySeconds", "-1" );
+    sw::OptionalFieldSubject fromNegative;
+    SW_EXPECT_FALSE( sw::XMLFields::tryReadProperties( negativeRoot, fromNegative, "OptionalFieldSubject" ).has_value() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 스키마 속성 읽기는 적지 않은 칸을 형식의 기본값으로 되돌리고, 덮어쓰기 읽기만 지금 값을 둔다
+ * @details 같은 값에 다시 읽는 곳(`*this` 에 읽는 설정 · 다시 읽기)에 옛 값이 남으면 파일에서 지운 칸이 계속 살아 있다.
+ *          손 읽기 속성은 부르는 쪽 몫이라 두 읽기 모두 건드리지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOverlayKeepsThem )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.appendAttribute( "pick", "Beta" );
+
+    const auto makeDirty = []()
+    {
+        sw::OptionalFieldSubject dirty;
+        dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
+        dirty._pick         = sw::TestTrailingCountEnum::Alpha;
+        dirty._after        = 7;
+        return dirty;
+    };
+
+    sw::ValidationContext    context( "Row" );
+    sw::OptionalFieldSubject reread = makeDirty();
+    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, reread, context ) );
+    SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
+    SW_EXPECT_EQUAL( 0, reread._after );
+
+    sw::OptionalFieldSubject overlay = makeDirty();
+    SW_REQUIRE_TRUE( sw::XMLFields::overlayProperties( root, overlay, context ) );
+    SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_TRUE( overlay._delaySeconds == sw::Duration::fromSeconds( 9 ) );
+    SW_EXPECT_EQUAL( 7, overlay._after );
+
+    sw::OptionalFieldSubject handRead = makeDirty();
+    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, handRead, context, { "after" } ) );
+    SW_EXPECT_EQUAL( 7, handRead._after );
+}
+
+/**
+ * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기와 손 읽기 키만 지금 값을 둔다
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "pick": "Beta" })" ) );
+    const sw::JSONValue root = document.getRoot();
+
+    const auto makeDirty = []()
+    {
+        sw::OptionalFieldSubject dirty;
+        dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
+        dirty._pick         = sw::TestTrailingCountEnum::Alpha;
+        dirty._after        = 7;
+        return dirty;
+    };
+
+    sw::OptionalFieldSubject reread = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, reread, "Row" ) );
+    SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
+    SW_EXPECT_EQUAL( 0, reread._after );
+
+    sw::OptionalFieldSubject overlay = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( root, overlay, "Row" ) );
+    SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_TRUE( overlay._delaySeconds == sw::Duration::fromSeconds( 9 ) );
+    SW_EXPECT_EQUAL( 7, overlay._after );
+
+    sw::OptionalFieldSubject handRead = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, handRead, "Row", { "after" } ) );
+    SW_EXPECT_EQUAL( 7, handRead._after );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 차이 저장이 견주는 값 비교는 optional 의 빈 값과 0 을 다르게 본다
+ * @details 프리팹 덮어쓰기 · 기본값 생략이 이 비교 하나를 쓴다(`PropertySerializer::arePropertyValuesEqual`). 빈 값과 0 이 같다고 보면 적은 0 이 저장에서 빠진다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDifferent )
+{
+    const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delaySeconds" );
+    SW_REQUIRE_NOT_NULL( pDelay );
+    const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Authoring );
+
+    sw::OptionalFieldSubject empty;
+    sw::OptionalFieldSubject zero;
+    zero._delaySeconds = sw::Duration::zero();
+    sw::OptionalFieldSubject zeroAgain;
+    zeroAgain._delaySeconds = sw::Duration::zero();
+    sw::OptionalFieldSubject quarter;
+    quarter._delaySeconds = sw::Duration::fromMilliseconds( 250 );
+
+    SW_EXPECT_FALSE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &empty }, sw::ObjectAddress{ &zero }, context ) );
+    SW_EXPECT_TRUE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &zeroAgain }, context ) );
+    SW_EXPECT_FALSE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &quarter }, context ) );
+
+    // 값 옮기기도 빈 값을 옮긴다(덮어쓰기를 지우는 길).
+    sw::OptionalFieldSubject target = quarter;
+    SW_EXPECT_TRUE( sw::PropertySerializer::copyPropertyValue( *pDelay, sw::ObjectAddress{ &empty }, sw::MutableObjectAddress{ &target }, context ) );
+    SW_EXPECT_FALSE( target._delaySeconds.has_value() );
 }

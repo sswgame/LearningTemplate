@@ -23,13 +23,13 @@ namespace
     ServiceAuditEntry makeEntry( string_view subject, int64 timeMs )
     {
         ServiceAuditEntry entry;
-        entry._actor   = "gm.0000000000000001";
-        entry._action  = "admin.sanction";
-        entry._subject = string{ subject };
-        entry._before  = "{\"banned\":false}";
-        entry._after   = "{\"banned\":true}";
-        entry._memo    = "spam";
-        entry._time    = UnixMilliseconds{ timeMs };
+        entry._instigator = "gm.0000000000000001";
+        entry._action     = "admin.sanction";
+        entry._subject    = string{ subject };
+        entry._before     = "{\"banned\":false}";
+        entry._after      = "{\"banned\":true}";
+        entry._memo       = "spam";
+        entry._time       = UnixMilliseconds{ timeMs };
         return entry;
     }
 } // namespace
@@ -114,7 +114,7 @@ SW_TEST_CASE( ServiceAuditLogTest, ListsNewestFirstWithCursor )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
     SW_EXPECT_EQUAL( int64( 5 ), listEntry[0]._time.count() );
     SW_EXPECT_EQUAL( int64( 4 ), listEntry[1]._time.count() );
-    SW_EXPECT_TRUE( listEntry[0]._actor == "gm.0000000000000001" && listEntry[0]._action == "admin.sanction" && listEntry[0]._subject == "acct.01" );
+    SW_EXPECT_TRUE( listEntry[0]._instigator == "gm.0000000000000001" && listEntry[0]._action == "admin.sanction" && listEntry[0]._subject == "acct.01" );
     SW_EXPECT_TRUE( listEntry[0]._before == "{\"banned\":false}" && listEntry[0]._after == "{\"banned\":true}" && listEntry[0]._memo == "spam" );
     SW_EXPECT_FALSE( cursor.empty() );
 

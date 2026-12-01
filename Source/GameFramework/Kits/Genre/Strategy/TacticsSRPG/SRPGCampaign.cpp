@@ -17,6 +17,8 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32 kSeedMixMultiplier = 0x9e3779b1u; ///< 임무 번호를 씨앗에 섞는 곱수(황금비 32 비트 해시 상수)이다
+
         bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& outHasCommander )
         {
             outHasCommander = false;
@@ -185,7 +187,7 @@ namespace sw
 
     uint32 SRPGCampaign::getMissionSeed() const
     {
-        return GameRandom::deriveSeed( _seed, RandomMix::mix32( static_cast<uint32>( _runMap.getCurrent() + 1 ) * 0x9e3779b1u ) );
+        return GameRandom::deriveSeed( _seed, RandomMix::mix32( static_cast<uint32>( _runMap.getCurrent() + 1 ) * kSeedMixMultiplier ) );
     }
 
     void SRPGCampaign::serializeState( StateIO& io )

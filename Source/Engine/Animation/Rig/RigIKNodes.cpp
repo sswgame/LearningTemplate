@@ -638,8 +638,8 @@ namespace sw
             /** @brief IK 뒤 가장 낮은 발목이 땅 + 레퍼런스 발목 높이 + 굽에서 얼마나 벗어났는지 재고, 두 칸(각 `kSoleGapPeakSeconds`)의 절댓값 최댓값을 굴립니다. */
             void updateSoleGap( RigPoseBuffer& pose, float32 lift, float32 deltaSeconds )
             {
-                static constexpr float32 kSoleGapPeakSeconds = 1.0f; ///< 걷기 한 주기(약 1 초)를 덮는 칸 길이
-                float32                  lowestGap           = 0.0f;
+                static constexpr Duration kSoleGapPeakSeconds = Duration::fromSeconds( 1 ); ///< 걷기 한 주기(약 1 초)를 덮는 칸 길이
+                float32                   lowestGap           = 0.0f;
                 for ( size_t index = 0; index < _listFoot.size(); ++index )
                 {
                     const Foot&   foot   = _listFoot[index];
@@ -649,7 +649,7 @@ namespace sw
                 }
                 _soleGap = lowestGap;
                 _soleGapPeakSeconds += deltaSeconds;
-                if ( _soleGapPeakSeconds >= kSoleGapPeakSeconds )
+                if ( _soleGapPeakSeconds >= kSoleGapPeakSeconds.toSecondsFloat32() )
                 {
                     _soleGapPeakPrevious = _soleGapPeak;
                     _soleGapPeak         = 0.0f;

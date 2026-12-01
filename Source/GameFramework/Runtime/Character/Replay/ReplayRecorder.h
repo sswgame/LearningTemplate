@@ -24,6 +24,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Replay/ReplayFile.h"
 
@@ -95,26 +96,48 @@ namespace sw
         void recordArrival( uint64 arrivalID );
         /** @brief 지금 틱에서 키 틱 @p keyTick 으로 되돌아간다는 표시입니다. 되돌리기 전에 부른다. */
         void recordRestore( uint32 keyTick );
+        /**
+         * @brief 지금 틱의 키를 찍고 그 키로 돌아온다는 표시(`Restore`)를 더합니다. 찍은 키 바이트를 @p outKeyBytes 로 냅니다.
+         * @details 로컬 킬캠이 기록 밖에서 장면을 돌린 뒤 이 자리로 돌아올 때 쓴다(`ReplaySubsystem::startKillcam`). 재생기도 이 틱에 같은 키로 되돌리므로(`ReplayPlayer`)
+         *          기록 밖에서 바뀐 상태(죽음을 낸 치트 · 손 조작)나 복원이 완전하지 않은 몫도 재생이 그대로 따라간다.
+         * @return 키를 찍지 못하면 false 이며 아무것도 더하지 않는다.
+         */
+        [[nodiscard]] bool captureRestorePoint( vector<uint8>& outKeyBytes );
         /** @brief 지금 틱 첫머리의 상태 해시입니다(`ControlSystem` 이 그 틱의 조종 단계 첫머리에서 잰다). */
         void recordStateHash( uint64 stateHash );
 
-        /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. 조종 시스템은 같은 틱에 서 있을 때만 이 기록기를 받는다(`ControlSystem::attachReplayRecorder`). */
-        uint32            getStartTick() const { return _startTick; }
+        /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. */
+        uint32 getStartTick() const { return _startTick; }
+        /**
+         * @brief 조종 시스템이 이 기록기를 받을 틱입니다(`ControlSystem::attachReplayRecorder`). 처음은 시작 틱이고, 떼면 그 시스템이 서 있던 틱이 된다.
+         * @details 덩이는 틱마다 빈틈 없이 이어져야 재생이 연다. 킬캠이 기록기를 떼고 지난 틱을 돈 뒤 죽은 자리 키로 돌아오면 새로 선 조종 시스템이 뗀 틱에 서므로 다시 붙는다.
+         */
+        uint32            getAttachTick() const { return _attachTick; }
         const ReplayFile& getFile() const { return _file; }
 
     private:
         // 연결(`_pControlSystem`)은 두 쪽이 함께 맺고 끊는다. 조종 시스템만 이 칸을 쓴다.
         friend class ControlSystem;
 
+        /** @brief 파일에 이름을 실은 트랙 하나입니다. 자리 번호가 파일의 트랙 번호다. */
+        struct NamedTrack
+        {
+            hashed_string _name;
+            uint32        _lastTick;     ///< 의도를 마지막으로 쓴 틱(`_bWritten` 일 때만 뜻이 있다)
+            uint8         _bWritten : 1; ///< 의도를 한 번이라도 썼다
+        };
+
         ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
 
         /** @brief 세계의 지금 틱에서 키를 찍어 덩이로 더합니다. 찍지 못하면 false 입니다. */
         [[nodiscard]] bool captureKey();
         /**
-         * @brief `recordIntents` · `appendIntentHistory` 의 몸통입니다. @p inoutNamedTrackCount 는 이미 이름을 실은 트랙 수입니다.
-         * @param nameThroughTrackCount 이 덩이가 적어도 이름을 실을 트랙 수. 이 틱에 의도가 있는 트랙까지는 이 값과 상관없이 싣는다
+         * @brief `recordIntents` · `appendIntentHistory` 의 몸통입니다. @p inoutListTrack 은 파일에 이미 이름을 실은 트랙이고, 그 자리 번호가 파일의 트랙 번호입니다.
+         * @details 파일의 트랙 번호를 의도 기록의 트랙 번호와 따로 둔다. 키 복원(킬캠 복귀)이 조종 시스템을 새로 지으면 의도 기록이 비고 트랙 차례가 바뀌어도 같은 폰은 같은 번호로 실린다.
+         *          읽기(`ControlIntentHistory::readChunks`) · 재생(`IntentPlayback`)도 폰을 이름으로 찾는다.
+         * @param nameThroughTrackCount 이 덩이가 적어도 이름을 실을 의도 기록 트랙 수. 이 틱에 의도가 있는 트랙은 이 값과 상관없이 싣는다
          */
-        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount );
+        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, vector<NamedTrack>& inoutListTrack, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount );
         /** @brief 세계의 지금 틱에 @p track 덩이로 @p bytes 를 더합니다. */
         void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
 
@@ -123,8 +146,9 @@ namespace sw
         IIntentRewindWorld* _pWorld;           ///< 키를 찍을 세계(빌린 것)
         uint32              _keyIntervalTicks; ///< 0 이 아니다(`start` 가 거절한다)
         uint32              _startTick;
+        uint32              _attachTick;        ///< 조종 시스템이 받을 틱(`getAttachTick`). 떼는 조종 시스템이 쓴다
         uint32              _lastKeyTick;       ///< 마지막으로 키를 찍은 틱
-        int32               _namedTrackCount;   ///< 이름을 이미 실은 트랙 수(그 뒤 트랙은 다음 `Intent` 덩이가 이름을 싣는다)
+        vector<NamedTrack>  _listNamedTrack;    ///< 파일에 이미 이름을 실은 트랙(자리 번호가 파일의 트랙 번호)
         ControlSystem*      _pControlSystem;    ///< 틱마다 넣는 조종 시스템(붙지 않았으면 nullptr). 먼저 사라지는 쪽이 끊는다
         uint8               _bLastKeyStale : 1; ///< 마지막 키를 찍은 뒤 그 틱에서 dt 0 프레임이 돌았다(상태가 바뀌었을 수 있다)
     };

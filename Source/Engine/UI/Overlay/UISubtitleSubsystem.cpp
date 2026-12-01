@@ -101,14 +101,14 @@ namespace sw
         return true;
     }
 
-    uint32 UISubtitleSubsystem::post( string_view speaker, string_view text, float32 durationSeconds )
+    uint32 UISubtitleSubsystem::post( string_view speaker, string_view text, Duration durationSeconds )
     {
         SW_ASSERT( _config._maxVisibleLineCount > 0 ); // `configure` 전에 올리면 규칙 없이 시간을 정한다 — 기동 순서 결함
         UISubtitleLine line{};
         line._speaker          = string{ speaker };
         line._text             = string{ text };
-        line._durationSeconds  = durationSeconds > 0.0f ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
-        line._remainingSeconds = line._durationSeconds;
+        line._durationSeconds  = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
+        line._remainingSeconds = line._durationSeconds.toSecondsFloat32();                                                                          // 남은 시간은 프레임마다 깎는 누적기라 float
         line._id               = _lineIDAllocator.allocate();
         _listQueued.push_back( std::move( line ) );
         return _listQueued.back()._id;
@@ -205,7 +205,7 @@ namespace sw
         }
     }
 
-    float32 UISubtitleSubsystem::computeReadingSeconds( string_view text ) const
+    Duration UISubtitleSubsystem::computeReadingSeconds( string_view text ) const
     {
         uint32 characterCount = 0;
         size_t offset         = 0;
@@ -214,7 +214,7 @@ namespace sw
             (void)StringUtil::decodeUTF8( text, offset );
             ++characterCount;
         }
-        return MathUtil::max( _config._minDisplaySeconds.toSecondsFloat32(), static_cast<float32>( characterCount ) * _config._readingPerCharacterSeconds.toSecondsFloat32() );
+        return MathUtil::max( _config._minDisplaySeconds, _config._readingPerCharacterSeconds * static_cast<int64>( characterCount ) );
     }
 
     float32 UISubtitleSubsystem::computeSizeScale( int32 sizeSetting ) const

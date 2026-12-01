@@ -22,8 +22,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -119,7 +119,7 @@ namespace sw::editor
                 if ( bClicked )
                     inoutEnabled = ( inoutEnabled == false );
                 if ( pMark != nullptr )
-                    EditorSelfTestMarks::record( pMark );
+                    EditorAutomationMarks::record( pMark );
                 EditorWidgets::drawTooltip( pTooltip );
             }
 
@@ -344,13 +344,13 @@ namespace sw::editor
             clearEntries();
             bNewLogs = false;
         }
-        EditorSelfTestMarks::record( "console.clear" );
+        EditorAutomationMarks::record( "console.clear" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Clear" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Collapse" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
             _bCollapse = _bCollapse == SW_TRUE ? SW_FALSE : SW_TRUE;
-        EditorSelfTestMarks::record( "console.collapse" );
+        EditorAutomationMarks::record( "console.collapse" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Collapse" ) );
     }
 
@@ -395,7 +395,7 @@ namespace sw::editor
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##consoleOptions", false, SW_EDITOR_ICON( "Settings" ), SW_LOCKEY( "EditorConsole", "Options" ) } ) )
             EditorInputGUI::openPopup( "##ConsoleOptions" );
-        EditorSelfTestMarks::record( "console.options" );
+        EditorAutomationMarks::record( "console.options" );
         drawOptionsPopup();
     }
 

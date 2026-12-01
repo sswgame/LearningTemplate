@@ -8,7 +8,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -179,7 +179,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
 }
 
 /** @brief [AssetDatabaseTest] 도메인 리다이렉트 표의 정체성 대체 줄은 색인 층에 실리고, 틀린 줄은 결함이다 */
-SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheRegistryLayer )
+SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
 {
     const AssetIdentityRules                 rules = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                          from  = AssetGUID::create();
@@ -187,12 +187,12 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheRegistryLayer )
     StringBuilder<constant::buffer::kMax256> table;
     table.appendFormat( "<Redirects><IdentityRedirect from=\"%#\" to=\"%#\"/></Redirects>", from.toString(), to.toString() );
     vector<AssetIdentityIssue> listIssue;
-    const AssetRegistryLayer   layer =
+    const AssetIndexLayer      layer =
         AssetDatabase::build( vector<AssetIdentityFile>{
                                   { "common/redirects.xml", AssetGUIDHeader::write( table.view(), AssetGUID::create() ) }
     },
                               rules, listIssue )
-            .makeRegistryLayer( "test" );
+            .makeIndexLayer( "test" );
     SW_EXPECT_TRUE( listIssue.empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, layer._listRedirect.size() );
     SW_EXPECT_TRUE( layer._listRedirect[0]._from == from && layer._listRedirect[0]._to == to );
@@ -404,7 +404,7 @@ SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextLeavesImportOutputsWithoutIdenti
 
 /**
  * @brief [AssetDatabaseTest] 디스크의 산출물 파일 머리와 원본 `.meta` 의 산출물 표 줄이 한 에셋 id 를 색인 층에 두 번 넣지 않는다. 표 줄이 이기고 머리는 결함이다
- * @details 음성 대조: 두 길을 모두 올리던 색인은 층에 같은 id 를 두 번 넣어 `AssetRegistry::merge` 가 지고 엔진 기동이 멈췄다(`testline.visemes.xml` 머리 + `testline.wav.meta` 표 줄).
+ * @details 음성 대조: 두 길을 모두 올리던 색인은 층에 같은 id 를 두 번 넣어 `AssetIndex::merge` 가 지고 엔진 기동이 멈췄다(`testline.visemes.xml` 머리 + `testline.wav.meta` 표 줄).
  *          산출물 파일이 에셋 id 순서로 원본 `.meta` 보다 앞이라, 순서대로 올리면 머리가 먼저 자리를 잡는다.
  */
 SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer )
@@ -429,9 +429,9 @@ SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer 
     SW_REQUIRE_TRUE( guid.has_value() );
     SW_EXPECT_TRUE( *guid == row );
     SW_EXPECT_FALSE( database.findPath( header ).has_value() );
-    vector<AssetRegistryLayer> listLayer;
-    listLayer.push_back( database.makeRegistryLayer( "test" ) );
-    SW_EXPECT_TRUE( AssetRegistry::merge( listLayer ).has_value() );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( database.makeIndexLayer( "test" ) );
+    SW_EXPECT_TRUE( AssetIndex::merge( listLayer ).has_value() );
 }
 
 SW_TEST_CASE( AssetDatabaseTest, MetaTextRoundTripsAndRejectsOtherShapes )

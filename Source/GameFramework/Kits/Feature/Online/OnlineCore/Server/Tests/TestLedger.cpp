@@ -167,7 +167,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     sw::LedgerAuditReport report;
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );
-    const sw::LedgerAssetAudit* pGold = report.findAsset( kGold );
+    const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_issued );
     SW_EXPECT_EQUAL( int64( 30 ), pGold->_burned );
@@ -183,7 +183,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );
     SW_EXPECT_EQUAL( 0, report._journalCount );
-    pGold = report.findAsset( kGold );
+    pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 105 ), pGold->_issued );
 }
@@ -236,7 +236,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     expectAuditBalanced( database );
     sw::LedgerAuditReport report;
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
-    const sw::LedgerAssetAudit* pGold = report.findAsset( kGold );
+    const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 5 ), pGold->_held ); // 빚은 메워졌고 Bob 만 남는다
 

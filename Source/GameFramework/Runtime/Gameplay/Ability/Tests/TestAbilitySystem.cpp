@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -107,11 +108,11 @@ namespace
             return ability;
         }
 
-        static shared_ptr<AbilityEffectDef> makeEffect( EffectDurationPolicy policy, float32 duration = 0.0f )
+        static shared_ptr<AbilityEffectDef> makeEffect( EffectDurationPolicy policy, Duration duration = Duration::zero() )
         {
             shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
             pDef->_durationPolicy             = policy;
-            pDef->_durationSeconds._baseValue = duration;
+            pDef->_durationSeconds._baseValue = duration.toSecondsFloat32();
             return pDef;
         }
 
@@ -280,7 +281,7 @@ SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeIsWarnedAsZero )
 SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
 {
     Rig  rig;
-    auto pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    auto pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = rig.apply( pDef );
     SW_EXPECT_EQUAL( 15.0f, rig.current( Rig::kPower ) );
@@ -339,7 +340,7 @@ SW_TEST_CASE( AbilityEffectTest, ModifiersAggregateInAFixedOrder )
 SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
 {
     Rig  rig;
-    auto pDef             = Rig::makeEffect( EffectDurationPolicy::HasDuration, 2.0f );
+    auto pDef             = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 2.0f ) );
     pDef->_id             = hashed_string( "Buff" );
     pDef->_stackingPolicy = EffectStackingPolicy::AggregateByTarget;
     pDef->_stackLimit     = 2;
@@ -363,7 +364,7 @@ SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
 SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 {
     Rig  rig;
-    auto pDef                    = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    auto pDef                    = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_stackingPolicy        = EffectStackingPolicy::AggregateByTarget;
     pDef->_stackLimit            = 3;
     pDef->_stackExpirationPolicy = EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration;
@@ -382,8 +383,8 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
 {
     Rig  rig;
-    auto pDef     = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
-    pDef->_period = 0.25f;
+    auto pDef            = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    pDef->_periodSeconds = Duration::fromSeconds( 0.25 );
     Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
     (void)rig.apply( pDef );
     SW_EXPECT_EQUAL( 99.0f, rig.base( Rig::kHealth ) ); // 걸리는 순간 한 번
@@ -399,7 +400,7 @@ SW_TEST_CASE( AbilityEffectTest, PeriodicEffectCanWaitForTheFirstPeriod )
 {
     Rig  rig;
     auto pDef                            = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    pDef->_period                        = 1.0f;
+    pDef->_periodSeconds                 = Duration::fromSeconds( 1 );
     pDef->_bExecutePeriodicOnApplication = SW_FALSE;
     Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
     (void)rig.apply( pDef );
@@ -464,7 +465,7 @@ SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
 {
     Rig         rig;
     const TagID slow   = "Test.State.Slow"_tag;
-    auto        pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    auto        pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_grantedTags = Util::makeTags( { slow } );
     (void)rig.apply( pDef );
     SW_EXPECT_TRUE( rig._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
@@ -485,7 +486,7 @@ SW_TEST_CASE( AbilityEffectTest, MovementConstraintComposesByEffectLifetime )
 
     auto pRoot                    = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pRoot->_grantedTags           = Util::makeTags( { "State.MoveBlocked.Rooted"_tag } );
-    auto pStun                    = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    auto pStun                    = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pStun->_grantedTags           = Util::makeTags( { "State.MoveBlocked.Stunned"_tag } );
     const ActiveEffectHandle root = rig.apply( pRoot );
     (void)rig.apply( pStun );
@@ -720,7 +721,7 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
     Rig  rig;
     auto pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
-    auto pCooldown          = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    auto pCooldown          = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pCooldown->_grantedTags = Util::makeTags( { "Test.Cooldown.Fire"_tag } );
     AbilityConfig config;
     config._pCostEffect            = pCost;
@@ -852,7 +853,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     (void)rig.apply( Rig::makeEffect( EffectDurationPolicy::Infinite ) );
     SW_EXPECT_FALSE( rig._pAbilities->canEverTick() ); // 시간으로 움직이지 않는다
 
-    const auto               pTimed = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    const auto               pTimed = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     const ActiveEffectHandle handle = rig.apply( pTimed );
     SW_EXPECT_TRUE( rig._pAbilities->canEverTick() );
     rig._pAbilities->advanceTime( GameSeconds{ 1.1f } );

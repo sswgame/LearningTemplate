@@ -28,7 +28,7 @@ namespace sw
             [[nodiscard]] static bool readBlend( const XMLNode& node, BlendCurveDef& inoutBlend, ValidationContext& context,
                                                  std::initializer_list<string_view> listHandRead = {} )
             {
-                bool    bValid  = XMLFields::readProperties( node, inoutBlend, context, listHandRead );
+                bool    bValid  = XMLFields::overlayProperties( node, inoutBlend, context, listHandRead );
                 XMLNode keyNode = node.findChild( "Key" );
                 if ( keyNode.isValid() )
                     inoutBlend._listCustomKey.clear();
@@ -65,10 +65,8 @@ namespace sw
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
             [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, ValidationContext& context )
             {
-                bool       bValid      = XMLFields::readProperties( node, outConfiner, context );
-                const bool bBothCorner = XMLFields::findFieldAttribute( node, outConfiner, outConfiner._boundsMin ) != nullptr &&
-                                         XMLFields::findFieldAttribute( node, outConfiner, outConfiner._boundsMax ) != nullptr;
-                if ( outConfiner._bBounds && bBothCorner == false )
+                bool bValid = XMLFields::readProperties( node, outConfiner, context );
+                if ( outConfiner._bBounds && ( outConfiner._boundsMin.has_value() == false || outConfiner._boundsMax.has_value() == false ) )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
                     bValid = false;
@@ -162,6 +160,17 @@ namespace sw
                         {
                             context.addError( "CameraPreset.CollisionNeedsLayers", "preset '%#' <Collision> needs layers (the physics layers that block the arm)",
                                               inoutDef._id.c_str() );
+                            bValid = false;
+                        }
+                    }
+                    else if ( XMLNode::isSameName( pName, "Occlusion" ) )
+                    {
+                        // 섹션이 있으면 흐린다 — `mode` 를 적지 않으면 Fade 다. 레이어는 `<Collision>` 과 같은 까닭으로 반드시 적는다.
+                        inoutDef._occlusion._mode = CameraOcclusionMode::Fade;
+                        bValid                    = XMLFields::readProperties( child, inoutDef._occlusion, context ) && bValid;
+                        if ( inoutDef._occlusion._listLayer.empty() )
+                        {
+                            context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );
                             bValid = false;
                         }
                     }

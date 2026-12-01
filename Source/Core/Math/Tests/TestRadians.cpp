@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/Radians.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 

@@ -768,7 +768,7 @@ namespace sw
             }
         }
         size_t pushedCount = 0;
-        while ( pushedCount < _listPendingCommand.size() && _pCommandQueue->enqueue( std::move( _listPendingCommand[pushedCount] ) ) )
+        while ( pushedCount < _listPendingCommand.size() && _pCommandQueue->tryEnqueue( _listPendingCommand[pushedCount] ) )
         {
             ++pushedCount;
         }
@@ -792,7 +792,7 @@ namespace sw
         if ( command._pMixer == nullptr && command._pLibrary == nullptr && command._pMusic == nullptr )
             return;
         RetiredObjects retired{ std::move( command._pMixer ), std::move( command._pLibrary ), std::move( command._pMusic ) };
-        if ( _pRetireQueue->enqueue( std::move( retired ) ) == false )
+        if ( _pRetireQueue->tryEnqueue( retired ) == false )
             _retireOverflowCount.add(); // 큐가 찼다 — 이 스레드가 놓는다(감시 값)
     }
 

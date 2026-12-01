@@ -659,10 +659,10 @@ namespace sw
         for ( const SkinLayerValue& layer : selection._listSkinLayer )
         {
             writer.writeUint32( Internal::toHash32( layer._layer ) );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._x ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._y ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._z ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._w ), Internal::kColorBits );
+            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._r ), Internal::kColorBits );
+            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._g ), Internal::kColorBits );
+            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._b ), Internal::kColorBits );
+            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._a ), Internal::kColorBits );
             writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._opacity ), Internal::kColorBits );
             writer.writeBits( SkinLayerValue::encodeFine( layer._offset._x, 0.0f, 1.0f ), Internal::kFineBits );
             writer.writeBits( SkinLayerValue::encodeFine( layer._offset._y, 0.0f, 1.0f ), Internal::kFineBits );
@@ -781,10 +781,10 @@ namespace sw
         {
             SkinLayerValue layer;
             layer._layer     = Internal::findByHash( reader.readUint32(), listLayerID );
-            layer._color._x  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._color._y  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._color._z  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._color._w  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
+            layer._color._r  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
+            layer._color._g  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
+            layer._color._b  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
+            layer._color._a  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
             layer._opacity   = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
             layer._offset._x = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), 0.0f, 1.0f );
             layer._offset._y = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), 0.0f, 1.0f );

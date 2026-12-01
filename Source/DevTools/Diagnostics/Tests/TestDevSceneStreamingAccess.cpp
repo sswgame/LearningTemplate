@@ -35,7 +35,7 @@ namespace
         DeterministicRunPolicy _previous;
     };
 
-    /** @brief 10 m 셀 (0,0) · (5,0) 에 상자 하나씩이고 프레임마다 엔티티 하나만 짓는 스트리밍 문서입니다(셀 0 에 HLOD 대리 — 파일 id 100). */
+    /** @brief 10 m 셀 (0,0) · (5,0) 에 상자 하나씩이고 프레임마다 씬 오브젝트 하나만 짓는 스트리밍 문서입니다(셀 0 에 HLOD 대리 — 파일 id 100). */
     SceneDocument makeDocument()
     {
         SceneDocument doc{};

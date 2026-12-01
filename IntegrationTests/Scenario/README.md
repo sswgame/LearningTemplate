@@ -82,7 +82,7 @@
 - 리로드: `<RebuildModule name="SWGame" variant="probe-next"/>`(판 표 `Config/Dev/DevConfig.json:_moduleRebuildVariants` 으로 모듈을 다시 지어 갈아 끼운다 — 끝은 `Module.ReloadPending`), `<OverwriteConfig configFile="Editor/…json" from="…"/>`, `<RestoreOverwrites/>`. 바꾼 파일은 시나리오 끝에 늘 되돌린다. 결과 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.StaleCount` · `Reload.LastMs.<길>`(Config · Asset · Shader · Module), `Shader.RecompilePassCount`.
 - 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
 - 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps)을 산출물 폴더에 쓴다. 예: `game.playground.benchmark`.
-- 재생(게임 · 콘솔): `ScenarioPlayback::play( 경로, 선택 )` 또는 콘솔 `scenario.play <경로> [loop] [demo] [fixed]` · `scenario.stop`. 판정이 끝나도 프로세스를 끝내지 않는다. 시퀀서 항목 `Scenario`(`_scenario="….scenario.xml"`)가 시작 프레임에서 이 창구를 부른다. 행동 리플레이(`.swreplay`)는 `<Intent>` · 개발 명령 `intent.play`.
+- 리플레이(`.swreplay`): `<ReplayRecord file="a.swreplay" ticks="30" keyIntervalTicks="120"/>` 는 활성 장면을 그 틱 수만큼 기록해 산출물 폴더에 쓰고, `<ReplayPlay file="a.swreplay" seekSeconds="0.25"/>` 는 끝까지 틀어 기록과 같아야 통과, `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>` 는 두 기록의 틱 상태 해시가 같아야 통과다. 셋 다 조건으로 기다린다. 개발 명령 줄(`replay.record` …)로 쓴 시나리오는 `py -3 -m Scripts migrate-replay-steps` 가 옮긴다. 의도만 다른 폰에 틀 때는 `<Intent>` · 개발 명령 `intent.play`.
 
 ## CTest 항목
 

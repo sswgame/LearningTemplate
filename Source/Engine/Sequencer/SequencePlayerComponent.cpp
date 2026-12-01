@@ -3,11 +3,11 @@
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 #include "Core/Foundation/BuildConfig.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Scenario/ScenarioPlayback.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
@@ -389,7 +389,7 @@ namespace sw
         {
             SequenceCameraSignal signal;
             signal._item         = *pCoveringCut;
-            signal._blendSeconds = asset._cameraBlendOutSeconds.toSecondsFloat32();
+            signal._blendSeconds = asset._cameraBlendOutSeconds;
             signal._kind         = SequenceCameraSignalKind::CinematicEnd;
             listSignal.push_back( signal );
         }
@@ -510,7 +510,7 @@ namespace sw
             signal._durationSeconds = static_cast<float32>( signal._item._end - signal._item._start ) * secondsPerFrame;
             // 컷 사이 섞임은 벽시계 초다 — 2 배속이면 반 시간에 섞는다.
             if ( signal._kind == SequenceCameraSignalKind::CutBegin )
-                signal._blendSeconds = static_cast<float32>( signal._blendFrames ) * secondsPerFrame / MathUtil::abs( _player.getPlayRate() );
+                signal._blendSeconds = Duration::fromSeconds( static_cast<float32>( signal._blendFrames ) * secondsPerFrame / MathUtil::abs( _player.getPlayRate() ) );
             signal._target = view.findHandle( signal._item._binding );
             _history.record( SequenceHistoryKind::CameraSignal, frame, signal._item._binding, signal._item._name, static_cast<uint8>( signal._kind ) );
         }
@@ -564,10 +564,6 @@ namespace sw
         }
         for ( const SequenceFiredEvent& event : listEvent )
         {
-            // 시나리오 항목은 엔진이 바로 재생기로 넘긴다(`ScenarioPlayback` — 재생기가 없거나 무엇이 돌고 있으면 그쪽이 까닭을 남긴다). 듣는 쪽에도 같은 이벤트로 알린다.
-            const SequenceItemKindInfo* pKindInfo = SequenceAsset::findItemKindInfo( event._item._kind );
-            if ( pKindInfo != nullptr && pKindInfo->_bPlaysScenario )
-                (void)ScenarioPlayback::play( event._item._scenario.id() );
             _sequenceEventMulticast.broadcast( event );
         }
     }

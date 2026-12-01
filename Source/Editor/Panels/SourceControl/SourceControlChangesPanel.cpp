@@ -18,8 +18,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/SourceControl/Model/SourceControlChangesViewModel.h"
@@ -143,7 +143,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();
-            EditorSelfTestMarks::record( "sourceControl.refresh" );
+            EditorAutomationMarks::record( "sourceControl.refresh" );
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> text;
             formatstring( text.data(), text.capacity(), "%# - %#", sourceControl.getProvider().getName(), sourceControl.isBusy() ? "working..." : "idle" );
@@ -195,7 +195,7 @@ namespace sw::editor
                     _selectedPath = change._path;
                     (void)sourceControl.requestDiff( change._path );
                 }
-                EditorSelfTestMarks::recordFormat( "sourceControl.row.%#", rowIndex );
+                EditorAutomationMarks::recordFormat( "sourceControl.row.%#", rowIndex );
                 ImGui::TableSetColumnIndex( 1 );
                 if ( change._originalPath.empty() )
                     ImGui::TextUnformatted( change._path.c_str() );
@@ -221,11 +221,11 @@ namespace sw::editor
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Diff" ) } ) )
             (void)sourceControl.requestDiff( pSelected->_path );
-        EditorSelfTestMarks::record( "sourceControl.diff" );
+        EditorAutomationMarks::record( "sourceControl.diff" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "History" ) } ) )
             (void)sourceControl.requestHistory( pSelected->_path );
-        EditorSelfTestMarks::record( "sourceControl.history" );
+        EditorAutomationMarks::record( "sourceControl.history" );
         ImGui::SameLine();
         const bool bCanRevert = GitChangeCommands::canRevert( *pSelected );
         {
@@ -236,7 +236,7 @@ namespace sw::editor
                 _bOpenRevert = SW_TRUE;
             }
         }
-        EditorSelfTestMarks::record( "sourceControl.revert" );
+        EditorAutomationMarks::record( "sourceControl.revert" );
         EditorWidgets::drawTooltip( bCanRevert ? SW_LOCKEY( "EditorSourceControlSubsystem", "RevertTooltip" ) : SW_LOCKEY( "EditorSourceControlSubsystem", "CannotRevertTooltip" ) );
         ImGui::Separator();
 
@@ -284,7 +284,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );
         ImGui::Separator();
         const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdButton", "Revert" ) } );
-        EditorSelfTestMarks::record( "sourceControl.revert.confirm" );
+        EditorAutomationMarks::record( "sourceControl.revert.confirm" );
         if ( bConfirmed )
         {
             const SourceControlChange* pChange = Internal::findChange( _revertPath );

@@ -63,7 +63,7 @@ namespace sw::editor
         /** @brief 슬롯을 플레이어가 숨긴 것으로 둡니다(투구 숨기기 — 외형 · 몸 채널만 빠진다). 슬롯 요청이 없으면 false 입니다. */
         bool setSlotHidden( const hashed_string& slot, bool bHidden );
         /** @brief 피부 층을 맨 위(목록 끝)에 더합니다. */
-        bool addSkinLayer( const hashed_string& layer, const float4& color, float32 opacity );
+        bool addSkinLayer( const hashed_string& layer, const SRGBColor& color, float32 opacity );
         /** @brief 피부 층 하나를 지웁니다. 번호가 범위 밖이면 false 입니다. */
         [[nodiscard]] bool removeSkinLayer( uint32 index );
         /** @brief 피부 층을 @p delta 칸 옮깁니다(−1 아래로 · +1 위로 — 목록 뒤가 위다). 끝을 넘으면 false 입니다. */

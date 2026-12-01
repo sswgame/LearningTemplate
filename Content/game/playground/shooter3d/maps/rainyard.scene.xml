@@ -130,7 +130,7 @@
 		<entity id="306" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
 				<_listComponent>
-					<SkyComponent _localID="14376368575749838118" _zenithColor="0.42,0.45,0.5" _horizonColor="0.78,0.8,0.82" _groundColor="0.16,0.15,0.14" _intensity="1" _horizonExponent="2" _mode="Gradient" />
+					<SkyComponent _localID="14376368575749838118" _zenithColor="0.42,0.45,0.5,1" _horizonColor="0.78,0.8,0.82,1" _groundColor="0.16,0.15,0.14,1" _intensity="1" _horizonExponent="2" _mode="Gradient" />
 				</_listComponent>
 			</GameObject>
 		</entity>

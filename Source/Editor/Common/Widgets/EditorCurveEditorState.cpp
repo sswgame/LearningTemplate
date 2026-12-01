@@ -6,8 +6,8 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
@@ -29,28 +29,20 @@ namespace sw::editor
             static constexpr float32 kGridMinPixels    = 48.0f; ///< 격자 줄 사이 최소 픽셀
             static constexpr float32 kPreviewSamples   = 64.0f; ///< 미리보기 꺾은선 점 수
             static constexpr float32 kWheelZoomPerStep = 1.15f;
-            /** @brief 보간 이름입니다(열거자 순서 — 파일 철자와 같아 옮기지 않는다). 열거자를 더하면 아래 static_assert 가 이 표를 고치게 한다. */
-            static constexpr const utf8* kArrInterpolationName[] = { "Constant", "Linear", "Cubic", "Eased" };
-            static constexpr int32       kInterpolationCount     = static_cast<int32>( SW_COUNT_OF( kArrInterpolationName ) );
-            /** @brief 이징 곡선 이름입니다(`BlendCurve` 열거자 순서 — 블렌드 표와 같은 철자). */
-            static constexpr const utf8* kArrEasingName[] = { "Cut", "Linear", "EaseIn", "EaseOut", "EaseInOut", "SmoothStep", "Cubic", "Exponential", "Spring", "Custom" };
-            static constexpr int32       kEasingCount     = static_cast<int32>( SW_COUNT_OF( kArrEasingName ) );
-            static_assert( static_cast<int32>( CurveInterpolation::Eased ) + 1 == kInterpolationCount, "CurveInterpolation 마다 이름이 하나" );
-            static_assert( static_cast<int32>( BlendCurve::Custom ) + 1 == kEasingCount, "BlendCurve 마다 이름이 하나" );
 
             static ImVec2 toImVec2( const float2& value ) { return ImVec2{ value._x, value._y }; }
 
             /** @brief 이름을 사각형 하나에 남깁니다(상호작용 없는 항목 — 캔버스의 누름을 뺏지 않는다). */
             static void recordRectMark( const utf8* pKey, const float2& center, float32 radius )
             {
-                if ( EditorSelfTestMarks::isEnabled() == false )
+                if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 const ImRect rect{
                     ImVec2{center._x - radius, center._y - radius},
                     ImVec2{center._x + radius, center._y + radius}
                 };
                 ImGui::ItemAdd( rect, 0, nullptr, ImGuiItemFlags_NoNav );
-                EditorSelfTestMarks::record( pKey );
+                EditorAutomationMarks::record( pKey );
             }
 
             /** @brief 보이는 시간 범위를 픽셀 두 칸마다 표본으로 꺾은선을 그립니다. */
@@ -147,12 +139,8 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Interpolation" ) );
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth( width );
-                int32 current = static_cast<int32>( key._interpolation );
-                if ( EditorWidgets::combo( SW_WIDGET_ID( "##interpolation" ), &current, kArrInterpolationName, kInterpolationCount ) )
-                {
-                    key._interpolation = static_cast<CurveInterpolation>( current );
-                    bFinished          = true;
-                }
+                if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##interpolation" ), key._interpolation ) )
+                    bFinished = true;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyInterpolation" ) );
                 // Eased 키만 이징 곡선을 고른다 — 곡선 표는 블렌드와 같다(BlendCurve).
                 if ( key._interpolation == CurveInterpolation::Eased )
@@ -161,12 +149,8 @@ namespace sw::editor
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Easing" ) );
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth( width );
-                    int32 easing = static_cast<int32>( key._easing );
-                    if ( EditorWidgets::combo( SW_WIDGET_ID( "##easing" ), &easing, kArrEasingName, kEasingCount ) )
-                    {
-                        key._easing = static_cast<BlendCurve>( easing );
-                        bFinished   = true;
-                    }
+                    if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##easing" ), key._easing ) )
+                        bFinished = true;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyEasing" ) );
                 }
                 if ( bFinished )
@@ -191,10 +175,12 @@ namespace sw::editor
                         state.selectKey( constant::invalid_index::kUint32 );
                         bEdited = true;
                     }
-                    for ( int32 modeIndex = 0; modeIndex < kInterpolationCount && bEdited == false; ++modeIndex )
+                    const EnumInfo* pInterpolationInfo = findEnumInfo<CurveInterpolation>();
+                    SW_ASSERT( pInterpolationInfo != nullptr ); // ENUM() 열거형이고 에디터는 엔진 서비스를 묶은 뒤에 그린다
+                    for ( const EnumeratorInfo& enumerator : pInterpolationInfo->_listEnumerator )
                     {
-                        const CurveInterpolation mode = static_cast<CurveInterpolation>( modeIndex );
-                        if ( EditorWidgets::drawMenuItem( { kArrInterpolationName[modeIndex], key._interpolation == mode } ) )
+                        const CurveInterpolation mode = static_cast<CurveInterpolation>( enumerator._value );
+                        if ( bEdited == false && EditorWidgets::drawMenuItem( { EditorWidgets::findEnumLabel( pInterpolationInfo, enumerator._value ), key._interpolation == mode } ) )
                         {
                             key._interpolation = mode;
                             bEdited            = true;
@@ -205,11 +191,13 @@ namespace sw::editor
                     {
                         if ( const EditorMenuScope easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
                         {
-                            for ( int32 easingIndex = 0; easingIndex < kEasingCount && bEdited == false; ++easingIndex )
+                            const EnumInfo* pEasingInfo = findEnumInfo<BlendCurve>();
+                            SW_ASSERT( pEasingInfo != nullptr );
+                            for ( const EnumeratorInfo& enumerator : pEasingInfo->_listEnumerator )
                             {
-                                const BlendCurve easing   = static_cast<BlendCurve>( easingIndex );
+                                const BlendCurve easing   = static_cast<BlendCurve>( enumerator._value );
                                 const bool       bCurrent = key._interpolation == CurveInterpolation::Eased && key._easing == easing;
-                                if ( EditorWidgets::drawMenuItem( { kArrEasingName[easingIndex], bCurrent } ) )
+                                if ( bEdited == false && EditorWidgets::drawMenuItem( { EditorWidgets::findEnumLabel( pEasingInfo, enumerator._value ), bCurrent } ) )
                                 {
                                     key._interpolation = CurveInterpolation::Eased;
                                     key._easing        = easing;
@@ -231,7 +219,7 @@ namespace sw::editor
                         state.selectKey( curve.addKey( state._menuTime, state._menuValue ) );
                         bEdited = true;
                     }
-                    EditorSelfTestMarks::recordFormat( "%#.menu.addKey", pMarkScope );
+                    EditorAutomationMarks::recordFormat( "%#.menu.addKey", pMarkScope );
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( "F" ) } ) )
                         state._bFitPending = true;
                 }
@@ -357,7 +345,7 @@ namespace sw::editor
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const ImVec2 size{ MathUtil::max( available.x, 64.0f ), MathUtil::max( available.y, 64.0f ) };
         ImGui::InvisibleButton( "##curveCanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
-        EditorSelfTestMarks::recordFormat( "%#.canvas", pMarkScope );
+        EditorAutomationMarks::recordFormat( "%#.canvas", pMarkScope );
         const bool   bHovered = ImGui::IsItemHovered();
         const bool   bActive  = ImGui::IsItemActive();
         const ImVec2 minPoint = ImGui::GetItemRectMin();

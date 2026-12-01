@@ -14,7 +14,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
@@ -160,19 +160,19 @@ namespace sw::editor
             _bIndexLoaded = SW_FALSE;
             _indexJob.request();
         }
-        EditorSelfTestMarks::record( "catalog.refresh" );
+        EditorAutomationMarks::record( "catalog.refresh" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( hasFile() == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "catalog", nullptr );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                 revertToSavedText();
-            EditorSelfTestMarks::record( "catalog.revert" );
+            EditorAutomationMarks::record( "catalog.revert" );
             drawUndoRedoButtons( "catalog", true ); // 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
                 validateCurrentFile();
-            EditorSelfTestMarks::record( "catalog.validate" );
+            EditorAutomationMarks::record( "catalog.validate" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
             EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode } );
         }
@@ -181,7 +181,7 @@ namespace sw::editor
     void CatalogPanel::drawFileList()
     {
         EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), -1.0f, false );
-        EditorSelfTestMarks::record( "catalog.filter" );
+        EditorAutomationMarks::record( "catalog.filter" );
         if ( _bIndexLoaded == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "Scanning" ) );
@@ -223,7 +223,7 @@ namespace sw::editor
                 }
                 if ( bFirstFile )
                 {
-                    EditorSelfTestMarks::record( "catalog.file.first" ); // 표식은 마지막 항목을 가리킨다 — 회색 폴더 글보다 먼저
+                    EditorAutomationMarks::record( "catalog.file.first" ); // 표식은 마지막 항목을 가리킨다 — 회색 폴더 글보다 먼저
                     bFirstFile = false;
                 }
                 EditorWidgets::drawTooltip( file._assetID.c_str() );
@@ -292,7 +292,7 @@ namespace sw::editor
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RestorePreviousFile" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
                     restorePreviousFile();
-                EditorSelfTestMarks::record( "catalog.restore" );
+                EditorAutomationMarks::record( "catalog.restore" );
             }
             for ( const string& warning : _session.getWarnings() )
             {

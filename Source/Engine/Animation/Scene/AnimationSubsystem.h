@@ -492,7 +492,7 @@ namespace sw
     /**
      * @struct AnimationDependencyEdge
      * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
-     * @details 번호는 `AnimationMeshList` 의 위치입니다. 이 뜻을 지키는 순서는 `AnimationComponentSet` 의 성분 안 순서(유닛 먼저, 한 유닛의 네 포즈 단계를 이어서)입니다.
+     * @details 번호는 `AnimationMeshList` 의 위치입니다. 이 뜻을 지키는 순서는 `AnimationComponentPartition` 의 성분 안 순서(유닛 먼저, 한 유닛의 네 포즈 단계를 이어서)입니다.
      *          "단계마다 위 유닛이 먼저" 인 순서는 이 뜻을 지키지 못한다 — 아래 유닛의 기본 포즈 단계가 위 유닛의 부착 · 후처리 단계보다 먼저 돌아 최종이 아닌 포즈를 읽는다.
      *          리타깃 원본도 이 뜻으로 읽는다: 원본의 후처리(IK · 스프링)까지 끝난 최종 포즈를 옮긴다(언리얼 `Retarget Pose From Mesh` 도 원본 메시 컴포넌트의 평가가 끝난 포즈를 읽는다).
      */
@@ -506,12 +506,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @class AnimationComponentSet
+     * @class AnimationComponentPartition
      * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
      * @details 성분 사이에는 의존이 없어 서로 병렬로 돌 수 있고, 성분 안은 `AnimationDependencyEdge` 의 뜻대로 직렬로 돌면 된다. 성분은 가장 앞선 등록 순서의 유닛이 앞선 것부터 놓인다.
      *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 일은 `AnimationSubsystem` 만 한다.
      */
-    class AnimationComponentSet
+    class AnimationComponentPartition
     {
     public:
         /** @brief 성분 수입니다. */
@@ -677,15 +677,15 @@ namespace sw
         const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _skeletalMeshList.getItems(); }
         /**
          * @brief 의존으로 이어진 유닛 묶음(연결 성분)입니다 — 평가 순서 그대로입니다(성분은 가장 앞선 등록 순서 순, 성분 안은 위 유닛이 먼저). 테스트와 진단용입니다.
-         *        해제된 외톨이 유닛을 먼저 빼므로 죽은 유닛 포인터는 보이지 않습니다. 의존 고리 여부는 `AnimationComponentSet::hasCycle` 입니다.
+         *        해제된 외톨이 유닛을 먼저 빼므로 죽은 유닛 포인터는 보이지 않습니다. 의존 고리 여부는 `AnimationComponentPartition::hasCycle` 입니다.
          */
-        const AnimationComponentSet& getComponents()
+        const AnimationComponentPartition& getComponents()
         {
             flushSingletonRemoval();
             return _componentAll;
         }
         /** @brief 지난 평가에서 일한(쉬지 않은) 유닛만 성분별로 모은 것입니다. 일하는 유닛이 없는 성분은 빠집니다. */
-        const AnimationComponentSet& getActiveComponents() const { return _componentActive; }
+        const AnimationComponentPartition& getActiveComponents() const { return _componentActive; }
         /** @brief 평가한 프레임 수입니다. */
         uint64 getFrameIndex() const { return _frameIndex; }
         /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`AnimationLODState::isOnUpdateFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
@@ -770,8 +770,8 @@ namespace sw
     private:
         AnimationMeshList                           _skeletalMeshList;
         unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval; ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
-        AnimationComponentSet                       _componentAll;           ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
-        AnimationComponentSet                       _componentActive;        ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
+        AnimationComponentPartition                 _componentAll;           ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
+        AnimationComponentPartition                 _componentActive;        ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
         AnimationOrderedList<IAnimationLODClient>   _lodClientList;          ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
         vector<LODView>                             _listLODView;
         LODView                                     _pendingLODView;             ///< 대기 뷰(`setPendingLODView`) — `_bHasPendingLODView` 일 때만 판정에 든다

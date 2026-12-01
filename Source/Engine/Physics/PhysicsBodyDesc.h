@@ -34,6 +34,8 @@ namespace sw
         static constexpr bool kSupportsSoftBody = true;
         /** @brief 씬이 부력을 구현하는지입니다(`IPhysicsScene::supportsBuoyancy`). */
         static constexpr bool kSupportsBuoyancy = true;
+        /** @brief 씬이 시뮬레이션 상태(속도 · 잠 · 접촉 캐시)를 바이트로 뜨고 되돌리는지입니다(`IPhysicsScene::supportsSimulationState`). */
+        static constexpr bool kSupportsSimulationState = true;
 
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 3D 는 모든 종류를 만듭니다. */
         static constexpr bool supportsJoint( PhysicsJointType ) { return true; }
@@ -56,6 +58,8 @@ namespace sw
         static constexpr bool kSupportsSoftBody = false;
         /** @brief 평면 물리에는 부력이 없습니다(Box2D 에 잠긴 넓이 계산이 없다). 씬의 `applyBuoyancy` 는 false 입니다. */
         static constexpr bool kSupportsBuoyancy = false;
+        /** @brief Box2D v3 에는 월드 상태를 뜨는 API 가 없어 2D 씬은 접촉 캐시를 리플레이 키에 싣지 못합니다. */
+        static constexpr bool kSupportsSimulationState = false;
 
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을 만들지 않습니다. */
         static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone; }

@@ -3,6 +3,7 @@
  * @brief 스왑체인 서술체와 HDR 표시 메타데이터, 색 공간에 맞는 백버퍼 포맷입니다.
  */
 #pragma once
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -51,7 +52,7 @@ namespace sw
         NativeSurfaceKind _surfaceKind{ NativeSurfaceKind::Win32 };
 
         /// @brief 창 크기(논리, `IRenderSurface::getSurfaceExtent`)입니다. 미리 돌린 서피스의 이미지 크기는 백엔드가 회전으로 구한다. 창에서 오는 런타임 값이라 리플렉션하지 않는다.
-        RHILogicalExtent _extent{ 1280, 720 };
+        RHILogicalExtent _extent{ constant::window::kDefaultClientWidth, constant::window::kDefaultClientHeight };
 
         PROPERTY()
         uint32 _bufferCount{ 2 }; ///< 프레임버퍼 개수 (Double/Triple Buffering)

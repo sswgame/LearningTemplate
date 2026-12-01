@@ -100,8 +100,8 @@ namespace sw::editor
         int32 minute = minuteOfDay % kScheduleMinutesPerDay;
         if ( minute < 0 )
             minute += kScheduleMinutesPerDay;
-        const int32                             hours   = minute / 60;
-        const int32                             minutes = minute % 60;
+        const int32                             hours   = minute / constant::time::kMinutesPerHour;
+        const int32                             minutes = minute % constant::time::kMinutesPerHour;
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%#%#:%#%#", hours < 10 ? "0" : "", hours, minutes < 10 ? "0" : "", minutes );
         return string( text.c_str() );

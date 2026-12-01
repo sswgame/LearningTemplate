@@ -20,7 +20,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
@@ -295,7 +295,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { label.c_str(), _pSelected == &page } ) )
                     selectPage( page );
             }
-            EditorSelfTestMarks::recordFormat( "projectsettings.page.%#", page._entry._page );
+            EditorAutomationMarks::recordFormat( "projectsettings.page.%#", page._entry._page );
             EditorWidgets::drawTooltip( page._entry._relativePath.c_str() );
         }
     }
@@ -385,7 +385,7 @@ namespace sw::editor
                     _statusText = "Save failed - see the log";
                 }
             }
-            EditorSelfTestMarks::record( "projectsettings.save" );
+            EditorAutomationMarks::record( "projectsettings.save" );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) ) );
         {
@@ -397,7 +397,7 @@ namespace sw::editor
                 refreshDirtyState();
                 _statusText = "Reverted to the file";
             }
-            EditorSelfTestMarks::record( "projectsettings.revert" );
+            EditorAutomationMarks::record( "projectsettings.revert" );
         }
         // 표는 형식이 없어 기본값을 모른다 — 단추를 두지 않는다(누를 수 없는 단추가 이유 없이 흐리게 남지 않게).
         if ( bTable == false )
@@ -409,7 +409,7 @@ namespace sw::editor
                 refreshDirtyState();
                 _statusText = "Reset to the default values - Save writes the file";
             }
-            EditorSelfTestMarks::record( "projectsettings.reset" );
+            EditorAutomationMarks::record( "projectsettings.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SetsEveryValueToItsDefaultThe" ) );
         }
         if ( _statusText.empty() == false )

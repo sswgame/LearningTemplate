@@ -124,7 +124,7 @@ namespace sw
             PartyFoundDelegate  _onPartyFound{};
             vector<AccountID>   _listExpectedMember{}; ///< PartySetTicket 으로 티켓을 잡을 때 기록의 멤버가 이것과 같아야 한다
             string              _modeID{};
-            AccountID           _actorID{ kInvalidAccountID };
+            AccountID           _instigatorID{ kInvalidAccountID };
             AccountID           _targetID{ kInvalidAccountID };
             uint64              _partyID{ 0 };
             uint64              _lobbyID{ 0 };

@@ -9,6 +9,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -17,6 +18,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Scene/SceneObjectHash.h"
 
 using namespace sw;
 
@@ -852,4 +854,442 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     SW_EXPECT_TRUE( flat.isSliderUsable() );
     flat._minLimit = 0.1f;
     SW_EXPECT_FALSE( flat.isSliderUsable() );
+}
+
+namespace
+{
+    struct PhysicsSimulationStateTestInternal
+    {
+        static constexpr uint32  kBoxCount   = 4;
+        static constexpr uint64  kFloorID    = 100;
+        static constexpr uint64  kOtherRunID = 1000; ///< 다른 실행은 오브젝트 id 를 `kOtherRunID - 처음 id` 로 받는다(크기 차례도 뒤집힌다)
+        static constexpr float32 kFrame      = 1.0f / 60.0f;
+
+        /** @brief 처음 실행의 사용자 값 @p userData 가 이 실행에서 받는 값입니다. 다른 실행의 옮김은 제 역함수라 되돌릴 때도 같은 함수를 쓴다. */
+        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return bOtherRun ? kOtherRunID - userData : userData; }
+
+        /** @brief 처음 실행의 사용자 값 → 이 실행의 사용자 값 표입니다(`restoreSimulationState` 인자 — 씬 스냅숏 복원이 내는 오브젝트 id 표 자리). */
+        static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
+        {
+            unordered_map<uint64, uint64> mapUserData;
+            mapUserData[kFloorID] = toRunUserData( kFloorID, bOtherRun );
+            for ( uint64 userData = 1; userData <= kBoxCount; ++userData )
+            {
+                mapUserData[userData] = toRunUserData( userData, bOtherRun );
+            }
+            return mapUserData;
+        }
+
+        /**
+         * @brief 바닥 하나와 쌓은 동적 상자 넷을 짓고 모든 바디의 유지 이벤트를 듣습니다(처음 실행의 사용자 값: 바닥 100, 상자 1 ~ 4).
+         * @param bOtherRun 참이면 다른 실행을 흉내 낸다. 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓고 사용자 값도 다르다(`toRunUserData`).
+         *        Jolt 번호 · 엔진 핸들 · 오브젝트 id 가 모두 처음 씬과 달라 되돌리기가 사용자 값을 옮기고 바디를 다시 짓는다.
+         */
+        static bool buildStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outListBox )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._listShape.push_back( PhysicsShapeDesc3D{} );
+            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
+            if ( bOtherRun )
+                scene.destroyBody( scene.createBody( floor ) );
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            scene.setContactStayListener( floor._userData, true );
+            outListBox.assign( kBoxCount, PhysicsBodyHandle{} );
+            for ( uint32 order = 0; order < kBoxCount; ++order )
+            {
+                const uint32      index        = bOtherRun ? kBoxCount - 1 - order : order;
+                PhysicsBodyDesc3D box          = floor;
+                box._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
+                box._type                      = PhysicsBodyType::Dynamic;
+                box._mass                      = 1.0f;
+                box._userData                  = toRunUserData( index + 1, bOtherRun );
+                outListBox[index]              = scene.createBody( box );
+                if ( outListBox[index].isValid() == false )
+                    return false;
+                scene.setContactStayListener( box._userData, true );
+            }
+            return true;
+        }
+
+        /** @brief 접촉 이벤트 하나를 실행과 무관하게 적은 것입니다(스텝 · 단계 · 처음 실행의 사용자 값 쌍, 작은 값이 앞). */
+        struct ContactKey
+        {
+            uint32              _step{ 0 };
+            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
+            uint64              _userDataLow{ 0 };
+            uint64              _userDataHigh{ 0 };
+
+            bool operator==( const ContactKey& other ) const
+            {
+                return _step == other._step && _phase == other._phase && _userDataLow == other._userDataLow && _userDataHigh == other._userDataHigh;
+            }
+            bool operator<( const ContactKey& other ) const
+            {
+                if ( _step != other._step )
+                    return _step < other._step;
+                if ( _phase != other._phase )
+                    return static_cast<uint8>( _phase ) < static_cast<uint8>( other._phase );
+                return _userDataLow != other._userDataLow ? _userDataLow < other._userDataLow : _userDataHigh < other._userDataHigh;
+            }
+        };
+
+        /**
+         * @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outListPosition 끝에, 접촉 이벤트를 @p outListContact 끝에 붙입니다.
+         * @details 이벤트 순서는 바디 핸들 차례라 다시 지은 씬에서 다를 수 있다. 처음 실행의 사용자 값으로 적어 스텝 안에서 정렬한다.
+         */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listBox, bool bOtherRun, uint32 stepCount, vector<float3>& outListPosition,
+                                   vector<ContactKey>& outListContact )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                scene.step( kFrame );
+                for ( const PhysicsBodyHandle box : listBox )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( box, position, rotation );
+                    outListPosition.push_back( position );
+                }
+                const size_t firstContact = outListContact.size();
+                for ( const PhysicsContactEvent3D& event : scene.getContactEvents() )
+                {
+                    const uint64 userDataA = toRunUserData( event._userDataA, bOtherRun );
+                    const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
+                    outListContact.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
+                }
+                std::sort( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
+            }
+        }
+
+        /** @brief 두 자리 목록에서 비트까지 같지 않은 칸 수입니다. */
+        static uint32 countDiffering( const vector<float3>& listActual, const vector<float3>& listExpected )
+        {
+            uint32 differingCount = 0;
+            for ( size_t index = 0; index < listActual.size(); ++index )
+            {
+                const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
+                differingCount += bSame ? 0u : 1u;
+            }
+            return differingCount;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 뜬 시뮬레이션 상태를 다른 실행처럼 지은 새 씬(다른 차례 · 다른 오브젝트 id)에 되돌리면 다음 300 스텝의 자리와 접촉 이벤트가 기록과 같다
+ * @details 상자가 쌓여 닿은 뒤에 뜬다. 접촉 캐시(웜스타트)가 빠지면 첫 스텝의 충격량이 달라 자리가 갈리고, 접촉 추적기의 쌍이 빠지면 이어지는 접촉의 유지가
+ *          나오지 않거나 시작이 다시 나온다. 한 스레드 스텝과 잡 스텝 둘 다 본다. 리플레이 키(`ScenePhysicsSubsystem::writeSimulationState`)의 바탕이다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
+{
+    using Internal                              = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pRecorded != nullptr );
+    vector<PhysicsBodyHandle> listRecordedBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, listRecordedBox ) );
+    vector<float3>               listBeforeSave;
+    vector<Internal::ContactKey> listContactBeforeSave;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 30, listBeforeSave, listContactBeforeSave );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float3>               listExpected;
+    vector<Internal::ContactKey> listExpectedContact;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 300, listExpected, listExpectedContact );
+    SW_REQUIRE_TRUE( listExpectedContact.empty() == false ); // 닿은 쌍의 유지가 나와야 쌍을 잃은 것을 가려낸다
+    SW_EXPECT_TRUE( listExpectedContact.front()._phase != PhysicsContactPhase::Begin );
+
+    // 0 은 늘 잡 시스템(워커)으로, 큰 값은 늘 호출 스레드로 스텝한다. 기록은 기본값(작은 씬이라 한 스레드)이다.
+    for ( const uint32 serialStepMaxActiveBodies : { 0u, 1000000u } )
+    {
+        PhysicsSettings settings                  = system.getSettings();
+        settings._serialStepMaxActiveBodies       = serialStepMaxActiveBodies;
+        const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( settings );
+        SW_REQUIRE_TRUE( pReplay != nullptr );
+        vector<PhysicsBodyHandle> listReplayBox;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, listReplayBox ) );
+        SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+        vector<float3>               listActual;
+        vector<Internal::ContactKey> listActualContact;
+        Internal::stepAndRecord( *pReplay, listReplayBox, true, 300, listActual, listActualContact );
+        SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+        SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
+        SW_EXPECT_TRUE( listActualContact == listExpectedContact );
+    }
+}
+
+/** @brief [PhysicsScene3DTest] 바디 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(Jolt 는 더하거나 뺀 바디를 다루지 않는다) */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateBodyCount" );
+    using Internal                           = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pSaved != nullptr );
+    vector<PhysicsBodyHandle> listBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, listBox ) );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
+    pSaved->destroyBody( listBox[0] );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+}
+
+/** @brief [PhysicsScene3DTest] 뜰 때의 사용자 값이 옮김 표에 없으면(씬 스냅숏이 되살리지 않은 오브젝트) 오류를 남기고 거절한다. 옛 값을 그대로 쓰면 남의 바디와 짝지을 수 있다 */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateUserDataUnmapped" );
+    using Internal                           = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pSaved != nullptr );
+    vector<PhysicsBodyHandle> listBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, listBox ) );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
+    unordered_map<uint64, uint64> mapUserData = Internal::makeUserDataMap( false );
+    mapUserData.erase( Internal::kFloorID );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, mapUserData ) );
+}
+
+namespace
+{
+    struct PhysicsJointStateTestInternal
+    {
+        static constexpr uint32  kLinkCount   = 3;
+        static constexpr uint64  kFloorID     = 100;
+        static constexpr uint64  kCharacterID = 50;
+        static constexpr float32 kWalkSpeed   = 1.5f;
+
+        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun ); }
+
+        static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
+        {
+            unordered_map<uint64, uint64> mapUserData;
+            for ( const uint64 userData : { kFloorID, kCharacterID, uint64{ 1 }, uint64{ 2 }, uint64{ 3 } } )
+            {
+                mapUserData[userData] = toRunUserData( userData, bOtherRun );
+            }
+            return mapUserData;
+        }
+
+        /**
+         * @brief 바닥, 비스듬히 매단 고리 셋(월드 → 고리 1 · 고리 1 → 고리 2 경첩, 고리 2 → 고리 3 거리), 사슬 쪽으로 걸어갈 캐릭터를 짓습니다(처음 실행의 사용자 값: 고리 1 ~ 3, 캐릭터 50, 바닥 100).
+         * @param bOtherRun 참이면 사용자 값을 바꾸고 관절을 거꾸로 짓는다(Jolt 시스템 안 구속 차례가 달라진다). 바디 차례는 같다 — 관절이 걸린 바디는 다른 번호로 다시 짓지 못한다.
+         */
+        static bool buildChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outListLink, PhysicsCharacterHandle& outCharacter )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._listShape.push_back( PhysicsShapeDesc3D{} );
+            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            outListLink.assign( kLinkCount, PhysicsBodyHandle{} );
+            for ( uint32 index = 0; index < kLinkCount; ++index )
+            {
+                PhysicsBodyDesc3D link          = floor;
+                link._listShape[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+                link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
+                link._type                      = PhysicsBodyType::Dynamic;
+                link._mass                      = 1.0f;
+                link._userData                  = toRunUserData( index + 1, bOtherRun );
+                outListLink[index]              = scene.createBody( link );
+                if ( outListLink[index].isValid() == false )
+                    return false;
+            }
+            vector<PhysicsJointDesc3D> listJoint( kLinkCount );
+            listJoint[0]._bodyA   = outListLink[0];
+            listJoint[0]._anchor  = float3{ 0.0f, 4.0f, 0.0f };
+            listJoint[0]._axis    = float3{ 0.0f, 0.0f, 1.0f };
+            listJoint[0]._type    = PhysicsJointType::Hinge;
+            listJoint[1]          = listJoint[0];
+            listJoint[1]._bodyA   = outListLink[0];
+            listJoint[1]._bodyB   = outListLink[1];
+            listJoint[1]._anchor  = float3{ 0.45f, 3.0f, 0.0f };
+            listJoint[2]._bodyA   = outListLink[1];
+            listJoint[2]._bodyB   = outListLink[2];
+            listJoint[2]._anchor  = float3{ 0.6f, 2.5f, 0.0f };
+            listJoint[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
+            listJoint[2]._type    = PhysicsJointType::Distance;
+            if ( bOtherRun )
+                std::reverse( listJoint.begin(), listJoint.end() );
+            for ( const PhysicsJointDesc3D& joint : listJoint )
+            {
+                if ( scene.createJoint( joint ).isValid() == false )
+                    return false;
+            }
+            PhysicsCharacterDesc3D character;
+            character._position = float3{ -3.0f, 0.0f, 0.0f };
+            character._userData = toRunUserData( kCharacterID, bOtherRun );
+            outCharacter        = scene.createCharacter( character );
+            return outCharacter.isValid();
+        }
+
+        /** @brief @p stepCount 스텝 동안 캐릭터를 사슬 쪽으로 걸리고 스텝마다 고리 자리 · 캐릭터 자리를 @p outListPosition 끝에 붙입니다. */
+        static void walkAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listLink, PhysicsCharacterHandle character, uint32 stepCount, vector<float3>& outListPosition )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsSimulationStateTestInternal::kFrame );
+                scene.step( PhysicsSimulationStateTestInternal::kFrame );
+                for ( const PhysicsBodyHandle link : listLink )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( link, position, rotation );
+                    outListPosition.push_back( position );
+                }
+                PhysicsCharacterState3D state{};
+                (void)scene.getCharacterState( character, state );
+                outListPosition.push_back( state._position );
+            }
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 관절 · 캐릭터가 있는 씬도 뜬 상태를 다른 실행처럼 지은 씬(관절을 거꾸로 짓고 오브젝트 id 가 다르다)에 되돌리면 다음 300 스텝이 비트까지 같다
+ * @details 사슬은 비스듬히 매달려 흔들리고, 캐릭터가 걸어와 아래 고리를 민다. 관절의 누적 충격량(웜스타트)이 빠지거나 Jolt 의 구속 차례로 짝지으면 첫 스텝부터 고리 자리가 갈리고,
+ *          캐릭터 상태(디딤 · 접촉)가 빠지면 캐릭터 자리가 갈린다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysExactly )
+{
+    using Internal                              = PhysicsJointStateTestInternal;
+    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pRecorded != nullptr );
+    vector<PhysicsBodyHandle> listRecordedLink;
+    PhysicsCharacterHandle    recordedCharacter{};
+    SW_REQUIRE_TRUE( Internal::buildChain( *pRecorded, false, listRecordedLink, recordedCharacter ) );
+    vector<float3> listBeforeSave;
+    Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 30, listBeforeSave );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float3> listExpected;
+    Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 300, listExpected );
+
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pReplay != nullptr );
+    vector<PhysicsBodyHandle> listReplayLink;
+    PhysicsCharacterHandle    replayCharacter{};
+    SW_REQUIRE_TRUE( Internal::buildChain( *pReplay, true, listReplayLink, replayCharacter ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+    vector<float3> listActual;
+    Internal::walkAndRecord( *pReplay, listReplayLink, replayCharacter, 300, listActual );
+    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+    SW_EXPECT_EQUAL( PhysicsSimulationStateTestInternal::countDiffering( listActual, listExpected ), 0u );
+}
+
+/** @brief [PhysicsScene3DTest] 관절 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(구속 상태를 엇갈린 관절에 얹지 않는다) */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateConstraintCount" );
+    using Internal                           = PhysicsJointStateTestInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pSaved != nullptr );
+    vector<PhysicsBodyHandle> listLink;
+    PhysicsCharacterHandle    character{};
+    SW_REQUIRE_TRUE( Internal::buildChain( *pSaved, false, listLink, character ) );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
+    PhysicsJointDesc3D extra;
+    extra._bodyA  = listLink[2];
+    extra._anchor = float3{ 0.9f, 1.0f, 0.0f };
+    extra._type   = PhysicsJointType::Fixed;
+    SW_REQUIRE_TRUE( pSaved->createJoint( extra ).isValid() );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+}
+
+namespace
+{
+    struct SceneReplayHashTestInternal
+    {
+        static constexpr uint32 kTickCount   = 300;
+        static constexpr uint32 kColumnCount = 4;
+        static constexpr uint32 kLevelCount  = 6;
+
+        /** @brief 헤드리스 씬(바닥 위에 층마다 비켜 쌓아 무너지는 상자 더미)을 지어 @p kTickCount 틱을 돌고, 틱마다 씬 해시를 @p outListHash 에 적습니다. */
+        static bool runScene( vector<uint64>& outListHash )
+        {
+            using Internal = TestPhysicsScene3DInternal;
+            outListHash.clear();
+            GameObjectManager manager;
+            if ( Internal::addFloor( manager ) == nullptr )
+                return false;
+            for ( uint32 column = 0; column < kColumnCount; ++column )
+            {
+                for ( uint32 level = 0; level < kLevelCount; ++level )
+                {
+                    GameObject*         pObject = manager.createGameObject( hashed_string( "Crate" ) );
+                    RigidBodyComponent* pBody   = pObject != nullptr ? pObject->addComponent<RigidBodyComponent>() : nullptr;
+                    if ( pBody == nullptr )
+                        return false;
+                    PhysicsShapeDesc3D box;
+                    box._type        = PhysicsShapeType3D::Box;
+                    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                    pBody->setShape( box );
+                    pBody->setBodyType( PhysicsBodyType::Dynamic );
+                    pBody->setMass( 1.0f );
+                    pBody->setLocalPosition( float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f } );
+                }
+            }
+            manager.beginPlay();
+            for ( uint32 tick = 0; tick < kTickCount; ++tick )
+            {
+                manager.update( Internal::kFrame );
+                outListHash.push_back( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+            }
+            return true;
+        }
+
+        /** @brief 바꾼 물리 설정을 테스트가 어떻게 끝나든 되돌립니다(엔진의 설정은 뒤 테스트와 함께 쓴다). */
+        struct SettingsRestore
+        {
+            PhysicsSubsystem& _system;
+            PhysicsSettings   _saved;
+            ~SettingsRestore() { (void)_system.setSettings( _saved ); }
+        };
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 헤드리스 씬 300 틱을 기록하고 같은 씬을 다시 돌리면 틱마다 씬 해시가 같다. 재생은 물리 워커 수를 바꿔 두 번 돈다(늘 잡 워커 · 늘 호출 스레드)
+ * @details 리플레이가 틱마다 해시를 맞대는 바탕이다. 물리 스텝을 나누는 스레드 수가 결과를 바꾸면 기록한 기계와 재생하는 기계의 코어 수만으로 갈린다.
+ *          키에서 되돌린 뒤의 300 스텝은 `SimulationStateReplaysNextStepsExactly` 가 맡는다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SceneTicksReplayWithTheSameHashAcrossWorkerCounts )
+{
+    using Internal = SceneReplayHashTestInternal;
+    vector<uint64> listRecorded;
+    SW_REQUIRE_TRUE( Internal::runScene( listRecorded ) );
+    SW_REQUIRE_EQUAL( size_t{ Internal::kTickCount }, listRecorded.size() );
+    SW_EXPECT_TRUE( listRecorded.front() != listRecorded.back() ); // 더미가 움직였다 — 해시가 늘 같으면 맞대는 의미가 없다
+
+    PhysicsSubsystem&               system = engine::getSubsystem<PhysicsSubsystem>();
+    const Internal::SettingsRestore restore{ system, system.getSettings() };
+    for ( const uint32 serialStepMaxActiveBodies : { 0u, 1000000u } )
+    {
+        PhysicsSettings settings            = restore._saved;
+        settings._serialStepMaxActiveBodies = serialStepMaxActiveBodies;
+        SW_REQUIRE_TRUE( system.setSettings( settings ) );
+        vector<uint64> listReplayed;
+        SW_REQUIRE_TRUE( Internal::runScene( listReplayed ) );
+        SW_REQUIRE_EQUAL( listRecorded.size(), listReplayed.size() );
+        uint32 firstDivergedTick = Internal::kTickCount;
+        for ( uint32 tick = 0; tick < Internal::kTickCount && firstDivergedTick == Internal::kTickCount; ++tick )
+        {
+            firstDivergedTick = listReplayed[tick] == listRecorded[tick] ? Internal::kTickCount : tick;
+        }
+        SW_EXPECT_EQUAL( Internal::kTickCount, firstDivergedTick );
+    }
 }

@@ -160,15 +160,13 @@ SW_TEST_CASE( SequencerTest, FieldIssueFollowsTheItemKind )
     item._binding = 1;
     SW_EXPECT_TRUE( item.findFieldIssue() == SequenceItemFieldIssue::None );
 
-    item._scenario = "a.scenario.xml";
+    item._spawnPrefab = "a.prefab.xml";
     SW_EXPECT_TRUE( item.findFieldIssue( &field ) == SequenceItemFieldIssue::FieldNotAllowed );
-    SW_EXPECT_TRUE( field == SequenceItemField::Scenario );
-    item._kind = SequenceItemKind::Scenario;
+    SW_EXPECT_TRUE( field == SequenceItemField::Prefab );
+    item._spawnPrefab.clear();
+    item._kind    = SequenceItemKind::Event;
+    item._binding = kSequenceNoBinding; // 이벤트는 대상이 없어도 된다
     SW_EXPECT_TRUE( item.findFieldIssue() == SequenceItemFieldIssue::None );
-    item._binding = kSequenceNoBinding; // 시나리오는 대상이 없어도 된다
-    SW_EXPECT_TRUE( item.findFieldIssue() == SequenceItemFieldIssue::None );
-    item._scenario.clear();
-    SW_EXPECT_TRUE( item.findFieldIssue() == SequenceItemFieldIssue::MissingField );
 
     item._kind    = SequenceItemKind::Spawn;
     item._binding = 2;
@@ -193,34 +191,6 @@ SW_TEST_CASE( SequencerTest, FieldIssueFollowsTheItemKind )
 
     item._kind = SequenceItemKind::Count;
     SW_EXPECT_TRUE( item.findFieldIssue() == SequenceItemFieldIssue::UnknownKind );
-}
-
-/**
- * @brief [SequencerTest] 시나리오 항목은 `_scenario` 가 있어야 읽히고, 다른 종류는 `_scenario` 를 가질 수 없다
- * @details 시나리오 항목은 시작 프레임을 지날 때 `ScenarioPlayback::play` 로 재생한다(`SequencePlayerComponent`). 빈 칸이면 연출이 조용히 아무것도 부르지 않으므로 읽기 오류다.
- */
-SW_TEST_CASE( SequencerTest, ScenarioItemNeedsItsScenario )
-{
-    const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( SequenceItemKind::Scenario );
-    SW_REQUIRE_NOT_NULL( pInfo );
-    SW_EXPECT_TRUE( pInfo->_bPlaysScenario );
-    SW_EXPECT_TRUE( pInfo->_bFiresOnCross );
-    SW_EXPECT_FALSE( SequenceAsset::findItemKindInfo( SequenceItemKind::Event )->_bPlaysScenario );
-
-    SequenceAsset asset;
-    SW_EXPECT_TRUE( asset.loadFromDetachedText(
-        R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Demo" _scenario="game/playground/automation/loadscene.scenario.xml" _start="3" _end="3" _kind="Scenario" /></_listItem></SequenceAsset>)" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listItem.size() );
-    SW_EXPECT_EQUAL( string( "game/playground/automation/loadscene.scenario.xml" ), asset._listItem[0]._scenario.path() );
-
-    SW_EXPECT_LOG( "SequenceAsset.SequenceItemField" );
-    SW_EXPECT_FALSE(
-        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Empty" _start="3" _end="3" _kind="Scenario" /></_listItem></SequenceAsset>)" ) );
-    SW_EXPECT_FALSE( asset.loadFromDetachedText(
-        R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Stray" _scenario="a.scenario.xml" _start="3" _end="3" _kind="Event" /></_listItem></SequenceAsset>)" ) );
-    // 진 읽기는 앞서 읽은 값을 지우지 않는다(`StagedRead`).
-    SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listItem.size() );
-    SW_EXPECT_EQUAL( string( "Demo" ), asset._listItem[0]._name );
 }
 
 /**

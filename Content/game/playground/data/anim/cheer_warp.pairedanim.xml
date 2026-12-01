@@ -4,7 +4,7 @@
   Partner 의 MotionWarpingComponent 가 창을 받고, LocomotionWarpingComponent 는 세션 동안 재생 속도를 세션에 넘긴다(보폭 보정이 시계를 바꾸지 않게).
   클립은 common/models/kaykit/knight/knight.animset.xml 에서 이름으로 찾는다. 타임라인 길이는 앵커 클립 Cheer 의 길이다.
 -->
-<PairedAnimation duration="1.6666666">
+<PairedAnimation durationSeconds="1.6666666">
   <Role name="Lead" anchor="true" required="true" clip="Cheer" enterBlendSeconds="0.1" exitState="Idle" exitBlendSeconds="0.2"/>
   <Role name="Partner" required="true" clip="Interact" align="Warp" offset="0 0 1.5" yaw="180" warpEnd="0.5" maxAlignDistance="3" enterBlendSeconds="0.1" exitState="Idle" exitBlendSeconds="0.2"/>
 </PairedAnimation>

@@ -88,6 +88,28 @@ SW_TEST_CASE( DeterministicMathTest, AcosMatchesRecordedBits )
 }
 
 /**
+ * @brief [DeterministicMathTest] asin 은 양 끝 · 반각 공식 구간 · 가운데 · -0 에서 기록한 비트를 내고 정의역 밖은 NaN 이다
+ */
+SW_TEST_CASE( DeterministicMathTest, AsinMatchesRecordedBits )
+{
+    constexpr DeterministicMathTestSample kArrSample[] = {
+        { -1.0f, 0xbfc90fdbu, 0u},
+        {-0.75f, 0xbf591a99u, 0u},
+        {-0.25f, 0xbe815f4eu, 0u},
+        { -0.0f, 0x80000000u, 0u},
+        {  0.3f, 0x3e9c00adu, 0u},
+        {  0.5f, 0x3f060a92u, 0u},
+        {  0.9f, 0x3f8f549bu, 0u},
+        {  1.0f, 0x3fc90fdbu, 0u},
+    };
+    for ( const DeterministicMathTestSample& sample : kArrSample )
+    {
+        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( DeterministicMathUtil::asin( sample._input ) ) );
+    }
+    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( DeterministicMathUtil::asin( -1.5f ) ) ) );
+}
+
+/**
  * @brief [DeterministicMathTest] atan2 는 네 사분면 · 축 위 · 0 의 부호에서 기록한 비트를 낸다
  */
 SW_TEST_CASE( DeterministicMathTest, Atan2MatchesRecordedBits )

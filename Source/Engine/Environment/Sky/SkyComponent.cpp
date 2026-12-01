@@ -44,9 +44,9 @@ namespace sw
     {
         // 적은 색은 sRGB 다. 렌더 설정(선형 RGB)으로 넘기는 이 자리에서 한 번 푼다(`Color` 의 적는 색 규칙).
         SkyGradient gradient;
-        gradient._zenithColor     = Color::decodeSRGB( _zenithColor );
-        gradient._horizonColor    = Color::decodeSRGB( _horizonColor );
-        gradient._groundColor     = Color::decodeSRGB( _groundColor );
+        gradient._zenithColor     = _zenithColor.toLinearRGB();
+        gradient._horizonColor    = _horizonColor.toLinearRGB();
+        gradient._groundColor     = _groundColor.toLinearRGB();
         gradient._intensity       = _intensity * _intensityScale;
         gradient._horizonExponent = _horizonExponent;
         gradient._mode            = _mode;
@@ -64,7 +64,7 @@ namespace sw
 
         gradient._atmosphere    = _atmosphere;
         gradient._clouds        = _clouds;
-        gradient._clouds._color = Color::decodeSRGB( _cloudColor );
+        gradient._clouds._color = _cloudColor.toLinearRGB();
 
         gradient._pAtmosphereTables = _pAtmosphereTables;
         gradient.prepareAtmosphereTables();

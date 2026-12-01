@@ -377,8 +377,7 @@ namespace sw
     Duration NetConnection::computeResendDelay() const
     {
         // RTT 통계는 초(실수)라 초로 셈한 뒤 한 번 바꾼다.
-        constexpr float64 kResendMarginSeconds = kResendMargin.toSeconds();
-        const float64     jitterMargin         = MathUtil::max( kResendMarginSeconds, kRttVarianceMultiplier * static_cast<float64>( _stats._rttVariance ) );
+        const float64 jitterMargin = MathUtil::max( kResendMargin.toSeconds(), kRttVarianceMultiplier * static_cast<float64>( _stats._rttVariance ) );
         return MathUtil::max( kMinResendDelay, Duration::fromSeconds( static_cast<float64>( _stats._rtt ) + jitterMargin ) );
     }
 

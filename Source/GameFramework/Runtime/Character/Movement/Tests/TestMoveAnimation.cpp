@@ -12,10 +12,10 @@
  */
 SW_TEST_CASE( MoveAnimationTest, SmoothSpeedFollowsSteps )
 {
-    SW_EXPECT_NEAR( 2.0f, sw::MoveAnimationComponent::smoothSpeed( 0.0f, 0.2f, 0.1f, 0.0f ), 1e-5f );
-    const float32 smoothed = sw::MoveAnimationComponent::smoothSpeed( 0.0f, 0.2f, 0.1f, 0.15f );
+    SW_EXPECT_NEAR( 2.0f, sw::MoveAnimationComponent::smoothSpeed( 0.0f, 0.2f, 0.1f, sw::Duration::zero() ), 1e-5f );
+    const float32 smoothed = sw::MoveAnimationComponent::smoothSpeed( 0.0f, 0.2f, 0.1f, sw::Duration::fromSeconds( 0.15 ) );
     SW_EXPECT_TRUE( smoothed > 0.0f && smoothed < 2.0f );
-    SW_EXPECT_NEAR( 1.5f, sw::MoveAnimationComponent::smoothSpeed( 1.5f, 0.0f, 0.0f, 0.15f ), 1e-6f );
+    SW_EXPECT_NEAR( 1.5f, sw::MoveAnimationComponent::smoothSpeed( 1.5f, 0.0f, 0.0f, sw::Duration::fromSeconds( 0.15 ) ), 1e-6f );
 }
 
 /**

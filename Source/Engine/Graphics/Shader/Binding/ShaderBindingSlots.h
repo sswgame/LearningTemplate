@@ -170,7 +170,7 @@ namespace sw
         PrevViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
         PrevViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
         ViewPosition,     ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
-        TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC). 화면 속도가 뺀다
+        TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC — 화면 속도가 뺀다)와 디더 문턱 오프셋(z, `TemporalJitterSequence::getDitherOffset`)
         TextureMipBias,   ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
         World,
         KeyLightDirIntensity,
@@ -222,6 +222,7 @@ namespace sw
         CameraFrame,         ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
         DisplayOutput,       ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1, w 보기 모드가 고른 화면 버퍼(`RenderViewScreenBuffer`). display_encode.hlsli
         CameraLens,          ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
+        CameraOcclusionHole, ///< 카메라 가림 구멍: xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율), 반지름 0 이면 없음. `CameraComponent::getOcclusionHole`, binding.hlsli 8-1 절
         GradeWhiteBalance0,  ///< 컬러 그레이딩 화이트 밸런스 행 셋(`PostGradeConstants::_arrWhiteBalance`, post_grade.hlsli)
         GradeWhiteBalance1,
         GradeWhiteBalance2,
@@ -647,10 +648,10 @@ namespace sw
              *          값은 Config/Engine/CookContract.json 의 OpenGL stage_texture_unit_limit 하나다 — 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 같은 값으로
              *          예산을 넘는 바이너리를 오류로 멈춰, Windows(NVIDIA 는 넘겨도 링크한다)에서 쿠킹할 때 드러난다.
              */
-#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_SPIRV_OpenGL )
+#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL )
     #error "Config/Engine/CookContract.json: the OpenGL row needs stage_texture_unit_limit (the GL fragment texture unit budget)"
 #endif
-            inline constexpr uint32 kFragmentTextureUnitBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_SPIRV_OpenGL;
+            inline constexpr uint32 kFragmentTextureUnitBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_OpenGL;
             static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kTextureUnitLimit, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
 
             /** @brief 드라이버 한도가 모자란 쪽입니다. */
@@ -698,16 +699,16 @@ namespace sw
              *          칸 에뮬 전체(머티리얼 16 + 엔진 32)는 이보다 커서 셰이더가 쓰는 칸만 남는 것이 전제다 — 쿠킹의 계약 검사가 넘는 바이너리를
              *          오류로 멈추고(ShaderBindingValidatorIssue), 장치 생성이 한도가 이보다 작은 어댑터를 거절한다(WebGPURHIDevice). GL 의 kFragmentTextureUnitBudget 과 같은 모양이다.
              */
-#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WGSL_WebGPU )
+#if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU )
     #error "Config/Engine/CookContract.json: the WebGPU row needs stage_texture_unit_limit (maxSampledTexturesPerShaderStage the cooked shaders fit in)"
 #endif
-            inline constexpr uint32 kStageTextureBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_WGSL_WebGPU;
+            inline constexpr uint32 kStageTextureBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_WebGPU;
             static_assert( kMaterialTextureCount <= kStageTextureBudget, "WebGPU 단계 텍스처 예산이 머티리얼 칸 수보다 작다" );
             /** @brief 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다. 장치가 어댑터의 maxStorageBuffersPerShaderStage 와 대조한다(값은 CookContract.json 의 WebGPU stage_storage_buffer_limit, 명세 기본 한도 8). */
-#if !defined( SW_STAGE_STORAGE_BUFFER_LIMIT_WGSL_WebGPU )
+#if !defined( SW_STAGE_STORAGE_BUFFER_LIMIT_WebGPU )
     #error "Config/Engine/CookContract.json: the WebGPU row needs stage_storage_buffer_limit (maxStorageBuffersPerShaderStage the cooked shaders fit in)"
 #endif
-            inline constexpr uint32 kStageStorageBufferBudget = SW_STAGE_STORAGE_BUFFER_LIMIT_WGSL_WebGPU;
+            inline constexpr uint32 kStageStorageBufferBudget = SW_STAGE_STORAGE_BUFFER_LIMIT_WebGPU;
             /**
              * @brief 웹에서 머티리얼 변형 하나가 가질 수 있는 텍스처 칸 수입니다. 단계 텍스처 예산에서 패스 엔진 텍스처 몫을 뺀 값이고, 셰이더도 같은 식으로 넘는 변형을 #error 로 멈춘다(binding_texture.hlsli).
              * @details 웹 에뮬 셰이더는 머티리얼 변형이 가진 칸(MATERIAL_TEXTURE_COUNT)만 선언하고, 같은 단계에 패스의 엔진 텍스처(그림자 아틀라스 둘, 접촉 그림자,
@@ -798,6 +799,7 @@ namespace sw
             {              PassConstant::CameraFrame,               "g_CameraFrame"},
             {            PassConstant::DisplayOutput,             "g_DisplayOutput"},
             {               PassConstant::CameraLens,                "g_CameraLens"},
+            {      PassConstant::CameraOcclusionHole,       "g_CameraOcclusionHole"},
             {       PassConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
             {       PassConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
             {       PassConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},

@@ -2,7 +2,7 @@
  * @file SceneCookTransform.h
  * @brief 쿠킹이 산 오브젝트에 거는 변환과 그 곁 출력(쿠킹본마다 파일 하나)의 등록 목록, 그리고 씬 · 프리팹에서 변환 대상 오브젝트를 모으는 길입니다. 개발 전용 소스라 배포 구성은 짓지 않는다.
  * @details 쿠커(DevTools)는 GameFramework 를 볼 수 없고 GameFramework 의 개발 모듈(GameFrameworkDev)은 DevTools 를 볼 수 없다. 둘 다 링크하는 Engine 개발 라이브러리(EngineDev)에 표와 모으기를 둔다.
- *          변환 하나는 두 함수다. 오브젝트 고치기(`_pTransform`)는 씬 쿠킹이 문서를 지은 뒤 · 엔티티 상태를 바이너리로 굽기 전에, 프리팹 쿠킹이 중첩 인스턴스를 펼친 뒤에 돈다.
+ *          변환 하나는 두 함수다. 오브젝트 고치기(`_pTransform`)는 씬 쿠킹이 문서를 지은 뒤 · 씬 오브젝트 상태를 바이너리로 굽기 전에, 프리팹 쿠킹이 중첩 인스턴스를 펼친 뒤에 돈다.
  *          산 오브젝트를 보므로 프리팹 인스턴스 · 중첩 씬 멤버도 문서 글과 같은 길로 잡힌다. 곁 출력 쓰기(`_pWrite`)는 쿠킹본마다 따로 도는 작업 하나(쿠킹 기록은 작업 하나에 출력 하나)이고,
  *          같은 모으기로 같은 오브젝트를 받는다. 두 함수는 출력 id 와 오브젝트 키로만 만난다(HLOD 메시 쿠커와 같은 꼴). 언리얼 쿠커의 `PreSave` 에서 에디터 전용 액터를 런타임 형으로 바꾸는 자리다.
  */
@@ -37,7 +37,7 @@ namespace sw
         Failed,    ///< 바꾸지 못했다(이유는 변환이 오류로 남긴다). 쿠킹이 실패한다
     };
 
-    /** @brief 쿠킹이 상태를 굽는 산 오브젝트 하나와 그 키입니다. 씬은 엔티티 파일 id, 프리팹은 부품 번호(루트 0, 펼친 노드 i 는 i + 1)다. */
+    /** @brief 쿠킹이 상태를 굽는 산 오브젝트 하나와 그 키입니다. 씬은 씬 오브젝트 파일 id, 프리팹은 부품 번호(루트 0, 펼친 노드 i 는 i + 1)다. */
     struct SceneCookObject
     {
         GameObject* _pObject{ nullptr };
@@ -64,7 +64,7 @@ namespace sw
         /** @brief 쿠킹본 경로 @p cookedPath(`*.bin`) 옆 이 변환의 곁 출력 id 입니다. 씬과 프리팹이 같은 이름이어도 겹치지 않게 `.scene` · `.prefab` 은 남긴다. 쿠킹본 경로가 아니면 빈 글입니다. */
         string makeOutputID( string_view cookedPath ) const;
 
-        /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 엔티티(상태 글이 있는 엔티티)의 오브젝트를 파일 id 키로 모읍니다. */
+        /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 씬 오브젝트(상태 글이 있는 씬 오브젝트)의 오브젝트를 파일 id 키로 모읍니다. */
         static void collectSceneObjects( const Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject );
         /**
          * @brief 펼친 프리팹 @p asset 을 실행 때 스폰과 같은 길로 @p scene 에 통째로 짓고(루트 상태, 중첩 노드는 부모 부품의 붙는 자리에 스폰) 부품을 부품 번호 키로 모읍니다.

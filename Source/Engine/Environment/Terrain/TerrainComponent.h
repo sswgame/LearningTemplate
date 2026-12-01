@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -45,8 +46,8 @@ namespace sw
 
         PROPERTY()
         string _name{};
-        PROPERTY( Meta = "Color", Tooltip = "Tint (sRGB); alpha is unused" )
-        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+        PROPERTY( Tooltip = "Tint; alpha is unused" )
+        SRGBColor _color{};
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How strongly the detail texture channel modulates the tint" )
         float32 _detailStrength{ 0.5f };
         PROPERTY( Tooltip = "Project the detail texture from three axes (cliffs do not stretch)" )

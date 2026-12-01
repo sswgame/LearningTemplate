@@ -32,7 +32,7 @@ namespace sw::test
         float32                         getPlayLength() const override { return _playLength; }
         sw::LoopMode                    getDefaultLoopMode() const override { return _loopMode; }
         const sw::AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
-        void                            addNotify( const utf8* pName, float32 time ) { _notifyTrack.addEvent( sw::AnimationNotifyEvent{ sw::hashed_string( pName ), time, 0.0f } ); }
+        void                            addNotify( const utf8* pName, float32 time ) { _notifyTrack.addEvent( sw::AnimationNotifyEvent{ sw::hashed_string( pName ), time, sw::Duration::zero() } ); }
 
     private:
         sw::AnimationNotifyTrack _notifyTrack;

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 

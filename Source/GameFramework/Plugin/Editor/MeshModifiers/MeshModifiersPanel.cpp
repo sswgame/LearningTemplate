@@ -15,8 +15,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Curve/FloatCurve.h"
@@ -79,12 +79,12 @@ namespace sw::editor
             /** @brief 자동화가 켜졌을 때만 `<접두>.<꼬리>` 키를 만들어 직전 위젯을 기록합니다(키 글 만드는 비용을 평소에는 내지 않는다). */
             static void recordMark( const utf8* pPrefix, string_view tail )
             {
-                EditorSelfTestMarks::recordFormat( "%#.%#", pPrefix, tail );
+                EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, tail );
             }
 
             static void recordMark( const utf8* pPrefix, size_t index )
             {
-                EditorSelfTestMarks::recordFormat( "%#.%#", pPrefix, static_cast<uint32>( index ) );
+                EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, static_cast<uint32>( index ) );
             }
 
             /** @brief 직전 항목에 마우스가 있으면 툴팁을 보입니다. */
@@ -327,7 +327,7 @@ namespace sw::editor
         }
         if ( bUnsaved )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SaveStackBeforePickingMesh" ) );
-        EditorSelfTestMarks::record( "meshmodifiers.useSelection" );
+        EditorAutomationMarks::record( "meshmodifiers.useSelection" );
         if ( bUseSelection )
         {
             const expected<void> picked = session.setTargetFromSelection(); // 메인 씬의 선택(위 `UseSelectionForParam` 과 같다)
@@ -431,7 +431,7 @@ namespace sw::editor
             if ( _model.canLeaveNested() )
             {
                 const bool bUp = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) } );
-                EditorSelfTestMarks::record( "meshmodifiers.nested.up" );
+                EditorAutomationMarks::record( "meshmodifiers.nested.up" );
                 if ( bUp )
                     _model.requestLeaveNested();
                 ImGui::SameLine();
@@ -468,13 +468,13 @@ namespace sw::editor
         // 보이는 하위 스택을 워프 정의 파일로 쓴다 — World Warp 모디파이어가 그 파일을 가리키면 여러 메시가 한 워프를 함께 받는다.
         string& warpExportPath = _model.editWarpExportPath();
         (void)MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "WarpExportPath" ), warpExportPath, warpExportPath );
-        EditorSelfTestMarks::record( "meshmodifiers.nested.warppath" );
+        EditorAutomationMarks::record( "meshmodifiers.nested.warppath" );
         bool bExport = false;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canExportWarp( shown ) == false );
             bExport                               = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) } );
         }
-        EditorSelfTestMarks::record( "meshmodifiers.nested.exportwarp" );
+        EditorAutomationMarks::record( "meshmodifiers.nested.exportwarp" );
         if ( bExport )
             _model.exportWarp( shown );
     }
@@ -502,13 +502,13 @@ namespace sw::editor
                 ++end;
             }
             const EditorMenuScope categoryMenu = EditorWidgets::beginMenu( listRegistration[index]->_pCategory );
-            EditorSelfTestMarks::recordFormat( "%#.category.%#", pMarkPrefix, category ); // BeginMenu 는 마지막 항목을 메뉴 머리로 되돌려 둔다
+            EditorAutomationMarks::recordFormat( "%#.category.%#", pMarkPrefix, category ); // BeginMenu 는 마지막 항목을 메뉴 머리로 되돌려 둔다
             if ( categoryMenu.isOpen() )
             {
                 for ( size_t item = index; item < end; ++item )
                 {
                     const bool bClicked = EditorWidgets::drawMenuItem( { listRegistration[item]->_pDisplayName } );
-                    EditorSelfTestMarks::recordFormat( "%#.item.%#", pMarkPrefix, listRegistration[item]->_pID );
+                    EditorAutomationMarks::recordFormat( "%#.item.%#", pMarkPrefix, listRegistration[item]->_pID );
                     drawRegistrationTooltip( *listRegistration[item] );
                     if ( bClicked == false )
                         continue;
@@ -778,7 +778,7 @@ namespace sw::editor
         // 매개변수의 곡선은 편집기와 같은 FloatCurve(보간 · 접선 포함)라 그대로 넘기고 그대로 받는다
         const bool bOpen = EditorCurveEditorState::drawPreview( "##CurvePreview", curve, ImGui::GetFrameHeight() * 2.0f );
         if ( itemIndex < 0 )
-            EditorSelfTestMarks::record( "meshmodifiers.curve" );
+            EditorAutomationMarks::record( "meshmodifiers.curve" );
         else
             MeshModifiersPanelInternal::recordMark( "meshmodifiers.curve", static_cast<size_t>( itemIndex ) );
         if ( bOpen )
@@ -847,7 +847,7 @@ namespace sw::editor
         if ( value._listCurve.size() < limit )
         {
             bAddItem = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
-            EditorSelfTestMarks::record( "meshmodifiers.curveList.add" );
+            EditorAutomationMarks::record( "meshmodifiers.curveList.add" );
         }
         if ( bAddItem )
         {
@@ -1054,7 +1054,7 @@ namespace sw::editor
         if ( value._listText.size() < limit )
         {
             bAddItem = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
-            EditorSelfTestMarks::record( "meshmodifiers.referenceList.add" );
+            EditorAutomationMarks::record( "meshmodifiers.referenceList.add" );
         }
         if ( bAddItem )
         {
@@ -1138,7 +1138,7 @@ namespace sw::editor
         bool bShadedPreview = session.isShadedPreviewEnabled();
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "ShadedPreview" ), &bShadedPreview } ) )
             session.setShadedPreviewEnabled( bShadedPreview );
-        EditorSelfTestMarks::record( "meshmodifiers.shadedPreview" );
+        EditorAutomationMarks::record( "meshmodifiers.shadedPreview" );
         MeshModifiersPanelInternal::drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "ShadedPreviewTooltip" ) );
         const bool bGPUPreviewBlocked = session.isShadedPreviewEnabled() && session.isGPUPreviewActive() == false && stack.getModifierCount() > 0;
         if ( bGPUPreviewBlocked )
@@ -1152,14 +1152,14 @@ namespace sw::editor
         }
         float32 time = session.getPreviewTime();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PreviewTime" ) );
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds ) )
+        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds.toSecondsFloat32() ) )
             session.setPreviewTime( time );
         // 재생하면 시간만 바뀌는 애니메이션 모디파이어(Waving · Ripple · Vertex Anim …)가 칸을 끌지 않아도 움직인다
         bool bPlaying = session.isPreviewPlaying();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ) ) );
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ), &bPlaying } ) )
             session.setPreviewPlaying( bPlaying );
-        EditorSelfTestMarks::record( "meshmodifiers.playPreviewTime" );
+        EditorAutomationMarks::record( "meshmodifiers.playPreviewTime" );
 
         drawUndoRedoButtons( "meshmodifiers" );
 

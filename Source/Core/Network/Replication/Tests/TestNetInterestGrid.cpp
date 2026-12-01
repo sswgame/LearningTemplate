@@ -20,7 +20,7 @@ SW_TEST_CASE( NetInterestGridTest, EnterAndLeaveRadiiFormAHysteresisBand )
     const float3       center{ 0.0f, 0.0f, 0.0f };
     grid.queryEntering( center, listKey );
     SW_REQUIRE_EQUAL( size_t( 1 ), listKey.size() );
-    SW_EXPECT_EQUAL( uint32( 1 ), NetInterestGrid::getEntityID( listKey[0] ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), NetInterestGrid::getNetObjectID( listKey[0] ) );
     SW_EXPECT_FALSE( grid.isOutsideLeaveRadius( center, float3{ 12.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( grid.isOutsideLeaveRadius( center, float3{ 0.0f, 0.0f, -20.0f } ) );
 

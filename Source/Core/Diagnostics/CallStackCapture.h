@@ -39,7 +39,7 @@ namespace sw
         }
 
         /** @brief 해시나 프레임이 다르면 true 입니다. */
-        bool operator!=( const CallStack& other ) const { return !( *this == other ); }
+        bool operator!=( const CallStack& other ) const { return ( *this == other ) == false; }
     };
 } // namespace sw
 

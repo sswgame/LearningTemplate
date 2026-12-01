@@ -347,7 +347,7 @@ namespace sw
             if ( bRead )
             {
                 // 긴 소리는 풀지 않고 압축 바이트로 스트리밍한다(음수 기준이면 끈다). 짧거나 스트리밍할 수 없는 형식이면 바이트가 그대로 남아 아래에서 통째로 푼다.
-                if ( 0.0f <= _streamMinSeconds )
+                if ( Duration::zero() <= _streamMinSeconds )
                 {
                     shared_ptr<const AudioStreamSource> pStream = AudioStreamSource::tryCreate( pathView, bytes, _streamMinSeconds );
                     if ( pStream != nullptr )

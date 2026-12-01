@@ -11,6 +11,7 @@
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
+#include "binding_slots.hlsli"
 #include "vfx_simulate.hlsli"
 
 namespace sw
@@ -34,14 +35,14 @@ namespace sw
     /**
      * @brief 빌보드 사각형이 향하는 쪽입니다(`VFXSpriteDef::_alignment`). 띠 · 메시는 쓰지 않는다.
      * @details 언리얼 Niagara 스프라이트 렌더러의 Alignment(Unaligned · VelocityAligned)와 FacingMode(CustomFacingVector), 유니티 Render Alignment(View · Stretched Billboard · Horizontal Billboard) 자리다.
-     *          값은 particle.hlsl 플래그의 비트 2 · 3 으로 간다(`VFXParticleRenderer::kRootFlagAlignmentShift`).
+     *          값은 particle.hlsl 플래그의 비트 2 · 3 으로 간다(`VFXParticleRenderer::kRootFlagAlignmentShift`). 셰이더 `kParticleAlignment*` 와 같은 정의(binding_slots.hlsli)다.
      */
     ENUM()
     enum class VFXSpriteAlignment : uint8
     {
-        FaceCamera,      ///< 카메라를 본다. 회전은 화면 평면에서 돈다
-        VelocityStretch, ///< 화면에 비친 속도 방향으로 눕고, 그 방향으로 속력 × `_velocityStretch` 만큼 늘어난다(빗줄기 · 불똥)
-        Horizontal,      ///< 월드 위쪽을 보는 바닥 평면(물결 · 충격파 고리). 회전은 위쪽 축으로 돈다
+        FaceCamera      = SW_PARTICLE_ALIGNMENT_FACE_CAMERA,      ///< 카메라를 본다. 회전은 화면 평면에서 돈다
+        VelocityStretch = SW_PARTICLE_ALIGNMENT_VELOCITY_STRETCH, ///< 화면에 비친 속도 방향으로 눕고, 그 방향으로 속력 × `_velocityStretch` 만큼 늘어난다(빗줄기 · 불똥)
+        Horizontal      = SW_PARTICLE_ALIGNMENT_HORIZONTAL,       ///< 월드 위쪽을 보는 바닥 평면(물결 · 충격파 고리). 회전은 위쪽 축으로 돈다
     };
 
     /**

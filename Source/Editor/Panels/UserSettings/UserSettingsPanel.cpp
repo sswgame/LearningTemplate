@@ -11,7 +11,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/UserSettings/Model/UserSettingsViewModel.h"
 
@@ -85,7 +85,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax256> tabLabel;
             formatstring( tabLabel.data(), tabLabel.capacity(), "%####%#", getCategoryLabel( category ), category._id.c_str() );
             const EditorTabScope tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
-            EditorSelfTestMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
+            EditorAutomationMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
             if ( tab.isOpen() == false )
                 continue;
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
@@ -113,18 +113,18 @@ namespace sw::editor
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPending == false );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
                     _lastRejectedCount = userSettings.applyPending()._failedCount; // 저장 실패 · 거절된 설정 이름은 매니저가 경고로 남긴다
-                EditorSelfTestMarks::record( "userSettings.apply" );
+                EditorAutomationMarks::record( "userSettings.apply" );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                     userSettings.revertPending();
-                EditorSelfTestMarks::record( "userSettings.revert" );
+                EditorAutomationMarks::record( "userSettings.revert" );
             }
 
             ImGui::SameLine();
             const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isIn( listCategory.size() ) )
                 userSettings.resetCategoryToDefaults( listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
-            EditorSelfTestMarks::record( "userSettings.resetTab" );
+            EditorAutomationMarks::record( "userSettings.resetTab" );
 
             if ( userSettings.isRestartRequired() )
             {
@@ -256,7 +256,7 @@ namespace sw::editor
                 }
             }
 
-            EditorSelfTestMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리
+            EditorAutomationMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리
         }
     }
 } // namespace sw::editor

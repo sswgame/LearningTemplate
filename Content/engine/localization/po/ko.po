@@ -379,16 +379,6 @@ msgid "Id of the appearance preset the target object wears."
 msgstr "대상 오브젝트가 입을 외형 프리셋의 id 입니다."
 
 #: Source/Engine/Sequencer/SequenceAsset.h
-msgctxt "Enum.SequenceItemField.Scenario"
-msgid "Scenario"
-msgstr "시나리오"
-
-#: Source/Engine/Sequencer/SequenceAsset.h
-msgctxt "Enum.SequenceItemField.Scenario.Tooltip"
-msgid "Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
-msgstr "시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
-
-#: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Sound"
 msgid "Sound"
 msgstr "소리"

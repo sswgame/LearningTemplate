@@ -62,5 +62,5 @@ namespace sw
     inline constexpr uint32 kMemoryTagCount = static_cast<uint32>( MemoryTag::MaxTags );
 
     /** @brief 태그 스코프가 일하는 구성인지입니다. 아니면 `ScopedMemoryTag` 는 아무 일도 하지 않습니다. */
-    inline constexpr bool kMemoryTagScopesEnabled = !build::kShipping;
+    inline constexpr bool kMemoryTagScopesEnabled = build::kShipping == false;
 } // namespace sw

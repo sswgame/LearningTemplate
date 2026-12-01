@@ -39,16 +39,16 @@ namespace sw
 
         /**
          * @brief 이 연결이 보낸 입력을 서버 틱 @p serverTick 에 꺼낼 수 있는 만큼 차례로 꺼내 @p step( inputTick ) 으로 한 명령씩 돌립니다. 연결이 없으면 아무것도 꺼내지 않습니다.
-         * @details 꺼낸 의도 · 폰 번호 · 맞음 주장은 @p outIntent · @p outPawnEntityID · @p outListClaim 에 있다(@p step 이 읽는다). 명령마다 바닥 차이를 고치고
+         * @details 꺼낸 의도 · 폰 번호 · 맞음 주장은 @p outIntent · @p outPawnNetObjectID · @p outListClaim 에 있다(@p step 이 읽는다). 명령마다 바닥 차이를 고치고
          *          `_floorTick` 을 그 명령의 바닥 틱(모르면 @p unknownFloorTick)으로 둔 뒤 @p step( inputTick, previousFloorTick ) 을 부른다. previousFloorTick 은 앞 명령의 바닥 틱이고 모르면 없음이다.
          *          서버가 차이를 다시 맞추면(`TickedFloorOffset::kMaxDrift` 초과) 두 명령의 바닥 틱이 한 틱보다 멀어, 바닥을 앞 틱에서 실어야 선 몸이 미끄러지지 않는다(`TickedFloorStep::beginTick`).
          * @return 마지막으로 꺼낸 입력 틱입니다. 입력이 오지 않았으면 없음입니다(언리얼 서버처럼 원격 폰은 입력이 올 때까지 그 자리다).
          */
         template <typename TStep>
-        optional<uint32> pollIntents( ReplicationServer& server, uint32 serverTick, int64 unknownFloorTick, ControlIntent& outIntent, uint32& outPawnEntityID, vector<MeleeHitClaim>& outListClaim, TStep&& step )
+        optional<uint32> pollIntents( ReplicationServer& server, uint32 serverTick, int64 unknownFloorTick, ControlIntent& outIntent, uint32& outPawnNetObjectID, vector<MeleeHitClaim>& outListClaim, TStep&& step )
         {
             optional<uint32> lastTick{};
-            optional<uint32> inputTick = hasConnection() ? server.popNextIntent( _connectionID, outIntent, outPawnEntityID, outListClaim ) : nullopt;
+            optional<uint32> inputTick = hasConnection() ? server.popNextIntent( _connectionID, outIntent, outPawnNetObjectID, outListClaim ) : nullopt;
             while ( inputTick.has_value() )
             {
                 lastTick                                = inputTick;
@@ -56,7 +56,7 @@ namespace sw
                 TickedFloorOffset::update( serverTick, *inputTick, _floorTickOffset, _bFloorTickKnown );
                 _floorTick = TickedFloorOffset::findTick( _floorTickOffset, _bFloorTickKnown, *inputTick ).value_or( unknownFloorTick );
                 step( *inputTick, previousFloorTick );
-                inputTick = server.popNextIntent( _connectionID, outIntent, outPawnEntityID, outListClaim );
+                inputTick = server.popNextIntent( _connectionID, outIntent, outPawnNetObjectID, outListClaim );
             }
             return lastTick;
         }

@@ -33,8 +33,8 @@ static const float kHashToUnit = 1.0f / 16777216.0f;
 // 3 축 축 성분의 아래 한계(pow( 0, s ) 의 log( 0 ) 을 피한다) · 날카로움의 아래 한계 — C++ 와 같다.
 static const float kMinTriplanarAxis      = SW_TRIPLANAR_MIN_AXIS;
 static const float kMinTriplanarSharpness = SW_TRIPLANAR_MIN_SHARPNESS;
-// 규칙 띠 페이드 폭의 아래 한계 — C++ TerrainLayerRule::kMinFade 와 같다.
-static const float kMinRuleFade = 1.0e-4f;
+// 규칙 띠 페이드 폭의 아래 한계 — C++ TerrainLayerRule::kMinFade 와 같은 정의다.
+static const float kMinRuleFade = SW_TERRAIN_RULE_MIN_FADE;
 // 젖음: 다 젖었을 때 알베도 배율(다공성 1 기준)과 거칠기. 배율은 Lagarde "Water drop 3b" 의 선형 값 lerp( 1, 0.2, 다공성 )이다. 몸(surface_lit.hlsl)과 땅 · 벽이 이 한 벌을 쓴다.
 static const float kWetAlbedoScale = 0.2f;
 static const float kWetRoughness   = 0.15f;

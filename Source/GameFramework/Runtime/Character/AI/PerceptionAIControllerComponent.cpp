@@ -3,6 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
@@ -123,7 +124,7 @@ namespace sw
         const float3  feet = pRoot->getWorldPosition();
         const float3  eye{ feet._x, feet._y + _eyeHeight, feet._z };
         const float32 yaw = pawn.getIntent()._controlYaw;
-        const float3  forward{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+        const float3  forward{ DeterministicMathUtil::sin( yaw ), 0.0f, DeterministicMathUtil::cos( yaw ) };
         _perception.sense( *pManager, _team, eye, forward, nullptr, context._deltaTime.count() );
 
         blackboard.setVector( "SelfPosition", feet );

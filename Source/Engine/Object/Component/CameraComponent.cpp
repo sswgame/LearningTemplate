@@ -48,6 +48,7 @@ namespace sw
         , _postProcess{}
         , _depthOfField{}
         , _lensShift{ 0.0f, 0.0f }
+        , _occlusionHole{ 0.0f, 0.0f, 0.0f, 0.0f }
         , _bOrthographic{ SW_FALSE }
         , _cutFrame{ 0 }
         , _cutSequence{ 0 }

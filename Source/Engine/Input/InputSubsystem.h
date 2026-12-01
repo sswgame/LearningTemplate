@@ -365,7 +365,7 @@ namespace sw
         bool shouldDropNativeEvent( const NativeWindowEvent& event ) const;
         /**
          * @brief 창 메시지 입구(호스트)가 버리기 검사보다 먼저 부릅니다 — 사람이 낸 OS 키보드 · 마우스 입력(뗌 제외)을 셉니다(`getHumanInputSerial`).
-         * @details 가상 입력은 창 메시지를 거치지 않으므로 이 수에 들지 않는다 — 데모 · 어트랙트 재생이 "사람이 손대면 멈춤" 을 가상 입력과 섞지 않고 본다(`ScenarioPlayback`).
+         * @details 가상 입력은 창 메시지를 거치지 않으므로 이 수에 들지 않는다. "사람이 손대면 멈춤" 을 가상 입력과 섞지 않고 본다.
          *          배타 모드가 사람 입력을 버려도 센다(버리기 전에 부른다). 게임패드는 창 메시지가 아니라 장치 폴링이라 세지 않는다.
          */
         void recordNativeEvent( const NativeWindowEvent& event );

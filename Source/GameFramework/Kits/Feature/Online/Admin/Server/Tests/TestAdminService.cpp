@@ -91,25 +91,25 @@ namespace
         string                                   _clearedScope{};
         uint64                                   _removedAnnouncementID{ 0 };
 
-        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _maintenance = change;
             _listTag.push_back( requestTag );
         }
 
-        void clearMaintenance( string_view scope, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void clearMaintenance( string_view scope, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _clearedScope = string( scope );
             _listTag.push_back( requestTag );
         }
 
-        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& /*actor*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& /*instigator*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _announcement = change;
             _listTag.push_back( requestTag );
         }
 
-        void removeAnnouncement( uint64 announcementID, const ServiceOperator& /*actor*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void removeAnnouncement( uint64 announcementID, const ServiceOperator& /*instigator*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedAnnouncementID = announcementID;
             _listTag.push_back( requestTag );
@@ -137,13 +137,13 @@ namespace
         string                             _putJSON{};
         string                             _removedEventID{};
 
-        void putEventJSON( string_view definitionJSON, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void putEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _putJSON = string( definitionJSON );
             _listTag.push_back( requestTag );
         }
 
-        void removeEvent( string_view eventID, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void removeEvent( string_view eventID, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedEventID = string( eventID );
             _listTag.push_back( requestTag );

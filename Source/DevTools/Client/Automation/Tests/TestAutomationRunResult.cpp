@@ -8,7 +8,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationPerBackend.h"
 #include "DevTools/Client/Automation/Runner/AutomationScenarioChain.h"
 
-#include "Engine/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationResult.h"
 
 using namespace sw;
 

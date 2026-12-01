@@ -13,6 +13,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -390,6 +391,146 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     SW_REQUIRE_TRUE( player.open( file, &world, 16 ) );
     SW_EXPECT_EQUAL( kTickCount, player.getEndTick() );
     player.setTicksPerFrame( kTickCount );
+    player.update();
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_TRUE( player.isFinished() );
+}
+
+/**
+ * @brief [IntentRewindTest] 기록 세션의 재생(`replay.play` · `replay.seek` 의 길)은 트는 동안 게임 시간 정지를 쥐고 프레임마다 기록 틱 하나를 돌며, 탐색한 틱에 선 뒤 끝까지 갈라지지 않고 끝에서 정지를 푼다.
+ * @details 호스트 프레임은 세션 `update` 를 손으로 부른다(실제 시간을 기다리지 않는다). 기록 중에는 재생을, 재생 중에는 기록을 시작하지 않는다.
+ */
+SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
+{
+    constexpr uint32       kTickCount   = 9;
+    constexpr uint32       kKeyInterval = 4;
+    GameTimeScaleSubsystem timeScale;
+    SubsystemCollection    scope;
+    SceneSubsystem&        sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
+    SW_REQUIRE_NOT_NULL( pManager );
+
+    MemoryLocalStoreBackend database;
+    RewindTestGame          instance{ database };
+    ReplaySubsystem         replay{ instance };
+    SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
+    for ( uint32 tick = 0; tick < kTickCount; ++tick )
+    {
+        replay.update( 1.0f / 60.0f );
+        pManager->update( 1.0f / 60.0f );
+    }
+    expected<ReplayFile> finished = replay.finishRecording();
+    SW_REQUIRE_TRUE( finished.has_value() );
+
+    SW_REQUIRE_TRUE( replay.startPlayback( *finished ).has_value() );
+    SW_EXPECT_TRUE( replay.isPlaying() );
+    SW_EXPECT_TRUE( timeScale.isPaused() );
+    SW_EXPECT_FALSE( replay.startRecording( kKeyInterval ).has_value() );
+    const ControlSystem* pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( 0u, pControl->getTick() );
+    replay.update( 1.0f / 60.0f );
+    pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( 1u, pControl->getTick() );
+
+    SW_REQUIRE_TRUE( replay.seekPlayback( 6 ).has_value() );
+    for ( uint32 frame = 0; frame < kTickCount && replay.isPlaying() && replay.findPlayer()->isSeeking(); ++frame )
+    {
+        replay.update( 1.0f / 60.0f );
+    }
+    pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( 6u, pControl->getTick() );
+
+    for ( uint32 frame = 0; frame < kTickCount && replay.isPlaying(); ++frame )
+    {
+        replay.update( 1.0f / 60.0f );
+    }
+    SW_EXPECT_FALSE( replay.isPlaying() );
+    SW_EXPECT_FALSE( timeScale.isPaused() );
+    pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( kTickCount, pControl->getTick() );
+}
+
+/**
+ * @brief [IntentRewindTest] 로컬 킬캠(`ReplaySubsystem::startKillcam`)은 기록의 마지막 구간을 튼 뒤 죽은 자리로 돌아와 같은 해시에 서고, 기록기가 다시 붙어 기록이 이어진다.
+ * @details 죽음은 기록 밖의 상태 바뀜(오브젝트 하나)으로 흉내 낸다. 그 바뀜은 의도에 없으므로, 복귀 뒤의 전체 기록이 끝까지 갈라지지 않으려면 재생기가 죽은 틱의
+ *          `Restore` 에서 같은 키로 돌아가야 한다. 호스트 프레임은 세션 `update` 를 손으로 부르고, 킬캠 동안 호스트 씬 틱은 정지(dt 0)다.
+ */
+SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays )
+{
+    constexpr uint32       kDeathTick   = 9;
+    constexpr uint32       kAfterTicks  = 3;
+    constexpr uint32       kKeyInterval = 4;
+    GameTimeScaleSubsystem timeScale;
+    SubsystemCollection    scope;
+    SceneSubsystem&        sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
+    SW_REQUIRE_NOT_NULL( pManager );
+
+    MemoryLocalStoreBackend database;
+    RewindTestGame          instance{ database };
+    ReplaySubsystem         replay{ instance };
+    SW_EXPECT_FALSE( replay.startKillcam( Duration::fromSeconds( 0.05 ) ).has_value() ); // 기록 중이 아니다
+    SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
+    for ( uint32 tick = 0; tick < kDeathTick; ++tick )
+    {
+        replay.update( 1.0f / 60.0f );
+        pManager->update( 1.0f / 60.0f );
+    }
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "Downed" ) ) );
+    const uint64 deathHash = ControlSystem::computeStateHash( *pManager );
+
+    SW_REQUIRE_TRUE( replay.startKillcam( Duration::fromSeconds( 0.05 ) ).has_value() ); // 3 틱
+    SW_EXPECT_TRUE( replay.isKillcam() );
+    SW_EXPECT_TRUE( timeScale.isPaused() );
+    SW_EXPECT_FALSE( replay.finishRecording().has_value() );
+    SW_EXPECT_EQUAL( kDeathTick, replay.findPlayer()->getEndTick() );
+    for ( uint32 frame = 0; frame < kDeathTick && replay.isPlaying(); ++frame )
+    {
+        replay.update( 0.0f );
+        pManager->update( 0.0f );
+    }
+    SW_EXPECT_FALSE( replay.isPlaying() );
+    SW_EXPECT_FALSE( timeScale.isPaused() );
+    SW_REQUIRE_TRUE( replay.isRecording() );
+    const ControlSystem* const pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( kDeathTick, pControl->getTick() );
+    SW_EXPECT_EQUAL( deathHash, ControlSystem::computeStateHash( *pManager ) );
+    SW_EXPECT_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Downed" ) ) );
+
+    for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
+    {
+        replay.update( 1.0f / 60.0f );
+        pManager->update( 1.0f / 60.0f );
+    }
+    expected<ReplayFile> finished = replay.finishRecording();
+    SW_REQUIRE_TRUE( finished.has_value() );
+    uint32 restoreCount = 0;
+    for ( const ReplayChunk& chunk : finished->getChunks() )
+    {
+        if ( chunk._track == ReplayTrack::Restore )
+        {
+            SW_EXPECT_EQUAL( kDeathTick, chunk._tick );
+            ++restoreCount;
+        }
+    }
+    SW_EXPECT_EQUAL( 1u, restoreCount );
+
+    ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
+    ReplayPlayer            player;
+    SW_REQUIRE_TRUE( player.open( *finished, &world, 16 ) );
+    SW_EXPECT_EQUAL( kDeathTick + kAfterTicks, player.getEndTick() );
+    player.setTicksPerFrame( kDeathTick + kAfterTicks );
     player.update();
     SW_EXPECT_FALSE( player.hasDiverged() );
     SW_EXPECT_TRUE( player.isFinished() );

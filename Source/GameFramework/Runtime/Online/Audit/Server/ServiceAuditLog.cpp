@@ -25,9 +25,9 @@ namespace sw
     {
         struct ServiceAuditLogInternal
         {
-            static constexpr int32 kMaxActorSize   = 128;
-            static constexpr int32 kMaxActionSize  = 64;
-            static constexpr int32 kMaxSubjectSize = 128;
+            static constexpr int32 kMaxInstigatorSize = 128;
+            static constexpr int32 kMaxActionSize     = 64;
+            static constexpr int32 kMaxSubjectSize    = 128;
         };
     } // namespace
 } // namespace sw
@@ -73,20 +73,20 @@ namespace sw
         return rule;
     }
 
-    string ServiceAuditLog::makeAccountActor( uint64 accountID )
+    string ServiceAuditLog::makeAccountInstigator( uint64 accountID )
     {
-        StringBuilder<constant::buffer::kMax64> actor;
-        actor.appendFormat( "acct.%#", ServiceKeyUtil::makeHex64( accountID ) );
-        return string( actor.view() );
+        StringBuilder<constant::buffer::kMax64> instigator;
+        instigator.appendFormat( "acct.%#", ServiceKeyUtil::makeHex64( accountID ) );
+        return string( instigator.view() );
     }
 
-    string ServiceAuditLog::makeOperatorActor( uint64 operatorID )
+    string ServiceAuditLog::makeOperatorInstigator( uint64 operatorID )
     {
         if ( operatorID == 0 )
-            return string( kSystemActor );
-        StringBuilder<constant::buffer::kMax64> actor;
-        actor.appendFormat( "gm.%#", ServiceKeyUtil::makeHex64( operatorID ) );
-        return string( actor.view() );
+            return string( kSystemInstigator );
+        StringBuilder<constant::buffer::kMax64> instigator;
+        instigator.appendFormat( "gm.%#", ServiceKeyUtil::makeHex64( operatorID ) );
+        return string( instigator.view() );
     }
 
     string ServiceAuditLog::makeKey( const ServiceAuditEntry& entry, uint64 uniqueHigh, uint64 uniqueLow )
@@ -102,7 +102,7 @@ namespace sw
 
     bool ServiceAuditLog::isValidEntry( const ServiceAuditEntry& entry )
     {
-        const bool bSizes = entry._actor.empty() == false && entry._actor.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxActorSize ) &&
+        const bool bSizes = entry._instigator.empty() == false && entry._instigator.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxInstigatorSize ) &&
                             entry._action.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxActionSize ) &&
                             entry._subject.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxSubjectSize ) &&
                             entry._before.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxStateSize ) &&
@@ -168,14 +168,14 @@ namespace sw
 
 namespace sw
 {
-    void ServiceAuditedWrite::setOperatorAudit( const ServiceOperator& actor, string_view action, string_view subject, UnixMilliseconds now, string_view memo )
+    void ServiceAuditedWrite::setOperatorAudit( const ServiceOperator& instigator, string_view action, string_view subject, UnixMilliseconds now, string_view memo )
     {
-        _pGuard              = actor._pGuard;
-        _auditEntry._actor   = ServiceAuditLog::makeOperatorActor( actor._actorID );
-        _auditEntry._action  = string( action );
-        _auditEntry._subject = string( subject );
-        _auditEntry._memo    = string( memo );
-        _auditEntry._time    = now;
+        _pGuard                 = instigator._pGuard;
+        _auditEntry._instigator = ServiceAuditLog::makeOperatorInstigator( instigator._instigatorID );
+        _auditEntry._action     = string( action );
+        _auditEntry._subject    = string( subject );
+        _auditEntry._memo       = string( memo );
+        _auditEntry._time       = now;
     }
 
     ServiceAuditedWriteResult ServiceAuditedWrite::commit( IServiceStoreConnection& connection ) const

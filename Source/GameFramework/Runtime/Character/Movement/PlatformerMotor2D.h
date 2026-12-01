@@ -88,7 +88,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _jumpHeight{ 3.2f };
         PROPERTY( Required, Min = 0.001 )
-        float32 _timeToApex{ 0.38f }; ///< 중력 · 점프 초속을 이 값으로 나눈다 — 0 은 받지 않는다
+        Duration _timeToApexSeconds{ Duration::fromSeconds( 0.38 ) }; ///< 중력 · 점프 초속을 이 값(초)으로 나눈다 — 0 은 받지 않는다
         PROPERTY( Required, Min = 0.0 )
         float32 _fallGravityScale{ 1.6f }; ///< 내려올 때 더 빨리(떠 있는 느낌을 줄인다)
         PROPERTY( Required, Min = 0.0, Max = 1.0 )

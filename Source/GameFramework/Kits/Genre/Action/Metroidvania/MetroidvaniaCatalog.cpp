@@ -52,7 +52,7 @@ namespace sw
         // 기본 몸 규칙도 데이터에만 있다 — 능력 집합이 C++ 기본값으로 몸을 열지 않는다(감사 K-4).
         PlatformerSettings baseMotor;
         const XMLNode      motorNode = root.findChild( "BaseMotor" );
-        if ( !motorNode )
+        if ( motorNode.isValid() == false )
         {
             context.addError( "MetroidvaniaCatalog.BaseMotorMissing", "needs one <BaseMotor .../> line (every movement rule value is data)" );
             bValid = false;

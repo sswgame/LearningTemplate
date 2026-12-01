@@ -7,7 +7,7 @@
  *          - 상한을 넘는 줄(전후 2 KiB, 메모 1 KiB)은 자르지 않는다. `stageEntry` 가 트랜잭션을 Invalid 로 만들어 효과까지 커밋되지 않게 한다.
  *          - 보존 기간 정리는 서버 런타임의 예약 작업(`ServiceTTLMonitor`)만 한다. 줄을 넣는 트랜잭션이 TTL 색인 `service_audit_expiry`(`<시각>/<감사 키>`)를 함께 넣어
  *            쓸기가 표 전체를 훑지 않고 기간이 지난 줄만 범위로 읽는다(`makeTTLRule`). 색인 키가 감사 키보다 17 바이트 길어 대상(subject)은 그만큼 짧아야 한다. 게임 코드에는 지우는 경로가 없다. 원장 이동은 분개 자체가 감사 기록이라 따로 적지 않는다.
- *          - 값은 BitStream 으로 버전 1, 문자열 여섯 개(actor, action, subject, before, after, memo), 시각을 담는다.
+ *          - 값은 BitStream 으로 버전 1, 문자열 여섯 개(instigator, action, subject, before, after, memo), 시각을 담는다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -36,11 +36,11 @@ namespace sw
     {
         static const ServiceRecordTable<ServiceAuditEntry>& getTable(); ///< "service_audit"
         /** @brief 행위자가 시스템(예약 작업 · 주기 리로드)일 때의 이름입니다. */
-        static constexpr const utf8* kSystemActor = "system";
+        static constexpr const utf8* kSystemInstigator = "system";
         /** @brief 계정 행위자 이름 `acct.<16 진>` 입니다. */
-        static string makeAccountActor( uint64 accountID );
-        /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemActor` 입니다. */
-        static string makeOperatorActor( uint64 operatorID );
+        static string makeAccountInstigator( uint64 accountID );
+        /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemInstigator` 입니다. */
+        static string makeOperatorInstigator( uint64 operatorID );
         static string makeKey( const ServiceAuditEntry& entry, uint64 uniqueHigh, uint64 uniqueLow );
         /** @brief 줄의 키 `<대상>/<시각 16 진 16>/<고유 16 진 32>` 에서 기록 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
@@ -94,11 +94,11 @@ namespace sw
      */
     struct ServiceOperator
     {
-        uint64                               _actorID;
+        uint64                               _instigatorID;
         shared_ptr<const IServiceWriteGuard> _pGuard;
 
-        ServiceOperator( uint64 actorID, shared_ptr<const IServiceWriteGuard> pGuard )
-            : _actorID{ actorID }
+        ServiceOperator( uint64 instigatorID, shared_ptr<const IServiceWriteGuard> pGuard )
+            : _instigatorID{ instigatorID }
             , _pGuard{ std::move( pGuard ) }
         {
         }
@@ -125,7 +125,7 @@ namespace sw
          * @brief 운영자가 건 쓰기의 감사 칸을 채웁니다 — 가드(`_pGuard`)와 감사 줄의 행위자 · 동작 · 대상 · 메모 · 시각입니다.
          * @details 라이브 운영 · 서버 디렉터리의 운영 요청마다 같은 여섯 줄을 적었다. 전후 상태(`_auditEntry._before` · `_after`)는 부르는 쪽이 이어서 적는다.
          */
-        void setOperatorAudit( const ServiceOperator& actor, string_view action, string_view subject, UnixMilliseconds now, string_view memo = {} );
+        void setOperatorAudit( const ServiceOperator& instigator, string_view action, string_view subject, UnixMilliseconds now, string_view memo = {} );
         /**
          * @brief 가드로 허락을 본 뒤 읽은 버전을 조건으로 쓰거나 지우고 감사 줄을 넣어 커밋합니다. 가드가 읽은 레코드(등급)도 같은 커밋의 조건이다.
          *        그사이 바뀌었으면 등급부터 다시 읽어 다시 한다(`ServiceCommitRunner`).

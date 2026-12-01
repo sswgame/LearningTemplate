@@ -5,7 +5,7 @@
   (활 Bow_Shoot_Bow 1 초 — 0.6 초에 시위를 놓음, 화살 Arrow_Nock 0.4 초). 메긴 화살은 선택 역할로 0.2 초에 들어와 놓는 시각(0.6 초)에 클립이 끝나 나간다.
   발사는 공유 알림 ReleaseArrow 가 활 오브젝트의 알림 표(SpawnPrefab — 투사체 프리팹, 시위 소켓)로 간다. 시각을 바꾸면 생성기의 kReleaseSeconds 도 바꾼다(TestMakeBowProps 가 대조한다).
 -->
-<PairedAnimation duration="1.0666667">
+<PairedAnimation durationSeconds="1.0666667">
   <Role name="Archer" anchor="true" required="true" clip="2H_Ranged_Shoot" enterBlendSeconds="0.15" exitState="Idle" exitBlendSeconds="0.2"/>
   <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlendSeconds="0" exitState="Bow_Idle" exitBlendSeconds="0.1"/>
   <Role name="Arrow" required="false" clip="Arrow_Nock" start="0.2" align="None" enterBlendSeconds="0" exitState="Arrow_Hidden" exitBlendSeconds="0"/>

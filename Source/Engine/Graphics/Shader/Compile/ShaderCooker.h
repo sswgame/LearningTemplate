@@ -116,7 +116,7 @@ namespace sw
          * @brief 쿠킹 요청 하나의 컴파일 요청입니다(굽기와 쿠킹본 판정이 같은 요청으로 기록을 찾는다).
          * @param enginePolicy 쿠킹 시작에 뜬 엔진 설정 사본
          */
-        [[nodiscard]] static ShaderCompileDesc makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, ShaderTargetFormat targetFormat,
+        [[nodiscard]] static ShaderCompileDesc makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, RHIBackend targetFormat,
                                                                 const ShaderEnginePolicy& enginePolicy, const vector<string>& listPermutation );
         /**
          * @brief 컴파일 결과 @p compileResult 를 @p outputPath 에 둡니다. 이미 같은 내용이면 다시 쓰지 않습니다(@p outWritten 은 새로 썼는지).
@@ -157,12 +157,12 @@ namespace sw
                                              string_view entryPoint, uint64 permutationHash, string_view ext );
 
         /** @brief 타깃 포맷의 바이너리 서브폴더 이름(쿠킹 테이블의 `shader_folder`)입니다. 모르는 값(`Count` · 범위 밖)은 `reportFatalError` 입니다. */
-        static string_view getSubfolderForFormat( ShaderTargetFormat format );
+        static string_view getSubfolderForFormat( RHIBackend format );
 
         /** @brief 타깃 포맷에 해당하는 확장자(".dxbc", ".dxil", ".spv")를 반환합니다. 모르는 값은 `reportFatalError` 입니다. */
-        static string_view getExtensionForFormat( ShaderTargetFormat format );
+        static string_view getExtensionForFormat( RHIBackend format );
 
-        /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`dx11`, `dx12`, `vulkan`, `opengl`)으로 ShaderTargetFormat 을 역으로 구합니다. 모르면 Count 입니다. */
-        static ShaderTargetFormat getFormatForSubfolder( string_view subfolder );
+        /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`dx11`, `dx12`, `vulkan`, `opengl`)으로 RHIBackend 를 역으로 구합니다. 모르면 Count 입니다. */
+        static RHIBackend getFormatForSubfolder( string_view subfolder );
     };
 } // namespace sw

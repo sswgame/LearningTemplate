@@ -1,6 +1,6 @@
 /**
  * @file StreamingCellsPanel.cpp
- * @brief 월드 셀 창 — 스트리밍하는 씬을 쿠커처럼 셀로 나눠 셀마다 실릴 엔티티와 게임 카메라 자리에서의 올림 · 내림을 미리 보고, 쿠킹이 실패할 셀을 넘는 참조를 짚습니다.
+ * @brief 월드 셀 창 — 스트리밍하는 씬을 쿠커처럼 셀로 나눠 셀마다 실릴 씬 오브젝트와 게임 카메라 자리에서의 올림 · 내림을 미리 보고, 쿠킹이 실패할 셀을 넘는 참조를 짚습니다.
  * @details 언리얼 World Partition 창의 셀 보기 · 맵 검사 자리입니다(D1-7). 나누기는 `StreamingCellPreview::build` 한 길이라
  *          쿠커와 같은 결과다. 씬을 한 번 더 짓는 무거운 일이라 단추로만 다시 계산하고, 활성 씬이 바뀌면 결과를 버린다.
  *          셀의 상태(올림 · 유지 · 내림)는 게임 카메라에서 셀까지의 거리를 격자의 로딩 반경과 반경 + 여유(`SceneSettings::_unloadMargin`)로 비교한 것으로,
@@ -16,7 +16,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Scene/Model/StreamingCellsViewModel.h"
 
@@ -43,7 +43,7 @@ namespace sw::editor
     private:
         /** @brief 셀을 넘는 참조 표 — 줄을 누르면 가리키는 쪽 오브젝트를 고른다. */
         void drawViolations();
-        /** @brief 셀 표 — 좌표 · 엔티티 수 · 상태. 줄을 누르면 그 셀의 엔티티를 고른다. */
+        /** @brief 셀 표 — 좌표 · 씬 오브젝트 수 · 상태. 줄을 누르면 그 셀의 씬 오브젝트를 고른다. */
         void drawCells();
 
     private:
@@ -84,7 +84,7 @@ namespace sw::editor
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "PreviewSplit" ), "Preview Split" ) } ) )
             (void)_viewModel.refreshPreview(); // 나누지 못한 이유는 쿠커가 로그에 남긴다 — 결과는 다음 프레임 gather 가 모은다
-        EditorSelfTestMarks::record( "streamingCells.preview" );
+        EditorAutomationMarks::record( "streamingCells.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "PreviewTip" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "CellMRadiusM", TextArgumentList().addDecimal( "cellSize", static_cast<float64>( _viewState._cellSize ), 1 ).addDecimal( "loadingRadius", static_cast<float64>( _viewState._loadingRadius ), 1 ).addDecimal( "unloadMargin", static_cast<float64>( _viewState._unloadMargin ), 1 ).addInteger( "maxCellLoadsPerFrame", static_cast<int64>( _viewState._maxCellLoadsPerFrame ) ) ).c_str() );
@@ -163,7 +163,7 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "%#, %#", cell._cellX, cell._cellZ );
             if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
                 _viewModel.selectCellObjects( rowIndex );
-            EditorSelfTestMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
+            EditorAutomationMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
             ImGui::TableSetColumnIndex( 1 );
             ImGui::Text( "%u", cell._objectCount );
             ImGui::TableSetColumnIndex( 2 );

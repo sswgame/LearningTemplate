@@ -19,7 +19,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/RigDebugViewModel.h"
 
@@ -66,7 +66,7 @@ namespace sw::editor
             /** @brief @p nodeIndex 번 노드 줄의 칸 @p pCell 에 표식을 남깁니다(시나리오가 켜짐 · 가중치를 고친다). */
             static void recordNodeMark( uint32 nodeIndex, const utf8* pCell )
             {
-                EditorSelfTestMarks::recordFormat( "rigdebug.node.%#.%#", nodeIndex, pCell );
+                EditorAutomationMarks::recordFormat( "rigdebug.node.%#.%#", nodeIndex, pCell );
             }
         };
     } // namespace
@@ -158,7 +158,7 @@ namespace sw::editor
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TargetsOnOtherUnitsOrObjectsAre" ) );
                 }
             }
-        EditorSelfTestMarks::record( "rigdebug.targets" );
+        EditorAutomationMarks::record( "rigdebug.targets" );
         if ( _viewState._targetStatus.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Target", TextArgumentList().addText( "target", _viewState._targetStatus ) ).c_str() );
     }
@@ -187,7 +187,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
                 _viewModel.saveToRig();
         }
-        EditorSelfTestMarks::record( "rigdebug.save" );
+        EditorAutomationMarks::record( "rigdebug.save" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) );
 
         const ImGuiTableFlags flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;

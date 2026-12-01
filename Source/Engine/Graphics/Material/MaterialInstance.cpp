@@ -213,12 +213,12 @@ namespace sw
 
     void MaterialInstance::rebuildRenderData( IRHIDevice* pDevice )
     {
-        shared_ptr<MaterialRenderData> data = sw::make_shared<MaterialRenderData>();
-        data->_bytes                        = _pParentMaterial->getBuffer();
-        data->_elementStride                = _pParentMaterial->getElementStride();
-        _parentBufferGeneration             = _pParentMaterial->getBufferGeneration();
-        _renderDataOverrideRevision         = _overrideRevision.get();
-        _bRebuildAll                        = SW_FALSE;
+        shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
+        data->_bytes                            = _pParentMaterial->getBuffer();
+        data->_elementStride                    = _pParentMaterial->getElementStride();
+        _parentBufferGeneration                 = _pParentMaterial->getBufferGeneration();
+        _renderDataOverrideRevision             = _overrideRevision.get();
+        _bRebuildAll                            = SW_FALSE;
         // 부모 바이트가 비었으면(레이아웃 오류 — 오류는 부모가 남겼다) 빈 사본이다. 렌더 스레드는 빈 바이트를 올리지 않는다.
         if ( data->_bytes.empty() == false )
         {
@@ -248,8 +248,8 @@ namespace sw
         _renderDataOverrideRevision = _overrideRevision.get();
         if ( _renderData->_bytes.empty() )
             return; // 부모의 레이아웃 오류 — 부모가 다시 맞춰지면 통째로 짓는다
-        shared_ptr<MaterialRenderData> data;
-        const vector<uint8>&           parentBytes = _pParentMaterial->getBuffer();
+        shared_ptr<MaterialRenderSnapshot> data;
+        const vector<uint8>&               parentBytes = _pParentMaterial->getBuffer();
         for ( ValueOverride& valueOverride : _listValueOverride )
         {
             if ( valueOverride._bDirty == SW_FALSE )
@@ -266,7 +266,7 @@ namespace sw
                 return;
             }
             if ( data == nullptr )
-                data = sw::make_shared<MaterialRenderData>( *_renderData );
+                data = sw::make_shared<MaterialRenderSnapshot>( *_renderData );
             // 거절된 값(모양 어긋남 · 못 읽는 글)은 앞 값이 아니라 부모 값이다 — 칸을 부모 값으로 되돌린 뒤 쓴다(통째로 짓는 길과 같은 결과).
             if ( pProp->_offset + pProp->_size <= parentBytes.size() && pProp->_offset + pProp->_size <= data->_bytes.size() )
                 Memory::copy( data->_bytes.data() + pProp->_offset, parentBytes.data() + pProp->_offset, pProp->_size );
@@ -290,6 +290,8 @@ namespace sw
         // 못 읽는 값은 패커가 오류로 남기고 칸은 부모 값 그대로다.
         if ( inoutOverride._kind == ValueKind::Text )
             (void)MaterialPacking::packValueIntoBuffer( *pProp, inoutOverride._text, inoutBytes );
+        else if ( inoutOverride._kind == ValueKind::LinearColor )
+            (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._arrValue, inoutBytes );
         else
             (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._arrValue, inoutOverride.getFloatCount(), inoutBytes );
     }
@@ -520,6 +522,12 @@ namespace sw
     {
         const float32 arrValue[4] = { value._x, value._y, value._z, value._w };
         assignFloats( name, ValueKind::Vector, arrValue, 4 );
+    }
+
+    void MaterialInstance::setLinearColorParameter( hashed_string name, const float4& linearColor )
+    {
+        const float32 arrValue[4] = { linearColor._x, linearColor._y, linearColor._z, linearColor._w };
+        assignFloats( name, ValueKind::LinearColor, arrValue, 4 );
     }
 
     void MaterialInstance::setTextureParameter( hashed_string name, string_view textureAssetPath )

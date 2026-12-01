@@ -9,7 +9,7 @@
 namespace sw
 {
     class MaterialRenderProxy;
-    struct MaterialRenderData;
+    struct MaterialRenderSnapshot;
 
     /**
      * @struct MaterialRenderBinding
@@ -18,8 +18,8 @@ namespace sw
      */
     struct MaterialRenderBinding
     {
-        shared_ptr<MaterialRenderProxy>      _proxy;
-        shared_ptr<const MaterialRenderData> _data;
+        shared_ptr<MaterialRenderProxy>          _proxy;
+        shared_ptr<const MaterialRenderSnapshot> _data;
 
         /** @brief 프록시와 사본이 모두 있으면 true 입니다. */
         bool isValid() const { return _proxy != nullptr && _data != nullptr; }

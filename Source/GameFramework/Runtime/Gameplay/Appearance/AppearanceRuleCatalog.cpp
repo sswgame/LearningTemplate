@@ -34,33 +34,30 @@ namespace sw
                 AppearanceRuleWhenParams params;
                 (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "bodyShape", "bodyType" } ); // 오류는 보고서에 쌓인다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
-                outCondition._target       = params._target; // 태그 조건에서만 쓰는 선택 이름
-                const utf8* pTag           = XMLFields::findFieldAttribute( node, params, params._tag );
-                const utf8* pCharacterTag  = XMLFields::findFieldAttribute( node, params, params._characterTag );
-                const utf8* pOccupied      = XMLFields::findFieldAttribute( node, params, params._occupied );
+                outCondition._target       = params._target;                    // 태그 조건에서만 쓰는 선택 이름
                 const utf8* pBodyShape     = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
                 const utf8* pBodyType      = node.findAttribute( "bodyType" );
-                const int32 predicateCount = ( pTag != nullptr ? 1 : 0 ) + ( pCharacterTag != nullptr ? 1 : 0 ) + ( pOccupied != nullptr ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
-                const bool  bTargetUsed    = pTag != nullptr;
+                const int32 predicateCount = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
+                const bool  bTargetUsed    = params._tag.has_value();
                 if ( predicateCount != 1 || ( outCondition._target.empty() == false && bTargetUsed == false ) )
                 {
                     context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
                     return false;
                 }
-                if ( pTag != nullptr )
+                if ( params._tag.has_value() )
                 {
                     outCondition._kind = outCondition._target.empty() ? AppearanceRuleConditionKind::AnyTag : AppearanceRuleConditionKind::TargetTag;
-                    outCondition._tag  = TagID::request( params._tag );
+                    outCondition._tag  = TagID::request( *params._tag );
                 }
-                else if ( pCharacterTag != nullptr )
+                else if ( params._characterTag.has_value() )
                 {
                     outCondition._kind = AppearanceRuleConditionKind::CharacterTag;
-                    outCondition._tag  = TagID::request( params._characterTag );
+                    outCondition._tag  = TagID::request( *params._characterTag );
                 }
-                else if ( pOccupied != nullptr )
+                else if ( params._occupied.has_value() )
                 {
                     outCondition._kind   = AppearanceRuleConditionKind::Occupied;
-                    outCondition._target = params._occupied;
+                    outCondition._target = *params._occupied;
                     if ( outCondition._target.empty() )
                         context.addError( "Appearance.NameEmpty", "%#: rule '%#' <When occupied> needs a slot name", sourceName, ruleID.c_str() );
                 }
@@ -76,13 +73,13 @@ namespace sw
                 switch ( outCondition._kind )
                 {
                     case AppearanceRuleConditionKind::TargetTag:
-                        text.appendFormat( "targetTag(%#, %#)", outCondition._target.c_str(), params._tag.c_str() );
+                        text.appendFormat( "targetTag(%#, %#)", outCondition._target.c_str(), params._tag->c_str() );
                         break;
                     case AppearanceRuleConditionKind::AnyTag:
-                        text.appendFormat( "anyTag(%#)", params._tag.c_str() );
+                        text.appendFormat( "anyTag(%#)", params._tag->c_str() );
                         break;
                     case AppearanceRuleConditionKind::CharacterTag:
-                        text.appendFormat( "tag(%#)", params._characterTag.c_str() );
+                        text.appendFormat( "tag(%#)", params._characterTag->c_str() );
                         break;
                     case AppearanceRuleConditionKind::Occupied:
                         text.appendFormat( "occupied(%#)", outCondition._target.c_str() );
@@ -120,8 +117,8 @@ namespace sw
                     outAction._target = params._target;
                     outAction._part   = params._part;
 
-                    const bool  bItemTag  = XMLFields::findFieldAttribute( node, params, params._itemTag ) != nullptr;
-                    const bool  bRegion   = XMLFields::findFieldAttribute( node, params, params._region ) != nullptr;
+                    const bool  bItemTag  = params._itemTag.has_value();
+                    const bool  bRegion   = params._region.has_value();
                     const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
                     if ( kindCount != 1 )
                     {
@@ -137,12 +134,12 @@ namespace sw
                     if ( bItemTag )
                     {
                         outAction._kind = AppearanceRuleActionKind::HideItemTag;
-                        outAction._tag  = TagID::request( params._itemTag );
+                        outAction._tag  = TagID::request( *params._itemTag );
                     }
                     else if ( bRegion )
                     {
                         outAction._kind = AppearanceRuleActionKind::HideRegion;
-                        outAction._name = params._region;
+                        outAction._name = *params._region;
                         return outAction._name.empty() == false;
                     }
                     return true;

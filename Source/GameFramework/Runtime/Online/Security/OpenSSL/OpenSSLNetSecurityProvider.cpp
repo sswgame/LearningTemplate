@@ -252,7 +252,7 @@ namespace sw
                 X509* pCertificate = X509_new();
                 bool  bMade        = pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1 && ASN1_INTEGER_set( X509_get_serialNumber( pCertificate ), serial ) == 1 &&
                              X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
-                             X509_gmtime_adj( X509_getm_notAfter( pCertificate ), validDays * 24 * 60 * 60 ) != nullptr && X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
+                             X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr && X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
                 X509_NAME* pName = bMade ? X509_get_subject_name( pCertificate ) : nullptr;
                 bMade            = bMade && X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
                         X509_set_issuer_name( pCertificate, pIssuer == nullptr ? pName : X509_get_subject_name( pIssuer ) ) == 1;
@@ -805,7 +805,7 @@ namespace sw
         bSigned         = bSigned && pSerial != nullptr && BN_to_ASN1_INTEGER( pSerial, X509_get_serialNumber( pCertificate ) ) != nullptr;
         BN_free( pSerial );
         bSigned = bSigned && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
-                  X509_gmtime_adj( X509_getm_notAfter( pCertificate ), validDays * 24 * 60 * 60 ) != nullptr &&
+                  X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
                   X509_set_pubkey( pCertificate, pKey ) == 1;
         const string name( commonName );
         X509_NAME*   pName = bSigned ? X509_get_subject_name( pCertificate ) : nullptr;

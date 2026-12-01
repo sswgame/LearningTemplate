@@ -158,10 +158,15 @@ class IncludeIndex:
         return self._map_includer.get(include_key.lower(), [])
 
 
-def lower_priority() -> None:
-    """이 프로세스(와 우선순위를 물려받는 clang-tidy 자식)를 낮춘다 — 겹쳐 도는 테스트가 CPU 를 먼저 받는다."""
+def lower_priority(idle: bool = False) -> None:
+    """
+    이 프로세스(와 우선순위를 물려받는 자식)를 낮춘다 — 겹쳐 도는 빌드 · 테스트가 CPU 를 먼저 받는다.
+
+    `idle` 은 결과를 기다리는 사람이 없는 뒤 작업(push 를 막지 않는 clang-tidy)이 쓴다. 빌드 · 테스트가 쓰고 남은 CPU 만 받는다.
+    작업자가 기다리는 구문 검사는 낮추기만 한다(유휴로 두면 빌드가 도는 동안 멈춘다).
+    """
     if is_windows_host():
-        below_normal_priority_class = 0x4000
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), below_normal_priority_class)
+        idle_priority_class, below_normal_priority_class = 0x40, 0x4000
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), idle_priority_class if idle else below_normal_priority_class)
     else:
-        os.nice(10)
+        os.nice(19 if idle else 10)

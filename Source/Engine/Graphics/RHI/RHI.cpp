@@ -34,7 +34,7 @@ namespace sw
             };
 
             static constexpr BackendArgument kArrBackendArgument[] = {
-#define SW_RHI_BACKEND_ARGUMENT_ROW( Backend, ShaderFolder, ShaderTarget, Argument, ... ) { CommandLineArgument::Argument, RHIBackend::Backend },
+#define SW_RHI_BACKEND_ARGUMENT_ROW( Backend, ShaderFolder, Argument, ... ) { CommandLineArgument::Argument, RHIBackend::Backend },
                 SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_ARGUMENT_ROW )
 #undef SW_RHI_BACKEND_ARGUMENT_ROW
             };
@@ -448,6 +448,7 @@ namespace sw
                 return true;
             case RHIBackend::OpenGL:
             case RHIBackend::WebGPU:
+            case RHIBackend::Count:
                 return false;
         }
         return false; // 열거 범위 밖 값 — 다시 만들 백엔드가 아니다
@@ -462,14 +463,5 @@ namespace sw
     RHIBackend RHI::getDefaultPlatformBackend()
     {
         return RHIAvailability::getPlatformBackendOrder()[0];
-    }
-
-    ShaderTargetFormat RHI::getShaderTargetFormat( RHIBackend backend )
-    {
-        // 모르는 백엔드에 아무 타깃이나 돌려주면 다른 바이트코드를 읽어 엉뚱한 자리에서 깨진다 — 열거 범위 밖 값은 부른 쪽 결함이라 멈춘다(언리얼 `GetMaxSupportedFeatureLevel` 의 `checkNoEntry` 자리).
-        const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( backend );
-        if ( pInfo == nullptr )
-            reportFatalError( "RHI::getShaderTargetFormat: unknown RHI backend %#", static_cast<uint32>( backend ) );
-        return pInfo->_shaderTarget;
     }
 } // namespace sw

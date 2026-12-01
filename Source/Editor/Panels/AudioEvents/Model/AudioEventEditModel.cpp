@@ -36,10 +36,10 @@ namespace sw::editor
                 return string{ text.view() };
             }
 
-            static string formatFade( float64 fadeInSeconds, float64 fadeOutSeconds )
+            static string formatFade( Duration fadeInSeconds, Duration fadeOutSeconds )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "in %# s / out %# s", Fmt( fadeInSeconds, Format().precision( 2 ) ), Fmt( fadeOutSeconds, Format().precision( 2 ) ) );
+                formatstring( text.data(), text.capacity(), "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
                 return string{ text.view() };
             }
 
@@ -209,7 +209,7 @@ namespace sw::editor
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ getEnumName( eventDesc._virtual ) } } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldownSeconds.toSecondsFloat32(), eventDesc._cooldownSeconds.toSecondsFloat32(), "s" ) } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
-                                                  Internal::formatFade( eventDesc._fadeInSeconds.toSeconds(), eventDesc._fadeOutSeconds.toSeconds() ) } );
+                                                  Internal::formatFade( eventDesc._fadeInSeconds, eventDesc._fadeOutSeconds ) } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ getEnumName( eventDesc._loopMode ) } } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldParameterCount" ), to_string( static_cast<uint32>( eventDesc._listParameterMap.size() ) ) } );
     }

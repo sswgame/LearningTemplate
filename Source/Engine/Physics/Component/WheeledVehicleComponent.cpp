@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -31,17 +31,17 @@ namespace sw
         , _engineMaxRpm{ 6000.0f }
         , _drive{ WheelDrive::Rear }
         , _pInputPage{ nullptr }
-        , _inputSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
+        , _inputSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}
     {
-        _inputSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<VehicleDriverInput>().allocateSlot( this, _pInputPage );
+        _inputSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<VehicleDriverInput>().allocateSlot( this, _pInputPage );
     }
 
     WheeledVehicleComponent::~WheeledVehicleComponent()
     {
-        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<VehicleDriverInput>().freeSlot( _inputSlot );
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<VehicleDriverInput>().freeSlot( _inputSlot );
     }
 
     template <typename TFunction>

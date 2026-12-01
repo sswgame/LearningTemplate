@@ -50,11 +50,16 @@ namespace sw
             const uint32  oldBase  = batch._instanceBase;
             const uint32  oldCount = bFresh ? 0u : batch._instanceCount;
             batch._instanceBase    = static_cast<uint32>( outListOrder.size() );
+            // 남은 구성원과 들어온 칸을 칸 순으로 섞는다. 다시 나누기도 배치 안을 칸 순으로 놓으므로(`GPUSceneBuilder::SortEntry::isDrawnBefore`) 칸이 어느 빌드에
+            // 들어왔든(머티리얼이 늦게 준비된 칸 포함) 차례가 같다. 끝에 붙이면 도착 차례가 그리기 차례로 남는다.
             for ( uint32 order = oldBase; order < oldBase + oldCount && order < listOldOrder.size(); ++order )
             {
                 const uint32 slot = listOldOrder[order];
-                if ( slot < _listFlag.size() && ( _listFlag[slot] & kLeave ) == 0u )
-                    appendMember( slot );
+                if ( slot >= _listFlag.size() || ( _listFlag[slot] & kLeave ) != 0u )
+                    continue;
+                for ( ; enterCursor < _listEnter.size() && _listEnter[enterCursor]._batchIndex == batchIndex && _listEnter[enterCursor]._slot < slot; ++enterCursor )
+                    appendMember( _listEnter[enterCursor]._slot );
+                appendMember( slot );
             }
             for ( ; enterCursor < _listEnter.size() && _listEnter[enterCursor]._batchIndex == batchIndex; ++enterCursor )
                 appendMember( _listEnter[enterCursor]._slot );

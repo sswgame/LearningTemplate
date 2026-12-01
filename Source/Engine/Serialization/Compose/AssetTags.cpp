@@ -405,7 +405,7 @@ namespace sw
                 string axisText;
                 for ( const string& axis : listAxis )
                 {
-                    if ( !axisText.empty() )
+                    if ( axisText.empty() == false )
                     {
                         axisText += ", ";
                     }

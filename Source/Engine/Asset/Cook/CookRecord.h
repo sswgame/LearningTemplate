@@ -36,7 +36,7 @@ namespace sw
         uint64            _outputHash{ 0 };
         vector<CookInput> _listInput;
 
-        /** @brief 출력 해시를 이미 구했을 때의 기록 만들기입니다(`CookStore` 가 시간을 재며 한 번만 해시한다 — 바이트를 다시 훑지 않는다). */
+        /** @brief 출력 해시를 이미 구했을 때의 기록 만들기입니다(`CookCache` 가 시간을 재며 한 번만 해시한다 — 바이트를 다시 훑지 않는다). */
         static CookRecord make( const CookJob& job, uint64 outputHash );
 
         /** @brief 기록을 글로 씁니다. */
@@ -62,7 +62,7 @@ namespace sw
     ENUM()
     enum class DerivedDataBucket : uint8
     {
-        Cook,   ///< 쿠킹 출력(`CookStore`)
+        Cook,   ///< 쿠킹 출력(`CookCache`)
         Import, ///< 원본 임포트 결과 묶음
         Shader, ///< 셰이더 바이트코드와 컴파일 기록
         Count

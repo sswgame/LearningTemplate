@@ -14,7 +14,7 @@ namespace sw
 {
     CityGameModeComponent::CityGameModeComponent()
         : _landSize{ 0 }
-        , _secondsPerDay{ 0.0f }
+        , _dayLengthSeconds{}
         , _startHour{ 0.0f }
         , _landmarkBuilding{}
         , _landmarkX{ 0 }
@@ -67,11 +67,11 @@ namespace sw
             return false;
         // 이 오브젝트의 첫 디렉터가 판을 연다. 시작 돈은 새 판일 때만(복원한 판 위에 덧쌓이지 않게).
         GameStateSettings settings;
-        settings._clock._secondsPerDay = _secondsPerDay;
-        settings._clock._startHour     = _startHour;
-        settings._landWidth            = _landSize;
-        settings._landHeight           = _landSize;
-        GameStateComponent* pState     = GameStateComponent::openOnOwner( *this, settings );
+        settings._clock._dayLengthSeconds = _dayLengthSeconds;
+        settings._clock._startHour        = _startHour;
+        settings._landWidth               = _landSize;
+        settings._landHeight              = _landSize;
+        GameStateComponent* pState        = GameStateComponent::openOnOwner( *this, settings );
         if ( pState == nullptr )
             return false;
         const GameObject* const pPlayerState = requirePlayerState();

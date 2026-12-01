@@ -11,7 +11,7 @@
 					                           _localScale="1,1,1"
 					                           _attachOwner="None"
 					                           _attachComponent="None"
-					                           _color="1,0.96,0.9"
+					                           _color="1,0.96,0.9,1"
 					                           _intensity="1.2"
 					                           _ambient="0.3"
 					                           _shadowExtent="8"
@@ -32,7 +32,7 @@
 					                     _localScale="1,1,1"
 					                     _attachOwner="None"
 					                     _attachComponent="None"
-					                     _color="1,0.7,0.45"
+					                     _color="1,0.7,0.45,1"
 					                     _intensity="3"
 					                     _radius="7"
 					                     _bCastShadow="true">

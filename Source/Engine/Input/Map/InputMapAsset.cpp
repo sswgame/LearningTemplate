@@ -33,7 +33,7 @@ namespace sw
         return loadDefinition( assetID, true, true );
     }
 
-    bool InputMap::loadBundle( const vector<AssetID>& listAsset )
+    bool InputMap::loadSources( const vector<AssetID>& listAsset )
     {
         if ( listAsset.empty() )
         {
@@ -46,10 +46,10 @@ namespace sw
         {
             bValid = loadDefinition( listAsset[index], index > 0, false );
         }
-        return finishBundle( bValid, listAsset.back().view() );
+        return finishSources( bValid, listAsset.back().view() );
     }
 
-    bool InputMap::loadBundleTexts( const vector<InputMapSourceText>& listSource )
+    bool InputMap::loadSourceTexts( const vector<InputMapSourceText>& listSource )
     {
         if ( listSource.empty() )
         {
@@ -64,10 +64,10 @@ namespace sw
             XMLDocument               doc;
             bValid = doc.parse( source._text, source._assetPath ) && loadDefinitionDocument( doc, source._assetPath, source._assetPath, index > 0, false );
         }
-        return finishBundle( bValid, listSource.back()._assetPath );
+        return finishSources( bValid, listSource.back()._assetPath );
     }
 
-    bool InputMap::finishBundle( bool bValid, string_view sourceName )
+    bool InputMap::finishSources( bool bValid, string_view sourceName )
     {
         // 뒤 파일의 `virtualCursor` 는 앞 파일의 바인딩과도 겹칠 수 있고, 앞 파일끼리의 겹침은 뒤 파일이 풀 수 있다 — 검사는 다 읽은 맵에 한 번 한다.
         if ( bValid )

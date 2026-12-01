@@ -10,7 +10,7 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
@@ -476,7 +476,7 @@ namespace sw::editor
                     editorConfig = getActiveTheme();
                 }
                 if ( index == 2 )
-                    EditorSelfTestMarks::record( "theme.swatch.violet" ); // 에디터 자체 테스트(input.themeSwatch)가 누른다
+                    EditorAutomationMarks::record( "theme.swatch.violet" ); // 에디터 자체 테스트(input.themeSwatch)가 누른다
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeAccentSwatch" ) );
             }
 

@@ -53,10 +53,10 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_motionBlur, kDefaultSettings._bMotionBlur != SW_FALSE, "모션 블러 (사용자 설정 graphics.motionBlur, MotionBlur 패스가 읽는다)" );
         SW_GLOBAL_VARIABLE( AntiAliasingMethod, gv_antiAliasing, kDefaultSettings._antiAliasing, "안티에일리어싱 None · FXAA · TAA — TAA 패스가 없는 파이프라인은 TAA 를 FXAA 로 그린다 (사용자 설정 graphics.antiAliasing)" );
         /**
-         * @brief `-gv_displayOutput=<SDR|HDR10|ScRGB>`: 화면 출력 장치입니다(사용자 설정 display.hdr). 백엔드 · 모니터가 받지 않으면 정보 로그 한 줄과 SDR 이다(`DisplayOutputDesc::resolve`).
+         * @brief `-gv_displayOutput=<SRGBNonLinear|HDR10ST2084|ExtendedSRGBLinear>`: 화면 출력 색 공간입니다(사용자 설정 display.hdr). 백엔드 · 모니터가 받지 않으면 정보 로그 한 줄과 SDR 이다(`DisplayOutputDesc::resolve`).
          * @details 실행 중에 바꾸면 렌더 드라이버가 다음 프레임 앞에서 스왑체인을 다시 만든다(창 크기 바뀜과 같은 길 — `EngineRenderDriver::applyDisplayOutput`). 언리얼 `r.HDR.EnableHDROutput` · `r.HDR.Display.OutputDevice` 자리다.
          */
-        SW_GLOBAL_VARIABLE( DisplayOutputKind, gv_displayOutput, kDefaultSettings._displayOutput._kind, "화면 출력 장치 SDR · HDR10 · ScRGB — 받지 않는 모니터는 SDR (사용자 설정 display.hdr)" );
+        SW_GLOBAL_VARIABLE( RHIColorSpace, gv_displayOutput, kDefaultSettings._displayOutput._colorSpace, "화면 출력 색 공간 SRGBNonLinear(SDR) · HDR10ST2084(HDR10) · ExtendedSRGBLinear(scRGB) — 받지 않는 모니터는 SDR (사용자 설정 display.hdr)" );
         SW_GLOBAL_VARIABLE( float32, gv_displayPaperWhite, kDefaultSettings._displayOutput._paperWhiteNits, "HDR 출력의 종이 흰색(nits) — 장면 흰색 · UI 의 휘도 (사용자 설정 display.hdrPaperWhite)" );
         SW_GLOBAL_VARIABLE( float32, gv_displayMaxLuminance, kDefaultSettings._displayOutput._maxLuminanceNits, "HDR 출력의 최대 휘도(nits) — 톤 곡선이 닿는 휘도 (사용자 설정 display.hdrMaxLuminance)" );
 
@@ -86,7 +86,7 @@ namespace sw
         RenderDiagnostics::publish(); // 패킷 밖 소비자(bindless 검사 · 셰이더 컴파일)의 원자 사본도 같은 자리에서 내보낸다
         RenderFrameSettings settings;
         settings._diagnostics                     = RenderDiagnostics::get();
-        settings._displayOutput._kind             = gv_displayOutput;
+        settings._displayOutput._colorSpace       = gv_displayOutput;
         settings._displayOutput._paperWhiteNits   = MathUtil::clamp( static_cast<float32>( gv_displayPaperWhite ), Internal::kMinPaperWhiteNits, Internal::kMaxPaperWhiteNits );
         settings._displayOutput._maxLuminanceNits = MathUtil::clamp( static_cast<float32>( gv_displayMaxLuminance ), Internal::kMinMaxLuminanceNits, Internal::kMaxMaxLuminanceNits );
         settings._upscalerSharpness               = MathUtil::max( 0.0f, static_cast<float32>( gv_upscalerSharpness ) );

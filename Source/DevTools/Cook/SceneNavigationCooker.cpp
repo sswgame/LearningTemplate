@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/SceneCooker.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
@@ -78,19 +78,19 @@ namespace sw
         return bAll;
     }
 
-    uint32 SceneNavigationCooker::cookAll( const SceneEngineSubsystems& services, const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest,
+    uint32 SceneNavigationCooker::cookAll( const SceneEngineSubsystems& services, const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, const uint64 reflectionDigest,
                                            uint32& outFailedCount )
     {
         using Internal            = SceneNavigationCookerInternal;
         const CookJobDesc    desc = CookJobDesc::make( "NavMesh", reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
-        const CookPassResult pass = store.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { Internal::kSceneSuffix } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { Internal::kSceneSuffix } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string& relativePath = source.getAssetID();
             if ( SceneCooker::isEditorOnlyScene( relativePath ) )
                 return;
             const string       outputID   = NavMeshAsset::makeCookedPath( relativePath );
             const AbsolutePath cookedPath = cookedDir.join( outputID );
-            inoutPass.addOutput( store.cookFile( desc, outputID, cookedPath, [&]()
+            inoutPass.addOutput( cookCache.cookFile( desc, outputID, cookedPath, [&]()
             {
                 // 표면은 지은 씬에서 찾는다. 프리팹 · 중첩 씬 안에만 있는 표면은 씬 글에 이름이 없다. 작업 안에서 지어 씬과 그 프리팹이 이 작업의 입력이 된다.
                 NavMeshAsset asset;

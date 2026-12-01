@@ -121,6 +121,20 @@ SW_TEST_CASE( TemporalJitterSequenceTest, PhaseCountGrowsWithUpscaleRatio )
     SW_EXPECT_EQUAL( TemporalJitterSequence::kSampleCount, TemporalJitterSequence::computePhaseCount( 0.0f ) );
 }
 
+/** @brief [TemporalJitterSequenceTest] 디더 문턱 오프셋은 첫 표본이 0 이고(TAA 없는 문턱과 같다), 8 표본이 1/8 칸을 하나씩 덮는다 */
+SW_TEST_CASE( TemporalJitterSequenceTest, DitherOffsetCoversEighthsFromZero )
+{
+    SW_EXPECT_EQUAL( 0.0f, TemporalJitterSequence::getDitherOffset( 0u ) );
+    uint32 coveredMask = 0;
+    for ( uint32 sampleIndex = 0; sampleIndex < TemporalJitterSequence::kSampleCount; ++sampleIndex )
+    {
+        const float32 offset = TemporalJitterSequence::getDitherOffset( sampleIndex );
+        SW_EXPECT_TRUE( offset >= 0.0f && offset < 1.0f );
+        coveredMask |= 1u << static_cast<uint32>( offset * 8.0f );
+    }
+    SW_EXPECT_EQUAL( 0xFFu, coveredMask );
+}
+
 /** @brief [TemporalJitterSequenceTest] 바퀴가 길면 그 수만큼 다른 자리를 돈 뒤 처음으로 돌아온다 */
 SW_TEST_CASE( TemporalJitterSequenceTest, LongerCycleWrapsAtPhaseCount )
 {

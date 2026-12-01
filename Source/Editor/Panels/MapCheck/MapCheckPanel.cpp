@@ -13,8 +13,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -48,7 +48,7 @@ namespace sw::editor
                     };
                     bOpen = EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } );
                 }
-                EditorSelfTestMarks::record( "statusBar.mapCheck" );
+                EditorAutomationMarks::record( "statusBar.mapCheck" );
                 if ( bOpen )
                     MapCheckViewModel::requestOpenWindow( MapCheckPanel::kPanelID );
                 if ( ImGui::IsItemHovered() )
@@ -119,7 +119,7 @@ namespace sw::editor
     {
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )
             (void)MapCheckViewModel::validateActiveScene(); // 검사한 수는 로그에 남는다
-        EditorSelfTestMarks::record( "mapCheck.checkMap" );
+        EditorAutomationMarks::record( "mapCheck.checkMap" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckMap" ) );
 
         bool                                   bShowErrors = _viewModel.isShowingErrors();
@@ -146,7 +146,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
             bFixAll                               = EditorWidgets::drawButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
         }
-        EditorSelfTestMarks::record( "mapCheck.fixAll" );
+        EditorAutomationMarks::record( "mapCheck.fixAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) );
         if ( bFixAll )
             (void)_viewModel.applyAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
@@ -217,7 +217,7 @@ namespace sw::editor
                                 MapCheckViewModel::focusObject( issue._sourceID );
                         }
                     }
-                    EditorSelfTestMarks::recordFormat( "mapCheck.row.%#", rowIndex );
+                    EditorAutomationMarks::recordFormat( "mapCheck.row.%#", rowIndex );
                     if ( row._bFromCheck != SW_FALSE )
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckSourceTip" ) );
                     else if ( row._bInActiveScene == SW_FALSE )
@@ -236,7 +236,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
                             fixRowIndex = rowIndex;
                         EditorWidgets::drawTooltip( issue._fix._description.c_str() );
-                        EditorSelfTestMarks::recordFormat( "mapCheck.fix.%#", rowIndex );
+                        EditorAutomationMarks::recordFormat( "mapCheck.fix.%#", rowIndex );
                     }
                 }
             }

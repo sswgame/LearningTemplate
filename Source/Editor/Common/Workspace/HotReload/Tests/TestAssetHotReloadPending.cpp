@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -15,8 +15,8 @@ namespace
 {
     struct AssetHotReloadPendingTestInternal
     {
-        /** @brief 호스트 맡김 칸의 테스트 대역입니다(`ModuleStateStore` 와 같은 동작). */
-        class FakeStateStore final : public IModuleStateStore
+        /** @brief 호스트 맡김 칸의 테스트 대역입니다(`ModuleStateTable` 와 같은 동작). */
+        class FakeStateStore final : public IModuleStateTable
         {
         public:
             void               store( string_view key, vector<uint8>&& bytes ) override { _mapStored[string( key )] = std::move( bytes ); }

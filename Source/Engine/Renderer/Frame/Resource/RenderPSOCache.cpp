@@ -57,7 +57,7 @@ namespace sw
         uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudget` 을 연 장치 프레임(렌더 스레드)
         FrameTimeBudget    _buildBudget{};                   ///< 그 프레임의 생성 예산과 쓴 시간(결정적 실행이면 무제한)
 
-        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
+        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
         {
             if ( pso == nullptr )
                 return;
@@ -307,7 +307,7 @@ namespace sw
                     setMaterialPSO( result._key, MaterialPSOEntry::failed() );
                     continue;
                 }
-                registerLayout( result._pso._handle, result._desc, pDevice->getShaderTargetFormat() );
+                registerLayout( result._pso._handle, result._desc, pDevice->getBackendType() );
                 setMaterialPSO( result._key, MaterialPSOEntry::ready( std::move( result._pso ) ) );
                 ++readyCount;
             }
@@ -522,7 +522,7 @@ namespace sw
         return _impl->_mapEnginePSO;
     }
 
-    void RenderPSOCache::registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
+    void RenderPSOCache::registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
     {
         _impl->registerLayout( pso, desc, targetFormat );
     }

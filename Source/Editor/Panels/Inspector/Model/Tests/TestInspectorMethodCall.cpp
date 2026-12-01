@@ -11,7 +11,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 
 // InspectorMethodCallTest — 인스펙터의 FUNCTION 호출. 인자 칸(내장 표 위젯 값)은 `ReflectedValue` 로 넘어가 인자 타입으로 바뀌고,
-// 결과 갈래(`ReflectCallResult`) · 반환 글 · 실패 수/대상 수가 결과 칸에 남는다(엔진 테스트 타입 `InvokeDemoActor` 로 본다 — 씬 밖 대상이라 바로 부른다).
+// 결과 갈래(`ReflectCallResult`) · 반환 글 · 실패 수/대상 수가 결과 칸에 남는다(엔진 테스트 타입 `InvokeDemoSubject` 로 본다 — 씬 밖 대상이라 바로 부른다).
 
 namespace
 {
@@ -19,16 +19,16 @@ namespace
     {
         static const sw::FunctionInfo* findMethod( const utf8* pName )
         {
-            const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+            const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
             return pType != nullptr ? pType->findMethod( sw::hashed_string( pName ) ) : nullptr;
         }
 
-        /** @brief @p actor 를 씬 밖 대상으로 묶습니다. */
-        static bool bind( sw::editor::PropertyGridViewModel& model, sw::InvokeDemoActor& actor )
+        /** @brief @p subject 를 씬 밖 대상으로 묶습니다. */
+        static bool bind( sw::editor::PropertyGridViewModel& model, sw::InvokeDemoSubject& subject )
         {
             sw::editor::EditorPropertyGridTarget target{};
-            target._pInstance = &actor;
-            target._pType     = sw::InvokeDemoActor::StaticType();
+            target._pInstance = &subject;
+            target._pType     = sw::InvokeDemoSubject::StaticType();
             return model.beginTarget( target );
         }
     };
@@ -53,11 +53,11 @@ SW_TEST_CASE( InspectorMethodCallTest, SlotsConvertToArgumentsAndResultCarriesRe
     SW_EXPECT_TRUE( listArg[0]._typeName == sw::hashed_string( "int32" ) );
     SW_EXPECT_TRUE( listArg[1]._typeName == sw::hashed_string( "float32" ) );
 
-    sw::InvokeDemoActor               actor;
+    sw::InvokeDemoSubject             subject;
     sw::editor::PropertyGridViewModel model;
-    SW_REQUIRE_TRUE( InspectorMethodCallTestInternal::bind( model, actor ) );
+    SW_REQUIRE_TRUE( InspectorMethodCallTestInternal::bind( model, subject ) );
     model.invokeMethod( *pHeal, listArg );
-    SW_EXPECT_EQUAL( 120, actor._hp );
+    SW_EXPECT_EQUAL( 120, subject._hp );
 
     const sw::editor::PropertyGridInvokeResult& result = model.getLastInvokeResult();
     SW_EXPECT_EQUAL( sw::string( "heal" ), result._methodName );
@@ -69,7 +69,7 @@ SW_TEST_CASE( InspectorMethodCallTest, SlotsConvertToArgumentsAndResultCarriesRe
     const sw::FunctionInfo* pReport = InspectorMethodCallTestInternal::findMethod( "reportHp" );
     SW_REQUIRE_NOT_NULL( pReport );
     model.invokeMethod( *pReport, { sw::ReflectedValue::make( int32{ 7 } ) } );
-    SW_EXPECT_EQUAL( 7, actor._lastReported );
+    SW_EXPECT_EQUAL( 7, subject._lastReported );
     SW_EXPECT_FALSE( model.getLastInvokeResult().hasFailure() );
     SW_EXPECT_TRUE( model.getLastInvokeResult()._returnText.empty() );
     model.endTarget();
@@ -85,9 +85,9 @@ SW_TEST_CASE( InspectorMethodCallTest, FailedCallsLeaveTheReasonAndDoNotRun )
     SW_REQUIRE_NOT_NULL( pHeal );
     SW_REQUIRE_NOT_NULL( pDescribe );
 
-    sw::InvokeDemoActor               actor;
+    sw::InvokeDemoSubject             subject;
     sw::editor::PropertyGridViewModel model;
-    SW_REQUIRE_TRUE( InspectorMethodCallTestInternal::bind( model, actor ) );
+    SW_REQUIRE_TRUE( InspectorMethodCallTestInternal::bind( model, subject ) );
 
     model.invokeMethod( *pHeal, {} ); // amount 는 기본 인자가 없다
     SW_EXPECT_TRUE( model.getLastInvokeResult()._firstFailure == sw::ReflectCallResult::MissingArgument );
@@ -107,7 +107,7 @@ SW_TEST_CASE( InspectorMethodCallTest, FailedCallsLeaveTheReasonAndDoNotRun )
     SW_EXPECT_TRUE( model.getLastInvokeResult()._firstFailure == sw::ReflectCallResult::NotBound );
     SW_EXPECT_EQUAL( sw::string( "removedMethod" ), model.getLastInvokeResult()._methodName );
 
-    SW_EXPECT_EQUAL( 100, actor._hp );
+    SW_EXPECT_EQUAL( 100, subject._hp );
     model.endTarget();
 }
 
@@ -138,7 +138,7 @@ SW_TEST_CASE( InspectorMethodCallTest, ResultAggregatesTargets )
  */
 SW_TEST_CASE( InspectorMethodCallTest, ActionFavoriteKeyAndLookup )
 {
-    const sw::TypeInfo*     pType = sw::InvokeDemoActor::StaticType();
+    const sw::TypeInfo*     pType = sw::InvokeDemoSubject::StaticType();
     const sw::FunctionInfo* pHeal = InspectorMethodCallTestInternal::findMethod( "heal" );
     SW_REQUIRE_NOT_NULL( pType );
     SW_REQUIRE_NOT_NULL( pHeal );

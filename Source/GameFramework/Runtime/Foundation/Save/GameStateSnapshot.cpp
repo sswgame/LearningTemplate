@@ -7,7 +7,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -26,7 +26,6 @@
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Save/ISnapshotFaultHook.h"
-#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -41,7 +40,7 @@ namespace sw
              *          섹션은 씬 오브젝트(오브젝트마다 정체 · 반사 상태 · 컴포넌트 상태), 파생의 리플렉션 상태, 씬 몫(늘 올라 있는 오브젝트의 파일 id · 스트리밍 셀 상태 · 데이터 레이어 상태) 셋이다.
              *          토큰이 지금 프로세스와 같으면(핫 리로드) id 를 복원하고, 다르면(다른 실행의 세이브 파일) id 를 읽고 버린다.
              *          다른 실행에서 나간 id 를 복원하면 이 실행에서 이미 나간 id 와 겹칠 수 있기 때문이다.
-             *          머리의 씬 정체는 찍을 때 활성 씬의 GUID 참조(`AssetRegistry::makeReferenceText`)다 — 읽을 때 지금 경로로 풀고, 지금 활성 씬과 다르면 섞지 않고 거절한다.
+             *          머리의 씬 정체는 찍을 때 활성 씬의 GUID 참조(`AssetIndex::makeReferenceText`)다 — 읽을 때 지금 경로로 풀고, 지금 활성 씬과 다르면 섞지 않고 거절한다.
              *          옛 판은 슬롯에서 읽은 자리가 형식의 단계로 한 번 올린다(`upgradeEnvelope`).
              */
             static constexpr FormatDesc kFormat{ "SWST" };
@@ -74,7 +73,7 @@ namespace sw
                 arch >> outHeader._playTime >> outHeader._savedTime;
                 if ( arch.isError() || MathUtil::isFinite( outHeader._playTime ) == false )
                     return false;
-                expected<AssetReferenceTarget> scene = AssetRegistry::readReferenceText( sceneReference );
+                expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( sceneReference );
                 if ( scene.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "GameStateSnapshot.SceneNotInIndex", "This save was made in scene '%#', which is %# - it is not loaded", sceneReference.c_str(), scene.error().message() );
@@ -257,16 +256,9 @@ namespace sw
 namespace sw
 {
     GameStateSnapshot::GameStateSnapshot()
-        : _listDespawn{}
-        , _listCodec{}
+        : _listCodec{}
         , _mapCapturedState{}
     {
-        // 프레임워크 컴포넌트(카메라 디렉터 등)는 정의한 쪽이 정적으로 등록한다 — 게임마다 올리지 않아도 모든 게임의 스냅샷에 실린다(상태는 코덱이, 세운 것 걷기는 여기가).
-        for ( const StatefulComponentRegistration* pRegistration : StatefulComponentRegistration::getRegistrations() )
-        {
-            if ( pRegistration->getDespawn() != nullptr )
-                _listDespawn.push_back( pRegistration->getDespawn() );
-        }
     }
 
     GameStateSnapshot::~GameStateSnapshot()
@@ -317,10 +309,7 @@ namespace sw
             if ( bStateful )
                 ComponentStateCodec::captureObject( *pObject, _mapCapturedState[pObject->getObjectID()] );
         } );
-        for ( const DespawnFunction pDespawn : _listDespawn )
-        {
-            pDespawn( GameFrameworkSceneIterationAccess::getKey(), *pManager );
-        }
+        ComponentStateCodec::despawnViews( GameFrameworkSceneIterationAccess::getKey(), *pManager );
     }
 
     bool GameStateSnapshot::writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes,
@@ -331,14 +320,16 @@ namespace sw
         arch << ObjectStateSerializer::getProcessToken();
         // 이 세이브를 찍은 씬 — 읽는 쪽이 같은 씬 위인지 봉투를 풀기 전에 본다(씬이 없으면 빈 글). 세이브가 남은 뒤 씬을 옮겨도 풀리게 GUID 로 적는다.
         const string sceneID = GameStateSnapshotInternal::findActiveSceneID();
-        arch.writeString( AssetRegistry::makeIndexedReferenceText( sceneID ) );
+        arch.writeString( AssetIndex::makeIndexedReferenceText( sceneID ) );
         // 이 세이브를 만든 콘텐츠 구성(켠 모드) — 읽는 쪽이 같은 구성인지 봉투를 풀기 전에 본다(없으면 빈 글).
         const IContentConfiguration* const pContent = StateEnvelopeInternal::findContent();
         arch.writeString( pContent != nullptr ? pContent->makeContentConfigText() : string{} );
         // 이 세이브를 찍은 미니게임 — 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션).
         arch.writeSection( minigameBytes.data(), static_cast<uint32>( minigameBytes.size() ) );
         // 슬롯마다의 플레이 시간 · 저장 시각 — 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다.
-        arch << playTime << static_cast<uint64>( WallClock::nowUnixMilliseconds().count() );
+        // 벽시계는 세이브에만 적는다. 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있다.
+        const uint64 savedTime = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( WallClock::nowUnixMilliseconds().count() ) : 0;
+        arch << playTime << savedTime;
 
         // 1) 씬 오브젝트 바이너리 스냅샷
         //
@@ -380,7 +371,7 @@ namespace sw
     }
 
     expected<void, SnapshotRestoreFailure> GameStateSnapshot::readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
-                                                                            uint32 size )
+                                                                            uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         const unexpected<SnapshotRestoreFailure> rejected{ SnapshotRestoreFailure::Rejected };
 
@@ -467,6 +458,8 @@ namespace sw
             if ( pObject != nullptr )
                 ComponentStateCodec::restoreObject( *pObject, state._bytes );
         }
+        if ( pOutMapObjectID != nullptr )
+            *pOutMapObjectID = std::move( mapObjectID );
         return {}; // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
     }
 

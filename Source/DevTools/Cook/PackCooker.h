@@ -10,7 +10,7 @@
  *            `common.pack` 이 게임이 쓰지 않는 캐릭터 · 소품까지 들었다(359MB, 빈 게임 팩은 6MB).
  *            저작 원본 중 쿠킹본이 대신하는 것(번역 원문 · 번역 테이블 XML → `.locres`)은 `PackConfig` 의 제외 규칙(`Exclude_Localization_Authoring_Tables`)이 뺀다 — 언리얼도 `.locres` 만 출하한다.
  *            스테이징은 도메인 기준 같은 상대 경로로 들어간다. 소스 트리에 남은 쿠킹본(`AssetCookPath::isCookedOutput`)은 낡은 잔재라 넣지 않고 이름을 알린다.
- *          - 증분: 팩 하나가 쿠킹 작업 하나다(`CookStore::cookFile`). 입력은 읽은 파일마다의 내용 해시와 두 폴더의 목록이고, 설정(`PackConfig` 전체 · 셰이더 폴더 ·
+ *          - 증분: 팩 하나가 쿠킹 작업 하나다(`CookCache::cookFile`). 입력은 읽은 파일마다의 내용 해시와 두 폴더의 목록이고, 설정(`PackConfig` 전체 · 셰이더 폴더 ·
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
  *            고르기는 팩 작업들 앞의 범위 하나(`PackReach`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackReachDomain`).
@@ -36,7 +36,7 @@ namespace sw
     struct PackConfig;
     struct PackSplitConfig;
 
-    class CookStore;
+    class CookCache;
 
     /** @brief 팩 항목의 바이트를 어디서 얻는지입니다. 담을지 판정(`PackCooker::shouldIncludeFile`)도 이것으로 규칙을 고른다. */
     enum class PackItemSource : uint8
@@ -167,7 +167,7 @@ namespace sw
          * @param outPackCount 쓰거나 기록에서 다시 쓴 팩 수입니다.
          * @return 팩 하나라도 실패하면(이유는 오류로 남긴다) false 입니다. 굽을 도메인이 하나도 없어도 false 입니다.
          */
-        [[nodiscard]] static bool cookAllPacks( const PackConfig& config, const PackCookParams& params, const CookStore& store, uint32& outPackCount );
+        [[nodiscard]] static bool cookAllPacks( const PackConfig& config, const PackCookParams& params, const CookCache& cookCache, uint32& outPackCount );
         /**
          * @brief `cookAllPacks` 가 같은 @p config · @p params 로 담을 원본의 에셋 id(정규화)를 @p outSetReached 에 채웁니다. 빠진 참조 · 도메인 없음은 오류를 남기고 false 입니다.
          * @details 셰이더 굽기가 출처가 닿지 않은 변형을 굽지 않도록 쿠킹 세션 앞에서 부른다(`ShaderCookRequest::isAnyOriginReached` — 팩의 `isStrippedShaderVariant` 와 같은 판정).

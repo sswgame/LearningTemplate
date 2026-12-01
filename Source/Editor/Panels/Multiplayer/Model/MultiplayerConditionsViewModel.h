@@ -47,8 +47,8 @@ namespace sw::editor
         void applyPreset( size_t presetIndex, int32 targetIndex, bool bApplyToAll );
         void disconnect( int32 targetIndex, bool bApplyToAll );
         void reconnect( int32 targetIndex, bool bApplyToAll );
-        /** @brief @p seconds 동안 보내고 받는 것을 모두 버립니다. */
-        void spike( float32 seconds, int32 targetIndex, bool bApplyToAll );
+        /** @brief @p duration 동안 보내고 받는 것을 모두 버립니다. */
+        void spike( Duration duration, int32 targetIndex, bool bApplyToAll );
         /** @brief `net.emulation stats` 를 물어 보고를 새로 받습니다(답은 세션의 프로세스 값에 온다). */
         void refreshStats( int32 targetIndex, bool bApplyToAll );
 

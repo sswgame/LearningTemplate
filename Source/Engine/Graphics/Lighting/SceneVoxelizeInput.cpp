@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Lighting/SceneVoxelizeInput.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/PackUtil.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 

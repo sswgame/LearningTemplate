@@ -38,7 +38,7 @@ SW_TEST_CASE( HubPawnStateTest, OwnerStateRoundTripsExactly )
     const HubPawnState sent = makeRidingState();
     vector<uint8>      bytes;
     SW_REQUIRE_TRUE( HubPawnReplicationComponent::writeState( sent, bytes ) );
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxEntityBytes );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
     HubPawnState received;
     SW_REQUIRE_TRUE( HubPawnReplicationComponent::readState( bytes, received ) );
     SW_EXPECT_TRUE( received._walk._motion._position == sent._walk._motion._position );

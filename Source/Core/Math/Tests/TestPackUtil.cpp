@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/BitUtil.h"
-#include "Core/Math/PackUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 namespace sw
