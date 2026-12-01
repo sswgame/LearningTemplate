@@ -549,9 +549,9 @@ namespace sw
         _pState->_store.mergePendingAdds();
     }
 
-    void GameObjectManager::dispatchPendingBeginPlay()
+    bool GameObjectManager::dispatchPendingBeginPlay()
     {
-        _pState->_store.dispatchPendingBeginPlay();
+        return _pState->_store.dispatchPendingBeginPlay();
     }
 
     void GameObjectManager::queueBeginPlay( ComponentHandle handle )

@@ -638,8 +638,9 @@ namespace sw
         /**
          * @brief 플레이 중에 붙어 줄을 선 컴포넌트의 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 중에 선 것은 다음 번에 돕니다.
          * @details 씬 프레임의 시작 단계가 부르고, 상태 복원도 다시 세운 오브젝트를 그 자리에서 시작하려고 부른다(`GameStateSnapshot`).
+         *          하나라도 시작했으면 true 다. 상태 복원은 시작이 또 세운 파생까지 시작하려고 false 가 될 때까지 부른다.
          */
-        void dispatchPendingBeginPlay();
+        bool dispatchPendingBeginPlay();
 
         /**
          * @brief 아직 병합되지 않은 오브젝트를 드러나지 않게 둡니다(`GameObjectStore::stageGameObjects`). 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다.

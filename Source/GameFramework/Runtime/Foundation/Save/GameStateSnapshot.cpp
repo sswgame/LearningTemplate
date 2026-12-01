@@ -192,12 +192,11 @@ namespace sw
                 VectorUtil::sort( listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
                 // 파생 오브젝트는 씬 섹션에 없다. 주인과 차례를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
+                // 주인이 파생이어도 적는다(플레이어가 세운 몸의 외형 부품). 복원이 그 주인을 먼저 짝지은 뒤 찾는다.
                 vector<DerivedObjectID>  listDerived;
                 vector<GameObjectHandle> listHandle;
                 pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [pManager, &listDerived, &listHandle]( const GameObject* pSpawner )
                 {
-                    if ( pSpawner->isTransient() )
-                        return; // 주인도 파생이면 복원이 주인을 찾지 못한다
                     collectDerived( *pSpawner, listHandle );
                     for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( listHandle.size() ); ++ordinal )
                     {
@@ -308,20 +307,39 @@ namespace sw
             /**
              * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 (주인, 차례)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
              * @details 주인이 그 자리에서 다시 세우지 않은 파생은 짝이 없다. 그 바디가 리플레이 키의 물리 상태에 있으면 물리 복원이 까닭을 남기고 거절한다.
+             *          주인도 파생이면 그 주인이 앞 바퀴에서 짝지어진 뒤에 찾는다. 한 바퀴에 하나도 줄지 않으면 남은 것은 주인이 없다.
              */
             static void mapDerived( GameObjectManager& manager, const vector<DerivedObjectID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
-                vector<GameObjectHandle> listHandle;
+                vector<GameObjectHandle>       listHandle;
+                vector<const DerivedObjectID*> listPending;
                 for ( const DerivedObjectID& entry : listDerived )
                 {
-                    const auto        spawnerIt = inoutMapObjectID.find( entry._spawnerID );
-                    const GameObject* pSpawner  = spawnerIt != inoutMapObjectID.end() ? manager.findGameObjectByID( spawnerIt->second ) : nullptr;
-                    if ( pSpawner == nullptr )
-                        continue;
-                    collectDerived( *pSpawner, listHandle );
-                    const GameObject* const pDerived = entry._ordinal < listHandle.size() ? manager.resolveGameObject( listHandle[entry._ordinal] ) : nullptr;
-                    if ( pDerived != nullptr )
-                        inoutMapObjectID.emplace( entry._objectID, pDerived->getObjectID() );
+                    listPending.push_back( &entry );
+                }
+                bool bProgress = true;
+                while ( bProgress && listPending.empty() == false )
+                {
+                    bProgress = false;
+                    for ( size_t index = 0; index < listPending.size(); )
+                    {
+                        const DerivedObjectID& entry     = *listPending[index];
+                        const auto             spawnerIt = inoutMapObjectID.find( entry._spawnerID );
+                        if ( spawnerIt == inoutMapObjectID.end() )
+                        {
+                            ++index;
+                            continue;
+                        }
+                        const GameObject* const pSpawner = manager.findGameObjectByID( spawnerIt->second );
+                        if ( pSpawner != nullptr )
+                            collectDerived( *pSpawner, listHandle );
+                        const GameObject* const pDerived = pSpawner != nullptr && entry._ordinal < listHandle.size() ? manager.resolveGameObject( listHandle[entry._ordinal] ) : nullptr;
+                        if ( pDerived != nullptr )
+                            inoutMapObjectID.emplace( entry._objectID, pDerived->getObjectID() );
+                        listPending[index] = listPending.back(); // 짝이 있든 없든 주인을 본 항목은 끝났다
+                        listPending.pop_back();
+                        bProgress = true;
+                    }
                 }
             }
         };
@@ -573,10 +591,13 @@ namespace sw
             ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
         // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
         // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
+        // 시작이 세운 파생의 컴포넌트도 줄을 선다(플레이어가 세운 몸 → 그 몸의 외형이 세운 부품). 시작할 것이 없을 때까지 돈다.
         if ( bytesScene.empty() == false )
         {
-            pLiveManager->mergePendingAdds();
-            pLiveManager->dispatchPendingBeginPlay();
+            do
+            {
+                pLiveManager->mergePendingAdds();
+            } while ( pLiveManager->dispatchPendingBeginPlay() );
         }
         if ( pPartScene != nullptr )
             ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );

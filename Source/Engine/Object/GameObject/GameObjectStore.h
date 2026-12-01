@@ -194,8 +194,8 @@ namespace sw
         bool hasBegunPlay() const { return _bHasBegunPlay.load( std::memory_order_acquire ); }
         /** @brief 플레이 중에 붙은 컴포넌트를 시작 대기열에 넣습니다(`GameObject::attachCreatedComponent`). 핸들로 보관하므로 그 사이에 해체돼도 안전합니다. */
         void queueBeginPlay( ComponentHandle handle );
-        /** @brief 시작 대기열의 컴포넌트에 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 실행 중에 대기열에 들어온 것은 다음 번에 실행합니다. */
-        void dispatchPendingBeginPlay();
+        /** @brief 시작 대기열의 컴포넌트에 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 실행 중에 대기열에 들어온 것은 다음 번에 실행합니다. 하나라도 시작했으면 true 입니다(나눠 짓는 셀에 남은 것은 세지 않는다). */
+        bool dispatchPendingBeginPlay();
 
         /** @brief GameObject 를 지연 삭제 큐에 넣습니다(`GameObjectManager::destroyGameObject`). */
         void destroyGameObject( GameObject* pObj );

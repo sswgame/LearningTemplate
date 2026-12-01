@@ -197,6 +197,11 @@ namespace sw
         uint32 getKillCount() const { return _killCount; }
         /** @brief 매치에서 정해진 횟수만큼 쓰러져 이 사람의 판이 끝났으면 true 입니다(서버). */
         bool isOut() const { return _bOut == SW_TRUE; }
+        /**
+         * @brief 세운 몸(`_bodyPrefab`)을 내놓습니다(`Component::appendDerivedObjects`). 몸의 외형 부품은 몸의 외형이 이어서 낸다.
+         * @details 시작이 플러시 예약을 거는데 틱 밖이면 그 자리에서 돌아 몸을 세운다. 그래서 상태 복원이 시작을 부르는 동안 몸이 서서 리플레이 키가 (플레이어, 0)으로 짝짓는다.
+         */
+        void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const override { inoutListObject.push_back( _body ); }
 
     private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */

@@ -420,14 +420,15 @@ namespace sw
         _listPendingBeginPlay.push_back( handle );
     }
 
-    void GameObjectStore::dispatchPendingBeginPlay()
+    bool GameObjectStore::dispatchPendingBeginPlay()
     {
         {
             ScopedLock<mutex> lock{ _beginPlayMutex };
             if ( _listPendingBeginPlay.empty() )
-                return;
+                return false;
             _listProcessingBeginPlay.swap( _listPendingBeginPlay );
         }
+        bool bDispatched = false;
         // 핸들로 다시 찾는다. 대기열에 선 뒤 분리되었거나 오브젝트째 지워졌으면 건너뛴다. 삭제 대기면 dispatchBeginPlay 가 거른다.
         // 나눠 짓는 셀의 컴포넌트(`isStaged`)는 다 지어 드러날 때까지 줄에 남긴다.
         vector<ComponentHandle> listStillStaged;
@@ -437,7 +438,10 @@ namespace sw
             if ( pComp != nullptr && pComp->isStaged() )
                 listStillStaged.push_back( handle );
             else if ( pComp != nullptr )
+            {
                 pComp->dispatchBeginPlay();
+                bDispatched = true;
+            }
         }
         _listProcessingBeginPlay.clear();
         if ( listStillStaged.empty() == false )
@@ -445,6 +449,7 @@ namespace sw
             ScopedLock<mutex> lock{ _beginPlayMutex };
             _listPendingBeginPlay.insert( _listPendingBeginPlay.end(), listStillStaged.begin(), listStillStaged.end() );
         }
+        return bDispatched;
     }
 
     Component* GameObjectStore::resolveComponent( ComponentHandle handle ) const
