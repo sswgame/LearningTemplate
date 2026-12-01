@@ -39,7 +39,7 @@ namespace sw
         _settings{ std::move( settings ) },
         _authorization{},
         _pSecurity{ pSecurity },
-        _authExpiresWallMs{ 0 }
+        _authExpires{}
     {
     }
 
@@ -90,18 +90,18 @@ namespace sw
     const HTTPHeader& AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
     {
         using Internal = AppleReceiptValidatorInternal;
-        if ( _authorization._value.empty() == false && ( now + Internal::kAuthRefreshMargin ).count() < _authExpiresWallMs )
+        if ( _authorization._value.empty() == false && now + Internal::kAuthRefreshMargin < _authExpires )
             return _authorization;
-        const int64 issuedAtSec = now.toSeconds();
-        const int64 expiresMs   = ( now + Internal::kAuthLifetime ).count();
-        JSONWriter  writer;
+        const int64            issuedAtSec = now.toSeconds();
+        const UnixMilliseconds expires     = now + Internal::kAuthLifetime;
+        JSONWriter             writer;
         writer.beginObject();
         writer.key( "iss" );
         writer.valueString( _settings._issuerID );
         writer.key( "iat" );
         writer.valueInt( issuedAtSec );
         writer.key( "exp" );
-        writer.valueInt( expiresMs / constant::time::kMillisecondsPerSecond );
+        writer.valueInt( expires.toSeconds() );
         writer.key( "aud" );
         writer.valueString( AppleReceiptSettings::kAudience );
         writer.key( "bid" );
@@ -119,7 +119,7 @@ namespace sw
         }
         _authorization = HTTPHeader::makeBearerAuthorization( token );
         StringUtil::wipeSecret( token );
-        _authExpiresWallMs = expiresMs;
+        _authExpires = expires;
         return _authorization;
     }
 

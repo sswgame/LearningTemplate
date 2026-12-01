@@ -26,8 +26,8 @@ namespace sw::editor
         {
             /** @brief `netplay.stats` 의 기본 시한(초)입니다. */
             static constexpr int32 kDefaultStatsWaitSeconds = 30;
-            /** @brief `netplay.waitResent` 가 보고를 다시 묻는 간격(밀리초)입니다. 재전송은 벽시계 시한으로 일어나므로 시간 간격으로 묻습니다. */
-            static constexpr int64 kResentPollMilliseconds = 200;
+            /** @brief `netplay.waitResent` 가 보고를 다시 묻는 간격입니다. 재전송은 벽시계 시한으로 일어나므로 시간 간격으로 묻습니다. */
+            static constexpr Duration kResentPoll = Duration::fromMilliseconds( 200 );
             /** @brief 자식 프로세스에 보고를 묻는 명령입니다(`GameNetSessionSubsystem` 의 개발 명령). */
             static constexpr const utf8* kStatsCommand = "net.emulation stats";
 
@@ -110,8 +110,8 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeoutMilliseconds 가 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
-            static int32 askStats( EditorNetPlaySessionSubsystem& session, int64 timeoutMilliseconds, int32& outAskedCount )
+            /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
+            static int32 askStats( EditorNetPlaySessionSubsystem& session, Duration timeout, int32& outAskedCount )
             {
                 const int32    processCount = session.getProcessCount();
                 vector<uint32> listReportCount;
@@ -124,7 +124,7 @@ namespace sw::editor
                 }
                 const int32 askedCount    = outAskedCount;
                 int32       answeredCount = 0;
-                session.updateUntil( timeoutMilliseconds, [&]()
+                session.updateUntil( timeout, [&]()
                 {
                     answeredCount = 0;
                     for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
@@ -162,7 +162,7 @@ namespace sw::editor
                     return true;
                 }
                 int32       askedCount    = 0;
-                const int32 answeredCount = askStats( *pSession, static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond, askedCount );
+                const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
                 outReply                  = makeStatsReply( *pSession, answeredCount, askedCount );
                 return true;
             }
@@ -187,17 +187,17 @@ namespace sw::editor
                     outReply = "no multiplayer session is running";
                     return true;
                 }
-                const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond ) );
+                const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( seconds ) );
                 int32          askedCount    = 0;
                 int32          answeredCount = 0;
                 bool           bReached      = false;
                 while ( true )
                 {
-                    answeredCount = askStats( *pSession, deadline.getRemaining().toMilliseconds(), askedCount );
+                    answeredCount = askStats( *pSession, deadline.getRemaining(), askedCount );
                     bReached      = static_cast<int32>( sumReports( *pSession )._resentMessageCount ) >= wantedCount;
                     if ( bReached || deadline.isExpired() )
                         break;
-                    pSession->updateUntil( kResentPollMilliseconds, []()
+                    pSession->updateUntil( kResentPoll, []()
                     { return false; } );
                 }
                 outReply = makeStatsReply( *pSession, answeredCount, askedCount );

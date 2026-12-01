@@ -287,12 +287,12 @@ namespace sw
 
         struct ConnectionState
         {
-            uint64    _remoteKey{ 0 };
-            AccountID _accountID{ kInvalidAccountID };
-            int64     _openedMs{ 0 }; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeout`)의 기준
-            uint8     _bHelloDone{ SW_FALSE };
-            uint8     _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
-            uint8     _bClosing{ SW_FALSE };       ///< 주소별 상한이나 Hello 기한으로 닫는 중 — 요청을 받지 않는다
+            uint64           _remoteKey{ 0 };
+            AccountID        _accountID{ kInvalidAccountID };
+            UnixMilliseconds _opened{}; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeout`)의 기준
+            uint8            _bHelloDone{ SW_FALSE };
+            uint8            _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
+            uint8            _bClosing{ SW_FALSE };       ///< 주소별 상한이나 Hello 기한으로 닫는 중 — 요청을 받지 않는다
         };
 
         struct BusSubscription
@@ -353,7 +353,7 @@ namespace sw
         unique_ptr<ListenerTransport>                    _listenerTransport;        ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다
         UnixMilliseconds                                 _nowMs;
         IDAllocator<uint64>                              _busSubscriptionIDAllocator; ///< 버스 구독 번호
-        int64                                            _nextHelloSweepMs;           ///< 다음 Hello 기한 검사 시각
+        UnixMilliseconds                                 _nextHelloSweep;             ///< 다음 Hello 기한 검사 시각
         uint64                                           _schemaHash;                 ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
         uint8                                            _bInitialized;
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

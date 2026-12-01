@@ -3,6 +3,7 @@
 #include "Engine/Observability/ProcessMetrics.h"
 
 #include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -27,7 +28,7 @@ namespace sw
     {
     }
 
-    void ProcessMetrics::initialize( MetricRegistry* pRegistry, int64 startUnixMilliseconds )
+    void ProcessMetrics::initialize( MetricRegistry* pRegistry, UnixMilliseconds start )
     {
         if ( pRegistry == nullptr )
             return;
@@ -35,7 +36,7 @@ namespace sw
         _pPeakResidentGauge = pRegistry->registerGauge( "process_resident_memory_max_bytes", "Peak resident memory size in bytes since the process started" );
         MetricGauge* pStart = pRegistry->registerGauge( "process_start_time_seconds", "Start time of the process since the Unix epoch in seconds" );
         if ( pStart != nullptr )
-            pStart->set( static_cast<float64>( startUnixMilliseconds ) / constant::time::kMillisecondsPerSecond );
+            pStart->set( static_cast<float64>( start.count() ) / constant::time::kMillisecondsPerSecond );
         update();
     }
 

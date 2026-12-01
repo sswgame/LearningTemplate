@@ -445,7 +445,7 @@ namespace sw
             return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
-            const bool bStale      = Duration::fromMilliseconds( nowMs.count() - status._heartbeat.count() ) > _settings._staleMs;
+            const bool bStale      = nowMs - status._heartbeat > _settings._staleMs;
             const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
             if ( bSkipServer )
                 continue;

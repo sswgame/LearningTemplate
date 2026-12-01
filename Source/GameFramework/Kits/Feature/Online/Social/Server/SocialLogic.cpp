@@ -410,9 +410,9 @@ namespace sw
     {
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
-            if ( local._status == SocialPresenceStatus::Offline || nowMs.count() - local._presenceWrittenMs < SocialLogicInternal::kPresenceRefresh.toMilliseconds() )
+            if ( local._status == SocialPresenceStatus::Offline || nowMs - local._presenceWritten < SocialLogicInternal::kPresenceRefresh )
                 continue;
-            local._presenceWrittenMs = nowMs.count();
+            local._presenceWritten = nowMs;
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
         }
@@ -602,10 +602,10 @@ namespace sw
             pushCompletion( requestTag, SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 캐시 값을 못 쓰면 이 서버의 상태도 바꾸지 않는다
             return;
         }
-        LocalAccount& local      = ensureLocal( accountID );
-        local._status            = status;
-        local._activity          = string( activity );
-        local._presenceWrittenMs = nowMs.count();
+        LocalAccount& local    = ensureLocal( accountID );
+        local._status          = status;
+        local._activity        = string( activity );
+        local._presenceWritten = nowMs;
         publishPresence( accountID, local );
         pushCompletion( requestTag, SocialResult::Ok );
     }

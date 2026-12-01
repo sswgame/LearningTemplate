@@ -97,6 +97,6 @@ namespace sw
         AppleReceiptSettings  _settings;
         HTTPHeader            _authorization; ///< 20 분 쓰는 서명 토큰 머리. 덮이거나 사라질 때 형식이 지운다
         INetSecurityProvider* _pSecurity;
-        int64                 _authExpiresWallMs;
+        UnixMilliseconds      _authExpires;
     };
 } // namespace sw

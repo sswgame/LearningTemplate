@@ -170,9 +170,9 @@ namespace sw::editor
          *          게임 스레드를 막고 기다리는 것이 의도입니다. 조건은 `update` 뒤에 보므로 마지막으로 모은 줄까지 반영합니다.
          */
         template <typename Predicate>
-        void updateUntil( int64 timeoutMilliseconds, const Predicate& isDone )
+        void updateUntil( Duration timeout, const Predicate& isDone )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
             while ( true )
             {
                 update();

@@ -506,9 +506,6 @@ namespace sw::editor
                 bool                           _bForceNext{ false }; ///< 다음 판은 주기를 보지 않는다(`autosave.documentsNow`).
             };
 
-            /** @brief 설정의 초를 시계의 밀리초로 바꾸는 배수입니다. */
-            static constexpr float64 kMillisecondsPerSecond = 1000.0;
-
             static State& getState() { return getEditorState<State>(); }
 
             [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -543,8 +540,7 @@ namespace sw::editor
         const EditorJobPoll poll = state._writeJob.take( writtenCount ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다
         if ( poll == EditorJobPoll::Ready )
             state._writtenCount += writtenCount;
-        const float64 intervalMilli = static_cast<float64>( getEditorToolDefaults()._documentAutosaveSeconds ) * Internal::kMillisecondsPerSecond;
-        if ( state._bForceNext == false && static_cast<float64>( state._sinceCopy.getElapsed().toMilliseconds() ) < intervalMilli )
+        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < Duration::fromSeconds( getEditorToolDefaults()._documentAutosaveSeconds ) )
             return;
         if ( poll == EditorJobPoll::Running )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다

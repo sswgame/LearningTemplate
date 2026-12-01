@@ -31,11 +31,11 @@ namespace sw::editor
          * @brief "Which objects differ" 를 시작합니다. 채널에서 읽은 칸은 바로 받고, 클라이언트에서 읽은 칸은 표준 입력에 `state.objectline` 을 물어 답을 기다린다.
          * @details 두 칸의 답이 모이면 틱 머리 검증을 거치는 `EditorStateHashCompare::compareObjects` 하나로 견준다(서버 칸과 같은 규칙).
          */
-        void startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds );
+        void startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout );
         /** @brief 오브젝트 해시 답을 기다리는 중이면 true 입니다. */
         bool isWaitingForObjects() const { return _bObjectRequest != SW_FALSE; }
-        /** @brief 온 답을 칸에 담고, 오브젝트 답이 모였으면 견주고, @p timeoutMilliseconds 를 넘긴 질의는 오류로 끝냅니다. 프레임마다 부릅니다. */
-        void poll( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds );
+        /** @brief 온 답을 칸에 담고, 오브젝트 답이 모였으면 견주고, @p timeout 을 넘긴 질의는 오류로 끝냅니다. 프레임마다 부릅니다. */
+        void poll( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout );
 
         /** @brief 마지막 질의 오류입니다(시간 초과 포함). 새 질의가 시작되면 비웁니다. */
         const string& getError() const { return _errorText; }
@@ -43,8 +43,8 @@ namespace sw::editor
         void          clearError() { _errorText.clear(); }
 
     private:
-        void pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds );
-        void pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds );
+        void pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout );
+        void pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout );
 
     private:
         int32                   _arrPendingProcess[EditorStateHashCompare::kSourceCount];       ///< 칸마다 답을 기다리는 클라이언트 프로세스 번호(-1 이면 없다)

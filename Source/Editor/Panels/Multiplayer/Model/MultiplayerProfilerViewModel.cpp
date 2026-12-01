@@ -57,7 +57,7 @@ namespace sw::editor
                     return true;
                 }
                 EditorNetProfilerHistory& history = getHistory();
-                pSession->updateUntil( static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond, [&]()
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
                 {
                     history.update( *pSession, MonotonicClock::nowSeconds() );
                     return false; // 시한까지 모은다

@@ -71,12 +71,12 @@ namespace sw
         /** @brief 부분 환불 주문에서 돌려준 품목의 상태(`itemstatus` 의 `Refunded` · `Chargedback`)면 true 입니다. */
         static bool isRefundedItemStatus( string_view itemStatus );
         /** @brief `YYYY-MM-DDTHH:MM:SS` (UTC, 끝의 `Z` 는 있어도 된다)를 유닉스 밀리초로 읽습니다. 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseTime( string_view text, int64& outUnixMs );
-        /** @brief 유닉스 밀리초를 `YYYY-MM-DDTHH:MM:SS` (UTC)로 씁니다. */
-        static string formatTime( int64 unixMs );
+        [[nodiscard]] static bool parseTime( string_view text, UnixMilliseconds& outTime );
+        /** @brief 유닉스 시각을 `YYYY-MM-DDTHH:MM:SS` (UTC)로 씁니다. 초 아래는 버린다. */
+        static string formatTime( UnixMilliseconds time );
 
         string makeQueryURL( string_view orderID ) const;
-        string makeReportURL( int64 sinceUnixMs ) const;
+        string makeReportURL( UnixMilliseconds since ) const;
 
     private:
         [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;

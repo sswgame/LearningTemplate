@@ -995,11 +995,11 @@ namespace sw
                 case LeaderboardReset::Weekly:
                 {
                     // 기간 끝 + 보존 기간이 지나지 않은 기간을 지금부터 거꾸로 걷는다(기간 시작은 초기화 시각마다다)
-                    const int64 periodMs = ( board._reset == LeaderboardReset::Daily ? Internal::kDay : Internal::kWeek ).toMilliseconds();
-                    for ( int64 periodStartMs = static_cast<int64>( computePeriodID( board, nowMs ) );
-                          periodStartMs > 0 && periodStartMs + periodMs + _pastScoreRetention.toMilliseconds() >= nowMs.count() && erased == ServiceStoreResult::Ok; periodStartMs -= periodMs )
+                    const Duration period = board._reset == LeaderboardReset::Daily ? Internal::kDay : Internal::kWeek;
+                    for ( UnixMilliseconds periodStart{ static_cast<int64>( computePeriodID( board, nowMs ) ) };
+                          periodStart > UnixMilliseconds{} && periodStart + period + _pastScoreRetention >= nowMs && erased == ServiceStoreResult::Ok; periodStart = periodStart - period )
                     {
-                        erased = eraseScore( board, static_cast<uint64>( periodStartMs ) );
+                        erased = eraseScore( board, static_cast<uint64>( periodStart.count() ) ); // 기간 id 는 기간 시작 시각이다
                     }
                     break;
                 }
@@ -1232,18 +1232,18 @@ namespace sw
 
     Duration LeaderboardLogic::computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds nowMs ) const
     {
-        using Internal    = LeaderboardLogicInternal;
-        int64 periodEndMs = 0;
+        using Internal = LeaderboardLogicInternal;
+        UnixMilliseconds periodEnd{};
         switch ( definition._reset )
         {
             case LeaderboardReset::Daily:
             {
-                periodEndMs = static_cast<int64>( periodID ) + Internal::kDay.toMilliseconds(); // 기간 id 는 기간 시작 시각이다
+                periodEnd = UnixMilliseconds{ static_cast<int64>( periodID ) } + Internal::kDay; // 기간 id 는 기간 시작 시각이다
                 break;
             }
             case LeaderboardReset::Weekly:
             {
-                periodEndMs = static_cast<int64>( periodID ) + Internal::kWeek.toMilliseconds();
+                periodEnd = UnixMilliseconds{ static_cast<int64>( periodID ) } + Internal::kWeek;
                 break;
             }
             case LeaderboardReset::Season:
@@ -1251,7 +1251,7 @@ namespace sw
                 for ( const LeaderboardSeason& season : definition._listSeason )
                 {
                     if ( season._seasonID == periodID )
-                        periodEndMs = season._end.count();
+                        periodEnd = season._end;
                 }
                 break;
             }
@@ -1260,9 +1260,11 @@ namespace sw
                 return Duration::zero(); // 초기화가 없는 보드의 순위는 하나뿐이다 — 지우지 않는다
             }
         }
-        if ( periodEndMs <= 0 )
+        if ( periodEnd <= UnixMilliseconds{} )
             return Duration::zero();
-        return Duration::fromMilliseconds( MathUtil::max<int64>( 1, periodEndMs + Internal::kRankRetentionGrace.toMilliseconds() - nowMs.count() ) );
+        const Duration     remaining = periodEnd + Internal::kRankRetentionGrace - nowMs;
+        constexpr Duration kMinimum  = Duration::fromMilliseconds( 1 );
+        return remaining > kMinimum ? remaining : kMinimum;
     }
 
     void LeaderboardLogic::submitCacheScore( const string& rankKey, AccountID accountID, int64 cacheScore )

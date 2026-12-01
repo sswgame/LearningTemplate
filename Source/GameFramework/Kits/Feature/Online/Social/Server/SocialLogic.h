@@ -139,7 +139,7 @@ namespace sw
         {
             vector<SocialLink>   _listLink{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
             string               _activity{};
-            int64                _presenceWrittenMs{ 0 };
+            UnixMilliseconds     _presenceWritten{};
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
             uint8                _bLoading{ SW_FALSE };

@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePointFwd.h"
 
 namespace sw
 {
@@ -24,7 +25,7 @@ namespace sw
         ProcessMetrics();
 
         /** @brief 지표를 올리고 시작 시각을 적습니다. @p pRegistry 가 null 이면 아무것도 세지 않습니다. */
-        void initialize( MetricRegistry* pRegistry, int64 startUnixMilliseconds );
+        void initialize( MetricRegistry* pRegistry, UnixMilliseconds start );
         /** @brief 메모리를 다시 읽어 게이지를 바꿉니다. */
         void update();
 

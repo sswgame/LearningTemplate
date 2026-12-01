@@ -44,7 +44,7 @@ namespace sw::editor
         return true;
     }
 
-    void MultiplayerSyncClientQuery::pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds )
+    void MultiplayerSyncClientQuery::pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
     {
         for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
         {
@@ -60,11 +60,11 @@ namespace sw::editor
             if ( status._stateHashReportCount == _arrPendingReportCount[sourceIndex] )
             {
                 // 클라이언트는 잘못된 질문에 오류 줄로 답하고 그 답은 이력 답 수를 늘리지 않는다 - 상한 없이 기다리면 영원히 대기 상태로 남는다.
-                if ( _arrPendingWatch[sourceIndex].getElapsed().toMilliseconds() >= timeoutMilliseconds )
+                if ( _arrPendingWatch[sourceIndex].getElapsed() >= timeout )
                 {
                     _arrPendingProcess[sourceIndex] = -1;
                     StringBuilder<constant::buffer::kMax256> errorTextBuilder;
-                    errorTextBuilder.appendFormat( "Timed out waiting for %#'s history (no valid answer within %# ms)", status._label, timeoutMilliseconds );
+                    errorTextBuilder.appendFormat( "Timed out waiting for %#'s history (no valid answer within %# ms)", status._label, timeout.toMilliseconds() );
                     _errorText = string( errorTextBuilder.view() );
                     SW_LOG_WARNING_ID( "MultiplayerSync.Sync", "Sync %#", _errorText );
                 }
@@ -80,7 +80,7 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerSyncClientQuery::startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds )
+    void MultiplayerSyncClientQuery::startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
     {
         _bObjectRequest    = SW_FALSE;
         uint64 channelTick = 0;
@@ -115,10 +115,10 @@ namespace sw::editor
         _bObjectRequest = SW_TRUE;
         _errorText.clear();
         _objectWatch.restart();
-        pollObjects( processes, compare, timeoutMilliseconds ); // 채널 칸뿐이면 바로 견준다
+        pollObjects( processes, compare, timeout ); // 채널 칸뿐이면 바로 견준다
     }
 
-    void MultiplayerSyncClientQuery::pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds )
+    void MultiplayerSyncClientQuery::pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
     {
         if ( _bObjectRequest == SW_FALSE )
             return;
@@ -145,11 +145,11 @@ namespace sw::editor
         }
         if ( bAllIn == false )
         {
-            if ( _objectWatch.getElapsed().toMilliseconds() >= timeoutMilliseconds )
+            if ( _objectWatch.getElapsed() >= timeout )
             {
                 _bObjectRequest = SW_FALSE;
                 StringBuilder<constant::buffer::kMax256> errorTextBuilder;
-                errorTextBuilder.appendFormat( "Timed out waiting for the object hashes (no valid answer within %# ms)", timeoutMilliseconds );
+                errorTextBuilder.appendFormat( "Timed out waiting for the object hashes (no valid answer within %# ms)", timeout.toMilliseconds() );
                 _errorText = string( errorTextBuilder.view() );
                 SW_LOG_WARNING_ID( "MultiplayerSync.Sync", "Sync %#", _errorText );
             }
@@ -160,9 +160,9 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotCompare", "Sync could not compare objects: %#", compare.getLastError() );
     }
 
-    void MultiplayerSyncClientQuery::poll( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, int64 timeoutMilliseconds )
+    void MultiplayerSyncClientQuery::poll( IEditorNetPlayProcesses& processes, EditorStateHashCompare& compare, Duration timeout )
     {
-        pollHistory( processes, compare, timeoutMilliseconds );
-        pollObjects( processes, compare, timeoutMilliseconds );
+        pollHistory( processes, compare, timeout );
+        pollObjects( processes, compare, timeout );
     }
 } // namespace sw::editor

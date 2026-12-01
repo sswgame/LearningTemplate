@@ -72,7 +72,7 @@ namespace sw
 
         string makeProductURL( string_view productID, string_view purchaseToken ) const;
         string makeAcknowledgeURL( string_view productID, string_view purchaseToken ) const;
-        string makeVoidedURL( int64 sinceUnixMs, string_view pageToken ) const;
+        string makeVoidedURL( UnixMilliseconds since, string_view pageToken ) const;
 
     private:
         [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;

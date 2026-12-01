@@ -146,7 +146,7 @@
     "Source/Editor/Common/Commands/Asset/EditorAssetFileCommands.cpp": {"integer": 1},
     "Source/Editor/Common/Commands/Diagnostics/EditorAssertDevCommands.cpp": {"integer": 1},
     "Source/Editor/Common/Commands/Play/EditorScenarioRecordCommands.cpp": {"integer": 1},
-    "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp": {"float": 1, "integer": 1},
+    "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp": {"integer": 1},
     "Source/Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.cpp": {"integer": 1},
     "Source/Editor/Common/Commands/Scene/EditorReflectionProbeBakeSubsystem.cpp": {"integer": 1},
     "Source/Editor/Common/Commands/Scene/EditorSceneCommands.cpp": {"float": 1},

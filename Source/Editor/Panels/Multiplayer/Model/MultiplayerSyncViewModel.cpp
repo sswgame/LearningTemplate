@@ -30,11 +30,8 @@ namespace sw::editor
             /** @brief 탭과 `netplay.sync` 가 같이 쓰는 비교입니다(창을 닫았다 열어도 남는다). 에디터 범위의 상태 저장소가 소유한다. */
             static EditorStateHashCompare& getCompare() { return getEditorState<EditorStateHashCompare>(); }
 
-            /** @brief 클라이언트 답을 기다리는 상한(밀리초)입니다. 값은 환경설정 섹션 `EditorSyncPreferences` 가 준다. */
-            static int64 getReplyTimeoutMilliseconds()
-            {
-                return static_cast<int64>( getPreferences<EditorSyncPreferences>()._clientReplyTimeoutSeconds * static_cast<float32>( constant::time::kMillisecondsPerSecond ) );
-            }
+            /** @brief 클라이언트 답을 기다리는 상한입니다. 값은 환경설정 섹션 `EditorSyncPreferences` 가 준다. */
+            static Duration getReplyTimeout() { return Duration::fromSeconds( getPreferences<EditorSyncPreferences>()._clientReplyTimeoutSeconds ); }
 
             /** @brief 사람이 친 경로를 이 실행의 산출물 폴더(`ProcessRoots::_saved`) 아래로 풉니다 — 작업 폴더가 아니다. 경로가 아니면(드라이브 상대) 빈 값이라 읽기 · 쓰기가 실패로 알린다. */
             static AbsolutePath resolveTypedPath( string_view typedPath )
@@ -261,7 +258,7 @@ namespace sw::editor
     void MultiplayerSyncViewModel::poll()
     {
         _pClientQuery->poll( MultiplayerSessionViewModel::getSession().getNetPlayProcesses(), MultiplayerSyncViewModelInternal::getCompare(),
-                             MultiplayerSyncViewModelInternal::getReplyTimeoutMilliseconds() );
+                             MultiplayerSyncViewModelInternal::getReplyTimeout() );
     }
 
     void MultiplayerSyncViewModel::gather( MultiplayerSyncViewState& outState ) const
@@ -363,7 +360,7 @@ namespace sw::editor
     void MultiplayerSyncViewModel::startObjectCompare()
     {
         _pClientQuery->startObjectCompare( MultiplayerSessionViewModel::getSession().getNetPlayProcesses(), MultiplayerSyncViewModelInternal::getCompare(),
-                                           MultiplayerSyncViewModelInternal::getReplyTimeoutMilliseconds() );
+                                           MultiplayerSyncViewModelInternal::getReplyTimeout() );
     }
 
     void MultiplayerSyncViewModel::startReplayServer( const string& intentPath )
