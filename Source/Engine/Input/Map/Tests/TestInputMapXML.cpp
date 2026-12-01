@@ -16,7 +16,7 @@ namespace
         using namespace sw;
         map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         map.bind( hashed_string( "Fire" ), InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 1 ), ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
-        (void)map.setBindingTriggerTime( hashed_string( "Fire" ), 0, 0.4f );
+        (void)map.setBindingTriggerTime( hashed_string( "Fire" ), 0, Duration::fromSeconds( 0.4 ) );
         map.bindShortcut( hashed_string( "Save" ), Key::S, static_cast<uint8>( ModifierKey::Ctrl | ModifierKey::Shift ), ActionTrigger::Pressed, hashed_string( "Editor" ) );
         map.bindAxis1DComposite( hashed_string( "Zoom" ), InputSlot::fromKey( Key::Q ), InputSlot::fromKey( Key::E ), hashed_string( "Gameplay" ), ActionTrigger::Down );
         map.bindVector2D( hashed_string( "Move" ), Key::W, Key::S, Key::A, Key::D, 0.1f, hashed_string( "Gameplay" ) );

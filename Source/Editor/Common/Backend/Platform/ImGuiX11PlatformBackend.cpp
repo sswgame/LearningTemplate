@@ -164,7 +164,7 @@ namespace sw::editor
             if ( _monitorGeneration != _pWindow->getMonitorGeneration() && updateMonitors() == false )
                 SW_LOG_WARNING_ID( "ImGuiX11.NoMonitorAfterChange", "The X11 window reports no monitor after a display change" );
 
-            io.DeltaTime = static_cast<float32>( _timer.lap().toSeconds() );
+            io.DeltaTime = _timer.lap().toSecondsFloat32();
             if ( io.DeltaTime <= 0.0f )
                 io.DeltaTime = 0.00001f;
 

@@ -383,7 +383,7 @@ namespace sw
             return;
         // 방울은 줄기가 턱에 닿은 뒤 잠시, 가닥은 방아쇠가 켜진 동안이다.
         if ( arrivedCount > 0 )
-            stream._dripRemaining = static_cast<float32>( def._dripSeconds.toSeconds() );
+            stream._dripRemaining = def._dripSeconds.toSecondsFloat32();
         const bool bWanted    = def._bStrand ? amount > 0.0f : stream._dripRemaining > 0.0f;
         stream._dripRemaining = MathUtil::max( 0.0f, stream._dripRemaining - seconds );
 

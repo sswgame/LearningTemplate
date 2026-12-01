@@ -104,7 +104,7 @@ SW_TEST_CASE( HapticEffectTest, ConstantEffectIsSentOnce )
 {
     RecordingFeedbackDevice output;
     HapticPlayback          playback;
-    SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.3f, 0.7f, 1.0f ), 1.0f, output ) );
+    SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.3f, 0.7f, Duration::fromSeconds( 1 ) ), 1.0f, output ) );
     playback.advance( 0.1f, output );
     playback.advance( 0.1f, output );
     SW_EXPECT_EQUAL( output._setCount, 1u );
@@ -116,8 +116,8 @@ SW_TEST_CASE( HapticEffectTest, OverlappingEffectsCombineByMaximumPerMotor )
 {
     RecordingFeedbackDevice output;
     HapticPlayback          playback;
-    SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.3f, 0.9f, 1.0f ), 1.0f, output ) );
-    SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.8f, 0.2f, 0.2f ), 1.0f, output ) );
+    SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.3f, 0.9f, Duration::fromSeconds( 1 ) ), 1.0f, output ) );
+    SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.8f, 0.2f, Duration::fromSeconds( 0.2 ) ), 1.0f, output ) );
     SW_EXPECT_EQUAL( playback.getActiveCount(), 2u );
     SW_EXPECT_NEAR( output._low, 0.8f, 1.0e-6f ); // 모터마다 큰 값
     SW_EXPECT_NEAR( output._high, 0.9f, 1.0e-6f );
@@ -139,7 +139,7 @@ SW_TEST_CASE( HapticEffectTest, ActiveEffectsAreCappedByDroppingTheOldest )
     HapticPlayback          playback;
     for ( uint32 index = 0; index < HapticPlayback::kMaxActiveEffects + 3; ++index )
     {
-        SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.1f, 0.1f, 1.0f ), 1.0f, output ) );
+        SW_EXPECT_TRUE( playback.start( HapticEffectDef::makeConstant( 0.1f, 0.1f, Duration::fromSeconds( 1 ) ), 1.0f, output ) );
     }
     SW_EXPECT_EQUAL( playback.getActiveCount(), HapticPlayback::kMaxActiveEffects );
 }

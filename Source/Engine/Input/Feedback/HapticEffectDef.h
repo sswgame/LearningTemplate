@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -76,8 +77,8 @@ namespace sw
         /** @brief @p time 초의 두 모터 세기(x 저주파, y 고주파)입니다. `Loop` 는 길이로 감고, `PingPong` 은 끝에서 되짚고, `Once` 는 끝 값을 유지합니다. */
         float2 evaluate( float32 time ) const;
 
-        /** @brief @p durationSeconds 동안 같은 세기인 효과를 만듭니다(`GamepadDevice::playVibration`). */
-        static shared_ptr<const HapticEffectDef> makeConstant( float32 lowFrequency, float32 highFrequency, float32 durationSeconds );
+        /** @brief @p length 동안 같은 세기인 효과를 만듭니다(`GamepadDevice::playVibration`). */
+        static shared_ptr<const HapticEffectDef> makeConstant( float32 lowFrequency, float32 highFrequency, Duration length );
     };
 
     /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `HapticEffect.cpp` 의 정의 줄이 한다. */

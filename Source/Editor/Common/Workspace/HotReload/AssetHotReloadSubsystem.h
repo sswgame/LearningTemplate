@@ -171,7 +171,7 @@ namespace sw::editor
          * @brief 원본 하나의 임포트를 잡에 올립니다. 에디터 스레드에서만 부릅니다(감시 이벤트가 부르며, 테스트가 직접 넣는다).
          * @details 같은 원본이 이미 기다리면 합친다. 같은 원본을 지금 임포트하는 중이면 잡을 취소해(다음 원본 전에 멈춘다) 앞 잡의 남은 일을 버리고, 이 원본을 다시 올린다.
          *          한 번에 잡 하나만 돌고 다음 잡은 `update` 가 시작한다.
-         * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`).
+         * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`). nullptr 이면 원본이 아닌 바뀐 입력이고, 잡은 그 파일을 입력으로 적은 원본만 찾아 돌려준다.
          */
         void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport );
 

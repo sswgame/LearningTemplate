@@ -75,11 +75,11 @@ namespace sw
      */
     struct SW_API InputTriggerRules
     {
-        Duration _doubleClickSeconds{ Duration::fromSeconds( InputMapDefaults::kDoubleClickTime ) };
+        Duration _doubleClickSeconds{ InputMapDefaults::kDoubleClickSeconds };
         float32  _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
         float32  _dragThreshold{ InputMapDefaults::kDragThreshold }; ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀, `dragThreshold`)
-        Duration _doubleTapSeconds{ Duration::fromSeconds( InputMapDefaults::kDoubleTapTime ) };
-        Duration _holdThresholdSeconds{ Duration::fromSeconds( InputMapDefaults::kHoldThreshold ) };
+        Duration _doubleTapSeconds{ InputMapDefaults::kDoubleTapSeconds };
+        Duration _holdThresholdSeconds{ InputMapDefaults::kHoldThresholdSeconds };
         Duration _navRepeatDelaySeconds{ Duration::fromSeconds( 0.4 ) };
         Duration _navRepeatRateSeconds{ Duration::fromSeconds( 0.08 ) };
 

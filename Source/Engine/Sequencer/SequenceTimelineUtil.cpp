@@ -765,7 +765,7 @@ namespace sw
         {
             SequenceCameraSignal signal;
             signal._item         = *pCut;
-            signal._blendSeconds = static_cast<float32>( asset._cameraBlendInSeconds.toSeconds() );
+            signal._blendSeconds = asset._cameraBlendInSeconds.toSecondsFloat32();
             signal._kind         = SequenceCameraSignalKind::CinematicBegin;
             outListSignal.push_back( signal );
         }
@@ -773,7 +773,7 @@ namespace sw
         {
             SequenceCameraSignal signal;
             signal._item         = *pPreviousCut;
-            signal._blendSeconds = static_cast<float32>( asset._cameraBlendOutSeconds.toSeconds() );
+            signal._blendSeconds = asset._cameraBlendOutSeconds.toSecondsFloat32();
             signal._kind         = SequenceCameraSignalKind::CinematicEnd;
             outListSignal.push_back( signal );
         }

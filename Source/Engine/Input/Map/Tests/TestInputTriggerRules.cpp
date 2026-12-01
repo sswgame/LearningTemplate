@@ -15,8 +15,8 @@ namespace
         static ActionBinding makeBinding( ActionTrigger trigger, float32 triggerTime = 0.0f )
         {
             ActionBinding binding{};
-            binding._trigger     = trigger;
-            binding._triggerTime = triggerTime;
+            binding._trigger        = trigger;
+            binding._triggerSeconds = Duration::fromSeconds( triggerTime );
             return binding;
         }
 
@@ -84,7 +84,7 @@ SW_TEST_CASE( InputTriggerRulesTest, HoldThresholdUsesBindingTimeFirst )
     const InputTriggerRules rules{};
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::HoldThreshold, 0.5f );
     SW_EXPECT_NEAR( 0.5f, rules.getEffectiveTriggerTime( binding ), 0.0001f );
-    SW_EXPECT_NEAR( InputMapDefaults::kHoldThreshold, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
+    SW_EXPECT_NEAR( InputMapDefaults::kHoldThresholdSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
 
     InputBindingState state{};
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.4f ) );
@@ -256,6 +256,6 @@ SW_TEST_CASE( InputTriggerRulesTest, TriggersWithoutTimeReportZero )
     const InputTriggerRules rules{};
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pressed, 1.0f ) ), 0.0001f );
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Click, 1.0f ) ), 0.0001f );
-    SW_EXPECT_NEAR( InputMapDefaults::kTapMaxTime, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
-    SW_EXPECT_NEAR( InputMapDefaults::kPulseInterval, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
+    SW_EXPECT_NEAR( InputMapDefaults::kTapMaxSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
+    SW_EXPECT_NEAR( InputMapDefaults::kPulseIntervalSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
 }

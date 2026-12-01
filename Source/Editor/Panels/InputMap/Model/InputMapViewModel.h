@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -196,7 +197,7 @@ namespace sw::editor
         bool resetActionToDefault( const hashed_string& action );
         bool setLayerEnabled( const hashed_string& layer, bool bEnabled );
         bool setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger );
-        bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds );
+        bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time );
         bool setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate );
         bool setBindingTapCount( const hashed_string& action, uint32 bindIndex, uint8 tapCount );
         /** @brief 바인딩을 이미 있는 레이어로 옮깁니다. */
@@ -230,8 +231,8 @@ namespace sw::editor
         static void postKey( Key key, bool bDown );
         /** @brief 0 번 패드의 왼쪽 스틱 축(0 · 1)을 @p stick 으로 둡니다. 패드가 없으면 아무것도 하지 않습니다. */
         static void setVirtualStick( float2 stick );
-        /** @brief 0 번 패드를 @p seconds 동안 진동시킵니다. 패드가 없으면 아무것도 하지 않습니다. */
-        static void playGamepadVibration( float32 leftMotor, float32 rightMotor, float32 seconds );
+        /** @brief 0 번 패드를 @p length 동안 진동시킵니다. 패드가 없으면 아무것도 하지 않습니다. */
+        static void playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length );
         /** @brief 0 번 패드의 진동을 멈춥니다. */
         static void stopGamepadVibration();
         /** @brief 게임 뷰 입력 오버레이 설정입니다(에디터 서브시스템 `ViewportInputOverlaySubsystem`). 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 보기 설정이라 되돌리기에 남지 않는다. */

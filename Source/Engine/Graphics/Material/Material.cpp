@@ -247,6 +247,8 @@ namespace sw
     {
         if ( pRHI == nullptr || engine::areEngineSubsystemsBound() == false )
             return true; // 엔진 서비스 없이 도는 도구 · 테스트는 텍스처를 풀지 않는다(텍스처 캐시가 없다)
+        // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`getRHIDevice`)가 이 값을 본다.
+        _pRHIDevice = pRHI;
 
         // DX12 · Vulkan 은 셰이더가 전역 bindless 인덱스로 힙 · 배열을 직접 읽는다. DX11 · GL 은 그게 안 되므로
         // (SM5.0 은 리소스 배열 동적 인덱싱이 없고, GL 은 SPIR-V 라 ARB_bindless_texture 를 못 쓴다) 엔진이

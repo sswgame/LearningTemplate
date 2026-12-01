@@ -59,7 +59,7 @@ namespace sw
         _arrSlot[1]            = Slot{};
         _arrSlot[1]._pPlayable = pPlayable;
         _arrSlot[1]._loopMode  = loopMode;
-        _fadeDuration          = static_cast<float32>( fadeSeconds.toSeconds() ); // 누적기 _fadeElapsed 가 float 라 여기서 한 번 되돌린다
+        _fadeDuration          = fadeSeconds.toSecondsFloat32(); // 누적기 _fadeElapsed 가 float 라 여기서 한 번 되돌린다
         _fadeElapsed           = 0.0f;
         return true;
     }

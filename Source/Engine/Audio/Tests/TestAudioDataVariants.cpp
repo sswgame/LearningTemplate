@@ -277,7 +277,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
 
     AudioGraphDef reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromAsset( test::ScopedScratchDomain::makeID( "child.audiograph.xml" ) ) );
-    SW_EXPECT_NEAR( 3.0f, static_cast<float32>( reloaded._durationSeconds.toSeconds() ), 0.0f );
+    SW_EXPECT_NEAR( 3.0f, reloaded._durationSeconds.toSecondsFloat32(), 0.0f );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listNode.size() ) );
     SW_EXPECT_EQUAL( graph.saveToString(), reloaded.saveToString() );
 }

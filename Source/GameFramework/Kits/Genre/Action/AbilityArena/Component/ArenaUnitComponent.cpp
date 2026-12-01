@@ -78,7 +78,7 @@ namespace sw
             return;
         if ( _deathRemainRatio < 1.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) )
         {
-            _deathRemainRatio = MathUtil::max( 0.0f, _deathRemainRatio - context.getDeltaTime().count() / static_cast<float32>( pGameMode->getDeathLifeSpan().toSeconds() ) ); // 같은 시간 뒤 디렉터가 걷는다
+            _deathRemainRatio = MathUtil::max( 0.0f, _deathRemainRatio - context.getDeltaTime().count() / pGameMode->getDeathLifeSpan().toSecondsFloat32() ); // 같은 시간 뒤 디렉터가 걷는다
             return;
         }
 

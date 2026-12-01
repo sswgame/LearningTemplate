@@ -622,7 +622,7 @@ namespace sw
         // 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
         engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
         const FrameTime frameTime =
-            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), static_cast<float32>( FrameTimeMode::current().getFixedFrameDelta().toSeconds() ) );
+            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), FrameTimeMode::current().getFixedFrameDelta().toSecondsFloat32() );
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._deltaTime );

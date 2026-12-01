@@ -116,7 +116,7 @@ SW_TEST_CASE( FrameClockTest, UnconfiguredTimelineWaitsForTheConfiguredPolicy )
     timeline.start();
 
     // 정책만 본다 — 경과는 덮어쓴 프레임 시간으로 준다(벽시계를 재우지 않는다).
-    const FrameTime frame = timeline.advance( 1.0f, static_cast<float32>( kLongerThanAnyClamp.toSeconds() ) );
+    const FrameTime frame = timeline.advance( 1.0f, kLongerThanAnyClamp.toSecondsFloat32() );
 
     const FrameClockParams policy = makeTimestepDefaults();
     SW_EXPECT_NEAR( policy._maxFrameDeltaTime, frame._deltaTime, 0.0001f );

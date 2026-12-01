@@ -87,7 +87,7 @@ namespace sw
             if ( _bFromLive == SW_TRUE && pLiveFrom != nullptr )
                 _fromPose = *pLiveFrom;
             _elapsed += MathUtil::max( 0.0f, deltaTime );
-            const float32 normalizedTime = _blend._durationSeconds > Duration::zero() ? MathUtil::saturate( _elapsed / static_cast<float32>( _blend._durationSeconds.toSeconds() ) ) : 1.0f;
+            const float32 normalizedTime = _blend._durationSeconds > Duration::zero() ? MathUtil::saturate( _elapsed / _blend._durationSeconds.toSecondsFloat32() ) : 1.0f;
             _weight                      = _blend.evaluateWeight( normalizedTime );
             _outputPose                  = CameraPose::blend( _fromPose, incoming, _weight );
             if ( normalizedTime >= 1.0f )

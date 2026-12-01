@@ -115,14 +115,14 @@ namespace sw
         _hapticPlayback.advance( deltaTime, _feedbackOutput );
     }
 
-    bool GamepadDevice::playVibration( float32 leftMotor, float32 rightMotor, float32 durationSeconds )
+    bool GamepadDevice::playVibration( float32 leftMotor, float32 rightMotor, Duration length )
     {
-        if ( durationSeconds <= 0.0f )
+        if ( length <= Duration::zero() )
         {
             stopVibration();
             return true;
         }
-        return playHaptic( HapticEffectDef::makeConstant( leftMotor, rightMotor, durationSeconds ) );
+        return playHaptic( HapticEffectDef::makeConstant( leftMotor, rightMotor, length ) );
     }
 
     bool GamepadDevice::playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale )

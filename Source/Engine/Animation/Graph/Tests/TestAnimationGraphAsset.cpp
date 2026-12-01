@@ -66,7 +66,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::GreaterEqual );
     SW_EXPECT_TRUE( graph._listLink[1]._condition == sw::AnimationConditionKind::Trigger );
     SW_EXPECT_TRUE( graph._listLink[1]._parameter == sw::hashed_string( "Hit" ) );
-    SW_EXPECT_EQUAL( -1.0f, graph._listLink[1]._blendSeconds );
+    SW_EXPECT_FALSE( graph._listLink[1]._blendSeconds.has_value() ); // 적지 않음 — 플레이어 기본값
     SW_EXPECT_TRUE( graph._listLink[1]._blendMode == sw::AnimationBlendMode::Inertialization );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
     SW_EXPECT_TRUE( graph._listLayer[0]._blend == sw::AnimationLayerBlend::Additive );
@@ -89,6 +89,13 @@ SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
     SW_EXPECT_TRUE( written.find( "blend_mode=\"Crossfade\"" ) == sw::string::npos ); // 기본 전이 방식은 생략
     SW_EXPECT_TRUE( written.find( "op=\"GreaterEqual\"" ) != sw::string::npos );
     SW_EXPECT_TRUE( written.find( "<trigger param=\"Hit\"" ) != sw::string::npos );
+
+    // 적은 0(바로 바꾼다)은 칸의 기본값이어도 쓴다. 빼면 다시 읽을 때 플레이어 기본값이 된다.
+    graph._listLink[0]._blendSeconds = sw::Duration::zero();
+    sw::AnimationGraphAsset instant;
+    SW_REQUIRE_TRUE( instant.loadFromDetachedText( graph.toXML() ) );
+    SW_EXPECT_TRUE( instant._listLink[0]._blendSeconds == sw::Duration::zero() );
+    SW_EXPECT_FALSE( instant._listLink[1]._blendSeconds.has_value() );
 }
 
 /**
@@ -136,7 +143,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
     SW_REQUIRE_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
-    SW_EXPECT_EQUAL( 0.4f, graph._listLink[0]._blendSeconds );
+    SW_EXPECT_TRUE( graph._listLink[0]._blendSeconds == sw::Duration::fromMilliseconds( 400 ) );
     SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::Greater ); // 조건은 물려받음
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
     SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "UpperBody" ) );
@@ -223,7 +230,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_REQUIRE_TRUE( reread.loadFromDiskFile( childPath ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
 
-    graph._listLink[0]._blendSeconds = -1.0f; // 형식 기본값은 쓰지 않으므로 부모의 0.2 를 덮을 수 없다
+    graph._listLink[0]._blendSeconds = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
     SW_EXPECT_LOG( "AssetSave.DeltaNotSaved" );
     SW_EXPECT_FALSE( graph.saveToFile( *absPath ) ); // 부모 없는 한 벌로 끊지 않는다
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( childPath, written ).has_value() );

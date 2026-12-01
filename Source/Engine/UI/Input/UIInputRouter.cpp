@@ -529,7 +529,7 @@ namespace sw
         {
             _bStickHeld         = SW_TRUE;
             _stickDirection     = direction;
-            _stickRepeatSeconds = static_cast<float32>( _uiInputMap->getNavRepeatDelay().toSeconds() );
+            _stickRepeatSeconds = _uiInputMap->getNavRepeatDelay().toSecondsFloat32();
             bStep               = true;
         }
         else
@@ -537,7 +537,7 @@ namespace sw
             _stickRepeatSeconds -= deltaSeconds;
             if ( _stickRepeatSeconds <= 0.0f )
             {
-                _stickRepeatSeconds += static_cast<float32>( _uiInputMap->getNavRepeatRate().toSeconds() );
+                _stickRepeatSeconds += _uiInputMap->getNavRepeatRate().toSecondsFloat32();
                 bStep = true;
             }
         }

@@ -226,7 +226,7 @@ namespace sw
             {
                 // 살리는 동안은 출혈이 멈춘다.
                 _reviveElapsed += deltaTime * _reviveSpeedScale;
-                if ( _reviveElapsed >= static_cast<float32>( _settings._reviveTimeSeconds.toSeconds() ) )
+                if ( _reviveElapsed >= _settings._reviveTimeSeconds.toSecondsFloat32() )
                     finishRevive();
                 return;
             }
@@ -236,9 +236,9 @@ namespace sw
         }
 
         _timeSinceDamage += deltaTime;
-        const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, static_cast<float32>( _settings._shieldRegenDelaySeconds.toSeconds() ), deltaTime );
+        const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, _settings._shieldRegenDelaySeconds.toSecondsFloat32(), deltaTime );
         _shield                       = MathUtil::min( _settings._maxShield, _shield + _settings._shieldRegenRate * shieldRegenTime );
-        const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, static_cast<float32>( _settings._healthRegenDelaySeconds.toSeconds() ), deltaTime );
+        const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, _settings._healthRegenDelaySeconds.toSecondsFloat32(), deltaTime );
         _health                       = MathUtil::min( _settings._maxHealth, _health + _settings._healthRegenRate * healthRegenTime );
 
         if ( _settings._poiseMax <= 0.0f )
@@ -254,7 +254,7 @@ namespace sw
             return;
         }
         _timeSincePoiseDamage += deltaTime;
-        const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, static_cast<float32>( _settings._poiseRegenDelaySeconds.toSeconds() ), deltaTime );
+        const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelaySeconds.toSecondsFloat32(), deltaTime );
         _poise                       = MathUtil::min( _settings._poiseMax, _poise + _settings._poiseRegenRate * poiseRegenTime );
     }
 
@@ -311,7 +311,7 @@ namespace sw
     {
         if ( _settings._reviveTimeSeconds <= Duration::zero() )
             return _state == LifeState::Downed ? 0.0f : 1.0f;
-        return MathUtil::saturate( _reviveElapsed / static_cast<float32>( _settings._reviveTimeSeconds.toSeconds() ) );
+        return MathUtil::saturate( _reviveElapsed / _settings._reviveTimeSeconds.toSecondsFloat32() );
     }
 
     void HealthStateMachine::enterDowned( optional<int32> instigatorID )

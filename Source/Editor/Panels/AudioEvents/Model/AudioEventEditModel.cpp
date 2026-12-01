@@ -207,7 +207,7 @@ namespace sw::editor
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ getEnumName( eventDesc._steal ) } } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPriority" ), to_string( eventDesc._priority ) } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ getEnumName( eventDesc._virtual ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( static_cast<float32>( eventDesc._cooldownSeconds.toSeconds() ), static_cast<float32>( eventDesc._cooldownSeconds.toSeconds() ), "s" ) } );
+        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldownSeconds.toSecondsFloat32(), eventDesc._cooldownSeconds.toSecondsFloat32(), "s" ) } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
                                                   Internal::formatFade( eventDesc._fadeInSeconds.toSeconds(), eventDesc._fadeOutSeconds.toSeconds() ) } );
         outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ getEnumName( eventDesc._loopMode ) } } );

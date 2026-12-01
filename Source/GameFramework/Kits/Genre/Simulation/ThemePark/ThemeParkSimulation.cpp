@@ -518,7 +518,7 @@ namespace sw
                 lastReject = ParkGuestThought::OutOfCash;
                 continue;
             }
-            const float32 expectedWait = static_cast<float32>( ride._listQueue.size() ) / static_cast<float32>( ride._capacity ) * static_cast<float32>( ride._cycleTimeSeconds.toSeconds() );
+            const float32 expectedWait = static_cast<float32>( ride._listQueue.size() ) / static_cast<float32>( ride._capacity ) * ride._cycleTimeSeconds.toSecondsFloat32();
             if ( expectedWait > _settings._queuePatience )
             {
                 lastReject = ParkGuestThought::QueueTooLong;
@@ -587,7 +587,7 @@ namespace sw
         findWalkRoute( *_pWalkGrid, _pathfinder, guest._position, destination, guest._listWalkPoint );
         const float3 first = guest._listWalkPoint.front();
         guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-        startWalkLeg( guest, first, static_cast<float32>( _settings._minWalkSeconds.toSeconds() ) ); // 걷기 남은 시간 _walkTimer 가 float 라 여기서 한 번 되돌린다
+        startWalkLeg( guest, first, _settings._minWalkSeconds.toSecondsFloat32() ); // 걷기 남은 시간 _walkTimer 가 float 라 여기서 한 번 되돌린다
         guest._state = ParkGuestState::Walking;
     }
 

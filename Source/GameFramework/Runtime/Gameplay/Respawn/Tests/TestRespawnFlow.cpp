@@ -155,8 +155,8 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
     sw::ValidationContext context( "RespawnRulesTest" );
     SW_REQUIRE_TRUE( sw::RespawnRules::readXML( document.getRoot(), context, rules ) );
     (void)context.report();
-    SW_EXPECT_NEAR( 2.0f, static_cast<float32>( rules._delaySeconds.toSeconds() ), kRespawnTolerance );
-    SW_EXPECT_NEAR( 1.5f, static_cast<float32>( rules._invulnerableTimeSeconds.toSeconds() ), kRespawnTolerance );
+    SW_EXPECT_NEAR( 2.0f, rules._delaySeconds.toSecondsFloat32(), kRespawnTolerance );
+    SW_EXPECT_NEAR( 1.5f, rules._invulnerableTimeSeconds.toSecondsFloat32(), kRespawnTolerance );
     SW_EXPECT_EQUAL( kGold, rules._penaltyCurrency );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listPolicy.size() );
     SW_EXPECT_TRUE( rules._listPolicy[0]._kind == sw::RespawnPolicyKind::PlayerChoice );
@@ -536,7 +536,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
     notifyOnDeath();
     SW_EXPECT_FALSE( flow.isDead() );
 
-    health.update( sw::GameSeconds{ static_cast<float32>( settings._invulnerableAfterReviveSeconds.toSeconds() ) + 0.1f } ); // 부활 직후 무적이 풀린 뒤에 맞는다
+    health.update( sw::GameSeconds{ settings._invulnerableAfterReviveSeconds.toSecondsFloat32() + 0.1f } ); // 부활 직후 무적이 풀린 뒤에 맞는다
     (void)health.applyDamage( 1000.0f );
     SW_REQUIRE_TRUE( health.isDowned() );
     health.update( sw::GameSeconds{ 1000.0f } ); // 출혈사

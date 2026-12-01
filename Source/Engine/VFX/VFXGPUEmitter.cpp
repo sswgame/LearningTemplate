@@ -45,7 +45,7 @@ namespace sw
             return true;
         // 마지막으로 만든 입자는 그 단계부터 단계마다 한 간격씩 나이를 먹는다. 가장 긴 수명에 한 단계를 더한 여유 — 나이는 float 덧셈으로 쌓인다.
         const float32 oldestAgeSeconds = static_cast<float32>( _stepCount - _lastSpawnStep + 1 ) * constant::time::kDefaultFixedStepSeconds;
-        return oldestAgeSeconds >= static_cast<float32>( getDef()._lifetimeMaxSeconds.toSeconds() ) + constant::time::kDefaultFixedStepSeconds;
+        return oldestAgeSeconds >= getDef()._lifetimeMaxSeconds.toSecondsFloat32() + constant::time::kDefaultFixedStepSeconds;
     }
 
     VFXGPUEmitterRequest VFXGPUEmitter::makeRequest() const

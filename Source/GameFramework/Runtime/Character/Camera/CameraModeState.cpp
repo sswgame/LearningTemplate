@@ -233,7 +233,7 @@ namespace sw
         if ( inoutState._bHasPreviousFocus == SW_TRUE && elapsed > 0.0f )
         {
             const float3 velocity = ( target._focus - inoutState._previousFocus ) * ( 1.0f / elapsed );
-            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * static_cast<float32>( framing._lookAheadTimeSeconds.toSeconds() ), computeDampingAlpha( framing._lookAheadSmoothingSeconds, elapsed ) );
+            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * framing._lookAheadTimeSeconds.toSecondsFloat32(), computeDampingAlpha( framing._lookAheadSmoothingSeconds, elapsed ) );
         }
         inoutState._previousFocus     = target._focus;
         inoutState._bHasPreviousFocus = SW_TRUE;
@@ -398,7 +398,7 @@ namespace sw
 
         const float32 distance = applyZoom( def, target, inoutState, pose );
         const float32 sweep    = def._sweep._yawAmplitude > Radians{}
-                                   ? def._sweep._yawAmplitude.radians() * MathUtil::sin( MathUtil::kTwoPi * ( inoutState._time / static_cast<float32>( def._sweep._periodSeconds.toSeconds() ) + def._sweep._phase ) )
+                                   ? def._sweep._yawAmplitude.radians() * MathUtil::sin( MathUtil::kTwoPi * ( inoutState._time / def._sweep._periodSeconds.toSecondsFloat32() + def._sweep._phase ) )
                                    : 0.0f;
         const float32 inputYaw = inoutState._yawOffset + inoutState._rotateYawShown + sweep;
 

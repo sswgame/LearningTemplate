@@ -146,6 +146,10 @@ namespace sw
         TextureHandle request( string_view relativePath, ExecutionPlacement placement, TextureStreamingGroup group );
         /** @brief 올릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). 붙은 디바이스가 없으면 `request` 는 실패 핸들을 돌려준다. */
         void bindDevice( IRHIDevice* pDevice );
+        /** @brief 붙은 디바이스입니다(`bindDevice`). 없으면 nullptr 입니다. */
+        IRHIDevice* getBoundDevice() const;
+        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensureStandInTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
+        void releaseStandInTextures();
         /**
          * @brief 자리 텍스처(로드 중 텍스처 · 누락 체커)를 올려 둡니다. 엔진 서비스가 없으면 아무것도 하지 않는다.
          * @details 동기 `acquire` 로 올리므로 디스크를 읽는다. 엔진은 장치를 묶은 게임 스레드에서 한 번 부른다(`SceneRHISubsystem`). 첫 비동기 요청이 렌더 스레드 패킷(VFX 텍스처)에서
@@ -240,6 +244,8 @@ namespace sw
          *          카메라(아래 층)는 엔진 범위의 `IRenderTargetDeclarationSink` 로 찾아 부른다(등록 줄이 `getRenderTargetDeclarationSink` 를 그 타입으로 건다).
          */
         void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace );
+        /** @brief `declareRenderTarget` 이 남긴 크기 · 색 공간을 지웁니다. 이미 만든 텍스처는 건드리지 않고, 다음 선언은 처음 선언처럼 받는다. */
+        void removeRenderTargetDeclaration( string_view relativePath );
         /** @brief `declareRenderTarget` 으로 넘기는 렌더 타깃 크기 수신 객체입니다. 수명은 이 캐시와 같습니다. */
         IRenderTargetDeclarationSink& getRenderTargetDeclarationSink() { return _renderTargetDeclarationSink; }
         /**

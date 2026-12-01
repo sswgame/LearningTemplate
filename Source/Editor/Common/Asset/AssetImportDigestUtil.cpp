@@ -789,8 +789,7 @@ namespace sw::editor
                 listOutput.reserve( listName.size() );
                 for ( const string& name : listName )
                 {
-                    const optional<AssetGUID> kept = meta.findOutputGUID( name );
-                    listOutput.push_back( AssetImportOutput{ name, ( kept.has_value() ? *kept : AssetGUID::fromName( *sourceGUID, name ) ).toString() } );
+                    listOutput.push_back( AssetImportOutput{ name, meta.findOutputGUID( name )->toString() } ); // 원본 GUID 를 읽었으니 늘 있다(있던 줄 또는 원본 GUID + 이름)
                 }
                 if ( listOutput == meta._listOutput )
                     return {};

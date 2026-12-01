@@ -234,7 +234,7 @@ namespace sw
         {
             Layer& layer = _listLayer[index];
             layer._elapsed += elapsed;
-            const float32 normalizedTime = layer._blend._durationSeconds > Duration::zero() ? MathUtil::saturate( layer._elapsed / static_cast<float32>( layer._blend._durationSeconds.toSeconds() ) ) : 1.0f;
+            const float32 normalizedTime = layer._blend._durationSeconds > Duration::zero() ? MathUtil::saturate( layer._elapsed / layer._blend._durationSeconds.toSecondsFloat32() ) : 1.0f;
             layer._weight                = normalizedTime >= 1.0f ? 1.0f : layer._blend.evaluateWeight( normalizedTime );
             blended                      = CameraPose::blend( blended, layer._pose, layer._weight );
             if ( normalizedTime >= 1.0f )

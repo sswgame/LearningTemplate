@@ -527,7 +527,7 @@ namespace sw
         if ( _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE || pMap == nullptr )
             return;
         _pressSeconds += deltaSeconds;
-        if ( _pressSeconds >= static_cast<float32>( pMap->getHoldThreshold().toSeconds() ) )
+        if ( _pressSeconds >= pMap->getHoldThreshold().toSecondsFloat32() )
         {
             _bLongPressFired = SW_TRUE;
             openActions( _pressedSlot );

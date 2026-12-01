@@ -618,7 +618,8 @@ namespace sw::editor
     {
         // 사건을 꺼낸 때 파일이 이미 없으면(이름을 바꾸고 지운 사본 폴더의 늦은 "바뀜" 사건) 다시 읽을 내용이 없다 — 지운 사건이다.
         // 캐시의 다시 읽기는 파일을 디스크에서 읽어 `File.NotFound` 를 남겼다(시나리오 `assetmanage` 다음 단계에서 났다). 캐시가 든 파일만 디스크에 묻는다(묶음 수천 개에 stat 수천 번을 하지 않는다).
-        const bool bHeld = isHeldInCaches( EditorAssetTypeRegistry::findReloadRoute( relativePath ), AssetHotReloadSubsystemInternal::toAssetID( relativePath ) );
+        const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( relativePath );
+        const bool             bHeld = isHeldInCaches( route, AssetHotReloadSubsystemInternal::toAssetID( relativePath ) );
         if ( bHeld && FileUtil::exists( AssetHotReloadSubsystemInternal::makeDiskPath( relativePath ) ) == false )
         {
             SW_LOG_INFO_ID( "AssetHotReloadSubsystem.ChangedFileGone", "Hot reload skipped %# - the file was removed before its change was handled", relativePath.c_str() );
@@ -628,6 +629,10 @@ namespace sw::editor
         if ( reloadChangedAsset( AssetHotReloadSubsystemInternal::toAssetID( relativePath ) ) == ReloadResult::Failed )
             SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.HotReloadSkippedRunning", "Hot reload skipped %# - the running scene keeps the previous content", relativePath.c_str() );
         reloadDependents( relativePath );
+        // 이 파일을 임포트 입력으로 적은 원본(분석 표를 읽는 음성 트랙 따위)은 임포트 잡이 역참조로 찾아 다시 임포트한다. 역참조는 잡 워커만 읽는다.
+        // 언리얼은 임포트 설정이 바뀌면 리임포트하고, 유니티는 임포터 설정 해시가 바뀌면 다시 임포트한다. 여기서는 입력 해시가 스탬프 대조에서 어긋남을 잡는다.
+        if ( route._pfnImportBatch == nullptr )
+            requestSourceImport( relativePath, nullptr );
     }
 
     void AssetHotReloadSubsystem::applySavedAsset( string_view assetID )
@@ -796,6 +801,8 @@ namespace sw::editor
                     requestSourceImport( _listRunningImport[index]._relativePath, _listRunningImport[index]._pfnImport );
                 continue;
             }
+            if ( index < _listRunningImport.size() && _listRunningImport[index]._pfnImport == nullptr )
+                continue; // 바뀐 입력(역참조만 찾았다)은 원본 임포트로 세지 않는다
             ++_finishedImportCount;
             if ( itemResult._bHandled == false )
             {

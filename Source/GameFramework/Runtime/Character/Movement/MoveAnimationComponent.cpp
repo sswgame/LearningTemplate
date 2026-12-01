@@ -48,7 +48,7 @@ namespace sw
         _bHasLast                  = SW_TRUE;
         if ( bCounts == false )
             return;
-        _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), static_cast<float32>( _smoothingSeconds.toSeconds() ) );
+        _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), _smoothingSeconds.toSecondsFloat32() );
 
         SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )

@@ -43,11 +43,11 @@ namespace sw
                     return _trigger != ActionTrigger::Count ? _trigger : fallback;
                 }
                 /** @brief 바인딩 하나를 더한 뒤 공통 칸(발화 시간 · 반전 · 탭 수)을 겁니다. 더하지 못했으면 아무것도 하지 않습니다. */
-                void applyCommon( uint32 countBefore, float32 time, bool bNegate, int32 taps ) const
+                void applyCommon( uint32 countBefore, Duration time, bool bNegate, int32 taps ) const
                 {
                     if ( _map.getBindingCount( _action ) <= countBefore )
                         return;
-                    if ( time > 0.0f )
+                    if ( time > Duration{} )
                         (void)_map.setBindingTriggerTime( _action, countBefore, time ); // 바로 위에서 바인딩이 있음을 확인했다
                     if ( bNegate )
                         (void)_map.setBindingNegate( _action, countBefore, true );
@@ -160,7 +160,7 @@ namespace sw
                     }
                     context._map.bind( context._action, slot, trigger, layer );
                 }
-                context.applyCommon( countBefore, static_cast<float32>( params._timeSeconds.toSeconds() ), params._bNegate, params._taps );
+                context.applyCommon( countBefore, params._timeSeconds, params._bNegate, params._taps );
             }
 
             static void readAxis1D( const XMLNode& element, const ActionContext& context )
@@ -180,7 +180,7 @@ namespace sw
                 // 축 값은 trigger 와 관계없이 누르는 동안 읽힌다. trigger 는 액션 발화(누를 때마다 한 칸 등)만 정한다.
                 const uint32 countBefore = context._map.getBindingCount( context._action );
                 context._map.bindAxis1DComposite( context._action, negative, positive, context.resolveLayer( params._layer ), context.resolveTrigger( params._trigger, ActionTrigger::Down ) );
-                context.applyCommon( countBefore, static_cast<float32>( params._timeSeconds.toSeconds() ), params._bNegate, params._taps );
+                context.applyCommon( countBefore, params._timeSeconds, params._bNegate, params._taps );
             }
 
             static void readChord( const XMLNode& element, const ActionContext& context )
@@ -190,7 +190,7 @@ namespace sw
                     return;
                 const uint32 countBefore = context._map.getBindingCount( context._action );
                 context._map.bindChord( context._action, params._modifier, params._trigger, context.resolveTrigger( params._triggerMode, ActionTrigger::Pressed ), context.resolveLayer( params._layer ) );
-                context.applyCommon( countBefore, static_cast<float32>( params._timeSeconds.toSeconds() ), params._bNegate, params._taps );
+                context.applyCommon( countBefore, params._timeSeconds, params._bNegate, params._taps );
             }
 
             static void readElement( const XMLNode& element, const ActionContext& context )
@@ -246,7 +246,7 @@ namespace sw
                 const auto fillCommon = [&binding]( auto& params )
                 {
                     params._layer       = binding._layer;
-                    params._timeSeconds = Duration::fromSeconds( binding._triggerTime );
+                    params._timeSeconds = binding._triggerSeconds;
                     params._bNegate     = binding._bNegate;
                     params._taps        = binding._tapCount;
                 };

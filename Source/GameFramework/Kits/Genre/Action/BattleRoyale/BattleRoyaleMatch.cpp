@@ -367,7 +367,7 @@ namespace sw
         }
         // 진행이 다 찼다. 멈춰 둔 HealthStateMachine 의 부활 시계를 한 번에 끝까지 돌린다.
         (void)downed._healthMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
-        downed._healthMachine.update( GameSeconds{ static_cast<float32>( downed._healthMachine.getSettings()._reviveTimeSeconds.toSeconds() ) } );
+        downed._healthMachine.update( GameSeconds{ downed._healthMachine.getSettings()._reviveTimeSeconds.toSecondsFloat32() } );
         downed._healthMachine.discardEvents();
         downed._revive.reset();
         downed._downedBy = constant::invalid_index::kInt32;

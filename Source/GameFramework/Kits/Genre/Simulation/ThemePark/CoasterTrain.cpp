@@ -240,8 +240,8 @@ namespace sw
         bool    bInverted  = false;
         float32 time       = 0.0f;
         // time · stillTime 이 float 누적기라 길이 칸은 루프 앞에서 한 번만 되돌린다
-        const float32 warmupSeconds = static_cast<float32>( params._gForceWarmupSeconds.toSeconds() );
-        const float32 stallSeconds  = static_cast<float32>( params._stallSeconds.toSeconds() );
+        const float32 warmupSeconds = params._gForceWarmupSeconds.toSecondsFloat32();
+        const float32 stallSeconds  = params._stallSeconds.toSecondsFloat32();
         while ( time < maxTime )
         {
             train.step( GameSeconds{ deltaTime } ); // 분석은 고정 길이로 흘린다

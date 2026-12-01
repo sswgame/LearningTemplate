@@ -37,3 +37,23 @@ SW_TEST_CASE( EditorAssetImportPlanTest, OneBatchPerImporter )
     SW_EXPECT_TRUE( ( listBatch[1] == vector<uint32>{ 1 } ) );
     SW_EXPECT_TRUE( EditorAssetImportJob::planBatches( {} ).empty() );
 }
+
+/**
+ * @brief [EditorAssetImportPlanTest] 임포터가 없는 항목(원본이 아닌 바뀐 입력, 립싱크 분석 표 XML 같은)은 어느 묶음에도 들지 않는다
+ * @details 잡은 그 항목으로 역참조만 찾아 그 입력을 적은 원본(음성)을 결과에 싣고, 핫 리로드가 그 원본의 임포터로 다음 잡에 올린다. 역참조는 `AssetImportDigestTest` 가 덮는다.
+ */
+SW_TEST_CASE( EditorAssetImportPlanTest, ChangedInputJoinsNoBatch )
+{
+    using Internal = EditorAssetImportPlanTestInternal;
+    const vector<EditorAssetImportItem> listItem{
+        EditorAssetImportItem{"engine/settings/lipsync.xml",            nullptr},
+        EditorAssetImportItem{            "raw/voice/a.wav", &Internal::importA},
+    };
+    const vector<vector<uint32>> listBatch = EditorAssetImportJob::planBatches( listItem );
+    SW_REQUIRE_TRUE( listBatch.size() == 1 );
+    SW_EXPECT_TRUE( ( listBatch[0] == vector<uint32>{ 1 } ) );
+    SW_EXPECT_TRUE( EditorAssetImportJob::planBatches( {
+                                                           EditorAssetImportItem{ "engine/settings/lipsync.xml", nullptr }
+    } )
+                        .empty() );
+}

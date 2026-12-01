@@ -102,7 +102,7 @@ namespace sw
         }
         if ( _phase == RespawnPhase::Selection )
         {
-            const float32 timeout = static_cast<float32>( _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeoutSeconds.toSeconds() );
+            const float32 timeout = _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeoutSeconds.toSecondsFloat32();
             if ( timeout <= 0.0f )
                 return nullopt;
             (void)_choice.update( frameTime );

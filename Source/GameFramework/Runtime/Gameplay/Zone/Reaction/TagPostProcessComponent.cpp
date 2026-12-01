@@ -44,7 +44,7 @@ namespace sw
         const AbilitySystemComponent* const pAbility = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
         const bool                          bOn      = pAbility != nullptr && _tag.isValid() && pAbility->getOwnedTagCounts().hasMatchingTag( _tag );
         // 시간이 0 이면 바로 닿는다 — 0 으로 나누지 않는다.
-        const float32 fadeTime = static_cast<float32>( ( bOn ? _fadeInTimeSeconds : _fadeOutTimeSeconds ).toSeconds() );
+        const float32 fadeTime = ( bOn ? _fadeInTimeSeconds : _fadeOutTimeSeconds ).toSecondsFloat32();
         const float32 target   = bOn ? 1.0f : 0.0f;
         _weight                = fadeTime > 0.0f ? MathUtil::moveToward( _weight, target, MathUtil::max( 0.0f, deltaTime ) / fadeTime ) : target;
         applyToDirectors( manager, _weight );

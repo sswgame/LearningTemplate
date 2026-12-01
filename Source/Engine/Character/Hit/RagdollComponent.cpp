@@ -454,7 +454,7 @@ namespace sw
         for ( size_t body = 0; body < listMask.size(); ++body )
         {
             if ( listMask[body] == SW_TRUE )
-                _listReactionTime[body] = static_cast<float32>( _hitReactionSeconds.toSeconds() ); // 남은 시간은 float 누적기다
+                _listReactionTime[body] = _hitReactionSeconds.toSecondsFloat32(); // 남은 시간은 float 누적기다
         }
         if ( _pUnit != nullptr )
             _pUnit->markPoseDirty();
@@ -510,7 +510,7 @@ namespace sw
         if ( _flinchLayer.has_value() && pAnimator != nullptr )
         {
             _flinchElapsed += deltaSeconds;
-            const float32 weight = _flinchSeconds > Duration::zero() ? MathUtil::saturate( 1.0f - _flinchElapsed / static_cast<float32>( _flinchSeconds.toSeconds() ) ) : 0.0f;
+            const float32 weight = _flinchSeconds > Duration::zero() ? MathUtil::saturate( 1.0f - _flinchElapsed / _flinchSeconds.toSecondsFloat32() ) : 0.0f;
             pAnimator->setLayerWeight( *_flinchLayer, weight );
         }
         // 기상 클립이 끝나면 다음 상태로.
@@ -538,7 +538,7 @@ namespace sw
         if ( _state == RagdollState::BlendingBack )
         {
             _blendBackElapsed += deltaSeconds;
-            blendFactor = _blendBackSeconds > Duration::zero() ? MathUtil::saturate( 1.0f - _blendBackElapsed / static_cast<float32>( _blendBackSeconds.toSeconds() ) ) : 0.0f;
+            blendFactor = _blendBackSeconds > Duration::zero() ? MathUtil::saturate( 1.0f - _blendBackElapsed / _blendBackSeconds.toSecondsFloat32() ) : 0.0f;
             if ( blendFactor <= 0.0f )
             {
                 _state           = RagdollState::Animated;
@@ -576,7 +576,7 @@ namespace sw
                 }
             }
             const float32 reactionWeight = ( _hitReactionSeconds > Duration::zero() && _listReactionTime[body] > 0.0f )
-                                             ? _hitReactionWeight * _listReactionTime[body] / static_cast<float32>( _hitReactionSeconds.toSeconds() )
+                                             ? _hitReactionWeight * _listReactionTime[body] / _hitReactionSeconds.toSecondsFloat32()
                                              : 0.0f;
             const bool    bReacting      = reactionWeight > 0.0f && _state != RagdollState::BlendingBack;
             _listBodyWeight[body]        = MathUtil::max( stateWeight, bReacting ? reactionWeight : 0.0f );
@@ -885,7 +885,7 @@ namespace sw
             maxSpeed = MathUtil::max( maxSpeed, pScene->getLinearVelocity( body ).getLength() );
         }
         _sleepElapsed = maxSpeed < _sleepSpeed ? _sleepElapsed + _lastDeltaSeconds : 0.0f;
-        _bAsleep      = _sleepElapsed >= static_cast<float32>( _sleepSeconds.toSeconds() );
+        _bAsleep      = _sleepElapsed >= _sleepSeconds.toSecondsFloat32();
         if ( _bAsleep && _bAutoGetUp )
             (void)getUp();
     }

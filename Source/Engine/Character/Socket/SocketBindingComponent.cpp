@@ -306,6 +306,6 @@ namespace sw
     {
         if ( _state != SocketBindingState::Returning || _returnBlend._durationSeconds <= Duration::zero() )
             return 0.0f;
-        return MathUtil::saturate( _returnElapsed / static_cast<float32>( _returnBlend._durationSeconds.toSeconds() ) );
+        return MathUtil::saturate( _returnElapsed / _returnBlend._durationSeconds.toSecondsFloat32() );
     }
 } // namespace sw

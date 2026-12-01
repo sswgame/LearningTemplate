@@ -439,7 +439,7 @@ namespace sw
         swing._eye          = computeAimOrigin();
         swing._yaw          = intent._controlYaw;
         swing._pitch        = intent._controlPitch;
-        swing._fraction     = MathUtil::min( _meleeElapsed / static_cast<float32>( _meleeDurationSeconds.toSeconds() ), 1.0f );
+        swing._fraction     = MathUtil::min( _meleeElapsed / _meleeDurationSeconds.toSecondsFloat32(), 1.0f );
         swing._step         = commandTick;
         if ( swing._fraction >= 1.0f )
             _bMeleeActive = SW_FALSE;
@@ -1254,7 +1254,7 @@ namespace sw
         if ( _bViewModeDirty == SW_TRUE )
             applyViewMode();
         updateHUD();
-        if ( _healthMachine.isAlive() == false && _downTimer >= static_cast<float32>( _downSeconds.toSeconds() ) && _bOut == SW_FALSE )
+        if ( _healthMachine.isAlive() == false && _downTimer >= _downSeconds.toSecondsFloat32() && _bOut == SW_FALSE )
             finishDown( *pManager, pGameMode );
         // 접속한 매치의 끝은 서버가 정한다 — 서버가 센 처치 수로 끝내고 돌아간다.
         if ( _bServerOut == SW_TRUE && pGameMode != nullptr )

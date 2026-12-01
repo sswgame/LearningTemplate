@@ -157,7 +157,7 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
     SW_REQUIRE_TRUE( effect.loadFromDiskFile( path ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._listEmitter.size() ) );
     SW_EXPECT_EQUAL( 8u, effect._listEmitter[0]._maxParticles );
-    SW_EXPECT_NEAR( 0.8f, static_cast<float32>( effect._listEmitter[0]._lifetimeMaxSeconds.toSeconds() ), 0.0001f );
+    SW_EXPECT_NEAR( 0.8f, effect._listEmitter[0]._lifetimeMaxSeconds.toSecondsFloat32(), 0.0001f );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( effect._listEmitter[0]._sizeOverLife._listKey.size() ) );
 }
 
@@ -399,7 +399,7 @@ SW_TEST_CASE( VFXEffectDefTest, BoundaryValuesAreAccepted )
     {
         VFXBurstDef burst;
         burst._count = 1;
-        burst._time  = static_cast<float32>( emitter._durationSeconds.toSeconds() );
+        burst._time  = emitter._durationSeconds.toSecondsFloat32();
         emitter._listBurst.push_back( burst );
     } );
     Util::expectAccepted( "burst only", []( VFXEmitterDef& emitter )
@@ -558,7 +558,7 @@ SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
     SW_EXPECT_TRUE( emitter._name == "Sparks" );
     SW_EXPECT_EQUAL( VFXBlendMode::Additive, emitter._blendMode );
     SW_EXPECT_EQUAL( 64u, emitter._maxParticles );
-    SW_EXPECT_NEAR( 0.8f, static_cast<float32>( emitter._lifetimeMaxSeconds.toSeconds() ), 0.0001f );
+    SW_EXPECT_NEAR( 0.8f, emitter._lifetimeMaxSeconds.toSecondsFloat32(), 0.0001f );
     SW_EXPECT_NEAR( -9.8f, emitter._gravity._y, 0.0001f );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( emitter._sizeOverLife._listKey.size() ) );
     SW_EXPECT_NEAR( 0.0f, emitter._sizeOverLife._listKey[0]._time, 0.0f );

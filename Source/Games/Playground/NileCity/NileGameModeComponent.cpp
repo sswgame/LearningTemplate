@@ -116,7 +116,7 @@ namespace sw
         }
         settings._daysPerSeason = 1;
         settings._startHour     = 0.0f; // 첫 달도 꼭 한 달
-        settings._secondsPerDay = static_cast<float32>( _monthLengthSeconds.toSeconds() );
+        settings._secondsPerDay = _monthLengthSeconds.toSecondsFloat32();
         return settings;
     }
 

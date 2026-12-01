@@ -108,7 +108,7 @@ namespace sw
         if ( _bIsCompiling.load( std::memory_order_relaxed ) == false )
             return _lastDurationSec.load( std::memory_order_relaxed );
 
-        return static_cast<float32>( _buildTimer.getElapsed().toSeconds() );
+        return _buildTimer.getElapsed().toSecondsFloat32();
     }
 
     string ModuleCompiler::getTargetName() const

@@ -172,7 +172,7 @@ namespace sw
             if ( _settings._intervalSeconds > Duration::zero() )
             {
                 _intervalTimer += deltaTime;
-                if ( _intervalTimer >= static_cast<float32>( _settings._intervalSeconds.toSeconds() ) )
+                if ( _intervalTimer >= _settings._intervalSeconds.toSecondsFloat32() )
                 {
                     _intervalTimer = 0.0f;
                     requestSave( AutosaveTrigger::Interval );

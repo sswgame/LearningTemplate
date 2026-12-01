@@ -106,7 +106,7 @@ namespace sw
                 _settings._axisPull         = _params._axisPull;
                 _settings._gravityScale     = _params._gravityScale;
                 _settings._particleRadius   = _params._particleRadius;
-                _settings._fixedStep        = static_cast<float32>( _params._fixedStepSeconds.toSeconds() );
+                _settings._fixedStep        = _params._fixedStepSeconds.toSecondsFloat32();
                 _settings._maxSubStep       = _params._maxSubsteps;
                 _settings._teleportDistance = _params._teleportDistance;
                 // "gravity" 는 적었는지가 뜻이다 — 적으면 월드 중력 대신 그 값(덮어쓰기), 없으면 월드 중력 × gravity_scale.

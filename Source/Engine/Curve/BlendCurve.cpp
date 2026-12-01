@@ -29,7 +29,7 @@ namespace sw
             {
                 const float32 angularFrequency = MathUtil::max( 0.01f, curveDef._springFrequency ) * MathUtil::kTwoPi;
                 const float32 dampingRatio     = MathUtil::max( 1.0f, curveDef._springDamping );
-                const float32 durationSeconds  = static_cast<float32>( curveDef._durationSeconds.toSeconds() );
+                const float32 durationSeconds  = curveDef._durationSeconds.toSecondsFloat32();
                 const float32 endPosition      = computeSpringPosition( durationSeconds, angularFrequency, dampingRatio );
                 if ( endPosition < MathUtil::kEpsilon )
                     return normalizedTime;

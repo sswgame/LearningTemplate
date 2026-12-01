@@ -359,7 +359,7 @@ namespace sw
             threat._stepRemaining -= deltaTime;
             if ( threat._stepRemaining > 0.0f )
                 continue;
-            threat._stepRemaining += static_cast<float32>( _threatStepSeconds.toSeconds() );
+            threat._stepRemaining += _threatStepSeconds.toSecondsFloat32();
             // 가장 가까운 산 승무원 쪽으로 한 칸 간다. 우주선에는 들지 않고, 실내 위협은 바깥으로, 실외 위협은 실내로 나가지 않는다.
             vector<hashed_string> listArea;
             hashed_string         next{};
@@ -381,7 +381,7 @@ namespace sw
         // 피해는 움직임이 끝난 뒤에 준다 — 모두 죽으면 원정이 떠나 위협 목록의 뜻이 바뀐다.
         for ( const ScavengerThreat& threat : _listThreat )
         {
-            const bool bStepped = threat._stepRemaining > static_cast<float32>( _threatStepSeconds.toSeconds() ) - deltaTime;
+            const bool bStepped = threat._stepRemaining > _threatStepSeconds.toSecondsFloat32() - deltaTime;
             for ( int32 player = 0; bStepped && player < _expedition.getCrewCount(); ++player )
             {
                 if ( _expedition.findCrewMember( player )->_areaID == threat._areaID )
@@ -437,8 +437,8 @@ namespace sw
                     ScavengerThreat threat;
                     threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : hashed_string( ScavengerExpedition::kOutsideAreaID ); // 실내 위협은 가장 나중 방에서 나온다
                     threat._spawnID       = static_cast<uint32>( event._value );
-                    threat._stepRemaining = static_cast<float32>( _threatStepSeconds.toSeconds() );
-                    threat._lifeRemaining = static_cast<float32>( _threatLifeSeconds.toSeconds() );
+                    threat._stepRemaining = _threatStepSeconds.toSecondsFloat32();
+                    threat._lifeRemaining = _threatLifeSeconds.toSecondsFloat32();
                     threat._bIndoor       = event._bIndoor;
                     _listThreat.push_back( threat );
                     break;

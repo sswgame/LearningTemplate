@@ -93,7 +93,7 @@ namespace sw
         {
             PartyItemInstance& instance = _listInstance[readIndex];
             instance._age += deltaTime;
-            const float32 lifetime = static_cast<float32>( _settings._lifetimeSeconds.toSeconds() );
+            const float32 lifetime = _settings._lifetimeSeconds.toSecondsFloat32();
             const bool    bExpired = lifetime > 0.0f && instance._age >= lifetime;
             if ( bExpired )
             {

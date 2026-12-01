@@ -122,9 +122,9 @@ namespace sw
         uint32 _from{ 0 };
         PROPERTY( Required )
         uint32 _to{ 0 };
-        /** @brief 크로스페이드 길이입니다. 음수면 플레이어 기본값입니다. */
-        PROPERTY()
-        Duration _blendSeconds{ -Duration::fromSeconds( 1 ) }; // 음수는 "플레이어 기본값" 표지다
+        /** @brief 크로스페이드 길이입니다. 적지 않으면 플레이어 기본값이라 읽는 쪽이 속성이 있는지 따로 본다(`AnimationGraphLink::_blendSeconds`). */
+        PROPERTY( Min = 0.0 )
+        Duration _blendSeconds{};
         PROPERTY( Name = "blend_mode" )
         AnimationBlendMode _blendMode{ AnimationBlendMode::Crossfade };
         PROPERTY( Min = 0.0 )

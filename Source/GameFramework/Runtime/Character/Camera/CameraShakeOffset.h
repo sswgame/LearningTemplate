@@ -71,7 +71,7 @@ namespace sw
         float3           _origin{};
         float32          _elapsed{ 0.0f };
 
-        bool isFinished() const { return _elapsed >= static_cast<float32>( _def._durationSeconds.toSeconds() ); }
+        bool isFinished() const { return _elapsed >= _def._durationSeconds.toSecondsFloat32(); }
         /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
         CameraShakeOffset computeOffset( const float3& listenerPosition ) const;
         /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */

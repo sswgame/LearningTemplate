@@ -78,7 +78,7 @@ namespace sw
         LockOnSettings lockOn;
         lockOn._maxDistance    = _lockMaxDistance;
         lockOn._breakDistance  = _lockBreakDistance;
-        lockOn._lostSightGrace = static_cast<float32>( _lockLostSightGraceSeconds.toSeconds() );
+        lockOn._lostSightGrace = _lockLostSightGraceSeconds.toSecondsFloat32();
         _lockOn.setSettings( lockOn );
         _lockOn.release();
         return true;

@@ -109,16 +109,11 @@
                     "_text": "<Prefab formatVersion=\"0\"/>\n"
                 }
             ],
-            "_listIssue": [
-                {
-                    "_kind": "unlisted-output",
-                    "_assetID": "game/x/models/hero.prefab.xml",
-                    "_otherAssetID": ""
-                }
-            ],
+            "_listIssue": [],
             "_mapGUID": {
                 "0123456789abcdef0000000000000005": "game/x/models_raw/hero.glb",
-                "0123456789abcdef0000000000000006": "game/x/models/hero.mesh"
+                "0123456789abcdef0000000000000006": "game/x/models/hero.mesh",
+                "79f00634ca7f1c66e3545910e88ba5b1": "game/x/models/hero.prefab.xml"
             }
         },
         {
