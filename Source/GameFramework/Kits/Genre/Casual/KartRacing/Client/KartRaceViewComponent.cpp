@@ -63,29 +63,29 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: up/down pedal, left/right steering (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Drift Action", Tooltip = "InputMap action held to drift (required)" )
-        hashed_string _driftAction;
+        hashed_string _driftAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Boost Action", Tooltip = "InputMap action that fires a nitro (required)" )
-        hashed_string _boostAction;
+        hashed_string _boostAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Item Action", Tooltip = "InputMap action that uses the held item (required)" )
-        hashed_string _itemAction;
+        hashed_string _itemAction{};
         PROPERTY( Category = "View", DisplayName = "Track Prefab", Required, Tooltip = "Unit piece stretched along the track and across the finish line" )
-        AssetRef<PrefabAsset> _trackPrefab;
+        AssetRef<PrefabAsset> _trackPrefab{};
         PROPERTY( Category = "View", DisplayName = "Kart Prefab", Required )
-        AssetRef<PrefabAsset> _kartPrefab;
+        AssetRef<PrefabAsset> _kartPrefab{};
         PROPERTY( Category = "View", DisplayName = "Item Prefab", Required, Tooltip = "Item boxes and flying items" )
-        AssetRef<PrefabAsset> _itemPrefab;
+        AssetRef<PrefabAsset> _itemPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
-        SRGBColor _opponentColor;
+        SRGBColor _opponentColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Track Color" )
-        SRGBColor _trackColor;
+        SRGBColor _trackColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Finish Color" )
-        SRGBColor _finishColor;
+        SRGBColor _finishColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
-        SRGBColor _itemColor;
+        SRGBColor _itemColor{};
 
         SW_TRANSIENT PrefabViewBatch _trackViews;
         SW_TRANSIENT PrefabViewBatch _kartViews;
@@ -108,18 +108,6 @@ namespace sw
 
     KartRaceViewComponent::KartRaceViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&KartRaceViewComponent::updateView, &KartRaceViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _driftAction{}
-        , _boostAction{}
-        , _itemAction{}
-        , _trackPrefab{}
-        , _kartPrefab{}
-        , _itemPrefab{}
-        , _playerColor{}
-        , _opponentColor{}
-        , _trackColor{}
-        , _finishColor{}
-        , _itemColor{}
         , _trackViews{}
         , _kartViews{}
         , _itemViews{}

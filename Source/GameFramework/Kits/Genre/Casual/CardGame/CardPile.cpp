@@ -14,11 +14,6 @@
 
 namespace sw
 {
-    CardPile::CardPile()
-        : _listCard{}
-    {
-    }
-
     void CardPile::pushBottom( const Card& card )
     {
         _listCard.insert( _listCard.begin(), card );

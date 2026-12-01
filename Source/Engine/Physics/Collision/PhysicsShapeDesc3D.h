@@ -56,9 +56,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 되어(AssetRef.h 머리말) 이 헤더가 메시 헤더 사슬을 끌어오지 않는다.
-        PhysicsShapeDesc3D();
-
         PROPERTY( Tooltip = "Shape kind" )
         PhysicsShapeType3D _type{ PhysicsShapeType3D::Box };
         PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics" )
@@ -84,6 +81,9 @@ namespace sw
         hashed_string _meshSection{};
         PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
+
+        /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 되어(AssetRef.h 머리말) 이 헤더가 메시 헤더 사슬을 끌어오지 않는다.
+        PhysicsShapeDesc3D();
     };
 } // namespace sw
 

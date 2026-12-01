@@ -66,13 +66,13 @@ namespace sw
     private:
         ValueChangedDelegate _onValueChanged;
         PROPERTY( DisplayName = "Value" )
-        float32 _value;
+        float32 _value{ 0.0f };
         PROPERTY( DisplayName = "Min Value" )
-        float32 _minValue;
+        float32 _minValue{ 0.0f };
         PROPERTY( DisplayName = "Max Value" )
-        float32 _maxValue;
+        float32 _maxValue{ 1.0f };
         PROPERTY( DisplayName = "Step", Tooltip = "Change per left/right action; 0 = 5% of the range", Min = 0.0 )
-        float32 _step;
+        float32 _step{ 0.0f };
         PROPERTY( DisplayName = "Track Color" )
         float4 _trackColor;
         PROPERTY( DisplayName = "Fill Color" )
@@ -121,7 +121,7 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Percent", Min = 0.0, Max = 1.0 )
-        float32 _percent;
+        float32 _percent{ 0.0f };
         PROPERTY( DisplayName = "Fill Color" )
         float4 _fillColor;
         PROPERTY( DisplayName = "Background Color" )

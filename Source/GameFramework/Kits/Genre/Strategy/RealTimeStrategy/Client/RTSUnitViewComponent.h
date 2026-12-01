@@ -56,11 +56,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Unit", DisplayName = "Air Height", Tooltip = "Flying units hover this high", Units = m )
-        float32 _airHeight;
+        float32 _airHeight{ 2.5f };
         PROPERTY( Category = "Unit", DisplayName = "Footprint Fill", Tooltip = "A building model is scaled to this fraction of the tiles it covers", Min = 0.0, Units = ratio )
-        float32 _footprintFill;
+        float32 _footprintFill{ 0.9f };
         PROPERTY( Category = "Unit", DisplayName = "Unit Fill", Tooltip = "A unit model is scaled to this many times its collision diameter (a bit larger reads as a ship from above)", Min = 0.0 )
-        float32 _unitFill;
+        float32 _unitFill{ 1.6f };
 
         SW_TRANSIENT float3     _lastPosition; ///< 지난 프레임 자리(움직인 쪽으로 돌린다)
         SW_TRANSIENT SlotHandle _unitID;

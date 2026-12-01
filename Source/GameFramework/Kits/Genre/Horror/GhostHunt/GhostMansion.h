@@ -172,13 +172,13 @@ namespace sw
         SW_CODEC_STATE vector<HidingGhostRuntime> _listBoo; ///< 카탈로그의 부 순서를 따른다
         SW_CODEC_STATE vector<uint8> _listSearched;         ///< 카탈로그의 가구 순서를 따른다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listPendingKeyRoom; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
+        vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
         PROPERTY( RuntimeState )
-        vector<uint32> _listRewardedGhost; ///< 지금 방에서 잡아 동전을 준 유령의 번호이다. 이벤트로 세면 잡은 뒤 `update` 앞의 저장이 동전과 불을 잃는다
+        vector<uint32> _listRewardedGhost{}; ///< 지금 방에서 잡아 동전을 준 유령의 번호이다. 이벤트로 세면 잡은 뒤 `update` 앞의 저장이 동전과 불을 잃는다
         SW_TRANSIENT NotificationBuffer<GhostMansionEvent> _eventBuffer;
         SW_TRANSIENT vector<GhostEvent> _listGhostEvent; ///< 게임에 넘길 싸움 이벤트이다
         PROPERTY( RuntimeState )
-        hashed_string       _currentRoom;
+        hashed_string       _currentRoom{};
         const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
         const LootCatalog*  _pLoot;
         AreaGraph*          _pAreaGraph;
@@ -186,6 +186,6 @@ namespace sw
         Inventory*          _pInventory; ///< 플레이어 가방(열쇠)
         Wallet*             _pWallet;    ///< 빌린 지갑(동전이며 카탈로그 통화를 쓴다)
         PROPERTY( RuntimeState )
-        uint32 _seed;
+        uint32 _seed{ 0 };
     };
 } // namespace sw

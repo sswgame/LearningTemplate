@@ -13,16 +13,7 @@
 namespace sw
 {
     FarmPlotGameModeComponent::FarmPlotGameModeComponent()
-        : _cropDataPath{}
-        , _crop{}
-        , _harvestedFlag{}
-        , _stateSettings{}
-        , _fieldWidth{ 4 }
-        , _fieldHeight{ 2 }
-        , _startingGold{ 20 }
-        , _speedRange{}
-        , _fastTimeScale{ 8.0f }
-        , _pCropCatalog{}
+        : _pCropCatalog{}
         , _field{}
         , _speed{}
         , _fieldRevision{ 0 }

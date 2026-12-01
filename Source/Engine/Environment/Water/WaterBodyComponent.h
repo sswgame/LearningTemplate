@@ -221,51 +221,51 @@ namespace sw
 
     private:
         PROPERTY( Category = "Water", DisplayName = "Shape" )
-        WaterBodyShape _shape;
+        WaterBodyShape _shape{ WaterBodyShape::Lake };
         PROPERTY( Category = "Water", DisplayName = "Material", Tooltip = "Empty uses the engine default water material" )
-        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_waterMaterial` 이다
+        AssetRef<Material> _materialPath{}; ///< 비면 엔진 기본 에셋 표의 `_waterMaterial` 이다
         PROPERTY( Category = "Water", DisplayName = "Surface Kind",
                   Tooltip = "Surface kind a foot or body in this liquid reports (empty: the table's water kind); a lava lake names Lava and its zone profile does the rest" )
-        hashed_string _surfaceKind;
+        hashed_string _surfaceKind{};
         PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner" )
-        float2 _size;
+        float2 _size{ 64.0f, 64.0f };
         PROPERTY( Category = "Water", DisplayName = "Cell Size", Min = 0.1, Units = m, Tooltip = "Surface grid spacing (waves need vertices)" )
-        float32 _cellSize;
+        float32 _cellSize{ 1.0f };
         PROPERTY( Category = "Water", DisplayName = "River Points", Units = m, EditCondition = "!_bRiverPathDriven", Meta = "Shape=Points,ShapeAxes=World",
                   Tooltip = "River centerline relative to the owner; y is the surface height (a path adapter on the same object overwrites it)" )
-        vector<float3> _listRiverPoint;
+        vector<float3> _listRiverPoint{};
         PROPERTY( Category = "Water", DisplayName = "River Width", Min = 0.1, Units = m )
-        float32 _riverWidth;
+        float32 _riverWidth{ 6.0f };
         PROPERTY( Category = "Water", DisplayName = "River Path Driven", ReadOnly, Tooltip = "A path adapter (spline) on the same object decides the river points; the list above is read-only" )
-        bool _bRiverPathDriven;
+        bool _bRiverPathDriven{ false };
         PROPERTY( Category = "Waves", DisplayName = "Waves", Tooltip = "Up to four Gerstner waves" )
-        vector<GerstnerWave> _listWave;
+        vector<GerstnerWave> _listWave{};
         PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies and boats drift with (rivers: along the path, first point to last)" )
-        float32 _flowSpeed;
+        float32 _flowSpeed{ 0.0f };
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
-        Radians _flowDirection;
+        Radians _flowDirection{};
         PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
-        SRGBColor _shallowColor;
+        SRGBColor _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f };
         PROPERTY( Category = "Shading", DisplayName = "Deep Color", Tooltip = "Alpha = opacity in deep water" )
-        SRGBColor _deepColor;
+        SRGBColor _deepColor{ 0.100f, 0.313f, 0.437f, 0.92f };
         PROPERTY( Category = "Shading", DisplayName = "Sky Color", Tooltip = "Reflected at grazing angles (fresnel)" )
-        SRGBColor _skyColor;
+        SRGBColor _skyColor{ 0.55f, 0.70f, 0.85f, 1.0f };
         PROPERTY( Category = "Shading", DisplayName = "Deep Depth", Min = 0.01, Units = m, Tooltip = "Depth where the deep color is reached" )
-        float32 _deepDepth;
+        float32 _deepDepth{ 4.0f };
         PROPERTY( Category = "Shading", DisplayName = "Foam Width", Min = 0.0, Units = m, Tooltip = "Shore foam where the water is shallower than this" )
-        float32 _foamWidth;
+        float32 _foamWidth{ 0.35f };
         PROPERTY( Category = "Shading", DisplayName = "Ripple Strength", Min = 0.0, Max = 1.0, Tooltip = "Small normal ripples on top of the waves" )
-        float32 _rippleStrength;
+        float32 _rippleStrength{ 0.35f };
         PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
-        bool _bUnderwaterFog;
+        bool _bUnderwaterFog{ true };
         PROPERTY( Category = "Underwater", DisplayName = "Fog Color" )
-        SRGBColor _fogColor;
+        SRGBColor _fogColor{ 0.05f, 0.20f, 0.25f, 1.0f };
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
-        float32 _fogDensity;
+        float32 _fogDensity{ 0.15f };
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Surface", Tooltip = "Surface mesh the cook baked for this water (written by the cook, empty in source scenes)" )
-        AssetRef<MeshAssetFormat> _bakedSurface;
+        AssetRef<MeshAssetFormat> _bakedSurface{};
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section of this water in the baked surface mesh (written by the cook)" )
-        hashed_string _bakedSection;
+        hashed_string _bakedSection{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the surface" )
         PrimitiveRenderFlags _renderFlags;
 
@@ -274,7 +274,7 @@ namespace sw
         PrimitiveRegistry*                         _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         SW_TRANSIENT float3                        _surfaceOrigin;      ///< 메시를 만들 때의 오너 월드 위치다.
         PROPERTY( RuntimeState )
-        float32              _waveTime;
+        float32              _waveTime{ 0.0f };
         SW_TRANSIENT float32 _waveAmplitudeScale;        ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
         SW_TRANSIENT float32 _boundsWaveScale;           ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
         SW_TRANSIENT float32 _surfaceBoundsRadius;       ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)

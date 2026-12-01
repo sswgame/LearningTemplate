@@ -17,14 +17,10 @@ namespace sw
 {
     MonsterHuntAlchemy::MonsterHuntAlchemy()
         : _crafter{}
-        , _listCharge{}
         , _listEffect{}
         , _pCatalog{ nullptr }
         , _pRecipeCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
-        , _oilID{}
-        , _floatingToxicity{ 0.0f }
-        , _oilHits{ 0 }
     {
     }
 

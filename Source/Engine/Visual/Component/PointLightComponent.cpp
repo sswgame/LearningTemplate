@@ -27,9 +27,6 @@ namespace sw
 
     PointLightComponent::PointLightComponent()
         : LightComponent( shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
-        , _radius{ kDefaultRadius }
-        , _shadowSettings{}
-        , _cookieTexturePath{}
         , _bCastShadow{ SW_FALSE }
         , _reservedPointLight{ 0 }
     {

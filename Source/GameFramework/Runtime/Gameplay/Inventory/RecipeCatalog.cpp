@@ -102,13 +102,9 @@ namespace sw
 namespace sw
 {
     RecipeDef::RecipeDef()
-        : _id{}
-        , _station{}
-        , _inputs{}
+        : _inputs{}
         , _tools{}
         , _outputs{}
-        , _time{ 0.0f }
-        , _requiredLevel{ 0 }
         , _bStartsKnown{ SW_TRUE }
     {
     }

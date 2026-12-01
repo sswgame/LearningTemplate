@@ -57,22 +57,22 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Recipes", Tooltip = "Recipe catalog (*.recipes.xml)" )
-        AssetRef<RecipeCatalog> _recipePath;
+        AssetRef<RecipeCatalog> _recipePath{};
         PROPERTY( Category = "Data", DisplayName = "Station", Tooltip = "Station id recipes ask for" )
-        hashed_string _station;
+        hashed_string _station{};
         PROPERTY( Category = "Data", DisplayName = "Start Level", Min = 1 )
-        int32 _startLevel;
+        int32 _startLevel{ 1 };
         PROPERTY( Category = "Scene", DisplayName = "Character", Tooltip = "Object with the CharacterEquipmentComponent whose bag is used" )
-        hashed_string _characterName;
+        hashed_string _characterName{};
 
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _level;
+        int32 _level{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _finishedCount;
+        int32 _finishedCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _queueCount;
+        int32 _queueCount{ 0 };
         PROPERTY( RuntimeState )
-        hashed_string _lastResult; ///< 마지막 명령의 `CraftResult` 이름
+        hashed_string _lastResult{ "none" }; ///< 마지막 명령의 `CraftResult` 이름
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
         SW_CODEC_STATE Crafter       _crafter;

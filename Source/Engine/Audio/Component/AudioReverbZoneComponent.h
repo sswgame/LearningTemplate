@@ -30,7 +30,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( AudioReverbZoneComponent );
 
         /** @brief 스냅샷 없이 바탕의 기본 모양으로 만듭니다. */
-        AudioReverbZoneComponent();
+        AudioReverbZoneComponent() = default;
         /** @brief 기본 소멸자입니다. */
         ~AudioReverbZoneComponent() override = default;
 
@@ -41,6 +41,6 @@ namespace sw
 
     private:
         PROPERTY( Category = "Reverb", DisplayName = "Snapshot", Tooltip = "Mix snapshot applied inside (Cave, Hall, Underwater ...)" )
-        hashed_string _snapshot;
+        hashed_string _snapshot{};
     };
 } // namespace sw

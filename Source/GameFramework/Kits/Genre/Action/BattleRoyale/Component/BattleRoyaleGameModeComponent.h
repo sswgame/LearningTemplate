@@ -190,50 +190,50 @@ namespace sw
 
     private:
         PROPERTY( Category = "Squads", DisplayName = "Squad Count", Min = 2 )
-        int32 _squadCount;
+        int32 _squadCount{ 3 };
         PROPERTY( Category = "Squads", DisplayName = "Squad Size", Min = 1 )
-        int32 _squadSize;
+        int32 _squadSize{ 2 };
         PROPERTY( Category = "Match", DisplayName = "Seed", Tooltip = "Seed of the zone, the flight, the loot and the computer people (not 0)", Min = 1 )
-        uint32                _seed;
+        uint32                _seed{ 7 };
         SW_CODEC_STATE uint32 _matchSeed; ///< 이 판의 씨앗(`startGame` 이 `_seed` 에서 정한다 — 서버 월드는 난수라 싣는다: 다시 읽은 판이 같은 비행 경로 · 구역으로 열린다)
         PROPERTY( Category = "Match", DisplayName = "Ground Height", Units = m )
-        float32 _groundHeight;
+        float32 _groundHeight{ 0.0f };
         PROPERTY( Category = "People", DisplayName = "Player Speed", Min = 0.1, Units = "m/s" )
-        float32 _playerSpeed;
+        float32 _playerSpeed{ 5.0f };
         PROPERTY( Category = "People", DisplayName = "Bot Speed", Min = 0.1, Units = "m/s" )
-        float32 _botSpeed;
+        float32 _botSpeed{ 4.0f };
         PROPERTY( Category = "People", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that buildings stop", Min = 0.05, Units = m )
-        float32 _bodyRadius;
+        float32 _bodyRadius{ 0.35f };
         PROPERTY( Category = "People", DisplayName = "Eye Height", Tooltip = "Height of sight and fire lines - lower cover does not block them", Min = 0.1, Units = m )
-        float32 _eyeHeight;
+        float32 _eyeHeight{ 1.2f };
         PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05 )
-        Duration _botRouteIntervalSeconds;
+        Duration _botRouteIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Weapon", DisplayName = "Weapons", Tooltip = "Weapons of this match, worst first - everyone starts with the first and picks up better ones (weapon table ids, each with an item and an ammo item)" )
-        vector<CatalogKey<WeaponDef>> _listWeaponID;
+        vector<CatalogKey<WeaponDef>> _listWeaponID{};
         PROPERTY( Category = "Weapon", DisplayName = "Start Reserve Ammo", Min = 0 )
-        int32 _startReserveAmmo;
+        int32 _startReserveAmmo{ 24 };
         PROPERTY( Category = "Weapon", DisplayName = "Player Hit Chance", Min = 0.0, Max = 1.0 )
-        float32 _playerHitChance;
+        float32 _playerHitChance{ 0.75f };
         PROPERTY( Category = "Weapon", DisplayName = "Bot Hit Chance", Min = 0.0, Max = 1.0 )
-        float32 _botHitChance;
+        float32 _botHitChance{ 0.3f };
         PROPERTY( Category = "Weapon", DisplayName = "Head Chance", Tooltip = "Chance that a hit lands on the head (the helmet absorbs) instead of the body", Min = 0.0, Max = 1.0 )
-        float32 _headChance;
+        float32 _headChance{ 0.2f };
         PROPERTY( Category = "Use", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
-        float32 _pickupRadius;
+        float32 _pickupRadius{ 1.5f };
         PROPERTY( Category = "Use", DisplayName = "Revive Range", Min = 0.1, Units = m )
-        float32 _reviveRange;
+        float32 _reviveRange{ 1.5f };
         PROPERTY( Category = "Use", DisplayName = "Bot Rescue Range", Tooltip = "A computer person walks to a downed squad mate inside this range", Min = 0.1, Units = m )
-        float32 _botRescueRange;
+        float32 _botRescueRange{ 20.0f };
         PROPERTY( Category = "Use", DisplayName = "Bot Loot Range", Tooltip = "A computer person walks to a better weapon or missing ammo inside this range", Min = 0.1, Units = m )
-        float32 _botLootRange;
+        float32 _botLootRange{ 40.0f };
         PROPERTY( Category = "Loot", DisplayName = "Loot Data", Tooltip = "Loot catalog of the loot spots and supply drops (required when any is placed)" )
-        AssetRef<LootCatalog> _lootDataPath;
+        AssetRef<LootCatalog> _lootDataPath{};
         PROPERTY( Category = "Loot", DisplayName = "Loot Spot Kind", Tooltip = "LootSpot id (catalog) of every loot position" )
-        hashed_string _lootSpotKind;
+        hashed_string _lootSpotKind{};
         PROPERTY( Category = "Loot", DisplayName = "Loot Positions", Tooltip = "Map positions of the loot spots", Units = m )
-        vector<float2> _listLootPosition;
+        vector<float2> _listLootPosition{};
         PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
-        int32 _victoryMoney;
+        int32 _victoryMoney{ 60 };
         PROPERTY( Required, Category = "Sound", DisplayName = "BattleRoyaleEventKind Sounds", Tooltip = "Sound event per BattleRoyaleEventKind; an empty value is silent (every key must be written)" )
         EnumArray<BattleRoyaleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Jump Sound" )
@@ -272,9 +272,9 @@ namespace sw
         SW_TRANSIENT vector<BattleRoyaleEvent> _listEvent;
         SW_TRANSIENT vector<BattleRoyaleZoneEvent> _listZoneEvent;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _flightTime;
+        float32 _flightTime{ 0.0f };
         PROPERTY( RuntimeState )
-        BattleRoyalePhase      _phase;
+        BattleRoyalePhase      _phase{ BattleRoyalePhase::Drop };
         SW_CODEC_STATE uint32  _groundItemRevision;
         SW_TRANSIENT float2    _commandMove; ///< 마지막 입력 명령 — 클라이언트 입력이라 싣지 않는다(아래 깃발도)
         SW_TRANSIENT uint8     _bFireHeld   : 1;

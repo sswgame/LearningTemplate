@@ -86,6 +86,7 @@ namespace sw
         /** @brief 체력이 0 에 닿은 처음 한 번을 처리합니다. 태그를 붙이고, 어빌리티를 취소하고, 이벤트를 냅니다. */
         void handleOutOfHealth( GameObjectHandle instigator );
 
+    private:
         uint8 _bApplyingDamage : 1; ///< 메타 피해를 체력으로 옮기는 중이다 — 쓰러짐은 피격 이벤트 뒤에 `applyIncomingDamage` 가 낸다(피격 → 죽음 순서)
     };
 } // namespace sw

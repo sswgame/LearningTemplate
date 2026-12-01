@@ -577,14 +577,14 @@ namespace sw
         hashed_string      _name;          ///< 오브젝트 이름
         GameObjectManager* _pOwnerManager; ///< 소유 매니저(`GameObjectManager::createGameObject` 가 설정합니다)
         PROPERTY()
-        reflected_atomic<bool> _bActive;              ///< 자기 활성 비트(리플렉션 칸이라 복사되는 원자 값)
+        reflected_atomic<bool> _bActive{ SW_TRUE };   ///< 자기 활성 비트(리플렉션 칸이라 복사되는 원자 값)
         atomic<bool>           _bIsActiveInHierarchy; ///< 계층을 반영한 활성 비트
         atomic<bool>           _bIsPendingDestroy;    ///< 삭제 예정(묘비) 표시
         atomic<bool>           _bRenderHidden;        ///< `setRenderHidden` — 저장하지 않는다
         uint32                 _managerIndex;         ///< 저장소(`GameObjectRegistry`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
         /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
         PROPERTY()
-        small_vector<Component*, 4> _listComponent;
+        small_vector<Component*, 4> _listComponent{};
         /**
          * @brief primary SceneComponent 캐시입니다(`getPrimarySceneComponent`). 없거나 모르면 nullptr 이고, 다음 호출이 목록에서 찾아 기록합니다.
          * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).
@@ -608,10 +608,10 @@ namespace sw
          * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(설계 E-6 이 8 바이트까지 받아들였다).
          */
         PROPERTY( HideInInspector )
-        uint32 _siblingOrder;
+        uint32 _siblingOrder{ 0 };
         /** @brief 월드 스트리밍이 셀에 넣지 않고 늘 올려 둔다(`setAlwaysLoaded`). 쿠커만 읽는다 — 틱 · 렌더는 보지 않는다. */
         PROPERTY( Tooltip = "World streaming keeps this object loaded instead of placing it in a cell" )
-        bool _bAlwaysLoaded;
+        bool _bAlwaysLoaded{ false };
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
     };

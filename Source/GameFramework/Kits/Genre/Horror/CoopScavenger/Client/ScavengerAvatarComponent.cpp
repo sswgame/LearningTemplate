@@ -61,33 +61,33 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that steps to the neighbouring area (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action: pick up, load, sell or unlock (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lever Action", Tooltip = "InputMap action: land from orbit, take off from the ship (required)" )
-        hashed_string _leverAction;
+        hashed_string _leverAction{};
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Ship Color" )
-        SRGBColor _shipColor;
+        SRGBColor _shipColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Outside Color" )
-        SRGBColor _outsideColor;
+        SRGBColor _outsideColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
-        SRGBColor _roomColor;
+        SRGBColor _roomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color" )
-        SRGBColor _openDoorColor;
+        SRGBColor _openDoorColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color" )
-        SRGBColor _lockedDoorColor;
+        SRGBColor _lockedDoorColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Scrap Color" )
-        SRGBColor _scrapColor;
+        SRGBColor _scrapColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Body Color" )
-        SRGBColor _bodyColor; ///< 동료 시신
+        SRGBColor _bodyColor{}; ///< 동료 시신
         PROPERTY( Required, Category = "Look", DisplayName = "Threat Color" )
-        SRGBColor _threatColor;
+        SRGBColor _threatColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Crew Color" )
-        SRGBColor _crewColor;
+        SRGBColor _crewColor{};
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<ScavengerHUDViewModel> _hudViewModel;      ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -117,20 +117,6 @@ namespace sw
 
     ScavengerAvatarComponent::ScavengerAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ScavengerAvatarComponent::updateAvatar, &ScavengerAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
-        , _moveAction{ CommonInputActions::kMove }
-        , _useAction{}
-        , _leverAction{}
-        , _markerPrefab{}
-        , _shipColor{}
-        , _outsideColor{}
-        , _roomColor{}
-        , _openDoorColor{}
-        , _lockedDoorColor{}
-        , _scrapColor{}
-        , _bodyColor{}
-        , _threatColor{}
-        , _playerColor{}
-        , _crewColor{}
         , _markers{}
         , _hudViewModel{}
         , _terminalIndex{ 0 }

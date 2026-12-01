@@ -154,17 +154,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Interaction", DisplayName = "Interaction", Tooltip = "Interaction kind id in the catalog" )
-        CatalogKey<InteractionDef> _interactionID;
+        CatalogKey<InteractionDef> _interactionID{};
         PROPERTY( Category = "Interaction", DisplayName = "Catalog", Tooltip = "Interaction table (required)" )
-        AssetRef<InteractionCatalog> _catalogPath;
+        AssetRef<InteractionCatalog> _catalogPath{};
         PROPERTY( Category = "Interaction", DisplayName = "Last Interactor", Tooltip = "Who completed it last (runtime)" )
-        GameObjectHandle _lastInteractor;
+        GameObjectHandle _lastInteractor{};
         PROPERTY( Category = "Interaction", DisplayName = "Cooldown Remaining", Tooltip = "Seconds until usable again (runtime)", Units = s )
-        float32 _cooldownRemaining;
+        float32 _cooldownRemaining{ 0.0f };
         PROPERTY( Category = "Interaction", DisplayName = "Priority", Tooltip = "Higher wins over nearer candidates" )
-        int32 _priority;
+        int32 _priority{ 0 };
         PROPERTY( Category = "Interaction", DisplayName = "Enabled" )
-        bool _bEnabled;
+        bool _bEnabled{ SW_TRUE };
 
         shared_ptr<const InteractionDef>     _pOverrideDef;
         shared_ptr<const InteractionCatalog> _pCatalog; ///< `_pDef` 가 든 공유 테이블(쥔 동안 산다)

@@ -29,12 +29,7 @@ namespace sw
 namespace sw
 {
     OverworldGameModeComponent::OverworldGameModeComponent()
-        : _ground{}
-        , _props{}
-        , _hero{}
-        , _interactButton{}
-        , _moverSettings{}
-        , _tileMap{}
+        : _tileMap{}
         , _mover{}
         , _listVillager{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }

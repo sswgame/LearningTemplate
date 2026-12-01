@@ -67,8 +67,9 @@ namespace sw
         /** @brief 부모 본 이름을 유닛 스켈레톤과 대조합니다(모르는 본은 오류). */
         void validateAgainstUnit() const;
 
+    private:
         PROPERTY( Category = "Socket", DisplayName = "Socket Set", Tooltip = "Sockets and markers asset (*.sockets.xml)" )
-        AssetRef<SocketSet> _socketSetPath;
+        AssetRef<SocketSet> _socketSetPath{};
 
         SharedAssetRef<SocketSet> _socketSet;       ///< 공유 캐시의 한 벌. 다시 읽히면 새 판을 본다.
         Subscription              _boneRequirement; ///< 소켓 부모 본(가상 본의 두 끝 포함)을 유닛 본 LOD 의 핵심 본으로 지키는 구독

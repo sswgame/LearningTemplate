@@ -35,14 +35,12 @@ namespace sw
 
     private:
         PROPERTY( Category = "Cursor", DisplayName = "Height", Tooltip = "Box centre above the ground", Units = m )
-        float32 _height;
+        float32 _height{ 0.1f };
         PROPERTY( Category = "Cursor", DisplayName = "Thickness", Tooltip = "Box height", Units = m )
-        float32 _thickness;
+        float32 _thickness{ 0.12f };
     };
 
     CityBuildCursorComponent::CityBuildCursorComponent()
-        : _height{ 0.1f }
-        , _thickness{ 0.12f }
     {
         setCanEverTick( true );
     }

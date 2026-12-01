@@ -63,11 +63,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Source Width", Min = 0.01, Tooltip = "Width of the emitting rectangle along local X", Units = m, Meta = "Shape=Rect, ShapeRange=_sourceHeight" )
-        float32 _sourceWidth;
+        float32 _sourceWidth{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Source Height", Min = 0.01, Tooltip = "Height of the emitting rectangle along local Y", Units = m )
-        float32 _sourceHeight;
+        float32 _sourceHeight{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance from the rectangle at which the light reaches zero", Units = m )
-        float32 _radius;
+        float32 _radius{ 8.0f };
         PROPERTY( Category = "Light", DisplayName = "Two Sided", Tooltip = "Emit from the back face as well" )
         uint8                  _bTwoSided         : 1;
         [[maybe_unused]] uint8 _reservedRectLight : 7;

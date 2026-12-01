@@ -138,26 +138,26 @@ namespace sw
     private:
         SW_CODEC_STATE InteractionDesc _config;
         PROPERTY( RuntimeState )
-        vector<uint32> _listParticipant; ///< 붙은 순서
+        vector<uint32> _listParticipant{}; ///< 붙은 순서
         SW_TRANSIENT NotificationBuffer<InteractionEvent> _eventBuffer;
         const TimingJudge*                                _pJudge;
         SW_CODEC_STATE GameRandom                         _random;
         PROPERTY( RuntimeState )
-        uint32 _seed;
+        uint32 _seed{ GameRandom::kDefaultSeed };
         PROPERTY( RuntimeState )
-        uint32 _skillCheckParticipant;
+        uint32 _skillCheckParticipant{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        float32 _progress;
+        float32 _progress{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _time;
+        float32                  _time{ 0.0f };
         SW_CODEC_STATE Countdown _skillCheckCountdown; ///< 다음 체크까지 남은 시간. 참가자가 있는 동안에만 줄어든다
         PROPERTY( RuntimeState )
-        float32 _skillCheckTarget;
+        float32 _skillCheckTarget{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bCompleted;
+        uint8 _bCompleted{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bSkillCheckPending;
+        uint8 _bSkillCheckPending{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bRegressing;
+        uint8 _bRegressing{ SW_FALSE };
     };
 } // namespace sw

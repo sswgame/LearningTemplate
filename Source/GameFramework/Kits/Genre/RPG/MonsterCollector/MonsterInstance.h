@@ -205,9 +205,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<MonsterInstance> _listParty;
+        vector<MonsterInstance> _listParty{};
         PROPERTY( RuntimeState )
-        vector<MonsterInstance>        _listBox;
+        vector<MonsterInstance>        _listBox{};
         const MonsterCollectorCatalog* _pCatalog;
         SW_CODEC_STATE int32           _boxCapacity;
     };

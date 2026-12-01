@@ -89,36 +89,36 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY()
-        string _name;
+        string _name{};
         PROPERTY()
-        AssetImportPathFilter _filter;
+        AssetImportPathFilter _filter{};
         PROPERTY()
-        FractureSettings _fracture; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
+        FractureSettings _fracture{}; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
         PROPERTY()
-        ModelImportImpostorRule _impostor; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
+        ModelImportImpostorRule _impostor{}; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
         /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 손으로 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
         vector<ModelImportLODRule> _listLOD;
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
-        float32 _arrTranslation[3];
+        float32 _arrTranslation[3]{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Name = "clips" )
-        vector<string> _listClipName; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
+        vector<string> _listClipName{}; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
         PROPERTY()
-        string _animationCodec; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
+        string _animationCodec{ "acl" }; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
         PROPERTY()
-        string _rootMotionBone; ///< 루트 모션 트랙이 될 본(비면 없음)
+        string _rootMotionBone{}; ///< 루트 모션 트랙이 될 본(비면 없음)
         PROPERTY( Min = 0.000001 )
-        float32 _animationSampleRate; ///< 초당 표본 수
+        float32 _animationSampleRate{ 30.0f }; ///< 초당 표본 수
         PROPERTY( Min = 0.000001 )
-        float32 _animationPrecision; ///< 코덱 정밀도(`AnimationCodecSettings`)
+        float32 _animationPrecision{ 0.0001f }; ///< 코덱 정밀도(`AnimationCodecSettings`)
         PROPERTY( Min = 0.000001 )
-        float32 _animationShellDistance; ///< 코덱 껍질 거리(미터)
+        float32 _animationShellDistance{ 0.1f }; ///< 코덱 껍질 거리(미터)
         PROPERTY()
-        string _bodySurface; ///< 장비 메시면 몸 `.mesh` 에셋 id — 몸의 스킨 · 체형 모프를 옮긴다(`BodySurfaceTransfer::transfer`). 비면 하지 않는다
+        string _bodySurface{}; ///< 장비 메시면 몸 `.mesh` 에셋 id — 몸의 스킨 · 체형 모프를 옮긴다(`BodySurfaceTransfer::transfer`). 비면 하지 않는다
         PROPERTY( Min = 0.000001 )
-        float32 _bodySurfaceDistance; ///< 몸 표면에 묶는 최대 거리(미터). 넘는 정점이 있으면 임포트 오류다
+        float32 _bodySurfaceDistance{ 0.05f }; ///< 몸 표면에 묶는 최대 거리(미터). 넘는 정점이 있으면 임포트 오류다
         PROPERTY()
-        ModelRecenter _recenter;
+        ModelRecenter _recenter{ ModelRecenter::None };
         PROPERTY()
         uint8 _bImportAnimations : 1;
         PROPERTY()
@@ -132,21 +132,7 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved         : 2;
 
         ModelImportRule()
-            : _name{}
-            , _filter{}
-            , _fracture{}
-            , _impostor{}
-            , _listLOD{}
-            , _arrTranslation{ 0.0f, 0.0f, 0.0f }
-            , _listClipName{}
-            , _animationCodec{ "acl" }
-            , _rootMotionBone{}
-            , _animationSampleRate{ 30.0f }
-            , _animationPrecision{ 0.0001f }
-            , _animationShellDistance{ 0.1f }
-            , _bodySurface{}
-            , _bodySurfaceDistance{ 0.05f }
-            , _recenter{ ModelRecenter::None }
+            : _listLOD{}
             , _bImportAnimations{ SW_TRUE }
             , _bImportAttachments{ SW_TRUE }
             , _bImportMaterials{ SW_TRUE }

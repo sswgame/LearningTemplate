@@ -327,15 +327,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )
-        vector<FoliageLayer> _listLayer;
+        vector<FoliageLayer> _listLayer{};
         PROPERTY( Category = "Foliage", DisplayName = "Exclusions", Tooltip = "Areas left empty (paths, buildings, water)" )
-        vector<PlacementExclusion> _listExclusion;
+        vector<PlacementExclusion> _listExclusion{};
         PROPERTY( Category = "Foliage", DisplayName = "Region Size", Units = m, Tooltip = "Extent around the owner; zero covers the terrain below" )
-        float2 _regionSize;
+        float2 _regionSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )
-        float32 _cellSize;
+        float32 _cellSize{ 32.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut" )
-        Duration _regrowSeconds;
+        Duration _regrowSeconds{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;
 

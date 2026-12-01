@@ -55,15 +55,6 @@ namespace sw
 
     RTSBattlefieldViewComponent::RTSBattlefieldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RTSBattlefieldViewComponent::updateViews>() )
-        , _unitModelPath{}
-        , _listCliffPrefab{}
-        , _unitPrefab{}
-        , _unitPool{}
-        , _playerZeroColor{}
-        , _playerOneColor{}
-        , _neutralColor{}
-        , _mineralColor{}
-        , _gasColor{}
         , _pUnitModelCatalog{}
         , _shownUnitModels{}
         , _unitModels{}

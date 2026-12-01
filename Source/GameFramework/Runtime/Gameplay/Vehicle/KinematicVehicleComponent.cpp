@@ -84,13 +84,7 @@ namespace sw
     }
 
     KinematicVehicleComponent::KinematicVehicleComponent()
-        : _tuning{}
-        , _rail{}
-        , _driftButton{}
-        , _boostButton{}
-        , _jumpButton{}
-        , _bUsePhysicsGround{ true }
-        , _motor{}
+        : _motor{}
         , _restore{}
         , _ground{}
         , _teleport{}

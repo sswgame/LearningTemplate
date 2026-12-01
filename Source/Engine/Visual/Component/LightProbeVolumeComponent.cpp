@@ -16,19 +16,8 @@ namespace sw
     {
         struct LightProbeVolumeComponentInternal
         {
-            /// @brief 기본 상자와 간격 — 방 하나 크기에 2 m 간격(유니티 APV 의 기본 최소 간격 1 m 보다 성기게, 학습용 씬의 프로브 수를 작게).
-            static constexpr float3  kDefaultExtent{ 10.0f, 4.0f, 10.0f };
-            static constexpr float32 kDefaultSpacing{ 2.0f };
-            /// @brief 기본 베이크 — 프로브마다 레이 256 개(SH9 의 9 계수에 넉넉한 표본), 닿은 면의 반사율 0.5.
-            static constexpr uint32  kDefaultBakeSampleCount{ 256 };
-            static constexpr float32 kDefaultBounceAlbedo{ 0.5f };
             /// @brief 간격의 하한 — 0 이면 프로브 수가 무한이다.
             static constexpr float32 kMinSpacing{ 0.1f };
-            /// @brief 실시간 갱신의 기본값 — 복셀 0.5 m, 프로브마다 광선 64 개, 8 프레임에 한 바퀴, 새 값 10 % 섞기.
-            static constexpr float32 kDefaultVoxelSize{ 0.5f };
-            static constexpr uint32  kDefaultRealtimeRayCount{ 64 };
-            static constexpr uint32  kDefaultRealtimeUpdatePeriod{ 8 };
-            static constexpr float32 kDefaultRealtimeBlend{ 0.1f };
             /// @brief 복셀 상자가 볼륨 상자 바깥으로 더 가지는 고정 여유(m) — 간격에 더한다. 상자 가장자리 프로브 곁의 벽이 빠지지 않게 한다.
             static constexpr float32 kVoxelMargin{ 2.0f };
 
@@ -46,18 +35,7 @@ namespace sw
 namespace sw
 {
     LightProbeVolumeComponent::LightProbeVolumeComponent()
-        : _extent{ LightProbeVolumeComponentInternal::kDefaultExtent }
-        , _spacing{ LightProbeVolumeComponentInternal::kDefaultSpacing }
-        , _probeDataPath{}
-        , _bakeSampleCount{ LightProbeVolumeComponentInternal::kDefaultBakeSampleCount }
-        , _bounceAlbedo{ LightProbeVolumeComponentInternal::kDefaultBounceAlbedo }
-        , _bRealtime{ SW_FALSE }
-        , _voxelSize{ LightProbeVolumeComponentInternal::kDefaultVoxelSize }
-        , _realtimeRayCount{ LightProbeVolumeComponentInternal::kDefaultRealtimeRayCount }
-        , _realtimeUpdatePeriod{ LightProbeVolumeComponentInternal::kDefaultRealtimeUpdatePeriod }
-        , _realtimeBlend{ LightProbeVolumeComponentInternal::kDefaultRealtimeBlend }
-        , _realtimeSkyOcclusion{ 0.0f }
-        , _realtimeEmissiveIntensity{ 0.0f }
+        : _bRealtime{ SW_FALSE }
         , _probeData{}
         , _probeDataRevision{ 0 }
         , _pRealtimeVoxelScene{}

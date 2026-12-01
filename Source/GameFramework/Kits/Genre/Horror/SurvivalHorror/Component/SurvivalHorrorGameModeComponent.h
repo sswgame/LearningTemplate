@@ -151,29 +151,29 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "House", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the kind of a locked link is the key lock id of the catalog" )
-        AssetRef<AreaGraph> _areaGraph;
+        AssetRef<AreaGraph> _areaGraph{};
         PROPERTY( Category = "House", DisplayName = "Stage" )
-        SurvivalHorrorStage _stage;
+        SurvivalHorrorStage _stage{};
         PROPERTY( Category = "House", DisplayName = "Item Box Slots", Min = 1 )
-        int32 _boxSlotCount;
+        int32 _boxSlotCount{ 8 };
         PROPERTY( Category = "House", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 3 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed;
+        float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Min = 0.1, Units = m )
-        float32 _useRadius;
+        float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Fight", DisplayName = "Investigator", Tooltip = "Dice and points the player fights with" )
-        SurvivalHorrorInvestigator _investigator;
+        SurvivalHorrorInvestigator _investigator{};
         PROPERTY( Category = "Fight", DisplayName = "Ammo Item", Tooltip = "Item one shot of which a fight spends (empty: no gun)" )
-        CatalogKey<ItemDef> _ammoItem;
+        CatalogKey<ItemDef> _ammoItem{};
         PROPERTY( Category = "Fight", DisplayName = "Ammo Strength", Tooltip = "Combat dice one shot adds", Min = 0 )
-        int32 _ammoStrength;
+        int32 _ammoStrength{ 0 };
         PROPERTY( Category = "Fight", DisplayName = "Damage Per Point", Tooltip = "Health or sanity one lost point of the fight costs", Min = 0.0 )
-        float32 _damagePerPoint;
+        float32 _damagePerPoint{ 10.0f };
         PROPERTY( Category = "Fight", DisplayName = "Turn Interval", Min = 0.01 )
-        Duration _turnSeconds;
+        Duration _turnSeconds{ Duration::fromSeconds( 0.5 ) };
         PROPERTY( Category = "Result", DisplayName = "Win Reward", Tooltip = "Money the base game gets for getting out", Min = 0 )
-        int32 _winReward;
+        int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "SurvivalHorrorEventKind Sounds", Tooltip = "Sound event per SurvivalHorrorEventKind; an empty value is silent (every key must be written)" )
         EnumArray<SurvivalHorrorEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Flashlight Sound" )
@@ -207,10 +207,10 @@ namespace sw
         SW_CODEC_STATE vector<uint8> _listUsedSpot;          ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서)
         SW_CODEC_STATE Countdown     _turn;
         PROPERTY( RuntimeState )
-        float2 _playerPosition;
+        float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _encounterSpot; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
+        int32 _encounterSpot{ constant::invalid_index::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bArmed; ///< 이 전투에 탄약을 썼다
+        uint8 _bArmed{ SW_FALSE }; ///< 이 전투에 탄약을 썼다
     };
 } // namespace sw

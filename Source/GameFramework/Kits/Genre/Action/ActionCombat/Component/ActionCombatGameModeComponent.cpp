@@ -24,21 +24,9 @@ namespace sw
     } // namespace
 
     ActionCombatGameModeComponent::ActionCombatGameModeComponent()
-        : _listHallMonster{}
-        , _listHallPosition{}
-        , _listBossMonster{}
-        , _listBossPosition{}
-        , _roomSettings{}
-        , _playerMaxHP{ 100 }
-        , _playerSpeed{ 4.0f }
-        , _bossDelaySeconds{ Duration::fromSeconds( 1 ) }
-        , _victoryHeal{ 25 }
-        , _room{}
+        : _room{}
         , _bossDelay{}
-        , _playerPosition{ 0.0f, 0.0f }
         , _facing{ FacingDirection::Right }
-        , _playerHP{ 100 }
-        , _phase{ ActionCombatPhase::Hall }
         , _commandMove{ 0.0f, 0.0f }
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }

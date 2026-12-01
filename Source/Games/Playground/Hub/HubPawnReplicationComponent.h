@@ -256,30 +256,31 @@ namespace sw
         static uint32             makePawnNetObjectID( uint32 avatarID, uint8 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
         [[nodiscard]] static bool writePose( const HubPawnPose& pose, vector<uint8>& outBytes );
 
+    private:
         PROPERTY( Required, Category = "Network", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for each connected account (on the server) and for each other player (on a client)" )
-        AssetRef<PrefabAsset> _pawnPrefab;
+        AssetRef<PrefabAsset> _pawnPrefab{};
         PROPERTY( Category = "Network", DisplayName = "Local Pawn", Tooltip = "The player object of this scene: a client predicts it; spawned pawns copy its movement tuning" )
-        GameObjectHandle _localPawn;
+        GameObjectHandle _localPawn{};
         PROPERTY( Category = "Network", DisplayName = "Mounts", Tooltip = "Horses of this scene (at most 8), in an order the server and the clients share" )
-        vector<GameObjectHandle> _listMount;
+        vector<GameObjectHandle> _listMount{};
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
         PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; the server simulation and the client prediction use the same step" )
-        Duration _tickIntervalSeconds;
+        Duration _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) };
         PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen" )
-        Duration _smoothingHalfLifeSeconds;
+        Duration _smoothingHalfLifeSeconds{ Duration::fromMilliseconds( 50 ) };
         PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
-        float32 _smoothingSnapDistance;
+        float32 _smoothingSnapDistance{ 2.0f };
         PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )
-        float32 _reconcileTolerance;
+        float32 _reconcileTolerance{ 0.01f };
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
-        float32 _spawnSearchRadius;
+        float32 _spawnSearchRadius{ 3.0f };
         PROPERTY( Category = "Network", DisplayName = "Interest Cell Size", Min = 0.001, Units = m, Tooltip = "Cell size of the server's interest grid" )
-        float32 _interestCellSize;
+        float32 _interestCellSize{ 16.0f };
         PROPERTY( Category = "Network", DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Pawns and horses inside this radius of a client's pawn start replicating to it" )
-        float32 _interestEnterRadius;
+        float32 _interestEnterRadius{ 60.0f };
         PROPERTY( Category = "Network", DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "They stop replicating once outside this radius (not smaller than the enter radius)" )
-        float32 _interestLeaveRadius;
+        float32 _interestLeaveRadius{ 70.0f };
 
         SW_TRANSIENT ReplicationServer         _server;
         SW_TRANSIENT ReplicationClient         _client;

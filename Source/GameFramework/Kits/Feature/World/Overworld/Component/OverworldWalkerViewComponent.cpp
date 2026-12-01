@@ -43,17 +43,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Walker", DisplayName = "Sprite Offset", Tooltip = "Sprite center from the feet (a 16x32 hero stands half a tile above its tile center)", Units = m )
-        float2 _spriteOffset;
+        float2 _spriteOffset{ 0.0f, 0.0f };
         PROPERTY( Category = "Walker", DisplayName = "Depth Per Unit Y", Tooltip = "Z per world unit of feet Y; positive draws higher characters behind lower ones" )
-        float32 _depthPerUnitY;
+        float32 _depthPerUnitY{ 0.01f };
 
         SW_TRANSIENT string _playingAnimation; ///< 마지막으로 튼 애니메이션 이름(같으면 다시 틀지 않는다)
     };
 
     OverworldWalkerViewComponent::OverworldWalkerViewComponent()
-        : _spriteOffset{ 0.0f, 0.0f }
-        , _depthPerUnitY{ 0.01f }
-        , _playingAnimation{}
+        : _playingAnimation{}
     {
         setCanEverTick( true );
     }

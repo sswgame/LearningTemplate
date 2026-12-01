@@ -41,7 +41,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NavMeshSurfaceComponent();
+        NavMeshSurfaceComponent()           = default;
         ~NavMeshSurfaceComponent() override = default;
 
         void onRegister( GameObjectManager& manager ) override;
@@ -62,13 +62,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Surface", DisplayName = "Agent Types", Tooltip = "Agent kinds baked by this surface (empty = the default kind)" )
-        vector<hashed_string> _listAgentType;
+        vector<hashed_string> _listAgentType{};
         PROPERTY( Category = "Surface", DisplayName = "Geometry", Tooltip = "Collect render meshes, static physics colliders or both" )
-        NavGeometrySource _geometrySource;
+        NavGeometrySource _geometrySource{ NavGeometrySource::RenderMeshes };
         PROPERTY( Category = "Surface", DisplayName = "Exclude Tags", Tooltip = "Objects with one of these tags (and their children) are left out" )
-        vector<TagID> _listExcludeTag;
+        vector<TagID> _listExcludeTag{};
         PROPERTY( Category = "Surface", DisplayName = "Bounds Half Extents", Tooltip = "Bake only inside this box around the object (0 = everything)", Units = m )
-        float3 _boundsHalfExtents;
+        float3 _boundsHalfExtents{ 0.0f, 0.0f, 0.0f };
 
         Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
     };

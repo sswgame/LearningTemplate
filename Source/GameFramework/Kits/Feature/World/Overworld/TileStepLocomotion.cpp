@@ -9,8 +9,7 @@
 namespace sw
 {
     TileStepLocomotion::TileStepLocomotion()
-        : _state{ LocomotionState::Idle }
-        , _facing{ FacingDirection::Down }
+        : _facing{ FacingDirection::Down }
         , _stateTimer{}
     {
     }

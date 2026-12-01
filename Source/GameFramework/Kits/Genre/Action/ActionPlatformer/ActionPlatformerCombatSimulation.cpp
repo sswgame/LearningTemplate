@@ -60,10 +60,6 @@ namespace sw
         , _gun{}
         , _projectiles{}
         , _eventBuffer{}
-        , _comboIndex{ constant::invalid_index::kInt32 }
-        , _attackBufferFrames{ 0 }
-        , _parryFrames{ 0 }
-        , _hitstopFrames{ 0 }
         , _bGunEquipped{ SW_FALSE }
     {
         _projectiles.setPlaneNormal( float3{ 0.0f, 0.0f, 1.0f } ); // 화면 평면(XY)

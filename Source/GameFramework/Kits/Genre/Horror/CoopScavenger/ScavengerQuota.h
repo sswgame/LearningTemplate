@@ -65,14 +65,14 @@ namespace sw
     private:
         SW_TRANSIENT ScavengerQuotaDef _settings;
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _quota;
+        int32 _quota{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _fulfilled;
+        int32 _fulfilled{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _daysLeft;
+        int32 _daysLeft{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _cycle;
+        int32 _cycle{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult _result;
+        MatchResult _result{ MatchResult::Ongoing };
     };
 } // namespace sw

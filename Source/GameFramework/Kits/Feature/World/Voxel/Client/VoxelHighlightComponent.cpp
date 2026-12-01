@@ -59,19 +59,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Highlight", DisplayName = "Player", Tooltip = "Object with the VoxelPlayerComponent" )
-        GameObjectHandle _player;
+        GameObjectHandle _player{};
         PROPERTY( Category = "Highlight", DisplayName = "Color", Tooltip = "Box color before the block starts to break" )
-        SRGBColor _color;
+        SRGBColor _color{ 1.0f, 1.0f, 1.0f, 0.18f };
         PROPERTY( Category = "Highlight", DisplayName = "Color Per Level", Tooltip = "Added to the written (sRGB) color each break level" )
-        float4 _colorPerLevel; ///< 적은 sRGB 값에 더하는 차이라 음수도 있다(색이 아니어서 SRGBColor 가 아니다)
+        float4 _colorPerLevel{ 0.0f, -0.2f, -0.2f, 0.15f }; ///< 적은 sRGB 값에 더하는 차이라 음수도 있다(색이 아니어서 SRGBColor 가 아니다)
         PROPERTY( Category = "Highlight", DisplayName = "Outline Prefab", Required, Tooltip = "1 m cube stretched into the outline edges" )
-        AssetRef<PrefabAsset> _outlinePrefab;
+        AssetRef<PrefabAsset> _outlinePrefab{};
         PROPERTY( Required, Category = "Highlight", DisplayName = "Outline Color" )
-        SRGBColor _outlineColor;
+        SRGBColor _outlineColor{};
         PROPERTY( Category = "Highlight", DisplayName = "Outline Half Extent", Tooltip = "Half size of the outline box; above 0.5 keeps it outside the block", Min = 0.01, Units = m )
-        float32 _outlineHalfExtent;
+        float32 _outlineHalfExtent{ 0.505f };
         PROPERTY( Category = "Highlight", DisplayName = "Outline Width", Tooltip = "Thickness of one outline edge", Min = 0.001, Units = m )
-        float32 _outlineWidth;
+        float32 _outlineWidth{ 0.015f };
 
         SW_TRANSIENT shared_ptr<MaterialInstance> _arrLevelLook[kLevelCount];
         SW_TRANSIENT PrefabViewBatch              _outlineViews;
@@ -82,14 +82,7 @@ namespace sw
     };
 
     VoxelHighlightComponent::VoxelHighlightComponent()
-        : _player{}
-        , _color{ 1.0f, 1.0f, 1.0f, 0.18f }
-        , _colorPerLevel{ 0.0f, -0.2f, -0.2f, 0.15f }
-        , _outlinePrefab{}
-        , _outlineColor{}
-        , _outlineHalfExtent{ 0.505f }
-        , _outlineWidth{ 0.015f }
-        , _arrLevelLook{}
+        : _arrLevelLook{}
         , _outlineViews{}
         , _targetCenter{}
         , _level{ -1 }

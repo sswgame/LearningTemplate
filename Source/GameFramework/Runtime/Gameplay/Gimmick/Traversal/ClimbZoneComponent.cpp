@@ -11,14 +11,6 @@
 
 namespace sw
 {
-    ClimbZoneComponent::ClimbZoneComponent()
-        : _axis{ 0.0f, 1.0f, 0.0f }
-        , _climbSpeed{ 3.0f }
-        , _lateralSpeed{ 0.0f }
-        , _bSwing{ false }
-    {
-    }
-
     bool ClimbZoneComponent::contains( GameObjectHandle object ) const
     {
         const GameObject*              pOwner   = getOwner();

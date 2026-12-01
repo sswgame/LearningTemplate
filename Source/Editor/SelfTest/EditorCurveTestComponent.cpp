@@ -25,11 +25,10 @@ namespace sw::editor
 
     private:
         PROPERTY( Tooltip = "Curve the scenario edits" )
-        FloatCurve _curve;
+        FloatCurve _curve{};
     };
 
     EditorCurveTestComponent::EditorCurveTestComponent()
-        : _curve{}
     {
         _curve.addKey( 0.0f, 0.0f );
         _curve.addKey( 1.0f, 1.0f );

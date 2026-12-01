@@ -40,14 +40,14 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Hand", Tooltip = "Cards in hand as a localized message (string table HubCard)" )
-        string _hand;
+        string _hand{};
         PROPERTY( DisplayName = "Top Card" )
-        string _topCard;
+        string _topCard{};
         PROPERTY( DisplayName = "Opponent Count" )
-        int32 _opponentCount;
+        int32 _opponentCount{ 0 };
         PROPERTY( DisplayName = "Table Visibility" )
-        WidgetVisibility _tableVisibility;
+        WidgetVisibility _tableVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Turn Visibility" )
-        WidgetVisibility _turnVisibility;
+        WidgetVisibility _turnVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

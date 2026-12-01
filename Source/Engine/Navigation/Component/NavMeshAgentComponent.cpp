@@ -53,17 +53,7 @@ namespace sw
 namespace sw
 {
     NavMeshAgentComponent::NavMeshAgentComponent()
-        : _agentType{}
-        , _maxSpeed{ 3.5f }
-        , _maxAcceleration{ 10.0f }
-        , _stoppingDistance{ 0.3f }
-        , _radius{ 0.0f }
-        , _separationWeight{ 2.0f }
-        , _avoidanceQuality{ NavAvoidanceQuality::Medium }
-        , _turnRate{ 8.0f }
-        , _driveMode{ NavAgentDriveMode::Transform }
-        , _bUpdateRotation{ true }
-        , _mover{ *this }
+        : _mover{ *this }
         , _pSceneNavigation{ nullptr }
         , _destination{}
         , _pendingWarp{}

@@ -79,18 +79,7 @@ namespace sw
 namespace sw
 {
     HubPawnReplicationComponent::HubPawnReplicationComponent()
-        : _pawnPrefab{}
-        , _localPawn{}
-        , _listMount{}
-        , _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }
-        , _smoothingHalfLifeSeconds{ Duration::fromMilliseconds( 50 ) }
-        , _smoothingSnapDistance{ 2.0f }
-        , _reconcileTolerance{ 0.01f }
-        , _spawnSearchRadius{ 3.0f }
-        , _interestCellSize{ 16.0f }
-        , _interestEnterRadius{ 60.0f }
-        , _interestLeaveRadius{ 70.0f }
-        , _server{}
+        : _server{}
         , _client{ kSnapshotTypes }
         , _interest{}
         , _routerSubscription{}

@@ -59,22 +59,22 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Territory" )
-        int32 _territory;
+        int32 _territory{ 0 };
         PROPERTY( DisplayName = "Site Count" )
-        int32 _siteCount;
+        int32 _siteCount{ 0 };
         PROPERTY( DisplayName = "Squad" )
-        int32 _squad;
+        int32 _squad{ 0 };
         PROPERTY( DisplayName = "Population" )
-        int32 _population;
+        int32 _population{ 0 };
         PROPERTY( DisplayName = "Population Cap" )
-        int32 _populationCap;
+        int32 _populationCap{ 0 };
         PROPERTY( DisplayName = "Resource" )
-        int32 _resource;
+        int32 _resource{ 0 };
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 0.0f };
         PROPERTY( DisplayName = "Won Visibility" )
-        WidgetVisibility _wonVisibility;
+        WidgetVisibility _wonVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lost Visibility" )
-        WidgetVisibility _lostVisibility;
+        WidgetVisibility _lostVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

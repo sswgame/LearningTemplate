@@ -168,21 +168,21 @@ namespace sw
     private:
         const MetroidvaniaCatalog* _pCatalog;
         PROPERTY( RuntimeState )
-        vector<MetroidvaniaKillRecord> _listKill;
+        vector<MetroidvaniaKillRecord> _listKill{};
         SW_TRANSIENT NotificationBuffer<MetroidvaniaDeathRestEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        MetroidvaniaCorpse _corpse;
+        MetroidvaniaCorpse _corpse{};
         PROPERTY( RuntimeState )
-        CheckpointState    _checkpoints; ///< 쉰 지점들(다시 쓸 수 있음)과 지금 되살아날 지점
-        Wallet*            _pWallet;     ///< 빌려 온 지갑(`initialize` 뒤 늘 있다)
-        const LootCatalog* _pLoot;       ///< 빌려 온 전리품(적이 `loot` 를 적은 카탈로그면 늘 있다)
+        CheckpointState    _checkpoints{}; ///< 쉰 지점들(다시 쓸 수 있음)과 지금 되살아날 지점
+        Wallet*            _pWallet;       ///< 빌려 온 지갑(`initialize` 뒤 늘 있다)
+        const LootCatalog* _pLoot;         ///< 빌려 온 전리품(적이 `loot` 를 적은 카탈로그면 늘 있다)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _lostCurrency; ///< 영영 잃은 통화의 합(통계)
+        int32 _lostCurrency{ 0 }; ///< 영영 잃은 통화의 합(통계)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _flaskCharges;
+        int32 _flaskCharges{ 0 };
         PROPERTY( RuntimeState )
-        int32 _flaskMaxCharges;
+        int32 _flaskMaxCharges{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _flaskPotencyLevel;
+        int32 _flaskPotencyLevel{ 0 };
     };
 } // namespace sw

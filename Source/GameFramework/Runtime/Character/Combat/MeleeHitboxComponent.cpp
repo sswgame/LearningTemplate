@@ -65,9 +65,10 @@ namespace sw
         /** @brief 지난 칼날에서 지금 칼날까지 쓸어 맞히고, 지금 칼날을 다음 기준으로 넘깁니다. */
         void sweepBlade();
 
+    private:
         /** @brief 이번 휘두르기에 이미 맞은 오브젝트입니다. `beginAttack` 이 비웁니다. */
         PROPERTY()
-        vector<GameObjectHandle> _listHitTarget;
+        vector<GameObjectHandle> _listHitTarget{};
         /**
          * @brief 지난 스윕의 칼날 표본점(월드)입니다. 비었으면 지금 칼날만 씁니다.
          * @details 저장하지 않는다. 다시 연 판정은 지금 칼날부터 다시 쓸고, 이미 맞은 목록이 같은 오브젝트를 다시 맞히지 않게 한다.
@@ -77,19 +78,19 @@ namespace sw
         /** @brief 순간이동하면 지난 칼날을 잊는다 — 지나가지 않은 길을 쓸지 않는다. */
         SW_TRANSIENT SceneTeleportCursor _teleport;
         PROPERTY()
-        float3 _bladeStart;
+        float3 _bladeStart{};
         PROPERTY()
-        float3 _bladeEnd;
+        float3 _bladeEnd{};
         PROPERTY()
-        float32 _bladeRadius;
+        float32 _bladeRadius{ 0.0f };
         PROPERTY()
-        int32 _damage;
+        int32 _damage{ 0 };
         PROPERTY()
-        Duration _durationSeconds;
+        Duration _durationSeconds{};
         PROPERTY()
-        float32 _currentDuration;
+        float32 _currentDuration{ 0.0f };
         PROPERTY()
-        bool _bIsAttacking;
+        bool _bIsAttacking{ false };
     };
 
     namespace
@@ -102,17 +103,9 @@ namespace sw
 namespace sw
 {
     MeleeHitboxComponent::MeleeHitboxComponent()
-        : _listHitTarget{}
-        , _listPreviousPoint{}
+        : _listPreviousPoint{}
         , _listBladeScratch{}
         , _teleport{}
-        , _bladeStart{}
-        , _bladeEnd{}
-        , _bladeRadius{ 0.0f }
-        , _damage{ 0 }
-        , _durationSeconds{}
-        , _currentDuration{ 0.0f }
-        , _bIsAttacking{ false }
     {
     }
 

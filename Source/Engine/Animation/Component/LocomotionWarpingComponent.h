@@ -92,20 +92,21 @@ namespace sw
         void bindToUnit();
         void unbindFromUnit();
 
+    private:
         PROPERTY( Category = "Stride", DisplayName = "Stride Warping", Tooltip = "Scale the play rate by actual speed / clip speed" )
-        bool _bStrideWarping;
+        bool _bStrideWarping{ true };
         PROPERTY( Required, Category = "Stride", DisplayName = "Speed Curve", Tooltip = "Clip curve holding the authored movement speed (m/s)" )
-        hashed_string _speedCurve;
+        hashed_string _speedCurve{};
         PROPERTY( Category = "Stride", DisplayName = "Min Play Rate", Min = 0.1, Max = 4.0 )
-        float32 _minPlayRate;
+        float32 _minPlayRate{ 0.6f };
         PROPERTY( Category = "Stride", DisplayName = "Max Play Rate", Min = 0.1, Max = 4.0 )
-        float32 _maxPlayRate;
+        float32 _maxPlayRate{ 1.6f };
         PROPERTY( Category = "Orientation", DisplayName = "Orientation Warping", Tooltip = "Turn the lower body toward the movement direction" )
-        bool _bOrientationWarping;
+        bool _bOrientationWarping{ true };
         PROPERTY( Category = "Orientation", DisplayName = "Max Angle", Min = 0.0, Max = 179.9 )
-        Radians _maxOrientationAngle;
+        Radians _maxOrientationAngle{ Radians::fromRadians( 1.0f ) };
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
-        vector<LocomotionOrientationBone> _listOrientationBone;
+        vector<LocomotionOrientationBone> _listOrientationBone{};
 
         Subscription                     _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         SkeletalMeshComponent*           _pSkeletalMesh;         ///< 같은 오브젝트의 유닛(일을 건 곳 — 유닛이 사라지면 알려 준다)

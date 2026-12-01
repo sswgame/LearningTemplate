@@ -19,9 +19,7 @@ namespace sw
     {
         struct DecalComponentInternal
         {
-            static constexpr float32 kDefaultRoughness       = 0.8f;   ///< 흙 · 아스팔트 · 칠 자국의 거칠기
-            static constexpr float32 kDefaultFadeStartCosine = 0.3f;   ///< 투영 축과 약 72 도를 넘는 면(가파른 벽)부터 사라진다
-            static constexpr float32 kMaxFadeStartCosine     = 0.999f; ///< 1 이면 페이드 폭이 0 이라 나눗셈이 터진다
+            static constexpr float32 kMaxFadeStartCosine = 0.999f; ///< 1 이면 페이드 폭이 0 이라 나눗셈이 터진다
         };
     } // namespace
 
@@ -63,20 +61,7 @@ namespace sw
     }
 
     DecalComponent::DecalComponent()
-        : _albedoTexture{}
-        , _normalTexture{}
-        , _color{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _roughness{ DecalComponentInternal::kDefaultRoughness }
-        , _metallic{ 0.0f }
-        , _normalStrength{ 1.0f }
-        , _fadeStartCosine{ DecalComponentInternal::kDefaultFadeStartCosine }
-        , _sortOrder{ 0 }
-        , _channels{ DecalChannels::All }
-        , _renderLayerMask{ 1u }
-        , _lifetimeSeconds{}
-        , _fadeOutSeconds{}
-        , _rainWashPerSecond{ 0.0f }
-        , _ageSeconds{ 0.0f }
+        : _ageSeconds{ 0.0f }
         , _washedRatio{ 0.0f }
     {
     }

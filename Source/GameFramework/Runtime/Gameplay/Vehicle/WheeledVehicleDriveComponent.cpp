@@ -17,9 +17,7 @@
 namespace sw
 {
     WheeledVehicleDriveComponent::WheeledVehicleDriveComponent()
-        : _handBrakeButton{}
-        , _reverseSpeed{ 0.5f }
-        , _handBrakeIndex{}
+        : _handBrakeIndex{}
     {
         setCanEverTick( true );
     }

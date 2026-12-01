@@ -33,21 +33,6 @@ namespace sw
 {
     CityBuildInputComponent::CityBuildInputComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
-        , _cameraRig{}
-        , _placeAction{}
-        , _demolishAction{}
-        , _nextToolAction{}
-        , _prevToolAction{}
-        , _roadToolAction{}
-        , _autoPlanAction{}
-        , _pauseAction{}
-        , _fasterAction{}
-        , _slowerAction{}
-        , _statusAction{}
-        , _selectSound{}
-        , _builtSound{}
-        , _blockedSound{}
-        , _evolvedSound{}
         , _cursorTile{}
         , _cursorSize{ 1 }
         , _selectedTool{ 0 }

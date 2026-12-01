@@ -71,7 +71,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Fracture", DisplayName = "Fracture Asset", Tooltip = "The .fracture asset; empty uses the one beside the object's .mesh" )
-        AssetRef<FractureAsset>                _fracturePath;
+        AssetRef<FractureAsset>                _fracturePath{};
         SW_TRANSIENT FractureNavGeometrySource _navGeometrySource;
         SceneNavigationSubsystem*              _pSceneNavigation;              ///< 기하 소스를 등록한 씬의 내비게이션이다(등록하는 동안만 유효하다).
         SW_TRANSIENT AssetReloadWatch<FractureAsset> _fractureReload;          ///< 받았을 때의 `SharedAssetCache<FractureAsset>::getReloadCount` 다(핫 리로드 판정에 쓴다).

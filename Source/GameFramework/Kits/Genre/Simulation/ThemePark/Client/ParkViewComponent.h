@@ -86,84 +86,84 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _guestPrefab;
+        AssetRef<PrefabAsset> _guestPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _carFrontPrefab;
+        AssetRef<PrefabAsset> _carFrontPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _carPrefab;
+        AssetRef<PrefabAsset> _carPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _railPrefab;
+        AssetRef<PrefabAsset> _railPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _supportPrefab;
+        AssetRef<PrefabAsset> _supportPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _stationPrefab;
+        AssetRef<PrefabAsset> _stationPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _rideEntrancePrefab;
+        AssetRef<PrefabAsset> _rideEntrancePrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _pathPrefab;
+        AssetRef<PrefabAsset> _pathPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _flatRidePrefab;
+        AssetRef<PrefabAsset> _flatRidePrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Happy Guest", Tooltip = "Guest colour at happiness 0.6 and above" )
-        SRGBColor _happyColor;
+        SRGBColor _happyColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Content Guest", Tooltip = "Guest colour at happiness 0.35 to 0.6" )
-        SRGBColor _contentColor;
+        SRGBColor _contentColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Unhappy Guest", Tooltip = "Guest colour below happiness 0.35" )
-        SRGBColor _unhappyColor;
+        SRGBColor _unhappyColor{};
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the coaster ride view overrides" )
-        GameObjectHandle _cameraRig;
+        GameObjectHandle _cameraRig{};
         PROPERTY( Required, Category = "Input", DisplayName = "Next Ride Action", Tooltip = "InputMap action that selects the next ride (all actions are required)" )
-        hashed_string _nextRideAction;
+        hashed_string _nextRideAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Toggle Open Action", Tooltip = "InputMap action that opens or closes the selected ride" )
-        hashed_string _toggleOpenAction;
+        hashed_string _toggleOpenAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Price Down Action", Tooltip = "InputMap action that lowers the selected ride's ticket price" )
-        hashed_string _priceDownAction;
+        hashed_string _priceDownAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Price Up Action", Tooltip = "InputMap action that raises the selected ride's ticket price" )
-        hashed_string _priceUpAction;
+        hashed_string _priceUpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Fee Down Action", Tooltip = "InputMap action that lowers the entry fee" )
-        hashed_string _feeDownAction;
+        hashed_string _feeDownAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Fee Up Action", Tooltip = "InputMap action that raises the entry fee" )
-        hashed_string _feeUpAction;
+        hashed_string _feeUpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Build Action", Tooltip = "InputMap action that builds the selected ride (the cheapest remaining one when it is already built)" )
-        hashed_string _buildAction;
+        hashed_string _buildAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Ride Action", Tooltip = "InputMap action that boards or leaves the selected coaster" )
-        hashed_string _rideAction;
+        hashed_string _rideAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Thoughts Action", Tooltip = "InputMap action that logs what the guests think" )
-        hashed_string _thoughtsAction;
+        hashed_string _thoughtsAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Status Action", Tooltip = "InputMap action that logs the park status" )
-        hashed_string _statusAction;
+        hashed_string _statusAction{};
         PROPERTY( Category = "Input", DisplayName = "Price Step", Tooltip = "Ticket price change per press", Min = 1 )
-        int32 _priceStep;
+        int32 _priceStep{ 1 };
         PROPERTY( Category = "Input", DisplayName = "Entry Fee Step", Tooltip = "Entry fee change per press", Min = 1 )
-        int32 _entryFeeStep;
+        int32 _entryFeeStep{ 5 };
         PROPERTY( Category = "Coaster", DisplayName = "Car Count", Tooltip = "Cars in the coaster train", Min = 1 )
-        uint32 _carCount;
+        uint32 _carCount{ 4 };
         PROPERTY( Category = "Coaster", DisplayName = "Model Scale", Tooltip = "Scale of the rail, support and car models", Min = 0.0 )
-        float32 _modelScale;
+        float32 _modelScale{ 2.0f };
         PROPERTY( Category = "Ride Camera", DisplayName = "Eye Height", Min = 0.0, Units = m )
-        float32 _rideEyeHeight;
+        float32 _rideEyeHeight{ 1.6f };
         PROPERTY( Category = "Ride Camera", DisplayName = "Field Of View", Min = 5.7 )
-        Radians _rideFieldOfView;
+        Radians _rideFieldOfView{ Radians::fromDegrees( 85.0f ) };
         PROPERTY( Category = "Ride Camera", DisplayName = "Far Plane", Min = 1.0, Units = m )
-        float32 _rideFarPlane;
+        float32 _rideFarPlane{ 600.0f };
         PROPERTY( Category = "Coaster", DisplayName = "Rail Spacing", Tooltip = "Distance between rail pieces along the track", Min = 0.1, Units = m )
-        float32 _railSpacing;
+        float32 _railSpacing{ 2.0f };
         PROPERTY( Category = "Coaster", DisplayName = "Support Spacing", Tooltip = "Distance between supports along the track", Min = 0.1, Units = m )
-        float32 _supportSpacing;
+        float32 _supportSpacing{ 8.0f };
         /**
          * @brief Kenney Coaster Kit 레일 모델의 모양입니다(키트 단위, Model Scale 을 곱하기 전). 키트는 열차 폭 0.7 이고 이 공원의 차 폭은 1.4 다.
          * @details 레일 조각은 시작점에서 +Z 로 Rail Piece Length 만큼 뻗고, 레일 윗면이 원점보다 Rail Top Depth 아래다(열차 바닥이 원점).
          *          그래서 레일은 트랙 점에서 `Model Scale × Rail Top Depth` 만큼 올려 윗면을 트랙 점에 맞추고, 차는 바닥을 트랙 점에 둔다.
          */
         PROPERTY( Category = "Coaster", DisplayName = "Rail Piece Length", Tooltip = "Length of one rail model along +Z, in kit units", Min = 0.1 )
-        float32 _railPieceLength;
+        float32 _railPieceLength{ 4.0f };
         PROPERTY( Category = "Coaster", DisplayName = "Rail Top Depth", Tooltip = "How far the rail model's top sits below its origin, in kit units", Min = 0.0 )
-        float32 _railTopDepth;
+        float32 _railTopDepth{ 0.7f };
         PROPERTY( Category = "Coaster", DisplayName = "Rail Bottom Depth", Tooltip = "How far the rail model's bottom sits below its origin, in kit units", Min = 0.0 )
-        float32 _railBottomDepth;
+        float32 _railBottomDepth{ 1.0f };
         PROPERTY( RuntimeState )
-        int32 _selectedPlacement;
+        int32 _selectedPlacement{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
-        hashed_string _selectSound;
+        hashed_string _selectSound{};
 
         SW_TRANSIENT vector<GameObjectHandle> _listViewObject; ///< 세운 모습(걷을 목록)
         SW_TRANSIENT vector<uint8>     _listRideShown;         ///< 배치 번호 → 모습을 세웠으면 SW_TRUE

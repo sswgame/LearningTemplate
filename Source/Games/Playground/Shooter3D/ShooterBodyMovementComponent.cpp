@@ -14,14 +14,7 @@
 namespace sw
 {
     ShooterBodyMovementComponent::ShooterBodyMovementComponent()
-        : _sprintButton{}
-        , _jumpButton{}
-        , _walkSpeed{ 5.5f }
-        , _sprintSpeed{ 8.5f }
-        , _jumpSpeed{ 6.0f }
-        , _gravity{ 18.0f }
-        , _radius{ 0.35f }
-        , _position{ 0.0f, 0.0f, 0.0f }
+        : _position{ 0.0f, 0.0f, 0.0f }
         , _moveVelocity{ 0.0f, 0.0f, 0.0f }
         , _displayOffset{ 0.0f, 0.0f, 0.0f }
         , _verticalSpeed{ 0.0f }

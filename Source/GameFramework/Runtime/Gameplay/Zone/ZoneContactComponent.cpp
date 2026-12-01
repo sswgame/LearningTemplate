@@ -41,10 +41,7 @@ namespace sw
     } // namespace
 
     ZoneContactComponent::ZoneContactComponent()
-        : _probeLength{ 0.6f }
-        , _bodyHeight{ 1.0f }
-        , _touchDistance{ 0.15f }
-        , _listSurfaceZone{}
+        : _listSurfaceZone{}
         , _listCollision{}
         , _listContactScratch{}
     {

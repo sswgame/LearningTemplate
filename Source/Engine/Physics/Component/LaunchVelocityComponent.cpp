@@ -41,23 +41,20 @@ namespace sw
         /** @brief 날린 뒤 `_alignGain` 이 0 보다 크면 앞 방향(`_localDirection`)을 속도 쪽으로 돌리는 각속도를 건다. */
         void steerTowardVelocity();
 
+    private:
         PROPERTY( Category = "Launch", DisplayName = "Speed", Tooltip = "Initial speed along the direction", Min = 0.0, Units = "m/s" )
-        float32 _speed;
+        float32 _speed{ 0.0f };
         PROPERTY( Category = "Launch", DisplayName = "Local Direction", Tooltip = "Launch direction in the object's local space (normalized when launching)", Meta = "Shape=Arrow" )
-        float3 _localDirection;
+        float3 _localDirection{ 0.0f, 0.0f, 1.0f };
         PROPERTY( Category = "Launch", DisplayName = "Align Gain", Tooltip = "After launch, steers the body's local direction toward its velocity (angular velocity = axis x gain; arrows point along their flight). 0 leaves the rotation to the physics", Min = 0.0, Meta = "Units=1/s" )
-        float32 _alignGain;
+        float32 _alignGain{ 0.0f };
         PROPERTY( RuntimeState, Category = "Launch", DisplayName = "Launched", Tooltip = "Runtime: the initial velocity was already given" )
-        bool               _bLaunched; ///< 불러온 화살을 다시 날리지 않는다(속도는 강체의 상태가 싣는다)
-        SW_TRANSIENT uint8 _bPending;  ///< 플레이가 시작돼 다음 틱에 날린다
+        bool               _bLaunched{ false }; ///< 불러온 화살을 다시 날리지 않는다(속도는 강체의 상태가 싣는다)
+        SW_TRANSIENT uint8 _bPending;           ///< 플레이가 시작돼 다음 틱에 날린다
     };
 
     LaunchVelocityComponent::LaunchVelocityComponent()
-        : _speed{ 0.0f }
-        , _localDirection{ 0.0f, 0.0f, 1.0f }
-        , _alignGain{ 0.0f }
-        , _bLaunched{ false }
-        , _bPending{ SW_FALSE }
+        : _bPending{ SW_FALSE }
     {
     }
 

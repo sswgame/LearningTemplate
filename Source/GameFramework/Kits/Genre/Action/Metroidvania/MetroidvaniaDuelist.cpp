@@ -17,8 +17,7 @@ namespace sw
     {
         struct MetroidvaniaDuelistInternal
         {
-            static constexpr float32 kNeverPressed    = -1.0e9f; ///< 패리를 누른 적이 없을 때의 값(어느 창에도 닿지 않는 먼 과거)
-            static constexpr float32 kGuardPoiseRatio = 0.5f;    ///< 막으면 강인도 피해가 절반이 된다
+            static constexpr float32 kGuardPoiseRatio = 0.5f; ///< 막으면 강인도 피해가 절반이 된다
         };
     } // namespace
 } // namespace sw
@@ -29,11 +28,7 @@ namespace sw
         : _pCatalog{ nullptr }
         , _healthMachine{}
         , _stamina{}
-        , _time{ 0.0f }
-        , _parryPressTime{ MetroidvaniaDuelistInternal::kNeverPressed }
         , _riposteWindow{}
-        , _damageTakenScale{ 1.0f }
-        , _bGuarding{ SW_FALSE }
     {
     }
 
@@ -48,7 +43,7 @@ namespace sw
         _healthMachine    = healthMachine;
         _stamina          = stamina;
         _time             = 0.0f;
-        _parryPressTime   = MetroidvaniaDuelistInternal::kNeverPressed;
+        _parryPressTime   = kNeverPressed;
         _damageTakenScale = 1.0f;
         _bGuarding        = SW_FALSE;
         _riposteWindow.clear();
@@ -100,7 +95,7 @@ namespace sw
         const TimingResult parry = rules._parryJudge.judge( _time, _parryPressTime );
         if ( parry.isHit() )
         {
-            _parryPressTime = MetroidvaniaDuelistInternal::kNeverPressed;
+            _parryPressTime = kNeverPressed;
             _riposteWindow.start( rules._riposteTimeSeconds );
             result._result     = MetroidvaniaDefenseResult::Parried;
             result._parryGrade = parry._pWindow->_grade;

@@ -30,12 +30,12 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Details" )
-        string _details;
+        string _details{};
         PROPERTY( DisplayName = "Stats" )
-        string _stats;
+        string _stats{};
         PROPERTY( DisplayName = "Weight" )
-        string _weight;
+        string _weight{};
         PROPERTY( DisplayName = "Status" )
-        string _status;
+        string _status{};
     };
 } // namespace sw

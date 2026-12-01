@@ -42,7 +42,7 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Interact Button", Tooltip = "Intent button that gets on or off" )
-        hashed_string _interactButton;
+        hashed_string _interactButton{};
 
         SW_TRANSIENT optional<int32> _interactIndex;
     };

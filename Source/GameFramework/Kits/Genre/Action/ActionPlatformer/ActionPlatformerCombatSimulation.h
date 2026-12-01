@@ -134,13 +134,13 @@ namespace sw
         SW_CODEC_STATE ProjectileSimulation _projectiles;
         SW_TRANSIENT NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _comboIndex; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중)
+        int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _attackBufferFrames;
+        int32 _attackBufferFrames{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _parryFrames;
+        int32 _parryFrames{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32                _hitstopFrames;
+        int32                _hitstopFrames{ 0 };
         SW_CODEC_STATE uint8 _bGunEquipped;
     };
 } // namespace sw

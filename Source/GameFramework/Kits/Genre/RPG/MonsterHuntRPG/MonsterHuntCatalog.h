@@ -99,9 +99,6 @@ namespace sw
 
         static constexpr const utf8* kFragmentName = "MonsterHuntAlchemy";
 
-        /** @brief 스키마로 읽고, 오일이면 적중 횟수(`hits`)가 1 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다(아이템을 넣지 않는다). */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
-
         PROPERTY()
         hashed_string _element{}; ///< 오일과 폭탄의 공격 속성(기반 `ElementChart`)
         PROPERTY( Min = 0.0 )
@@ -114,6 +111,9 @@ namespace sw
         int32 _hits{ 0 }; ///< 오일이 칼에 바른 뒤 적중할 수 있는 횟수
         PROPERTY()
         MonsterHuntAlchemyKind _kind{ MonsterHuntAlchemyKind::Potion };
+
+        /** @brief 스키마로 읽고, 오일이면 적중 횟수(`hits`)가 1 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다(아이템을 넣지 않는다). */
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
 } // namespace sw
 

@@ -27,11 +27,7 @@ namespace sw
     } // namespace
 
     ConquestGameModeComponent::ConquestGameModeComponent()
-        : _startBuilding{}
-        , _startSite{}
-        , _trainUnit{}
-        , _winReward{ 0 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _world{}
         , _eventLease{}
         , _listEvent{}

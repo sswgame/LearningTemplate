@@ -135,47 +135,47 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Element Chart", Tooltip = "Type chart of the battles (required)" )
-        AssetRef<ElementChart> _elementChart;
+        AssetRef<ElementChart> _elementChart{};
         PROPERTY( Category = "Party", DisplayName = "Starters", Tooltip = "Species ids (catalog) of the starting party" )
-        vector<CatalogKey<MonsterSpeciesDef>> _listStarter;
+        vector<CatalogKey<MonsterSpeciesDef>> _listStarter{};
         PROPERTY( Category = "Party", DisplayName = "Starter Level", Min = 1, Max = 100 )
-        int32 _starterLevel;
+        int32 _starterLevel{ 10 };
         PROPERTY( Category = "Party", DisplayName = "Box Capacity", Min = 0 )
-        int32 _boxCapacity;
+        int32 _boxCapacity{ 30 };
         PROPERTY( Category = "Encounter", DisplayName = "Area", Tooltip = "Area name of the encounter tables (catalog)" )
-        hashed_string _area;
+        hashed_string _area{};
         PROPERTY( Category = "Encounter", DisplayName = "Time Of Day", Tooltip = "Time group of the encounter tables" )
-        hashed_string _timeOfDay;
+        hashed_string _timeOfDay{};
         PROPERTY( Category = "Encounter", DisplayName = "Rate", Tooltip = "Encounter chance per step", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _encounterRate;
+        float32 _encounterRate{ 0.2f };
         PROPERTY( Category = "Encounter", DisplayName = "Grace Steps", Tooltip = "Steps without an encounter after the previous one", Min = 0 )
-        int32 _graceSteps;
+        int32 _graceSteps{ 3 };
         PROPERTY( Category = "Capture", DisplayName = "Balls", Tooltip = "Balls carried at the start and after a rest", Min = 0 )
-        int32 _ballCount;
+        int32 _ballCount{ 5 };
         PROPERTY( Category = "Capture", DisplayName = "Ball Multiplier", Min = 0.1 )
-        float32 _ballMultiplier;
+        float32 _ballMultiplier{ 1.0f };
         PROPERTY( Category = "Capture", DisplayName = "Goal", Tooltip = "Captures that finish the outing", Min = 1 )
-        int32 _captureGoal;
+        int32 _captureGoal{ 2 };
         PROPERTY( Category = "Capture", DisplayName = "Reward", Tooltip = "Money per capture reported to the hub", Min = 0 )
-        int32 _captureReward;
+        int32 _captureReward{ 10 };
         PROPERTY( Category = "Field", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the player starts at" )
-        float2 _startPosition;
+        float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the camp" )
-        float2 _restPosition;
+        float2 _restPosition{ 0.0f, 2.0f };
         PROPERTY( Category = "Field", DisplayName = "Field Min", Tooltip = "Lowest ground-plane corner the player can walk to" )
-        float2 _fieldMin;
+        float2 _fieldMin{ -8.0f, -4.0f };
         PROPERTY( Category = "Field", DisplayName = "Field Max", Tooltip = "Highest ground-plane corner the player can walk to" )
-        float2 _fieldMax;
+        float2 _fieldMax{ 16.0f, 4.0f };
         PROPERTY( Category = "Field", DisplayName = "Use Radius", Tooltip = "Distance at which the camp can be used", Min = 0.1, Units = m )
-        float32 _useRadius;
+        float32 _useRadius{ 1.0f };
         PROPERTY( Category = "Field", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed;
+        float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Field", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius;
+        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Field", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
-        float32 _stepLength;
+        float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Rules", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventKind Sounds", Tooltip = "Sound event per MonsterBattleEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MonsterBattleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
@@ -197,17 +197,17 @@ namespace sw
         SW_CODEC_STATE GameRandom              _random;
         SW_TRANSIENT vector<MonsterBattleEvent> _listBattleEvent;
         PROPERTY( RuntimeState )
-        float2              _playerPosition;
+        float2              _playerPosition{ 0.0f, 0.0f };
         SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _strideProgress; ///< 다음 걸음까지 걸은 거리(m)
+        float32 _strideProgress{ 0.0f }; ///< 다음 걸음까지 걸은 거리(m)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _remainingBallCount;
+        int32 _remainingBallCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _captureCount;
+        int32 _captureCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _battleCount; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
+        int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
-        MonsterCollectorPhase _phase;
+        MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
     };
 } // namespace sw

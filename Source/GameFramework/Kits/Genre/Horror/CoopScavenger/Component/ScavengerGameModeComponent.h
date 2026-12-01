@@ -178,37 +178,37 @@ namespace sw
 
     private:
         PROPERTY( Category = "Expedition", DisplayName = "Company Moon", Tooltip = "Moon id (catalog) the ship goes to on the deadline day" )
-        CatalogKey<ScavengerMoonDef> _companyMoon;
+        CatalogKey<ScavengerMoonDef> _companyMoon{};
         PROPERTY( Required, Category = "Expedition", DisplayName = "Threat Table", Tooltip = "Budget and entries of the threats; tag entries Indoor or Outdoor" )
-        AssetRef<SpawnTable> _threatTable;
+        AssetRef<SpawnTable> _threatTable{};
         PROPERTY( Required, Category = "Expedition", DisplayName = "Weather", Tooltip = "Weather catalog of the moons: season names are moon ids, values scrapValue and threat scale the scrap and the threats" )
-        AssetRef<WeatherCatalog> _weatherCatalog;
+        AssetRef<WeatherCatalog> _weatherCatalog{};
         PROPERTY( Required, Category = "Terminal", DisplayName = "Terminal Shops", Tooltip = "Shop catalog that holds the terminal shop of the scavenger catalog" )
-        AssetRef<ShopCatalog> _shopCatalog;
+        AssetRef<ShopCatalog> _shopCatalog{};
         PROPERTY( Category = "Terminal", DisplayName = "Unlock Item", Tooltip = "Item that lets the crew open locked doors while it is on the ship" )
-        CatalogKey<ItemDef> _unlockItem;
+        CatalogKey<ItemDef> _unlockItem{};
         PROPERTY( Category = "Terminal", DisplayName = "Speed Item", Tooltip = "Item that shortens every step of the crew while it is on the ship" )
-        CatalogKey<ItemDef> _speedItem;
+        CatalogKey<ItemDef> _speedItem{};
         PROPERTY( Category = "Terminal", DisplayName = "Speed Item Step Scale", Tooltip = "Step time scale with the speed item on the ship", Min = 0.01, Max = 1.0 )
-        float32 _speedItemStepScale;
+        float32 _speedItemStepScale{ 1.0f };
         PROPERTY( Category = "Expedition", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 11 };
         PROPERTY( Category = "Expedition", DisplayName = "Crew", Min = 1, Max = 8 )
-        int32 _crewCount;
+        int32 _crewCount{ 2 };
         PROPERTY( Category = "Expedition", DisplayName = "Cycles To Win", Min = 1 )
-        int32 _cyclesToWin;
+        int32 _cyclesToWin{ 1 };
         PROPERTY( Category = "Expedition", DisplayName = "Ship Storage Slots", Min = 1 )
-        int32 _storageSlotCount;
+        int32 _storageSlotCount{ 8 };
         PROPERTY( Category = "Crew", DisplayName = "Step Time", Tooltip = "Time one area takes to cross with empty hands", Min = 0.01 )
-        Duration _stepSeconds;
+        Duration _stepSeconds{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Category = "Crew", DisplayName = "Area Spacing", Tooltip = "Distance between neighbouring areas of the layout", Min = 0.1, Units = m )
-        float32 _areaSpacing;
+        float32 _areaSpacing{ 6.0f };
         PROPERTY( Category = "Threat", DisplayName = "Threat Step Time", Min = 0.01 )
-        Duration _threatStepSeconds;
+        Duration _threatStepSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01 )
-        Duration _threatLifeSeconds;
+        Duration _threatLifeSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Category = "Threat", DisplayName = "Threat Damage", Tooltip = "Health a crew member loses when a threat steps into the same area", Min = 0.0 )
-        float32 _threatDamage;
+        float32 _threatDamage{ 25.0f };
         PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ScavengerEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
@@ -239,8 +239,8 @@ namespace sw
         SW_CODEC_STATE vector<Countdown> _listStep;         ///< 승무원마다 다음 걸음까지
         SW_TRANSIENT vector<ScavengerEvent> _listEvent;     ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
-        vector<ScavengerThreat> _listThreat;
+        vector<ScavengerThreat> _listThreat{};
         PROPERTY( RuntimeState )
-        uint32 _humanMask; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
+        uint32 _humanMask{ 0 }; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
     };
 } // namespace sw

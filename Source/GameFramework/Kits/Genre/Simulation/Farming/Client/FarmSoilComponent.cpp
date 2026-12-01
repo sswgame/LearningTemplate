@@ -14,7 +14,6 @@
 namespace sw
 {
     FarmSoilComponent::FarmSoilComponent()
-        : _tileIndex{ constant::invalid_index::kInt32 }
     {
         setCanEverTick( true );
     }

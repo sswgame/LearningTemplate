@@ -44,13 +44,6 @@ namespace sw
         , _dragStartLocal{}
         , _dragStartOffset{ 0.0f }
         , _dragAxis{ UIOrientation::Vertical }
-        , _navigationMargin{ 8.0f }
-        , _wheelStep{ 48.0f }
-        , _stickSpeed{ 1200.0f }
-        , _scrollBarThickness{ 6.0f }
-        , _minThumbLength{ 24.0f }
-        , _bScrollHorizontal{ false }
-        , _bScrollVertical{ true }
     {
         setClipChildren( true );
     }

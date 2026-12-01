@@ -7,9 +7,7 @@
 namespace sw
 {
     RTSGameModeComponent::RTSGameModeComponent()
-        : _unitDataPath{}
-        , _startMinerals{ 0 }
-        , _pCatalog{}
+        : _pCatalog{}
     {
     }
 

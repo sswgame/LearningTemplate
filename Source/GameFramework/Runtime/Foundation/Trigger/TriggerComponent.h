@@ -168,35 +168,36 @@ namespace sw
         /** @brief 재발동 대기 서브틱입니다(`_cooldownLeft` 를 줄인다). */
         static constexpr uint32 kCooldownSubTickID = 2;
 
+    private:
         Subscription _overlapSubscription;    ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription; ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Volume", DisplayName = "On Enter", Meta = "GameActionList",
                   Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Cue.Scare)); wrap text arguments holding ',' or ';' in double quotes" )
-        string       _onEnter;
+        string       _onEnter{};
         SW_TRANSIENT vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
         PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)" )
-        Duration _cooldownSeconds;
+        Duration _cooldownSeconds{};
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime", Units = s )
-        float32 _cooldownLeft;
+        float32 _cooldownLeft{ 0.0f };
 
         PROPERTY( Category = "Volume", DisplayName = "Activator Tag", Tooltip = "Only objects with this tag activate it (empty: any object)" )
-        TagID _activatorTag;
+        TagID _activatorTag{};
         PROPERTY( Category = "Volume", DisplayName = "Activator", Tooltip = "Object whose distance is measured (for activators without a physics body); None: only trigger overlaps" )
-        GameObjectHandle _activator;
+        GameObjectHandle _activator{};
         PROPERTY( Category = "Volume", DisplayName = "Radius", Min = 0.0, Tooltip = "Activator inside this distance counts as entering (0: distance is not measured)", Units = m, Meta = "Shape=Sphere" )
-        float32 _radius;
+        float32 _radius{ 0.0f };
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Fire Count", Tooltip = "Runtime" )
-        int32 _fireCount;
+        int32 _fireCount{ 0 };
         PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
-        hashed_string                   _progressFlag;
+        hashed_string                   _progressFlag{};
         SW_TRANSIENT TriggerSpawnWindow _spawnWindow; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
         SW_TRANSIENT GameplayAuthority  _authority;   ///< 판정 자리(파생이 정한다)
         PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
-        bool _bOnce;
+        bool _bOnce{ true };
         // 트리거 계약은 "안에서 생성 = 진입" 이다(언리얼 `UpdateOverlaps` 가 등록 때 시작을 낸다). 그 진입을 받지 않으려는 볼륨(도착 컷씬을 부활 자리에서 다시 틀지 않기)이 켠다.
         // 언리얼은 `GetGameTimeSinceCreation` 을 보는 블루프린트, 유니티는 스폰 프레임을 거르는 스크립트로 게임마다 적는 일을 데이터 칸으로 둔다.
         PROPERTY( Category = "Volume", DisplayName = "Ignore Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on) does not count as entering until it leaves and comes back (off: it enters)" )
-        bool              _bIgnoreSpawnInside;
+        bool              _bIgnoreSpawnInside{ false };
         SW_TRANSIENT bool _bActivatorInside;    ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
         SW_TRANSIENT bool _bEnterActionsBroken; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
     };

@@ -78,20 +78,21 @@ namespace sw
         /** @brief 로컬 월드 자리를 절대 자리로 옮깁니다(등록 전이면 그대로). */
         float3 toAbsolute( const float3& local ) const;
 
+    private:
         PROPERTY( Category = "Link", DisplayName = "Start", Tooltip = "Start point relative to the object", Units = m )
-        float3 _startOffset;
+        float3 _startOffset{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Link", DisplayName = "End", Tooltip = "End point relative to the object", Units = m )
-        float3 _endOffset;
+        float3 _endOffset{ 0.0f, 0.0f, 2.0f };
         PROPERTY( Category = "Link", Min = 0.05, Tooltip = "How far each end may be from the navmesh and still connect", Units = m )
-        float32 _width;
+        float32 _width{ 0.5f };
         PROPERTY( Category = "Link", DisplayName = "Area", Tooltip = "Navigation area of the link (empty = the object's area)", NameSource = NavArea )
-        hashed_string _areaName;
+        hashed_string _areaName{};
         PROPERTY( Category = "Link", DisplayName = "Link Type", Tooltip = "Name agents report while crossing (Ladder, Jump, Door) - the animation picks its move from it" )
-        hashed_string _linkType;
+        hashed_string _linkType{};
         PROPERTY( Category = "Link", Tooltip = "Agents can also cross from the end to the start" )
-        bool _bBidirectional;
+        bool _bBidirectional{ true };
         PROPERTY( Category = "Link", DisplayName = "Enabled", Tooltip = "A disabled link is not crossed (a closed door)" )
-        bool _bLinkEnabled;
+        bool _bLinkEnabled{ true };
 
         SW_TRANSIENT AABB      _reportedBounds; ///< 마지막으로 다시 베이크하게 한 영역(로컬 월드 — 원점을 옮기면 `SceneNavigationSubsystem` 이 함께 옮긴다)
         SW_TRANSIENT uint32    _navIndex;

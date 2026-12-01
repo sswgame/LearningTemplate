@@ -238,32 +238,32 @@ namespace sw
         SW_CODEC_STATE HealthSettings _settings;
         SW_TRANSIENT NotificationBuffer<HealthEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _health;
+        float32 _health{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _shield;
+        float32 _shield{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _downedHealth;
+        float32 _downedHealth{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _poise;
+        float32 _poise{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _timeSinceDamage; ///< 마지막 피해 뒤 지난 시간(재생 지연)
+        float32 _timeSinceDamage{ 0.0f }; ///< 마지막 피해 뒤 지난 시간(재생 지연)
         PROPERTY( RuntimeState )
-        float32                  _timeSincePoiseDamage; ///< 마지막 경직 피해 뒤 지난 시간
+        float32                  _timeSincePoiseDamage{ 0.0f }; ///< 마지막 경직 피해 뒤 지난 시간
         SW_CODEC_STATE Countdown _poiseBreak;
         SW_CODEC_STATE Countdown _invulnerable;
         PROPERTY( RuntimeState )
-        float32 _reviveElapsed; ///< 배율을 곱해 쌓인 부활 시간
+        float32 _reviveElapsed{ 0.0f }; ///< 배율을 곱해 쌓인 부활 시간
         PROPERTY( RuntimeState )
-        float32 _reviveSpeedScale;
+        float32 _reviveSpeedScale{ 1.0f };
         PROPERTY( RuntimeState )
-        int32          _reviverID;
+        int32          _reviverID{ constant::invalid_index::kInt32 };
         SW_CODEC_STATE optional<int32> _lastInstigatorID; ///< 상태 바이트에는 `kNoInstigator` 로 적는다
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _downCount;
+        int32 _downCount{ 0 };
         PROPERTY( RuntimeState )
-        LifeState _state;
+        LifeState _state{ LifeState::Alive };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8                _bReviving;
+        uint8                _bReviving{ SW_FALSE };
         SW_CODEC_STATE uint8 _bDamageImmune; ///< `setDamageImmune` — 상태 바이트에 싣지 않는다
     };
 } // namespace sw

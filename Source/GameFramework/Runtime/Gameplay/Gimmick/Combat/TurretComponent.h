@@ -8,6 +8,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -101,33 +102,33 @@ namespace sw
 
     private:
         PROPERTY( Category = "Turret", DisplayName = "Target Tags" )
-        TagContainer _targetTags;
+        TagContainer _targetTags{};
         PROPERTY( Category = "Turret", DisplayName = "Range", Min = 0.0, Units = m )
-        float32 _range;
+        float32 _range{ 15.0f };
         PROPERTY( Category = "Turret", DisplayName = "View Angle", Min = 0.0, Tooltip = "Half angle it can see, 0 sees all around" )
-        Radians _viewAngle;
+        Radians _viewAngle{};
         PROPERTY( Category = "Turret", DisplayName = "Turn Speed", Min = 0.0, Units = "rad/s" )
-        float32 _turnSpeed;
+        float32 _turnSpeed{ MathUtil::kPi };
         PROPERTY( Category = "Turret", DisplayName = "Aim Tolerance", Min = 0.0 )
-        Radians _aimTolerance;
+        Radians _aimTolerance{ Radians::fromDegrees( 5.0f ) };
         PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01 )
-        Duration _fireIntervalSeconds;
+        Duration _fireIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Turret", DisplayName = "Damage", Min = 0.0 )
-        float32 _damage;
+        float32 _damage{ 10.0f };
         PROPERTY( Category = "Turret", DisplayName = "Projectile Speed", Min = 0.0, Tooltip = "0 fires hitscan shots; above 0 the shot flies and the turret leads moving targets", Units = "m/s" )
-        float32 _projectileSpeed;
+        float32 _projectileSpeed{ 0.0f };
         PROPERTY( Category = "Turret", DisplayName = "Projectile Gravity Scale", Min = 0.0, Tooltip = "Scene gravity multiplier on the flying shot; above 0 the turret aims along an arc" )
-        float32 _projectileGravityScale;
+        float32 _projectileGravityScale{ 0.0f };
         PROPERTY( Category = "Turret", DisplayName = "Hit Radius", Min = 0.01, Tooltip = "A flying shot hits a target within this distance of its origin", Units = m )
-        float32 _hitRadius;
+        float32 _hitRadius{ 0.6f };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Target", Tooltip = "Runtime" )
-        GameObjectHandle _target;
+        GameObjectHandle _target{};
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Cooldown Steps", Tooltip = "Runtime" )
-        int32 _cooldownSteps;
+        int32 _cooldownSteps{ 0 };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Shot Count", Tooltip = "Runtime" )
-        int32 _shotCount;
+        int32 _shotCount{ 0 };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Hit Count", Tooltip = "Runtime" )
-        int32 _hitCount;
+        int32 _hitCount{ 0 };
 
         SW_TRANSIENT vector<InteractionCandidate> _listCandidate;      ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
         SW_TRANSIENT vector<GameObject*> _listTagged;                  ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)

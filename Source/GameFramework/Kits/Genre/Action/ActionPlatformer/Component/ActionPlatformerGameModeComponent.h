@@ -104,21 +104,21 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Stage", Tooltip = "Stage id in the catalog" )
-        CatalogKey<ActionStageDef> _stageID;
+        CatalogKey<ActionStageDef> _stageID{};
         PROPERTY( Category = "Stage", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'D' dirt, 'O' grapple point, anything else empty)" )
-        vector<string> _listTerrainRow;
+        vector<string> _listTerrainRow{};
         PROPERTY( Category = "Stage", DisplayName = "Checkpoint X", Tooltip = "World X of each stage checkpoint, in the stage's checkpoint order", Units = m )
-        vector<float32> _listCheckpointX;
+        vector<float32> _listCheckpointX{};
         PROPERTY( Category = "Stage", DisplayName = "Secret Positions", Tooltip = "World position of each stage secret, in the stage's secret order", Units = m )
-        vector<float2> _listSecretPosition;
+        vector<float2> _listSecretPosition{};
         PROPERTY( Category = "Stage", DisplayName = "Start", Units = m )
-        float2 _startPosition;
+        float2 _startPosition{ 1.5f, 1.6f };
         PROPERTY( Category = "Stage", DisplayName = "Goal X", Units = m )
-        float32 _goalX;
+        float32 _goalX{ 0.0f };
         PROPERTY( Category = "Stage", DisplayName = "Fall Y", Tooltip = "Below this world Y the player dies", Units = m )
-        float32 _fallY;
+        float32 _fallY{ -3.0f };
         PROPERTY( Category = "Stage", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
-        float32 _pickupRadius;
+        float32 _pickupRadius{ 0.6f };
 
         BoundAssetRef<ActionPlatformerCatalog> _pCatalog;
         SW_TRANSIENT PlatformTileMap           _map;
@@ -128,12 +128,12 @@ namespace sw
         SW_CODEC_STATE RespawnFlow             _respawn;        ///< 규칙은 스테이지의 `<Respawn>`
         SW_TRANSIENT vector<RespawnSpawnPoint> _listSpawnPoint; ///< 시작 지점 하나(`start`)
         PROPERTY( RuntimeState )
-        int32 _respawnCount;
+        int32 _respawnCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _lastRespawnPolicy; ///< 마지막 부활의 정책(`RespawnPolicyKind`, −1 이면 아직 없음)
+        int32 _lastRespawnPolicy{ constant::invalid_index::kInt32 }; ///< 마지막 부활의 정책(`RespawnPolicyKind`, −1 이면 아직 없음)
         PROPERTY( RuntimeState )
-        float32              _lastRespawnShift; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
-        SW_TRANSIENT float32 _commandMoveX;     ///< 마지막 입력 명령의 가로 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
+        float32              _lastRespawnShift{ 0.0f }; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
+        SW_TRANSIENT float32 _commandMoveX;             ///< 마지막 입력 명령의 가로 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         uint8                  _bJumpHeldLastFrame : 1;
         SW_TRANSIENT uint8     _bCommandJumpHeld   : 1; ///< 마지막 입력 명령의 점프 키 누른 채(싣지 않는다 — `_commandMoveX` 와 같은 까닭)

@@ -95,7 +95,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Entry> _listEntry;
+        vector<Entry> _listEntry{};
         SW_TRANSIENT NotificationBuffer<MonsterHuntBestiaryEvent> _eventBuffer;
         const MonsterHuntCatalog*                                 _pCatalog;
         const ElementChart*                                       _pChart;

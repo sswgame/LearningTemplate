@@ -26,10 +26,7 @@ namespace sw
 namespace sw
 {
     NavMeshObstacleComponent::NavMeshObstacleComponent()
-        : _shape{ NavObstacleShape::Box }
-        , _halfExtents{ 0.5f, 0.5f, 0.5f }
-        , _center{ 0.0f, 0.5f, 0.0f }
-        , _volume{}
+        : _volume{}
         , _pSeenScene{ nullptr }
         , _carvedBounds{}
         , _carvedPosition{}

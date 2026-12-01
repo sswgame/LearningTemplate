@@ -48,9 +48,10 @@ namespace sw
         /** @brief 이 월드가 이 입구를 판정하는지입니다 — 파일 머리말의 판정 자리 규칙. */
         [[nodiscard]] bool canEnterHere( const MinigameSubsystem& flow, const GameObject& activator ) const;
 
+    private:
         PROPERTY( Category = "Minigame", DisplayName = "Minigame", Tooltip = "Minigame to enter (<pack>/minigames/<name>.minigame.xml)" )
-        hashed_string _minigame;
+        hashed_string _minigame{};
         PROPERTY( Category = "Minigame", DisplayName = "Sub-Level Offset", Tooltip = "Where a sub-level minigame's map origin goes, from this volume (world axes)", Units = m )
-        float3 _subLevelOffset;
+        float3 _subLevelOffset{};
     };
 } // namespace sw

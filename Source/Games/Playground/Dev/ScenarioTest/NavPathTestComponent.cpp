@@ -53,7 +53,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Probe", DisplayName = "Target", Tooltip = "Name of the object the probe asks a path to" )
-        hashed_string _target;
+        hashed_string _target{};
 
         SceneNavigationSubsystem*  _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         SW_TRANSIENT float3        _origin;           ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
@@ -118,8 +118,7 @@ namespace sw
 namespace sw
 {
     NavPathTestComponent::NavPathTestComponent()
-        : _target{}
-        , _pSceneNavigation{ nullptr }
+        : _pSceneNavigation{ nullptr }
         , _origin{}
         , _probe{}
         , _cancelPending{}

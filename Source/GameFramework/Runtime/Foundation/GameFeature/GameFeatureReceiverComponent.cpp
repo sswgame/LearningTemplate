@@ -13,8 +13,7 @@
 namespace sw
 {
     GameFeatureReceiverComponent::GameFeatureReceiverComponent()
-        : _receiver{}
-        , _listAdded{}
+        : _listAdded{}
         , _pComponents{ nullptr }
     {
     }

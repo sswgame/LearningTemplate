@@ -79,15 +79,15 @@ namespace sw
         class PhysicsGround final : public IVehicleGround
         {
         public:
-            PhysicsGround();
-            float32        sampleHeight( float32 x, float32 z ) const override;
-            VehicleSurface sampleSurface( float32 x, float32 z ) const override;
-
             GameObjectManager*               _pManager;       ///< 이 차의 씬(등록된 동안). nullptr 이면 평면이다
             SharedAssetRef<SurfaceKindTable> _pSurfaceTable;  ///< 표면 종류 표(시작에서 받는다)
             uint64                           _ownerID;        ///< 광선이 건너뛸 이 차의 오브젝트
             float32                          _fallbackHeight; ///< 맞지 않을 때의 높이
             float32                          _probeTop;       ///< 광선을 쏘는 높이(차 위)
+
+            PhysicsGround();
+            float32        sampleHeight( float32 x, float32 z ) const override;
+            VehicleSurface sampleSurface( float32 x, float32 z ) const override;
         };
 
         /** @brief 레일 모듈이면 `_rail` 오브젝트의 스플라인 월드 곡선을 모터에 겁니다. 없으면 오류를 남기고 false 입니다. */
@@ -95,17 +95,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Vehicle", DisplayName = "Tuning", Required, Tooltip = "Vehicle tuning data (*.vehicle.xml): mass, drive, resistances, handling modules" )
-        AssetRef<KinematicVehicleSettings> _tuning;
+        AssetRef<KinematicVehicleSettings> _tuning{};
         PROPERTY( Category = "Vehicle", DisplayName = "Rail", Tooltip = "Object with the spline the rail module rides (rail tuning only)" )
-        GameObjectHandle _rail;
+        GameObjectHandle _rail{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Drift Button", Tooltip = "Intent button held to drift" )
-        hashed_string _driftButton;
+        hashed_string _driftButton{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Boost Button", Tooltip = "Intent button that fires a nitro" )
-        hashed_string _boostButton;
+        hashed_string _boostButton{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops" )
-        hashed_string _jumpButton;
+        hashed_string _jumpButton{};
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
-        bool _bUsePhysicsGround;
+        bool _bUsePhysicsGround{ true };
 
         SW_CODEC_STATE KinematicVehicleMotor _motor;
         SW_CODEC_STATE DeferredStateRestore  _restore; ///< 튜닝을 읽기 전에 받은 복원 바이트

@@ -435,13 +435,6 @@ namespace sw
 {
     FractureBaseComponent::FractureBaseComponent()
         : PhysicsComponent( PhysicsComponentPhase::Body )
-        , _profilePath{}
-        , _interiorMaterialPath{}
-        , _listAnchorVolume{}
-        , _seed{ 1 }
-        , _anchorTolerance{ 0.05f }
-        , _anchorMode{ FractureAnchorMode::None }
-        , _bAuthority{ true }
         , _asset{}
         , _physics{}
         , _pLeafShapeTable{ nullptr }

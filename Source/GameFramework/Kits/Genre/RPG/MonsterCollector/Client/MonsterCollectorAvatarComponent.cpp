@@ -62,30 +62,30 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the player and cycles the battle move (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that uses the chosen move (required)" )
-        hashed_string _attackAction;
+        hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Ball Action", Tooltip = "InputMap action that throws a ball (required)" )
-        hashed_string _ballAction;
+        hashed_string _ballAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Switch Action", Tooltip = "InputMap action that brings in the next usable monster (required)" )
-        hashed_string _switchAction;
+        hashed_string _switchAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Run Action", Tooltip = "InputMap action that runs from the battle (required)" )
-        hashed_string _runAction;
+        hashed_string _runAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Rest Action", Tooltip = "InputMap action that rests at the camp (required)" )
-        hashed_string _restAction;
+        hashed_string _restAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
-        AssetRef<PrefabAsset> _bodyPrefab;
+        AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Lead Color" )
-        SRGBColor _leadColor;
+        SRGBColor _leadColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Foe Color" )
-        SRGBColor _foeColor;
+        SRGBColor _foeColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
-        SRGBColor _restColor;
+        SRGBColor _restColor{};
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -125,18 +125,6 @@ namespace sw
 
     MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MonsterCollectorAvatarComponent::updateAvatar, &MonsterCollectorAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _attackAction{}
-        , _ballAction{}
-        , _switchAction{}
-        , _runAction{}
-        , _restAction{}
-        , _bodyPrefab{}
-        , _markerPrefab{}
-        , _playerColor{}
-        , _leadColor{}
-        , _foeColor{}
-        , _restColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}

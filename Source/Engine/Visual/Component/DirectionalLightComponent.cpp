@@ -27,17 +27,12 @@ namespace sw
             /// @brief 기본 주광 값입니다.
             static constexpr SRGBColor kDefaultColor{ 1.0f, 0.82f, 0.62f };
             static constexpr float32   kDefaultIntensity{ 1.35f };
-            static constexpr float32   kDefaultAmbient{ 0.28f };
-            static constexpr float32   kDefaultShadowExtent{ 2.0f / 0.9f };
-            static constexpr float32   kDefaultShadowDistance{ 2.0f };
             /// @brief 깊이 바이어스(텍셀 수). 노멀 오프셋이 기울기를 맡으므로 깊이 쪽은 텍셀 하나면 된다.
             static constexpr float32 kShadowDepthBiasTexels{ 1.0f };
             /// @brief 노멀 오프셋(텍셀 수). 받는 점을 노멀 쪽으로 h 띄우면 빛 광선 위 깊이 여유가 h / sin(고도) 다 — 고도 20° 바닥에서 여드름 없이 지나는 값이다.
             static constexpr float32 kShadowNormalOffsetTexels{ 2.0f };
             /// @brief 그늘 세기. 그늘에서 직접광을 모두 끊고 밝기는 앰비언트가 맡는다(선형 셰이딩, 점광 · 스폿의 kLocalShadowStrength 와 같은 값).
             static constexpr float32 kShadowStrength{ 1.0f };
-            static constexpr float32 kDefaultShadowViewDistance{ 0.0f };
-            static constexpr uint32  kDefaultShadowCascadeCount{ 1 };
             /// @brief 기본 원천 크기 — 해의 시직경(도). 언리얼 `LightSourceAngle` 의 기본값과 같다. PCSS 만 읽는다.
             static constexpr float32 kDefaultShadowSourceAngle{ 0.5357f };
             /// @brief 맞춘 볼륨의 지름을 올리는 단위(m)의 상한 — 줌할 때 크기가 매 프레임 조금씩 바뀌어 텍셀 격자가 떨리는 것을 줄인다.
@@ -323,15 +318,6 @@ namespace sw
     DirectionalLightComponent::DirectionalLightComponent()
         : LightComponent( shaderslot::kLightTypeDirectional, DirectionalLightComponentInternal::kDefaultColor,
                           DirectionalLightComponentInternal::kDefaultIntensity )
-        , _ambient{ DirectionalLightComponentInternal::kDefaultAmbient }
-        , _shadowExtent{ DirectionalLightComponentInternal::kDefaultShadowExtent }
-        , _shadowDistance{ DirectionalLightComponentInternal::kDefaultShadowDistance }
-        , _shadowViewDistance{ DirectionalLightComponentInternal::kDefaultShadowViewDistance }
-        , _shadowReceiverMinHeight{ 0.0f }
-        , _shadowReceiverMaxHeight{ 0.0f }
-        , _shadowCascadeCount{ DirectionalLightComponentInternal::kDefaultShadowCascadeCount }
-        , _shadowFadeFraction{ 0.0f }
-        , _shadowSettings{}
         , _bCastShadow{ SW_TRUE }
         , _reservedLight{ 0 }
     {

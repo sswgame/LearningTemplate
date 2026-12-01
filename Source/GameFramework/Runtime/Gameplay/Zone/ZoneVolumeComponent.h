@@ -111,31 +111,31 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Zone", DisplayName = "Zone Profile", Tooltip = "Zone profile (*.zone.xml) this volume runs" )
-        AssetRef<ZoneProfile> _zoneProfile;
+        AssetRef<ZoneProfile> _zoneProfile{};
         PROPERTY( Category = "Zone", DisplayName = "Module Overrides", Tooltip = "This placement's changes: modules by name (_op Merge/Replace/Remove), only the fields that differ" )
-        vector<ZoneModuleDef> _listModuleOverride;
+        vector<ZoneModuleDef> _listModuleOverride{};
         PROPERTY( Category = "Shape", DisplayName = "Shape" )
-        ZoneVolumeShape _shape;
+        ZoneVolumeShape _shape{ ZoneVolumeShape::Box };
         // 판정은 오너 로컬 공간이다(`sampleInWorld`). 모양도 월드 행렬 그대로(Transform) 그려 늘인 구 · 원기둥이 타원체 · 타원 기둥으로 보인다.
         PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height",
                   Meta = "Shape=Box|Sphere|Cylinder, ShapeSelector=_shape, ShapeScale=Transform" )
-        float3 _halfExtents;
+        float3 _halfExtents{ 2.0f, 1.0f, 2.0f };
         PROPERTY( Category = "Shape", DisplayName = "Pull Center", Units = m, Tooltip = "Offset of the pull center from the owner (zone values distanceToCenter, ToCenter and Swirl fields)" )
-        float3 _pullCenterOffset;
+        float3 _pullCenterOffset{};
         PROPERTY( Category = "Shape", DisplayName = "Flow Points", Units = m, Tooltip = "Path of the flow relative to the owner (Flow fields follow the nearest segment)", Meta = "Shape=Points,ShapeScale=Transform" )
-        vector<float3> _listFlowPoint;
+        vector<float3> _listFlowPoint{};
         PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )
-        bool _bIgnoreSpawnInside;
+        bool _bIgnoreSpawnInside{ false };
         PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields" )
-        Duration _lifetimeSeconds;
+        Duration _lifetimeSeconds{};
         PROPERTY( Category = "Runtime", DisplayName = "Growth Rate", Min = 0.0, Units = "m/s", Tooltip = "How fast the size grows (added to the half extents and radius)" )
-        float32 _growthRate;
+        float32 _growthRate{ 0.0f };
         PROPERTY( Category = "Runtime", DisplayName = "Max Growth", Min = 0.0, Units = m, Tooltip = "Most the size grows" )
-        float32 _maxGrowth;
+        float32 _maxGrowth{ 0.0f };
         PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Age", Units = s, Tooltip = "Runtime: seconds since the volume appeared (counts toward the lifetime)" )
-        float32 _age;
+        float32 _age{ 0.0f };
         PROPERTY( RuntimeState, Category = "Runtime", DisplayName = "Growth", Units = m, Tooltip = "Runtime: how far the size has grown" )
-        float32 _growth;
+        float32 _growth{ 0.0f };
 
         SW_TRANSIENT ZoneCompiledProfile _compiled;
         SW_TRANSIENT ZoneTracker         _tracker;

@@ -267,12 +267,7 @@ namespace sw
 namespace sw
 {
     SkeletalDismembermentComponent::SkeletalDismembermentComponent()
-        : _regionTablePath{}
-        , _listSeverableRegion{}
-        , _severedSurfaceChannel{}
-        , _pieceMass{ 4.0f }
-        , _listSeveredRegion{}
-        , _pRegionTable{}
+        : _pRegionTable{}
         , _listPiece{}
         , _meshSubscription{}
         , _pIntactMesh{}

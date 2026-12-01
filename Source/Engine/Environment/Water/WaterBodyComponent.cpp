@@ -80,33 +80,10 @@ namespace sw
     }
 
     WaterBodyComponent::WaterBodyComponent()
-        : _shape{ WaterBodyShape::Lake }
-        , _materialPath{}
-        , _surfaceKind{}
-        , _size{ 64.0f, 64.0f }
-        , _cellSize{ 1.0f }
-        , _listRiverPoint{}
-        , _riverWidth{ 6.0f }
-        , _bRiverPathDriven{ false }
-        , _listWave{}
-        , _flowSpeed{ 0.0f }
-        , _flowDirection{}
-        , _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f } // 선형 (0.10, 0.45, 0.45) 을 sRGB 로 적은 값
-        , _deepColor{ 0.100f, 0.313f, 0.437f, 0.92f }    // 선형 (0.01, 0.08, 0.16)
-        , _skyColor{ 0.55f, 0.70f, 0.85f, 1.0f }
-        , _deepDepth{ 4.0f }
-        , _foamWidth{ 0.35f }
-        , _rippleStrength{ 0.35f }
-        , _bUnderwaterFog{ true }
-        , _fogColor{ 0.05f, 0.20f, 0.25f, 1.0f }
-        , _fogDensity{ 0.15f }
-        , _bakedSurface{}
-        , _bakedSection{}
-        , _material{}
+        : _material{}
         , _batch{}
         , _pPrimitiveRegistry{ nullptr }
         , _surfaceOrigin{}
-        , _waveTime{ 0.0f }
         , _waveAmplitudeScale{ 1.0f }
         , _boundsWaveScale{ 1.0f }
         , _surfaceBoundsRadius{ 0.0f }

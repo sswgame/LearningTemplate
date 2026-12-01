@@ -33,10 +33,6 @@ namespace sw
 
     ObjectiveMarkerComponent::ObjectiveMarkerComponent()
         : WidgetComponent{}
-        , _label{}
-        , _arrowColor{ 0.0f, 0.0f, 0.0f, 0.0f }
-        , _arrowSize{ 6.0f, 20.0f }
-        , _fontSize{ 16.0f }
         , _arrowWidget{ kInvalidWidgetID }
         , _distanceWidget{ kInvalidWidgetID }
         , _shownMeters{ ObjectiveMarkerComponentInternal::kNoMeters }

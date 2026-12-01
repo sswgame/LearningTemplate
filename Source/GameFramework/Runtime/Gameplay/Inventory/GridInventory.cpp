@@ -13,11 +13,9 @@
 namespace sw
 {
     GridInventory::GridInventory()
-        : _listItem{}
-        , _listCell{}
+        : _listCell{}
         , _shapeLookup{}
         , _topology{}
-        , _nextInstanceID{ 1 }
         , _revision{ 0 }
     {
     }

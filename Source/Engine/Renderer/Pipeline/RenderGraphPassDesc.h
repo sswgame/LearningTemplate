@@ -473,14 +473,6 @@ namespace sw
     struct RenderPassAttachment
     {
         REFLECT_BODY();
-        /** @brief 기록 없는 첨부로 만듭니다(깃발 칸은 비트필드라 생성자가 정한다). */
-        RenderPassAttachment() noexcept
-            : _bHistory{ SW_FALSE }
-            , _bClearColorSRGB{ SW_FALSE }
-            , _bRenderPassLocal{ SW_FALSE }
-            , _reservedFlags{ 0 }
-        {
-        }
 
         PROPERTY( Required, InheritKey )
         string _name;
@@ -507,9 +499,6 @@ namespace sw
         /** @brief 이 첨부를 여는 패스의 저장 동작입니다. `DontCare` 는 이 첨부를 쓰는 패스가 하나이고 읽는 패스가 없을 때만 받습니다(검증). */
         PROPERTY()
         RHIRenderPassStoreOp _storeOp{ RHIRenderPassStoreOp::Store };
-
-        /** @brief 첨부를 만들고 여는 데 쓰는 값들입니다. `_bClearColorSRGB` 면 클리어 색을 선형으로 풀어 담는다. */
-        [[nodiscard]] SW_API RHIAttachmentOps getOps() const;
 
         /**
          * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`EngineTextureRole` 이름: GBufferAlbedo, GBufferNormal, GBufferMaterial, ShadowMap, AmbientOcclusion,
@@ -572,6 +561,18 @@ namespace sw
         uint8                  _bRenderPassLocal : 1;
         [[maybe_unused]] uint8 _reservedFlags    : 5;
 
+        /** @brief 기록 없는 첨부로 만듭니다(깃발 칸은 비트필드라 생성자가 정한다). */
+        RenderPassAttachment() noexcept
+            : _bHistory{ SW_FALSE }
+            , _bClearColorSRGB{ SW_FALSE }
+            , _bRenderPassLocal{ SW_FALSE }
+            , _reservedFlags{ 0 }
+        {
+        }
+
+        /** @brief 첨부를 만들고 여는 데 쓰는 값들입니다. `_bClearColorSRGB` 면 클리어 색을 선형으로 풀어 담는다. */
+        [[nodiscard]] SW_API RHIAttachmentOps getOps() const;
+
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
         /**
@@ -626,7 +627,6 @@ namespace sw
     struct SW_API RenderGraphPassDesc : public FixedRenderState
     {
         REFLECT_BODY();
-        RenderGraphPassDesc(); // 셰이더 종류(`ShaderSourceAsset`)가 완전한 자리(.cpp)에서 짓는다(깃발 칸은 비트필드라 생성자가 정한다)
 
         PROPERTY( Required, InheritKey )
         string _name;
@@ -843,6 +843,25 @@ namespace sw
          *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
          */
         vector<hashed_string> _listDiscardedAttachment;
+
+        /**
+         * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
+         * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
+         */
+        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless );
+
+        /** @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸의 상한입니다(4 바이트 칸). PassCB 는 패스 상수 슬롯(`PassConstantRing::kSlotBytes`) 하나에 든다 — 엔진 칸 뒤에 남은 자리보다 작게 둔다. */
+        static constexpr uint32 kMaxNamedPassCBParams = 16;
+
+        /**
+         * @brief `PostProcessMaterial` 패스가 맡는 블렌더블 자리입니다. 그 패스는 None 이 아니어야 하고 다른 패스는 None 이어야 한다(검증). 자리마다 패스는 하나다.
+         * @details 톤맵 앞은 HDR 사이(모션 블러와 톤맵 사이), 톤맵 뒤는 LDR 사이(톤맵과 Present 사이), 톤맵 대신은 톤맵 바로 뒤에 HDR 원본을 읽어 톤맵 출력에 쓴다(언리얼 Blendable Location).
+         */
+        PROPERTY()
+        PostProcessBlendableLocation _blendableLocation{ PostProcessBlendableLocation::None };
+
+        RenderGraphPassDesc(); // 셰이더 종류(`ShaderSourceAsset`)가 완전한 자리(.cpp)에서 짓는다(깃발 칸은 비트필드라 생성자가 정한다)
+
         /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
         [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
@@ -915,20 +934,5 @@ namespace sw
          * @details 런타임 PSO(`FramePSOManager` 의 타일 PSO)와 쿠커가 함께 부른다. 정점 진입점은 `kDeferredTileVertexEntryPoint` 다.
          */
         [[nodiscard]] RenderPassShaderSelection selectDeferredTileShader( uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets ) const;
-        /**
-         * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
-         * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
-         */
-        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless );
-
-        /** @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸의 상한입니다(4 바이트 칸). PassCB 는 패스 상수 슬롯(`PassConstantRing::kSlotBytes`) 하나에 든다 — 엔진 칸 뒤에 남은 자리보다 작게 둔다. */
-        static constexpr uint32 kMaxNamedPassCBParams = 16;
-
-        /**
-         * @brief `PostProcessMaterial` 패스가 맡는 블렌더블 자리입니다. 그 패스는 None 이 아니어야 하고 다른 패스는 None 이어야 한다(검증). 자리마다 패스는 하나다.
-         * @details 톤맵 앞은 HDR 사이(모션 블러와 톤맵 사이), 톤맵 뒤는 LDR 사이(톤맵과 Present 사이), 톤맵 대신은 톤맵 바로 뒤에 HDR 원본을 읽어 톤맵 출력에 쓴다(언리얼 Blendable Location).
-         */
-        PROPERTY()
-        PostProcessBlendableLocation _blendableLocation{ PostProcessBlendableLocation::None };
     };
 } // namespace sw

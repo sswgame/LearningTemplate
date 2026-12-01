@@ -14,9 +14,6 @@ namespace sw
         : _pPattern{ nullptr }
         , _pCatalog{ nullptr }
         , _stateIndex{}
-        , _stateFrame{ 0 }
-        , _facing{ 1 }
-        , _bEntered{ SW_FALSE }
     {
     }
 

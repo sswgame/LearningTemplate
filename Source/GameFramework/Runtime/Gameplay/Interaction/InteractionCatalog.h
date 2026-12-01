@@ -103,37 +103,37 @@ namespace sw
     {
         REFLECT_BODY();
 
-        InteractionDef();
-
         PROPERTY( Required )
-        hashed_string              _id;
+        hashed_string              _id{};
         vector<InteractionStepDef> _listStep;
         TagContainer               _requiredTags;  ///< 하는 쪽이 모두 가져야 하는 태그(열쇠, 능력)
         TagContainer               _forbiddenTags; ///< 하는 쪽이 하나라도 가지면 안 되는 태그(기절)
         PROPERTY( Name = "alignment" )
-        hashed_string _alignmentMarker; ///< 하는 쪽이 맞춰 설 마커 이름. 모션 워핑에 쓰며 소켓과 마커 에셋의 이름이다
+        hashed_string _alignmentMarker{}; ///< 하는 쪽이 맞춰 설 마커 이름. 모션 워핑에 쓰며 소켓과 마커 에셋의 이름이다
         PROPERTY( Min = 0.0, Units = m )
-        float32 _maxDistance;
+        float32 _maxDistance{ 2.0f };
         PROPERTY( Min = 0.0, Max = 180.0 )
-        Radians _maxAngle; ///< 시선과 대상 사이의 허용 각(데이터는 도). 0 이면 검사하지 않는다
+        Radians _maxAngle{}; ///< 시선과 대상 사이의 허용 각(데이터는 도). 0 이면 검사하지 않는다
         PROPERTY( Min = 0.0 )
-        Duration _cooldownSeconds;
+        Duration _cooldownSeconds{};
         PROPERTY()
-        InstanceHighlightStyle _highlight;
+        InstanceHighlightStyle _highlight{ InstanceHighlightStyle::Outline };
         PROPERTY()
-        SRGBColor _highlightColor; ///< 강조 외곽선 색. XML `highlightColor="r,g,b,a"`(알파는 쓰지 않는다)
+        SRGBColor _highlightColor{ 1.0f, 0.9309f, 0.5838f }; ///< 강조 외곽선 색. XML `highlightColor="r,g,b,a"`(알파는 쓰지 않는다)
         PROPERTY()
-        GameplayAuthority _authority;
+        GameplayAuthority _authority{ GameplayAuthority::Local };
         PROPERTY( Name = "startEffect", Tooltip = "Ability effect applied to the interactor when the interaction starts (ends with it unless endStartEffect is false)" )
-        hashed_string _startEffect; ///< 시작에 하는 쪽에 거는 이펙트(채널링 중 이동 금지 · 무적). 건 길 `interaction:<id>`
+        hashed_string _startEffect{}; ///< 시작에 하는 쪽에 거는 이펙트(채널링 중 이동 금지 · 무적). 건 길 `interaction:<id>`
         PROPERTY( Name = "completeEffect", Tooltip = "Ability effect applied to the interactor when the interaction completes" )
-        hashed_string _completeEffect; ///< 완료에 거는 이펙트(버프 · 치유). 건 길 `interaction:<id>:complete`
+        hashed_string _completeEffect{}; ///< 완료에 거는 이펙트(버프 · 치유). 건 길 `interaction:<id>:complete`
         PROPERTY( Name = "cancelEffect", Tooltip = "Ability effect applied to the interactor when the interaction is cancelled" )
-        hashed_string _cancelEffect; ///< 취소에 거는 이펙트(실패 벌). 건 길 `interaction:<id>:cancel`
+        hashed_string _cancelEffect{}; ///< 취소에 거는 이펙트(실패 벌). 건 길 `interaction:<id>:cancel`
         PROPERTY()
         uint8 _bLineOfSight : 1;
         PROPERTY( Name = "endStartEffect", Tooltip = "Remove the start effect when the interaction completes or is cancelled" )
         uint8 _bEndStartEffect : 1; ///< 끝(완료 · 취소)에 시작 효과를 지운다 — 지속형 상태 효과의 종료 규칙
+
+        InteractionDef();
 
         /** @brief 하는 쪽의 태그가 조건을 만족하면 true 입니다. */
         bool allowsInteractor( const TagContainer& interactorTags ) const;

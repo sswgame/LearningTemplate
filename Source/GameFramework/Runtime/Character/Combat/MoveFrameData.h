@@ -96,16 +96,16 @@ namespace sw
     {
         REFLECT_BODY();
 
-        MoveCancelWindow();
-
         PROPERTY( Name = "moves" )
-        vector<hashed_string> _listMoveID;
+        vector<hashed_string> _listMoveID{};
         PROPERTY( Name = "from", Min = 0 )
-        int32 _fromFrame;
+        int32 _fromFrame{ 0 };
         PROPERTY( Name = "to", Min = "_fromFrame" )
-        int32 _toFrame;
+        int32 _toFrame{ 0 };
         PROPERTY( Name = "onHit" )
         uint8 _bOnHitOnly : 1; ///< 맞거나 막혔을 때만 캔슬할 수 있다. 헛치면 캔슬할 수 없다(철권과 스트리트 파이터의 일반기 캔슬)
+
+        MoveCancelWindow();
     };
 } // namespace sw
 
@@ -117,38 +117,36 @@ namespace sw
     {
         REFLECT_BODY();
 
-        MoveFrameData();
-
         PROPERTY( Required )
-        hashed_string _id;
+        hashed_string _id{};
         PROPERTY()
-        string                   _name;
+        string                   _name{};
         vector<MoveHitbox>       _listHitbox;
         vector<MoveCancelWindow> _listCancel;
         PROPERTY()
-        hashed_string _startSound; ///< 기술을 낼 때의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다(아래도). 판의 알림을 받는 디렉터가 낸다 — 진행(`MoveTimeline`)은 롤백이 다시 돌려 소리를 쌓지 않는다
+        hashed_string _startSound{}; ///< 기술을 낼 때의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다(아래도). 판의 알림을 받는 디렉터가 낸다 — 진행(`MoveTimeline`)은 롤백이 다시 돌려 소리를 쌓지 않는다
         PROPERTY()
-        hashed_string _hitSound; ///< 맞혔을 때(잡기면 던졌을 때)
+        hashed_string _hitSound{}; ///< 맞혔을 때(잡기면 던졌을 때)
         PROPERTY()
-        hashed_string _blockSound; ///< 가드에 막혔을 때
+        hashed_string _blockSound{}; ///< 가드에 막혔을 때
         PROPERTY()
-        float32 _damage;
+        float32 _damage{ 0.0f };
         PROPERTY( Name = "chip", Min = 0.0 )
-        float32 _chipDamage; ///< 가드 피해(막혀도 깎이는 양)
+        float32 _chipDamage{ 0.0f }; ///< 가드 피해(막혀도 깎이는 양)
         PROPERTY( Min = 1 )
-        int32 _startup; ///< 첫 지속 프레임 번호(1 이상)
+        int32 _startup{ 1 }; ///< 첫 지속 프레임 번호(1 이상)
         PROPERTY( Min = 1 )
-        int32 _active;
+        int32 _active{ 1 };
         PROPERTY( Min = 0 )
-        int32 _recovery;
+        int32 _recovery{ 0 };
         PROPERTY( Min = 0 )
-        int32 _hitstun; ///< 맞은 쪽이 못 움직이는 프레임(맞은 프레임 다음부터)
+        int32 _hitstun{ 0 }; ///< 맞은 쪽이 못 움직이는 프레임(맞은 프레임 다음부터)
         PROPERTY( Min = 0 )
-        int32 _blockstun; ///< 막은 쪽이 못 움직이는 프레임
+        int32 _blockstun{ 0 }; ///< 막은 쪽이 못 움직이는 프레임
         PROPERTY( Min = 0 )
-        int32 _hitstop; ///< 닿은 순간 양쪽이 멈추는 프레임(타격감). 이득 계산에는 넣지 않는다
+        int32 _hitstop{ 0 }; ///< 닿은 순간 양쪽이 멈추는 프레임(타격감). 이득 계산에는 넣지 않는다
         PROPERTY()
-        AttackHeight _height;
+        AttackHeight _height{ AttackHeight::Mid };
         PROPERTY()
         uint8 _bLauncher : 1; ///< 띄운다(콤보 시동)
         PROPERTY()
@@ -157,6 +155,8 @@ namespace sw
         uint8 _bWallSplat : 1; ///< 벽에 붙인다
         PROPERTY()
         uint8 _bUnblockable : 1; ///< 가드 불가(높이로 피하는 것은 된다)
+
+        MoveFrameData();
 
         /** @brief 전체 길이(프레임)입니다. startup - 1 + active + recovery 와 같습니다. */
         int32 getTotalFrames() const { return _startup - 1 + _active + _recovery; }
@@ -306,14 +306,14 @@ namespace sw
     private:
         MoveFrameData _move;
         PROPERTY( Min = 0 )
-        int32 _frame;
+        int32 _frame{ 0 };
         PROPERTY( Min = 0 )
-        int32 _hitstopRemaining;
+        int32 _hitstopRemaining{ 0 };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bPlaying;
+        uint8 _bPlaying{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bContact;
+        uint8 _bContact{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bBlocked;
+        uint8 _bBlocked{ SW_FALSE };
     };
 } // namespace sw

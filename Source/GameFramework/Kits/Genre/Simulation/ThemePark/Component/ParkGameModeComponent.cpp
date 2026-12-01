@@ -35,14 +35,7 @@ namespace sw
 namespace sw
 {
     ParkGameModeComponent::ParkGameModeComponent()
-        : _parkDataPath{}
-        , _gate{}
-        , _listWalkBlocker{}
-        , _walkCellSize{ 1.0f }
-        , _walkClearance{ 1.2f }
-        , _autoBuildIntervalSeconds{ Duration::fromSeconds( 20 ) }
-        , _statusLogIntervalSeconds{ Duration::fromSeconds( 10 ) }
-        , _walkGrid{}
+        : _walkGrid{}
         , _simulation{}
         , _wallet{}
         , _startingCash{ 0 }
@@ -50,7 +43,6 @@ namespace sw
         , _settings{}
         , _listPlacement{}
         , _listCoaster{}
-        , _autoBuildTimer{ 0.0f }
         , _parkYaw{ 0.0f }
         , _parkRevision{ 0 }
     {

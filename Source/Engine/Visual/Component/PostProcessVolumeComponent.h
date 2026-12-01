@@ -29,7 +29,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( PostProcessVolumeComponent );
 
         /** @brief 바탕의 기본 모양에 덮어쓴 칸 없이 만듭니다. */
-        PostProcessVolumeComponent();
+        PostProcessVolumeComponent() = default;
         /** @brief 기본 소멸자입니다. */
         ~PostProcessVolumeComponent() override = default;
 
@@ -48,8 +48,8 @@ namespace sw
 
     private:
         PROPERTY( Category = "Post Process", DisplayName = "Values", Tooltip = "Post-process values this volume applies (only the fields switched on in Overrides)" )
-        PostProcessValues _values;
+        PostProcessValues _values{};
         PROPERTY( Category = "Post Process", DisplayName = "Overrides", Tooltip = "Which value fields this volume overrides" )
-        PostProcessOverrides _overrides;
+        PostProcessOverrides _overrides{};
     };
 } // namespace sw

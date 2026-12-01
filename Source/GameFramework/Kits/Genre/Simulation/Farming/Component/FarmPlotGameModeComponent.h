@@ -71,23 +71,23 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
-        AssetRef<CropCatalog> _cropDataPath;
+        AssetRef<CropCatalog> _cropDataPath{};
         PROPERTY( Required, Category = "Data", DisplayName = "Crop", Tooltip = "Crop id planted on every field tile" )
-        CatalogKey<CropDef> _crop;
+        CatalogKey<CropDef> _crop{};
         PROPERTY( Required, Category = "Data", DisplayName = "Harvested Flag", Tooltip = "Shared flag that counts what the field harvested" )
-        hashed_string _harvestedFlag;
+        hashed_string _harvestedFlag{};
         PROPERTY( Category = "World", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons, land); the land cell size must match the cell size of the housing part catalog" )
-        GameStateSettings _stateSettings;
+        GameStateSettings _stateSettings{};
         PROPERTY( Category = "Field", DisplayName = "Field Width", Min = 1, Tooltip = "Tiles along X" )
-        int32 _fieldWidth;
+        int32 _fieldWidth{ 4 };
         PROPERTY( Category = "Field", DisplayName = "Field Height", Min = 1, Tooltip = "Tiles along Z" )
-        int32 _fieldHeight;
+        int32 _fieldHeight{ 2 };
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Min = 0 )
-        int32 _startingGold;
+        int32 _startingGold{ 20 };
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
-        GameSpeedRange _speedRange;
+        GameSpeedRange _speedRange{};
         PROPERTY( Category = "Time", DisplayName = "Fast Time Scale", Tooltip = "Clock speed while fast forward is held (within the speed range)", Min = 1.0 )
-        float32 _fastTimeScale;
+        float32 _fastTimeScale{ 8.0f };
 
         BoundAssetRef<CropCatalog>    _pCropCatalog;
         SW_CODEC_STATE FarmField      _field;

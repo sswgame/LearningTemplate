@@ -19,13 +19,7 @@
 namespace sw
 {
     DamageNumberComponent::DamageNumberComponent()
-        : _damageValue{ 0 }
-        , _lifeTimeSeconds{ Duration::fromMilliseconds( 900 ) }
-        , _currentLife{ 0.0f }
-        , _floatSpeed{ 1.2f }
-        , _alpha{ 0.0f }
-        , _color{ 1.0f, 0.85f, 0.25f, 1.0f }
-        , _bWarnedNoWidgetComponent{ false }
+        : _bWarnedNoWidgetComponent{ false }
     {
     }
 

@@ -5,11 +5,6 @@
 namespace sw
 {
     MissingComponent::MissingComponent()
-        : _originalTypeName{}
-        , _originalFormat{ 0 }
-        , _originalText{}
-        , _originalBytes{}
-        , _listReferencedKey{}
     {
         setCanEverTick( false );
     }

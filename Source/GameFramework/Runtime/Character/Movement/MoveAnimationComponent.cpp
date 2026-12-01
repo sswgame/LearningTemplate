@@ -12,12 +12,7 @@
 namespace sw
 {
     MoveAnimationComponent::MoveAnimationComponent()
-        : _speedParameter{}
-        , _smoothingSeconds{ Duration::fromSeconds( 0.15 ) }
-        , _faceMinSpeed{ 0.2f }
-        , _turnRate{ Radians::fromDegrees( 540.0f ) }
-        , _teleportDistance{ 2.0f }
-        , _teleport{}
+        : _teleport{}
         , _lastPosition{ 0.0f, 0.0f, 0.0f }
         , _speed{ 0.0f }
         , _bHasLast{ SW_FALSE }

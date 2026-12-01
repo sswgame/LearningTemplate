@@ -52,13 +52,13 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Title" )
-        string _title;
+        string _title{};
         PROPERTY( DisplayName = "Message" )
-        string _message;
+        string _message{};
         PROPERTY( DisplayName = "Accept Text" )
-        string _acceptText;
+        string _acceptText{};
         PROPERTY( DisplayName = "Cancel Text" )
-        string _cancelText;
+        string _cancelText{};
     };
 } // namespace sw
 

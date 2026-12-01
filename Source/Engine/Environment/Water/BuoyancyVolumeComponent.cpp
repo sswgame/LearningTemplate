@@ -11,12 +11,6 @@ namespace sw
 {
     BuoyancyVolumeComponent::BuoyancyVolumeComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint } // 바디가 모두 선 뒤에 띄운다
-        , _halfExtents{ 5.0f, 1.0f, 5.0f }
-        , _buoyancy{ 1.5f }
-        , _linearDrag{ 0.5f }
-        , _angularDrag{ 0.05f }
-        , _flowVelocity{ 0.0f, 0.0f, 0.0f }
-        , _layerMask{ MathUtil::kMaxUInt32 }
         , _listOverlapBody{}
         , _submergedBodyCount{ 0 }
     {

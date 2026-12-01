@@ -39,12 +39,11 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Input", DisplayName = "Fast Forward Action", Tooltip = "InputMap action held to fast-forward the city (required)" )
-        hashed_string _fastForwardAction;
+        hashed_string _fastForwardAction{};
     };
 
     CityFastForwardInputComponent::CityFastForwardInputComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CityFastForwardInputComponent::updateInput, &CityFastForwardInputComponent::submitInput>() )
-        , _fastForwardAction{}
     {
         setCanEverTick( true );
     }

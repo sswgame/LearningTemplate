@@ -10,9 +10,7 @@
 namespace sw
 {
     OcclusionSilhouetteComponent::OcclusionSilhouetteComponent()
-        : _color{ 0.25f, 0.6f, 1.0f, 0.6f }
-        , _mode{ OcclusionSilhouetteMode::Fill }
-        , _bEnabled{ SW_TRUE }
+        : _bEnabled{ SW_TRUE }
         , _reserved{ 0 }
     {
     }

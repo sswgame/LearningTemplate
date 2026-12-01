@@ -6,14 +6,6 @@ namespace sw
 {
     PartyHUDViewModel::PartyHUDViewModel()
         : UIViewModel{}
-        , _round{ 0 }
-        , _timeLeft{ 0 }
-        , _roundScore{ 0 }
-        , _total{ 0 }
-        , _winScore{ 0 }
-        , _combo{ 0 }
-        , _wonVisibility{ WidgetVisibility::Collapsed }
-        , _lostVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

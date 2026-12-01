@@ -92,13 +92,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Song", DisplayName = "Chart", Required, Tooltip = "Rhythm chart (lanes, bpm, notes)" )
-        AssetRef<RhythmChart> _chart;
+        AssetRef<RhythmChart> _chart{};
         PROPERTY( Category = "Song", DisplayName = "Clock", Tooltip = "Music follows the audio segment clock the client hands over; Simulation adds frame time" )
-        RhythmClock _clock;
+        RhythmClock _clock{ RhythmClock::Music };
         PROPERTY( Required, Category = "Judge", DisplayName = "Play", Tooltip = "Judgment windows, ranks and life of the song; every value is required" )
-        RhythmPlaySettings _playSettings;
+        RhythmPlaySettings _playSettings{};
         PROPERTY( Category = "Match", DisplayName = "Clear Reward", Tooltip = "Money for clearing the song", Min = 0 )
-        int32 _clearReward;
+        int32 _clearReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Judged Sound" )
         hashed_string _judgedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Missed Sound" )
@@ -111,6 +111,6 @@ namespace sw
         SW_CODEC_STATE RhythmPlaySession _session;
         SW_TRANSIENT vector<RhythmEvent> _listEvent;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _musicTime; ///< 지금 곡 시각(초)
+        float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)
     };
 } // namespace sw

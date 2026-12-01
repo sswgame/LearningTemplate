@@ -94,21 +94,21 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
-        AssetRef<PrefabAsset> _autoPlayPrefab;
+        AssetRef<PrefabAsset> _autoPlayPrefab{};
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the VoxelPlayerComponent" )
-        GameObjectHandle _player;
+        GameObjectHandle _player{};
         PROPERTY( Required, Category = "World", DisplayName = "Terrain", Tooltip = "Seed, heights, blocks and ores of the generated terrain; every value is required" )
-        VoxelTerrainSettings _terrain;
+        VoxelTerrainSettings _terrain{};
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Count X", Tooltip = "World width in chunks (each chunk is 16 blocks wide)", Min = 1 )
-        int32 _chunkCountX;
+        int32 _chunkCountX{ 0 };
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Count Z", Tooltip = "World depth in chunks (each chunk is 16 blocks wide)", Min = 1 )
-        int32 _chunkCountZ;
+        int32 _chunkCountZ{ 0 };
         PROPERTY( Required, Category = "World", DisplayName = "Resident Chunk Radius", Tooltip = "Chunks within this many chunks of the body stay loaded; chunks one closer are drawn", Min = 2 )
-        int32 _residentChunkRadius;
+        int32 _residentChunkRadius{ 0 };
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Loads Per Frame", Tooltip = "Missing chunks loaded (generated or read back) each frame, nearest to the body first", Min = 1 )
-        int32 _chunkLoadsPerFrame;
+        int32 _chunkLoadsPerFrame{ 0 };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1 )
-        Duration _statusLogIntervalSeconds;
+        Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) };
 
         BoundAssetRef<VoxelBlockCatalog> _pCatalog; ///< 게임 기능 Voxel 이 건 블록 카탈로그 — 월드가 빌린다
         SW_CODEC_STATE VoxelWorld        _world;

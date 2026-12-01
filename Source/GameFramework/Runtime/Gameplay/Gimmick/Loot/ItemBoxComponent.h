@@ -83,22 +83,23 @@ namespace sw
         /** @brief 같은 오브젝트의 상호작용을 끝낸 쪽(활성자 태그로 거름)에게 엽니다. */
         void handleUsed( const GameObject& user );
 
+    private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Item Box", DisplayName = "Open By", Tooltip = "Touch: overlapping opens it; Use: completing this object's interaction opens it" )
-        ItemBoxOpenBy _openBy;
+        ItemBoxOpenBy _openBy{ ItemBoxOpenBy::Touch };
         PROPERTY( Category = "Item Box", DisplayName = "Max Open Count", Min = 0, Tooltip = "How many times it opens in all (0: no limit)" )
-        int32 _maxOpenCount;
+        int32 _maxOpenCount{ 0 };
         PROPERTY( Category = "Item Box", DisplayName = "Hide When Opened", Tooltip = "Hide the body until it respawns (off: the body stays, as an opened chest)" )
-        bool _bHideWhenOpened;
+        bool _bHideWhenOpened{ true };
         PROPERTY( Category = "Item Box", DisplayName = "Choices" )
-        vector<ItemBoxChoice> _listChoice;
+        vector<ItemBoxChoice> _listChoice{};
         PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0 )
         Duration _respawnDelaySeconds;
         PROPERTY( Category = "Item Box", DisplayName = "Seed" )
-        uint32 _seed;
+        uint32 _seed{ 1u };
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Open Count", Tooltip = "Runtime" )
-        int32 _openCount;
+        int32 _openCount{ 0 };
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Respawn Steps Left", Tooltip = "Runtime" )
-        int32 _respawnStepsLeft;
+        int32 _respawnStepsLeft{ 0 };
     };
 } // namespace sw

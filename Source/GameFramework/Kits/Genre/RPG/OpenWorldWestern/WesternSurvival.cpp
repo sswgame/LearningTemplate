@@ -28,14 +28,9 @@ namespace sw
 namespace sw
 {
     WesternSurvival::WesternSurvival()
-        : _listClothing{}
-        , _listMark{}
-        , _arrGauge{}
-        , _arrCore{}
+        : _arrGauge{}
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
-        , _deadEyeLevel{ 1 }
-        , _bDeadEyeActive{ SW_FALSE }
     {
         for ( float32& core : _arrCore )
         {

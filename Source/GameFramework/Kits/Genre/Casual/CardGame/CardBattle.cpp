@@ -117,15 +117,9 @@ namespace sw
         , _hand{}
         , _discardPile{}
         , _exhaustPile{}
-        , _enemy{}
         , _settings{}
         , _random{}
         , _pCatalog{ nullptr }
-        , _playerHP{ 0 }
-        , _playerBlock{ 0 }
-        , _energy{ 0 }
-        , _turn{ 0 }
-        , _phase{ MatchResult::Lose }
     {
     }
 

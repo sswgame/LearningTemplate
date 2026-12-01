@@ -11,8 +11,7 @@
 namespace sw
 {
     WindComponent::WindComponent()
-        : _direction{ Radians::fromRadians( 0.6f ) }
-        , _strengthScale{ 1.0f }
+        : _strengthScale{ 1.0f }
         , _speedScale{ 1.0f }
     {
     }

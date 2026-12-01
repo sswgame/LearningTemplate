@@ -18,13 +18,7 @@ namespace sw
     } // namespace
 
     CardBattleGameModeComponent::CardBattleGameModeComponent()
-        : _deckID{}
-        , _enemyID{}
-        , _battleSettings{}
-        , _seed{ GameRandom::kDefaultSeed }
-        , _autoPlayIntervalSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _winReward{ 0 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _battle{}
         , _autoPlayTimer{}
     {

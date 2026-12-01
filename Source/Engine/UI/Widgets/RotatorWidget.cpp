@@ -36,8 +36,6 @@ namespace sw
         , _pLabel{ nullptr }
         , _releaseLocalX{ 0.0f }
         , _bHasReleasePoint{ false }
-        , _listOption{}
-        , _selectedIndex{ constant::invalid_index::kUint32 }
         , _arrowColor{ UIWidgetSkin::get()._rotator._arrow._color }
     {
         setContentPadding( UIWidgetSkin::get()._rotator._padding );

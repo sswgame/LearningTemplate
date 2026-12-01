@@ -57,37 +57,37 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks a survivor (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action: press to repair, open, rescue, heal or answer a skill check, hold to struggle (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Idle Generator Color" )
-        SRGBColor _idleGeneratorColor;
+        SRGBColor _idleGeneratorColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Done Generator Color" )
-        SRGBColor _doneGeneratorColor;
+        SRGBColor _doneGeneratorColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Closed Gate Color" )
-        SRGBColor _closedGateColor;
+        SRGBColor _closedGateColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Powered Gate Color" )
-        SRGBColor _poweredGateColor;
+        SRGBColor _poweredGateColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Open Gate Color" )
-        SRGBColor _openGateColor;
+        SRGBColor _openGateColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Hook Color" )
-        SRGBColor _hookColor;
+        SRGBColor _hookColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Prop Color" )
-        SRGBColor _propColor; ///< 판자 · 창틀 · 사물함
+        SRGBColor _propColor{}; ///< 판자 · 창틀 · 사물함
         PROPERTY( Required, Category = "Look", DisplayName = "Open Hatch Color" )
-        SRGBColor _openHatchColor;
+        SRGBColor _openHatchColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Healthy Color" )
-        SRGBColor _healthyColor;
+        SRGBColor _healthyColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Injured Color" )
-        SRGBColor _injuredColor;
+        SRGBColor _injuredColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Down Color" )
-        SRGBColor _downColor; ///< 빈사 · 들림 · 걸림
+        SRGBColor _downColor{}; ///< 빈사 · 들림 · 걸림
         PROPERTY( Required, Category = "Look", DisplayName = "Killer Color" )
-        SRGBColor _killerColor;
+        SRGBColor _killerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Ability Color" )
-        SRGBColor _abilityColor; ///< 능력을 쓰는 살인마
+        SRGBColor _abilityColor{}; ///< 능력을 쓰는 살인마
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<AsymmetricHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -114,22 +114,6 @@ namespace sw
 
     AsymmetricHorrorAvatarComponent::AsymmetricHorrorAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&AsymmetricHorrorAvatarComponent::updateAvatar, &AsymmetricHorrorAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
-        , _moveAction{ CommonInputActions::kMove }
-        , _useAction{}
-        , _markerPrefab{}
-        , _idleGeneratorColor{}
-        , _doneGeneratorColor{}
-        , _closedGateColor{}
-        , _poweredGateColor{}
-        , _openGateColor{}
-        , _hookColor{}
-        , _propColor{}
-        , _openHatchColor{}
-        , _healthyColor{}
-        , _injuredColor{}
-        , _downColor{}
-        , _killerColor{}
-        , _abilityColor{}
         , _markers{}
         , _hudViewModel{}
     {

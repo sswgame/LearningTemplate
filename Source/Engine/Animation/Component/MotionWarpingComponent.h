@@ -105,6 +105,7 @@ namespace sw
         void bindToAnimator();
         void unbindFromAnimator();
 
+    private:
         SW_TRANSIENT MotionWarpingBinding _binding;
         SW_TRANSIENT vector<MotionWarpTarget> _listTarget;
         SW_TRANSIENT vector<MotionWarpWindow> _listWindow;

@@ -42,18 +42,7 @@ namespace sw
 namespace sw
 {
     PawnComponent::PawnComponent()
-        : _listButton{}
-        , _listAnalog{}
-        , _moveAction{ CommonInputActions::kMove }
-        , _lookAction{ CommonInputActions::kLook }
-        , _upAction{}
-        , _listInputLayer{}
-        , _triggerLookButton{}
-        , _aiControllerPrefab{}
-        , _maxPitch{ Radians::fromRadians( 1.4f ) }
-        , _autoPossess{ PawnAutoPossess::None }
-        , _bLockMouse{ false }
-        , _intent{}
+        : _intent{}
         , _controller{}
         , _ridingController{}
         , _yawOffsetUnits{ 0 }

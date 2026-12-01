@@ -275,10 +275,10 @@ namespace sw
         SW_CODEC_STATE GridTopology                _topology;
         SW_TRANSIENT LandBinding                   _land; ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _turn;
+        int32 _turn{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _activeUnit;
+        int32 _activeUnit{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = 0, Max = 2 )
-        int32 _phaseTeam;
+        int32 _phaseTeam{ kSRPGPlayerTeam };
     };
 } // namespace sw

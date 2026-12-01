@@ -109,7 +109,7 @@ namespace sw
             return hasDuplicateID( listPile ) == false;
         }
 
-        CardPile();
+        CardPile() = default;
 
         void clear() { _listCard.clear(); }
         /** @brief 맨 위에 올립니다. */
@@ -156,7 +156,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Card> _listCard; ///< [0] 이 맨 아래이고 끝이 맨 위이다
+        vector<Card> _listCard{}; ///< [0] 이 맨 아래이고 끝이 맨 위이다
     };
 } // namespace sw
 

@@ -40,20 +40,20 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Player Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _playerHealthRatio;
+        float32 _playerHealthRatio{ 1.0f };
         PROPERTY( DisplayName = "Opponent Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _opponentHealthRatio;
+        float32 _opponentHealthRatio{ 1.0f };
         PROPERTY( DisplayName = "Player Rounds" )
-        int32 _playerRounds;
+        int32 _playerRounds{ 0 };
         PROPERTY( DisplayName = "Opponent Rounds" )
-        int32 _opponentRounds;
+        int32 _opponentRounds{ 0 };
         PROPERTY( DisplayName = "Seconds Remaining" )
-        int32 _secondsRemaining;
+        int32 _secondsRemaining{ 0 };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Draw Visibility" )
-        WidgetVisibility _drawVisibility;
+        WidgetVisibility _drawVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

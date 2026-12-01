@@ -31,24 +31,13 @@ namespace sw
     } // namespace
 
     ActionPlatformerGameModeComponent::ActionPlatformerGameModeComponent()
-        : _stageID{}
-        , _listTerrainRow{}
-        , _listCheckpointX{}
-        , _listSecretPosition{}
-        , _startPosition{ 1.5f, 1.6f }
-        , _goalX{ 0.0f }
-        , _fallY{ -3.0f }
-        , _pickupRadius{ 0.6f }
-        , _pCatalog{}
+        : _pCatalog{}
         , _map{}
         , _terrain{}
         , _body{}
         , _run{}
         , _respawn{}
         , _listSpawnPoint{}
-        , _respawnCount{ 0 }
-        , _lastRespawnPolicy{ constant::invalid_index::kInt32 }
-        , _lastRespawnShift{ 0.0f }
         , _commandMoveX{ 0.0f }
         , _bJumpHeldLastFrame{ SW_FALSE }
         , _bCommandJumpHeld{ SW_FALSE }

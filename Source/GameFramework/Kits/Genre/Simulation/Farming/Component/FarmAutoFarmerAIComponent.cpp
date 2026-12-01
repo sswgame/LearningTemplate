@@ -128,8 +128,7 @@ namespace sw
 namespace sw
 {
     FarmAutoFarmerAIComponent::FarmAutoFarmerAIComponent()
-        : _cultivateLimit{ 32 }
-        , _gameMode{}
+        : _gameMode{}
     {
         requireBehaviorTree();
         // 트리가 읽고 고치는 칸의 처음 값이다(행동 간격 타이머 · 가게에서 이어서 살 개수).

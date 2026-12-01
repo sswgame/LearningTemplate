@@ -127,15 +127,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "View Target", Tooltip = "Object whose camera this player looks through" )
-        GameObjectHandle _viewTarget;
+        GameObjectHandle _viewTarget{};
         PROPERTY( Category = "Camera", DisplayName = "Default Blend", Tooltip = "Blend used by setViewTarget without an explicit blend" )
-        BlendCurveDef _defaultBlend;
+        BlendCurveDef _defaultBlend{};
         PROPERTY( Category = "Camera", DisplayName = "Local Player", Tooltip = "Local player index this manager serves" )
-        uint32 _localPlayerIndex;
+        uint32 _localPlayerIndex{ 0 };
         PROPERTY( Category = "Camera", DisplayName = "Cycle Action", Tooltip = "InputMap action that cycles the view target through cameras of Cycle Role (empty: none)" )
-        hashed_string _cycleAction;
+        hashed_string _cycleAction{};
         PROPERTY( Category = "Camera", DisplayName = "Cycle Role", Tooltip = "Role of the cameras the cycle key steps through" )
-        CameraRole _cycleRole;
+        CameraRole _cycleRole{ CameraRole::Custom };
 
         SW_TRANSIENT GameObjectHandle                       _previousTarget; ///< 살아 있는 나가는 쪽(블렌드가 없던 때 바꿨을 때)
         SW_TRANSIENT CameraPendingView                      _pendingView;

@@ -40,7 +40,6 @@ namespace sw
 
     AdventureCampaign::AdventureCampaign()
         : _vitals{}
-        , _respawnRegion{}
         , _flagPrefix{}
     {
     }

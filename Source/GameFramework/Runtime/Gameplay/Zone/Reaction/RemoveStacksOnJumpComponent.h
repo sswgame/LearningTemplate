@@ -47,11 +47,11 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Reaction", DisplayName = "Effect", Tooltip = "Stacking effect id whose stacks a jump removes" )
-        CatalogKey<AbilityEffectDef> _effect;
+        CatalogKey<AbilityEffectDef> _effect{};
         PROPERTY( Category = "Reaction", DisplayName = "Stacks Per Jump", Min = 1, Tooltip = "Stacks removed by each jump" )
-        int32 _stacksPerJump;
+        int32 _stacksPerJump{ 1 };
         PROPERTY( Required, Category = "Reaction", DisplayName = "Blocked Tag", Tooltip = "While the object has this tag, jumping does not help (engulfed)" )
-        TagID _blockedTag;
+        TagID _blockedTag{};
 
         SW_TRANSIENT uint32    _escapeCount;
         SW_TRANSIENT uint8     _bWasGrounded : 1; ///< 지난 프레임에 디디고 있었다(떠오르는 순간을 점프로 본다)

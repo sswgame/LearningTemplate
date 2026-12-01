@@ -138,47 +138,47 @@ namespace sw
 
     private:
         PROPERTY( Category = "Mount", DisplayName = "Sprint Button", Tooltip = "Intent button that asks for a gallop while held; empty = this mount cannot be asked to gallop" )
-        hashed_string _sprintButton;
+        hashed_string _sprintButton{};
         PROPERTY( Category = "Mount", DisplayName = "Gait Parameter", Tooltip = "Animator float parameter set to the gait (0 idle .. 4 gallop); empty = none" )
-        hashed_string _gaitParameter;
+        hashed_string _gaitParameter{};
         PROPERTY( Category = "Mount", DisplayName = "Turn Parameter", Tooltip = "Animator float parameter set to the steering (-1..1); empty = none" )
-        hashed_string _turnParameter;
+        hashed_string _turnParameter{};
         PROPERTY( Category = "Mount", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
-        float32 _walkSpeed;
+        float32 _walkSpeed{ 1.8f };
         PROPERTY( Category = "Mount", DisplayName = "Trot Speed", Min = 0.0, Units = "m/s" )
-        float32 _trotSpeed;
+        float32 _trotSpeed{ 4.0f };
         PROPERTY( Category = "Mount", DisplayName = "Canter Speed", Min = 0.0, Units = "m/s" )
-        float32 _canterSpeed;
+        float32 _canterSpeed{ 7.0f };
         PROPERTY( Category = "Mount", DisplayName = "Gallop Speed", Min = 0.0, Units = "m/s" )
-        float32 _gallopSpeed;
+        float32 _gallopSpeed{ 11.0f };
         PROPERTY( Category = "Mount", DisplayName = "Acceleration", Min = 0.0, Units = "m/s2" )
-        float32 _acceleration;
+        float32 _acceleration{ 6.0f };
         PROPERTY( Category = "Mount", DisplayName = "Deceleration", Min = 0.0, Units = "m/s2" )
-        float32 _deceleration;
+        float32 _deceleration{ 9.0f };
         PROPERTY( Category = "Mount", DisplayName = "Idle Turn Rate", Min = 0.0, Tooltip = "Turning in place", Units = "rad/s" )
-        float32 _idleTurnRate;
+        float32 _idleTurnRate{ 1.5f };
         PROPERTY( Category = "Mount", DisplayName = "Walk Turn Rate", Min = 0.0, Units = "rad/s" )
-        float32 _walkTurnRate;
+        float32 _walkTurnRate{ 2.0f };
         PROPERTY( Category = "Mount", DisplayName = "Trot Turn Rate", Min = 0.0, Units = "rad/s" )
-        float32 _trotTurnRate;
+        float32 _trotTurnRate{ 1.8f };
         PROPERTY( Category = "Mount", DisplayName = "Canter Turn Rate", Min = 0.0, Units = "rad/s" )
-        float32 _canterTurnRate;
+        float32 _canterTurnRate{ 1.4f };
         PROPERTY( Category = "Mount", DisplayName = "Gallop Turn Rate", Min = 0.0, Units = "rad/s" )
-        float32 _gallopTurnRate;
+        float32 _gallopTurnRate{ 1.0f };
         PROPERTY( Category = "Mount", DisplayName = "Use Root Motion", Tooltip = "Animation root motion moves the mount; this component only sets the animator parameters" )
-        bool _bUseRootMotion;
+        bool _bUseRootMotion{ false };
         PROPERTY( Category = "Mount", DisplayName = "Inertia", Tooltip = "Slope pull and air drag on top of the gait speed (same model as kinematic vehicles)" )
-        InertiaSettings _inertia;
+        InertiaSettings _inertia{};
 
         PROPERTY( RuntimeState )
-        float32 _forwardSpeed;
+        float32 _forwardSpeed{ 0.0f };
         PROPERTY( RuntimeState )
-        float32      _facingYaw;
+        float32      _facingYaw{ 0.0f };
         SW_TRANSIENT optional<int32> _sprintIndex;
         PROPERTY( RuntimeState )
-        MountGait _gait;
+        MountGait _gait{ MountGait::Idle };
         PROPERTY( RuntimeState )
-        MountGait           _maxGait;
+        MountGait           _maxGait{ MountGait::Gallop };
         SW_TRANSIENT float3 _netPosition; ///< 네트가 움직이는 동안의 시뮬레이션 자리(트랜스폼은 그릴 자리다)
         PROPERTY( RuntimeState )
         uint8                  _bGallopAllowed : 1;

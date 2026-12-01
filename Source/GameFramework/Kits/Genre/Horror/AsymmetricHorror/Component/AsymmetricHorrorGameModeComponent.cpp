@@ -23,20 +23,12 @@ namespace sw
     } // namespace
 
     AsymmetricHorrorGameModeComponent::AsymmetricHorrorGameModeComponent()
-        : _killer{}
-        , _fixedStep{ 1.0f / 30.0f }
-        , _seed{ 7 }
-        , _killerReleaseSeconds{}
-        , _stage{}
-        , _botSettings{}
-        , _escapeReward{ 0 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _match{}
         , _bot{}
         , _listCommand{}
         , _listEvent{}
         , _killerRelease{}
-        , _humanMask{ 0 }
     {
     }
 

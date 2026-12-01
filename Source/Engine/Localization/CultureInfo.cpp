@@ -281,25 +281,7 @@ namespace sw
     }
 
     CultureInfo::CultureInfo()
-        : _code{}
-        , _nativeName{}
-        , _numberingSystem{ "latn" }
-        , _decimalSeparator{ "." }
-        , _groupSeparator{ "," }
-        , _percentPattern{ "#%" }
-        , _currencyCode{ "USD" }
-        , _currencyPattern{ "\xC2\xA4#" }
-        , _datePatterns{}
-        , _timePatterns{}
-        , _listMonthName{}
-        , _listMonthAbbreviation{}
-        , _listDayPeriod{}
-        , _listFont{}
-        , _pluralRules{}
-        , _ordinalRules{}
-        , _pseudoMode{ PseudoLocaleMode::None }
-        , _textDirection{ TextDirection::LeftToRight }
-        , _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
+        : _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
         , _pluralRuleSet{}
         , _ordinalRuleSet{}
         , _pCurrencyList{}

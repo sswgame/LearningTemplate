@@ -12,11 +12,6 @@ namespace sw
 {
     ScavengerQuota::ScavengerQuota()
         : _settings{}
-        , _quota{ 0 }
-        , _fulfilled{ 0 }
-        , _daysLeft{ 0 }
-        , _cycle{ 0 }
-        , _result{ MatchResult::Ongoing }
     {
     }
 

@@ -14,8 +14,8 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 ### Constructors and fields
 
-- 초기값은 한 곳에: with a constructor, initialize every field there in declaration order, braces, one per line, leading `,`. An iterator pair takes parentheses.
-- Header defaults only for a `= default` / inline default constructor, a delegating constructor, or a type with no constructor.
+- 초기값은 한 곳에: with a constructor, initialize every field there in declaration order, braces, one per line, leading `,`. An iterator pair takes parentheses. A field with a declaration default counts as initialized.
+- Header defaults only for a `PROPERTY` constant (린트 `cpp-style` 강제 — the constructor list keeps bit-field flags, values computed from constructor arguments, and a constant that differs from the declaration default in one of several constructors), a `= default` / inline default constructor, a delegating constructor, or a type with no constructor.
 - A field default-initialization leaves indeterminate gets a value in every constructor (copy · move included) or a header default; byte buffers are exempt.
 - **Bit packing**: order fields to minimize padding; a flag is `uint8 _bX : 1`, kept together per access section (린트 `cpp-style` 강제). An aggregate (built by braces, no constructor) keeps `bool _bX{ false }` — a C++17 bit-field cannot have a default member initializer; any other type with a flag writes the constructor. In a type with a constructor, `bool` + `NOLINT(sw-bool-flag): <reason>` only when its address is taken or it is atomic.
 - Declaration order: public fields; constructors; `initialize`/`shutdown`; `process`; getters/setters; private functions; private fields last (린트 `cpp-style` 강제).

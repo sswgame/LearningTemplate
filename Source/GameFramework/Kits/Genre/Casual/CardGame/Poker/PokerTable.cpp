@@ -138,17 +138,10 @@ namespace sw
     }
 
     PokerTable::PokerTable()
-        : _listSeat{}
-        , _listLastPot{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _deck{}
         , _board{}
         , _settings{}
-        , _button{ constant::invalid_index::kInt32 }
-        , _currentSeat{ constant::invalid_index::kInt32 }
-        , _currentBet{ 0 }
-        , _lastRaiseSize{ 0 }
-        , _street{ PokerStreet::HandOver }
     {
     }
 

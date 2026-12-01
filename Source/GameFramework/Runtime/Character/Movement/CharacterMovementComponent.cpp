@@ -46,23 +46,7 @@ namespace sw
 namespace sw
 {
     CharacterMovementComponent::CharacterMovementComponent()
-        : _sprintButton{}
-        , _jumpButton{}
-        , _walkSpeed{ 4.0f }
-        , _sprintSpeed{ 7.0f }
-        , _acceleration{ 30.0f }
-        , _deceleration{ 40.0f }
-        , _jumpSpeed{ 5.0f }
-        , _swimSpeed{ 2.5f }
-        , _climbPushOffSpeed{ 3.0f }
-        , _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) }
-        , _turnRate{ 12.0f }
-        , _facingMode{ PawnFacingMode::MoveDirection }
-        , _velocity{}
-        , _climbReleaseLeft{ 0.0f }
-        , _bClimbing{ false }
-        , _teleport{}
-        , _facingYaw{ 0.0f }
+        : _teleport{}
         , _sprintIndex{}
         , _jumpIndex{}
         , _bNetDriven{ SW_FALSE }

@@ -87,21 +87,15 @@ namespace sw
 {
     ThemeParkSimulation::ThemeParkSimulation()
         : _settings{}
-        , _listRide{}
-        , _listGuest{}
         , _arrival{}
         , _runningCost{}
-        , _elapsedTime{ 0.0f }
         , _stepTimer{}
         , _random{ 12345u }
         , _pWallet{ nullptr }
         , _pLand{ nullptr }
         , _pWalkGrid{ nullptr }
         , _pathfinder{}
-        , _parkRating{ 0 }
         , _landOwner{ LandRegistry::kNoOwner }
-        , _guestIDAllocator{}
-        , _totalVisitorCount{ 0 }
     {
     }
 

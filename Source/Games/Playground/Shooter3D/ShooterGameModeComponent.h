@@ -323,43 +323,43 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )
-        AssetRef<PrefabAsset> _effectPrefab;
+        AssetRef<PrefabAsset> _effectPrefab{};
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled box stretched along each shot" )
-        AssetRef<PrefabAsset> _tracerPrefab;
+        AssetRef<PrefabAsset> _tracerPrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
-        AssetRef<PrefabAsset> _autoPlayPrefab;
+        AssetRef<PrefabAsset> _autoPlayPrefab{};
         PROPERTY( Category = "Enemies", DisplayName = "Enemies", Tooltip = "Enemy kinds the regular spawns cycle through (seeded by the spawn order)" )
-        vector<ShooterEnemyKind> _listEnemyKind;
+        vector<ShooterEnemyKind> _listEnemyKind{};
         PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy kind of the elite encounter" )
-        ShooterEnemyKind _eliteEnemyKind;
+        ShooterEnemyKind _eliteEnemyKind{};
         PROPERTY( Required, Category = "Enemies", DisplayName = "Enemy Growth", Tooltip = "How enemy health and speed grow each wave (rule data)" )
-        ShooterEnemyWaveRules _enemyGrowth;
+        ShooterEnemyWaveRules _enemyGrowth{};
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent" )
-        GameObjectHandle _player;
+        GameObjectHandle _player{};
         PROPERTY( Category = "Scene", DisplayName = "Spawn Points", Tooltip = "Enemies rise at these objects, in order" )
-        vector<GameObjectHandle> _listSpawnPoint;
+        vector<GameObjectHandle> _listSpawnPoint{};
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Min = 1.0, Units = m )
-        float32 _arenaHalfSize;
+        float32 _arenaHalfSize{ 20.0f };
         PROPERTY( Category = "Pacing", DisplayName = "Pacing Profile", Tooltip = "AI director profile (*.director.xml): intensity, phases, encounter and reward pools" )
-        AssetRef<AIDirectorProfile> _pacingProfile;
+        AssetRef<AIDirectorProfile> _pacingProfile{};
         PROPERTY( Category = "Pacing", DisplayName = "Spawn Table", Tooltip = "Enemy spawn budget (*.spawns.xml) the director scales per phase" )
-        AssetRef<SpawnTable> _spawnTable;
+        AssetRef<SpawnTable> _spawnTable{};
         PROPERTY( Category = "Pacing", DisplayName = "Pacing Seed", Tooltip = "Seed of the director; the same seed and inputs give the same pacing" )
-        int32 _pacingSeed;
+        int32 _pacingSeed{ 1 };
         PROPERTY( Category = "Arena", DisplayName = "Effect Pool Size", Tooltip = "Hit and flash spheres kept hidden and reused", Min = 1 )
-        int32 _effectPoolSize;
+        int32 _effectPoolSize{ 32 };
         PROPERTY( Category = "Arena", DisplayName = "Tracer Pool Size", Tooltip = "Tracer boxes kept hidden and reused", Min = 1 )
-        int32 _tracerPoolSize;
+        int32 _tracerPoolSize{ 24 };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1 )
         Duration _statusLogIntervalSeconds;
         PROPERTY( Category = "Pacing", DisplayName = "Near Enemy Distance", Tooltip = "Enemies inside this distance count as close to the player (pacing signal)", Min = 0.0, Units = m )
-        float32 _nearEnemyDistance;
+        float32 _nearEnemyDistance{ 7.0f };
         PROPERTY( Category = "Pacing", DisplayName = "Repair Health Per Scale", Tooltip = "Health one unit of a repair reward restores", Min = 0.0 )
-        float32 _repairHealthPerScale;
+        float32 _repairHealthPerScale{ 10.0f };
         PROPERTY( Category = "Match", DisplayName = "Match Down Limit", Tooltip = "Times one player may fall in an online match before that player's match ends; before that the player is born again", Min = 1 )
-        int32 _matchDownLimit;
+        int32 _matchDownLimit{ 1 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Down Sound", Tooltip = "Sound event played where an enemy falls" )
-        hashed_string _enemyDownSound;
+        hashed_string _enemyDownSound{};
 
         SW_TRANSIENT vector<ShooterArenaBox> _listBox;
         SW_TRANSIENT vector<ArenaFloor> _listFloor;           ///< 움직이는 바닥(번호 차례)
@@ -385,7 +385,7 @@ namespace sw
         SW_TRANSIENT float32          _pendingHeal;     ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
         SW_TRANSIENT uint32           _spawnCursor;     ///< 다음 적의 스폰 위치 순번.
         PROPERTY( RuntimeState )
-        uint32       _killCount;
+        uint32       _killCount{ 0 };
         SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
         SW_TRANSIENT IDAllocator<uint32> _enemyNetIDAllocator;           ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터)
         SW_TRANSIENT int8                _appliedAutoPlay;               ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).

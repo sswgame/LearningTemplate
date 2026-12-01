@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        GatheringNodeComponent();
+        GatheringNodeComponent()           = default;
         ~GatheringNodeComponent() override = default;
 
         /** @brief 같은 오브젝트의 상호작용 완료를 듣습니다. */
@@ -63,24 +63,24 @@ namespace sw
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Required, Category = "Gathering", DisplayName = "Item" )
-        CatalogKey<ItemDef> _item;
+        CatalogKey<ItemDef> _item{};
         PROPERTY( Category = "Gathering", DisplayName = "Count", Min = 1 )
-        int32 _count;
+        int32 _count{ 1 };
         PROPERTY( Category = "Gathering", DisplayName = "Uses", Min = 1 )
-        int32 _uses;
+        int32 _uses{ 3 };
         PROPERTY( Category = "Gathering", DisplayName = "Respawn Delay", Min = 0.0 )
-        Duration _respawnDelaySeconds;
+        Duration _respawnDelaySeconds{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Gathering", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last gatherer over this time before it disappears (a felled tree); 0 = disappear at once" )
-        Duration _fallDurationSeconds;
+        Duration _fallDurationSeconds{};
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Uses Taken", Tooltip = "Runtime" )
-        int32 _usesTaken;
+        int32 _usesTaken{ 0 };
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Respawn Steps Left", Tooltip = "Runtime" )
-        int32 _respawnStepsLeft;
+        int32 _respawnStepsLeft{ 0 };
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Fall Steps Left", Tooltip = "Runtime" )
-        int32 _fallStepsLeft;
+        int32 _fallStepsLeft{ 0 };
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Fall Yaw", Tooltip = "Direction it falls toward (runtime)", Units = rad )
-        float32 _fallYaw;
+        float32 _fallYaw{ 0.0f };
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Standing Rotation", Tooltip = "Local rotation to stand up with again (runtime)", Units = rad )
-        float3 _standingRotation;
+        float3 _standingRotation{};
     };
 } // namespace sw

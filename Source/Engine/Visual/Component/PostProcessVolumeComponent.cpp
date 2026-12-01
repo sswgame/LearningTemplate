@@ -6,12 +6,6 @@
 
 namespace sw
 {
-    PostProcessVolumeComponent::PostProcessVolumeComponent()
-        : _values{}
-        , _overrides{}
-    {
-    }
-
     void PostProcessVolumeComponent::setSettings( const PostProcessValues& values, const PostProcessOverrides& overrides )
     {
         _values    = values;

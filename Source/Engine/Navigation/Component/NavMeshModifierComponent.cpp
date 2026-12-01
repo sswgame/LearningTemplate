@@ -8,12 +8,6 @@
 
 namespace sw
 {
-    NavMeshModifierComponent::NavMeshModifierComponent()
-        : _areaName{}
-        , _bIgnoreFromBuild{ false }
-    {
-    }
-
     void NavMeshModifierComponent::onPropertyChanged( hashed_string propertyName )
     {
         Component::onPropertyChanged( propertyName );

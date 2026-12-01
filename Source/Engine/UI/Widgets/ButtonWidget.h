@@ -61,12 +61,12 @@ namespace sw
     private:
         ClickedDelegate _onClicked;
         PROPERTY( DisplayName = "Hovered Brush" )
-        UIBrush _hoveredBrush;
+        UIBrush _hoveredBrush{};
         PROPERTY( DisplayName = "Pressed Brush" )
-        UIBrush _pressedBrush;
+        UIBrush _pressedBrush{};
         PROPERTY( DisplayName = "Disabled Brush" )
-        UIBrush _disabledBrush;
+        UIBrush _disabledBrush{};
         PROPERTY( DisplayName = "Command", Tooltip = "Command sent to the screen when clicked (UIScreen::onCommand)" )
-        hashed_string _command;
+        hashed_string _command{};
     };
 } // namespace sw

@@ -169,6 +169,7 @@ namespace sw
         /** @brief 명령 등록 구독 @p id 가 풀렸습니다. 그 명령의 지금 등록이 이 구독이면 해제합니다. */
         void releaseSubscription( uint64 id );
 
+    private:
         WidgetTree                                                          _tree;
         UIScreenDef                                                         _desc;
         string                                                              _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).

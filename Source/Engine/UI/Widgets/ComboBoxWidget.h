@@ -71,9 +71,9 @@ namespace sw
         TextWidget*       _pLabel; ///< 고른 항목을 그리는 자식입니다(이 위젯이 만들고 소유합니다).
         UIScreenHandle    _popupScreen;
         PROPERTY( DisplayName = "Options" )
-        vector<string> _listOption;
+        vector<string> _listOption{};
         PROPERTY( DisplayName = "Selected Index" )
-        uint32 _selectedIndex;
+        uint32 _selectedIndex{ constant::invalid_index::kUint32 };
         PROPERTY( DisplayName = "Popup Background" )
         UIBrush _popupBackground;
         PROPERTY( DisplayName = "Popup Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )

@@ -61,9 +61,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 빈 항목입니다. 정의는 .cpp 에 둔다 — `AssetRef<Material>` 의 생성이 `Material` 을 완전한 형식으로 요구해 이 헤더가 머티리얼 헤더를 읽지 않게 한다. */
-        PostProcessBlendable();
-
         /** @brief 머티리얼 참조입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). `DataPath` 였을 때는 다른 칸의 `AssetRef<T>` `_materialPath` 와 이름이 같아 GUID 이전 도구가 칸 꼴을 가르지 못했다. */
         PROPERTY( Tooltip = "Post process material (PostProcess domain)" )
         AssetRef<Material> _materialPath;
@@ -71,6 +68,9 @@ namespace sw
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Where in the post process chain the material is drawn" )
         PostProcessBlendableLocation _location{ PostProcessBlendableLocation::AfterTonemap };
+
+        /** @brief 빈 항목입니다. 정의는 .cpp 에 둔다 — `AssetRef<Material>` 의 생성이 `Material` 을 완전한 형식으로 요구해 이 헤더가 머티리얼 헤더를 읽지 않게 한다. */
+        PostProcessBlendable();
 
         /** @brief 그려질 수 있는 항목인지(경로가 있고 무게가 0 보다 크고 자리가 있다) 반환합니다. */
         bool isActive() const { return _materialPath.empty() == false && _weight > 0.0f && _location != PostProcessBlendableLocation::None; }
@@ -288,8 +288,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 모든 칸을 끈 표시로 만듭니다. */
-        PostProcessOverrides();
         /** @brief 모든 칸을 켠 표시입니다(포즈 블렌드처럼 모든 칸을 섞을 때). */
         static PostProcessOverrides makeAll();
 
@@ -407,5 +405,8 @@ namespace sw
         uint8 _bScreenSpaceReflectionMaxRoughness : 1;
         PROPERTY()
         uint8 _bListBlendable : 1;
+
+        /** @brief 모든 칸을 끈 표시로 만듭니다. */
+        PostProcessOverrides();
     };
 } // namespace sw

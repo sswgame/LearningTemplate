@@ -102,13 +102,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief .cpp 에 두어 이 헤더가 `BehaviorTreeAsset` 을 앞선 선언으로만 안다(그 헤더가 이 칸들을 쓴다). */
-        BehaviorSubTreeParams();
-
         PROPERTY( Tooltip = "Tree file expanded here when the tree is read" )
         AssetRef<BehaviorTreeAsset> _tree{};
         PROPERTY( Tooltip = "Slot name the user of the tree fills (BehaviorTreeRunner::setSlotTree)" )
         string _slot{};
+
+        /** @brief .cpp 에 두어 이 헤더가 `BehaviorTreeAsset` 을 앞선 선언으로만 안다(그 헤더가 이 칸들을 쓴다). */
+        BehaviorSubTreeParams();
     };
 
     /** @brief `blackboard.clear` 의 칸입니다. */

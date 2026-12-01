@@ -8,7 +8,6 @@
 namespace sw
 {
     TagContainer::TagContainer( std::initializer_list<TagID> tags )
-        : _listTag{}
     {
         _listTag.reserve( tags.size() );
         _listTag.assign( tags.begin(), tags.end() );

@@ -81,34 +81,35 @@ namespace sw
         /** @brief NPC 를 모두 가까운 단계로 두고 일정상 자리를 적습니다. */
         void showAllNPCs();
 
+    private:
         PROPERTY( Category = "Data", DisplayName = "Schedule Data", Tooltip = "Schedule catalog XML (places, routines, NPCs)" )
-        AssetRef<ScheduleCatalog> _scheduleDataPath;
+        AssetRef<ScheduleCatalog> _scheduleDataPath{};
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Prefab", Tooltip = "Body spawned for each schedule NPC (needs a FarmVillagerComponent)" )
-        AssetRef<PrefabAsset> _villagerPrefab;
+        AssetRef<PrefabAsset> _villagerPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Presets", Tooltip = "Appearance preset per NPC (cycled by NPC index, seeded by it); empty keeps the prefab's preset" )
-        vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset;
+        vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Origin", Tooltip = "World corner of cell (0, 0) of the village nav grid", Units = m )
-        float3 _navOrigin;
+        float3 _navOrigin{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Width", Tooltip = "Cells along X (required)", Min = 0 )
-        int32 _navWidth;
+        int32 _navWidth{ 0 };
         PROPERTY( Category = "Navigation", DisplayName = "Nav Height", Tooltip = "Cells along Z (required)", Min = 0 )
-        int32 _navHeight;
+        int32 _navHeight{ 0 };
         PROPERTY( Category = "Navigation", DisplayName = "Nav Cell Size", Tooltip = "Edge of one nav cell (required)", Min = 0.0, Units = m )
-        float32 _navCellSize;
+        float32 _navCellSize{ 0.0f };
         PROPERTY( Category = "Navigation", DisplayName = "Obstacle Names", Meta = "NotLocalizable", Tooltip = "Comma-separated object names (with a static body) that block the grid; Tree also blocks Tree_2, Tree_3 ..." )
-        string _navObstacleNames;
+        string _navObstacleNames{};
         PROPERTY( Category = "Navigation", DisplayName = "Obstacle Clearance", Tooltip = "Cells within this distance of an obstacle static body are blocked", Min = 0.0, Units = m )
-        float32 _navObstacleClearance;
+        float32 _navObstacleClearance{ 0.4f };
         PROPERTY( Category = "Navigation", DisplayName = "Body Catch Up Scale", Tooltip = "Body top speed as a multiple of the schedule walking speed at the current clock rate", Min = 1.0 )
-        float32 _bodyCatchUpScale;
+        float32 _bodyCatchUpScale{ 1.5f };
         PROPERTY( Category = "Navigation", DisplayName = "Body Snap Distance", Tooltip = "A body this far from its scheduled spot is placed there (clock skips)", Min = 0.0, Units = m )
-        float32 _bodySnapDistance;
+        float32 _bodySnapDistance{ 3.0f };
         PROPERTY( Category = "Navigation", DisplayName = "Body Acceleration Per Speed",
                   Tooltip = "Acceleration limit as a multiple of the body top speed (1/s); 10 reaches top speed in 0.1 s", Min = 0.0 )
-        float32 _bodyAccelerationPerSpeed;
+        float32 _bodyAccelerationPerSpeed{ 10.0f };
         PROPERTY( Category = "Navigation", DisplayName = "Body Slow Distance", Tooltip = "The body starts slowing this close to its scheduled spot (lag is about this / catch up scale)",
                   Min = 0.0, Units = m )
-        float32 _bodySlowDistance;
+        float32 _bodySlowDistance{ 1.0f };
 
         BoundAssetRef<ScheduleCatalog>      _pCatalog;
         SW_TRANSIENT NavGrid                _navGrid;

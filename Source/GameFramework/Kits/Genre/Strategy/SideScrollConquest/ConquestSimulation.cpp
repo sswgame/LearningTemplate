@@ -52,11 +52,6 @@ namespace sw
         , _commander{}
         , _timer{}
         , _pCatalog{ nullptr }
-        , _elapsed{ 0.0f }
-        , _incomeTimer{ 0.0f }
-        , _waveTimer{ 0.0f }
-        , _nextUnitID{ 1 }
-        , _result{ MatchResult::Ongoing }
     {
     }
 

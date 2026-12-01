@@ -207,6 +207,7 @@ namespace sw
         /** @brief 모든 작업을 끝내고 지웁니다. 어빌리티가 끝날 때 부릅니다. */
         void endAllTasks();
 
+    private:
         AbilityConfig                   _config;
         AbilityEventData                _triggerEventData;
         vector<unique_ptr<AbilityTask>> _listTask;

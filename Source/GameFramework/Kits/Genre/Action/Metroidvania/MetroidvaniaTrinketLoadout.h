@@ -89,10 +89,10 @@ namespace sw
         const MetroidvaniaCatalog* _pCatalog;
         const ItemCatalog*         _pItemCatalog;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listOwned;
+        vector<hashed_string> _listOwned{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listEquipped; ///< 낀 순서
+        vector<hashed_string> _listEquipped{}; ///< 낀 순서
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _notchCount;
+        int32 _notchCount{ 0 };
     };
 } // namespace sw

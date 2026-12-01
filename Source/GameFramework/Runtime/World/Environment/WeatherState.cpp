@@ -129,8 +129,6 @@ namespace sw
         , _pCurrent{ nullptr }
         , _pPrevious{ nullptr }
         , _random{}
-        , _remaining{ 0.0f }
-        , _transitionElapsed{ 0.0f }
     {
     }
 

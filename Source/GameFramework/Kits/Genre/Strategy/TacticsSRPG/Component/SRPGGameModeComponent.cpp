@@ -20,27 +20,15 @@ namespace sw
         struct SRPGGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "KDTS" };
-            static constexpr int32      kNoSelection = -1;
         };
     } // namespace
 
     SRPGGameModeComponent::SRPGGameModeComponent()
-        : _width{ 6 }
-        , _height{ 3 }
-        , _defaultTerrain{}
-        , _seed{ 7 }
-        , _listPlayerUnit{}
-        , _listPlayerCell{}
-        , _listEnemyUnit{}
-        , _listEnemyCell{}
-        , _pilot{}
-        , _aiSettings{}
-        , _pCatalog{}
+        : _pCatalog{}
         , _field{}
         , _ai{}
         , _eventLease{}
         , _listEvent{}
-        , _selectedUnit{ SRPGGameModeComponentInternal::kNoSelection }
         , _growthLog{}
     {
     }
@@ -114,7 +102,7 @@ namespace sw
             if ( _field.executeAttack( _selectedUnit, weaponIndex, targetIndex, result ) != SRPGWeaponStatus::Ok )
                 return false;
             _field.endUnitAction( _selectedUnit );
-            _selectedUnit = SRPGGameModeComponentInternal::kNoSelection;
+            _selectedUnit = constant::invalid_index::kInt32;
             return true;
         }
         return false;
@@ -140,7 +128,7 @@ namespace sw
         {
             // 제자리에서 다시 고르면 대기 — 행동을 끝낸다.
             _field.endUnitAction( _selectedUnit );
-            _selectedUnit = SRPGGameModeComponentInternal::kNoSelection;
+            _selectedUnit = constant::invalid_index::kInt32;
             bChanged      = true;
         }
         else if ( pTarget != nullptr && pSelected != nullptr && isHostileTeam( pSelected->_team, pTarget->_team ) )
@@ -163,7 +151,7 @@ namespace sw
     {
         if ( isAwaitingCommand() == false )
             return false;
-        _selectedUnit = SRPGGameModeComponentInternal::kNoSelection;
+        _selectedUnit = constant::invalid_index::kInt32;
         _field.endPhase();
         settle();
         return true;

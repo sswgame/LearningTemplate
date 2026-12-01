@@ -29,23 +29,7 @@ namespace sw
     } // namespace
 
     ScavengerGameModeComponent::ScavengerGameModeComponent()
-        : _companyMoon{}
-        , _threatTable{}
-        , _weatherCatalog{}
-        , _shopCatalog{}
-        , _unlockItem{}
-        , _speedItem{}
-        , _speedItemStepScale{ 1.0f }
-        , _seed{ 11 }
-        , _crewCount{ 2 }
-        , _cyclesToWin{ 1 }
-        , _storageSlotCount{ 8 }
-        , _stepSeconds{ Duration::fromSeconds( 0.6 ) }
-        , _areaSpacing{ 6.0f }
-        , _threatStepSeconds{ Duration::fromSeconds( 2 ) }
-        , _threatLifeSeconds{ Duration::fromSeconds( 60 ) }
-        , _threatDamage{ 25.0f }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pThreatTable{}
         , _pShopCatalog{}
         , _pItemCatalog{}
@@ -57,8 +41,6 @@ namespace sw
         , _listCommand{}
         , _listStep{}
         , _listEvent{}
-        , _listThreat{}
-        , _humanMask{ 0 }
     {
     }
 

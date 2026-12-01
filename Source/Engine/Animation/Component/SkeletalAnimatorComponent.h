@@ -385,8 +385,6 @@ namespace sw
         /** @brief 연결 레이어 슬롯을 채운 그래프 하나의 실행 상태입니다. 포인터를 빌려 주므로(`LayerState`, 상태 기계) 옮기지 않습니다. */
         struct LinkedLayerGraph
         {
-            explicit LinkedLayerGraph( const SkeletalAnimatorComponent& owner );
-
             hashed_string                               _slot;
             string                                      _graphPath;
             AnimationGraphAsset                         _graph;
@@ -394,6 +392,8 @@ namespace sw
             vector<unique_ptr<SkeletalBlendSpaceState>> _listBlendSpace;
             AnimationPoseNodeSet                        _poseNodes; ///< 이 그래프의 포즈 노드 상태(상태마다 인스턴스 하나)
             SkeletalAnimatorClipSource                  _source;
+
+            explicit LinkedLayerGraph( const SkeletalAnimatorComponent& owner );
         };
 
         /**
@@ -576,26 +576,27 @@ namespace sw
         /** @brief 루트 모션을 오브젝트에 옮깁니다(게임 스레드). */
         void applyRootMotion( SkeletalMeshComponent& skeletalMesh );
 
+    private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "State machine graph; nodes name clips" )
-        AssetRef<AnimationGraphAsset> _animationGraphPath;
+        AssetRef<AnimationGraphAsset> _animationGraphPath{};
         PROPERTY( Category = "Animation", DisplayName = "Animation Set", Tooltip = "Name to clip table (*.animset.xml); the import writes one beside each model" )
-        AssetRef<AnimationSet> _animationSetPath;
+        AssetRef<AnimationSet> _animationSetPath{};
         PROPERTY( Category = "Animation", DisplayName = "Linked Layers", Tooltip = "Graphs that fill the layer slots of the animation graph; an unfilled slot adds nothing" )
-        vector<AnimationLinkedLayerBinding> _listLinkedLayer;
+        vector<AnimationLinkedLayerBinding> _listLinkedLayer{};
         PROPERTY( Category = "Animation", DisplayName = "Initial State", Tooltip = "State (or clip) played at begin play; empty uses the graph entry node" )
-        string _initialState;
+        string _initialState{};
         PROPERTY( Category = "Animation", DisplayName = "Current State", Tooltip = "Currently playing state (kept across hot reload)", ReadOnly )
-        string _currentState;
+        string _currentState{};
         PROPERTY( Category = "Animation", DisplayName = "State Time", Tooltip = "Playback time of the current state in seconds (kept across hot reload)", Min = 0.0 )
-        float32 _stateTime;
+        float32 _stateTime{ 0.0f };
         PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed multiplier", Min = 0.0, Max = 10.0 )
-        float32 _playRate;
+        float32 _playRate{ 1.0f };
         PROPERTY( Category = "Playback", DisplayName = "Blend Seconds", Tooltip = "Default crossfade length for transitions", Min = 0.0, Max = 5.0 )
-        Duration _blendSeconds;
+        Duration _blendSeconds{ Duration::fromMilliseconds( 200 ) };
         PROPERTY( Category = "Sync", DisplayName = "Sync Group", Tooltip = "Units in the same sync group follow the heaviest one's phase" )
-        hashed_string _syncGroup;
+        hashed_string _syncGroup{};
         PROPERTY( Category = "Sync", DisplayName = "Sync Weight", Tooltip = "Leader is the member with the largest weight", Min = 0.0 )
-        float32 _syncWeight;
+        float32 _syncWeight{ 1.0f };
 
         SW_TRANSIENT SkeletalAnimatorClipSource _clipSource;            ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
         Subscription                            _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)

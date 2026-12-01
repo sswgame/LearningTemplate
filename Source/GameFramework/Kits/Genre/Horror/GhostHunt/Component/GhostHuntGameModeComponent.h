@@ -143,27 +143,27 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Mansion", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the kind of a locked link is the door id of the catalog" )
-        AssetRef<AreaGraph> _areaGraph;
+        AssetRef<AreaGraph> _areaGraph{};
         PROPERTY( Required, Category = "Mansion", DisplayName = "Loot", Tooltip = "Loot tables of the furniture" )
-        AssetRef<LootCatalog> _lootCatalog;
+        AssetRef<LootCatalog> _lootCatalog{};
         PROPERTY( Category = "Mansion", DisplayName = "Start Room" )
-        hashed_string _startRoom;
+        hashed_string _startRoom{};
         PROPERTY( Category = "Mansion", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 5 };
         PROPERTY( Category = "Mansion", DisplayName = "Bag Slots", Min = 1 )
-        int32 _bagSlotCount;
+        int32 _bagSlotCount{ 4 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed;
+        float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Player", DisplayName = "Max Health", Min = 1.0 )
-        float32 _maxHealth;
+        float32 _maxHealth{ 100.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near furniture the use command and the vacuum reach", Min = 0.1, Units = m )
-        float32 _useRadius;
+        float32 _useRadius{ 2.0f };
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Speed", Min = 0.0, Units = "m/s" )
-        float32 _ghostSpeed;
+        float32 _ghostSpeed{ 0.6f };
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Reach", Tooltip = "An attack lands on a player nearer than this", Min = 0.0, Units = m )
-        float32 _ghostReach;
+        float32 _ghostReach{ 1.5f };
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Spacing", Tooltip = "Distance between the ghosts of a room where they first hide", Min = 0.0, Units = m )
-        float32 _ghostSpacing;
+        float32 _ghostSpacing{ 1.5f };
         PROPERTY( Required, Category = "Sound", DisplayName = "GhostEventKind Sounds", Tooltip = "Sound event per GhostEventKind; an empty value is silent (every key must be written)" )
         EnumArray<GhostEventKind, hashed_string> _arrGhostSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "GhostMansionEventKind Sounds", Tooltip = "Sound event per GhostMansionEventKind; an empty value is silent (every key must be written)" )
@@ -190,12 +190,12 @@ namespace sw
         SW_TRANSIENT vector<GhostEvent> _listGhostEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         SW_TRANSIENT vector<GhostMansionEvent> _listMansionEvent;
         PROPERTY( RuntimeState )
-        float2 _playerPosition;
+        float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
-        float2 _facing;
+        float2 _facing{ 0.0f, 1.0f };
         PROPERTY( RuntimeState, Min = 0.0 )
-        float32 _health;
+        float32 _health{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bStrobeHeld; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
+        uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
     };
 } // namespace sw

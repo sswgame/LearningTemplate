@@ -123,16 +123,17 @@ namespace sw
         /** @brief 방아쇠 @p trigger 의 이번 세기입니다(애니메이터 커브와 수동 방아쇠 중 큰 쪽). */
         float32 computeTriggerStrength( const hashed_string& trigger ) const;
 
+    private:
         PROPERTY( DefaultName, Category = "Eyes", DisplayName = "Eye Socket", Tooltip = "Socket whose world position is where the eye light is measured" )
         hashed_string _eyeSocket{ "Eyes" };
         PROPERTY( Category = "Jiggle", DisplayName = "Hit Impulse Scale", Min = 0.0, Tooltip = "Jiggle velocity (m/s) per newton-second of hit impulse" )
-        float32 _hitImpulseScale;
+        float32 _hitImpulseScale{ 0.02f };
         PROPERTY( Category = "Eyes", DisplayName = "Sun Trace Distance", Min = 0.0, Units = m, Tooltip = "Ray length from the eye towards the sun; a hit means shade or an interior" )
-        float32 _sunTraceDistance;
+        float32 _sunTraceDistance{ 50.0f };
         PROPERTY( Required, Category = "Smear", DisplayName = "Wipe Event", Tooltip = "Animation notify event that wipes the face (drags makeup sideways)" )
-        hashed_string _wipeEvent;
+        hashed_string _wipeEvent{};
         PROPERTY( Category = "Smear", DisplayName = "Tear Smear Strength", Min = 0.0, Tooltip = "Pigment transport per wet stamp of a fluid stream" )
-        float32 _fluidSmearStrength;
+        float32 _fluidSmearStrength{ 0.6f };
 
         SW_TRANSIENT vector<FluidStream> _listFluid;
         SW_TRANSIENT vector<ManualTrigger> _listManualTrigger;

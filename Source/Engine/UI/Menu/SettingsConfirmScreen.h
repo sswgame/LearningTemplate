@@ -30,7 +30,7 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Seconds Left", Units = s )
-        float32 _secondsLeft;
+        float32 _secondsLeft{ 0.0f };
     };
 } // namespace sw
 

@@ -7,9 +7,7 @@
 namespace sw
 {
     RuleHealthViewComponent::RuleHealthViewComponent()
-        : _health{ 0.0f }
-        , _maxHealth{ 0.0f }
-        , _bHasSnapshot{ SW_FALSE }
+        : _bHasSnapshot{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

@@ -58,27 +58,27 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that moves the player in the air (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action timed with the landing to bounce higher (required)" )
-        hashed_string _jumpAction;
+        hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that dashes into a rival (required)" )
-        hashed_string _attackAction;
+        hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Pound Action", Tooltip = "InputMap action that pounds the trampoline (required)" )
-        hashed_string _poundAction;
+        hashed_string _poundAction{};
         PROPERTY( Category = "View", DisplayName = "Floor Prefab", Required, Tooltip = "Unit disc stretched to the arena radius" )
-        AssetRef<PrefabAsset> _floorPrefab;
+        AssetRef<PrefabAsset> _floorPrefab{};
         PROPERTY( Category = "View", DisplayName = "Player Prefab", Required )
-        AssetRef<PrefabAsset> _playerPrefab;
+        AssetRef<PrefabAsset> _playerPrefab{};
         PROPERTY( Category = "View", DisplayName = "Item Prefab", Required )
-        AssetRef<PrefabAsset> _itemPrefab;
+        AssetRef<PrefabAsset> _itemPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Floor Color" )
-        SRGBColor _floorColor;
+        SRGBColor _floorColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
-        SRGBColor _opponentColor;
+        SRGBColor _opponentColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
-        SRGBColor _itemColor;
+        SRGBColor _itemColor{};
 
         SW_TRANSIENT PrefabViewBatch _floorViews;
         SW_TRANSIENT PrefabViewBatch _playerViews;
@@ -96,17 +96,6 @@ namespace sw
 
     PartyArenaViewComponent::PartyArenaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&PartyArenaViewComponent::updateView, &PartyArenaViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _jumpAction{}
-        , _attackAction{}
-        , _poundAction{}
-        , _floorPrefab{}
-        , _playerPrefab{}
-        , _itemPrefab{}
-        , _floorColor{}
-        , _playerColor{}
-        , _opponentColor{}
-        , _itemColor{}
         , _floorViews{}
         , _playerViews{}
         , _itemViews{}

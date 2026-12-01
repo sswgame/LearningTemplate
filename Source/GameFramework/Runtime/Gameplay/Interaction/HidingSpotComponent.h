@@ -55,7 +55,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<GameObjectHandle> _listOccupant;     ///< 숨은 쪽 — 숨음 태그를 붙였고 아직 떼지 않았다
+        vector<GameObjectHandle> _listOccupant{};   ///< 숨은 쪽 — 숨음 태그를 붙였고 아직 떼지 않았다
         Subscription             _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
     };
 } // namespace sw

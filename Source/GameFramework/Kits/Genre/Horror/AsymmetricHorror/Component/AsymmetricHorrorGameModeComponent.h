@@ -94,19 +94,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Killer", Tooltip = "Killer id (catalog) the bot plays" )
-        CatalogKey<AsymmetricHorrorKillerDef> _killer;
+        CatalogKey<AsymmetricHorrorKillerDef> _killer{};
         PROPERTY( Category = "Match", DisplayName = "Fixed Step", Min = 0.001, Max = 1.0, Units = s )
-        float32 _fixedStep;
+        float32 _fixedStep{ 1.0f / 30.0f };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
-        uint32 _seed;
+        uint32 _seed{ 7 };
         PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0 )
-        Duration _killerReleaseSeconds;
+        Duration _killerReleaseSeconds{};
         PROPERTY( Category = "Match", DisplayName = "Stage" )
-        AsymmetricHorrorStage _stage;
+        AsymmetricHorrorStage _stage{};
         PROPERTY( Category = "Bot", DisplayName = "Bot" )
-        AsymmetricHorrorBotSettings _botSettings;
+        AsymmetricHorrorBotSettings _botSettings{};
         PROPERTY( Category = "Result", DisplayName = "Escape Reward", Tooltip = "Money the base game gets per escaped survivor", Min = 0 )
-        int32 _escapeReward;
+        int32 _escapeReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventKind Sounds", Tooltip = "Sound event per AsymmetricHorrorEventKind; an empty value is silent (every key must be written)" )
         EnumArray<AsymmetricHorrorEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Passed Sound" )
@@ -125,6 +125,6 @@ namespace sw
         SW_TRANSIENT vector<AsymmetricHorrorEvent> _listEvent;       ///< 걸음마다 비워 다시 쓰는 알림 그릇
         SW_CODEC_STATE Countdown                   _killerRelease;
         PROPERTY( RuntimeState )
-        uint32 _humanMask; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
+        uint32 _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
     };
 } // namespace sw

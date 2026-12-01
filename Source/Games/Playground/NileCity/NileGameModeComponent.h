@@ -72,31 +72,31 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Auto Plan", Tooltip = "Build order the auto plan follows (roads, buildings and population thresholds); required" )
-        DataPath _autoPlanPath;
+        DataPath _autoPlanPath{};
         PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0 )
-        Duration _monthLengthSeconds;
+        Duration _monthLengthSeconds{ Duration::fromSeconds( 20 ) };
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
-        AssetRef<TileMapXMLData> _tileMapPath;
+        AssetRef<TileMapXMLData> _tileMapPath{};
         PROPERTY( Category = "Map", DisplayName = "Terrains", Tooltip = "Terrains (city catalog) the map's data layer 'terrain' numbers from 0; every value of the layer needs one" )
-        vector<CatalogKey<CityTerrainDef>> _listTerrain;
+        vector<CatalogKey<CityTerrainDef>> _listTerrain{};
         PROPERTY( Category = "Auto Plan", DisplayName = "Road X", Tooltip = "Tile x of the north-south road between the floodplain farms and the city", Min = 0 )
-        int32 _roadX;
+        int32 _roadX{ 17 };
         PROPERTY( Category = "Auto Plan", DisplayName = "Farm X", Tooltip = "Left tile x of the 3x3 farms; must be floodplain on every row", Min = 0 )
-        int32 _farmX;
+        int32 _farmX{ 14 };
         PROPERTY( Category = "Auto Plan", DisplayName = "Second Block Population", Tooltip = "Population at which the auto plan starts the second block", Min = 0 )
-        int32 _secondBlockPeople;
+        int32 _secondBlockPeople{ 60 };
         PROPERTY( Category = "Auto Plan", DisplayName = "Third Block Population", Tooltip = "Population at which the auto plan starts the third block", Min = 0 )
-        int32 _thirdBlockPeople;
+        int32 _thirdBlockPeople{ 160 };
 
         SW_CODEC_STATE Wallet          _wallet; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다.
         SW_CODEC_STATE WorldClock      _clock;  ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
         SW_CODEC_STATE NileCityPlanner _planner;
         SW_TRANSIENT vector<WorldClockEvent> _listClockEvent; ///< 이번 틱의 달력 알림(스크래치).
         PROPERTY( RuntimeState )
-        int32 _monthCount;
+        int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _evolvedCount; ///< 이번 달 올라간 집 수(월말 로그).
+        int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
         PROPERTY( RuntimeState )
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;

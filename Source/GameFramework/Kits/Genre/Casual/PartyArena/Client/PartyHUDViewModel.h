@@ -56,20 +56,20 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Round" )
-        int32 _round;
+        int32 _round{ 0 };
         PROPERTY( DisplayName = "Time Left" )
-        int32 _timeLeft;
+        int32 _timeLeft{ 0 };
         PROPERTY( DisplayName = "Round Score" )
-        int32 _roundScore;
+        int32 _roundScore{ 0 };
         PROPERTY( DisplayName = "Total" )
-        int32 _total;
+        int32 _total{ 0 };
         PROPERTY( DisplayName = "Win Score" )
-        int32 _winScore;
+        int32 _winScore{ 0 };
         PROPERTY( DisplayName = "Combo" )
-        int32 _combo;
+        int32 _combo{ 0 };
         PROPERTY( DisplayName = "Won Visibility" )
-        WidgetVisibility _wonVisibility;
+        WidgetVisibility _wonVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lost Visibility" )
-        WidgetVisibility _lostVisibility;
+        WidgetVisibility _lostVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

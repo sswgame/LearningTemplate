@@ -24,12 +24,7 @@
 namespace sw
 {
     PlayerControllerComponent::PlayerControllerComponent()
-        : _viewBlend{}
-        , _playerIndex{ 0 }
-        , _lookSensitivity{ 0.0022f }
-        , _bManageViewTarget{ true }
-        , _mouseLockAction{ CommonInputActions::kToggleMouseLock } // 엔진 공용 액션 이름 — ControlSystem 이 코드로 붙이는 컨트롤러도 같은 값이다
-        , _listPawnLayer{}
+        : _listPawnLayer{}
         , _mouseLock{}
         , _previousPawn{}
         , _warnedPawn{}

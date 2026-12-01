@@ -40,11 +40,6 @@ namespace sw
 {
     HubCardHUDViewModel::HubCardHUDViewModel()
         : UIViewModel{}
-        , _hand{}
-        , _topCard{}
-        , _opponentCount{ 0 }
-        , _tableVisibility{ WidgetVisibility::Collapsed }
-        , _turnVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

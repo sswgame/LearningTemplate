@@ -119,13 +119,7 @@ namespace sw
 namespace sw
 {
     InteractorComponent::InteractorComponent()
-        : _space{ InteractionSpace::Space3D }
-        , _eyeOffset{ 0.0f, 1.6f, 0.0f }
-        , _facing2D{ 1.0f, 0.0f, 0.0f }
-        , _interactButton{}
-        , _bUseLineOfSight{ true }
-        , _keepDistanceScale{ 1.25f }
-        , _session{}
+        : _session{}
         , _interactIndex{}
         , _resumeState{}
         , _montageStep{ constant::invalid_index::kInt32 }

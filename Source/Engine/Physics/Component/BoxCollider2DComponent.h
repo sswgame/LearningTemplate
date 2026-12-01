@@ -168,22 +168,23 @@ namespace sw
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
 
+    private:
         /**
          * @brief 콜라이더 오프셋 · 반 크기입니다(오너 로컬).
          * @details 판정 상자(`getWorldShape`)는 물리 프레임과 에디터의 기즈모 · 히트 테스트가 매 프레임 부르므로, 문자열이 아니라 float2 PROPERTY 로 듭니다.
          *          씬 뷰 모양 · 손잡이는 반 크기의 선언(`Shape=Box`)이 그린다 — 다른 2D 셰이프와 같은 규칙(Physics2D 배율, 오너 회전)이다.
          */
         PROPERTY( Category = "Collider", DisplayName = "Offset Position", Tooltip = "Collider center offset from the owner" )
-        float2 _offsetPos;
+        float2 _offsetPos{ 0.0f, 0.0f };
         PROPERTY( Category = "Collider", DisplayName = "Half Extents", Tooltip = "Collider box half size (local; follows the owner rotation and scale)", Units = m,
                   Meta = "Shape=Box, ShapeCenter=_offsetPos, ShapeScale=Physics2D" )
-        float2 _halfExtents;
+        float2 _halfExtents{ 0.0f, 0.0f };
         PROPERTY( Category = "Collider", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
-        hashed_string _layer;
+        hashed_string _layer{};
         PROPERTY( Category = "Collider", DisplayName = "Continuous", Tooltip = "Sweep the box from its last physics frame so a fast mover cannot pass through a thin collider" )
-        bool _bContinuous;
+        bool _bContinuous{ false };
         PROPERTY( Category = "Collider", DisplayName = "Is Trigger", Tooltip = "Reports overlaps but does not block - projectiles and attacks ignore it" )
-        bool _bTrigger;
+        bool _bTrigger{ false };
 
         SW_TRANSIENT PhysicsBodyHandle _body;              ///< 2D 씬의 센서 바디(시작 전 · 꺼짐이면 무효)
         SW_TRANSIENT float2            _bodyCenter;        ///< 바디에 준 마지막 중심(이번 프레임의 도착점)

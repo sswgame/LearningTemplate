@@ -173,58 +173,58 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
-        AssetRef<CropCatalog> _cropDataPath;
+        AssetRef<CropCatalog> _cropDataPath{};
         PROPERTY( Category = "Field", DisplayName = "Field Width", Tooltip = "Field tiles along X", Min = 1 )
-        int32 _fieldWidth;
+        int32 _fieldWidth{ 12 };
         PROPERTY( Category = "Field", DisplayName = "Field Height", Tooltip = "Field tiles along Z", Min = 1 )
-        int32 _fieldHeight;
+        int32 _fieldHeight{ 8 };
         PROPERTY( Category = "Scene", DisplayName = "Shipping Bin", Tooltip = "Object whose position is the shipping bin (required - the farm does not start without it)" )
-        GameObjectHandle _shippingBin;
+        GameObjectHandle _shippingBin{};
         PROPERTY( Category = "Scene", DisplayName = "Shop", Tooltip = "Object whose position is the seed shop (required - the farm does not start without it)" )
-        GameObjectHandle _shop;
+        GameObjectHandle _shop{};
         PROPERTY( Category = "Scene", DisplayName = "Farmer", Tooltip = "Object with the farmer pawn whose intent drives the farmer" )
-        GameObjectHandle _farmer;
+        GameObjectHandle _farmer{};
         PROPERTY( Category = "Prefabs", DisplayName = "Auto Farmer Prefab", Tooltip = "AI controller that possesses the farmer while auto play is on" )
-        AssetRef<PrefabAsset> _autoFarmerPrefab;
+        AssetRef<PrefabAsset> _autoFarmerPrefab{};
         PROPERTY( Category = "Farmer", DisplayName = "Player Start", Tooltip = "Where the farmer wakes up", Units = m )
-        float3 _playerStart;
+        float3 _playerStart{ 6.0f, 0.0f, -1.2f };
         PROPERTY( Category = "Farmer", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
-        float32 _walkSpeed;
+        float32 _walkSpeed{ 4.0f };
         PROPERTY( Category = "Farmer", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that static bodies (house, shop, fences, trees) stop", Min = 0.05, Units = m )
-        float32 _bodyRadius;
+        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Farmer", DisplayName = "Reach", Tooltip = "Distance in front of the farmer that picks the faced tile", Min = 0.0, Units = m )
-        float32 _reach;
+        float32 _reach{ 0.9f };
         PROPERTY( Category = "Farmer", DisplayName = "Near Distance", Tooltip = "Distance that counts as standing next to the shipping bin or the shop", Min = 0.0, Units = m )
-        float32 _nearDistance;
+        float32 _nearDistance{ 1.7f };
         PROPERTY( Category = "Farmer", DisplayName = "Walk Margin Min", Tooltip = "How far the farmer may walk past the field on the low X and Z sides", Min = 0.0, Units = m )
-        float32 _walkMarginMin;
+        float32 _walkMarginMin{ 5.0f };
         PROPERTY( Category = "Farmer", DisplayName = "Walk Margin Max", Tooltip = "How far the farmer may walk past the field on the high X and Z sides", Min = 0.0, Units = m )
-        float32 _walkMarginMax;
+        float32 _walkMarginMax{ 4.0f };
         /** @brief 판 상태 날씨의 카탈로그입니다(`GameStateComponent` 의 `WeatherState` — 계절 가중치 · 하루 길이). 비는 그 날씨의 `wetness` 로 정한다. */
         PROPERTY( Category = "Weather", DisplayName = "Weather", Tooltip = "Weather catalog of the shared session state (season weights, a day long); rain is its wetness" )
-        AssetRef<WeatherCatalog> _weatherPath;
+        AssetRef<WeatherCatalog> _weatherPath{};
         PROPERTY( Category = "Farmer", DisplayName = "Max Stamina", Min = 1 )
-        int32 _maxStamina;
+        int32 _maxStamina{ 100 };
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Tooltip = "Gold a new game starts with", Min = 0 )
-        int32 _startingGold;
+        int32 _startingGold{ 500 };
         PROPERTY( Category = "Time", DisplayName = "Seconds Per Day", Tooltip = "Real seconds in one game day (1 s = 10 game minutes)", Min = 1.0, Units = s )
-        Duration _dayLengthSeconds;
+        Duration _dayLengthSeconds{ Duration::fromSeconds( 144 ) };
         PROPERTY( Category = "Time", DisplayName = "Days Per Season", Min = 1 )
-        int32 _daysPerSeason;
+        int32 _daysPerSeason{ 28 };
         PROPERTY( Category = "Time", DisplayName = "Wake Hour", Tooltip = "Hour of day a new game and every morning after sleep start at", Min = 0.0, Max = 24.0 )
-        float32 _wakeHour;
+        float32 _wakeHour{ 6.0f };
         PROPERTY( Category = "Time", DisplayName = "Pass Out Hour", Tooltip = "Hour past midnight at which a farmer still awake passes out", Min = 0.0, Max = 24.0 )
-        float32 _passOutHour;
+        float32 _passOutHour{ 2.0f };
         PROPERTY( Category = "Farmer", DisplayName = "Hoe Stamina Cost", Min = 0 )
-        int32 _hoeStaminaCost;
+        int32 _hoeStaminaCost{ 4 };
         PROPERTY( Category = "Farmer", DisplayName = "Watering Stamina Cost", Min = 0 )
-        int32 _wateringStaminaCost;
+        int32 _wateringStaminaCost{ 2 };
         PROPERTY( Category = "Farmer", DisplayName = "Hand Stamina Cost", Tooltip = "Stamina for planting seeds or using bare hands", Min = 0 )
-        int32 _handStaminaCost;
+        int32 _handStaminaCost{ 1 };
         PROPERTY( Category = "Economy", DisplayName = "Starting Seeds", Tooltip = "Seeds of the first crop a new game starts with", Min = 0 )
-        int32 _startingSeedCount;
+        int32 _startingSeedCount{ 10 };
         PROPERTY( Category = "Economy", DisplayName = "Item Stack Size", Tooltip = "Most seeds or produce one bag slot holds", Min = 1 )
-        int32 _itemStackSize;
+        int32 _itemStackSize{ 99 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Tool Select Sound" )
         hashed_string _toolSelectSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Plant Sound" )
@@ -242,20 +242,20 @@ namespace sw
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )
-        float3                        _facing;
+        float3                        _facing{ 0.0f, 0.0f, 1.0f };
         SW_TRANSIENT AbsolutePosition _shippingBinPosition;
         SW_TRANSIENT AbsolutePosition _shopPosition;
         SW_TRANSIENT GameObjectHandle _autoFarmerObject; ///< 자동 농부 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
         PROPERTY( RuntimeState )
         int32 _stamina;
         PROPERTY( RuntimeState )
-        int32              _selectedSeedIndex;
+        int32              _selectedSeedIndex{ 0 };
         SW_TRANSIENT int32 _lastLoggedHour;
         PROPERTY( RuntimeState )
-        int32                _dayStarted; ///< 농부의 하루가 시작된 공유 시계의 날(쓰러짐 판정에 쓴다).
-        SW_TRANSIENT float32 _hourOfDay;  ///< 뷰가 읽는 시각.
+        int32                _dayStarted{ 0 }; ///< 농부의 하루가 시작된 공유 시계의 날(쓰러짐 판정에 쓴다).
+        SW_TRANSIENT float32 _hourOfDay;       ///< 뷰가 읽는 시각.
         PROPERTY( RuntimeState )
-        FarmTool               _tool;
+        FarmTool               _tool{ FarmTool::Hoe };
         SW_TRANSIENT FarmTool  _lastUsedTool;
         SW_TRANSIENT uint32    _toolUseCount;
         SW_TRANSIENT uint8     _bRaining         : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)

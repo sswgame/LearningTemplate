@@ -59,32 +59,32 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Quota Left" )
-        int32 _quotaLeft;
+        int32 _quotaLeft{ 0 };
         PROPERTY( DisplayName = "Days Left" )
-        int32 _daysLeft;
+        int32 _daysLeft{ 0 };
         PROPERTY( DisplayName = "Ship Value" )
-        int32 _shipValue;
+        int32 _shipValue{ 0 };
         PROPERTY( DisplayName = "Credits" )
-        int32 _credits;
+        int32 _credits{ 0 };
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 0.0f };
         PROPERTY( DisplayName = "Day Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _dayRatio;
+        float32 _dayRatio{ 0.0f };
         PROPERTY( DisplayName = "Terminal Name", Tooltip = "Localization key (the source text when the table has no entry)" )
-        string _terminalName;
+        string _terminalName{};
         PROPERTY( DisplayName = "Terminal Price" )
-        int32 _terminalPrice;
+        int32 _terminalPrice{ 0 };
         PROPERTY( DisplayName = "Hour" )
-        int32 _hour;
+        int32 _hour{ 0 };
         PROPERTY( DisplayName = "Scrap Percent" )
-        int32 _scrapPercent;
+        int32 _scrapPercent{ 0 };
         PROPERTY( DisplayName = "Threat Percent" )
-        int32 _threatPercent;
+        int32 _threatPercent{ 0 };
         PROPERTY( DisplayName = "Orbit Visibility" )
-        WidgetVisibility _orbitVisibility;
+        WidgetVisibility _orbitVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

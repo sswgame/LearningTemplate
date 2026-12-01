@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -58,25 +59,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: left/right steps the picked card (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Confirm Action", Tooltip = "InputMap action that plays the picked card (required)" )
-        hashed_string _confirmAction;
+        hashed_string _confirmAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "End Turn Action", Tooltip = "InputMap action that ends the turn (required)" )
-        hashed_string _endTurnAction;
+        hashed_string _endTurnAction{};
         PROPERTY( Category = "View", DisplayName = "Card Prefab", Required, Tooltip = "Unit piece stretched to a card" )
-        AssetRef<PrefabAsset> _cardPrefab;
+        AssetRef<PrefabAsset> _cardPrefab{};
         PROPERTY( Category = "View", DisplayName = "Enemy Prefab", Required )
-        AssetRef<PrefabAsset> _enemyPrefab;
+        AssetRef<PrefabAsset> _enemyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Playable Color" )
-        SRGBColor _playableColor;
+        SRGBColor _playableColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Disabled Color" )
-        SRGBColor _disabledColor;
+        SRGBColor _disabledColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Picked Color" )
-        SRGBColor _pickedColor;
+        SRGBColor _pickedColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Pile Color" )
-        SRGBColor _pileColor;
+        SRGBColor _pileColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
-        SRGBColor _enemyColor;
+        SRGBColor _enemyColor{};
 
         SW_TRANSIENT PrefabViewBatch _cardViews;
         SW_TRANSIENT PrefabViewBatch _enemyViews;

@@ -196,30 +196,30 @@ namespace sw
         SW_CODEC_STATE RhythmPlaySettings _settings;
         SW_CODEC_STATE vector<LaneQueue> _listLane;
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _listGradeCount; ///< 판정기의 창 순서(좁은 것부터)를 따른다
+        vector<int32> _listGradeCount{}; ///< 판정기의 창 순서(좁은 것부터)를 따른다
         SW_TRANSIENT NotificationBuffer<RhythmEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<RhythmInputRecord> _listInputRecord;
+        vector<RhythmInputRecord> _listInputRecord{};
         const RhythmChart*        _pChart;
         const TimingJudge*        _pJudge;
         PROPERTY( RuntimeState )
-        int64 _score;
+        int64 _score{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        float64 _accuracyWeightSum;
+        float64 _accuracyWeightSum{ 0.0 };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _life;
+        float32 _life{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _now;
+        float32 _now{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _combo;
+        int32 _combo{ 0 };
         PROPERTY( RuntimeState )
-        int32 _maxCombo;
+        int32 _maxCombo{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _missCount;
+        int32 _missCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _judgedCount;
+        int32 _judgedCount{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult        _state;
+        MatchResult        _state{ MatchResult::Ongoing };
         SW_TRANSIENT uint8 _bAutoPlay; ///< 판정 시각에 정확히 누르고 롱노트는 끝까지 누른다(자동 플레이)
     };
 } // namespace sw

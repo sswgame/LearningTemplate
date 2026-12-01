@@ -554,6 +554,7 @@ namespace sw
         /** @brief base 를 쓰기 직전에 부릅니다. @p name 이 체력이고 무적이면 내려가는 @p inoutNewBase 를 @p oldBase 로 되돌립니다(`getInvulnerableTag`). */
         void guardHealthBaseChange( const hashed_string& name, float32 oldBase, float32& inoutNewBase );
 
+    private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----
         SW_CODEC_STATE vector<unique_ptr<AttributeSet>> _listAttributeSet;
         SW_CODEC_STATE ActiveEffectContainer            _activeEffects;
@@ -588,15 +589,15 @@ namespace sw
 
         // ---- 저장되는 설정 ----
         PROPERTY( Category = "Ability System", DisplayName = "Ability Set", Tooltip = "Ability set id in the AbilityCatalog, granted on begin play" )
-        CatalogKey<AbilitySetDef> _abilitySetID;
+        CatalogKey<AbilitySetDef> _abilitySetID{};
         PROPERTY( Category = "Ability System", DisplayName = "Health Attribute", Tooltip = "Attribute that drives the health bar and damage numbers" )
         hashed_string _healthAttribute;
         PROPERTY( Category = "Ability System", DisplayName = "Max Health Attribute", Tooltip = "Attribute used as the health bar maximum" )
         hashed_string _maxHealthAttribute;
         PROPERTY( Category = "Feedback", DisplayName = "Damage Number Offset", Tooltip = "Where damage numbers appear, relative to the owner", Units = m )
-        float3 _damageNumberOffset;
+        float3 _damageNumberOffset{ 0.0f, 0.6f, 0.0f };
         PROPERTY( Category = "Feedback", DisplayName = "Show Damage Numbers", Tooltip = "Spawn a floating number whenever health goes down" )
-        bool _bShowDamageNumbers;
+        bool _bShowDamageNumbers{ false };
 
     private:
         /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

@@ -46,18 +46,18 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Remaining Generators" )
-        int32 _remainingGenerators;
+        int32 _remainingGenerators{ 0 };
         PROPERTY( DisplayName = "Activity Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _activityRatio;
+        float32 _activityRatio{ 0.0f };
         PROPERTY( DisplayName = "Heartbeat", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _heartbeat;
+        float32 _heartbeat{ 0.0f };
         PROPERTY( DisplayName = "Skill Check Visibility" )
-        WidgetVisibility _skillCheckVisibility;
+        WidgetVisibility _skillCheckVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Draw Visibility" )
-        WidgetVisibility _drawVisibility;
+        WidgetVisibility _drawVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

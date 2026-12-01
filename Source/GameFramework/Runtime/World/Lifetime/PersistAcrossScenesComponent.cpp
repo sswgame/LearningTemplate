@@ -23,11 +23,10 @@ namespace sw
 
     private:
         PROPERTY()
-        bool _bPersistent;
+        bool _bPersistent{ true };
     };
 
     PersistAcrossScenesComponent::PersistAcrossScenesComponent()
-        : _bPersistent{ true }
     {
     }
 

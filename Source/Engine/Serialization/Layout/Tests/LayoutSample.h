@@ -84,12 +84,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        LayoutSample()
-            : _bFirst{ 0 }
-            , _bSecond{ 0 }
-        {
-        }
-
         PROPERTY()
         bool _bEnabled = false; // NOLINT(sw-bool-flag): 스키마의 bool 칸(비트필드가 아닌 것)을 보는 테스트 칸이다
 
@@ -146,6 +140,12 @@ namespace sw
 
         PROPERTY( MaxCount = 2 )
         vector<LayoutSampleStat> _listStat;
+
+        LayoutSample()
+            : _bFirst{ 0 }
+            , _bSecond{ 0 }
+        {
+        }
     };
 } // namespace sw
 

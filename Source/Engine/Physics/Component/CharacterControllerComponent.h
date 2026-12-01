@@ -310,35 +310,35 @@ namespace sw
 
     private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeScale=Physics" )
-        float32 _radius;
+        float32 _radius{ 0.3f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Half the cylinder part; height = 2 * (half height + radius)", Units = m )
-        float32 _halfHeight;
+        float32 _halfHeight{ 0.6f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Highest step the character walks up", Units = m )
-        float32 _stepHeight;
+        float32 _stepHeight{ 0.3f };
         PROPERTY( Category = "Character", Min = 0.0, Max = 89.95, Tooltip = "Steepest walkable floor" )
         Radians _maxSlopeAngle;
         PROPERTY( Category = "Character", Tooltip = "Multiplier on scene gravity (0 floats)" )
-        float32 _gravityScale;
+        float32 _gravityScale{ 1.0f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Mass used to push dynamic bodies", Units = kg )
-        float32 _mass;
+        float32 _mass{ 70.0f };
         PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Character" };
         /// 기본 켬(감사 S-7) — 트리거 · 천이 캐릭터를 느낀다. 캐릭터끼리 막는 것은 씬의 캐릭터 대 캐릭터 충돌이 한다(속 바디와 상관없다).
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep a kinematic capsule body on the character so triggers, cloth and sensors feel it (it also pushes dynamic bodies harder)" )
-        bool _bInnerBody;
+        bool _bInnerBody{ true };
         // 이어받는 운동 상태 — 상태 칸이라 스냅샷 복원 · 상태 해시가 싣는다(복원한 장면이 새로 지은 캐릭터가 같은 궤적을 잇는다). 물리 스텝만 쓴다(`onPrePhysicsStep` · `onPostPhysicsStep`).
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: walking velocity of the last step" )
-        float3 _walkVelocity; ///< 지난 스텝에 실제로 낸 걷는 속도 — 접지가 낮으면(빙판) 요청 속도로 천천히 간다
+        float3 _walkVelocity{}; ///< 지난 스텝에 실제로 낸 걷는 속도 — 접지가 낮으면(빙판) 요청 속도로 천천히 간다
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity gathered from fields" )
-        float3 _fieldVelocity; ///< 필드의 가속 · 흐름이 쌓은 수평 속도(당김 · 해류) — 디디면 접지만큼 줄어든다
+        float3 _fieldVelocity{}; ///< 필드의 가속 · 흐름이 쌓은 수평 속도(당김 · 해류) — 디디면 접지만큼 줄어든다
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity kept in the air (launch, leaving a moving floor)" )
-        float3 _airVelocity; ///< 발사 · 떠난 바닥의 수평 속도 — 땅에 다시 닿으면 0
+        float3 _airVelocity{}; ///< 발사 · 떠난 바닥의 수평 속도 — 땅에 다시 닿으면 0
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: vertical speed" )
-        float32 _verticalSpeed;
+        float32 _verticalSpeed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
-        CharacterMovementMode _movementMode;
+        CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
-        bool _bGrounded; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
+        bool _bGrounded{ false }; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
 
         SW_TRANSIENT PhysicsCharacterHandle          _character;
         SW_TRANSIENT PhysicsCharacterState3D         _state;

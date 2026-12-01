@@ -14,9 +14,7 @@
 namespace sw
 {
     MonsterHuntMutagens::MonsterHuntMutagens()
-        : _listGroup{}
-        , _pCatalog{ nullptr }
-        , _characterLevel{ 1 }
+        : _pCatalog{ nullptr }
     {
     }
 

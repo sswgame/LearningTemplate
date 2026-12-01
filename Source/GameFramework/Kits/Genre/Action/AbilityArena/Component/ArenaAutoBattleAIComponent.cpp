@@ -37,11 +37,10 @@ namespace sw
 
     private:
         PROPERTY( Category = "Auto Play", DisplayName = "Crowd Radius", Tooltip = "Enemies inside this distance count into NearbyEnemyCount", Min = 0.0, Units = m )
-        float32 _crowdRadius;
+        float32 _crowdRadius{ 2.5f };
     };
 
     ArenaAutoBattleAIComponent::ArenaAutoBattleAIComponent()
-        : _crowdRadius{ 2.5f }
     {
         requireBehaviorTree();
     }

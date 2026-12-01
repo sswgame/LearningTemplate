@@ -14,12 +14,7 @@ namespace sw
 {
     RegenGauge::RegenGauge()
         : _settings{}
-        , _value{ 0.0f }
-        , _maxBonus{ 0.0f }
-        , _regenScale{ 1.0f }
-        , _timeSinceUse{ 0.0f }
         , _overheatPenalty{}
-        , _bLocked{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `RegenGaugeRefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다) — 검사하지 않고 바로 쓴다.
         applySettings( RegenGaugeSettings{} );

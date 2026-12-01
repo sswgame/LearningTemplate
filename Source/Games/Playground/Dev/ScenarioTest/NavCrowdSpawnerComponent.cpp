@@ -37,29 +37,22 @@ namespace sw
 
     private:
         PROPERTY( Category = "Crowd", DisplayName = "Agent Type", Tooltip = "Navmesh agent kind of the spawned agents" )
-        hashed_string _agentType;
+        hashed_string _agentType{};
         PROPERTY( Category = "Crowd", Min = 0, Tooltip = "How many wandering agents to spawn" )
-        uint32 _agentCount;
+        uint32 _agentCount{ 0 };
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Half size of the box the agents spawn and wander in, around this object", Units = m )
-        float32 _halfExtent;
+        float32 _halfExtent{ 20.0f };
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Farthest a new destination lies from an agent", Units = m )
-        float32 _wanderRadius;
+        float32 _wanderRadius{ 6.0f };
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Top speed of each agent", Units = "m/s" )
-        float32 _maxSpeed;
+        float32 _maxSpeed{ 3.5f };
         PROPERTY( Category = "Crowd", Tooltip = "Seed of the destination sequences (agent index is mixed in)" )
-        uint32 _seed;
+        uint32 _seed{ 1 };
         PROPERTY( Category = "Crowd", Tooltip = "Every Nth new destination of an agent also asks an async path query (0 = never)" )
-        uint32 _probeInterval;
+        uint32 _probeInterval{ 4 };
     };
 
     NavCrowdSpawnerComponent::NavCrowdSpawnerComponent()
-        : _agentType{}
-        , _agentCount{ 0 }
-        , _halfExtent{ 20.0f }
-        , _wanderRadius{ 6.0f }
-        , _maxSpeed{ 3.5f }
-        , _seed{ 1 }
-        , _probeInterval{ 4 }
     {
     }
 

@@ -44,20 +44,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Weather", DisplayName = "Weather Data", Tooltip = "Weather catalog (*.weather.xml)" )
-        AssetRef<WeatherCatalog> _weatherDataPath;
+        AssetRef<WeatherCatalog> _weatherDataPath{};
         PROPERTY( Category = "Weather", DisplayName = "Start Weather", Tooltip = "Weather set at once on a fresh game (empty: the catalog picks by season weights)" )
-        CatalogKey<WeatherDef> _startWeather;
+        CatalogKey<WeatherDef> _startWeather{};
         PROPERTY( Category = "Weather", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the weather sequence" )
-        uint32 _seed;
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
         SharedAssetRef<WeatherCatalog> _pCatalog; ///< 판 상태가 빌려 쓴다 — 이 컴포넌트가 쥐고 있어야 한다
     };
 
     WeatherDirectorComponent::WeatherDirectorComponent()
-        : _weatherDataPath{}
-        , _startWeather{}
-        , _seed{ DeterministicRandom32::kDefaultSeed }
-        , _pCatalog{}
+        : _pCatalog{}
     {
         setCanEverTick( false );
     }

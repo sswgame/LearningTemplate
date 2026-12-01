@@ -24,13 +24,7 @@
 namespace sw
 {
     CharacterWetnessComponent::CharacterWetnessComponent()
-        : _wetChannel{}
-        , _precipitationValue{}
-        , _rainWetPerSecond{ 0.1f }
-        , _shelterDistance{ 20.0f }
-        , _immersionWetPerSecond{ 0.5f }
-        , _bodyHeight{ 1.8f }
-        , _pendingSeconds{ 0.0f }
+        : _pendingSeconds{ 0.0f }
         , _submersion{ 0.0f }
         , _rainExposure{ 0.0f }
         , _waterDepth{ 0.0f }

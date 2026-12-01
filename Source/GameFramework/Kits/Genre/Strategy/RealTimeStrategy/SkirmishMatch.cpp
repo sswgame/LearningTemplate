@@ -32,10 +32,7 @@ namespace sw
         , _listEvent{}
         , _listFrameEvent{}
         , _settings{}
-        , _statusTimer{ 0.0f }
-        , _huntTimer{ 0.0f }
         , _humanMask{ 0 }
-        , _bReportedOver{ SW_FALSE }
     {
     }
 

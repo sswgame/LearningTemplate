@@ -33,8 +33,7 @@ namespace sw
 namespace sw
 {
     HidingSpotComponent::HidingSpotComponent()
-        : _listOccupant{}
-        , _usedSubscription{}
+        : _usedSubscription{}
     {
         setCanEverTick( false ); // 숨은 쪽이 있는 동안만 켠다
     }

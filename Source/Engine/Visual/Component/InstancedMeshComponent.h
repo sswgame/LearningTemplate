@@ -107,15 +107,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
-        AssetRef<MeshAssetFormat> _meshID;
+        AssetRef<MeshAssetFormat> _meshID{};
         PROPERTY( Category = "Rendering", DisplayName = "Material", Tooltip = "Material asset; empty uses the scene default" )
-        AssetRef<Material> _materialPath;
+        AssetRef<Material> _materialPath{};
         PROPERTY( Category = "Rendering", DisplayName = "Section", Tooltip = "Mesh section to draw; empty draws the whole mesh" )
-        hashed_string _sectionName;
+        hashed_string _sectionName{};
         PROPERTY( Category = "Rendering", DisplayName = "Instances", Tooltip = "Placement of each copy relative to this component" )
-        vector<InstancedMeshTransform> _listInstance;
+        vector<InstancedMeshTransform> _listInstance{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
-        PrimitiveRenderFlags _renderFlags;
+        PrimitiveRenderFlags _renderFlags{};
 
         SW_TRANSIENT unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                                 _meshLoad;             ///< 읽는 중인 메시(`.mesh` 경로일 때)

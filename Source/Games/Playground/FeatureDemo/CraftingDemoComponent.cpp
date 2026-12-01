@@ -27,15 +27,7 @@ namespace sw
     } // namespace
 
     CraftingDemoComponent::CraftingDemoComponent()
-        : _recipePath{}
-        , _station{}
-        , _startLevel{ 1 }
-        , _characterName{}
-        , _level{ 0 }
-        , _finishedCount{ 0 }
-        , _queueCount{ 0 }
-        , _lastResult{ "none" }
-        , _pRecipes{}
+        : _pRecipes{}
         , _crafter{}
     {
     }

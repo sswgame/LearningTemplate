@@ -32,17 +32,7 @@ namespace sw
     } // namespace
 
     WesternGameModeComponent::WesternGameModeComponent()
-        : _westernDataPath{}
-        , _player{}
-        , _whistleButton{}
-        , _useButton{}
-        , _weatherDataPath{}
-        , _regionID{}
-        , _regionBaseTemperature{ 20.0f }
-        , _dayLengthSeconds{ Duration::fromSeconds( 1440 ) }
-        , _witnessSightRange{ 12.0f }
-        , _startingMoney{ 0 }
-        , _outlaw{}
+        : _outlaw{}
         , _pWesternCatalog{}
         , _pItemCatalog{}
         , _listLawEvent{}

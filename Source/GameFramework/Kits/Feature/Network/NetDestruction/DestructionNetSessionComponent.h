@@ -175,10 +175,11 @@ namespace sw
         /** @brief 파괴 복제의 누적 셈을 `GameNetSessionSubsystem::setReplicaStats( "destruction" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
         void reportReplicaStats();
 
+    private:
         PROPERTY( Category = "Network", DisplayName = "Hash Interval", Min = 0.1, Tooltip = "How often the server sends its structure hash for the clients to compare" )
-        Duration _hashIntervalSeconds;
+        Duration _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) };
         PROPERTY( Category = "Network", DisplayName = "Interpolation Delay", Min = 0.0, Tooltip = "Least time clients draw moving chunks in the past" )
-        Duration _interpolationDelaySeconds;
+        Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) };
 
         SW_TRANSIENT DestructionNetSession _session;
         Subscription                       _hashSubscription; ///< 해시 이력의 `destruction` 줄 등록. `_session` 보다 뒤에 선언한다 — 먼저 풀린다

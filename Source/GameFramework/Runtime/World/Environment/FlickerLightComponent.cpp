@@ -37,21 +37,18 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Flicker", DisplayName = "Pattern", Tooltip = "a = off, m = normal, z = double" )
-        string _pattern;
+        string _pattern{};
         PROPERTY( Category = "Flicker", DisplayName = "Rate", Min = 0.1, Tooltip = "Pattern letters per second" )
-        float32 _rate;
+        float32 _rate{ 10.0f };
         PROPERTY( RuntimeState, Category = "Flicker", DisplayName = "Step", Tooltip = "Runtime" )
-        int32 _step;
+        int32 _step{ 0 };
 
         SW_TRANSIENT float32 _baseIntensity;
         SW_TRANSIENT float32 _appliedScale;
     };
 
     FlickerLightComponent::FlickerLightComponent()
-        : _pattern{}
-        , _rate{ 10.0f }
-        , _step{ 0 }
-        , _baseIntensity{ 1.0f }
+        : _baseIntensity{ 1.0f }
         , _appliedScale{ -1.0f }
     {
     }

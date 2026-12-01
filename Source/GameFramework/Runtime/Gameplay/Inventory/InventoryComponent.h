@@ -95,7 +95,7 @@ namespace sw
         ItemReceiverPort _itemReceiverPort;
 
         PROPERTY( Min = 0, Tooltip = "Slots of the bag opened at begin play with the game's item catalog - only for scenes without a kit director; 0 = a director opens it" )
-        int32              _openSlotCount;
+        int32              _openSlotCount{ 0 };
         SW_TRANSIENT int32 _slotCount; ///< 연 슬롯 수(다시 묶을 때 같은 수로 연다)
     };
 } // namespace sw

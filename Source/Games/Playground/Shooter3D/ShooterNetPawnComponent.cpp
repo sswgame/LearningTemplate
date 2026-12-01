@@ -139,13 +139,6 @@ namespace sw
     ShooterNetPawnComponent::ShooterNetPawnComponent()
         : _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }
         , _smoothingHalfLifeSeconds{ Duration::fromMilliseconds( 50 ) }
-        , _smoothingSnapDistance{ 2.0f }
-        , _reconcileTolerance{ 0.01f }
-        , _interestCellSize{ 16.0f }
-        , _interestEnterRadius{ 60.0f }
-        , _interestLeaveRadius{ 70.0f }
-        , _listGuestSpawn{}
-        , _pawnHitHeight{ 1.8f }
         , _server{}
         , _client{ kSnapshotTypes }
         , _interest{}

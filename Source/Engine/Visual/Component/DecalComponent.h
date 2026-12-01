@@ -100,38 +100,39 @@ namespace sw
         float32 computeOpacityScale() const;
 
     private:
+        /** @brief 다 사라졌으면 정리합니다 — 데칼이 주 컴포넌트면 오브젝트째, 아니면 이 컴포넌트만. */
+        void removeWhenGone();
+
+    private:
         PROPERTY( Tooltip = "Albedo texture (rgb colour, a coverage); empty is white" )
-        DataPath _albedoTexture;
+        DataPath _albedoTexture{};
         PROPERTY( Tooltip = "Tangent space normal texture (decal X and -Z axes); empty leaves the normal untouched" )
-        DataPath _normalTexture;
+        DataPath _normalTexture{};
         PROPERTY( Tooltip = "Albedo multiplier (rgb) and opacity (a)" )
-        SRGBColor _color;
+        SRGBColor _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Roughness written to the G-buffer" )
-        float32 _roughness;
+        float32 _roughness{ 0.8f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Metallic written to the G-buffer" )
-        float32 _metallic;
+        float32 _metallic{ 0.0f };
         PROPERTY( Min = 0.0, Max = 4.0, Tooltip = "Normal texture strength" )
-        float32 _normalStrength;
+        float32 _normalStrength{ 1.0f };
         PROPERTY( Min = -1.0, Max = 1.0, Tooltip = "Cosine between the projection axis and the surface normal where the decal starts to fade (steep walls fade out)" )
-        float32 _fadeStartCosine;
+        float32 _fadeStartCosine{ 0.3f };
         PROPERTY( Tooltip = "Draw order; larger draws on top" )
-        int32 _sortOrder;
+        int32 _sortOrder{ 0 };
         PROPERTY( Tooltip = "G-buffer channels the decal covers" )
-        DecalChannels _channels;
+        DecalChannels _channels{ DecalChannels::All };
         /** @brief 데칼의 렌더 레이어입니다(메시와 같은 비트). 받는 면은 가리지 않는다 — 언리얼 bReceivesDecals 자리는 아직 없다. */
         PROPERTY( Tooltip = "Render layers (bit n = layer n); drawn only in views whose camera sees one of them" )
-        uint32 _renderLayerMask;
+        uint32 _renderLayerMask{ 1u };
         PROPERTY( Min = 0.0, Tooltip = "Seconds the decal lives before it is removed; 0 keeps it" )
-        Duration _lifetimeSeconds;
+        Duration _lifetimeSeconds{};
         PROPERTY( Min = 0.0, Tooltip = "Seconds at the end of the lifetime over which the decal fades out" )
-        Duration _fadeOutSeconds;
+        Duration _fadeOutSeconds{};
         PROPERTY( Min = 0.0, Tooltip = "Opacity fraction rain washes away per second at full rain (blood, mud); 0 = rain leaves it (paint, scorch)" )
-        float32 _rainWashPerSecond;
+        float32 _rainWashPerSecond{ 0.0f };
 
         SW_TRANSIENT float32 _ageSeconds;  ///< 등록 뒤 흐른 플레이 시간(저장하지 않는다)
         SW_TRANSIENT float32 _washedRatio; ///< 비가 씻은 몫(0..1, 저장하지 않는다)
-
-        /** @brief 다 사라졌으면 정리합니다 — 데칼이 주 컴포넌트면 오브젝트째, 아니면 이 컴포넌트만. */
-        void removeWhenGone();
     };
 } // namespace sw

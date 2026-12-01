@@ -128,14 +128,15 @@ namespace sw
         /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */
         void setInputPeer( uint32 inputPeer );
 
+    private:
         PROPERTY( Category = "Control", DisplayName = "Possess At Start", Tooltip = "Object whose pawn this controller takes when play starts" )
-        GameObjectHandle _possessAtStart;
+        GameObjectHandle _possessAtStart{};
 
         SW_TRANSIENT TComponentHandle<PawnComponent> _pawn; ///< 쥔 폰 컴포넌트
         PROPERTY( RuntimeState )
-        float32 _controlYaw;
+        float32 _controlYaw{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                _controlPitch;
+        float32                _controlPitch{ 0.0f };
         SW_TRANSIENT uint32    _inputPeer; ///< 의도가 오는 연결(0 = 로컬)
         SW_TRANSIENT uint8     _bSwitchingPawn  : 1;
         SW_TRANSIENT uint8     _bSpawnedForPawn : 1; ///< 자동 빙의가 폰 하나를 위해 세웠다(폰과 함께 지운다)

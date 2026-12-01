@@ -695,14 +695,14 @@ namespace sw
         SW_TRANSIENT uint64 _componentID; ///< 컴포넌트 고유 일련번호
         /** @brief 이름입니다(기본은 타입 이름). 저장되며 컴포넌트 키(`ComponentStableKey`)가 이 이름으로 만들어집니다. 타입이 아닙니다. 타입은 `getTypeName` 을 씁니다. */
         PROPERTY( HideInInspector )
-        hashed_string _componentName;
+        hashed_string _componentName{};
         /**
          * @brief 오브젝트 안에서 이 컴포넌트를 가리키는 고정 지역 id 입니다(감사 A-2). 저장되고, 형제를 지우거나 끼우거나 순서를 바꿔도 그대로다.
          * @details 유니티 fileID · 언리얼 SCS 노드의 변수 GUID 자리다. 덮어쓰기 · 부착 대상 · 세이브 핸들의 키(`ComponentStableKey`)가 이 값이다.
          *          0 은 "아직 정하지 않음"(코드가 막 붙인 컴포넌트)이고 그동안의 값은 이름과 순번에서 정해진다 — 형제 구조를 바꾸기 전에 굳힌다(`ComponentStableKey::freezeLocalIDs`).
          */
         PROPERTY( HideInInspector )
-        uint64          _localID;
+        uint64          _localID{ 0 };
         const TypeInfo* _pTypeInfo; ///< 만들 때 받은 타입이다. `GameObject::attachCreatedComponent` 가 한 번 기록하며, 공개 전이라 원자값이 아니다
         /**
          * @brief 이 인스턴스를 내준 타입 항목(풀과 버킷, `ComponentPoolEntry`)입니다. 힙에서 왔으면 nullptr 입니다. 생성할 때 한 번 기록하고 파괴할 때 읽습니다.
@@ -719,7 +719,7 @@ namespace sw
          *          인스펙터는 컴포넌트 머리의 체크박스로 그린다.
          */
         PROPERTY( HideInInspector )
-        reflected_atomic<bool> _bActive;
+        reflected_atomic<bool> _bActive{ SW_TRUE };
         SW_TRANSIENT atomic<bool> _bIsPendingDestroy; ///< 삭제 예정 표시
         SW_TRANSIENT TickGroup    _tickGroup;         ///< 주 틱의 그룹이다. 붙을 때 형식의 `kTickGroup` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
         SW_TRANSIENT uint8        _bCanEverTick      : 1;

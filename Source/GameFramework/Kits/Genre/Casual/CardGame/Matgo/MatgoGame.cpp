@@ -84,9 +84,6 @@ namespace sw
         , _floor{}
         , _drawPile{}
         , _settings{}
-        , _currentPlayer{ 0 }
-        , _winner{ constant::invalid_index::kInt32 }
-        , _phase{ MatgoPhase::Finished }
     {
     }
 

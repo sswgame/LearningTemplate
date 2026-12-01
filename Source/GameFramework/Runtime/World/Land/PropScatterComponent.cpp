@@ -179,21 +179,6 @@ namespace sw
     }
 
     PropScatterComponent::PropScatterComponent()
-        : _listModel{}
-        , _listExclusion{}
-        , _materialPath{}
-        , _propName{}
-        , _regionMin{ -10.0f, 0.0f, -10.0f }
-        , _regionMax{ 10.0f, 0.0f, 10.0f }
-        , _spacing{ 5.0f }
-        , _alongJitter{ 1.0f }
-        , _inwardJitter{ 1.0f }
-        , _scaleMin{ 1.0f }
-        , _scaleMax{ 1.0f }
-        , _seed{ RandomMix::kGoldenRatio32 }
-        , _mode{ PropScatterMode::Edge }
-        , _rule{}
-        , _listSpawned{}
     {
     }
 

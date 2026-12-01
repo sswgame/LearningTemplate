@@ -16,13 +16,7 @@
 namespace sw
 {
     PoseAfterimageComponent::PoseAfterimageComponent()
-        : _materialPath{}
-        , _opacityOverLife{}
-        , _color{ 1.0f, 1.0f, 1.0f, 0.5f }
-        , _capturePeriodSeconds{ Duration::fromMilliseconds( 100 ) }
-        , _lifetimeSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _maxGhosts{ 6 }
-        , _bCaptureOnBeginPlay{ SW_FALSE }
+        : _bCaptureOnBeginPlay{ SW_FALSE }
         , _bCapturing{ SW_FALSE }
         , _reserved{ 0 }
         , _listGhost{}

@@ -115,15 +115,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs", DisplayName = "Object Views", Tooltip = "Town object id -> prefab; every habitat key object of the creature catalog needs a row" )
-        vector<CreatureTownObjectView> _listObjectView;
+        vector<CreatureTownObjectView> _listObjectView{};
         PROPERTY( Category = "Prefabs", DisplayName = "Creature Views", Tooltip = "Species id -> prefab; every species of the creature catalog needs a row" )
-        vector<CreatureTownCreatureView> _listCreatureView;
+        vector<CreatureTownCreatureView> _listCreatureView{};
         PROPERTY( Category = "Layout", DisplayName = "Town Origin", Tooltip = "World position of the corner of town cell (0, 0)", Units = m )
-        float3 _townOrigin;
+        float3 _townOrigin{};
         PROPERTY( Required, Category = "Input", DisplayName = "Talk Action", Tooltip = "InputMap action that talks to the creature (required)" )
-        hashed_string _talkAction;
+        hashed_string _talkAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Talk Species", Tooltip = "Creature the talk action talks to (required)" )
-        CatalogKey<CreatureSpeciesDef> _talkSpecies;
+        CatalogKey<CreatureSpeciesDef> _talkSpecies{};
 
         SW_TRANSIENT SimulationViewSync<hashed_string> _objectViews;       ///< 타일 번호(y × 너비 + x) → 오브젝트 id(빈 셀이면 빈 id)
         SW_TRANSIENT SimulationViewSync<CreatureView> _creatureViews;      ///< 온 순서 → 생물
@@ -181,11 +181,6 @@ namespace sw
 
     CreatureTownViewComponent::CreatureTownViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CreatureTownViewComponent::updateView, &CreatureTownViewComponent::submitInput>() )
-        , _listObjectView{}
-        , _listCreatureView{}
-        , _townOrigin{}
-        , _talkAction{}
-        , _talkSpecies{}
         , _objectViews{}
         , _creatureViews{}
         , _pValidatedCatalog{}

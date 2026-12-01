@@ -177,85 +177,85 @@ namespace sw
 
     private:
         PROPERTY( Category = "Contract", DisplayName = "Contract", Tooltip = "Contract id (catalog)" )
-        CatalogKey<MonsterHuntContractDef> _contract;
+        CatalogKey<MonsterHuntContractDef> _contract{};
         PROPERTY( Category = "Contract", DisplayName = "Monster", Tooltip = "Monster id (catalog) waiting at the lair" )
-        CatalogKey<MonsterHuntMonsterDef> _monster;
+        CatalogKey<MonsterHuntMonsterDef> _monster{};
         PROPERTY( Category = "Contract", DisplayName = "Quests", Tooltip = "Quest catalog with the contract's quest; needed when the contract names one" )
-        AssetRef<QuestCatalog> _quests;
+        AssetRef<QuestCatalog> _quests{};
         PROPERTY( Category = "Contract", DisplayName = "Ask Step", Tooltip = "Money asked above the current offer", Min = 1 )
-        int32 _askStep;
+        int32 _askStep{ 30 };
         PROPERTY( Category = "Gear", DisplayName = "Element Chart", Tooltip = "Oil and sign multipliers against the monster (required)" )
-        AssetRef<ElementChart> _elementChart;
+        AssetRef<ElementChart> _elementChart{};
         PROPERTY( Category = "Gear", DisplayName = "Oil", Tooltip = "Oil item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
-        CatalogKey<ItemDef> _oil;
+        CatalogKey<ItemDef> _oil{};
         PROPERTY( Category = "Gear", DisplayName = "Potion", Tooltip = "Potion item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
-        CatalogKey<ItemDef> _potion;
+        CatalogKey<ItemDef> _potion{};
         PROPERTY( Category = "Gear", DisplayName = "Brew Recipe", Tooltip = "Recipe (recipe catalog) the hunter can brew; empty = no brewing" )
-        CatalogKey<RecipeDef> _brewRecipe;
+        CatalogKey<RecipeDef> _brewRecipe{};
         PROPERTY( Category = "Gear", DisplayName = "Brew Items", Tooltip = "Item ids in the bag at the start for brewing (list an id twice for two)" )
-        vector<CatalogKey<ItemDef>> _listBrewItem;
+        vector<CatalogKey<ItemDef>> _listBrewItem{};
         PROPERTY( Category = "Gear", DisplayName = "Sign", Tooltip = "Sign id (catalog) the hunter casts" )
-        CatalogKey<MonsterHuntSignDef> _sign;
+        CatalogKey<MonsterHuntSignDef> _sign{};
         PROPERTY( Category = "Skills", DisplayName = "Skill Trees", Tooltip = "Skill tree catalog; empty = a hunter without skills" )
-        AssetRef<SkillTreeCatalog> _skillTreeCatalog;
+        AssetRef<SkillTreeCatalog> _skillTreeCatalog{};
         PROPERTY( Category = "Skills", DisplayName = "Skill Tree", Tooltip = "Tree id in the skill tree catalog" )
-        CatalogKey<SkillTreeDef> _skillTree;
+        CatalogKey<SkillTreeDef> _skillTree{};
         PROPERTY( Category = "Skills", DisplayName = "Skill Points", Min = 0 )
-        int32 _skillPoints;
+        int32 _skillPoints{ 0 };
         PROPERTY( Category = "Skills", DisplayName = "Hunter Level", Tooltip = "Level that opens skills and slot groups", Min = 1 )
-        int32 _hunterLevel;
+        int32 _hunterLevel{ 1 };
         PROPERTY( Category = "Skills", DisplayName = "Mutagens", Tooltip = "Mutagen ids (catalog) the hunter carries" )
-        vector<CatalogKey<MonsterHuntMutagenDef>> _listMutagen;
+        vector<CatalogKey<MonsterHuntMutagenDef>> _listMutagen{};
         PROPERTY( Category = "Skills", DisplayName = "Attack Stat", Tooltip = "Stat (percent) from skills and mutagens that scales weapon damage" )
-        hashed_string _attackStat;
+        hashed_string _attackStat{};
         PROPERTY( Category = "Gear", DisplayName = "Bag Slots", Min = 3 )
-        int32 _bagSlotCount;
+        int32 _bagSlotCount{ 8 };
         PROPERTY( Category = "Field", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the hunter starts at" )
-        float2 _startPosition;
+        float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Monster Spawn", Tooltip = "Absolute ground-plane position (X, Z) the monster comes from" )
-        float2 _spawnPosition;
+        float2 _spawnPosition{ 16.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Field Min", Tooltip = "Lowest ground-plane corner the hunter can walk to" )
-        float2 _fieldMin;
+        float2 _fieldMin{ -2.0f, -4.0f };
         PROPERTY( Category = "Field", DisplayName = "Field Max", Tooltip = "Highest ground-plane corner the hunter can walk to" )
-        float2 _fieldMax;
+        float2 _fieldMax{ 20.0f, 4.0f };
         PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m )
-        float32 _senseRadius;
+        float32 _senseRadius{ 3.0f };
         PROPERTY( Category = "Field", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed;
+        float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Field", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius;
+        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Hunter", DisplayName = "Max HP", Min = 1 )
-        int32 _playerMaxHP;
+        int32 _playerMaxHP{ 100 };
         PROPERTY( Category = "Hunter", DisplayName = "Fast Damage", Min = 0.0 )
-        float32 _fastDamage;
+        float32 _fastDamage{ 20.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Strong Damage", Min = 0.0 )
-        float32 _strongDamage;
+        float32 _strongDamage{ 35.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Fast Sound", Tooltip = "Sound event of the fast swing; empty = silent" )
-        hashed_string _fastSound;
+        hashed_string _fastSound{};
         PROPERTY( Category = "Hunter", DisplayName = "Strong Sound", Tooltip = "Sound event of the strong swing; empty = silent" )
-        hashed_string _strongSound;
+        hashed_string _strongSound{};
         PROPERTY( Category = "Hunter", DisplayName = "Attack Reach", Min = 0.1, Units = m )
-        float32 _attackReach;
+        float32 _attackReach{ 2.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m )
-        float32 _signReach;
+        float32 _signReach{ 5.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0 )
-        Duration _attackCooldownSeconds;
+        Duration _attackCooldownSeconds{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0 )
-        Duration _dodgeSeconds;
+        Duration _dodgeSeconds{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Hunter", DisplayName = "Potion Heal", Tooltip = "HP per second while the potion lasts", Min = 0.0 )
-        float32 _potionHealPerSecond;
+        float32 _potionHealPerSecond{ 2.0f };
         PROPERTY( Category = "Monster", DisplayName = "Max HP", Min = 1 )
-        int32 _monsterMaxHP;
+        int32 _monsterMaxHP{ 120 };
         PROPERTY( Category = "Monster", DisplayName = "Damage", Min = 0 )
-        int32 _monsterDamage;
+        int32 _monsterDamage{ 15 };
         PROPERTY( Category = "Monster", DisplayName = "Reach", Min = 0.1, Units = m )
-        float32 _monsterReach;
+        float32 _monsterReach{ 1.5f };
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
-        float32 _monsterSpeed;
+        float32 _monsterSpeed{ 3.0f };
         PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1 )
-        Duration _monsterAttackSeconds;
+        Duration _monsterAttackSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MonsterHuntInvestigationEventKind, hashed_string> _arrInvestigationSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Contract Sound" )
@@ -307,21 +307,21 @@ namespace sw
         SW_CODEC_STATE Countdown                      _dodge;
         SW_CODEC_STATE Countdown                      _monsterAttack;
         PROPERTY( RuntimeState )
-        float2 _playerPosition;
+        float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
-        float2              _monsterPosition;
+        float2              _monsterPosition{ 0.0f, 0.0f };
         SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listLearnedSkill; ///< 랭크를 올린 스킬(차례대로)
+        vector<hashed_string> _listLearnedSkill{}; ///< 랭크를 올린 스킬(차례대로)
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _healProgress; ///< 물약이 채운 1 HP 에 못 미친 몫
+        float32 _healProgress{ 0.0f }; ///< 물약이 채운 1 HP 에 못 미친 몫
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _foundClueCount;
+        int32 _foundClueCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _playerHP;
+        int32 _playerHP{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _monsterHP;
+        int32 _monsterHP{ 0 };
         PROPERTY( RuntimeState )
-        MonsterHuntPhase _phase;
+        MonsterHuntPhase _phase{ MonsterHuntPhase::Haggle };
     };
 } // namespace sw

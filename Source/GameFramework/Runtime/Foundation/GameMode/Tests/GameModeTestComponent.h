@@ -29,29 +29,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        GameModeTestComponent()
-            : _roundCount{ 0 }
-            , _winner{ -1 }
-            , _listScore{}
-            , _handValue{ 0 }
-            , _viewPath{}
-            , _pViews{}
-            , _pBound{ nullptr }
-            , _pView{ nullptr }
-            , _restoredCount{ 0 }
-            , _refusedCount{ 0 }
-            , _bBonus{ SW_FALSE }
-            , _bWins{ SW_TRUE }
-            , _reserved{ 0 }
-        {
-        }
-
         PROPERTY( RuntimeState )
-        int32 _roundCount;
+        int32 _roundCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _winner; ///< 우승자 번호(-1 없음)
+        int32 _winner{ -1 }; ///< 우승자 번호(-1 없음)
         PROPERTY( RuntimeState )
-        vector<int32>                  _listScore;
+        vector<int32>                  _listScore{};
         int32                          _handValue; ///< 손 본문이 멤버에 바로 읽는 값 — 음수는 읽은 뒤 거절한다
         string                         _viewPath;
         BoundAssetRef<RuleViewCatalog> _pViews;
@@ -63,6 +46,20 @@ namespace sw
         uint8                  _bBonus   : 1;
         uint8                  _bWins    : 1; ///< 다음 판이 우승자를 적는다 — 상태 칸이 아니라 되돌리지 않는다
         [[maybe_unused]] uint8 _reserved : 6;
+
+        GameModeTestComponent()
+            : _handValue{ 0 }
+            , _viewPath{}
+            , _pViews{}
+            , _pBound{ nullptr }
+            , _pView{ nullptr }
+            , _restoredCount{ 0 }
+            , _refusedCount{ 0 }
+            , _bBonus{ SW_FALSE }
+            , _bWins{ SW_TRUE }
+            , _reserved{ 0 }
+        {
+        }
 
         /** @brief 판을 열 때 부르는 플레이어 상태 찾기입니다. */
         const GameObject* requirePlayerStateForTest() const { return requirePlayerState(); }

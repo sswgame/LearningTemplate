@@ -27,23 +27,7 @@ namespace sw
     } // namespace
 
     GuardDemoComponent::GuardDemoComponent()
-        : _team{ 1 }
-        , _sightRange{ 12.0f }
-        , _loseSightRange{ 14.0f }
-        , _sightHalfAngle{ Radians::fromDegrees( 60.0f ) }
-        , _memoryDurationSeconds{ Duration::fromSeconds( 2 ) }
-        , _wallName{}
-        , _gridOrigin{ -16.0f, 0.0f, -16.0f }
-        , _gridSize{ 32 }
-        , _gridCellSize{ 1.0f }
-        , _lockMaxDistance{ 9.0f }
-        , _lockBreakDistance{ 10.0f }
-        , _lockLostSightGraceSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _seenTarget{}
-        , _heardTarget{}
-        , _lockedTarget{}
-        , _rememberedCount{ 0 }
-        , _perception{}
+        : _perception{}
         , _lockOn{}
         , _sightGrid{}
     {

@@ -37,10 +37,7 @@ namespace sw
 #endif
 
     SceneComponent::SceneComponent()
-        : _attachOwner{}
-        , _attachOwnerID{ 0 }
-        , _attachComponent{}
-        , _pTransformPage{ nullptr }
+        : _pTransformPage{ nullptr }
         , _transformSlot{ SceneTransformStorageSubsystem::kInvalidSlot }
         , _dirtyRootIndex{ kNotInList }
         , _pManager{ nullptr }

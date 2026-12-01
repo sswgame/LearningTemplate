@@ -144,6 +144,7 @@ namespace sw
             float32 _maxValue;
         };
 
+    private:
         unordered_map<hashed_string, AttributeData>  _mapAttribute;
         unordered_map<hashed_string, AttributeRange> _mapRange;
         vector<hashed_string>                        _listAttributeName;

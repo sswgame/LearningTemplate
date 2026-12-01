@@ -57,35 +57,35 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the player (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that lights a beacon or rests at a camp (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into region borders and beacons" )
-        AssetRef<PrefabAsset> _cubePrefab;
+        AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
-        AssetRef<PrefabAsset> _spherePrefab;
+        AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Border Color" )
-        SRGBColor _borderColor;
+        SRGBColor _borderColor{};
         PROPERTY( Category = "View", DisplayName = "Border Width", Min = 0.01, Units = m )
-        float32 _borderWidth;
+        float32 _borderWidth{ 0.1f };
         PROPERTY( Category = "View", DisplayName = "Beacon Size", Tooltip = "Full size of a beacon box; it stands on the floor", Units = m )
-        float3 _beaconSize;
+        float3 _beaconSize{ 0.6f, 2.0f, 0.6f };
         PROPERTY( Required, Category = "View", DisplayName = "Lit Beacon Color" )
-        SRGBColor _litBeaconColor;
+        SRGBColor _litBeaconColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Unlit Beacon Color" )
-        SRGBColor _unlitBeaconColor;
+        SRGBColor _unlitBeaconColor{};
         PROPERTY( Category = "View", DisplayName = "Camp Radius", Min = 0.01, Units = m )
-        float32 _campRadius;
+        float32 _campRadius{ 0.4f };
         PROPERTY( Category = "View", DisplayName = "Camp Height", Tooltip = "Height of a camp's center above the floor", Units = m )
-        float32 _campHeight;
+        float32 _campHeight{ 0.2f };
         PROPERTY( Required, Category = "View", DisplayName = "Camp Color" )
-        SRGBColor _campColor;
+        SRGBColor _campColor{};
         PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m )
-        float32 _playerRadius;
+        float32 _playerRadius{ 0.28f };
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
-        float32 _playerHeight;
+        float32 _playerHeight{ 0.5f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
         SW_TRANSIENT PrefabViewBatch _sphereViews;
@@ -93,21 +93,6 @@ namespace sw
 
     AdventureAvatarComponent::AdventureAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&AdventureAvatarComponent::updateAvatar, &AdventureAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _useAction{}
-        , _cubePrefab{}
-        , _spherePrefab{}
-        , _borderColor{}
-        , _borderWidth{ 0.1f }
-        , _beaconSize{ 0.6f, 2.0f, 0.6f }
-        , _litBeaconColor{}
-        , _unlitBeaconColor{}
-        , _campRadius{ 0.4f }
-        , _campHeight{ 0.2f }
-        , _campColor{}
-        , _playerRadius{ 0.28f }
-        , _playerHeight{ 0.5f }
-        , _playerColor{}
         , _cubeViews{}
         , _sphereViews{}
     {

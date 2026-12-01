@@ -10,12 +10,6 @@ namespace sw
 {
     RoundSeries::RoundSeries()
         : _settings{}
-        , _listTotal{}
-        , _roundIndex{ 0 }
-        , _roundTicksRemaining{ 0 }
-        , _intermissionTicksRemaining{ 0 }
-        , _winner{ kNoWinner }
-        , _phase{ RoundSeriesPhase::Waiting }
     {
     }
 

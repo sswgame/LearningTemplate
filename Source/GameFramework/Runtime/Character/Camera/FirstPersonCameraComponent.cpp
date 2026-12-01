@@ -29,17 +29,7 @@ namespace sw
     }
 
     FirstPersonCameraComponent::FirstPersonCameraComponent()
-        : _yaw{}
-        , _pitch{}
-        , _maxPitch{ Radians::fromDegrees( 85.0f ) }
-        , _fieldOfViewY{ Radians::fromDegrees( 75.0f ) }
-        , _nearPlane{ 0.05f }
-        , _farPlane{ 120.0f }
-        , _viewModelName{}
-        , _viewModelOffset{ 0.0f, 0.0f, 0.0f }
-        , _viewModelYawOffset{}
-        , _headBob{}
-        , _look{}
+        : _look{}
         , _eyePosition{ 0.0f, 0.0f, 0.0f }
         , _modeState{}
         , _pendingDeltaTime{ 0.0f }

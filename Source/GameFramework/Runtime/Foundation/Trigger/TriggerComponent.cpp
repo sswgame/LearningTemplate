@@ -61,19 +61,9 @@ namespace sw
     }
 
     TriggerComponent::TriggerComponent( GameplayAuthority authority )
-        : _onEnter{}
-        , _listEnterCall{}
-        , _cooldownSeconds{}
-        , _cooldownLeft{ 0.0f }
-        , _activatorTag{}
-        , _activator{}
-        , _radius{ 0.0f }
-        , _fireCount{ 0 }
-        , _progressFlag{}
+        : _listEnterCall{}
         , _spawnWindow{}
         , _authority{ authority }
-        , _bOnce{ true }
-        , _bIgnoreSpawnInside{ false }
         , _bActivatorInside{ false }
         , _bEnterActionsBroken{ false }
     {

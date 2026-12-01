@@ -66,13 +66,8 @@ namespace sw
         , _turnOrder{}
         , _random{}
         , _captured{}
-        , _weatherID{}
         , _pCatalog{ nullptr }
         , _pChart{ nullptr }
-        , _weatherTurns{ 0 }
-        , _escapeAttempts{ 0 }
-        , _result{ MatchResult::Ongoing }
-        , _bWild{ SW_FALSE }
     {
     }
 

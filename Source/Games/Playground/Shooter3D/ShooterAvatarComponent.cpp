@@ -53,24 +53,7 @@ namespace sw
 namespace sw
 {
     ShooterAvatarComponent::ShooterAvatarComponent()
-        : _player{}
-        , _walkThreshold{ 0.4f }
-        , _runThreshold{ 3.0f }
-        , _hitPauseSeconds{ Duration::fromMilliseconds( 450 ) }
-        , _turnRate{ 10.0f }
-        , _layerBlendRate{ 10.0f }
-        , _leftFootBone{} // 스켈레톤마다 다르다 — 프리팹이 적는다(없으면 발 속도 측정이 오류를 남긴다)
-        , _rightFootBone{}
-        , _minPlayRate{ 0.6f }
-        , _maxPlayRate{ 1.8f }
-        , _minLocomotionFootSpeed{ 0.3f }
-        , _firstPersonHeadSlot{}
-        , _firstPersonHandsSlot{}
-        , _thirdPersonHandsSlot{}
-        , _twoHandHoldSlot{}
-        , _listFirstPersonHiddenSlot{}
-        , _strideNode{}
-        , _lookSourceObject{}
+        : _hitPauseSeconds{ Duration::fromMilliseconds( 450 ) }
         , _locomotion{ Duration::fromSeconds( 0.25 ) }
         , _mapClipFootSpeed{}
         , _aimWeight{ 0.0f }

@@ -61,14 +61,7 @@ namespace sw
 namespace sw
 {
     HitDecalComponent::HitDecalComponent()
-        : _decalPrefab{}
-        , _reach{ 2.5f }
-        , _sizeMin{ 0.5f }
-        , _sizeMax{ 1.0f }
-        , _depth{ 0.4f }
-        , _minDamage{ 1.0f }
-        , _seed{ DeterministicRandom32::kDefaultSeed }
-        , _random{}
+        : _random{}
         , _spawnedCount{ 0 }
         , _hitSubscription{}
     {

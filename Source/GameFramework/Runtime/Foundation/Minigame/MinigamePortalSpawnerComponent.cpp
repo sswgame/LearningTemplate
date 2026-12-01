@@ -19,11 +19,7 @@
 namespace sw
 {
     MinigamePortalSpawnerComponent::MinigamePortalSpawnerComponent()
-        : _portalPrefab{}
-        , _columnCount{ 8 }
-        , _preloadPrefab{}
-        , _slotSpacing{ 7.0f, 7.0f }
-        , _listPortal{}
+        : _listPortal{}
     {
     }
 

@@ -143,6 +143,19 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `SpriteClipAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "SpriteClipAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
+        PROPERTY( Tooltip = "Atlas texture path" )
+        AssetRef<Texture2D> _atlasPath;
+        /** @brief 아틀라스의 픽셀 크기(폭, 높이)입니다. 픽셀 테두리를 비율로 바꿀 때 쓴다. 0 이면 모른다. */
+        PROPERTY( Tooltip = "Atlas size in pixels (width, height); needed only by pixel borders, 0 is unknown" )
+        float2 _atlasPixelSize{ 0.0f, 0.0f };
+        PROPERTY( Tooltip = "Frames in play order" )
+        vector<SpriteClipFrame> _listFrame;
+        PROPERTY( Tooltip = "Optional transform track keys" )
+        vector<SpriteClipKey> _listKey;
+        /** @brief 이름 붙은 구간입니다. 비어 있으면 프레임 전체가 이름 없는 애니메이션 하나입니다. */
+        PROPERTY( Tooltip = "Named frame ranges (empty: the whole clip is one animation)" )
+        vector<SpriteClipAnimation> _listAnimation;
+
         /** @brief 빈 클립을 만듭니다. */
         SpriteClipAsset();
 
@@ -192,19 +205,6 @@ namespace sw
          * @return 아틀라스 크기가 없어 테두리를 버린 프레임 수입니다.
          */
         uint32 rebuildFrameBorders();
-
-        PROPERTY( Tooltip = "Atlas texture path" )
-        AssetRef<Texture2D> _atlasPath;
-        /** @brief 아틀라스의 픽셀 크기(폭, 높이)입니다. 픽셀 테두리를 비율로 바꿀 때 쓴다. 0 이면 모른다. */
-        PROPERTY( Tooltip = "Atlas size in pixels (width, height); needed only by pixel borders, 0 is unknown" )
-        float2 _atlasPixelSize{ 0.0f, 0.0f };
-        PROPERTY( Tooltip = "Frames in play order" )
-        vector<SpriteClipFrame> _listFrame;
-        PROPERTY( Tooltip = "Optional transform track keys" )
-        vector<SpriteClipKey> _listKey;
-        /** @brief 이름 붙은 구간입니다. 비어 있으면 프레임 전체가 이름 없는 애니메이션 하나입니다. */
-        PROPERTY( Tooltip = "Named frame ranges (empty: the whole clip is one animation)" )
-        vector<SpriteClipAnimation> _listAnimation;
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`, 세 입구가 함께 부른다). 음수 크기 · 테두리는 오류이고, 프레임 밖 구간은 자르고 알립니다. 어긋나 읽을 수 없으면 false 입니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );

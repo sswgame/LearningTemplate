@@ -846,14 +846,13 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 5;
 
         PROPERTY()
-        int32 _score;
+        int32 _score{ 100 };
 
         BitfieldTestSubject()
             : _bActive{ SW_FALSE }
             , _bInvulnerable{ SW_FALSE }
             , _bCanJump{ SW_FALSE }
             , _reserved{ 0 }
-            , _score{ 100 }
         {
         }
     };

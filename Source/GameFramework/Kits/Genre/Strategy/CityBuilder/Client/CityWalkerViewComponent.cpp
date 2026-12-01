@@ -15,8 +15,6 @@
 namespace sw
 {
     CityWalkerViewComponent::CityWalkerViewComponent()
-        : _walkerIndex{ constant::invalid_index::kInt32 }
-        , _height{ 0.35f }
     {
         setCanEverTick( true );
     }

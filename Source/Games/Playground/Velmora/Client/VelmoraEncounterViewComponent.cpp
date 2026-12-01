@@ -53,32 +53,25 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that strikes (required)" )
-        hashed_string _attackAction;
+        hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action that dashes (required)" )
-        hashed_string _dashAction;
+        hashed_string _dashAction{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to the actors, projectiles and the invulnerable player" )
-        AssetRef<PrefabAsset> _spherePrefab;
+        AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Room Look" )
-        ActionCombatRoomLook _roomLook;
+        ActionCombatRoomLook _roomLook{};
         PROPERTY( Category = "View", DisplayName = "Invulnerable Radius", Tooltip = "Sphere around the invulnerable player; a little larger than the player sphere of the kit", Min = 0.01, Units = m )
-        float32 _invulnerableRadius;
+        float32 _invulnerableRadius{ 0.34f };
         PROPERTY( Category = "View", DisplayName = "Invulnerable Height", Tooltip = "Height of that sphere's center above the floor", Units = m )
-        float32 _invulnerableHeight;
+        float32 _invulnerableHeight{ 0.5f };
         PROPERTY( Category = "View", DisplayName = "Invulnerable Color" )
-        SRGBColor _invulnerableColor;
+        SRGBColor _invulnerableColor{ 0.6f, 0.9f, 1.0f, 1.0f };
 
         SW_TRANSIENT PrefabViewBatch _sphereViews;
     };
 
     VelmoraEncounterViewComponent::VelmoraEncounterViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&VelmoraEncounterViewComponent::updateView, &VelmoraEncounterViewComponent::submitInput>() )
-        , _attackAction{}
-        , _dashAction{}
-        , _spherePrefab{}
-        , _roomLook{}
-        , _invulnerableRadius{ 0.34f }
-        , _invulnerableHeight{ 0.5f }
-        , _invulnerableColor{ 0.6f, 0.9f, 1.0f, 1.0f }
         , _sphereViews{}
     {
     }

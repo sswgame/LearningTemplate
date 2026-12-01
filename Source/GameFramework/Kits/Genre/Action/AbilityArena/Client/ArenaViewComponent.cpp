@@ -66,13 +66,13 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Prefab", Tooltip = "View of one projectile (a mesh and an ArenaProjectileComponent)" )
-        AssetRef<PrefabAsset> _projectilePrefab;
+        AssetRef<PrefabAsset> _projectilePrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Finished projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
-        uint32 _projectilePoolSize;
+        uint32 _projectilePoolSize{ 0 };
         PROPERTY( Required, Category = "Look", DisplayName = "Unit Tints", Tooltip = "Multiplies the palette texture of each unit kind's model (every key must be written)" )
-        EnumArray<ArenaUnitKind, SRGBColor> _arrUnitTint;
+        EnumArray<ArenaUnitKind, SRGBColor> _arrUnitTint{};
         PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Tooltip = "Colour of the projectile sphere" )
-        SRGBColor _projectileTint;
+        SRGBColor _projectileTint{};
 
         SW_TRANSIENT MaterialTintCache _tintCache;
         SW_TRANSIENT PrefabPool        _projectilePool;   ///< 투사체의 모습. 탄 자체는 디렉터의 시뮬레이션이다
@@ -81,10 +81,6 @@ namespace sw
 
     ArenaViewComponent::ArenaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ArenaViewComponent::updateViews>() )
-        , _projectilePrefab{}
-        , _projectilePoolSize{ 0 }
-        , _arrUnitTint{}
-        , _projectileTint{}
         , _tintCache{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _nextProjectileID{ 0 }

@@ -120,10 +120,6 @@ namespace sw
         , _anchorByte{ 0 }
         , _bKeepCaretOnFocus{ false }
         , _bHintShown{ false }
-        , _text{}
-        , _hintText{}
-        , _bLocalized{ true }
-        , _maxLength{ 0 }
         , _textColor{ UIWidgetSkin::get()._textInput._textColor }
         , _hintColor{ UIWidgetSkin::get()._textInput._hintColor }
         , _selectionColor{ UIWidgetSkin::get()._textInput._selectionColor }

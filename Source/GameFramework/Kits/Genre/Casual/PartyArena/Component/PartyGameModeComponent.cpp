@@ -24,14 +24,7 @@ namespace sw
     } // namespace
 
     PartyGameModeComponent::PartyGameModeComponent()
-        : _items{}
-        , _botCount{ 2 }
-        , _roundLimit{ 5 }
-        , _intermissionSeconds{ Duration::fromSeconds( 2 ) }
-        , _seed{ GameRandom::kDefaultSeed }
-        , _winReward{ 0 }
-        , _arenaSettings{}
-        , _pCatalog{}
+        : _pCatalog{}
         , _pItems{}
         , _pItemCatalog{}
         , _series{}
@@ -40,9 +33,6 @@ namespace sw
         , _listItemEvent{}
         , _listSeriesEvent{}
         , _phaseTimer{}
-        , _phase{ PartyGamePhase::Round }
-        , _winner{ kNoWinner }
-        , _playerRingOutCount{ 0 }
     {
     }
 

@@ -64,40 +64,40 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the party and cycles the battle target (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that attacks the target (required)" )
-        hashed_string _attackAction;
+        hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Spell Action", Tooltip = "InputMap action that casts the first usable spell (required)" )
-        hashed_string _spellAction;
+        hashed_string _spellAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Defend Action", Tooltip = "InputMap action that defends this round (required)" )
-        hashed_string _defendAction;
+        hashed_string _defendAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Flee Action", Tooltip = "InputMap action that flees the battle (required)" )
-        hashed_string _fleeAction;
+        hashed_string _fleeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Rest Action", Tooltip = "InputMap action that rests at the inn (required)" )
-        hashed_string _restAction;
+        hashed_string _restAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Equip Action", Tooltip = "InputMap action that wears the next gear from the bag (required)" )
-        hashed_string _equipAction;
+        hashed_string _equipAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Class Change Action", Tooltip = "InputMap action that changes the class of a member at the inn (required)" )
-        hashed_string _classChangeAction;
+        hashed_string _classChangeAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
-        int32 _classChangeMember;
+        int32 _classChangeMember{ 0 };
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
-        AssetRef<PrefabAsset> _bodyPrefab;
+        AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Party Color" )
-        SRGBColor _partyColor;
+        SRGBColor _partyColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Fallen Color" )
-        SRGBColor _fallenColor;
+        SRGBColor _fallenColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Enemy Color" )
-        SRGBColor _enemyColor;
+        SRGBColor _enemyColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Target Color" )
-        SRGBColor _targetColor;
+        SRGBColor _targetColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Goal Color" )
-        SRGBColor _goalColor;
+        SRGBColor _goalColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
-        SRGBColor _restColor;
+        SRGBColor _restColor{};
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -161,23 +161,6 @@ namespace sw
 
     JRPGAvatarComponent::JRPGAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&JRPGAvatarComponent::updateAvatar, &JRPGAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _attackAction{}
-        , _spellAction{}
-        , _defendAction{}
-        , _fleeAction{}
-        , _restAction{}
-        , _equipAction{}
-        , _classChangeAction{}
-        , _classChangeMember{ 0 }
-        , _bodyPrefab{}
-        , _markerPrefab{}
-        , _partyColor{}
-        , _fallenColor{}
-        , _enemyColor{}
-        , _targetColor{}
-        , _goalColor{}
-        , _restColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}

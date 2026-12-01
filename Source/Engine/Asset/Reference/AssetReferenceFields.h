@@ -80,9 +80,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
-        void validate( ValidationContext& context ) const;
-
         PROPERTY( Required )
         vector<string> _listDomain;
         PROPERTY( Required )
@@ -93,6 +90,9 @@ namespace sw
         vector<string> _listCMakeFile;
         PROPERTY( Required )
         vector<string> _listCMakeArgument;
+
+        /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        void validate( ValidationContext& context ) const;
     };
 
     /**

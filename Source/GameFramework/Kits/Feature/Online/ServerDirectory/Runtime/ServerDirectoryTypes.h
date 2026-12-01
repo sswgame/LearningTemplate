@@ -94,13 +94,14 @@ namespace sw
         PROPERTY( Name = "_endMs" )
         UnixMilliseconds _end{}; ///< 0이면 해제할 때까지이다
 
+        /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
+        ServiceRecordUnknownFields _unknownProperties{};
+
         bool isActive( UnixMilliseconds now ) const { return _start <= now && ( _end == UnixMilliseconds{} || now < _end ); }
         bool isApplicableTo( string_view kind ) const { return _scope == kScopeAll || _scope == kind; }
         bool allowsAccount( AccountID accountID ) const { return VectorUtil::contains( _listAllowedAccount, accountID ); }
         /** @brief 클라이언트에 보이는 부분입니다. 허용 목록은 빠집니다. */
         MaintenanceView makeView() const { return MaintenanceView{ _scope, _messageKey, _start, _end }; }
-        /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
-        ServiceRecordUnknownFields _unknownProperties{};
     };
 } // namespace sw
 
@@ -124,9 +125,10 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };
 
-        bool isActive( UnixMilliseconds now ) const { return _start <= now && ( _end == UnixMilliseconds{} || now < _end ); }
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
+
+        bool isActive( UnixMilliseconds now ) const { return _start <= now && ( _end == UnixMilliseconds{} || now < _end ); }
     };
 } // namespace sw
 

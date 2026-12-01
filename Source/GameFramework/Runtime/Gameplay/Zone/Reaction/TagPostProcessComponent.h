@@ -55,13 +55,13 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Reaction", DisplayName = "Tag", Tooltip = "While the object has this tag the screen look blends in" )
-        TagID _tag;
+        TagID _tag{};
         PROPERTY( Category = "Reaction", DisplayName = "Post Process", Tooltip = "Look at full weight (vignette, saturation, contrast, exposure); neutral fields change nothing" )
-        PostProcessValues _postProcess;
+        PostProcessValues _postProcess{};
         PROPERTY( Category = "Reaction", DisplayName = "Fade In Time", Min = 0.0, Tooltip = "Seconds from no look to full look after the tag appears (0 = at once)" )
-        Duration _fadeInTimeSeconds;
+        Duration _fadeInTimeSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Reaction", DisplayName = "Fade Out Time", Min = 0.0, Tooltip = "Seconds from full look to none after the tag goes (0 = at once)" )
-        Duration _fadeOutTimeSeconds;
+        Duration _fadeOutTimeSeconds{ Duration::fromSeconds( 1 ) };
 
         SW_TRANSIENT float32 _weight;
     };

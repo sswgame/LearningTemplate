@@ -25,26 +25,12 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SkeletonInternal
-        {
-            /** @brief `_firstAddedBone` 의 "붙인 본 없음" 입니다. */
-            static constexpr uint32 kNoAddedBone = 0xFFFFFFFFu;
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw
 {
     SkeletonVariant::SkeletonVariant()
-        : _base{}
-        , _listAddedBone{}
-        , _listBoneOverride{}
-        , _listSocket{}
-        , _listAttachment{}
-        , _pelvisBone{}
-        , _bPartial{ SW_FALSE }
+        : _bPartial{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -55,36 +41,23 @@ namespace sw
     }
 
     SkeletonClipRule::SkeletonClipRule()
-        : _sourceTranslation{}
-        , _translation{}
-        , _rotation{ quaternion::Identity }
-        , _scale{ 1.0f, 1.0f, 1.0f }
-        , _translationMode{ RetargetTranslationMode::Copy }
-        , _bActive{ SW_FALSE }
+        : _bActive{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
 
     SkeletonVariantState::SkeletonVariantState()
-        : _listClipRule{}
-        , _listBasePath{}
-        , _firstAddedBone{ SkeletonInternal::kNoAddedBone }
-        , _translationRatio{ 1.0f }
     {
     }
 
     SkeletonAttachment::SkeletonAttachment() = default;
 
     Skeleton::Skeleton()
-        : _listBone{}
-        , _listParentIndex{}
+        : _listParentIndex{}
         , _listHierarchyHash{}
-        , _listAttachment{}
-        , _listSocket{}
-        , _listVariantState{}
         , _listClipRule{}
         , _listBasePath{}
-        , _firstAddedBone{ SkeletonInternal::kNoAddedBone }
+        , _firstAddedBone{ constant::invalid_index::kUint32 }
         , _translationRatio{ 1.0f }
         , _bPartial{ SW_FALSE }
         , _reserved{ 0 }
@@ -152,7 +125,7 @@ namespace sw
         _listVariantState.clear();
         _listClipRule.clear();
         _listBasePath.clear();
-        _firstAddedBone   = SkeletonInternal::kNoAddedBone;
+        _firstAddedBone   = constant::invalid_index::kUint32;
         _translationRatio = 1.0f;
         _bPartial         = SW_FALSE;
     }

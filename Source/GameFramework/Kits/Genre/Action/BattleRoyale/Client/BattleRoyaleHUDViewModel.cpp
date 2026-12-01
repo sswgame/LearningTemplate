@@ -8,16 +8,6 @@ namespace sw
 {
     BattleRoyaleHUDViewModel::BattleRoyaleHUDViewModel()
         : UIViewModel{}
-        , _healthRatio{ 1.0f }
-        , _weaponName{}
-        , _magazine{ 0 }
-        , _spareAmmo{ 0 }
-        , _remaining{ 0 }
-        , _zoneSeconds{ 0 }
-        , _dropHintVisibility{ WidgetVisibility::Collapsed }
-        , _downedVisibility{ WidgetVisibility::Collapsed }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

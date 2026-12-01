@@ -75,36 +75,36 @@ namespace sw
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the pointer is picked through" )
-        GameObjectHandle _cameraRig;
+        GameObjectHandle _cameraRig{};
         // ---- 입력 액션 — 이름은 입력 맵(팩의 묶음)의 액션이다. 모두 필수다 ----
         PROPERTY( Category = "Input Actions", DisplayName = "Place", Tooltip = "Builds the selected tool at the cursor; the road tool keeps laying while held" )
-        hashed_string _placeAction;
+        hashed_string _placeAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Demolish", Tooltip = "Demolishes the building or the road at the cursor" )
-        hashed_string _demolishAction;
+        hashed_string _demolishAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Next Tool" )
-        hashed_string _nextToolAction;
+        hashed_string _nextToolAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Previous Tool" )
-        hashed_string _prevToolAction;
+        hashed_string _prevToolAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Road Tool" )
-        hashed_string _roadToolAction;
+        hashed_string _roadToolAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Toggle Auto Plan" )
-        hashed_string _autoPlanAction;
+        hashed_string _autoPlanAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Pause" )
-        hashed_string _pauseAction;
+        hashed_string _pauseAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
-        hashed_string _fasterAction;
+        hashed_string _fasterAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Slower" )
-        hashed_string _slowerAction;
+        hashed_string _slowerAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the city status" )
-        hashed_string _statusAction;
+        hashed_string _statusAction{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
-        hashed_string _selectSound;
+        hashed_string _selectSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
-        hashed_string _builtSound;
+        hashed_string _builtSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
-        hashed_string _blockedSound;
+        hashed_string _blockedSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
-        hashed_string _evolvedSound;
+        hashed_string _evolvedSound{};
 
         SW_TRANSIENT int2      _cursorTile;
         SW_TRANSIENT int32     _cursorSize; ///< 고른 것의 크기(타일 수)

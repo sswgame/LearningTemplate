@@ -22,12 +22,7 @@
 namespace sw
 {
     InstancedMeshComponent::InstancedMeshComponent()
-        : _meshID{}
-        , _materialPath{}
-        , _sectionName{}
-        , _listInstance{}
-        , _renderFlags{}
-        , _pBatch{}
+        : _pBatch{}
         , _meshLoad{}
         , _pMaterial{ nullptr }
         , _acquiredMaterialPath{}

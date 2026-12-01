@@ -55,7 +55,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Housing", DisplayName = "Max Requests Per Tick", Min = 1, Tooltip = "Edit requests one connection may queue per server tick; the rest are answered RateLimited" )
-        int32 _maxRequestsPerTick;
+        int32 _maxRequestsPerTick{ 8 };
 
         SW_TRANSIENT HousingReplicationServer _server;
         SW_TRANSIENT HousingReplicationClient _client;

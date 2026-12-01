@@ -54,20 +54,20 @@ namespace sw
 
     private:
         PROPERTY( Category = "Turn Order", DisplayName = "Mode" )
-        TurnOrderMode _mode;
+        TurnOrderMode _mode{ TurnOrderMode::Rounds };
         PROPERTY( Category = "Turn Order", DisplayName = "Speeds", Tooltip = "Speed of each actor (the index is the actor id)" )
-        vector<float32> _listSpeed;
+        vector<float32> _listSpeed{};
         PROPERTY( Category = "Turn Order", DisplayName = "Preview Count", Min = 1 )
-        int32 _previewCount;
+        int32 _previewCount{ 6 };
         PROPERTY( Category = "Turn Order", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 1 };
 
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _currentCombatant; ///< 지금 차례(-1 은 아직 없음)
+        int32 _currentCombatant{ constant::invalid_index::kInt32 }; ///< 지금 차례(-1 은 아직 없음)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _round;
+        int32 _round{ 0 };
         PROPERTY( RuntimeState )
-        string _orderText; ///< 앞으로의 차례
+        string _orderText{}; ///< 앞으로의 차례
 
         SW_CODEC_STATE TurnOrder _order;
     };

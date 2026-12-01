@@ -44,12 +44,7 @@ namespace sw
 namespace sw
 {
     NavWanderComponent::NavWanderComponent()
-        : _homeCenter{}
-        , _homeHalfExtent{ 10.0f }
-        , _wanderRadius{ 6.0f }
-        , _seed{ 1 }
-        , _probeInterval{ 4 }
-        , _random{}
+        : _random{}
         , _pSceneNavigation{ nullptr }
         , _probe{}
         , _cancelPending{}

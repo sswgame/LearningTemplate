@@ -475,19 +475,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Appearance", DisplayName = "Preset", Tooltip = "CharacterAppearance preset id (data/appearance/presets.xml)" )
-        CatalogKey<CharacterAppearanceDef> _presetID;
+        CatalogKey<CharacterAppearanceDef> _presetID{};
         PROPERTY( Category = "Appearance", DisplayName = "Seed", Tooltip = "Seed for the preset's random choices (lists, ranges, colour lists)" )
-        int32 _seed;
+        int32 _seed{ 0 };
         PROPERTY( Category = "Appearance", DisplayName = "Surface Channels",
                   Tooltip = "Surface channel table (*.surfacechannels.xml): wetness, dirt, blood, tears... Empty keeps the body surface state off" )
-        AssetRef<SurfaceChannelTable> _surfaceChannelsPath;
+        AssetRef<SurfaceChannelTable> _surfaceChannelsPath{};
         PROPERTY( Category = "Appearance", DisplayName = "Skin Bake Resolution", Min = 16, Max = 4096,
                   Tooltip = "Side (px) of the per-character skin layer bake (makeup, tattoos, smear) the body material reads instead of its albedo map" )
-        uint32 _skinBakeResolution;
-        PROPERTY( Category = "Appearance", DisplayName = "Merge Parts",
-                  Tooltip = "Merge the body and the skinned parts that follow it into one sectioned mesh: one skinning unit and one pose, each part still drawn with its own material" )
-        uint8                  _bMergeParts      : 1;
-        [[maybe_unused]] uint8 _reservedProperty : 7;
+        uint32 _skinBakeResolution{ 512 };
 
         Subscription                _socketTaskRegistration;              ///< 소켓 작업의 유닛 등록 구독
         Subscription                _proportionTaskRegistration;          ///< 비율 작업의 유닛 등록 구독
@@ -524,15 +520,19 @@ namespace sw
         SW_TRANSIENT AssetReloadWatch<FitPartDef> _fitPartReload;  ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
         SW_TRANSIENT int32                        _bodyPart;
         SW_TRANSIENT bool                         _bPartsVisible;
-        SW_TRANSIENT uint8                        _bAssembleScheduled   : 1;
-        SW_TRANSIENT uint8                        _bStarted             : 1;
-        SW_TRANSIENT uint8                        _bMeshAssemblyPending : 1;                 ///< 요청한 것을 아직 걸지 않았다(씬의 에셋 대기 목록에 걸려 있다)
-        SW_TRANSIENT uint8                        _bMeshAssembled       : 1;                 ///< 유닛이 베이크한 메시를 그린다 — 구울 것이 없어져도 원본으로 되돌려야 한다
-        SW_TRANSIENT uint8                        _bProportionTask      : 1;                 ///< 본 비율 단계 작업을 몸 유닛에 등록했다(비율이 있을 때만 등록해 군중 공유를 막지 않는다)
-        SW_TRANSIENT uint8                        _bMeshMerged          : 1;                 ///< 몸 유닛이 합친 메시를 그리고 구간 이름을 가졌다 — 합치지 않게 되면 되돌려야 한다
-        SW_TRANSIENT uint8                        _bMeshApplyQueued     : 1;                 ///< 다 읽은 조립의 걸기를 틱 뒤로 미뤄 두었다 — 그동안 원본 내용 id 가 아직 없어 낡음 판정을 하지 않는다
-        SW_TRANSIENT uint8                        _bPartsStripped       : 1;                 ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
-        SW_CODEC_STATE uint8                      _bSelectionSet        : 1;                 ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
+        PROPERTY( Category = "Appearance", DisplayName = "Merge Parts",
+                  Tooltip = "Merge the body and the skinned parts that follow it into one sectioned mesh: one skinning unit and one pose, each part still drawn with its own material" )
+        uint8                  _bMergeParts          : 1;
+        SW_TRANSIENT uint8     _bAssembleScheduled   : 1;
+        SW_TRANSIENT uint8     _bStarted             : 1;
+        SW_TRANSIENT uint8     _bMeshAssemblyPending : 1; ///< 요청한 것을 아직 걸지 않았다(씬의 에셋 대기 목록에 걸려 있다)
+        SW_TRANSIENT uint8     _bMeshAssembled       : 1; ///< 유닛이 베이크한 메시를 그린다 — 구울 것이 없어져도 원본으로 되돌려야 한다
+        SW_TRANSIENT uint8     _bProportionTask      : 1; ///< 본 비율 단계 작업을 몸 유닛에 등록했다(비율이 있을 때만 등록해 군중 공유를 막지 않는다)
+        SW_TRANSIENT uint8     _bMeshMerged          : 1; ///< 몸 유닛이 합친 메시를 그리고 구간 이름을 가졌다 — 합치지 않게 되면 되돌려야 한다
+        SW_TRANSIENT uint8     _bMeshApplyQueued     : 1; ///< 다 읽은 조립의 걸기를 틱 뒤로 미뤄 두었다 — 그동안 원본 내용 id 가 아직 없어 낡음 판정을 하지 않는다
+        SW_TRANSIENT uint8     _bPartsStripped       : 1; ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
+        SW_CODEC_STATE uint8   _bSelectionSet        : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
+        [[maybe_unused]] uint8 _reservedFlags        : 6;
         SW_TRANSIENT vector<TComponentHandle<MeshSectionComponent>> _listBodySection;        ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         SW_TRANSIENT CharacterSurfaceState                          _surface;                ///< 표면 상태(`_surfaceChannelsPath` 가 있을 때만 채널을 가진다)
         SW_TRANSIENT CharacterSurfaceBinding                        _surfaceBinding;         ///< 표면 상태를 부품 머티리얼에 올리고 마스크 텍스처를 쥔다

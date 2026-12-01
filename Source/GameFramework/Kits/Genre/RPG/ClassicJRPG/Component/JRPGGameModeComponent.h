@@ -172,53 +172,53 @@ namespace sw
 
     private:
         PROPERTY( Category = "Party", DisplayName = "Heroes", Tooltip = "Class ids (catalog) of the party, one member each" )
-        vector<CatalogKey<JRPGClassDef>> _listHero;
+        vector<CatalogKey<JRPGClassDef>> _listHero{};
         PROPERTY( Category = "Trail", DisplayName = "Area", Tooltip = "Encounter area (catalog) rolled on every step" )
-        CatalogKey<JRPGAreaDef> _area;
+        CatalogKey<JRPGAreaDef> _area{};
         PROPERTY( Category = "Trail", DisplayName = "Boss", Tooltip = "Enemy ids (catalog) waiting at the goal" )
-        vector<CatalogKey<JRPGEnemyDef>> _listBoss;
+        vector<CatalogKey<JRPGEnemyDef>> _listBoss{};
         PROPERTY( Category = "Trail", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the party starts at" )
-        float2 _startPosition;
+        float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Goal", Tooltip = "Absolute ground-plane position (X, Z) of the boss" )
-        float2 _goalPosition;
+        float2 _goalPosition{ 12.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the inn" )
-        float2 _restPosition;
+        float2 _restPosition{ 0.0f, 2.0f };
         PROPERTY( Category = "Trail", DisplayName = "Trail Min", Tooltip = "Lowest ground-plane corner the party can walk to" )
-        float2 _trailMin;
+        float2 _trailMin{ -2.0f, -3.0f };
         PROPERTY( Category = "Trail", DisplayName = "Trail Max", Tooltip = "Highest ground-plane corner the party can walk to" )
-        float2 _trailMax;
+        float2 _trailMax{ 14.0f, 3.0f };
         PROPERTY( Category = "Trail", DisplayName = "Use Radius", Tooltip = "Distance at which the inn and the boss react", Min = 0.1, Units = m )
-        float32 _useRadius;
+        float32 _useRadius{ 1.0f };
         PROPERTY( Category = "Trail", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed;
+        float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Trail", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius;
+        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
-        float32 _stepLength;
+        float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )
-        JRPGBattleSettings _battleSettings;
+        JRPGBattleSettings _battleSettings{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Windows", Tooltip = "Windows that count as a timed hit or block; empty = rounds run without timing" )
-        vector<TimingWindow> _listTimingWindow;
+        vector<TimingWindow> _listTimingWindow{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Time after a swing starts at which to press", Min = 0.0 )
-        Duration _timingTargetSeconds;
+        Duration _timingTargetSeconds{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Time one swing waits for the press", Min = 0.1 )
-        Duration _timingDurationSeconds;
+        Duration _timingDurationSeconds{ Duration::fromMilliseconds( 700 ) };
         PROPERTY( Category = "Battle", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 7 };
         PROPERTY( Category = "Economy", DisplayName = "Start Gold", Min = 0 )
-        int32 _startGold;
+        int32 _startGold{ 0 };
         PROPERTY( Category = "Economy", DisplayName = "Inn Price", Tooltip = "Gold per living member to rest", Min = 0 )
-        int32 _innPrice;
+        int32 _innPrice{ 4 };
         PROPERTY( Category = "Economy", DisplayName = "Revive Price", Tooltip = "Gold per level to revive a fallen member", Min = 0 )
-        int32 _revivePrice;
+        int32 _revivePrice{ 10 };
         PROPERTY( Category = "Equipment", DisplayName = "Start Items", Tooltip = "Item ids (item catalog) in the bag at the start; gear is equipped from here and a class change may need one" )
-        vector<CatalogKey<ItemDef>> _listStartItem;
+        vector<CatalogKey<ItemDef>> _listStartItem{};
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1 )
-        int32 _bagSlotCount;
+        int32 _bagSlotCount{ 8 };
         PROPERTY( Category = "Class", DisplayName = "Rest Class", Tooltip = "Class (catalog) taught at the inn; empty = no class change" )
-        CatalogKey<JRPGClassDef> _restClass;
+        CatalogKey<JRPGClassDef> _restClass{};
         PROPERTY( Category = "Class", DisplayName = "Class Change Level", Tooltip = "Lowest level that may change class", Min = 1 )
-        int32 _classChangeLevel;
+        int32 _classChangeLevel{ JRPGParty::kClassChangeMinLevel };
         PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventKind Sounds", Tooltip = "Sound event per JRPGBattleEventKind; an empty value is silent (every key must be written)" )
         EnumArray<JRPGBattleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
@@ -253,29 +253,29 @@ namespace sw
         SW_TRANSIENT vector<JRPGBattleEvent> _listBattleEvent;
         SW_TRANSIENT vector<JRPGPartyEvent> _listPartyEvent;
         PROPERTY( RuntimeState )
-        float2              _playerPosition;
+        float2              _playerPosition{ 0.0f, 0.0f };
         SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _strideProgress; ///< 다음 걸음까지 걸은 거리(m)
+        float32 _strideProgress{ 0.0f }; ///< 다음 걸음까지 걸은 거리(m)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _commandMember; ///< 전투 중 명령을 기다리는 멤버
+        int32 _commandMember{ 0 }; ///< 전투 중 명령을 기다리는 멤버
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _battleCount; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
+        int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
-        vector<float32> _listTimingOffset; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
+        vector<float32> _listTimingOffset{}; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<uint8> _listTimingPressed; ///< 그 차례에 눌렀다
+        vector<uint8> _listTimingPressed{}; ///< 그 차례에 눌렀다
         PROPERTY( RuntimeState, Min = 0.0 )
-        float32 _timingElapsed;
+        float32 _timingElapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _timingStep; ///< 지금 차례(멤버 번호, 멤버 수와 같으면 막기)
+        int32 _timingStep{ 0 }; ///< 지금 차례(멤버 번호, 멤버 수와 같으면 막기)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _timedCount;
+        int32 _timedCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _classChangeCount;
+        int32 _classChangeCount{ 0 };
         PROPERTY( RuntimeState )
-        JRPGGamePhase _phase;
+        JRPGGamePhase _phase{ JRPGGamePhase::Explore };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bBossBattle;
+        uint8 _bBossBattle{ SW_FALSE };
     };
 } // namespace sw

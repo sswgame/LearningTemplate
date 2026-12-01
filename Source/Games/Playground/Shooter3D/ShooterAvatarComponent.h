@@ -112,41 +112,41 @@ namespace sw
 
     private:
         PROPERTY( Category = "Avatar", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent this body follows" )
-        GameObjectHandle _player;
+        GameObjectHandle _player{};
         PROPERTY( Category = "Avatar", DisplayName = "Walk Threshold", Tooltip = "Below this speed the body stands", Min = 0.0, Units = "m/s" )
-        float32 _walkThreshold;
+        float32 _walkThreshold{ 0.4f };
         PROPERTY( Category = "Avatar", DisplayName = "Run Threshold", Tooltip = "At or above this forward speed the run clip plays", Min = 0.0, Units = "m/s" )
-        float32 _runThreshold;
+        float32 _runThreshold{ 3.0f };
         PROPERTY( Category = "Avatar", DisplayName = "Hit Pause", Tooltip = "Seconds the upper-body layers step aside for the hit reaction", Min = 0.0 )
         Duration _hitPauseSeconds;
         PROPERTY( Category = "Avatar", DisplayName = "Turn Rate", Tooltip = "Fastest the body turns to the view direction", Min = 0.0, Units = "rad/s" )
-        float32 _turnRate;
+        float32 _turnRate{ 10.0f };
         PROPERTY( Category = "Avatar", DisplayName = "Layer Blend Rate", Tooltip = "How fast the aim and shoot layer weights follow their target", Min = 0.0 )
-        float32 _layerBlendRate;
+        float32 _layerBlendRate{ 10.0f };
         PROPERTY( Required, Category = "Avatar", DisplayName = "Left Foot Bone", Tooltip = "Bone used to measure the foot speed of locomotion clips" )
-        hashed_string _leftFootBone;
+        hashed_string _leftFootBone{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Right Foot Bone", Tooltip = "Bone used to measure the foot speed of locomotion clips" )
-        hashed_string _rightFootBone;
+        hashed_string _rightFootBone{};
         PROPERTY( Category = "Avatar", DisplayName = "Min Play Rate", Tooltip = "Slowest play rate speed matching may choose", Min = 0.0 )
-        float32 _minPlayRate;
+        float32 _minPlayRate{ 0.6f };
         PROPERTY( Category = "Avatar", DisplayName = "Max Play Rate", Tooltip = "Fastest play rate speed matching may choose", Min = 0.0 )
-        float32 _maxPlayRate;
+        float32 _maxPlayRate{ 1.8f };
         PROPERTY( Category = "Avatar", DisplayName = "Min Locomotion Foot Speed", Tooltip = "A clip whose feet move slower than this is not a locomotion clip and keeps its play rate", Min = 0.0, Units = "m/s" )
-        float32 _minLocomotionFootSpeed;
+        float32 _minLocomotionFootSpeed{ 0.3f };
         PROPERTY( Category = "First Person", DisplayName = "Head Rig Slot", Tooltip = "Rig weight slot of the ScaleBone node that hides the head in first person" )
-        hashed_string _firstPersonHeadSlot;
+        hashed_string _firstPersonHeadSlot{};
         PROPERTY( Category = "First Person", DisplayName = "First Person Hands Slot", Tooltip = "Rig weight slot of the IK nodes that hold the view weapon; on only in first person" )
-        hashed_string _firstPersonHandsSlot;
+        hashed_string _firstPersonHandsSlot{};
         PROPERTY( Category = "First Person", DisplayName = "Third Person Hands Slot", Tooltip = "Rig weight slot of the IK nodes that hold the body's weapon; on only in third person" )
-        hashed_string _thirdPersonHandsSlot;
+        hashed_string _thirdPersonHandsSlot{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Two Hand Hold Slot", Tooltip = "Rig weight slot of the IK node that puts the right hand at the shouldered two-handed hold; on while aiming a two-handed weapon" )
-        hashed_string _twoHandHoldSlot;
+        hashed_string _twoHandHoldSlot{};
         PROPERTY( Category = "First Person", DisplayName = "Hidden Appearance Slots", Tooltip = "Appearance slots whose parts are hidden in first person (head gear, the body's weapon)" )
-        vector<hashed_string> _listFirstPersonHiddenSlot;
+        vector<hashed_string> _listFirstPersonHiddenSlot{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Stride Node", Tooltip = "StrideWarping node of this body's pose modifier rig that takes the rest of the speed matching" )
-        string _strideNode;
+        string _strideNode{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Look Source Object", Tooltip = "Object name of the rig target the player object is bound to (its camera drives the look-at)" )
-        hashed_string _lookSourceObject;
+        hashed_string _lookSourceObject{};
 
         SW_TRANSIENT LocomotionDirectionFilter _locomotion;
         SW_TRANSIENT unordered_map<const AnimationClip*, float32> _mapClipFootSpeed; ///< 클립마다 한 번 측정한 레퍼런스 스켈레톤의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다

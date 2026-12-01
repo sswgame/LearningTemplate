@@ -90,26 +90,26 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Track", Required, Tooltip = "Track id in the catalog" )
-        CatalogKey<KartTrackDef> _trackID;
+        CatalogKey<KartTrackDef> _trackID{};
         /**
          * @brief 켜면 같은 오브젝트의 닫힌 `SplineComponent` 가 중심선이고 트랙 정의의 점은 읽지 않습니다. 스플라인이 없거나 열려 있으면 경기를 열지 않습니다.
          * @details 강 어댑터(`SplineRiverPathComponent`)처럼 같은 오브젝트의 스플라인을 읽는다. 카탈로그는 데이터라 씬 오브젝트를 가리키지 않는다.
          *          길 메시(`SplineRoadComponent`)도 같은 스플라인을 읽으므로 그린 길과 달리는 길이 같다.
          */
         PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
-        bool _bSceneSpline;
+        bool _bSceneSpline{ false };
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
-        AssetRef<KartItemCatalog> _itemCatalog;
+        AssetRef<KartItemCatalog> _itemCatalog{};
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
-        AssetRef<KinematicVehicleSettings> _vehicleSettings;
+        AssetRef<KinematicVehicleSettings> _vehicleSettings{};
         PROPERTY( Category = "Race", DisplayName = "Bots", Tooltip = "Karts driven by the AI", Min = 1, Max = 7 )
-        int32 _botCount;
+        int32 _botCount{ 3 };
         PROPERTY( Required, Category = "Race", DisplayName = "Race", Tooltip = "Rules of the race and the karts the AI drives; every value is required" )
-        KartRaceSettings _raceSettings;
+        KartRaceSettings _raceSettings{};
         PROPERTY( Category = "Race", DisplayName = "First Reward", Tooltip = "Money for first place", Min = 0 )
-        int32 _firstReward;
+        int32 _firstReward{ 0 };
         PROPERTY( Category = "Race", DisplayName = "Reward Step", Tooltip = "Money less for every place after the first (never below 0)", Min = 0 )
-        int32 _rewardStep;
+        int32 _rewardStep{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventKind Sounds", Tooltip = "Sound event per KartRaceEventKind; an empty value is silent (every key must be written)" )
         EnumArray<KartRaceEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Go Sound" )

@@ -20,12 +20,7 @@
 namespace sw
 {
     MinigameRewardComponent::MinigameRewardComponent()
-        : _listReward{}
-        , _playerState{}
-        , _listCurrency{}
-        , _listReputation{}
-        , _listQuest{}
-        , _finishedSubscription{}
+        : _finishedSubscription{}
         , _appliedCount{}
     {
     }

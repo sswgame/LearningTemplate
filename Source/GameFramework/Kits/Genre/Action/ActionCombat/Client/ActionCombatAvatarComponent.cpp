@@ -56,25 +56,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the player (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that strikes (required)" )
-        hashed_string _attackAction;
+        hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action that dashes (required)" )
-        hashed_string _dashAction;
+        hashed_string _dashAction{};
         PROPERTY( Category = "View", DisplayName = "Player View", Tooltip = "Object whose RuleHealthViewComponent shows the player's rule HP (health bar); empty = no bar" )
-        GameObjectHandle _playerView;
+        GameObjectHandle _playerView{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to the actors, projectiles and the player" )
-        AssetRef<PrefabAsset> _spherePrefab;
+        AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Room Look" )
-        ActionCombatRoomLook _roomLook;
+        ActionCombatRoomLook _roomLook{};
         PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m )
-        float32 _playerRadius;
+        float32 _playerRadius{ 0.28f };
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
-        float32 _playerHeight;
+        float32 _playerHeight{ 0.5f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Invulnerable Color", Tooltip = "Player color while a dash makes it invulnerable" )
-        SRGBColor _invulnerableColor;
+        SRGBColor _invulnerableColor{};
 
         SW_TRANSIENT PrefabViewBatch _sphereViews;
         SW_TRANSIENT uint8           _bViewReset         : 1; ///< 이 판에서 HP 바 스냅숏을 연출 없이 다시 두었다
@@ -84,16 +84,6 @@ namespace sw
 
     ActionCombatAvatarComponent::ActionCombatAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ActionCombatAvatarComponent::updateAvatar, &ActionCombatAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _attackAction{}
-        , _dashAction{}
-        , _playerView{}
-        , _spherePrefab{}
-        , _roomLook{}
-        , _playerRadius{ 0.28f }
-        , _playerHeight{ 0.5f }
-        , _playerColor{}
-        , _invulnerableColor{}
         , _sphereViews{}
         , _bViewReset{ SW_FALSE }
         , _bPlayerViewMissing{ SW_FALSE }

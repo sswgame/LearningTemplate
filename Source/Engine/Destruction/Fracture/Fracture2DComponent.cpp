@@ -46,29 +46,24 @@ namespace sw
         /** @brief 설정대로 한 번 쪼갭니다. */
         void ensureFracture();
 
+    private:
         PROPERTY( Category = "Fracture 2D", DisplayName = "Outline", Tooltip = "Polygon in object XY (counter-clockwise); empty uses Size" )
-        vector<float2> _listBorder;
+        vector<float2> _listBorder{};
         PROPERTY( Category = "Fracture 2D", DisplayName = "Cluster Levels", Tooltip = "Clusters per level, top to bottom (big chunks break first)" )
-        vector<uint32> _listLevelCount;
+        vector<uint32> _listLevelCount{};
         PROPERTY( Category = "Fracture 2D", DisplayName = "Size", Tooltip = "Box size when there is no outline (bottom centre at the origin)", Units = m )
-        float2 _size;
+        float2 _size{ 2.0f, 2.0f };
         PROPERTY( Category = "Fracture 2D", DisplayName = "Pieces", Min = 1.0, Tooltip = "Voronoi sites (uniform / clustered)" )
-        uint32 _pieceCount;
+        uint32 _pieceCount{ 12 };
         PROPERTY( Category = "Fracture 2D", DisplayName = "Fracture Seed", Tooltip = "Same seed and shape give the same pieces on every machine" )
-        uint32 _fractureSeed;
+        uint32 _fractureSeed{ 1 };
         PROPERTY( Category = "Fracture 2D", DisplayName = "Pattern", Tooltip = "Where the Voronoi sites go" )
-        FracturePattern                 _pattern;
+        FracturePattern                 _pattern{ FracturePattern::Uniform };
         shared_ptr<const FractureAsset> _asset2D;
     };
 
     Fracture2DComponent::Fracture2DComponent()
         : FractureBaseComponent()
-        , _listBorder{}
-        , _listLevelCount{}
-        , _size{ 2.0f, 2.0f }
-        , _pieceCount{ 12 }
-        , _fractureSeed{ 1 }
-        , _pattern{ FracturePattern::Uniform }
         , _asset2D{}
     {
     }

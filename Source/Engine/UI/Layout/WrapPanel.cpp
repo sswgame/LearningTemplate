@@ -35,9 +35,6 @@ namespace sw
 {
     WrapPanel::WrapPanel()
         : PanelWidget{}
-        , _itemSpacing{ 0.0f }
-        , _lineSpacing{ 0.0f }
-        , _orientation{ UIOrientation::Horizontal }
     {
     }
 

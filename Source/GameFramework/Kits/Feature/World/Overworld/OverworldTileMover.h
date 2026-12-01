@@ -119,7 +119,7 @@ namespace sw
     private:
         TileMap* _pTileMap;
         PROPERTY( RuntimeState )
-        string                                  _pendingWarpMap;
+        string                                  _pendingWarpMap{};
         SW_CODEC_STATE TileStepLocomotion       _loco;
         SW_CODEC_STATE int2                     _tile;             ///< 현재 타일 좌표
         SW_CODEC_STATE int2                     _pendingWarpSpawn; ///< 워프 후 배치될 타일 좌표

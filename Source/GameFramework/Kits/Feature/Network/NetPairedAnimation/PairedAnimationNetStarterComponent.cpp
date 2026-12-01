@@ -37,6 +37,7 @@ namespace sw
         /** @brief 같은 오브젝트의 `PairedAnimationComponent` 로 세션을 시작합니다(틱 뒤에 불립니다). */
         void startSession();
 
+    private:
         PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts" )
         Duration _restartDelaySeconds;
 

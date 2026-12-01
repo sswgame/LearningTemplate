@@ -364,15 +364,16 @@ namespace sw
             vector<hashed_string> _listBone{};
         };
 
+    private:
         PROPERTY( Category = "Animation", DisplayName = "Skeleton", Tooltip = "Skeleton asset; empty uses a one-bone implicit skeleton" )
-        AssetRef<Skeleton> _skeletonPath;
+        AssetRef<Skeleton> _skeletonPath{};
         PROPERTY( Category = "Animation", DisplayName = "Update Rate Divisor", Tooltip = "Build the pose every N frames (animation LOD)", Min = 1.0, Max = 16.0 )
-        uint32 _updateRateDivisor;
+        uint32 _updateRateDivisor{ 1 };
         PROPERTY( Category = "Animation", DisplayName = "Skinning Method", Tooltip = "Linear blends bone matrices; Dual Quaternion keeps volume at twisted joints" )
-        SkinningMethod _skinningMethod;
+        SkinningMethod _skinningMethod{ SkinningMethod::Linear };
         PROPERTY( Category = "Animation", DisplayName = "Visibility Based Tick Option",
                   Tooltip = "What keeps running while not visible: time, notifies and root motion always; AlwaysTickPoseAndRefreshBones also refreshes bones (required by hit zones and socket hit windows)" )
-        VisibilityBasedAnimationTickOption _visibilityBasedTickOption;
+        VisibilityBasedAnimationTickOption _visibilityBasedTickOption{ VisibilityBasedAnimationTickOption::AlwaysTickPose };
         SharedAssetRef<Skeleton>           _skeleton;
         /// @brief 스킨드 메시의 공유 원본입니다. 동일성 확인과 핫 리로드 대조에 씁니다. 이 컴포넌트의 메시는 그 복사본입니다.
         SW_TRANSIENT shared_ptr<Mesh> _skinSourceMesh;

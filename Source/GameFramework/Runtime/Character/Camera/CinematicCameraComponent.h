@@ -77,11 +77,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Cinematic", DisplayName = "Blend Curve", Tooltip = "Curve of the game to cinematic blends; the sequence gives the duration" )
-        BlendCurve _cinematicBlendCurve;
+        BlendCurve _cinematicBlendCurve{ BlendCurve::SmoothStep };
         PROPERTY( Category = "Cinematic", DisplayName = "Local Player", Tooltip = "Local player whose camera manager receives pending views" )
-        uint32 _localPlayerIndex;
+        uint32 _localPlayerIndex{ 0 };
         PROPERTY( Category = "Cinematic", DisplayName = "Shake Frequency", Min = 0.0, Tooltip = "Phase speed of sequencer shakes", Units = "rad/s" )
-        float32 _shakeFrequency;
+        float32 _shakeFrequency{ 30.0f };
 
         SW_TRANSIENT GameObjectHandle _currentCutCamera;   ///< 지금 화면을 덮는 컷 카메라
         Subscription                  _signalSubscription; ///< 시퀀스 플레이어의 카메라 신호 구독

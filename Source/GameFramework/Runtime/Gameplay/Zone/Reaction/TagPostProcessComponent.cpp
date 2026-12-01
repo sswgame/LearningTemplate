@@ -15,11 +15,7 @@
 namespace sw
 {
     TagPostProcessComponent::TagPostProcessComponent()
-        : _tag{}
-        , _postProcess{}
-        , _fadeInTimeSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _fadeOutTimeSeconds{ Duration::fromSeconds( 1 ) }
-        , _weight{ 0.0f }
+        : _weight{ 0.0f }
     {
     }
 

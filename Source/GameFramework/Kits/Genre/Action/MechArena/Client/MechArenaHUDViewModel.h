@@ -41,22 +41,22 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 1.0f };
         PROPERTY( DisplayName = "Boost Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _boostRatio;
+        float32 _boostRatio{ 1.0f };
         PROPERTY( DisplayName = "Ammo" )
-        int32 _ammo;
+        int32 _ammo{ 0 };
         PROPERTY( DisplayName = "Player Gauge" )
-        int32 _playerGauge;
+        int32 _playerGauge{ 0 };
         PROPERTY( DisplayName = "Enemy Gauge" )
-        int32 _enemyGauge;
+        int32 _enemyGauge{ 0 };
         PROPERTY( DisplayName = "Overheat Visibility" )
-        WidgetVisibility _overheatVisibility;
+        WidgetVisibility _overheatVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Destroyed Visibility" )
-        WidgetVisibility _destroyedVisibility;
+        WidgetVisibility _destroyedVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

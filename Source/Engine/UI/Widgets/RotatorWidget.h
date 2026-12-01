@@ -74,9 +74,9 @@ namespace sw
         float32           _releaseLocalX;    ///< 마지막으로 뗀 위치의 가로(로컬)입니다. `handleClick` 이 어느 쪽을 눌렀는지 읽습니다.
         bool              _bHasReleasePoint; ///< `_releaseLocalX` 가 이번 클릭의 것인지 나타냅니다(`UI.Accept` 클릭에는 위치가 없다).
         PROPERTY( DisplayName = "Options" )
-        vector<string> _listOption;
+        vector<string> _listOption{};
         PROPERTY( DisplayName = "Selected Index" )
-        uint32 _selectedIndex;
+        uint32 _selectedIndex{ constant::invalid_index::kUint32 };
         PROPERTY( DisplayName = "Arrow Color" )
         float4 _arrowColor;
     };

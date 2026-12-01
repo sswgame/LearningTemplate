@@ -230,7 +230,7 @@ namespace sw
     private:
         SW_CODEC_STATE vector<ScavengerCrewMember> _listCrew;
         PROPERTY( RuntimeState )
-        vector<ScavengerScrap> _listShipScrap;
+        vector<ScavengerScrap> _listShipScrap{};
         SW_TRANSIENT NotificationBuffer<ScavengerEvent> _eventBuffer;
         const ScavengerCatalog*                         _pCatalog;        ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
         const WeatherCatalog*                           _pWeatherCatalog; ///< 빌린 날씨 표
@@ -247,12 +247,12 @@ namespace sw
         WeatherState*                                   _pWeather;     ///< 빌린 날씨이다. 내리면 그 위성의 날씨로 바꾼다
         const ScavengerMoonDef*                         _pMoon;
         PROPERTY( RuntimeState )
-        uint32 _seed;
+        uint32 _seed{ 1u };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _hoursOnMoon;
+        float32 _hoursOnMoon{ 0.0f };
         PROPERTY( RuntimeState )
-        ScavengerPhase _phase;
+        ScavengerPhase _phase{ ScavengerPhase::InOrbit };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bDuskAnnounced;
+        uint8 _bDuskAnnounced{ SW_FALSE };
     };
 } // namespace sw

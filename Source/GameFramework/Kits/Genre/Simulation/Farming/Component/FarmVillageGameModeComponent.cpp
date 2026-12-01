@@ -45,20 +45,7 @@ namespace sw
 namespace sw
 {
     FarmVillageGameModeComponent::FarmVillageGameModeComponent()
-        : _scheduleDataPath{}
-        , _villagerPrefab{}
-        , _listVillagerPreset{}
-        , _navOrigin{}
-        , _navWidth{ 0 }
-        , _navHeight{ 0 }
-        , _navCellSize{ 0.0f }
-        , _navObstacleNames{}
-        , _navObstacleClearance{ 0.4f }
-        , _bodyCatchUpScale{ 1.5f }
-        , _bodySnapDistance{ 3.0f }
-        , _bodyAccelerationPerSpeed{ 10.0f }
-        , _bodySlowDistance{ 1.0f }
-        , _pCatalog{}
+        : _pCatalog{}
         , _navGrid{}
         , _pathfinder{}
         , _finePathing{ &_navGrid, &_pathfinder, WorldPlane::XZ }

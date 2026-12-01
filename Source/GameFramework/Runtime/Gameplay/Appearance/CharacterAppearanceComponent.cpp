@@ -283,13 +283,7 @@ namespace sw
     }
 
     CharacterAppearanceComponent::CharacterAppearanceComponent()
-        : _presetID{}
-        , _seed{ 0 }
-        , _surfaceChannelsPath{}
-        , _skinBakeResolution{ 512 }
-        , _bMergeParts{ SW_FALSE }
-        , _reservedProperty{ 0 }
-        , _bodyProportion{}
+        : _bodyProportion{}
         , _listShapeMorph{}
         , _bodyShapeSet{}
         , _footLift{ 0.0f }
@@ -321,6 +315,7 @@ namespace sw
         , _fitPartReload{}
         , _bodyPart{ constant::invalid_index::kInt32 }
         , _bPartsVisible{ true }
+        , _bMergeParts{ SW_FALSE }
         , _bAssembleScheduled{ SW_FALSE }
         , _bStarted{ SW_FALSE }
         , _bMeshAssemblyPending{ SW_FALSE }
@@ -330,6 +325,7 @@ namespace sw
         , _bMeshApplyQueued{ SW_FALSE }
         , _bPartsStripped{ SW_FALSE }
         , _bSelectionSet{ SW_FALSE }
+        , _reservedFlags{ 0 }
         , _surface{}
         , _surfaceBinding{}
         , _loadedSurfaceChannels{}

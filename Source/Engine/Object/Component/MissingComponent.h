@@ -45,18 +45,18 @@ namespace sw
 
     private:
         PROPERTY( ReadOnly, Category = "Missing", DisplayName = "Missing Type", Tooltip = "The type this component had when it was saved" )
-        string _originalTypeName;
+        string _originalTypeName{};
         /** @brief 원문 형식(`SerializeFormat` 의 값)입니다. */
         PROPERTY( HideInInspector )
-        uint8 _originalFormat;
+        uint8 _originalFormat{ 0 };
         /** @brief XML · JSON 원문입니다. */
         PROPERTY( HideInInspector )
-        string _originalText;
+        string _originalText{};
         /** @brief 바이너리 본문입니다. */
         PROPERTY( HideInInspector )
-        vector<uint8> _originalBytes;
+        vector<uint8> _originalBytes{};
         /** @brief 풀지 못한 참조의 키 글입니다. 바이너리 스냅샷(플레이 · 되돌리기)을 지나도 남게 저장합니다. */
         PROPERTY( HideInInspector )
-        vector<string> _listReferencedKey;
+        vector<string> _listReferencedKey{};
     };
 } // namespace sw

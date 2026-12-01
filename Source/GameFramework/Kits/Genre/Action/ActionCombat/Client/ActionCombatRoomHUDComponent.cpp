@@ -23,14 +23,7 @@
 namespace sw
 {
     ActionCombatRoomHUDComponent::ActionCombatRoomHUDComponent()
-        : _notificationSeconds{ Duration::fromMilliseconds( 2500 ) }
-        , _clearShake{ 0.08f }
-        , _bossShakeScale{ 2.0f }
-        , _defeatShake{ 0.15f }
-        , _damageShake{ 0.03f }
-        , _damageShakeRadius{ 12.0f }
-        , _shakeSeconds{ Duration::fromMilliseconds( 350 ) }
-        , _viewModel{}
+        : _viewModel{}
         , _gateSubscription{}
         , _clearedSubscription{}
         , _defeatedSubscription{}

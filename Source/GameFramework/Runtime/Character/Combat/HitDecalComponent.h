@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -55,20 +56,21 @@ namespace sw
     private:
         void handleHit( const HitInfo& hit );
 
+    private:
         PROPERTY( Required, Category = "Decal", DisplayName = "Decal Prefab", Tooltip = "Prefab whose primary component is a Decal (texture, colour, lifetime, rain wash)" )
-        AssetRef<PrefabAsset> _decalPrefab;
+        AssetRef<PrefabAsset> _decalPrefab{};
         PROPERTY( Category = "Decal", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "How far behind (then below) the hit a surface is searched" )
-        float32 _reach;
+        float32 _reach{ 2.5f };
         PROPERTY( Category = "Decal", DisplayName = "Size Min", Min = 0.01, Units = m, Tooltip = "Smallest decal side" )
-        float32 _sizeMin;
+        float32 _sizeMin{ 0.5f };
         PROPERTY( Category = "Decal", DisplayName = "Size Max", Min = 0.01, Units = m, Tooltip = "Largest decal side" )
-        float32 _sizeMax;
+        float32 _sizeMax{ 1.0f };
         PROPERTY( Category = "Decal", DisplayName = "Depth", Min = 0.01, Units = m, Tooltip = "Projection depth of the decal box" )
-        float32 _depth;
+        float32 _depth{ 0.4f };
         PROPERTY( Category = "Decal", DisplayName = "Min Damage", Min = 0.0, Tooltip = "Hits below this damage (after the zone multiplier) leave no decal" )
-        float32 _minDamage;
+        float32 _minDamage{ 1.0f };
         PROPERTY( Category = "Decal", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the size and angle sequence" )
-        uint32 _seed;
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
         SW_TRANSIENT GameRandom _random;
         SW_TRANSIENT uint32     _spawnedCount;

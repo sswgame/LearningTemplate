@@ -15,10 +15,6 @@ namespace sw
     ButtonWidget::ButtonWidget()
         : BorderPanel{}
         , _onClicked{}
-        , _hoveredBrush{}
-        , _pressedBrush{}
-        , _disabledBrush{}
-        , _command{}
     {
         const UIWidgetSkin::Button& skin = UIWidgetSkin::get()._button;
         setBackground( skin._brush._normal );

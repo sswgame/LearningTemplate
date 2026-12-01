@@ -37,8 +37,7 @@ namespace sw
     }
 
     PoseRetargetComponent::PoseRetargetComponent()
-        : _profilePath{}
-        , _pProfile{}
+        : _pProfile{}
         , _retargeter{}
         , _targetReference{}
         , _source{}

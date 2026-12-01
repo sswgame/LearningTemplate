@@ -19,7 +19,6 @@ namespace sw
         : _stamina{}
         , _random{}
         , _pCatalog{ nullptr }
-        , _adrenaline{ 0.0f }
     {
     }
 

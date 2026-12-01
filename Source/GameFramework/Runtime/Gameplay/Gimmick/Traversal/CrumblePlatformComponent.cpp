@@ -48,16 +48,14 @@ namespace sw
         PROPERTY( Category = "Crumble", DisplayName = "Respawn Delay", Min = 0.0, Tooltip = "0 never respawns" )
         Duration _respawnDelaySeconds;
         PROPERTY( RuntimeState, Category = "Crumble", DisplayName = "Steps In State", Tooltip = "Runtime" )
-        int32 _stepsInState;
+        int32 _stepsInState{ 0 };
         PROPERTY( RuntimeState, Category = "Crumble", DisplayName = "State", Tooltip = "Runtime" )
-        CrumbleState _state;
+        CrumbleState _state{ CrumbleState::Solid };
     };
 
     CrumblePlatformComponent::CrumblePlatformComponent()
         : _crumbleDelaySeconds{ Duration::fromMilliseconds( 500 ) }
         , _respawnDelaySeconds{ Duration::fromSeconds( 3 ) }
-        , _stepsInState{ 0 }
-        , _state{ CrumbleState::Solid }
     {
     }
 

@@ -56,6 +56,7 @@ namespace sw
         /** @brief 초가 바뀌면 발소리 수 · 래그돌 상태 · 칼 자리를 한 줄 남깁니다. 틱 뒤(게임 스레드)에 부른다. */
         void logEverySecond( const GameObject& enemy, const GameObject& sword );
 
+    private:
         SW_TRANSIENT GameObjectHandle _enemy;
         SW_TRANSIENT GameObjectHandle _sword;
         SW_TRANSIENT float32          _elapsed;

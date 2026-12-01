@@ -53,7 +53,6 @@ namespace sw
         : _context{}
         , _builtinModel{}
         , _spawnDirector{}
-        , _listPoolState{}
         , _eventBuffer{}
         , _listTrace{}
         , _listScratchWeight{}
@@ -61,13 +60,7 @@ namespace sw
         , _pSpawnTable{ nullptr }
         , _pCustomModel{ nullptr }
         , _random{}
-        , _time{ 0.0f }
-        , _phaseTime{ 0.0f }
-        , _intensity{ 0.0f }
         , _seed{ GameRandom::kDefaultSeed }
-        , _pickSerial{ 0 }
-        , _phaseIndex{ constant::invalid_index::kInt32 }
-        , _cycle{ 0 }
     {
     }
 

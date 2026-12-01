@@ -13,11 +13,8 @@ namespace sw
     AdventureTargeting::AdventureTargeting()
         : _settings{}
         , _selector{}
-        , _targetPosition{}
         , _evade{}
         , _invulnerable{}
-        , _state{ AdventureTargetingState::Free }
-        , _bHeld{ SW_FALSE }
     {
     }
 

@@ -40,16 +40,6 @@ namespace sw
 
     CardBattleViewComponent::CardBattleViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _confirmAction{}
-        , _endTurnAction{}
-        , _cardPrefab{}
-        , _enemyPrefab{}
-        , _playableColor{}
-        , _disabledColor{}
-        , _pickedColor{}
-        , _pileColor{}
-        , _enemyColor{}
         , _cardViews{}
         , _enemyViews{}
         , _hudViewModel{ nullptr }

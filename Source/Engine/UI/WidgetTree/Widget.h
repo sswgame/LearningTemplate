@@ -306,21 +306,21 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Name", Tooltip = "Name used by findWidget, style selectors (#name) and explicit navigation" )
-        hashed_string _name;
+        hashed_string _name{};
         PROPERTY( DisplayName = "Style Class", Tooltip = "Space-separated style classes (.primary .danger)", Meta = "NotLocalizable" )
-        string _styleClass;
+        string _styleClass{};
         PROPERTY( DisplayName = "Render Transform" )
-        WidgetRenderTransform _renderTransform;
+        WidgetRenderTransform _renderTransform{};
         PROPERTY( DisplayName = "Layout", Tooltip = "How the parent panel places this widget" )
-        WidgetLayoutSlot _slot;
+        WidgetLayoutSlot _slot{};
         PROPERTY( DisplayName = "Navigation" )
-        WidgetNavigation _navigation;
+        WidgetNavigation _navigation{};
         PROPERTY( DisplayName = "Tooltip", Tooltip = "Text shown when the pointer rests on this widget (empty: none; the nearest ancestor's tooltip shows instead)" )
-        string _tooltip;
+        string _tooltip{};
         PROPERTY( DisplayName = "Accessible Name", Meta = "Localizable", Tooltip = "Name a screen reader reads (empty: derived from the widget's own text). Give sliders, combo boxes and inputs one" )
-        string _accessibleName;
+        string _accessibleName{};
         PROPERTY( DisplayName = "Accessible Labelled By", Tooltip = "Name of a text widget in the same tree that names this widget when Accessible Name is empty (a setting row's label)" )
-        hashed_string _accessibleLabelledBy;
+        hashed_string _accessibleLabelledBy{};
 
         unique_ptr<WidgetPaintCache>       _paintCache;       ///< 마지막으로 칠한 사각형(물리 픽셀)입니다. `UIPaintContext` 가 채우며, 처음 칠할 때 만듭니다.
         shared_ptr<const UIComputedStyle>  _computedStyle;    ///< 계산된 스타일입니다(같은 조건의 위젯이 공유하며, `UIStylePass` 가 정합니다).
@@ -341,19 +341,19 @@ namespace sw
         uint32         _paintAnchor;  ///< 칠한 사각형을 붙일 화면 앵커 번호입니다(없으면 constant::invalid_index::kUint32, `setPaintAnchor`).
 
         PROPERTY( DisplayName = "Opacity", Min = 0.0, Max = 1.0 )
-        float32 _opacity;
+        float32 _opacity{ 1.0f };
         PROPERTY( DisplayName = "Visibility" )
-        WidgetVisibility _visibility;
+        WidgetVisibility _visibility{ WidgetVisibility::Visible };
         PROPERTY( DisplayName = "Override Flow Direction", Tooltip = "Off follows the parent (the culture at the root); fix LeftToRight for numbers and clocks" )
-        bool _bOverrideFlowDirection;
+        bool _bOverrideFlowDirection{ SW_FALSE };
         PROPERTY( DisplayName = "Flow Direction", EditCondition = "_bOverrideFlowDirection" )
-        TextDirection _flowDirection;
+        TextDirection _flowDirection{ TextDirection::LeftToRight };
         PROPERTY( DisplayName = "Override Cursor", Tooltip = "Off follows the parent (Arrow at the root)" )
-        bool _bOverrideCursor;
+        bool _bOverrideCursor{ SW_FALSE };
         PROPERTY( DisplayName = "Cursor", EditCondition = "_bOverrideCursor", Tooltip = "Mouse cursor over this widget" )
-        CursorShape _cursorShape;
+        CursorShape _cursorShape{ CursorShape::Arrow };
         PROPERTY( DisplayName = "Enabled" )
-        bool          _bEnabled;
+        bool          _bEnabled{ SW_TRUE };
         TextDirection _resolvedFlowDirection; ///< 마지막 arrange 에서 푼 흐름 방향입니다(UILayoutPass 가 기록합니다).
         bool          _bHovered;              ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
         bool          _bPointerCaptured;      ///< 포인터를 잡았는지 나타냅니다(UIPointerState 가 기록합니다 — `hasPointerCapture`).

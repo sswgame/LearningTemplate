@@ -58,20 +58,20 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Spawn Table", Tooltip = "Budget and entries of the spawn director" )
-        AssetRef<SpawnTable> _spawnTable;
+        AssetRef<SpawnTable> _spawnTable{};
         PROPERTY( Category = "Data", DisplayName = "Prefab", Tooltip = "Prefab spawned for every entry" )
-        AssetRef<PrefabAsset> _spawnPrefab;
+        AssetRef<PrefabAsset> _spawnPrefab{};
         PROPERTY( Category = "Data", DisplayName = "Seed", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 1 };
 
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _spawnedTotal;
+        int32 _spawnedTotal{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _despawnedTotal;
+        int32 _despawnedTotal{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _aliveCount;
+        int32 _aliveCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _budget;
+        float32 _budget{ 0.0f };
 
         BoundAssetRef<SpawnTable>    _pTable; ///< 감독이 빌려 쓴다
         SW_CODEC_STATE SpawnDirector _director;
@@ -87,14 +87,7 @@ namespace sw
     } // namespace
 
     SpawnDirectorDemoComponent::SpawnDirectorDemoComponent()
-        : _spawnTable{}
-        , _spawnPrefab{}
-        , _seed{ 1 }
-        , _spawnedTotal{ 0 }
-        , _despawnedTotal{ 0 }
-        , _aliveCount{ 0 }
-        , _budget{ 0.0f }
-        , _pTable{}
+        : _pTable{}
         , _director{}
         , _listView{}
     {

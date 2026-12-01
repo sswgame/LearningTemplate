@@ -50,22 +50,22 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Items" )
-        int32 _items;
+        int32 _items{ 0 };
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 0.0f };
         PROPERTY( DisplayName = "Sanity Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _sanityRatio;
+        float32 _sanityRatio{ 0.0f };
         PROPERTY( DisplayName = "Battery Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _batteryRatio;
+        float32 _batteryRatio{ 0.0f };
         PROPERTY( DisplayName = "Dark Visibility" )
-        WidgetVisibility _darkVisibility;
+        WidgetVisibility _darkVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Hallucination Visibility" )
-        WidgetVisibility _hallucinationVisibility;
+        WidgetVisibility _hallucinationVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Fight Visibility" )
-        WidgetVisibility _fightVisibility;
+        WidgetVisibility _fightVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

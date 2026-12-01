@@ -61,9 +61,6 @@ namespace sw
         , _pCatalog{ nullptr }
         , _topology{}
         , _land{}
-        , _turn{ 0 }
-        , _activeUnit{ constant::invalid_index::kInt32 }
-        , _phaseTeam{ kSRPGPlayerTeam }
     {
     }
 

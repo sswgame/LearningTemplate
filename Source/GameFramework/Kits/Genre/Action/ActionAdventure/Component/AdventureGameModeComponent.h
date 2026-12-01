@@ -125,15 +125,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (regions.xml) a new game starts in, at its respawn point" )
-        CatalogKey<AdventureRegionDef> _startRegion;
+        CatalogKey<AdventureRegionDef> _startRegion{};
         PROPERTY( Category = "Start", DisplayName = "Flag Prefix", Tooltip = "Name in front of this game's progress flags in the shared world state (<prefix>.beacon.<region>); required" )
-        hashed_string _flagPrefix;
+        hashed_string _flagPrefix{};
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed;
+        float32 _moveSpeed{ 6.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m )
-        float32 _useRadius;
+        float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
-        AdventureVitalsSettings _vitalsSettings;
+        AdventureVitalsSettings _vitalsSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
@@ -145,7 +145,7 @@ namespace sw
         shared_ptr<const QuestCatalog>        _pQuests; ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         SW_CODEC_STATE AdventureCampaign      _campaign;
         PROPERTY( RuntimeState )
-        float2                         _playerPosition;
+        float2                         _playerPosition{ 0.0f, 0.0f };
         SW_CODEC_STATE float2          _commandMove;       ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         SW_CODEC_STATE FacingDirection _facing;            ///< 손 본문(`serializeGameState`)이 싣는다
         SW_CODEC_STATE hashed_string   _currentRegion;     ///< 지금 서 있는 지역(비면 다음 틱이 진입을 처리한다)
@@ -158,7 +158,7 @@ namespace sw
         SW_TRANSIENT vector<WalletEvent> _listWalletEvent;
         SW_TRANSIENT vector<HealthEvent> _listHealthEvent;
         PROPERTY( RuntimeState, Min = 0 )
-        int32                  _fallCount;
+        int32                  _fallCount{ 0 };
         SW_CODEC_STATE uint8   _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
         [[maybe_unused]] uint8 _reserved   : 7;
     };

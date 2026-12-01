@@ -74,27 +74,27 @@ namespace sw
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Full intensity inside this distance", Units = m, Meta = "Shape=Circle" )
-        float32 _innerRadius;
+        float32 _innerRadius{ 0.0f };
         PROPERTY( Category = "Light", DisplayName = "Outer Radius", Min = 0.01, Tooltip = "Distance at which the light reaches zero", Units = m, Meta = "Shape=Circle" )
-        float32 _outerRadius;
+        float32 _outerRadius{ 4.0f };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
-        float32 _falloffExponent;
+        float32 _falloffExponent{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Inner Angle", Min = 0.0, Max = 360.0, Tooltip = "Full intensity inside this cone angle" )
         Radians _innerAngle;
         PROPERTY( Category = "Light", DisplayName = "Outer Angle", Min = 0.0, Max = 360.0, Tooltip = "Cone angle where the light reaches zero; a full turn is a point light" )
         Radians _outerAngle;
         PROPERTY( Category = "Light", DisplayName = "Normal Map Height", Min = 0.0, Tooltip = "How far in front of the sprite plane the light sits for normal maps",
                   Units = m )
-        float32 _normalMapHeight;
+        float32 _normalMapHeight{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light" )
-        bool _bCastShadows;
+        bool _bCastShadows{ true };
         PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows, larger values widen the penumbra",
                   Units = m )
-        float32 _shadowSoftness;
+        float32 _shadowSoftness{ 0.0f };
         PROPERTY( Category = "Light", DisplayName = "Blend Style", Tooltip = "How this light combines with the other 2D lights" )
-        Light2DBlendStyle _blendStyle;
+        Light2DBlendStyle _blendStyle{ Light2DBlendStyle::Additive };
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Texture multiplied into the light color; it covers the outer radius square, +U along the cone direction" )
-        AssetRef<Texture2D> _cookieTexturePath;
+        AssetRef<Texture2D> _cookieTexturePath{};
     };
 
     /**
@@ -143,18 +143,18 @@ namespace sw
         PROPERTY( Category = "Light", DisplayName = "Points", Tooltip = "Polygon corners in local XY (3 to 64)", Units = m )
         vector<float2> _listPoint;
         PROPERTY( Category = "Light", DisplayName = "Falloff Distance", Min = 0.0, Tooltip = "Distance outside the polygon at which the light reaches zero", Units = m )
-        float32 _falloffDistance;
+        float32 _falloffDistance{ Light2DComponentInternal::kFreeformDefaultFalloff };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
-        float32 _falloffExponent;
+        float32 _falloffExponent{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Normal Map Height", Min = 0.0, Tooltip = "How far in front of the sprite plane the light sits for normal maps",
                   Units = m )
-        float32 _normalMapHeight;
+        float32 _normalMapHeight{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light (seen from the component origin)" )
-        bool _bCastShadows;
+        bool _bCastShadows{ false };
         PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows", Units = m )
-        float32 _shadowSoftness;
+        float32 _shadowSoftness{ 0.0f };
         PROPERTY( Category = "Light", DisplayName = "Blend Style", Tooltip = "How this light combines with the other 2D lights" )
-        Light2DBlendStyle _blendStyle;
+        Light2DBlendStyle _blendStyle{ Light2DBlendStyle::Additive };
     };
 
     /**
@@ -221,16 +221,8 @@ namespace sw
 
     PointLight2DComponent::PointLight2DComponent()
         : LightComponent( shaderslot::kLightTypePoint2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
-        , _innerRadius{ 0.0f }
-        , _outerRadius{ 4.0f }
-        , _falloffExponent{ 1.0f }
         , _innerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
         , _outerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
-        , _normalMapHeight{ 1.0f }
-        , _bCastShadows{ true }
-        , _shadowSoftness{ 0.0f }
-        , _blendStyle{ Light2DBlendStyle::Additive }
-        , _cookieTexturePath{}
     {
     }
 
@@ -279,19 +271,12 @@ namespace sw
     }
 
     FreeformLight2DComponent::FreeformLight2DComponent()
-        : LightComponent( shaderslot::kLightTypeFreeform2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
-        , _listPoint{
-              float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-              float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-              float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
-              float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
-    },
-        _falloffDistance{ Light2DComponentInternal::kFreeformDefaultFalloff },
-        _falloffExponent{ 1.0f },
-        _normalMapHeight{ 1.0f },
-        _bCastShadows{ false },
-        _shadowSoftness{ 0.0f },
-        _blendStyle{ Light2DBlendStyle::Additive }
+        : LightComponent( shaderslot::kLightTypeFreeform2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity ), _listPoint{
+                                                                                                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
+    }
     {
     }
 

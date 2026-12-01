@@ -49,12 +49,7 @@ namespace sw
     }
 
     SplineRoadComponent::SplineRoadComponent()
-        : _shape{}
-        , _bFlattenTerrain{ false }
-        , _terrainFalloff{ 4.0f }
-        , _bakedMesh{}
-        , _bakedSection{}
-        , _previewState{}
+        : _previewState{}
         , _bReportedBakeMissing{ false }
     {
         setCanEverTick( ISplineRoadPreview::find() != nullptr );

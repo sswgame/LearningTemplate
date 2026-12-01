@@ -295,7 +295,6 @@ namespace sw
         : _settings{}
         , _listPilot{}
         , _projectiles{}
-        , _listTeamName{}
         , _eventBuffer{}
         , _listCandidateScratch{}
         , _match{}
@@ -304,9 +303,6 @@ namespace sw
         , _pWeaponCatalog{ nullptr }
         , _pProjectileCatalog{ nullptr }
         , _pMoveCatalog{ nullptr }
-        , _tick{ 0 }
-        , _bStarted{ SW_FALSE }
-        , _bEndReported{ SW_FALSE }
     {
     }
 

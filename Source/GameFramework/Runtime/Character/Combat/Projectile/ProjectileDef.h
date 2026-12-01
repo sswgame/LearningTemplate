@@ -107,51 +107,51 @@ namespace sw
     {
         REFLECT_BODY();
 
-        ProjectileDef();
-
         PROPERTY( Required )
-        hashed_string _id;
+        hashed_string _id{};
         PROPERTY( Name = "tags" )
-        vector<TagID> _listTag; ///< 무기의 받음 조건(`accepts`)과 표면 반응 표의 탄 맞음 줄(`SurfaceReactionDef::_listRequiredTag`)이 묻는 태그(`Ammo.Rifle`, `Ammo.Incendiary`)
+        vector<TagID> _listTag{}; ///< 무기의 받음 조건(`accepts`)과 표면 반응 표의 탄 맞음 줄(`SurfaceReactionDef::_listRequiredTag`)이 묻는 태그(`Ammo.Rifle`, `Ammo.Incendiary`)
         PROPERTY( Min = 0.0 )
-        float32 _damage; ///< 한 발(산탄이면 한 알)의 피해
+        float32 _damage{ 10.0f }; ///< 한 발(산탄이면 한 알)의 피해
         PROPERTY( Min = 0.0, Units = "m/s" )
-        float32 _speed; ///< 0 이면 광선(히트스캔)
+        float32 _speed{ 0.0f }; ///< 0 이면 광선(히트스캔)
         PROPERTY()
-        float32 _gravityScale; ///< 물리 중력에 곱하는 배율. 0 이면 곧게 간다
+        float32 _gravityScale{ 1.0f }; ///< 물리 중력에 곱하는 배율. 0 이면 곧게 간다
         PROPERTY( Min = 0.0 )
-        float32 _drag; ///< 초당 속도 감소 비율(0 = 없음)
+        float32 _drag{ 0.0f }; ///< 초당 속도 감소 비율(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
-        float32 _range; ///< 날아간 거리 상한(0 = 없음)
+        float32 _range{ 80.0f }; ///< 날아간 거리 상한(0 = 없음)
         PROPERTY( Min = 0.0 )
-        Duration _lifetimeSeconds; ///< 수명(0 = 없음)
+        Duration _lifetimeSeconds{}; ///< 수명(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
-        float32 _radius; ///< 맞음 반지름(0 은 선분)
+        float32 _radius{ 0.0f }; ///< 맞음 반지름(0 은 선분)
         PROPERTY( Min = 0.0 )
-        float32 _homingRate; ///< 유도 대상 쪽으로 꺾는 최대 각속도(도/초, 0 = 곧게)
+        float32 _homingRate{ 0.0f }; ///< 유도 대상 쪽으로 꺾는 최대 각속도(도/초, 0 = 곧게)
         PROPERTY( Min = 0 )
-        int32 _pierceCount; ///< 사라지지 않고 더 꿰뚫는 대상 수
+        int32 _pierceCount{ 0 }; ///< 사라지지 않고 더 꿰뚫는 대상 수
         PROPERTY( Min = 0 )
-        int32 _bounceCount; ///< 사라지지 않고 표면에서 튕기는 횟수
+        int32 _bounceCount{ 0 }; ///< 사라지지 않고 표면에서 튕기는 횟수
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _restitution; ///< 튕길 때 남는 속도 비율
+        float32 _restitution{ 1.0f }; ///< 튕길 때 남는 속도 비율
         PROPERTY( Min = 0.0, Units = m )
-        float32 _blastRadius; ///< 끝날 때 터지는 반지름(0 = 터지지 않음). 범위 안의 대상은 쓰는 쪽이 찾는다
+        float32 _blastRadius{ 0.0f }; ///< 끝날 때 터지는 반지름(0 = 터지지 않음). 범위 안의 대상은 쓰는 쪽이 찾는다
         PROPERTY( Min = 0.0, Units = m )
-        float32 _falloffStart; ///< 이 거리까지는 피해 그대로(0 = 감쇠 없음)
+        float32 _falloffStart{ 0.0f }; ///< 이 거리까지는 피해 그대로(0 = 감쇠 없음)
         PROPERTY( Min = "_falloffStart", Units = m )
-        float32 _falloffEnd; ///< 이 거리부터 `_falloffMinScale`
+        float32 _falloffEnd{ 0.0f }; ///< 이 거리부터 `_falloffMinScale`
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _falloffMinScale;
+        float32 _falloffMinScale{ 1.0f };
         PROPERTY( Min = 0.0 )
-        float32 _headshotMultiplier;
+        float32 _headshotMultiplier{ 2.0f };
         PROPERTY( ColorHDR, Tooltip = "Tracer colour, HDR linear (above 1 glows)" )
-        float4 _tracerColor; ///< 궤적(탄도선) 색. 1 을 넘으면 빛난다
+        float4 _tracerColor{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 궤적(탄도선) 색. 1 을 넘으면 빛난다
         PROPERTY( Min = 0.0, Units = m )
-        float32 _tracerWidth; ///< 궤적 두께(0 = 그리지 않음)
+        float32 _tracerWidth{ 0.0f }; ///< 궤적 두께(0 = 그리지 않음)
 
         TagContainer                _tags;          ///< `_listTag` 를 묻기 좋게 담은 것(읽을 때 채운다)
         vector<ProjectileHitAction> _listHitAction; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
+
+        ProjectileDef();
 
         /** @brief 맞은 쪽 문맥 @p context 로 맞음 동작을 차례로 부릅니다. 조건이 거짓인 줄은 건너뜁니다. */
         static void runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context );

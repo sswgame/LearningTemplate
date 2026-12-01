@@ -78,17 +78,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Afterimage", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )
-        AssetRef<Material> _materialPath;
+        AssetRef<Material> _materialPath{};
         PROPERTY( Category = "Afterimage", DisplayName = "Opacity Over Life", Tooltip = "Opacity by life ratio (0 new, 1 gone); multiplied by the colour alpha" )
-        FloatCurve _opacityOverLife;
+        FloatCurve _opacityOverLife{};
         PROPERTY( Category = "Afterimage", DisplayName = "Color", Tooltip = "Tint and starting alpha" )
-        SRGBColor _color;
+        SRGBColor _color{ 1.0f, 1.0f, 1.0f, 0.5f };
         PROPERTY( Category = "Afterimage", DisplayName = "Capture Period", Min = 0.01, Tooltip = "Time between afterimages while capturing" )
-        Duration _capturePeriodSeconds;
+        Duration _capturePeriodSeconds{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( Category = "Afterimage", DisplayName = "Lifetime", Min = 0.05, Tooltip = "Time an afterimage takes to fade out" )
-        Duration _lifetimeSeconds;
+        Duration _lifetimeSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Afterimage", DisplayName = "Max Ghosts", Min = 1, Max = 16, Tooltip = "Afterimages alive at once (pool size; the oldest is reused)" )
-        uint32 _maxGhosts;
+        uint32 _maxGhosts{ 6 };
         PROPERTY( Category = "Afterimage", DisplayName = "Capture On Begin Play", Tooltip = "Start capturing when play begins" )
         uint8 _bCaptureOnBeginPlay : 1;
 

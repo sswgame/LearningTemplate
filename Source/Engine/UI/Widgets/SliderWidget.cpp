@@ -30,10 +30,6 @@ namespace sw
     SliderWidget::SliderWidget()
         : Widget{}
         , _onValueChanged{}
-        , _value{ 0.0f }
-        , _minValue{ 0.0f }
-        , _maxValue{ 1.0f }
-        , _step{ 0.0f }
         , _trackColor{ UIWidgetSkin::get()._slider._trackColor }
         , _fillColor{ UIWidgetSkin::get()._slider._fillColor }
         , _thumbColor{ UIWidgetSkin::get()._slider._thumbColor }
@@ -209,7 +205,6 @@ namespace sw
 
     ProgressBarWidget::ProgressBarWidget()
         : Widget{}
-        , _percent{ 0.0f }
         , _fillColor{ UIWidgetSkin::get()._progressBar._fillColor }
         , _backgroundColor{ UIWidgetSkin::get()._progressBar._backgroundColor }
     {

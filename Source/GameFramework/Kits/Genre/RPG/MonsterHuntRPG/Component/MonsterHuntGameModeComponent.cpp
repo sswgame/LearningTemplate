@@ -28,47 +28,7 @@ namespace sw
     } // namespace
 
     MonsterHuntGameModeComponent::MonsterHuntGameModeComponent()
-        : _contract{}
-        , _monster{}
-        , _quests{}
-        , _askStep{ 30 }
-        , _elementChart{}
-        , _oil{}
-        , _potion{}
-        , _brewRecipe{}
-        , _listBrewItem{}
-        , _sign{}
-        , _skillTreeCatalog{}
-        , _skillTree{}
-        , _skillPoints{ 0 }
-        , _hunterLevel{ 1 }
-        , _listMutagen{}
-        , _attackStat{}
-        , _bagSlotCount{ 8 }
-        , _startPosition{ 0.0f, 0.0f }
-        , _spawnPosition{ 16.0f, 0.0f }
-        , _fieldMin{ -2.0f, -4.0f }
-        , _fieldMax{ 20.0f, 4.0f }
-        , _senseRadius{ 3.0f }
-        , _moveSpeed{ 4.0f }
-        , _bodyRadius{ 0.3f }
-        , _playerMaxHP{ 100 }
-        , _fastDamage{ 20.0f }
-        , _strongDamage{ 35.0f }
-        , _fastSound{}
-        , _strongSound{}
-        , _attackReach{ 2.0f }
-        , _signReach{ 5.0f }
-        , _attackCooldownSeconds{ Duration::fromMilliseconds( 400 ) }
-        , _dodgeSeconds{ Duration::fromMilliseconds( 600 ) }
-        , _potionHealPerSecond{ 2.0f }
-        , _monsterMaxHP{ 120 }
-        , _monsterDamage{ 15 }
-        , _monsterReach{ 1.5f }
-        , _monsterSpeed{ 3.0f }
-        , _monsterAttackSeconds{ Duration::fromSeconds( 2 ) }
-        , _seed{ 7 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pChart{}
         , _pRecipes{}
         , _pItemCatalog{}
@@ -89,15 +49,7 @@ namespace sw
         , _attackCooldown{}
         , _dodge{}
         , _monsterAttack{}
-        , _playerPosition{ 0.0f, 0.0f }
-        , _monsterPosition{ 0.0f, 0.0f }
         , _commandMove{ 0.0f, 0.0f }
-        , _listLearnedSkill{}
-        , _healProgress{ 0.0f }
-        , _foundClueCount{ 0 }
-        , _playerHP{ 0 }
-        , _monsterHP{ 0 }
-        , _phase{ MonsterHuntPhase::Haggle }
     {
     }
 

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -143,44 +144,45 @@ namespace sw
         /** @brief 같은 오브젝트의 `MeshComponent` 에 이번 정점으로 만든 동적 메시를 겁니다. 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
         void updateRenderMesh();
 
+    private:
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Width along the local X axis", Units = m )
-        float32 _width;
+        float32 _width{ 1.0f };
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Height hanging down the local -Y axis", Units = m )
-        float32 _height;
+        float32 _height{ 1.0f };
         PROPERTY( Category = "Cloth", Min = 2, Max = 64, Tooltip = "Vertices along the width" )
-        uint32 _columnCount;
+        uint32 _columnCount{ 11 };
         PROPERTY( Category = "Cloth", Min = 2, Max = 64, Tooltip = "Vertices along the height" )
-        uint32 _rowCount;
+        uint32 _rowCount{ 11 };
         PROPERTY( Category = "Cloth", Tooltip = "Which vertices follow this object" )
-        ClothPinMode _pinMode;
+        ClothPinMode _pinMode{ ClothPinMode::TopEdge };
         PROPERTY( Category = "Cloth", Tooltip = "Skeletal mesh bones the pinned vertices follow: none follows the object, one follows that bone rigidly, two or more skin the top edge across them (left to right)" )
-        vector<hashed_string> _listPinBone;
+        vector<hashed_string> _listPinBone{};
         PROPERTY( Category = "Cloth", Min = 0.001, Tooltip = "Total mass of the free vertices", Units = kg )
-        float32 _mass;
+        float32 _mass{ 1.0f };
         PROPERTY( Category = "Stiffness", Min = 0.0, Tooltip = "Edge stretch compliance (inverse stiffness); 0 does not stretch" )
-        float32 _stretchCompliance;
+        float32 _stretchCompliance{ 0.0f };
         PROPERTY( Category = "Stiffness", Min = 0.0, Tooltip = "Diagonal shear compliance" )
-        float32 _shearCompliance;
+        float32 _shearCompliance{ 0.0f };
         PROPERTY( Category = "Stiffness", Min = 0.0, Tooltip = "Bend compliance between neighbouring triangles; larger folds more easily" )
-        float32 _bendCompliance;
+        float32 _bendCompliance{ 1.0e-3f };
         PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Linear velocity damping" )
-        float32 _linearDamping;
+        float32 _linearDamping{ 0.1f };
         PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Friction against other bodies" )
-        float32 _friction;
+        float32 _friction{ 0.2f };
         PROPERTY( Category = "Simulation", Tooltip = "Multiplier on scene gravity" )
-        float32 _gravityFactor;
+        float32 _gravityFactor{ 1.0f };
         PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m )
-        float32 _vertexRadius;
+        float32 _vertexRadius{ 0.01f };
         PROPERTY( Category = "Simulation", Min = 1, Max = 32, Tooltip = "Constraint solver iterations per step" )
-        uint32 _iterationCount;
+        uint32 _iterationCount{ 5 };
         PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Air drag coefficient of the scene wind on each face; 0 ignores the wind (indoor cloth)" )
-        float32 _windDrag;
+        float32 _windDrag{ 1.0f };
         PROPERTY( Category = "Simulation", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
-        hashed_string _layer;
+        hashed_string _layer{};
         PROPERTY( Category = "LOD", Tooltip = "Highest animation LOD grade of the ancestor skeletal mesh that still simulates the cloth (-1: every grade). Above it the cloth shows its rest grid" )
-        int32 _maxLOD;
+        int32 _maxLOD{ constant::invalid_index::kInt32 };
         PROPERTY( Category = "LOD", Tooltip = "Solver iterations from LOD grade 1 upward (grade 0 uses Iteration Count; past the end the last entry holds; empty: Iteration Count at every grade)" )
-        vector<uint32> _listLODIterationCount;
+        vector<uint32> _listLODIterationCount{};
 
         SW_TRANSIENT vector<float3> _listVertex;              ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         SW_TRANSIENT vector<float4x4>      _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)

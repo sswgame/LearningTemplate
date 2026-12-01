@@ -52,9 +52,6 @@ namespace sw
 
         static constexpr const utf8* kFragmentName = "KartItem";
 
-        /** @brief 스키마 칸을 읽고, 날거나 놓이는 종류가 `projectile` 을 적었는지 봅니다. 빠졌으면 오류이고 false 입니다(그 아이템이 카탈로그에서 빠진다). */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
-
         PROPERTY( Name = "projectile" )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 날아가거나 놓이는 종류의 탄 정의 id(`ProjectileCatalog`). 탄의 속력 0 은 놓인 채 남고, 수명 0 은 맞을 때까지 남는다
         PROPERTY( Name = "spinSeconds", Min = 0.0 )
@@ -69,6 +66,9 @@ namespace sw
         KartItemKind _kind{ KartItemKind::Banana };
         PROPERTY()
         bool _bIgnoresShield{ false }; ///< 방어막을 뚫는다
+
+        /** @brief 스키마 칸을 읽고, 날거나 놓이는 종류가 `projectile` 을 적었는지 봅니다. 빠졌으면 오류이고 false 입니다(그 아이템이 카탈로그에서 빠진다). */
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         /** @brief 탄으로 날거나 놓이는 종류(바나나 · 껍질 · 1등 공격)인지 나타냅니다. 이 종류는 `projectile` 을 적어야 합니다. */
         bool isProjectile() const { return _kind != KartItemKind::Booster && _kind != KartItemKind::Shield; }

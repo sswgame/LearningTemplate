@@ -137,14 +137,8 @@ namespace sw
         : _motor{}
         , _motorSettings{}
         , _settings{}
-        , _position{}
-        , _velocity{}
-        , _anchor{}
-        , _ropeLength{ 0.0f }
         , _drillSearchTimer{}
         , _events{ 0 }
-        , _mode{ ActionMoveMode::Normal }
-        , _bInsideDirt{ SW_FALSE }
     {
     }
 

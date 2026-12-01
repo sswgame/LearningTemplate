@@ -42,10 +42,7 @@ namespace sw
 namespace sw
 {
     AutosaveSettings::AutosaveSettings()
-        : _intervalSeconds{ Duration::fromSeconds( 300 ) }
-        , _minimumGapSeconds{ Duration::fromSeconds( 30 ) }
-        , _slotCount{ 3 }
-        , _bOnAreaChange{ SW_TRUE }
+        : _bOnAreaChange{ SW_TRUE }
         , _bOnCheckpoint{ SW_TRUE }
         , _bOnBeforeBoss{ SW_TRUE }
         , _bOnQuit{ SW_TRUE }

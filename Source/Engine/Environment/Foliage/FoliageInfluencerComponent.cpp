@@ -8,11 +8,6 @@
 
 namespace sw
 {
-    FoliageInfluencerComponent::FoliageInfluencerComponent()
-        : _radius{ 1.0f }
-    {
-    }
-
     uint32 FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[kMaxInfluencerCount] )
     {
         float32 arrDistance[kMaxInfluencerCount]{};

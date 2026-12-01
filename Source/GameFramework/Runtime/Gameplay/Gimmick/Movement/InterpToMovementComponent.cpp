@@ -16,15 +16,7 @@
 namespace sw
 {
     InterpToMovementComponent::InterpToMovementComponent()
-        : _listWaypoint{}
-        , _segmentSeconds{ Duration::fromSeconds( 2 ) }
-        , _tickSeconds{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) }
-        , _loopMode{ LoopMode::PingPong }
-        , _turnRate{ Radians::fromRadians( 0.0f ) }
-        , _startPosition{}
-        , _startRotation{}
-        , _bStarted{ false }
-        , _boundTickSource{}
+        : _boundTickSource{}
         , _bWarnedNoTick{ false }
         , _bPlaced{ false }
     {

@@ -161,10 +161,10 @@ namespace sw
         SW_CODEC_STATE RegenGauge              _magic;
         SW_CODEC_STATE RegenGauge              _stamina;
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _heartCount;
+        int32 _heartCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _heartPieceCount;
+        int32 _heartPieceCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bMagicUpgraded;
+        uint8 _bMagicUpgraded{ SW_FALSE };
     };
 } // namespace sw

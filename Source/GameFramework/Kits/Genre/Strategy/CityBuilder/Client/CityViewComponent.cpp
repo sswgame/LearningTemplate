@@ -71,14 +71,6 @@ namespace sw
 {
     CityViewComponent::CityViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CityViewComponent::updateView>() )
-        , _buildingViewPath{}
-        , _groundPrefab{}
-        , _roadPrefab{}
-        , _modelBuildingPrefab{}
-        , _blockBuildingPrefab{}
-        , _walkerPrefab{}
-        , _roadColor{}
-        , _arrWalkerColor{}
         , _pBuildingViewCatalog{}
         , _shownBuildingViews{}
         , _buildingModels{}

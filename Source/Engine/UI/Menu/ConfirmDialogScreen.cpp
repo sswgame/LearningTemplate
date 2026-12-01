@@ -10,10 +10,6 @@ namespace sw
 {
     ConfirmDialogViewModel::ConfirmDialogViewModel()
         : UIViewModel{}
-        , _title{}
-        , _message{}
-        , _acceptText{}
-        , _cancelText{}
     {
     }
 

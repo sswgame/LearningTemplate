@@ -6,24 +6,6 @@ namespace sw
 {
     MonsterCollectorHUDViewModel::MonsterCollectorHUDViewModel()
         : UIViewModel{}
-        , _leadName{}
-        , _foeName{}
-        , _moveName{}
-        , _leadLevel{ 0 }
-        , _leadHP{ 0 }
-        , _leadMaxHP{ 0 }
-        , _foeLevel{ 0 }
-        , _foeHP{ 0 }
-        , _remainingBallCount{ 0 }
-        , _captureCount{ 0 }
-        , _captureGoal{ 0 }
-        , _exploreVisibility{ WidgetVisibility::Collapsed }
-        , _restVisibility{ WidgetVisibility::Collapsed }
-        , _battleVisibility{ WidgetVisibility::Collapsed }
-        , _commandVisibility{ WidgetVisibility::Collapsed }
-        , _switchVisibility{ WidgetVisibility::Collapsed }
-        , _victoryVisibility{ WidgetVisibility::Collapsed }
-        , _defeatVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

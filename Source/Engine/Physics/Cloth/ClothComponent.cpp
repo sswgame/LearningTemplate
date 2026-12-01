@@ -41,25 +41,6 @@ namespace sw
 {
     ClothComponent::ClothComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
-        , _width{ 1.0f }
-        , _height{ 1.0f }
-        , _columnCount{ 11 }
-        , _rowCount{ 11 }
-        , _pinMode{ ClothPinMode::TopEdge }
-        , _listPinBone{}
-        , _mass{ 1.0f }
-        , _stretchCompliance{ 0.0f }
-        , _shearCompliance{ 0.0f }
-        , _bendCompliance{ 1.0e-3f }
-        , _linearDamping{ 0.1f }
-        , _friction{ 0.2f }
-        , _gravityFactor{ 1.0f }
-        , _vertexRadius{ 0.01f }
-        , _iterationCount{ 5 }
-        , _windDrag{ 1.0f }
-        , _layer{}
-        , _maxLOD{ -1 }
-        , _listLODIterationCount{}
         , _listVertex{}
         , _listPinBoneWorld{}
         , _softBody{}

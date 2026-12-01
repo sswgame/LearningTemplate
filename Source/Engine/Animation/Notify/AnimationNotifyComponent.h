@@ -167,8 +167,9 @@ namespace sw
         /** @brief 테이블에 소켓으로 맞히는 처리기(`usesBonesForHitDetection`, `HitWindow`)가 있으면 유닛이 화면 밖에서도 본을 갱신하는지 봅니다(아니면 로드 오류). */
         void requireBonesForHitDetection() const;
 
+    private:
         PROPERTY( Category = "Animation", DisplayName = "Notify Table", Tooltip = "Notify name to handler table (*.notifies.xml)" )
-        AssetRef<AnimationNotifyTable> _notifyTablePath;
+        AssetRef<AnimationNotifyTable> _notifyTablePath{};
 
         SW_TRANSIENT AnimationNotifyListenerBinding _binding;
         SharedAssetRef<AnimationNotifyTable>        _table;

@@ -54,15 +54,15 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Animation", DisplayName = "Speed Parameter", Tooltip = "Animator float parameter that receives the horizontal speed (m/s)" )
-        hashed_string _speedParameter;
+        hashed_string _speedParameter{};
         PROPERTY( Category = "Animation", DisplayName = "Smoothing", Tooltip = "Time constant of the speed smoothing; 0 uses each frame's speed", Min = 0.0 )
-        Duration _smoothingSeconds;
+        Duration _smoothingSeconds{ Duration::fromSeconds( 0.15 ) };
         PROPERTY( Category = "Facing", DisplayName = "Face Min Speed", Tooltip = "Turns toward the motion above this speed; slower keeps the facing", Min = 0.0, Units = m )
-        float32 _faceMinSpeed;
+        float32 _faceMinSpeed{ 0.2f };
         PROPERTY( Category = "Facing", DisplayName = "Turn Rate", Tooltip = "Largest yaw change per second while turning toward the motion", Min = 0.0 )
-        Radians _turnRate; ///< 초당
+        Radians _turnRate{ Radians::fromDegrees( 540.0f ) }; ///< 초당
         PROPERTY( Category = "Animation", DisplayName = "Teleport Distance", Tooltip = "A step longer than this is a teleport and not counted as speed", Min = 0.0, Units = m )
-        float32 _teleportDistance;
+        float32 _teleportDistance{ 2.0f };
 
         SW_TRANSIENT SceneTeleportCursor _teleport;
         SW_TRANSIENT float3              _lastPosition; ///< 지난 틱의 주 메시 월드 위치(저장하지 않는다)

@@ -21,20 +21,10 @@ namespace sw
 namespace sw
 {
     NileGameModeComponent::NileGameModeComponent()
-        : _autoPlanPath{}
-        , _monthLengthSeconds{ Duration::fromSeconds( 20 ) }
-        , _tileMapPath{}
-        , _listTerrain{}
-        , _roadX{ 17 }
-        , _farmX{ 14 }
-        , _secondBlockPeople{ 60 }
-        , _thirdBlockPeople{ 160 }
-        , _wallet{}
+        : _wallet{}
         , _clock{}
         , _planner{}
         , _listClockEvent{}
-        , _monthCount{ 0 }
-        , _evolvedCount{ 0 }
         , _bAutoPlanToggle{ SW_FALSE }
         , _reserved{ 0 }
     {

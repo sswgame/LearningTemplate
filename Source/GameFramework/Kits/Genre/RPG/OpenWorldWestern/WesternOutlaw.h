@@ -178,9 +178,9 @@ namespace sw
         SW_TRANSIENT WesternPerceptionSight              _sight;
         SW_CODEC_STATE GameRandom                        _random;
         PROPERTY( RuntimeState )
-        vector<WesternCarcass> _listCarcass;
+        vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
-        vector<WesternPelt>        _listPelt;
+        vector<WesternPelt>        _listPelt{};
         Wallet*                    _pWallet;     ///< 빌린 지갑(`initialize` 뒤 늘 있다)
         ReputationState*           _pReputation; ///< 빌린 평판(`initialize` 뒤 늘 있다)
         WorldClock*                _pClock;      ///< 빌린 시계(`initialize` 뒤 늘 있다)
@@ -194,7 +194,7 @@ namespace sw
         SW_CODEC_STATE float64     _lastClockHours; ///< 지난 `update` 의 시계(날 × 24 + 시)
         SW_TRANSIENT float32       _regionBaseTemperature;
         PROPERTY( RuntimeState )
-        int32                _centsCarry;     ///< 팔고 남은 센트(1 달러 아래)
-        SW_CODEC_STATE uint8 _bClockSeen : 1; ///< `_lastClockHours` 를 잡았다(불러온 뒤에는 다시 잡는다)
+        int32                _centsCarry{ 0 }; ///< 팔고 남은 센트(1 달러 아래)
+        SW_CODEC_STATE uint8 _bClockSeen : 1;  ///< `_lastClockHours` 를 잡았다(불러온 뒤에는 다시 잡는다)
     };
 } // namespace sw

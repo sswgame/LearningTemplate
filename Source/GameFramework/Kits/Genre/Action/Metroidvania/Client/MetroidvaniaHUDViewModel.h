@@ -41,18 +41,18 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 1.0f };
         PROPERTY( DisplayName = "Stamina Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _staminaRatio;
+        float32 _staminaRatio{ 1.0f };
         PROPERTY( DisplayName = "Flasks" )
-        int32 _flaskCount;
+        int32 _flaskCount{ 0 };
         PROPERTY( DisplayName = "Currency" )
-        int32 _currency;
+        int32 _currency{ 0 };
         PROPERTY( DisplayName = "Completion Percent" )
-        int32 _completion;
+        int32 _completion{ 0 };
         PROPERTY( DisplayName = "Dead Visibility" )
-        WidgetVisibility _deadVisibility;
+        WidgetVisibility _deadVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

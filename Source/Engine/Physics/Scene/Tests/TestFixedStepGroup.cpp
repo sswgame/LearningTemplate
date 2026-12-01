@@ -33,17 +33,17 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        FixedStepRecorderTestComponent()
-            : FixedStepRecorderTestComponent( PhysicsComponentPhase::Body )
-        {
-        }
-
         vector<FixedStepCallRecord>* _pLog{ nullptr };          ///< 공용 기록(테스트가 넣는다)
         const Component*             _pToggleTarget{ nullptr }; ///< 스텝 앞 훅에서 끄고(0 번 스텝) 다시 켤(1 번 스텝) 구성원
         uint32                       _toggleFrame{ 0 };         ///< 몇 번째 물리 프레임에서 끄고 켤지(프레임 시작 훅이 센다)
         uint32                       _frameIndex{ 0 };
         Component*                   _pRemoveTarget{ nullptr }; ///< 스텝 앞 훅(0 번 스텝)에서 자기와 함께 지울 다른 구성원
         bool                         _bRemoved{ false };
+
+        FixedStepRecorderTestComponent()
+            : FixedStepRecorderTestComponent( PhysicsComponentPhase::Body )
+        {
+        }
 
         void onRegister( GameObjectManager& manager ) override
         {

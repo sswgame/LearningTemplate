@@ -65,22 +65,15 @@ namespace sw
 namespace sw
 {
     RestaurantSimulation::RestaurantSimulation()
-        : _listStaff{}
-        , _listCustomer{}
-        , _listOrder{}
-        , _listMenu{}
-        , _listStation{}
-        , _listSatisfaction{}
+        : _listMenu{}
         , _eventBuffer{}
         , _listSpoilageScratch{}
         , _stock{}
         , _crafter{}
         , _market{}
         , _settings{}
-        , _today{}
         , _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) }
         , _random{}
-        , _weatherID{}
         , _pCatalog{ nullptr }
         , _pPantry{ nullptr }
         , _pWallet{ nullptr }
@@ -90,11 +83,7 @@ namespace sw
         , _pItemCatalog{ nullptr }
         , _pShopCatalog{ nullptr }
         , _pStaffCurve{ nullptr }
-        , _minutes{ 0.0f }
         , _arrival{}
-        , _pendingSpoilageCost{ 0 }
-        , _nextCustomerID{ 1 }
-        , _bOpen{ SW_FALSE }
     {
     }
 

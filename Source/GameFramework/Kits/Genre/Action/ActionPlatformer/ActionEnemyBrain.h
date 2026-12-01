@@ -80,10 +80,10 @@ namespace sw
         const ActionPlatformerCatalog* _pCatalog;   ///< `readState` 가 패턴을 찾는 카탈로그(빌려 온 것)
         SW_CODEC_STATE optional<int32> _stateIndex; ///< 패턴의 지금 상태(비면 상태가 없다). 상태는 id 로 저장한다(`serializeState`)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _stateFrame; ///< 지금 상태에서 지난 프레임(들어선 프레임이 0)
+        int32 _stateFrame{ 0 }; ///< 지금 상태에서 지난 프레임(들어선 프레임이 0)
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
-        int32 _facing;
+        int32 _facing{ 1 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bEntered; ///< 이번 프레임에 상태에 들어섰다(한 번만 쏘기 위한 표시)
+        uint8 _bEntered{ SW_FALSE }; ///< 이번 프레임에 상태에 들어섰다(한 번만 쏘기 위한 표시)
     };
 } // namespace sw
