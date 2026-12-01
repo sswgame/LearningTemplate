@@ -362,15 +362,18 @@ namespace sw::editor
             drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardActive" ) );
         }
 
-        ImGui::SameLine( availX - lineHeight * 0.5f );
-        if ( drawButton( EditorButtonDesc::sizedText( "+", lineHeight, lineHeight ) ) )
-            EditorInputGUI::openPopup( "ComponentSettings" );
-        drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardOptions" ) );
-
-        if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( "ComponentSettings" ) )
+        if ( pBRemoveRequested != nullptr )
         {
-            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "RemoveComponent" ) } ) && pBRemoveRequested != nullptr )
-                *pBRemoveRequested = true;
+            ImGui::SameLine( availX - lineHeight * 0.5f );
+            if ( drawButton( EditorButtonDesc::sizedText( "+", lineHeight, lineHeight ) ) )
+                EditorInputGUI::openPopup( "ComponentSettings" );
+            drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardOptions" ) );
+
+            if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( "ComponentSettings" ) )
+            {
+                if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "RemoveComponent" ) } ) )
+                    *pBRemoveRequested = true;
+            }
         }
 
         return EditorTreeNodeScope{ open, open, true }; // 머리의 id 는 닫힌 카드도 범위 끝까지 든다

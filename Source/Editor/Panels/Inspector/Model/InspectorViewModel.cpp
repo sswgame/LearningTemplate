@@ -101,24 +101,29 @@ namespace sw::editor
                 return objectID != 0 ? PropertyGridViewModel::findSceneObject( EditorPropertyGridScope::MainScene, objectID ) : nullptr;
             }
 
+            /** @brief 컴포넌트 @p component 의 카드입니다. 단일 · 미리보기 · 다중 선택(주 선택의 것)이 같은 카드를 쓴다. */
+            static InspectorComponentCard makeComponentCard( const Component& component, uint64 scrollToComponentID )
+            {
+                InspectorComponentCard card;
+                card._componentID     = component.getComponentID();
+                card._title           = component.getComponentName().empty() == false ? component.getComponentName().c_str() : "Component";
+                const TypeInfo* pType = component.getTypeInfo();
+                card._typeName        = pType != nullptr ? pType->_name : hashed_string();
+                card._typeDisplayName = pType != nullptr ? pType->getDisplayName() : "";
+                card._bSelfActive     = component.isSelfActive() ? SW_TRUE : SW_FALSE;
+                card._bAccent         = isA<SceneComponent>( &component ) ? SW_TRUE : SW_FALSE;
+                card._bScrollTo       = scrollToComponentID != 0 && scrollToComponentID == card._componentID ? SW_TRUE : SW_FALSE;
+                return card;
+            }
+
             /** @brief 오브젝트의 컴포넌트 카드를 채웁니다. 스크롤 요청은 그 컴포넌트 카드에 표시한다. */
             static void gatherComponentCards( const GameObject& object, uint64 scrollToComponentID, vector<InspectorComponentCard>& outListCard )
             {
                 outListCard.clear();
                 for ( Component* pComp : object.getComponents() )
                 {
-                    if ( pComp == nullptr )
-                        continue;
-                    InspectorComponentCard card;
-                    card._componentID     = pComp->getComponentID();
-                    card._title           = pComp->getComponentName().empty() == false ? pComp->getComponentName().c_str() : "Component";
-                    const TypeInfo* pType = pComp->getTypeInfo();
-                    card._typeName        = pType != nullptr ? pType->_name : hashed_string();
-                    card._typeDisplayName = pType != nullptr ? pType->getDisplayName() : "";
-                    card._bSelfActive     = pComp->isSelfActive() ? SW_TRUE : SW_FALSE;
-                    card._bAccent         = isA<SceneComponent>( pComp ) ? SW_TRUE : SW_FALSE;
-                    card._bScrollTo       = scrollToComponentID != 0 && scrollToComponentID == card._componentID ? SW_TRUE : SW_FALSE;
-                    outListCard.push_back( std::move( card ) );
+                    if ( pComp != nullptr )
+                        outListCard.push_back( makeComponentCard( *pComp, scrollToComponentID ) );
                 }
             }
         };
@@ -133,6 +138,37 @@ namespace sw::editor
         , _bAccent{ SW_FALSE }
         , _bScrollTo{ SW_FALSE }
     {
+    }
+
+    InspectorCardRules::InspectorCardRules()
+        : _scope{ EditorPropertyGridScope::None }
+        , _bMultiEdit{ SW_FALSE }
+    {
+    }
+
+    InspectorCardRules InspectorCardRules::forContent( InspectorContent content )
+    {
+        InspectorCardRules rules;
+        switch ( content )
+        {
+            case InspectorContent::Single:
+                rules._scope = EditorPropertyGridScope::MainScene;
+                break;
+            case InspectorContent::Multi:
+                rules._scope      = EditorPropertyGridScope::MainScene;
+                rules._bMultiEdit = SW_TRUE;
+                break;
+            case InspectorContent::Preview:
+                rules._scope = EditorPropertyGridScope::FocusedPreview;
+                break;
+            case InspectorContent::NothingSelected:
+            case InspectorContent::NoActiveScene:
+            case InspectorContent::SelectionGone:
+            case InspectorContent::PreviewEmpty:
+            case InspectorContent::ImportOptions:
+                break;
+        }
+        return rules;
     }
 
     InspectorDataLayerRow::InspectorDataLayerRow()
@@ -245,14 +281,7 @@ namespace sw::editor
             outState._bActive                                      = activeState._bActive ? SW_TRUE : SW_FALSE;
             outState._bActiveMixed                                 = activeState._bMixed ? SW_TRUE : SW_FALSE;
             for ( const EditorMultiEditGroup& common : _pMultiEdit->_listCommon )
-            {
-                const Component*       pComponent = common._listComponent[0];
-                InspectorComponentCard card;
-                card._componentID     = pComponent->getComponentID();
-                card._typeName        = pComponent->getTypeInfo()->_name;
-                card._typeDisplayName = pComponent->getTypeInfo()->getDisplayName();
-                outState._listComponent.push_back( std::move( card ) );
-            }
+                outState._listComponent.push_back( Internal::makeComponentCard( *common._listComponent[0], 0 ) );
             outState._unsharedCount = static_cast<uint32>( InspectorMultiSelection::countUnsharedComponents( *pPrimary, _pMultiEdit->_listCommon ) );
             // 다중 선택의 즐겨찾기는 주 선택 오브젝트 기준이다.
         }

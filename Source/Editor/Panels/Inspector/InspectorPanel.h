@@ -59,30 +59,30 @@ namespace sw::editor
         void drawSelectionSection();
         /** @brief 플레이 중이면 "편집은 Stop 에 되돌아간다" 안내를 그립니다. 단일 · 다중 선택이 함께 씁니다. */
         void drawPlayModeBanner() const;
-        /** @brief 둘 이상 선택했을 때의 영역을 그립니다. 공통 컴포넌트만 그리고, 다른 값은 혼합으로 보여 주며, 고친 프로퍼티를 나머지에 적용합니다. 언리얼과 유니티와 같습니다. */
+        /** @brief 둘 이상 선택했을 때의 영역을 그립니다. 공통 컴포넌트만 그리고, 다른 값은 혼합으로 보여 주며, 고친 프로퍼티를 나머지에 적용합니다(언리얼 · 유니티와 같다). */
         void drawMultiSelection();
         /** @brief 프리팹 인스턴스일 때 적용, 되돌리기, 연결 해제 버튼을 그립니다. */
         void drawPrefabLinkSection();
         /** @brief 씬 인스턴스의 앵커 · 멤버 표시와 차이 저장 단추, 씬이 선언한 데이터 레이어의 소속을 그립니다. 해당 없으면 아무것도 그리지 않습니다. */
         void drawSceneAssemblySection();
-        /** @brief 선택한 오브젝트의 컴포넌트 카드 목록을 그립니다. */
-        void drawComponentList();
+        /** @brief 컴포넌트 카드 목록을 그립니다. 단일 · 다중 · 미리보기가 이 틀 하나를 쓰고, 차이는 @p rules 만 정한다(`InspectorCardRules`). */
+        void drawComponentCards( const InspectorCardRules& rules );
         /** @brief 직전 카드 헤더에 컴포넌트 맥락 메뉴(`scene.component.*` 명령 — 계층 창의 컴포넌트 행과 같은 메뉴)를 엽니다. */
         static void drawComponentContextMenu( uint64 componentID );
         /** @brief 컴포넌트 목록 끝의 Add Component 단추와 팝업입니다(유니티 Inspector 맨 아래, 언리얼 Details 의 Add). */
-        void drawAddComponentButton( const utf8* pPopupID, const utf8* pMarkPrefix, bool bCentered );
+        void drawAddComponentButton();
         /** @brief GameObject 헤더(이름 등)를 그립니다. */
         void drawGameObjectHeader();
         /** @brief 컴포넌트 카드 안(확장 구역 · 프로퍼티 · 메서드)을 그립니다. */
-        void drawComponentSection( const InspectorComponentCard& card );
+        void drawComponentSection( const InspectorComponentCard& card, const InspectorCardRules& rules );
         /**
          * @brief 맨 위 Favorites 구역을 그립니다. 오브젝트와 그 컴포넌트의 즐겨찾기 프로퍼티를 타입마다 모아 보입니다. 즐겨찾기가 없으면 그리지 않습니다.
          * @details 언리얼 Details 의 Favorites 에 해당한다. 다중 선택에서는 주 선택 오브젝트 기준이다.
          */
         void drawFavoritesSection();
         /**
-         * @brief 미리보기 창의 선택을 그립니다. 값 편집만 낸다 — 기록은 그 창의 스택이다(`PropertyGridEditRecorder`).
-         * @details 프리팹 줄은 활성 씬의 명령이라 내지 않는다. 컴포넌트 카드 메뉴는 메인 카드와 같은 컴포넌트 메뉴다.
+         * @brief 미리보기 창의 선택을 그립니다. 기록은 그 창의 스택이다(`PropertyGridEditRecorder`).
+         * @details 프리팹 줄은 활성 씬의 명령이라 내지 않는다. 컴포넌트 카드는 메인과 같은 틀이다(`drawComponentCards`).
          */
         void drawPreviewSelection();
         /**

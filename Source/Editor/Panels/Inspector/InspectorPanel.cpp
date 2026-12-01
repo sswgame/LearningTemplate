@@ -164,7 +164,7 @@ namespace sw::editor
             _propertyGrid.drawMethodsAndEvents( objectTarget, PropertyGridMemberList::Methods );
         }
 
-        drawComponentList();
+        drawComponentCards( InspectorCardRules::forContent( _state._content ) );
     }
 
     void InspectorPanel::drawPlayModeBanner() const
@@ -198,27 +198,7 @@ namespace sw::editor
 
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         drawFavoritesSection(); // 다중 선택의 즐겨찾기는 주 선택 오브젝트 기준이다
-        ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Components" ) );
-        for ( uint32 index = 0; index < static_cast<uint32>( _state._listComponent.size() ); ++index )
-        {
-            const InspectorComponentCard& card = _state._listComponent[index];
-            const EditorIDScope           idScope( card._typeName.c_str() );
-            if ( _propertyGrid.getOpenAllRequest() != OpenAllRequest::None )
-                ImGui::SetNextItemOpen( _propertyGrid.getOpenAllRequest() == OpenAllRequest::ExpandAll );
-            if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, card._typeDisplayName.c_str(), EditorTreeNodeFlags::DefaultOpen } ) )
-            {
-                _viewModel.setCurrentMultiComponent( index );
-                EditorPropertyGridTarget target = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _state._objectID, card._componentID );
-                target._isMixed                 = SW_DELEGATE_METHOD( Delegate<bool( const PropertyInfo& )>, &InspectorViewModel::isMultiEditMixed, &_viewModel );
-                target._collectEditTargets      = SW_DELEGATE_METHOD( Delegate<void( vector<Component*>& )>, &InspectorViewModel::collectMultiEditTargets, &_viewModel );
-                _propertyGrid.drawProperties( target, nullptr, {} );
-                // 메서드도 공통 컴포넌트마다 그린다 — 부르면 선택한 오브젝트 전부의 그 컴포넌트에 한 거래로 간다(언리얼 Details 의 CallInEditor 와 같다).
-                _propertyGrid.drawListedMethods( target );
-                _viewModel.setCurrentMultiComponent( InspectorViewModel::kNoMultiComponent );
-            }
-        }
-        if ( _state._unsharedCount > 0 )
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ComponentSAreNot", TextArgumentList().addInteger( "componentCount", static_cast<int64>( _state._unsharedCount ) ) ).c_str() );
+        drawComponentCards( InspectorCardRules::forContent( _state._content ) );
     }
 
     void InspectorPanel::drawFavoritesSection()
@@ -333,24 +313,7 @@ namespace sw::editor
         ImGui::Separator();
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         // 구조 편집(추가 · 제거)도 메인과 같은 명령(`EditorSceneCommands`)이다 — 기록은 오브젝트가 사는 씬이 고른 창의 스택에 간다(`EditorTransaction`).
-        // 카드는 gather 의 사본이라 아래 메뉴가 컴포넌트를 제거해도 순회가 깨지지 않는다.
-        for ( const InspectorComponentCard& card : _state._listComponent )
-        {
-            if ( card._typeName.empty() )
-                continue;
-            const EditorIDScope       idScope( static_cast<int32>( card._componentID ) );
-            const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, card._typeDisplayName.c_str(), EditorTreeNodeFlags::DefaultOpen } );
-            const bool                bOpen      = openHeader.isOpen();
-            drawComponentContextMenu( card._componentID ); // 메인 카드와 같은 컴포넌트 메뉴 — 고른 명령은 다음 프레임 첫머리에 돈다
-            if ( bOpen )
-            {
-                const EditorPropertyGridTarget target = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::FocusedPreview, _state._objectID, card._componentID );
-                _propertyGrid.drawProperties( target, nullptr, {} );
-            }
-        }
-
-        ImGui::Spacing();
-        drawAddComponentButton( "PreviewAddComponent", "inspector.previewAddComponent", false );
+        drawComponentCards( InspectorCardRules::forContent( _state._content ) );
     }
 
     void InspectorPanel::drawSceneAssemblySection()
@@ -419,13 +382,15 @@ namespace sw::editor
         ImGui::Separator();
     }
 
-    void InspectorPanel::drawComponentList()
+    void InspectorPanel::drawComponentCards( const InspectorCardRules& rules )
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Components" ) );
-        const TypeRegistry& registry = PropertyGridViewModel::getTypeRegistry();
+        const TypeRegistry& registry      = PropertyGridViewModel::getTypeRegistry();
+        const bool          bSingleObject = rules.isSingleObject();
         // 카드는 gather 의 사본이라 아래에서 컴포넌트를 제거해도 순회가 깨지지 않는다. 제거하면 이번 프레임은 거기서 멈춘다.
-        for ( const InspectorComponentCard& card : _state._listComponent )
+        for ( uint32 index = 0; index < static_cast<uint32>( _state._listComponent.size() ); ++index )
         {
+            const InspectorComponentCard& card = _state._listComponent[index];
             // 카드 헤더 앞에 컴포넌트 아이콘을 둔다. 유니티 Inspector 와 언리얼 Details 의 컴포넌트 헤더에 해당한다
             fixed_string<constant::buffer::kMax128> cardTitle;
             formatstring( cardTitle.data(), cardTitle.capacity(), "%#  %#", EditorComponentIconRow::findRow( registry.findType( card._typeName ) )._pGlyph, card._title.c_str() );
@@ -446,14 +411,20 @@ namespace sw::editor
                 ImGui::SetNextItemOpen( _propertyGrid.getOpenAllRequest() == OpenAllRequest::ExpandAll ); // 보기 옵션의 모두 펼치기 · 접기는 컴포넌트 카드에도 적용한다
             }
 
-            if ( const EditorTreeNodeScope cardScope = EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, &bActive, &bRemove, card._bAccent == SW_TRUE ) )
+            // 다중 선택 카드는 주 선택의 컴포넌트라 활성 칸 · 제거 · 맥락 메뉴를 두지 않는다(선택 전부에 닿지 않는다).
+            if ( const EditorTreeNodeScope cardScope = EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, bSingleObject ? &bActive : nullptr,
+                                                                                          bSingleObject ? &bRemove : nullptr, card._bAccent == SW_TRUE ) )
             {
                 if ( bScrollTo )
                     ImGui::SetScrollHereY( 0.25f );
+                if ( bSingleObject )
+                    drawComponentContextMenu( card._componentID );
 
-                drawComponentContextMenu( card._componentID );
-
-                drawComponentSection( card );
+                if ( rules._bMultiEdit == SW_TRUE )
+                    _viewModel.setCurrentMultiComponent( index );
+                drawComponentSection( card, rules );
+                if ( rules._bMultiEdit == SW_TRUE )
+                    _viewModel.setCurrentMultiComponent( InspectorViewModel::kNoMultiComponent );
             }
             if ( bActive != bWasActive )
                 _viewModel.setComponentActive( _state._objectID, card._componentID, bActive );
@@ -465,33 +436,34 @@ namespace sw::editor
             }
         }
 
-        // 컴포넌트 목록 끝의 Add Component 다. 유니티 Inspector 맨 아래, 언리얼 Details 의 Add 에 해당하며 Hierarchy 메뉴와 같은 목록이다.
-        ImGui::Spacing();
-        drawAddComponentButton( "InspectorAddComponent", "inspector.addComponent", true );
+        if ( rules._bMultiEdit == SW_TRUE && _state._unsharedCount > 0 )
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ComponentSAreNot", TextArgumentList().addInteger( "componentCount", static_cast<int64>( _state._unsharedCount ) ) ).c_str() );
+        if ( bSingleObject )
+        {
+            // 컴포넌트 목록 끝의 Add Component 다. 유니티 Inspector 맨 아래, 언리얼 Details 의 Add 에 해당하며 Hierarchy 메뉴와 같은 목록이다.
+            ImGui::Spacing();
+            drawAddComponentButton();
+        }
     }
 
-    void InspectorPanel::drawAddComponentButton( const utf8* pPopupID, const utf8* pMarkPrefix, bool bCentered )
+    void InspectorPanel::drawAddComponentButton()
     {
-        const EditorIconLabel label = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
-        bool                  bOpen = false;
-        if ( bCentered )
-        {
-            const float32 buttonWidth = MathUtil::min( ImGui::GetContentRegionAvail().x, 220.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
-            bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
-            EditorAutomationMarks::record( pMarkPrefix );
-        }
-        else
-            bOpen = EditorWidgets::drawButton( { EditorButtonShape::Text, label } );
+        static constexpr const utf8* kPopupID    = "InspectorAddComponent";
+        static constexpr const utf8* kMarkPrefix = "inspector.addComponent";
+        const EditorIconLabel        label       = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
+        const float32                buttonWidth = MathUtil::min( ImGui::GetContentRegionAvail().x, 220.0f * EditorThemeUtil::getDPIScale() );
+        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
+        const bool bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
+        EditorAutomationMarks::record( kMarkPrefix );
         if ( bOpen )
         {
             _addComponentSearch.clear();
-            EditorInputGUI::openPopup( pPopupID );
+            EditorInputGUI::openPopup( kPopupID );
         }
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( pPopupID ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( kPopupID ) )
         {
             // 목록은 고른 종류 이름만 돌려주고, 더하기는 ViewModel 명령이 한다(되돌리기 한 단계).
-            const hashed_string typeName = EditorComponentMenu::drawComponentTypeList( _addComponentSearch, pMarkPrefix, ImGui::IsWindowAppearing() );
+            const hashed_string typeName = EditorComponentMenu::drawComponentTypeList( _addComponentSearch, kMarkPrefix, ImGui::IsWindowAppearing() );
             if ( typeName.empty() == false )
             {
                 if ( _viewModel.addComponent( typeName ) == SceneEditRequestResult::Requested )
@@ -577,9 +549,11 @@ namespace sw::editor
         }
     }
 
-    void InspectorPanel::drawComponentSection( const InspectorComponentCard& card )
+    void InspectorPanel::drawComponentSection( const InspectorComponentCard& card, const InspectorCardRules& rules )
     {
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ID", TextArgumentList().addInteger( "componentID", static_cast<int64>( card._componentID ) ) ).c_str() );
+        const bool bSingleObject = rules.isSingleObject();
+        if ( bSingleObject )
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ID", TextArgumentList().addInteger( "componentID", static_cast<int64>( card._componentID ) ) ).c_str() );
 
         if ( card._typeName.empty() )
         {
@@ -587,11 +561,20 @@ namespace sw::editor
             return;
         }
 
+        EditorPropertyGridTarget componentTarget = EditorPropertyGridTarget::makeSceneTarget( rules._scope, _state._objectID, card._componentID );
+        if ( rules._bMultiEdit == SW_TRUE )
+        {
+            // 편집 요청이 나머지 선택의 같은 컴포넌트에도 간다. 섞인 값은 그리드가 혼합으로 그린다.
+            componentTarget._isMixed            = SW_DELEGATE_METHOD( Delegate<bool( const PropertyInfo& )>, &InspectorViewModel::isMultiEditMixed, &_viewModel );
+            componentTarget._collectEditTargets = SW_DELEGATE_METHOD( Delegate<void( vector<Component*>& )>, &InspectorViewModel::collectMultiEditTargets, &_viewModel );
+        }
+
         // 확장은 이 타입과 그 기반 타입들에 등록된 것 전부다(기반에서 파생 순서). 각자 자기 영역을 그리고 직접 그린 리플렉션 프로퍼티만 감춘다. 나머지 리플렉션
         // 프로퍼티는 상속한 것까지 아래에서 그린다(언리얼 Details 의 `IDetailCustomization` 과 `HideProperty`). 확장은 대상을 값(씬 · 오브젝트 · 컴포넌트 id)으로 받는다.
-        const vector<IComponentInspector*>& listInspector   = InspectorViewModel::getInspectorsForType( card._typeName );
-        const EditorPropertyGridTarget      componentTarget = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _state._objectID, card._componentID );
-        vector<hashed_string>               listDrawnName;
+        // 확장의 쓰기는 대상 하나에만 가므로 다중 선택 카드에는 걸지 않는다 — 그 프로퍼티는 반사 칸으로 그려 선택 전부에 입힌다.
+        static const vector<IComponentInspector*> s_listNoInspector{};
+        const vector<IComponentInspector*>&       listInspector = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_listNoInspector;
+        vector<hashed_string>                     listDrawnName;
         for ( IComponentInspector* pInspector : listInspector )
         {
             pInspector->drawHeader( componentTarget );
@@ -604,13 +587,21 @@ namespace sw::editor
                 const EditorChromeScope groupScope = EditorChrome::beginGroup();
                 pInspector->drawSection( componentTarget );
             }
-            PropertyGridUndo::trackComponentRegion( _propertyGrid.editModel(), EditorPropertyGridScope::MainScene, _state._objectID, card._componentID, card._typeDisplayName.c_str() );
+            PropertyGridUndo::trackComponentRegion( _propertyGrid.editModel(), rules._scope, _state._objectID, card._componentID, card._typeDisplayName.c_str() );
             pInspector->collectDrawnProperties( listDrawnName );
         }
 
         _propertyGrid.drawProperties( componentTarget, "Properties", listDrawnName );
-        ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
-        _propertyGrid.drawMethodsAndEvents( componentTarget, PropertyGridMemberList::MethodsAndEvents );
+        if ( bSingleObject )
+        {
+            ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
+            _propertyGrid.drawMethodsAndEvents( componentTarget, PropertyGridMemberList::MethodsAndEvents );
+        }
+        else
+        {
+            // 부르면 선택한 오브젝트 전부의 그 컴포넌트에 한 거래로 간다(언리얼 Details 의 CallInEditor). 이벤트 방송은 대상 하나라 뺀다.
+            _propertyGrid.drawListedMethods( componentTarget );
+        }
 
         for ( IComponentInspector* pInspector : listInspector )
         {
