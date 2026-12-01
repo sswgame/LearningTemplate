@@ -180,6 +180,10 @@ namespace sw
         static constexpr uint32 kEnemyTypeID = 17;
         /** @brief 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마를 핸드셰이크 목록에 올리는 번호입니다. 엔티티 타입이 아니며 위 둘과 겹치지 않는다. */
         static constexpr uint32 kOwnerStateSchemaID = 18;
+        /** @brief 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)의 복제 타입입니다. */
+        static constexpr uint32 kGimmickTypeID = 19;
+        /** @brief 기믹 조각 엔티티 id 범위의 시작입니다. 적 id 할당기가 닿지 않을 만큼 위다. */
+        static constexpr uint32 kGimmickEntityIDBase = 0x40000000u;
         /** @brief 조종을 맡고 아직 입력을 받지 못했다. 클라이언트 입력 틱은 1 부터다. */
         static constexpr uint32 kInputTickUnknown = 0;
 
@@ -385,6 +389,7 @@ namespace sw
         SW_TRANSIENT uint32                 _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
         SW_TRANSIENT uint32                 _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
         SW_TRANSIENT uint32                 _pawnEntityID;        ///< 클라이언트 — 서버가 알려 준 내 몸의 엔티티(0 이면 아직)
+        SW_TRANSIENT uint32                 _gimmickTick;         ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
         SW_TRANSIENT uint32                 _rewoundShotCount;    ///< 서버 — 랙 보정으로 판정한 광선 수
         SW_TRANSIENT uint32                 _rewoundHitCount;     ///< 서버 — 되감아 맞힌 광선 수
         SW_TRANSIENT float64                _lastRewindTicks;     ///< 서버 — 마지막 판정이 되감은 틱 수

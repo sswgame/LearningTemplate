@@ -23,6 +23,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
+#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSender.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSender.h"
 #include "GameFramework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
@@ -163,6 +164,7 @@ namespace sw
         , _stride{ 1 }
         , _tick{ 0 }
         , _pawnEntityID{ 0 }
+        , _gimmickTick{ 0 }
         , _rewoundShotCount{ 0 }
         , _rewoundHitCount{ 0 }
         , _lastRewindTicks{ 0.0 }
@@ -372,6 +374,7 @@ namespace sw
         }
         recordBodies( manager );
         publishPawnStates( manager );
+        GimmickSnapshotCodec::encodeScene( _server, manager, kGimmickEntityIDBase, kGimmickTypeID );
         _server.endTick();
         sendOwnerStates( manager );
         _interest.updateRelevancy();
@@ -724,6 +727,12 @@ namespace sw
         const ShooterGameModeComponent* pGameMode = findGameMode();
         if ( _role != GameNetRole::Client || pMovement == nullptr || pGameMode == nullptr )
             return;
+        const NetSnapshot* pLatest = _client.getLatest();
+        if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
+        {
+            _gimmickTick = pLatest->_tick;
+            (void)GimmickSnapshotCodec::applyToScene( *pLatest, manager, kGimmickEntityIDBase, kGimmickTypeID );
+        }
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepClient( manager, *pMovement, *pGameMode );

@@ -19,6 +19,9 @@
 
 namespace sw
 {
+    class GameObjectManager;
+    class ReplicationServer;
+
     /**
      * @struct GimmickSnapshotCodec
      * @brief 묶음 ↔ 스냅샷 엔티티 변환입니다. 상태가 없습니다.
@@ -32,16 +35,25 @@ namespace sw
         static constexpr uint32 kMaxCircuitCount     = 4096; ///< 엔티티 id 범위 `[firstEntityID, firstEntityID + kMaxCircuitCount * kMaxChunksPerCircuit)`
 
         /**
-         * @brief 묶음의 회로마다 조각 엔티티를 @p inoutSnapshot 에 더하고 엔티티를 id 순으로 다시 정렬합니다.
+         * @brief 묶음의 회로마다 조각 엔티티를 이번 틱 엔티티로 냅니다(`ReplicationServer::setEntity`, `beginTick` 과 `endTick` 사이). 싣지 못한 회로가 있으면 한 번 오류를 남깁니다.
          * @param firstEntityID 이 묶음에 할당한 엔티티 id 범위의 시작입니다(게임의 다른 엔티티와 겹치지 않게 정한다).
          * @param typeID 엔티티의 종류 번호입니다(클라이언트가 이 엔티티를 회로 상태로 알아보는 표시).
          * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `kMaxCircuitBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.
          */
-        static uint32 encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID );
+        static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID );
         /**
          * @brief 스냅샷의 범위 안 조각 엔티티(종류 번호가 @p typeID 인 것)를 모아 묶음을 만듭니다. 조각이 빠졌거나 어긋났거나 읽지 못한(다른 빌드, 잘림, 범위 밖) 회로는 건너뜁니다.
          * @return 건너뛴 회로 수입니다.
          */
         static uint32 decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle );
+
+        /** @brief 씬의 회로 상태를 모아(`GimmickStateSnapshot::collect`) 이번 틱 엔티티로 냅니다(`encode`). 서버 틱의 `beginTick` 과 `endTick` 사이에 부릅니다. */
+        static void encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstEntityID, uint32 typeID );
+        /**
+         * @brief 받은 스냅샷의 회로 상태를 씬에 되돌립니다(`decode` 뒤 `GimmickStateSnapshot::apply`).
+         * @details 읽지 못한 조각(다른 빌드 · 잘림 · 선언 범위 밖 값), 씬에 없는 회로 키, 노드가 맞지 않는 상태는 적용하지 않는다. 클라이언트가 아직 짓지 않은 하위 레벨의 회로일 수 있어 오류로 보지 않는다.
+         * @return 적용한 회로 수입니다.
+         */
+        static uint32 applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstEntityID, uint32 typeID );
     };
 } // namespace sw
