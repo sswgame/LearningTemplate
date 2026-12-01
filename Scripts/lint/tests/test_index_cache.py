@@ -1,5 +1,6 @@
 """
-사실 저장소(`index_cache.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤 요약이 처음부터 접은 것과 같고, 조각을 망가뜨리면 다시 지어 같은 답을 낸다.
+사실 저장소(`index_cache.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약이 처음부터 접은 것과 같고,
+조각을 망가뜨리거나 지우면 다시 지어 같은 답을 낸다.
 
 실행: python -X utf8 Scripts/lint/tests/test_index_cache.py (CTest `Scripts.IndexCache`). 임시 폴더에 짓는다.
 """
@@ -14,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.git import run_git  # noqa: E402
 from lint.index_cache import CACHE_FOLDER, open_facts  # noqa: E402
 
 
@@ -32,16 +34,22 @@ class IndexCacheTest(unittest.TestCase):
                 self.assertEqual(summary, collections.Counter(word for text in map_text.values() for word in text.split()), f"사실 저장소: {what} 뒤 요약이 처음부터 접은 것과 다르다")
                 self.assertEqual(map_fact, {path: map_text[path].split() for path in sorted(want) if path in map_text}, f"사실 저장소: {what} 뒤 물은 사실이 다르다")
 
+            run_git(["init", "-q"], cwd=root)   # 캐시 뿌리는 메인 작업 폴더(공통 .git 의 부모)다
             map_text = {f"d{index % 7}/f{index}.txt": f"a b w{index % 3}" for index in range(40)}
             expect(map_text, [], "처음 짓기")
+            map_tree = dict(map_text)
             map_text["d1/f1.txt"] = "a c"
             del map_text["d2/f2.txt"]
             map_text["d9/new.txt"] = "z z"
             expect(map_text, ["d1/f1.txt", "d9/new.txt"], "고치기 · 지우기 · 더하기")
-            for shard in (root / CACHE_FOLDER / "probe").glob("shard-*.json"):
-                shard.write_text("{}", encoding="utf-8")
-                break
+            expect(map_tree, sorted(map_tree), "다른 트리(워크트리)가 남긴 manifest 에서")
+            expect(map_text, sorted(map_text), "다시 이 트리로")
+            list_shard = sorted((root / CACHE_FOLDER / "probe").glob("*/shard-*.json"))
+            list_shard[0].write_text("{}", encoding="utf-8")
             expect(map_text, sorted(map_text), "조각을 망가뜨린")
+            for shard in (root / CACHE_FOLDER / "probe").glob("*/shard-*.json"):
+                shard.unlink()   # 겹친 커밋 훅이 조각을 지웠다
+            expect(map_text, sorted(map_text), "조각이 없어진")
 
 
 if __name__ == "__main__":
