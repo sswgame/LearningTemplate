@@ -62,8 +62,8 @@ namespace sw
         /** @brief 기다리던 캐시 요청을 취소하고 바꾸기 객체를 버립니다. 소유자가 종료되므로 `onFinished` 는 부르지 않습니다. */
         void shutdown();
 
-        /** @brief @p key 의 기록을 @p mutation 으로 바꿉니다. 새로 쓰는 값의 만료 시간은 @p ttlMs 입니다. */
-        void update( string_view key, int64 ttlMs, unique_ptr<ICacheRecordMutation> mutation );
+        /** @brief @p key 의 기록을 @p mutation 으로 바꿉니다. 새로 쓰는 값의 만료 시간은 @p ttl 입니다. */
+        void update( string_view key, Duration ttl, unique_ptr<ICacheRecordMutation> mutation );
 
         int32 getPendingCount() const;
 
@@ -74,7 +74,7 @@ namespace sw
             CacheValue                       _oldValue{};
             CacheValue                       _newValue{};
             string                           _key{};
-            int64                            _ttlMs{ 0 };
+            Duration                         _ttl{};
             int32                            _attempt{ 0 };
             uint8                            _bExists{ SW_FALSE };
             uint8                            _bErase{ SW_FALSE };

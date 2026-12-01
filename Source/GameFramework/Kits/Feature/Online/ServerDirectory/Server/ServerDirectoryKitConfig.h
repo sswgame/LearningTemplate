@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -19,11 +20,11 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1 )
-        int64 _reloadPeriodMs{ 0 }; ///< 점검과 공지를 다시 읽는 주기이다
+        Duration _reloadPeriodMs{}; ///< 점검과 공지를 다시 읽는 주기이다
         PROPERTY( Required, Min = 1 )
-        int64 _registryRefreshPeriodMs{ 0 }; ///< 서버 목록을 다시 읽는 주기이다
+        Duration _registryRefreshPeriodMs{}; ///< 서버 목록을 다시 읽는 주기이다
         PROPERTY( Required, Min = 1 )
-        int64 _staleMs{ 0 }; ///< 하트비트가 이보다 오래된 서버는 고르지 않는다
+        Duration _staleMs{}; ///< 하트비트가 이보다 오래된 서버는 고르지 않는다
     };
 } // namespace sw
 

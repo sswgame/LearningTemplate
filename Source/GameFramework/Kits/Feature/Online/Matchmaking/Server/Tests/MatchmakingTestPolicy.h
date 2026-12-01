@@ -16,28 +16,28 @@ namespace sw::test
         static PartyLobbyPolicy makePartyLobby()
         {
             PartyLobbyPolicy policy;
-            policy._partyTTLMs  = 1800000;
-            policy._lobbyTTLMs  = 7200000;
-            policy._inviteTTLMs = 300000;
+            policy._partyTTLMs  = Duration::fromMilliseconds( 1800000 );
+            policy._lobbyTTLMs  = Duration::fromMilliseconds( 7200000 );
+            policy._inviteTTLMs = Duration::fromMilliseconds( 300000 );
             return policy;
         }
 
         static MatchQueuePolicy makeQueue()
         {
             MatchQueuePolicy policy;
-            policy._leaseTTLMs       = 10000;
-            policy._leaseRenewMs     = 3000;
-            policy._noServerGiveUpMs = 30000;
-            policy._resultGraceMs    = 10000;
-            policy._ratingWaitMs     = 3000;
+            policy._leaseTTLMs       = Duration::fromMilliseconds( 10000 );
+            policy._leaseRenewMs     = Duration::fromMilliseconds( 3000 );
+            policy._noServerGiveUpMs = Duration::fromMilliseconds( 30000 );
+            policy._resultGraceMs    = Duration::fromMilliseconds( 10000 );
+            policy._ratingWaitMs     = Duration::fromMilliseconds( 3000 );
             return policy;
         }
 
         static MatchServerAgentPolicy makeAgent()
         {
             MatchServerAgentPolicy policy;
-            policy._expectTTLMs     = 120000;
-            policy._recordRefreshMs = 1000;
+            policy._expectTTLMs     = Duration::fromMilliseconds( 120000 );
+            policy._recordRefreshMs = Duration::fromMilliseconds( 1000 );
             policy._maxRecordCount  = 256;
             return policy;
         }

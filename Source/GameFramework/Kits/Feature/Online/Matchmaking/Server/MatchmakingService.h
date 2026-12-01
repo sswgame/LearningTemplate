@@ -48,7 +48,7 @@ namespace sw
         /** @brief 버스 구독을 해제하고 유예 중인 계정을 파티와 로비에서 뺍니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
         /** @brief 떠난 계정을 파티와 로비에 남겨 둘 시간입니다. 0 이면 바로 뺍니다. */
-        void setReconnectGrace( int64 graceMs ) { _reconnectGraceMs = graceMs; }
+        void setReconnectGrace( Duration grace ) { _reconnectGrace = grace; }
         /** @brief 파티 채널 멤버 창입니다(채팅 키트, 빌려 쓴다). 없으면 파티 채널을 쓰지 않습니다. */
         void setGroupChannels( IGroupChannelMembership* pGroupChannels ) { _pGroupChannels = pGroupChannels; }
 
@@ -112,6 +112,6 @@ namespace sw
         IGroupChannelMembership*                   _pGroupChannels;
         OnlineServiceHost*                         _pHost; ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
         UnixMilliseconds                           _nowMs;
-        int64                                      _reconnectGraceMs;
+        Duration                                   _reconnectGrace;
     };
 } // namespace sw

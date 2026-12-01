@@ -116,11 +116,10 @@ namespace
             ServerDirectoryLogicConfig settings;
             settings._listServerKind.push_back( "game" );
             settings._connectKind             = "game";
-            settings._reloadPeriodMs          = 30000;
-            settings._registryRefreshPeriodMs = 2000;
-            settings._staleMs                 = 15000;
-            settings._registryRefreshPeriodMs = 1;
-            settings._seatReservationTTLMs    = 30000;
+            settings._reloadPeriodMs          = Duration::fromMilliseconds( 30000 );
+            settings._staleMs                 = Duration::fromMilliseconds( 15000 );
+            settings._registryRefreshPeriodMs = Duration::fromMilliseconds( 1 );
+            settings._seatReservationTTL      = Duration::fromMilliseconds( 30000 );
             _service.initialize( dependencies, settings );
         }
 

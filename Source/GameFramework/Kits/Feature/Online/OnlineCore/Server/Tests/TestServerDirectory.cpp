@@ -17,8 +17,9 @@
 
 namespace
 {
-    constexpr int64 kNowMs             = 1700000000000ll;
-    constexpr int64 kSeatReservationMs = 30000; ///< 서버 사이 좌석 예약 창(서버 설정 값)
+    constexpr int64        kNowMs           = 1700000000000ll;
+    constexpr sw::Duration kSeatReservation = sw::Duration::fromMilliseconds( 30000 ); ///< 서버 사이 좌석 예약 창(서버 설정 값)
+    constexpr sw::Duration kRefreshPeriod   = sw::Duration::fromMilliseconds( 2000 );
 
     sw::ServerStatus makeStatus( uint64 serverID, sw::string_view region, int32 load, int32 capacity )
     {
@@ -204,8 +205,8 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenKindBuildFreshAndSeats )
     buildQuery._buildVersion = 7;
     SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNowMs ) );
 
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs + query._staleMs ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs + query._staleMs + 1 ) );
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs + query._stale.toMilliseconds() ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs + query._stale.toMilliseconds() + 1 ) );
 
     sw::ServerSelectionQuery partyQuery = query;
     partyQuery._seatCount               = 3;
@@ -349,7 +350,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     rig.pollAll();
 
     sw::ServerDirectoryReader reader;
-    reader.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now );
     SW_EXPECT_TRUE( reader.isRefreshing() );
     rig.pollAll();
@@ -400,7 +401,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
     rig.pollAll();
 
     sw::ServerDirectoryReader reader;
-    reader.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now + sw::ServerRegistration::kRecordTTLMs );
     rig.pollAll();
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
@@ -429,7 +430,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderShutdownCancelsPendingReads )
 
     {
         sw::ServerDirectoryReader reader;
-        reader.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+        reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
         reader.update( now );
         SW_EXPECT_EQUAL( 1, rig._router.getPendingCount() );
         reader.shutdown();
@@ -458,8 +459,8 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 
     sw::ServerDirectoryReader readerA; // 배정하는 서버 둘
     sw::ServerDirectoryReader readerB;
-    readerA.initialize( &rig._router, "game", 2000, kSeatReservationMs );
-    readerB.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+    readerA.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    readerB.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
     readerA.update( now );
     rig.pollAll();
     sw::ServerSelectionQuery query = makeQuery( "kr" );
@@ -474,7 +475,7 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 
     game.setLoad( 2 ); // 들어와 부하로 잡혔다
     game.update( now );
-    game.confirmSeats( 2, kSeatReservationMs );
+    game.confirmSeats( 2, kSeatReservation.toMilliseconds() );
     rig.pollAll();
     readerB.requestRefresh();
     readerB.update( now );
@@ -494,8 +495,8 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
     readerA.update( now );
     rig.pollAll();
     SW_EXPECT_FALSE( readerA.pickServer( query, now, picked ) );
-    rig._clock.advance( sw::Duration::fromMilliseconds( kSeatReservationMs ) ); // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
-    const sw::UnixMilliseconds later{ kNowMs + kSeatReservationMs };            // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
+    rig._clock.advance( kSeatReservation );                                               // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
+    const sw::UnixMilliseconds later = sw::UnixMilliseconds{ kNowMs } + kSeatReservation; // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
     game.update( later );
     rig.pollAll();
     readerA.requestRefresh();

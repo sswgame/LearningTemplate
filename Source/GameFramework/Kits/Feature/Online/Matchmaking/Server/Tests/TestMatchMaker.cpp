@@ -23,7 +23,7 @@ namespace
         definition._maxRatingWindow       = 300;
         definition._regionRelaxMs         = Duration::fromMilliseconds( 10000 );
         definition._maxWaitMs             = Duration::fromMilliseconds( 60000 );
-        definition._matchTimeLimitMs      = 600000;
+        definition._matchTimeLimitMs      = Duration::fromMilliseconds( 600000 );
         return definition;
     }
 

@@ -34,7 +34,7 @@ namespace sw
         return _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0;
     }
 
-    void CacheRecordUpdater::update( string_view key, int64 ttlMs, unique_ptr<ICacheRecordMutation> mutation )
+    void CacheRecordUpdater::update( string_view key, Duration ttl, unique_ptr<ICacheRecordMutation> mutation )
     {
         if ( _pRouter == nullptr )
         {
@@ -44,7 +44,7 @@ namespace sw
         unique_ptr<Operation> operation = make_unique<Operation>();
         operation->_mutation            = std::move( mutation );
         operation->_key                 = string( key );
-        operation->_ttlMs               = ttlMs;
+        operation->_ttl                 = ttl;
         startRead( std::move( operation ) );
     }
 
@@ -82,9 +82,9 @@ namespace sw
         if ( bErase )
             write = CacheRequest::makeCompareAndErase( operation->_key, operation->_oldValue );
         else if ( operation->_bExists != SW_FALSE )
-            write = CacheRequest::makeCompareAndSet( operation->_key, operation->_oldValue, operation->_newValue, operation->_ttlMs );
+            write = CacheRequest::makeCompareAndSet( operation->_key, operation->_oldValue, operation->_newValue, operation->_ttl.toMilliseconds() );
         else
-            write = CacheRequest::makeSet( operation->_key, operation->_newValue, operation->_ttlMs, CacheCondition::IfAbsent );
+            write = CacheRequest::makeSet( operation->_key, operation->_newValue, operation->_ttl.toMilliseconds(), CacheCondition::IfAbsent );
         _pRouter->submit( write, _replyOwner, [this, operation = std::move( operation )]( const CacheReply& writeReply ) mutable
         { onWriteReply( std::move( operation ), writeReply ); } );
     }

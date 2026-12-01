@@ -47,9 +47,9 @@ namespace sw
     /** @brief 서버 디렉터리 설정입니다. */
     struct ServerDirectoryLogicConfig : ServerDirectoryPolicy
     {
-        vector<string> _listServerKind{};          ///< 배정과 목록을 받는 서버 종류이다(예: "game")
-        string         _connectKind{};             ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
-        int64          _seatReservationTTLMs{ 0 }; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservationSeconds`)
+        vector<string> _listServerKind{};     ///< 배정과 목록을 받는 서버 종류이다(예: "game")
+        string         _connectKind{};        ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
+        Duration       _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservationSeconds`)
     };
 } // namespace sw
 
