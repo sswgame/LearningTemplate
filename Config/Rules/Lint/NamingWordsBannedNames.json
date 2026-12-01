@@ -1,6 +1,7 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "_remoteCallRefillMilliseconds": "HubRules::_remoteCallRefillMs — int32 밀리초 칸을 Duration 칸으로 받는다. Duration 칸 이름은 단위 접미가 있어야 해(DeclarationValidator::isDurationNameAllowed) 접미는 Ms 로 남겼다(2026-12-01)",
     "EditorDev": "EditorModule(Source/Editor/SelfTest · 패널 감시 값) — 에디터는 배포에서 짓지 않으니 개발 전용 DLL 로 나누지 않고 에디터 모듈에 되돌렸다(2026-12-01)",
     "tryApplyInputSize": "TileMapViewModel::applyInputSize — 본체와 알리는 공개 함수를 DocumentEditRecorder::edit 위의 함수 하나로 합쳤다(2026-12-01)",
     "tryApplyInputSpawn": "TileMapViewModel::applyInputSpawn — 본체와 알리는 공개 함수를 DocumentEditRecorder::edit 위의 함수 하나로 합쳤다(2026-12-01)",

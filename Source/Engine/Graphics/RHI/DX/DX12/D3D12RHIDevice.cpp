@@ -2055,9 +2055,9 @@ namespace sw
         if ( _computeQueue == nullptr || _commandQueue == nullptr || directFrequency == 0 )
             return false;
         // 표본의 중앙값에 남는 호출 잡음보다 넉넉한 어긋남은 같은 시계로 본다 — 잡음을 패스 시간에 더하지 않는다.
-        constexpr float64 kSameClockToleranceMicros = 100.0;
-        constexpr uint32  kSampleCount              = 5; // 중앙값 — 한 표본이 두 호출 사이에 선점돼도 남는다
-        UINT64            computeFrequency{ 0 };
+        constexpr Duration kSameClockTolerance = Duration::fromMicroseconds( 100 );
+        constexpr uint32   kSampleCount        = 5; // 중앙값 — 한 표본이 두 호출 사이에 선점돼도 남는다
+        UINT64             computeFrequency{ 0 };
         if ( FAILED( _computeQueue->GetTimestampFrequency( &computeFrequency ) ) || computeFrequency != directFrequency )
         {
             SW_LOG_INFO_ID( "D3D12.ComputeTimestampFrequency", "Async compute pass timings are off: the compute queue timestamp frequency (%#) differs from the direct queue (%#)",
@@ -2081,7 +2081,7 @@ namespace sw
                 return false;
             listSample.push_back( RHIQueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
         }
-        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency.QuadPart ), kSameClockToleranceMicros );
+        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency.QuadPart ), kSameClockTolerance );
         _computeClockAgeFrames  = 0;
         return true;
     }

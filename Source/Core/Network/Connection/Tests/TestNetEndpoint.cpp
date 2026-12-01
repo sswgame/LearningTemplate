@@ -1209,7 +1209,7 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
     cluster.setConditions( conditions );
     const vector<uint8> bytes( 3000, uint8{ 0x5A } ); // 조각 셋
     SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
-    cluster.getServer().disconnect( 0, NetLinger::waitUpTo( 10.0 ) );
+    cluster.getServer().disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
     SW_EXPECT_TRUE( cluster.getServer().getConnectionState( 0 ) == NetConnectionState::Disconnecting );
     SW_EXPECT_FALSE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
     vector<uint8> received;
@@ -1237,7 +1237,7 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
     conditions._lossRate = 1.0f;
     lost.setConditions( conditions );
     SW_REQUIRE_TRUE( lost.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
-    lost.getServer().disconnect( 0, NetLinger::waitUpTo( 0.5 ) );
+    lost.getServer().disconnect( 0, NetLinger::waitUpTo( Duration::fromMilliseconds( 500 ) ) );
     lost.run( 0.3 );
     SW_EXPECT_TRUE( lost.getServer().getConnectionState( 0 ) == NetConnectionState::Disconnecting );
     lost.run( 0.4 );
