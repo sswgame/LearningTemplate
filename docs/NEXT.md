@@ -26,7 +26,7 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사(bugprone · cert · clang-analyzer)를 `tidy --out` JSON 으로 세어 검사별 갈래로 나눠 고친다.
-- 결정성 후보를 고친다: 메시 바꾸기(`swapSingleInstanceBatchMeshes`)가 배치 자리를 그대로 두어 다시 나누기와 차례가 다를 수 있다. GPU 불투명 배치 안 차례는 원자 연산 차례 그대로 두니(`GPUScene::uploadBatchTable` 주석) 아래 장면이 같은 깊이 겹침 때문인지 본다. 대상 장면: passvisibility · serializepasses · shooter3d_hitdecals · hitdecalbody · skycloudshadow · 넷 교전 결과.
+- 결정성: GPU 불투명 배치 안 차례는 원자 연산 차례 그대로 두니(`GPUScene::uploadBatchTable` 주석) 아래 장면이 같은 깊이 겹침 때문인지 본다. 대상 장면: passvisibility · serializepasses · shooter3d_hitdecals · hitdecalbody · skycloudshadow · 넷 교전 결과.
 
 ## 3. 단일화
 
