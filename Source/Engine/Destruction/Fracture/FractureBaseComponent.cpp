@@ -154,9 +154,9 @@ namespace sw
                 return ( it != list.end() && it->_groupID == groupID ) ? &*it : static_cast<Runtime*>( nullptr );
             }
 
-            static constexpr uint32  kBakeAfterStillFrames = 30;
-            static constexpr float32 kMoveEpsilon          = 1.0e-4f;
-            static constexpr float32 kSpawnGraceTime       = 0.3f; ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
+            static constexpr uint32   kBakeAfterStillFrames = 30;
+            static constexpr float32  kMoveEpsilon          = 1.0e-4f;
+            static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
             static constexpr Duration kLeafWarmWindow = Duration::fromMilliseconds( 4 );
 
@@ -575,12 +575,13 @@ namespace sw
         // 갓 갈라진 조각끼리는 맞닿은 채 생성된다. 그 밀어냄은 피해가 아니다(같은 오브젝트 조각끼리, 생성 후 kSpawnGraceTime 안).
         if ( collision._pOther == getOwner() )
         {
-            const optional<uint32>      selfGroup   = findGroupOfBody( collision._selfBody );
-            const optional<uint32>      otherGroup  = findGroupOfBody( collision._otherBody );
-            const FractureGroupRuntime* pSelf       = selfGroup.has_value() ? findRuntime( *selfGroup ) : nullptr;
-            const FractureGroupRuntime* pOther      = otherGroup.has_value() ? findRuntime( *otherGroup ) : nullptr;
-            const bool                  bYoungSelf  = pSelf != nullptr && pSelf->_bAnchored == SW_FALSE && pSelf->_age < FractureComponentBaseInternal::kSpawnGraceTime;
-            const bool                  bYoungOther = pOther != nullptr && pOther->_bAnchored == SW_FALSE && pOther->_age < FractureComponentBaseInternal::kSpawnGraceTime;
+            const optional<uint32>      selfGroup    = findGroupOfBody( collision._selfBody );
+            const optional<uint32>      otherGroup   = findGroupOfBody( collision._otherBody );
+            const FractureGroupRuntime* pSelf        = selfGroup.has_value() ? findRuntime( *selfGroup ) : nullptr;
+            const FractureGroupRuntime* pOther       = otherGroup.has_value() ? findRuntime( *otherGroup ) : nullptr;
+            const float32               graceSeconds = static_cast<float32>( FractureComponentBaseInternal::kSpawnGraceTime.toSeconds() ); // 조각 나이 _age 가 float 누적기라 견주는 자리에서 한 번 되돌린다
+            const bool                  bYoungSelf   = pSelf != nullptr && pSelf->_bAnchored == SW_FALSE && pSelf->_age < graceSeconds;
+            const bool                  bYoungOther  = pOther != nullptr && pOther->_bAnchored == SW_FALSE && pOther->_age < graceSeconds;
             if ( bYoungSelf || bYoungOther )
                 return;
         }

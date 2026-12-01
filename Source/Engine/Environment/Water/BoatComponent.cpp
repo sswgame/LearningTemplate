@@ -92,7 +92,7 @@ namespace sw
     void BoatComponent::recordTilt( float32 roll, float32 pitch, float32 deltaTime )
     {
         _peakWindowElapsed += deltaTime;
-        if ( _peakWindowElapsed >= kPeakWindowSeconds )
+        if ( _peakWindowElapsed >= static_cast<float32>( kPeakWindowSeconds.toSeconds() ) ) // 누적기 _peakWindowElapsed 가 float 라 견주는 자리에서 한 번 되돌린다
         {
             _peakWindowElapsed = 0.0f;
             _arrRollPeak[0]    = _arrRollPeak[1];

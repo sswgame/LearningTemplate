@@ -79,7 +79,7 @@ namespace sw
             if ( pKeyboard != nullptr && pKeyboard->isKeyDown( Key::Escape ) )
             {
                 _escapeHeldSeconds += deltaSeconds;
-                if ( _escapeHeldSeconds >= kEscapeHoldSeconds )
+                if ( _escapeHeldSeconds >= static_cast<float32>( kEscapeHoldSeconds.toSeconds() ) ) // 누적기 _escapeHeldSeconds 가 float 라 견주는 자리에서 한 번 되돌린다
                     capture( InputSlot::fromKey( Key::Escape ) );
                 return;
             }
@@ -90,7 +90,7 @@ namespace sw
         if ( pInput->findFirstPressedSlot( slot ) == false )
         {
             _listenSeconds += deltaSeconds;
-            if ( _listenSeconds >= kListenTimeoutSeconds )
+            if ( _listenSeconds >= static_cast<float32>( kListenTimeoutSeconds.toSeconds() ) )
                 close(); // 받은 것이 없으니 보류 값은 그대로다
             return;
         }

@@ -338,11 +338,11 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
 namespace
 {
     /** @brief 클라이언트만 지연 장식자(`DelayedStreamTransport`)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
-    StreamConnectionHandle openDelayedClient( StreamFixture& rig, float64 sendDelaySeconds )
+    StreamConnectionHandle openDelayedClient( StreamFixture& rig, Duration sendDelay )
     {
         rig._network = make_unique<LoopbackStreamNetwork>( 7u );
         rig._server  = rig._network->createTransport();
-        rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), sendDelaySeconds );
+        rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), sendDelay );
         StreamTransportConfig settings;
         settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
         if ( rig._server->initialize( &rig._serverRecorder, settings ) == false || rig._client->initialize( &rig._clientRecorder, settings ) == false )
@@ -360,7 +360,7 @@ namespace
 SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )
 {
     StreamFixture                rig;
-    const StreamConnectionHandle handle = openDelayedClient( rig, 3600.0 );
+    const StreamConnectionHandle handle = openDelayedClient( rig, Duration::fromSeconds( 3600 ) );
     SW_REQUIRE_TRUE( handle.isValid() );
     const vector<uint8> payload = makePattern( 300, 5u );
     SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 300 ) == StreamSendResult::Queued );
@@ -379,7 +379,7 @@ SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )
 SW_TEST_CASE( StreamTransportTest, DelayedSendKeepsOrderAndClosesAfterBytes )
 {
     StreamFixture                rig;
-    const StreamConnectionHandle handle = openDelayedClient( rig, 0.0 );
+    const StreamConnectionHandle handle = openDelayedClient( rig, Duration::zero() );
     SW_REQUIRE_TRUE( handle.isValid() );
     const vector<uint8> payload = makePattern( 5000, 9u );
     SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 1000 ) == StreamSendResult::Queued );
