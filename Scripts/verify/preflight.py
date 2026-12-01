@@ -14,9 +14,11 @@
 - gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드한다.
-- --rerun-failed 는 gpu-release 부터 돌되 직전 실행에서 진 ctest 이름(build/verify.failed_tests.json)만 -R 로 돈다. 진 커밋에서 앞 단계(build · changed · cpu)가 통과했거나
+- --rerun-failed 는 직전 실행에서 진 테스트 이름(build/verify.failed_tests.json)을 적은 칸 가운데 단계 차례에서 가장 앞의 것을 골라 그 단계부터 돈다. 칸은 셋이다:
+  cpu.nogpu(ASan nogpu ctest, 그 이름만 -R. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다), gpu-release(Release ctest, 그 이름만 -R),
+  linux(`linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만, --no-linux 면 고르지 않는다). 진 커밋에서 앞 단계가 통과했거나
   진 실행이 --from 으로 면제했고(진 기록의 skipped) 그 뒤 바뀐 파일이 모두 _nonInputPaths 나 _rerunFailedPaths(시나리오 · 골든 · 테스트 폴더 · 세션 스크립트) 안일 때만 받는다. 아니면 까닭을 찍고 멈춘다(단계 전체를 돌린다).
-  모두 통과하면 gpu-release 기록을 HEAD 로 잇고 남은 단계를 돌아 WINDOWS_OK=HEAD 를 찍는다.
+  모두 통과하면 그 단계 기록을 HEAD 로 잇고 남은 단계는 평소대로 돈다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/verify.stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Config/Dev/Verify.json 의 _nonInputPaths — 문서 ·
   스킬)면 그 단계를 건너뛴다. 거꾸로 적는 목록이라 빠뜨리면 더 돌 뿐이다. lint --all 은 문서 · 스킬도 읽어 build 범위면 늘 돈다.
 - 이력(Saved/TestHistory/history.sqlite): ctest 보고는 단계 시작 표지 뒤의 것만 이 sha · 검증 실행(verify)으로 쌓고, 단계마다 걸린 시간을 쌓아 지난 p95 보다 느리면 경고한다.
@@ -40,7 +42,7 @@ from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import PreflightParams, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
-from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, GpuReleaseStage, TidyStage, list_records_before, list_stages
+from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, TidyStage, list_records_before, list_rerun_targets, list_stages
 from verify.verify_record import VerifyFailure, plan_rerun, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
 from setup.git_hooks import install_pre_commit_hook
@@ -86,7 +88,7 @@ class PreflightCommand(Command):
         list_name = list_start_names(list_stage)
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
         parser.add_argument("--rerun-failed", action="store_true",
-                            help="gpu-release 부터, 직전 실행에서 진 ctest(build/verify.failed_tests.json)만 다시. 그 뒤 바뀐 파일이 테스트 · 스크립트 범위(Verify.json _rerunFailedPaths)를 벗어나면 거절")
+                            help="직전 실행에서 진 테스트(build/verify.failed_tests.json 의 cpu.nogpu · gpu-release · linux 칸 가운데 가장 앞의 것)만 그 단계부터 다시. 그 뒤 바뀐 파일이 테스트 · 스크립트 범위(Verify.json _rerunFailedPaths)를 벗어나면 거절")
         parser.add_argument("--full", action="store_true", help="gpu-release 가 바뀐 것만 대신 Release ctest 전부를 돈다(참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
@@ -114,7 +116,7 @@ class PreflightCommand(Command):
                 return ExitCode.USAGE_ERROR
             return TidyStage().run_detached(StageContext(root, args.sha, PreflightParams(TidyStage.last_start, 1), ""))
         if args.rerun_failed and (args.start != self.parser.get_default("start") or args.full):
-            self.parser.error(f"--rerun-failed 는 --from · --full 을 받지 않는다({GpuReleaseStage.name} 부터 진 것만 돈다)")
+            self.parser.error("--rerun-failed 는 --from · --full 을 받지 않는다(진 기록 칸을 적은 단계부터 진 것만 돈다)")
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
             for preset in (RELEASE, SANITIZER, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
@@ -144,14 +146,15 @@ class PreflightCommand(Command):
         if not args.dry_run:
             install_pre_commit_hook(root)
 
-        start, list_rerun, rerun_base = args.start, [], ""
+        start, list_rerun, rerun_base, rerun_record = args.start, [], "", ""
         if args.rerun_failed:
-            list_rerun, rerun_base, reason = plan_rerun(root, GpuReleaseStage.name, sha, list_records_before(GpuReleaseStage.name))
+            map_start = dict(list_rerun_targets(args.no_linux))
+            rerun_record, list_rerun, rerun_base, reason = plan_rerun(root, sha, [(record, list_records_before(stage)) for record, stage in map_start.items()])
             print(f"[RerunFailed] {reason}", flush=True)
             if not list_rerun:
                 return ExitCode.USAGE_ERROR
-            start = GpuReleaseStage.name
-        shell = StageContext(root, sha, PreflightParams(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base, args.full), "")
+            start = map_start[rerun_record]
+        shell = StageContext(root, sha, PreflightParams(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base, rerun_record, args.full), "")
         report_last_tidy(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("next-done") and not args.dry_run:

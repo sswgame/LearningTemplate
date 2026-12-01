@@ -16,7 +16,8 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   rerun [체인]           마지막 체인 보고에서 진 단계를 혼자 → 앞을 붙여 → 이분 탐색으로 다시 돈다(scenario_bisect --rerun-failed 와 같은 함수)
   goldens                클론의 .linux 골든을 본 저장소로 복사하고 한 색인 사진을 알린다
   stop                   돌고 있는 실행을 끝낸다(체인 · 게임 · Xvfb). 게임 프로세스는 이름이 GameThread 로 바뀌어 있다
-  all [--record]         build → (Release 단위 ‖ 서버 빌드 · 기동 · 단위) → 모든 체인(병렬, Release · Vulkan). 끝 줄 LINUX_OK=<sha> 가 나와야 그 커밋을 push 한다(어디서 지든 LINUX_FAILED)
+  all [--record] [--only=이름,…]  build → (Release 단위 ‖ 서버 빌드 · 기동 · 단위) → 모든 체인(병렬, Release · Vulkan). 끝 줄 LINUX_OK=<sha> 가 나와야 그 커밋을 push 한다(어디서 지든 LINUX_FAILED).
+                         빌드 뒤 지면 LINUX_FAILED_TESTS= 줄에 통과하지 못한 이름(unit · server · 체인)을 찍는다. --only 는 빌드 뒤 그 이름만 돈다
   sanitize [address|thread]  새니타이저 Debug(프리셋 Linux-Debug-ASan · Linux-Debug-TSan)로 App 을 짓고 단위 테스트를 돈다. address 는 끝에 퍼저를 타깃마다 30 초. 끝 줄 SANITIZE_OK=<종류>
   fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, IntegrationTests/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 IntegrationTests/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
 """
@@ -66,6 +67,9 @@ XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfo
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
 ALL_CHAINS = ('editor playground playground.shooter3d '
               'playground.editor').split()
+UNIT_PART, SERVER_PART = 'unit', 'server'  # all 의 CPU 일 두 갈래 이름(LINUX_FAILED_TESTS · --only 에 체인 이름과 함께 쓴다)
+LINUX_FAILED_TESTS = 'LINUX_FAILED_TESTS='  # all 이 빌드 뒤 지면 찍는 줄 — 통과하지 못한 일 · 체인 이름(공백으로 잇는다). preflight 의 linux 칸이 읽는다
+LINUX_ONLY_OPTION = '--only='  # all 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다, preflight --rerun-failed)
 PARALLEL_CHAINS = 4  # --gpu software(lavapipe)는 코어를 나눠 쓰므로 많이 띄우면 벽시계 시한을 넘긴다
 WALL_SCALE = '4'  # 소프트웨어 렌더링이라 벽시계 시한을 늘린다(gv_scenarioWallScale)
 # Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 reset 이 부르는 필터)다.
@@ -435,14 +439,20 @@ def run_chain_action(run, arguments):
     names = [a for a in arguments if a != '--record']
     if not names:
         sys.exit('체인 이름을 적는다 (예: chain editor playground.shooter3d)')
+    return 1 if run_chains(run, names, record) else 0
+
+
+def run_chains(run, names, record):
+    """체인들을 병렬로 돌리고 진 체인 이름을 돌려준다."""
     require_current_build()
-    code = 0
+    failed = []
     # 표시 번호를 한 줄에 하나씩 받아 Xvfb 가 겹치지 않는다. 표시 번호 = 99 + 작업 순번
     with concurrent.futures.ThreadPoolExecutor(PARALLEL_CHAINS) as pool:
-        for _, rc, text in pool.map(lambda item: run_chain(run, item[1], record, 99 + item[0]), enumerate(names)):
+        for name, rc, text in pool.map(lambda item: run_chain(run, item[1], record, 99 + item[0]), enumerate(names)):
             print(text, flush=True)
-            code = code or rc
-    return code
+            if rc:
+                failed.append(name)
+    return failed
 
 
 def run_stage_set(names, env, log_name, record=False, extra=(), report=None):
@@ -602,8 +612,29 @@ def finish_with_result_line(run, failure, action, arguments):
     return code
 
 
+def split_only_option(arguments):
+    """(--only= 를 뺀 인자, 돌 이름). 없으면 모든 이름(unit · server · ALL_CHAINS)이다. 모르는 이름은 멈춘다 — 빠뜨린 채 통과로 보지 않게."""
+    every = (UNIT_PART, SERVER_PART, *ALL_CHAINS)
+    values = [a[len(LINUX_ONLY_OPTION):] for a in arguments if a.startswith(LINUX_ONLY_OPTION)]
+    rest = [a for a in arguments if not a.startswith(LINUX_ONLY_OPTION)]
+    if not values:
+        return rest, every
+    names = [name for value in values for name in value.split(',') if name]
+    unknown = [name for name in names if name not in every]
+    if unknown or not names:
+        sys.exit(f'{LINUX_ONLY_OPTION} 에 모르는 이름 {unknown} - 고를 수 있는 이름: {", ".join(every)}')
+    return rest, tuple(name for name in every if name in names)
+
+
+def format_failed_line(failed_parts, failed_chains, selected):
+    """통과하지 못한 이름 줄. CPU 일이 지면 체인은 돌지 않았으니 고른 체인을 모두 넣는다(다음 --only 가 돌지 않은 체인을 빠뜨리지 않게)."""
+    chains = [name for name in selected if name in ALL_CHAINS] if failed_parts else failed_chains
+    return LINUX_FAILED_TESTS + ' '.join([*failed_parts, *chains])
+
+
 def verify_all(run, arguments):
     """묶음 끝 Linux 검증 한 번. Debug 클라이언트는 짓지 않는다 - Release 단위가 키트까지 덮고 단언은 Windows Debug 가 본다. 서버 구성은 렌더러를 빼 여기서만 드러나는 층 위반이 있어 남긴다."""
+    arguments, selected = split_only_option(arguments)
     code = build_clone(run)
     if code != 0:
         return code, 'LINUX_FAILED'
@@ -625,15 +656,21 @@ def verify_all(run, arguments):
               ('서버 단위', f'rm -f {server_unit}.json; cd {server_dir} && timeout {read_script_time_limit("_linuxServerUnitSeconds"):g} ./Bin/Server --test --test-report={server_unit}.json '
                          f'> {server_unit}.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {server_unit}.log | cut -c1-140; exit $rc',
                f'{server_unit}.log', f'cd {server_dir} && ./Bin/Server --test')]]
-    with concurrent.futures.ThreadPoolExecutor(len(jobs)) as pool:
-        list_code = list(pool.map(lambda steps: run_job(run, steps), jobs))
-    code = next((rc for rc in list_code if rc != 0), 0)
-    if code != 0:
-        return code, 'LINUX_FAILED'
+    named_jobs = [(name, steps) for name, steps in zip((UNIT_PART, SERVER_PART), jobs) if name in selected]
+    failed_parts = []
+    if named_jobs:
+        with concurrent.futures.ThreadPoolExecutor(len(named_jobs)) as pool:
+            list_code = list(pool.map(lambda item: run_job(run, item[1]), named_jobs))
+        failed_parts = [name for (name, _), rc in zip(named_jobs, list_code) if rc != 0]
+    if failed_parts:
+        print(format_failed_line(failed_parts, [], selected), flush=True)
+        return 1, 'LINUX_FAILED'
     # 빠른 실패: 단위 · 서버가 지면 긴 체인을 돌리지 않는다.
-    code = run_chain_action(run, arguments + ALL_CHAINS)
-    if code != 0:
-        return code, 'LINUX_FAILED'
+    chains = [name for name in selected if name in ALL_CHAINS]
+    failed_chains = run_chains(run, chains, '--record' in arguments) if chains else []
+    if failed_chains:
+        print(format_failed_line([], failed_chains, selected), flush=True)
+        return 1, 'LINUX_FAILED'
     return 0, f'LINUX_OK={head}'
 
 
