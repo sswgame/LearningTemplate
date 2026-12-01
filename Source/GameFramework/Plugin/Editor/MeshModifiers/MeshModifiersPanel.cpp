@@ -1152,7 +1152,7 @@ namespace sw::editor
         }
         float32 time = session.getPreviewTime();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PreviewTime" ) );
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds ) )
+        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds.toSecondsFloat32() ) )
             session.setPreviewTime( time );
         // 재생하면 시간만 바뀌는 애니메이션 모디파이어(Waving · Ripple · Vertex Anim …)가 칸을 끌지 않아도 움직인다
         bool bPlaying = session.isPreviewPlaying();

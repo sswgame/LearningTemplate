@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
@@ -49,8 +50,8 @@ namespace sw::editor
         /** @brief 미리보기 선을 그릴 최대 삼각형 수입니다. 넘으면 고르게 건너뜁니다. */
         static constexpr size_t kMaxPreviewTriangleCount = 20000;
         /** @brief 미리보기 시간 칸의 상한(초)입니다. 재생은 여기서 0 으로 되감습니다. */
-        static constexpr float32 kMaxPreviewTimeSeconds = 600.0f;
-        const utf8*              getSubsystemName() const override { return kSubsystemName; }
+        static constexpr Duration kMaxPreviewTimeSeconds = Duration::fromSeconds( 600 );
+        const utf8*               getSubsystemName() const override { return kSubsystemName; }
 
         MeshModifierEditorSubsystem();
         ~MeshModifierEditorSubsystem() override;

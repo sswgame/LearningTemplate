@@ -5,7 +5,7 @@
  * @details 캐릭터 데이터 XML 관례(`CharacterDataReader`)로 읽는다. 모르는 속성 · 원소, 숫자가 아닌 값, 유한하지 않은 수(`nan` · `inf`),
  *          빠진 필수 값, 규칙 위반(앵커가 하나가 아님, 정렬 방식에 맞지 않는 속성, 타임라인 밖 알림)은 모두 읽기 오류다 — 조용히 기본값이 되지 않는다.
  *          @code
- *          <PairedAnimation duration="1.6">
+ *          <PairedAnimation durationSeconds="1.6">
  *            <Role name="Archer" anchor="true" required="true" clip="Bow_Shoot_Archer" enterBlendSeconds="0.15" exitState="Idle" exitBlendSeconds="0.2"/>
  *            <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlendSeconds="0" exitState="Bow_Idle" exitBlendSeconds="0.1"/>
  *            <Role name="Victim" required="true" clip="Grab_Victim" align="Warp" offset="0 0 1" yaw="180" warpEnd="0.3" maxAlignDistance="1.5"
@@ -106,14 +106,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파일 루트(`<PairedAnimation duration>`)의 칸입니다. */
+    /** @brief 파일 루트(`<PairedAnimation durationSeconds>`)의 칸입니다. */
     REFLECT()
     struct SW_API PairedAnimationRootParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Units = s )
-        float32 _duration{ 0.0f };
+        PROPERTY( Required )
+        Duration _durationSeconds{};
     };
 
     /**

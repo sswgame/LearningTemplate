@@ -3,6 +3,7 @@
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -129,18 +130,18 @@ namespace sw::editor
         return {};
     }
 
-    expected<void> PairedAnimationEditModel::setRoleBlend( uint32 roleIndex, float32 enterSeconds, float32 exitSeconds, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setRoleBlend( uint32 roleIndex, Duration enterSeconds, Duration exitSeconds, EditInteraction interaction )
     {
         const expected<void> check = validateRoleIndex( roleIndex )
                                          .and_then( [enterSeconds]()
-        { return PairedAnimationEditModelInternal::validateNonNegative( enterSeconds, "Enter blend" ); } )
+        { return PairedAnimationEditModelInternal::validateNonNegative( enterSeconds.toSecondsFloat32(), "Enter blend" ); } )
                                          .and_then( [exitSeconds]()
-        { return PairedAnimationEditModelInternal::validateNonNegative( exitSeconds, "Exit blend" ); } );
+        { return PairedAnimationEditModelInternal::validateNonNegative( exitSeconds.toSecondsFloat32(), "Exit blend" ); } );
         if ( check.has_value() == false )
             return check;
         recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "blend", roleIndex ) : string{} );
-        _content._listRole[roleIndex]._enterBlendSeconds = Duration::fromSeconds( enterSeconds ); // 슬라이더가 주는 float 초를 여기서 한 번 바꾼다
-        _content._listRole[roleIndex]._exitBlendSeconds  = Duration::fromSeconds( exitSeconds );
+        _content._listRole[roleIndex]._enterBlendSeconds = enterSeconds;
+        _content._listRole[roleIndex]._exitBlendSeconds  = exitSeconds;
         return {};
     }
 

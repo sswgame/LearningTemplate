@@ -78,7 +78,7 @@ namespace sw
 
         void    update( float32 deltaTime ) override;
         float32 getIntensity() const override;
-        float32 getCalmSeconds() const override { return _calmSeconds; }
+        float32 getCalmSeconds() const override { return _calmElapsed; }
         float32 getSignal( const hashed_string& signalID ) const override;
         float32 getStress() const { return _stress; }
         /**
@@ -99,6 +99,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _stress;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _calmSeconds;
+        float32 _calmElapsed; ///< 마지막 전투 뒤 흐른 시간(s) — 걸음마다 deltaTime 을 쌓는 누적이라 float 다
     };
 } // namespace sw
