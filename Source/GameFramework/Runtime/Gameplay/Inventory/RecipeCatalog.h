@@ -101,7 +101,7 @@ namespace sw
         };
         /** @brief 이 에셋 종류입니다(등록은 `RecipeCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `data/recipes.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule{ "game/", {}, "/data/recipes.xml" } );
+            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule::game( "/data/recipes.xml" ) );
 
         /** @brief @p itemID 를 만드는 레시피 목록입니다. 제작 화면의 "이걸 만들려면" 에 씁니다. */
         void findRecipesFor( const hashed_string& itemID, vector<const RecipeDef*>& outListRecipe ) const;

@@ -80,6 +80,8 @@ namespace sw
         [[nodiscard]] constexpr bool isEmpty() const { return _prefix.empty() && _contains.empty() && _suffix.empty(); }
         /** @brief @p assetID 가 적힌 규칙에 모두 맞으면 true 입니다(대소문자 무시). */
         [[nodiscard]] bool matches( string_view assetID ) const;
+        /** @brief 게임 팩(`game/<팩>`) 안에서 @p suffix 로 끝나는 데이터 파일의 규칙입니다(`/data/items.xml`). 게임 카탈로그 종류가 모두 이 꼴이다. */
+        [[nodiscard]] static constexpr AssetPathRule game( string_view suffix ) { return AssetPathRule{ "game/", {}, suffix }; }
     };
 
     /**
