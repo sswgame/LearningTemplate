@@ -176,9 +176,9 @@ namespace sw::editor
                                 continue;
                             const float3& point = listWorld[static_cast<size_t>( index )];
                             if ( indexX + 1 < state._countX )
-                                drawSegment( args, point, listWorld[static_cast<size_t>( index + 1 )], lineColor, 1.0f );
+                                drawSegment( args, point, listWorld[static_cast<size_t>( index ) + 1], lineColor, 1.0f );
                             if ( indexY + 1 < state._countY )
-                                drawSegment( args, point, listWorld[static_cast<size_t>( index + state._countX )], lineColor, 1.0f );
+                                drawSegment( args, point, listWorld[static_cast<size_t>( index ) + static_cast<size_t>( state._countX )], lineColor, 1.0f );
                             if ( indexZ + 1 < state._countZ )
                                 drawSegment( args, point, listWorld[static_cast<size_t>( index + state._countX * state._countY )], lineColor, 1.0f );
                             ImVec2 screen;

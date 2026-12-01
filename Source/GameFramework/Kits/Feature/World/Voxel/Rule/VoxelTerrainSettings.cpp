@@ -26,7 +26,8 @@ namespace sw
             }
             size_t computeIndex( int32 x, int32 y, int32 z ) const
             {
-                return static_cast<size_t>( ( y * kVoxelChunkSize + ( z - _originZ ) ) * kVoxelChunkSize + ( x - _originX ) );
+                const int32 localX = x - _originX;
+                return MathUtil::multiplySize( y * kVoxelChunkSize + ( z - _originZ ), kVoxelChunkSize ) + static_cast<size_t>( localX );
             }
             VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _listBlock[computeIndex( x, y, z )] : kVoxelAirBlock; }
             /** @brief 카탈로그에 있으면 쓰고 없으면(공기) 건너뜁니다. 청크 밖도 건너뜁니다. */

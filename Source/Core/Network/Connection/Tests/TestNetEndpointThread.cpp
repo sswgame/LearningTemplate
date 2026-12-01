@@ -31,7 +31,7 @@ namespace
             for ( int32 index = 0; index < 4; ++index )
             {
                 buffer[static_cast<size_t>( index )]     = static_cast<uint8>( sender >> ( index * 8 ) );
-                buffer[static_cast<size_t>( index + 4 )] = static_cast<uint8>( sequence >> ( index * 8 ) );
+                buffer[static_cast<size_t>( index ) + 4] = static_cast<uint8>( sequence >> ( index * 8 ) );
             }
             return buffer;
         }
@@ -41,7 +41,7 @@ namespace
             int32 value = 0;
             for ( int32 index = 0; index < 4; ++index )
             {
-                value |= static_cast<int32>( buffer[static_cast<size_t>( offset + index )] ) << ( index * 8 );
+                value |= static_cast<int32>( buffer[static_cast<size_t>( offset ) + static_cast<size_t>( index )] ) << ( index * 8 );
             }
             return value;
         }

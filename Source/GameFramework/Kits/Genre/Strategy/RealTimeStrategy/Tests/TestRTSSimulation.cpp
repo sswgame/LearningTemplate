@@ -65,7 +65,10 @@ namespace
                 for ( int32 index = 0; index < 4; ++index )
                     _arrWorker[player].push_back( _world.spawnUnit( kWorker, player, at( 9.5f, 3.5f + static_cast<float32>( index ) ) ) );
                 for ( int32 index = 0; index < 8; ++index )
-                    _arrArmy[player].push_back( _world.spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( index / 4 ) ) ) );
+                {
+                    const int32 gridRow = index / 4;
+                    _arrArmy[player].push_back( _world.spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( gridRow ) ) ) );
+                }
             }
             return _arrDepot[0].isValid() && _arrDepot[1].isValid();
         }

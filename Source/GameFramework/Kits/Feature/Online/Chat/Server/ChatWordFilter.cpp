@@ -244,7 +244,8 @@ namespace sw
                 continue;
             bAnyMatch                 = true;
             const int32 filteredLast  = static_cast<int32>( listOriginalIndex.size() ) - 1;
-            const int32 originalFirst = listOriginalIndex[static_cast<size_t>( filteredLast - matchLength + 1 )];
+            const int32 filteredFirst = filteredLast - matchLength + 1;
+            const int32 originalFirst = listOriginalIndex[static_cast<size_t>( filteredFirst )];
             for ( int32 maskIndex = originalFirst; maskIndex <= index; ++maskIndex )
             {
                 listMasked[static_cast<size_t>( maskIndex )] = 1;

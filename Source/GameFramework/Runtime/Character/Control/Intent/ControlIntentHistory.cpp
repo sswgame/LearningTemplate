@@ -178,7 +178,8 @@ namespace sw
         if ( track._ring.getCount() == 0 )
             return true;
         const uint32 oldestTick = computeOldestTick( track );
-        outListIntent.reserve( static_cast<size_t>( track._lastTick - oldestTick + 1 ) );
+        const uint32 tickSpan   = track._lastTick - oldestTick;
+        outListIntent.reserve( static_cast<size_t>( tickSpan ) + 1 );
         for ( uint32 tick = oldestTick; tick <= track._lastTick; ++tick )
         {
             const ControlIntent* pIntent = track._ring.find( tick );

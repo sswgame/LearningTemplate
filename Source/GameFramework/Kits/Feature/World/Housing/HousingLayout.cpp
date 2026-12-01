@@ -89,7 +89,7 @@ namespace sw
         _pCatalog = &catalog;
         _pWallet  = &wallet;
         _listPlacement.clear();
-        _listCellOwner.assign( static_cast<size_t>( HousingLayoutInternal::kLayerCount * settings._levelCount * settings._sizeX * settings._sizeZ ), 0u );
+        _listCellOwner.assign( MathUtil::multiplySize( HousingLayoutInternal::kLayerCount, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
         _listEdit.clear();
         _editCursor = 0;
         _placementIDAllocator.restore( 1 );

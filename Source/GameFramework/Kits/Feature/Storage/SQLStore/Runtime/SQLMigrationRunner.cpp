@@ -63,12 +63,12 @@ namespace sw
                 if ( StringUtil::endsWith( fileName, suffix ) == false )
                     return false;
                 string_view stem = fileName.substr( 0, fileName.size() - suffix.size() );
-                if ( stem.size() <= static_cast<size_t>( kVersionDigitCount + 1 ) || stem[kVersionDigitCount] != '_' )
+                if ( stem.size() <= static_cast<size_t>( kVersionDigitCount ) + 1 || stem[kVersionDigitCount] != '_' )
                     return false;
                 uint64 version = 0;
                 if ( StringUtil::parseDecimalDigits( stem.substr( 0, static_cast<size_t>( kVersionDigitCount ) ), version ) == false )
                     return false;
-                stem                = stem.substr( static_cast<size_t>( kVersionDigitCount + 1 ) );
+                stem                = stem.substr( static_cast<size_t>( kVersionDigitCount ) + 1 );
                 const size_t dot    = stem.find( '.' );
                 outFile._version    = static_cast<int32>( version ); // 고정 자릿수라 int32 안이다
                 outFile._name       = string( stem.substr( 0, dot ) );
@@ -188,7 +188,7 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "migration file is not named NNNN_name.sql or NNNN_name.<driver>.sql", errorBuilder.view() } );
                     }
                     StringBuilder<constant::buffer::kMax256> stemBuilder;
-                    stemBuilder.appendFormat( "%#%#", string_view( fileName ).substr( 0, static_cast<size_t>( kVersionDigitCount + 1 ) ), file._name );
+                    stemBuilder.appendFormat( "%#%#", string_view( fileName ).substr( 0, static_cast<size_t>( kVersionDigitCount ) + 1 ), file._name );
                     const string stem{ stemBuilder.view() };
                     const bool   bListed = VectorUtil::findBy<&ListEntry::_stem>( listEntry, stem ) != nullptr;
                     if ( bListed == false )

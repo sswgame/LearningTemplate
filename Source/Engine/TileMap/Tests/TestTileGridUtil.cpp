@@ -1,6 +1,7 @@
 // TileGridUtilTest — 타일 격자에서 충돌 사각형 병합 · 외곽선 · 청크 배치(nogpu). 이동 비용을 경로 찾기에 넣는 케이스는 GameFramework 의 `TileNavCostTest` 가 본다.
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/TileMap/TileGridUtil.h"
@@ -26,7 +27,7 @@ SW_TEST_CASE( TileGridUtilTest, MergedRectanglesCoverEverySolidCellOnce )
         {
             for ( int32 x = rect._x; x < rect._x + rect._width; ++x )
             {
-                ++listCover[static_cast<size_t>( y * 3 + x )];
+                ++listCover[sw::MathUtil::multiplySize( y, 3 ) + static_cast<size_t>( x )];
             }
         }
     }
@@ -37,13 +38,13 @@ SW_TEST_CASE( TileGridUtilTest, MergedRectanglesCoverEverySolidCellOnce )
 
     // 테두리 벽: 칸 60 개 → 사각형 4 개.
     constexpr int32   kSize = 16;
-    sw::vector<uint8> listBorder( static_cast<size_t>( kSize * kSize ), 0 );
+    sw::vector<uint8> listBorder( sw::MathUtil::multiplySize( kSize, kSize ), 0 );
     for ( int32 index = 0; index < kSize; ++index )
     {
-        listBorder[static_cast<size_t>( index )]                         = 1;
-        listBorder[static_cast<size_t>( ( kSize - 1 ) * kSize + index )] = 1;
-        listBorder[static_cast<size_t>( index * kSize )]                 = 1;
-        listBorder[static_cast<size_t>( index * kSize + kSize - 1 )]     = 1;
+        listBorder[static_cast<size_t>( index )]                           = 1;
+        listBorder[static_cast<size_t>( ( kSize - 1 ) * kSize + index )]   = 1;
+        listBorder[sw::MathUtil::multiplySize( index, kSize )]             = 1;
+        listBorder[sw::MathUtil::multiplySize( index, kSize ) + kSize - 1] = 1;
     }
     sw::TileGridUtil::mergeSolidRectangles( listBorder, kSize, kSize, listRect );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listRect.size() ) );

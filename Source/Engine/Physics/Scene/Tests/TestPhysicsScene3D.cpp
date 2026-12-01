@@ -356,7 +356,8 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
     const PhysicsCharacterHandle blocker = pScene->createCharacter( desc );
     for ( uint32 index = 0; index < 64; ++index ) // 격자에 다른 셀들도 채운다
     {
-        desc._position = float3{ -10.0f - 2.0f * static_cast<float32>( index % 8 ), 0.0f, 10.0f + 2.0f * static_cast<float32>( index / 8 ) };
+        const uint32 gridRow = index / 8;
+        desc._position       = float3{ -10.0f - 2.0f * static_cast<float32>( index % 8 ), 0.0f, 10.0f + 2.0f * static_cast<float32>( gridRow ) };
         SW_REQUIRE_TRUE( pScene->createCharacter( desc ).isValid() );
     }
 

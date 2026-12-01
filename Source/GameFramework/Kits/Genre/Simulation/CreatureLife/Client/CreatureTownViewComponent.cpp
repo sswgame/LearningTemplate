@@ -4,6 +4,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -272,7 +273,7 @@ namespace sw
             for ( int32 x = 0; x < town.getWidth(); ++x )
             {
                 const hashed_string* const pObject = town.findObject( x, y );
-                _objectViews.show( static_cast<size_t>( y * town.getWidth() + x ), pObject != nullptr ? *pObject : hashed_string{} );
+                _objectViews.show( MathUtil::multiplySize( y, town.getWidth() ) + static_cast<size_t>( x ), pObject != nullptr ? *pObject : hashed_string{} );
             }
         }
         const vector<TownCreature>& listCreature = town.getCreatures();
@@ -296,10 +297,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "CreatureTown.PlacedObjectViewMissing", "Creature town view: object '%#' has no row in Object Views - it is not shown", object.c_str() );
                 return GameObjectHandle{};
             }
-            const int32 tile = static_cast<int32>( tileIndex );
+            const int32 tile    = static_cast<int32>( tileIndex );
+            const int32 tileRow = tile / town.getWidth();
             return spawnView( manager, pRow->_prefab,
                               float2{ static_cast<float32>( tile % town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell,
-                                      static_cast<float32>( tile / town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell } );
+                                      static_cast<float32>( tileRow ) + CreatureTownViewComponentInternal::kHalfCell } );
         } );
         _creatureViews.flush( destroy, [this, &manager, &town]( size_t, const CreatureView& view )
         {
@@ -315,8 +317,9 @@ namespace sw
         float2 center{ 0.0f, 0.0f };
         for ( const int32 tile : pHabitat->_listTile )
         {
+            const int32 tileRow = tile / town.getWidth();
             center._x += static_cast<float32>( tile % town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell;
-            center._y += static_cast<float32>( tile / town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell;
+            center._y += static_cast<float32>( tileRow ) + CreatureTownViewComponentInternal::kHalfCell;
         }
         const float32 count = static_cast<float32>( pHabitat->_listTile.size() );
         return float2{ center._x / count, center._y / count };

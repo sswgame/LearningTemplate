@@ -453,8 +453,9 @@ namespace sw
                 {
                     for ( const uint32 index : arrFaceIndex[face] )
                     {
-                        const float32 u = static_cast<float32>( index % _columnCount ) * uStep;
-                        const float32 v = static_cast<float32>( index / _columnCount ) * vStep;
+                        const float32 u       = static_cast<float32>( index % _columnCount ) * uStep;
+                        const size_t  gridRow = index / _columnCount;
+                        const float32 v       = static_cast<float32>( gridRow ) * vStep;
                         outListVertex.push_back( makeClothRenderVertex( listPosition[index], listNormal[index] * arrFaceSign[face], u, v ) );
                     }
                 }

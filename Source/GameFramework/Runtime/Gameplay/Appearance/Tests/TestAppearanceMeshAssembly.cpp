@@ -34,7 +34,8 @@ namespace
                 {
                     MeshVertex& vertex     = listVertex[first + corner];
                     vertex._arrPosition[0] = static_cast<float>( first + corner );
-                    vertex._arrPosition[1] = static_cast<float>( corner / 2u );
+                    const uint32 cornerRow = corner / 2u;
+                    vertex._arrPosition[1] = static_cast<float>( cornerRow );
                     vertex._arrNormal[2]   = 1.0f;
                     vertex._arrColor[3]    = 1.0f;
                     MeshSkinVertex& skin   = listSkin[first + corner];

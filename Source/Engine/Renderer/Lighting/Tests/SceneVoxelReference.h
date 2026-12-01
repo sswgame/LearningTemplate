@@ -367,16 +367,17 @@ namespace sw::test
             const float3 n    = toProjected( normal, axis );
             if ( MathUtil::abs( n._z ) <= 0.0f )
                 return;
-            const float3  first    = toProjected( low, axis );
-            const float3  last     = toProjected( high, axis );
-            const float32 cellSize = job._grid._cellSize;
-            const float32 half     = cellSize * 0.5f * ( 1.0f + kOverlapSlack );
-            const float32 slopeU   = n._x / n._z;
-            const float32 slopeV   = n._y / n._z;
-            const float32 spread   = half * ( MathUtil::abs( slopeU ) + MathUtil::abs( slopeV ) ) + cellSize * kLayerSlack;
-            const uint32  rowCount = static_cast<uint32>( last._y - first._y ) + 1u;
-            const float32 rowFirst = first._y + static_cast<float32>( rowCount * slice / job._sliceCount );
-            const float32 rowEnd   = first._y + static_cast<float32>( rowCount * ( slice + 1u ) / job._sliceCount ); // 끝 제외
+            const float3  first          = toProjected( low, axis );
+            const float3  last           = toProjected( high, axis );
+            const float32 cellSize       = job._grid._cellSize;
+            const float32 half           = cellSize * 0.5f * ( 1.0f + kOverlapSlack );
+            const float32 slopeU         = n._x / n._z;
+            const float32 slopeV         = n._y / n._z;
+            const float32 spread         = half * ( MathUtil::abs( slopeU ) + MathUtil::abs( slopeV ) ) + cellSize * kLayerSlack;
+            const uint32  rowCount       = static_cast<uint32>( last._y - first._y ) + 1u;
+            const uint32  sliceRowOffset = rowCount * slice / job._sliceCount;
+            const float32 rowFirst       = first._y + static_cast<float32>( sliceRowOffset );
+            const float32 rowEnd         = first._y + static_cast<float32>( rowCount * ( slice + 1u ) / job._sliceCount ); // 끝 제외
             for ( int32 columnVIndex = 0; rowFirst + static_cast<float32>( columnVIndex ) < rowEnd; ++columnVIndex )
             {
                 const float32 columnV = rowFirst + static_cast<float32>( columnVIndex );

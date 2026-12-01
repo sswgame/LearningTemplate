@@ -483,8 +483,9 @@ namespace sw::editor
                     const int32 cell = pVisual->_listFrameCell[frameIndex];
                     if ( cell < 0 || cell >= content.getCellCount() )
                         continue;
-                    const float32 x = imageMin.x + cellSide * static_cast<float32>( cell % content._columnCount );
-                    const float32 y = imageMin.y + cellSide * static_cast<float32>( cell / content._columnCount );
+                    const float32 x       = imageMin.x + cellSide * static_cast<float32>( cell % content._columnCount );
+                    const int32   cellRow = cell / content._columnCount;
+                    const float32 y       = imageMin.y + cellSide * static_cast<float32>( cellRow );
                     pDrawList->AddRect( ImVec2{ x, y }, ImVec2{ x + cellSide, y + cellSide }, accent, 0.0f, 0, frameIndex == 0 ? 2.0f : 1.0f );
                 }
             }

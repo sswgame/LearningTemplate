@@ -236,7 +236,7 @@ namespace sw
         _freeSlot.clear();
         _listPlayer.clear();
         _eventBuffer.clear();
-        _listTerrainBlocked.assign( static_cast<size_t>( _grid.getWidth() * _grid.getHeight() ), SW_FALSE );
+        _listTerrainBlocked.assign( MathUtil::multiplySize( _grid.getWidth(), _grid.getHeight() ), SW_FALSE );
         _vision.reset( _grid.getWidth(), _grid.getHeight() );
         _flowParams.clear();
         _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );

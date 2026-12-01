@@ -109,7 +109,7 @@ namespace sw
         {
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
-                city.setTerrain( x, y, listRow[static_cast<size_t>( listValue[static_cast<size_t>( y * tileMap._width + x )] )] );
+                city.setTerrain( x, y, listRow[static_cast<size_t>( listValue[MathUtil::multiplySize( y, tileMap._width ) + static_cast<size_t>( x )] )] );
             }
         }
         return true;

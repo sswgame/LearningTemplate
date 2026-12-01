@@ -106,7 +106,7 @@ namespace sw
             SocketReceiveEntry arrEntry[PlatformSocketUtil::kMaxBatch];
             for ( int32 index = 0; index < batchCount; ++index )
             {
-                pOut[index]._buffer.resize( static_cast<size_t>( kNetMaxPacketSize + 1 ) );
+                pOut[index]._buffer.resize( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
                 arrEntry[index]._pBuffer    = pOut[index]._buffer.data();
                 arrEntry[index]._bufferSize = static_cast<int32>( pOut[index]._buffer.size() );
             }
@@ -164,7 +164,7 @@ namespace sw
             return false;
         // 받는 쪽 버퍼에 바로 받는다(사본 없음). 한도보다 한 바이트 크게 잡아 너무 큰 데이터그램을 알아본다.
         // 오류 · 너무 큰 데이터그램은 건너뛰고 다음 것을 본다.
-        outBuffer.resize( static_cast<size_t>( kNetMaxPacketSize + 1 ) );
+        outBuffer.resize( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
         for ( int32 attempt = 0; attempt < 64; ++attempt )
         {
             int32                     size   = 0;

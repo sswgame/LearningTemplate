@@ -70,7 +70,7 @@ namespace sw::editor
             {
                 for ( int32 indexX = 0; indexX < countX; ++indexX )
                 {
-                    const size_t controlIndex = static_cast<size_t>( indexX + countX * indexY );
+                    const size_t controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( countX, indexY );
                     if ( controlIndex >= pointCount )
                         continue;
                     const float32 weight = arrWeightX[indexX] * arrWeightY[indexY];

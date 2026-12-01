@@ -1,6 +1,7 @@
 // TileNavCostTest — 타일 격자의 이동 비용(`TileGridUtil::makeNavCosts`)이 NavGrid 와 같은 값이라 그대로 넣어 경로를 찾는다(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/TileMap/TileGridUtil.h"
@@ -41,7 +42,7 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     {
         for ( int32 x = 0; x < 5; ++x )
         {
-            grid.setCost( x, y, listCost[static_cast<size_t>( y * 5 + x )] );
+            grid.setCost( x, y, listCost[sw::MathUtil::multiplySize( y, 5 ) + static_cast<size_t>( x )] );
         }
     }
     sw::GridPathfinder pathfinder;

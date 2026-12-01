@@ -210,7 +210,7 @@ namespace sw::editor
         const bool bCountRead = countX.has_value() && countY.has_value() && countZ.has_value();
         const bool bValidSize = bCountRead && kMinResolution <= *countX && *countX <= kMaxResolution && kMinResolution <= *countY && *countY <= kMaxResolution &&
                                 kMinResolution <= *countZ && *countZ <= kMaxResolution;
-        if ( bValidSize == false || points.size() != static_cast<size_t>( *countX * *countY * *countZ * 3 ) )
+        if ( bValidSize == false || points.size() != MathUtil::multiplySize( *countX, *countY, *countZ, 3 ) )
         {
             resetToIdentity();
             return false;
@@ -218,7 +218,7 @@ namespace sw::editor
         _countX = *countX;
         _countY = *countY;
         _countZ = *countZ;
-        _listControlPoint.assign( static_cast<size_t>( _countX * _countY * _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        _listControlPoint.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
         for ( size_t index = 0; index < _listControlPoint.size(); ++index )
         {
             if ( points.readFloat3( index * 3, _listControlPoint[index] ) == false )
@@ -292,7 +292,7 @@ namespace sw::editor
 
     void LatticeModifier::resetToIdentity()
     {
-        _listControlPoint.assign( static_cast<size_t>( _countX * _countY * _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        _listControlPoint.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
         for ( int32 index = 0; index < getControlPointCount(); ++index )
         {
             _listControlPoint[static_cast<size_t>( index )] = getIdentityControlPoint( index );

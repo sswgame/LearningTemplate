@@ -883,7 +883,7 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
             for ( int32 y = settings._baseHeight + 4; y < kVoxelChunkHeight; ++y ) // 줄기 맨 위 아래 두 칸까지가 잎 높이다
             {
                 const VoxelBlockIndex leftEdge  = listLeft[static_cast<size_t>( ( y * kVoxelChunkSize + z ) * kVoxelChunkSize + kVoxelChunkSize - 1 )];
-                const VoxelBlockIndex rightEdge = listRight[static_cast<size_t>( ( y * kVoxelChunkSize + z ) * kVoxelChunkSize )];
+                const VoxelBlockIndex rightEdge = listRight[MathUtil::multiplySize( y * kVoxelChunkSize + z, kVoxelChunkSize )];
                 if ( leftEdge == log )
                 {
                     SW_EXPECT_TRUE( rightEdge == leaves );

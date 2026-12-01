@@ -396,7 +396,7 @@ namespace sw::editor
     {
         if ( index < 0 || getModifierCount() - 1 <= index )
             return false;
-        std::swap( _listModifier[static_cast<size_t>( index )], _listModifier[static_cast<size_t>( index + 1 )] );
+        std::swap( _listModifier[static_cast<size_t>( index )], _listModifier[static_cast<size_t>( index ) + 1] );
         return true;
     }
 

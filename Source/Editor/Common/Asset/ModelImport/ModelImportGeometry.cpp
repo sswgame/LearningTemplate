@@ -671,8 +671,9 @@ namespace sw::editor
         float32       previousError = 0.0f;
         for ( size_t lodIndex = 0; lodIndex < rule._listLOD.size(); ++lodIndex )
         {
-            const ModelImportLODRule& lodRule          = rule._listLOD[lodIndex];
-            const size_t              targetIndexCount = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceIndexCount / 3 ) * lodRule._triangleRatio ), size_t( 1 ) ) * 3;
+            const ModelImportLODRule& lodRule             = rule._listLOD[lodIndex];
+            const size_t              sourceTriangleCount = sourceIndexCount / 3;
+            const size_t              targetIndexCount    = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * lodRule._triangleRatio ), size_t( 1 ) ) * 3;
             // 펼치기는 인덱스 메시를 받는다 — 정점은 원본 그대로, 인덱스만 단순화한 것으로 바꾼다(단순화는 정점을 옮기지 않고 고른다).
             ModelImportUtil::MergedMesh simplified{};
             simplified._listVertex = mesh._listVertex;
