@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
+#include "EngineDev/Automation/AutomationCaptureUtil.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"

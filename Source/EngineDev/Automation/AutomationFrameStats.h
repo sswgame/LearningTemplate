@@ -3,7 +3,7 @@
  * @brief 시나리오 구간의 프레임 시간 기록 — 내장 벤치마크(`<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>`)입니다.
  * @details Source · id Tech 의 `timedemo` 와 게임 내장 벤치마크(정해진 카메라 경로 + 프레임 통계)의 자리다. 고정 프레임 시간으로 도는 시나리오도 실제로 걸린 벽시계 시간을 잰다.
  *          실행기가 프레임 끝마다 `onFrameEnd` 를 부르고, 기록은 시작 단계와 끝 단계 사이만 쌓인다. 결과 JSON 은 산출물 폴더에 쓴다(`resolveOutputPath`).
- *          단계 문맥(`IAutomationStepContext::getFrameStats`)이 이 형식을 돌려주므로 문맥과 같은 엔진 층에 둔다. 두 단계는 개발 도구(`AutomationFrameStatsSteps.cpp`)가 등록한다.
+ *          단계 문맥(`IAutomationStepContext::getFrameStats`)은 앞 선언만 보고 참조를 돌려준다. 두 단계는 개발 도구(`AutomationFrameStatsSteps.cpp`)가 등록하므로 배포가 짓지 않는 EngineDev 에 둔다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -11,6 +11,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
+
+#include "EngineDev/EngineDevAPI.h"
 
 namespace sw
 {
@@ -28,7 +30,7 @@ namespace sw
     };
 
     /** @class AutomationFrameStats @brief 프레임 시간 기록기입니다. 게임 스레드에서만 쓴다. */
-    class SW_API AutomationFrameStats
+    class SW_ENGINE_DEV_API AutomationFrameStats
     {
     public:
         AutomationFrameStats();

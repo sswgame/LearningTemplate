@@ -25,7 +25,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 
 #include "Engine/Automation/Scenario/AutomationScratch.h"
-#include "Engine/Automation/Scenario/AutomationStageResetRegistry.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Config/GameSelection.h"
@@ -50,6 +49,8 @@
 #include "Engine/Window/MainWindowSubsystem.h"
 
 #include "ModuleManager/Host/IHostDevLayer.h"
+
+#include "EngineDev/Automation/AutomationStageResetRegistry.h"
 
 namespace sw
 {
