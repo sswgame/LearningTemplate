@@ -369,7 +369,7 @@ namespace
         {
             for ( const TradeBalance& balance : listBalance )
             {
-                if ( balance._assetID == assetID )
+                if ( balance._assetID.getText() == assetID )
                     return balance._amount;
             }
             return nullopt;

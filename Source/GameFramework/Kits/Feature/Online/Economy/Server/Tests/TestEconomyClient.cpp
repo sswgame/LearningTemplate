@@ -216,8 +216,8 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     EconomyClientFixture rig;
     EconomyReplyRecorder recorder;
     rig._service._reply._listBalance = {
-        LedgerBalance{"cur.gold", 10},
-        LedgerBalance{ "cur.gem",  5}
+        LedgerBalance{LedgerAssetID::parseOrEmpty( "cur.gold" ), 10},
+        LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gem" ),  5}
     };
     (void)rig._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
     rig.poll();
@@ -227,7 +227,7 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     const uint32 revision = rig._economy.getRevision();
 
     rig._service._reply._listBalance = {
-        LedgerBalance{ "cur.gold", 3 }
+        LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 3 }
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
@@ -238,7 +238,7 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     SW_EXPECT_NOT_EQUAL( revision, rig._economy.getRevision() );
 
     rig._service._reply._listBalance = {
-        LedgerBalance{ "cur.gold", 1 }
+        LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     };
     (void)rig._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
     rig.poll();
@@ -252,7 +252,7 @@ SW_TEST_CASE( EconomyClientTest, FailedReplyChangesNothing )
     EconomyReplyRecorder recorder;
     rig._service._reply._result      = EconomyResult::InsufficientFunds;
     rig._service._reply._listBalance = {
-        LedgerBalance{ "cur.gold", 99 }
+        LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 99 }
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
@@ -307,13 +307,13 @@ SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
 {
     EconomyClient client;
     client.applyBalances( {
-                              LedgerBalance{ "cur.gold", 10 }
+                              LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 }
     },
                           EconomyBalanceUpdate::Snapshot );
 
     EconomyBalanceChanged changed;
     changed._listBalance = {
-        LedgerBalance{ "cur.gold", -5 }
+        LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -5 }
     };
     BitWriter writer;
     SW_REQUIRE_TRUE( EconomyProtocol::MessageTypes::write( writer, changed ) );
@@ -340,10 +340,10 @@ SW_TEST_CASE( EconomyMirrorTest, WalletFollowsTheLedger )
     wallet.add( hashed_string{ "gold" }, 50 );
     wallet.add( hashed_string{ "gem" }, 7 );
     EconomyMirror::applyToWallet( {
-                                      LedgerBalance{    "cur.gold", 80},
-                                      LedgerBalance{  "item.stone",  3},
-                                      LedgerBalance{"custom.thing",  9},
-                                      LedgerBalance{        "cur.",  1}
+                                      LedgerBalance{    LedgerAssetID::parseOrEmpty( "cur.gold" ), 80},
+                                      LedgerBalance{  LedgerAssetID::parseOrEmpty( "item.stone" ),  3},
+                                      LedgerBalance{LedgerAssetID::parseOrEmpty( "custom.thing" ),  9},
+                                      LedgerBalance{        LedgerAssetID::parseOrEmpty( "cur." ),  1}
     },
                                   false, wallet );
     SW_EXPECT_EQUAL( int64( 80 ), wallet.getBalance( hashed_string{ "gold" } ) );
@@ -351,13 +351,13 @@ SW_TEST_CASE( EconomyMirrorTest, WalletFollowsTheLedger )
     SW_EXPECT_EQUAL( size_t( 2 ), wallet.getBalances().size() );
 
     EconomyMirror::applyToWallet( {
-                                      LedgerBalance{ "cur.gold", -20 }
+                                      LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -20 }
     },
                                   false, wallet );
     SW_EXPECT_EQUAL( int64( -20 ), wallet.getBalance( hashed_string{ "gold" } ) );
 
     EconomyMirror::applyToWallet( {
-                                      LedgerBalance{ "cur.gold", 1 }
+                                      LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     },
                                   true, wallet );
     SW_EXPECT_EQUAL( int64( 1 ), wallet.getBalance( hashed_string{ "gold" } ) );
@@ -375,27 +375,27 @@ SW_TEST_CASE( EconomyMirrorTest, InventoryFollowsTheLedger )
     const hashed_string arrow{ "arrow" };
 
     SW_EXPECT_EQUAL( 5, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ "item.stone", 15 }
+                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 15 }
     },
                                                          false, inventory ) ); // 한 슬롯에 열 개까지다
     SW_EXPECT_EQUAL( 10, inventory.getItemCount( stone ) );
     SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ "item.stone", 4 }
+                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 4 }
     },
                                                          false, inventory ) );
     SW_EXPECT_EQUAL( 4, inventory.getItemCount( stone ) );
     SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ "item.stone", -3 }
+                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), -3 }
     },
                                                          false, inventory ) );
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
 
     SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ "item.stone", 2 }
+                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 2 }
     },
                                                          false, inventory ) );
     SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ "item.arrow", 3 }
+                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.arrow" ), 3 }
     },
                                                          true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );

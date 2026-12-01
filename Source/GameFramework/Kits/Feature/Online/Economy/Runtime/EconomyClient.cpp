@@ -52,7 +52,7 @@ namespace sw
     {
         for ( const LedgerBalance& balance : _listBalance )
         {
-            if ( balance._assetID == assetID )
+            if ( balance._assetID.getText() == assetID )
                 return balance._amount;
         }
         return 0;

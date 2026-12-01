@@ -178,7 +178,7 @@ namespace sw
                     }
                     for ( const LeaderboardRewardTier& tier : season._listRewardTier )
                     {
-                        const bool bTierOk = 1 <= tier._rankFrom && tier._rankFrom <= tier._rankTo && tier._amount > 0 && tier._assetID.empty() == false &&
+                        const bool bTierOk = 1 <= tier._rankFrom && tier._rankFrom <= tier._rankTo && tier._amount > 0 && tier._assetID.isEmpty() == false &&
                                              tier._mailTitleKey.empty() == false;
                         if ( bTierOk == false )
                             return false;
@@ -188,14 +188,11 @@ namespace sw
             }
 
             /** @brief 보상 우편 하나를 트랜잭션에 붙입니다. 재원을 발행하며 30일 보관하고 만료되면 첨부가 사라집니다. */
-            static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, string_view assetID,
+            static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, const LedgerAssetID& assetID,
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
-                const optional<LedgerAssetID> parsedAssetID = LedgerAssetID::tryParse( assetID );
-                if ( parsedAssetID.has_value() == false )
-                    return LedgerResult::Invalid; // 규칙 밖 보상 자산은 우편 검사가 거절하던 것과 같다
                 ServiceMailMessage mail;
-                mail._listAttachment.push_back( ServiceMailAttachment{ *parsedAssetID, amount } );
+                mail._listAttachment.push_back( ServiceMailAttachment{ assetID, amount } );
                 mail._titleKey           = string( titleKey );
                 mail._senderName         = string( senderName );
                 mail._idempotencyKey     = std::move( idempotencyKey );
@@ -618,7 +615,7 @@ namespace sw
                     return false; // 이미 달성했거나 저장소가 실패했다. 다음 통계 변화 때 다시 확인한다
                 ServiceTransaction transaction;
                 transaction.put( Internal::getAchievementTable(), key, Internal::encodeScore( now.count(), now, string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
-                if ( definition._rewardAssetID.empty() == false )
+                if ( definition._rewardAssetID.isEmpty() == false )
                 {
                     StringBuilder<constant::buffer::kMax128> keyBuilder;
                     keyBuilder.appendFormat( "ach.%#.%#", ServiceKeyUtil::makeHex64( accountID ), definition._achievementID );
@@ -943,7 +940,7 @@ namespace sw
 
     bool LeaderboardLogic::registerAchievement( const OnlineAchievementDef& definition )
     {
-        const bool bRewardOk = definition._rewardAssetID.empty() || ( definition._rewardAmount > 0 && definition._mailTitleKey.empty() == false );
+        const bool bRewardOk = definition._rewardAssetID.isEmpty() || ( definition._rewardAmount > 0 && definition._mailTitleKey.empty() == false );
         const bool bValid    = LeaderboardNameRule::isValidID( definition._achievementID ) && LeaderboardNameRule::isValidID( definition._statName ) && bRewardOk;
         if ( bValid == false )
             return false;

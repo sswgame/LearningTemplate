@@ -65,7 +65,7 @@ namespace
             const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
             for ( const LedgerBalance& balance : pAccount->_listBalance )
             {
-                if ( balance._assetID == "cur.gold" )
+                if ( balance._assetID.getText() == "cur.gold" )
                     return balance._amount;
             }
             return 0;

@@ -30,9 +30,7 @@ namespace sw
             {
                 if ( axis > kCursorThreshold )
                     return 1;
-                if ( axis < -kCursorThreshold )
-                    return -1;
-                return 0;
+                return axis < -kCursorThreshold ? -1 : 0;
             }
         };
     } // namespace

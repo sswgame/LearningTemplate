@@ -104,7 +104,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     const ServiceStoreRead<LedgerAuditReport> snapshot = runInterleavedAudit( store, database, ServiceStoreJobKind::SnapshotRead, "test/grant.during.a" );
     SW_REQUIRE_TRUE( snapshot.isOk() );
     SW_EXPECT_TRUE( snapshot._value.isBalanced() );
-    const LedgerAssetAudit* pGold = snapshot._value.findAsset( kGold );
+    const LedgerAssetAudit* pGold = snapshot._value.findAsset( LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_issued ); // 시작 시점 — 끼어든 발행 50 은 보이지 않는다
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_held );
@@ -113,8 +113,8 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     const expected<LedgerAuditReport> after = LoadBotLocalServer::runLedgerAudit( store );
     SW_REQUIRE_TRUE( after.has_value() );
     SW_EXPECT_TRUE( after->isBalanced() );
-    SW_REQUIRE_TRUE( after->findAsset( kGold ) != nullptr );
-    SW_EXPECT_EQUAL( int64( 150 ), after->findAsset( kGold )->_issued );
+    SW_REQUIRE_TRUE( after->findAsset( LedgerAssetID::parseOrEmpty( kGold ) ) != nullptr );
+    SW_EXPECT_EQUAL( int64( 150 ), after->findAsset( LedgerAssetID::parseOrEmpty( kGold ) )->_issued );
 
     // 스냅샷 없이 같은 틈을 읽으면: 분개는 끼기 전(150), 잔액은 낀 뒤(200) — 쪽마다 시점이 다른 읽기의 거짓 불균형
     const ServiceStoreRead<LedgerAuditReport> mixed = runInterleavedAudit( store, database, ServiceStoreJobKind::ReadWrite, "test/grant.during.b" );

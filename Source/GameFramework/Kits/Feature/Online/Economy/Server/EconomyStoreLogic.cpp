@@ -915,7 +915,7 @@ namespace sw
                 if ( unused <= 0 )
                     continue;
                 request.addPosting( account, LedgerHolder::makeSink(), remainingLeg._assetID, unused );
-                outReply._listWithdrawn.push_back( LedgerBalance{ remainingLeg._assetID.getText(), unused } );
+                outReply._listWithdrawn.push_back( LedgerBalance{ remainingLeg._assetID, unused } );
             }
             if ( request._listPosting.empty() )
                 return Internal::finish( outReply, EconomyResult::NothingToWithdraw );
@@ -973,13 +973,13 @@ namespace sw
                 LedgerBalance* pChange = nullptr;
                 for ( LedgerBalance& change : historyEntry._listChange )
                 {
-                    if ( change._assetID == posting._assetID.getText() )
+                    if ( change._assetID == posting._assetID )
                         pChange = &change;
                 }
                 if ( pChange == nullptr )
                 {
                     pChange           = &historyEntry._listChange.emplace_back();
-                    pChange->_assetID = posting._assetID.getText();
+                    pChange->_assetID = posting._assetID;
                 }
                 pChange->_amount += sign * posting._amount;
             }
