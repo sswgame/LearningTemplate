@@ -56,12 +56,6 @@ namespace sw
         return makePropertyAttributeName( prop._name.view() );
     }
 
-    const utf8* XMLFields::findFieldAttribute( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
-    {
-        const string attributeName = getFieldAttributeName( pInstance, typeInfo, pField );
-        return attributeName.empty() ? nullptr : node.findAttribute( attributeName.c_str() );
-    }
-
     string XMLFields::getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField )
     {
         for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )

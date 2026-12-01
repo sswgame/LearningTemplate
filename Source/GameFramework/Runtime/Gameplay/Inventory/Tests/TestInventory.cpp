@@ -409,17 +409,11 @@ SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
 }
 
 /**
- * @brief [LootCatalogTest] 적은 속성은 칸 멤버로 찾는다(`XMLFields::findFieldAttribute`). 적지 않은 `max` 는 빈 값이라 검사하지 않고, `min` 보다 작게 적은 `max` 는 그 줄을 뺀다
- * @details 결함: 적었는지를 속성 이름 글자로 찾던 곳은 칸을 개명해도 따라오지 않아 검사가 조용히 꺼졌다.
+ * @brief [LootCatalogTest] 적지 않은 `max` 는 빈 값(`optional`)이라 검사하지 않고, `min` 보다 작게 적은 `max` 는 그 줄을 뺀다
+ * @details 결함: 적었는지를 속성 글에서 따로 찾던 곳은 칸을 개명해도 따라오지 않아 검사가 조용히 꺼졌다.
  */
-SW_TEST_CASE( LootCatalogTest, WrittenFieldIsFoundByMember )
+SW_TEST_CASE( LootCatalogTest, UnwrittenMaxIsEmpty )
 {
-    sw::XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Entry item="gem" max="3"/>)", "LootCatalogTest" ) );
-    const sw::LootEntryRowDef row;
-    SW_EXPECT_EQUAL( sw::string( "3" ), sw::string( sw::XMLFields::findFieldAttribute( document.getRoot(), row, row._max ) ) );
-    SW_EXPECT_TRUE( sw::XMLFields::findFieldAttribute( document.getRoot(), row, row._min ) == nullptr );
-
     SW_EXPECT_LOG( "LootTable.MaxLessMin" );
     sw::LootCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/><Entry item="coin" min="5" max="1"/></Table></LootCatalog>)", "LootCatalogTest" ) );
