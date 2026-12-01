@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -50,10 +51,10 @@ namespace sw
         StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
-        PROPERTY( Min = 1.0, Units = s ) ///< 0 이면 한 프레임마다 날씨가 바뀐다
-        float32 _minDuration{ 600.0f };  ///< 게임 초
-        PROPERTY( Min = 1.0, Units = s ) ///< `minDuration` 이상이어야 한다(읽기가 본다)
-        float32 _maxDuration{ 1800.0f };
+        PROPERTY( Min = 1.0 )                                         ///< 0 이면 한 프레임마다 날씨가 바뀐다
+        Duration _minDurationSeconds{ Duration::fromSeconds( 600 ) }; ///< 게임 초
+        PROPERTY( Min = 1.0 )                                         ///< `minDurationSeconds` 이상이어야 한다(읽기가 본다)
+        Duration _maxDurationSeconds{ Duration::fromSeconds( 1800 ) };
 
         float32 computeWeight( const hashed_string& season ) const;
     };
@@ -147,7 +148,7 @@ namespace sw
      * @code
      *     <WeatherCatalog transition="60" materialCollection="guid:…">
      *         <MaterialBinding parameter="Weather" valueX="wetness"/>
-     *         <Weather id="rain" weight="1" seasons="Spring:3,Summer:1" minDuration="600" maxDuration="1800">
+     *         <Weather id="rain" weight="1" seasons="Spring:3,Summer:1" minDurationSeconds="600" maxDurationSeconds="1800">
      *         <Values wetness="1" wind="0.4"/></Weather></WeatherCatalog>
      * @endcode
      */

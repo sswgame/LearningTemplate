@@ -8,10 +8,10 @@
 	<MaterialBinding parameter="Weather" valueX="wetness"/>
 	<MaterialBinding parameter="Rain" valueX="wetness"/>
 	<SceneBinding target="SunIntensity" value="wetness" atZero="1" atOne="0.55"/>
-	<Weather id="sunny" weight="3" minDuration="86400" maxDuration="86400">
+	<Weather id="sunny" weight="3" minDurationSeconds="86400" maxDurationSeconds="86400">
 		<Values wetness="0"/>
 	</Weather>
-	<Weather id="rain" weight="1" seasons="Spring:1,Summer:1,Fall:1" minDuration="86400" maxDuration="86400">
+	<Weather id="rain" weight="1" seasons="Spring:1,Summer:1,Fall:1" minDurationSeconds="86400" maxDurationSeconds="86400">
 		<Values wetness="1"/>
 	</Weather>
 </WeatherCatalog>

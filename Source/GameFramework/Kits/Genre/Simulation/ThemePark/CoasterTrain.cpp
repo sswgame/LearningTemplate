@@ -28,7 +28,7 @@ namespace sw
                 const bool bStepValid   = kMinFixedStep <= params._fixedStep && params._fixedStep <= kMaxFixedStep;
                 const bool bNonNegative = 0.0f < params._gravity && 0.0f <= params._rollingResistance && 0.0f <= params._dragCoefficient && 0.0f <= params._liftSpeed &&
                                           0.0f <= params._stationSpeed && 0.0f <= params._boosterSpeed && 0.0f <= params._boosterAcceleration && 0.0f <= params._brakeSpeed &&
-                                          0.0f <= params._brakeDeceleration && 0.0f <= params._stallSpeed && 0.0f <= params._stallSeconds && 0.0f <= params._gForceWarmupSeconds;
+                                          0.0f <= params._brakeDeceleration && 0.0f <= params._stallSpeed && Duration::zero() <= params._stallSeconds && Duration::zero() <= params._gForceWarmupSeconds;
                 if ( bStepValid && bNonNegative )
                     return true;
                 SW_LOG_ERROR_ID( "CoasterTrain.CoasterPhysicsParamsRefusedFixedStepNeeds", "CoasterPhysicsParams: refused - fixedStep %# (needs %#..%#), gravity needs more than 0, the other constants need 0 or more", params._fixedStep, kMinFixedStep, kMaxFixedStep );
@@ -239,6 +239,9 @@ namespace sw
         drop._valleyHeight = drop._peakHeight;
         bool    bInverted  = false;
         float32 time       = 0.0f;
+        // time · stillTime 이 float 누적기라 길이 칸은 루프 앞에서 한 번만 되돌린다
+        const float32 warmupSeconds = static_cast<float32>( params._gForceWarmupSeconds.toSeconds() );
+        const float32 stallSeconds  = static_cast<float32>( params._stallSeconds.toSeconds() );
         while ( time < maxTime )
         {
             train.step( GameSeconds{ deltaTime } ); // 분석은 고정 길이로 흘린다
@@ -249,7 +252,7 @@ namespace sw
             travelled += MathUtil::abs( speed ) * deltaTime;
             stats._maxSpeed = MathUtil::max( stats._maxSpeed, MathUtil::abs( speed ) );
 
-            if ( time > params._gForceWarmupSeconds )
+            if ( time > warmupSeconds )
             {
                 const CoasterGForce& gForce = train.getGForce();
                 stats._maxVerticalG         = MathUtil::max( stats._maxVerticalG, gForce._vertical );
@@ -281,7 +284,7 @@ namespace sw
 
             const bool bDriven = ( frame._flags & CoasterTrainInternal::kDrivenFlags ) != 0;
             stillTime          = ( MathUtil::abs( speed ) < params._stallSpeed && bDriven == false ) ? stillTime + deltaTime : 0.0f;
-            if ( stillTime > params._stallSeconds )
+            if ( stillTime > stallSeconds )
             {
                 stats._bStalled = SW_TRUE;
                 break;

@@ -53,8 +53,8 @@ namespace
             params._brakeDeceleration   = 10.0f;
             params._fixedStep           = 1.0f / 240.0f;
             params._stallSpeed          = 0.3f;
-            params._stallSeconds        = 3.0f;
-            params._gForceWarmupSeconds = 0.5f;
+            params._stallSeconds        = Duration::fromSeconds( 3 );
+            params._gForceWarmupSeconds = Duration::fromMilliseconds( 500 );
             params._ratingWeights       = makeDefaultWeights();
             return params;
         }
@@ -374,7 +374,7 @@ SW_TEST_CASE( CoasterTrainTest, AnalyzeReportsStallOnUndrivenTrack )
     const CoasterRideStats     stats  = CoasterRideStats::analyze( track, params );
     SW_EXPECT_TRUE( stats._bStalled == SW_TRUE );
     SW_EXPECT_TRUE( stats._bCompleted == SW_FALSE );
-    SW_EXPECT_NEAR( params._stallSeconds, stats._lapTime, 0.05f );
+    SW_EXPECT_NEAR( static_cast<float32>( params._stallSeconds.toSeconds() ), stats._lapTime, 0.05f );
     SW_EXPECT_EQUAL( 0.0f, stats._excitement );
 }
 

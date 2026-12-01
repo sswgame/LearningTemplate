@@ -13,16 +13,16 @@
 	<SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="8"/>
 	<SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain" opennessParameter="WeatherOpenness"/>
 	<SoundBinding event="Weather.Wind" value="wind" parameter="WeatherWind" opennessParameter="WeatherOpenness"/>
-	<Weather id="clear" weight="1" minDuration="100000" maxDuration="100000">
+	<Weather id="clear" weight="1" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="1" wetness="0" puddle="0" rain="0" snowfall="0" wind="0" fog="0"/>
 	</Weather>
-	<Weather id="rain" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="rain" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="0.4" wetness="1" puddle="0.7" rain="0.7" snowfall="0" wind="0.3" fog="0.3"/>
 	</Weather>
-	<Weather id="storm" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="storm" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="0" wetness="1" puddle="0.9" rain="1" snowfall="0" wind="1" fog="1"/>
 	</Weather>
-	<Weather id="snow" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="snow" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="0.7" wetness="0.1" puddle="0" rain="0" snowfall="1" wind="0" fog="0.4"/>
 	</Weather>
 </WeatherCatalog>

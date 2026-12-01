@@ -7,16 +7,16 @@
 	<MaterialBinding parameter="Weather" valueX="wetness"/>
 	<MaterialBinding parameter="Rain" valueX="wetness"/>
 	<SceneBinding target="SunIntensity" value="skyLight" atZero="0.09" atOne="1"/>
-	<Weather id="clear" weight="1" minDuration="100000" maxDuration="100000">
+	<Weather id="clear" weight="1" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="1" wetness="0"/>
 	</Weather>
-	<Weather id="overcast" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="overcast" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="0.2" wetness="0"/>
 	</Weather>
-	<Weather id="rain" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="rain" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="0.15" wetness="1"/>
 	</Weather>
-	<Weather id="fog" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="fog" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values skyLight="0.35" wetness="0"/>
 	</Weather>
 </WeatherCatalog>

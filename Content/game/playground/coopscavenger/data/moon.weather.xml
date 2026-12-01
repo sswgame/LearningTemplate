@@ -5,13 +5,13 @@
 <WeatherCatalog transition="1">
 	<SceneBinding target="SunIntensity" value="skyLight" atZero="0.2" atOne="1"/>
 	<SceneBinding target="SkyIntensity" value="skyLight" atZero="0.3" atOne="1"/>
-	<Weather id="clear" weight="2" minDuration="86400" maxDuration="86400">
+	<Weather id="clear" weight="2" minDurationSeconds="86400" maxDurationSeconds="86400">
 		<Values skyLight="1" scrapValue="1" threat="1"/>
 	</Weather>
-	<Weather id="fog" seasons="rust:1" minDuration="86400" maxDuration="86400">
+	<Weather id="fog" seasons="rust:1" minDurationSeconds="86400" maxDurationSeconds="86400">
 		<Values skyLight="0.5" scrapValue="1.2" threat="1"/>
 	</Weather>
-	<Weather id="eclipse" seasons="rust:1" minDuration="86400" maxDuration="86400">
+	<Weather id="eclipse" seasons="rust:1" minDurationSeconds="86400" maxDurationSeconds="86400">
 		<Values skyLight="0" scrapValue="1.5" threat="1.2"/>
 	</Weather>
 </WeatherCatalog>

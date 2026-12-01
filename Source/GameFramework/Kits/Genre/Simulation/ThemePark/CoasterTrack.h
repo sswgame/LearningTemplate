@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -302,9 +303,9 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _stallSpeed{}; ///< 승차 평가에서 이 속도보다 느리면 "거의 멈춤" 으로 본다(m/s)
         PROPERTY( Required, Min = 0.0 )
-        float32 _stallSeconds{}; ///< 승차 평가에서 체인, 스테이션, 부스터 밖에서 이 시간 동안 거의 멈춰 있으면 멈춤으로 본다(s)
+        Duration _stallSeconds{}; ///< 승차 평가에서 체인, 스테이션, 부스터 밖에서 이 시간 동안 거의 멈춰 있으면 멈춤으로 본다
         PROPERTY( Required, Min = 0.0 )
-        float32              _gForceWarmupSeconds{}; ///< 승차 평가에서 출발 직후 이 시간 동안은 G 를 측정하지 않는다(첫 차분이 없기 때문이다, s)
+        Duration             _gForceWarmupSeconds{}; ///< 승차 평가에서 출발 직후 이 시간 동안은 G 를 측정하지 않는다(첫 차분이 없기 때문이다)
         CoasterRatingWeights _ratingWeights{};       ///< `CoasterRideStats::analyze` 가 평가를 낼 때 쓴다(`<Rating>` 줄에서 읽는다)
     };
 } // namespace sw

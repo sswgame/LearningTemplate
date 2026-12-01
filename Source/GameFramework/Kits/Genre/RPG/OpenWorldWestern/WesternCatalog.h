@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Min = 0.1 )
-        float32 _wantedCooldown{ 60.0f }; ///< 법에 보이지 않고 이 시간(초)이 지나면 수배 단계가 하나 내려간다
+        Duration _wantedCooldownSeconds{ Duration::fromSeconds( 60 ) }; ///< 법에 보이지 않고 이 시간이 지나면 수배 단계가 하나 내려간다
         PROPERTY( Min = 1.0 )
         float32 _disguiseScale{ 2.0f }; ///< 변장(옷 바꾸기)하면 수배가 이 배수만큼 빨리 식는다
         PROPERTY( Min = 0.0 )
@@ -431,7 +431,7 @@ namespace sw
      * @code
      *     <WesternCatalog currency="Dollar" extraHitPenalty="1">
      *       <Crime id="murder" bounty="50" wanted="2" honor="-40" reportTimeSeconds="20"/>
-     *       <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="5"/>
+     *       <Region id="lemoyne" wantedCooldownSeconds="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="5"/>
      *       <Pursuit level="1" name="Search" lawmen="2"/><Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true" bountyHunter="true"/>
      *       <Honor min="-1000" max="1000" start="0">
      *         <Tier name="Outlaw" min="-1000" discount="-0.1" flag="honor_low"/><Tier name="Neutral" min="-200"/>
