@@ -62,7 +62,7 @@ namespace sw
         PROPERTY( Name = "trains" )
         vector<hashed_string> _listTrainable{}; ///< 훈련할 수 있는 병종
         PROPERTY( Min = 0.1 )
-        float32 _cycleTime{ 10.0f }; ///< 생산 한 주기의 길이(초)
+        Duration _cycleTimeSeconds{ Duration::fromSeconds( 10 ) }; ///< 생산 한 주기의 길이
         PROPERTY( Name = "amount", Min = 0 )
         int32 _amountPerWorker{ 1 }; ///< 주기마다 일꾼 한 명이 만드는 양
         PROPERTY( Min = 0 )
@@ -93,8 +93,8 @@ namespace sw
         Duration _attackIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _speed{ 2.0f }; ///< 초당 이동하는 x 거리
-        PROPERTY( Name = "train", Min = 0.0 )
-        float32 _trainTime{ 5.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _trainSeconds{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
         float32 _structureScale{ 0.2f }; ///< 성문과 성벽에 주는 피해 배율이다(충차는 크다)
         PROPERTY( Name = "pop", Min = 0 )
@@ -161,9 +161,9 @@ namespace sw
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _fixedStep{ 0.1f };
         PROPERTY( Min = 0.1 )
-        float32 _incomeInterval{ 10.0f };
+        Duration _incomeIntervalSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0 )
-        float32 _captureTime{ 3.0f }; ///< 지키는 편 없이 이만큼 머물면 점령한다
+        Duration _captureTimeSeconds{ Duration::fromSeconds( 3 ) }; ///< 지키는 편 없이 이만큼 머물면 점령한다
         PROPERTY( Min = 0.0 )
         float32 _moraleRadius{ 6.0f }; ///< 지휘관에게서 이 거리 안의 부대원이 사기 버프를 받는다
         PROPERTY( Min = 0.0 )
@@ -191,7 +191,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _aggroRange{ 8.0f }; ///< 이 거리 안의 적을 알아챈다
         PROPERTY( Min = 0.0 )
-        float32 _waveInterval{ 60.0f };
+        Duration _waveIntervalSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0.0 )
         float32 _waveCountPerMinute{ 1.0f }; ///< 지난 분마다 웨이브에 더하는 수
         PROPERTY( Min = 0 )
@@ -207,9 +207,9 @@ namespace sw
 {
     /**
      * @class ConquestCatalog
-     * @brief `<ConquestCatalog><Rules waveUnit="raider" waveInterval="60" .../><Start wood="50" gold="20"/>
-     *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTime="10" amount="2"><Cost gold="10"/></Building>
-     *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" train="5"><Cost gold="10" iron="2"/></Unit>
+     * @brief `<ConquestCatalog><Rules waveUnit="raider" waveIntervalSeconds="60" .../><Start wood="50" gold="20"/>
+     *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTimeSeconds="10" amount="2"><Cost gold="10"/></Building>
+     *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" trainSeconds="5"><Cost gold="10" iron="2"/></Unit>
      *        <Site id="home" x="0" kind="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
      *        <Site id="keep" x="60" kind="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
      */

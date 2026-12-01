@@ -5,8 +5,8 @@
   발전기 둘이면 전원, 혼자 고치면 6 초, 탈출구는 3 초. 살인마는 생존자보다 1.15 배 빠르고 걸음마다 순찰 · 추격한다(씬의 _botSettings). 보이는데 닿지 않으면 능력을 쓴다 — 4 초 동안 1.35 배 빠르고 심장 소리가 절반 거리에서만 들린다.
 -->
 <AsymmetricHorrorRules survivorSpeed="4" crawlSpeed="0.7" hitHasteScale="1.5" hitHasteTimeSeconds="1.8" bleedoutTimeSeconds="90" interactRange="2" generatorsRequired="2">
-	<Generator time="6" scales="1,1.7" skillCheckIntervalSeconds="5" noiseRadius="30" kickPenalty="0.05" kickRegression="0.005" maxRepairers="2"/>
-	<Heal time="6" scales="1,1.5" skillCheckIntervalSeconds="0" maxHealers="2"/>
+	<Generator timeSeconds="6" scales="1,1.7" skillCheckIntervalSeconds="5" noiseRadius="30" kickPenalty="0.05" kickRegression="0.005" maxRepairers="2"/>
+	<Heal timeSeconds="6" scales="1,1.5" skillCheckIntervalSeconds="0" maxHealers="2"/>
 	<SkillCheck leadTimeSeconds="1" failPenalty="0.1"><Window grade="Good" earlySeconds="0.25" lateSeconds="0.25" score="50" bonus="0.02"/></SkillCheck>
 	<Hook stageTimeSeconds="25" struggleGrace="1" wiggleTimeSeconds="10" wiggleStunTimeSeconds="2" stages="2"/>
 	<Pallet stunTimeSeconds="2" stunRange="2" breakTimeSeconds="2"/>

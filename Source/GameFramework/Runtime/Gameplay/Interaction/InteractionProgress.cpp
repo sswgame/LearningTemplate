@@ -43,9 +43,9 @@ namespace sw
 
     bool InteractionProgress::initialize( const InteractionConfig& config, const TimingJudge* pJudge, uint32 seed )
     {
-        if ( config._duration < 1.0e-3f || config._maxParticipants < 1 )
+        if ( config._durationSeconds < Duration::fromMilliseconds( 1 ) || config._maxParticipants < 1 )
         {
-            SW_LOG_ERROR_ID( "InteractionProgress.InteractionProgressRefusedConfigDuration", "InteractionProgress: refused config - duration %# (0.001 or more), maxParticipants %# (1 or more)", config._duration, config._maxParticipants );
+            SW_LOG_ERROR_ID( "InteractionProgress.InteractionProgressRefusedConfigDuration", "InteractionProgress: refused config - duration %# (0.001 or more), maxParticipants %# (1 or more)", config._durationSeconds.toSeconds(), config._maxParticipants );
             return false;
         }
         _config = config;
@@ -167,7 +167,7 @@ namespace sw
             resolveSkillCheck( nullptr );
 
         const int32 participantCount = static_cast<int32>( _listParticipant.size() );
-        addProgress( _config.computeParticipantScale( participantCount ) / _config._duration * deltaTime );
+        addProgress( _config.computeParticipantScale( participantCount ) / static_cast<float32>( _config._durationSeconds.toSeconds() ) * deltaTime );
         if ( _bCompleted == SW_TRUE )
             return;
 
@@ -179,7 +179,7 @@ namespace sw
             {
                 const int32 pick    = _random.nextInt( 0, participantCount - 1 );
                 _skillCheckActor    = _listParticipant[static_cast<size_t>( pick )];
-                _skillCheckTarget   = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTime );
+                _skillCheckTarget   = _time + MathUtil::max( 0.0f, static_cast<float32>( _config._skillCheckLeadTimeSeconds.toSeconds() ) );
                 _bSkillCheckPending = SW_TRUE;
                 pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckActor, _skillCheckTarget );
             }

@@ -146,11 +146,11 @@ namespace sw
         healthMachine._bDamageInterruptsRevive        = SW_FALSE;
 
         InteractionConfig heal;
-        heal._duration                  = rules._heal._time;
+        heal._durationSeconds           = rules._heal._timeSeconds;
         heal._listParticipantScale      = rules._heal._listScale;
         heal._gradeBonus                = rules._skillCheck._bonus;
         heal._skillCheckIntervalSeconds = rules._heal._skillCheckIntervalSeconds;
-        heal._skillCheckLeadTime        = static_cast<float32>( rules._skillCheck._leadTimeSeconds.toSeconds() );
+        heal._skillCheckLeadTimeSeconds = rules._skillCheck._leadTimeSeconds;
         heal._skillCheckPenalty         = rules._skillCheck._failPenalty;
         heal._maxParticipants           = rules._heal._maxHealers;
 
@@ -219,7 +219,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionConfig            config;
-        config._duration        = static_cast<float32>( rules._endgame._gateTimeSeconds.toSeconds() );
+        config._durationSeconds = rules._endgame._gateTimeSeconds;
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
         gate._position    = float3{ position._x, 0.0f, position._z };
@@ -1117,12 +1117,12 @@ namespace sw
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionConfig            config;
-        config._duration                  = rules._generator._time;
+        config._durationSeconds           = rules._generator._timeSeconds;
         config._listParticipantScale      = rules._generator._listScale;
         config._gradeBonus                = rules._skillCheck._bonus;
         config._regressionRate            = bRegressing ? rules._generator._kickRegression : 0.0f;
         config._skillCheckIntervalSeconds = rules._generator._skillCheckIntervalSeconds;
-        config._skillCheckLeadTime        = static_cast<float32>( rules._skillCheck._leadTimeSeconds.toSeconds() );
+        config._skillCheckLeadTimeSeconds = rules._skillCheck._leadTimeSeconds;
         config._skillCheckPenalty         = rules._skillCheck._failPenalty;
         config._maxParticipants           = rules._generator._maxRepairers;
 

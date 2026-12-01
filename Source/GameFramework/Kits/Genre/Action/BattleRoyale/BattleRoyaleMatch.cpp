@@ -105,7 +105,7 @@ namespace sw
             return false;
 
         InteractionConfig revive;
-        revive._duration          = static_cast<float32>( playerSettings._reviveTimeSeconds.toSeconds() );
+        revive._durationSeconds   = playerSettings._reviveTimeSeconds;
         revive._maxParticipants   = playerSettings._maxRevivers;
         revive._bResetOnInterrupt = SW_TRUE;
         if ( player._revive.initialize( revive, nullptr, static_cast<uint32>( participant + 1 ) ) == false )

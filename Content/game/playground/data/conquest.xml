@@ -4,10 +4,10 @@
   정복 미니게임(minigames/sidescrollconquest)의 규칙 · 병종 · 거점 — 본진(x 0)의 병영에서 창병을 훈련해 중립 전초기지(x 16)와 성문 · 성벽이 있는 적 요새(x 34, 수비병 둘)를 얻는다. 반격 웨이브는 없다(짧은 판).
 -->
 <ConquestCatalog>
-	<Rules fixedStep="0.05" captureTime="1.5" waveInterval="0" incomeInterval="5" commanderHealth="120" commanderDamage="10"/>
+	<Rules fixedStep="0.05" captureTimeSeconds="1.5" waveIntervalSeconds="0" incomeIntervalSeconds="5" commanderHealth="120" commanderDamage="10"/>
 	<Start gold="30"/>
 	<Building id="barracks" trains="spear"><Cost gold="10"/></Building>
-	<Unit id="spear" hp="40" damage="8" range="1" speed="3" train="2" structureScale="0.5"><Cost gold="10"/></Unit>
+	<Unit id="spear" hp="40" damage="8" range="1" speed="3" trainSeconds="2" structureScale="0.5"><Cost gold="10"/></Unit>
 	<Unit id="raider" hp="25" damage="4" range="1" speed="2"/>
 	<Site id="home" x="0" kind="Village" owner="0" slots="1" housing="5"><Income gold="5"/></Site>
 	<Site id="outpost" x="16" kind="Outpost"/>

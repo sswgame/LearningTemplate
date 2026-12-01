@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _sight{ 8.0f };
         PROPERTY( Min = 0.1 )
-        float32 _buildTime{ 15.0f };
+        Duration _buildTimeSeconds{ Duration::fromSeconds( 15 ) };
         PROPERTY( Min = 0.0 )
         float32 _damage{ 0.0f };
         PROPERTY( Min = 0.0 )
@@ -73,7 +73,7 @@ namespace sw
         PROPERTY( Min = 0.05 )
         Duration _cooldownSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1 )
-        float32 _gatherTime{ 2.8f };
+        Duration _gatherTimeSeconds{ Duration::fromSeconds( 2.8 ) };
         PROPERTY( Min = 0 )
         int32 _minerals{ 50 };
         PROPERTY( Min = 0 )
@@ -135,7 +135,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _constructionStartRatio{}; ///< 건설을 시작한 건물이 처음 가지는 체력 비율
         PROPERTY( Required, Min = 0.0 )
-        float32 _underAttackCooldown{}; ///< "공격받고 있다" 알림의 간격(플레이어마다 적용)
+        Duration _underAttackCooldownSeconds{}; ///< "공격받고 있다" 알림의 간격(플레이어마다 적용)
         PROPERTY( Required, Min = 0.0 )
         float32 _autoTargetLeashScale{}; ///< 자동으로 고른 목표가 시야의 이 배율보다 멀어지면 놓는다(명령한 목표는 끝까지 쫓는다)
         PROPERTY( Required, Min = 1 )

@@ -35,7 +35,7 @@ namespace sw
         PROPERTY( Name = "scales", Min = 0 )
         vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 고칠 때의 속도 배율이다(사람이 늘수록 한 명의 몫은 줄어든다)
         PROPERTY( Min = 0.1 )
-        float32 _time{ 80.0f };
+        Duration _timeSeconds{ Duration::fromSeconds( 80 ) };
         PROPERTY( Min = 0.0 )
         Duration _skillCheckIntervalSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0 )
@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( Name = "scales", Min = 0 )
         vector<float32> _listScale{}; ///< `scales` — [n-1] 이 n명이 치료할 때의 속도 배율이다
         PROPERTY( Min = 0.1 )
-        float32 _time{ 16.0f };
+        Duration _timeSeconds{ Duration::fromSeconds( 16 ) };
         PROPERTY( Min = 0.0 )
         Duration _skillCheckIntervalSeconds{ Duration::fromSeconds( 8 ) };
         PROPERTY( Min = 1 )
@@ -291,7 +291,7 @@ namespace sw
 {
     /**
      * @class AsymmetricHorrorRulesCatalog
-     * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator time="80" scales="1,1.7,2.1,2.4" .../><Heal .../>
+     * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator timeSeconds="80" scales="1,1.7,2.1,2.4" .../><Heal .../>
      *        <SkillCheck leadTimeSeconds="1"><Window grade="Great" earlySeconds="0.04" lateSeconds="0.04" score="300" bonus="0.01"/></SkillCheck><Hook .../><Pallet .../>
      *        <Window .../><Endgame .../><Killer id="trapper" speedRatio="1.15" .../><Category id="Objectives" cap="8000"/>
      *        <Score action="Repair" category="Objectives" points="1250"/></AsymmetricHorrorRules>` 를 읽습니다.
