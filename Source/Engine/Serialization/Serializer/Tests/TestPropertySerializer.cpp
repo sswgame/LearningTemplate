@@ -1002,3 +1002,44 @@ SW_TEST_CASE( SchemaMigrateTest, TextVersionedOptionsRoundTripAndJudgeTheVersion
     SW_EXPECT_LOG( "XMLSerializer.KeptUnknownNotWritable" );
     SW_EXPECT_TRUE( XMLSerializer::serialize( &source, getSampleType(), SerializeWriteOptions().withUnknown( listUnknown ) ).empty() );
 }
+
+/**
+ * @brief [ValueSerializerTest] 시각 칸(`UnixMilliseconds` · `MonotonicNanoseconds`)은 바이너리 · JSON 으로 왕복하고, JSON 글은 같은 이름의 int64 칸과 같은 틱 수다.
+ *        int64 칸으로 쓴 옛 바이너리도 시각 칸으로 읽힌다(값 바이트가 int64 틱 그대로라서)
+ */
+SW_TEST_CASE( ValueSerializerTest, TimePointRoundTripsAsTickCount )
+{
+    const TypeInfo&      timeType = *SerializerSampleTime::StaticType();
+    SerializerSampleTime source;
+    source._time      = UnixMilliseconds{ 1700000000123 };
+    source._monotonic = MonotonicNanoseconds{ -42 };
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, timeType, bytes, {}, getContext() ) );
+    SerializerSampleTime fromBinary;
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, timeType, bytes.data(), bytes.size() ).isRead() );
+    SW_EXPECT_TRUE( fromBinary._time == source._time );
+    SW_EXPECT_TRUE( fromBinary._monotonic == source._monotonic );
+
+    const expected<string> json = JSONSerializer::serialize( &source, timeType );
+    SW_REQUIRE_TRUE( json.has_value() );
+    SerializerSampleTime fromJSON;
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fromJSON, timeType, *json ).isRead() );
+    SW_EXPECT_TRUE( fromJSON._time == source._time );
+    SW_EXPECT_TRUE( fromJSON._monotonic == source._monotonic );
+
+    // 옮기기 전 모양(int64 칸)과 JSON 글이 같다 — 키는 PROPERTY( Name ) 로 지킨 옛 이름, 값은 틱 수다.
+    SerializerSampleTickCount legacy;
+    legacy._timeMs                    = 1700000000123;
+    legacy._monotonic                 = -42;
+    const expected<string> legacyJSON = JSONSerializer::serialize( &legacy, *SerializerSampleTickCount::StaticType() );
+    SW_REQUIRE_TRUE( legacyJSON.has_value() );
+    SW_EXPECT_EQUAL( *legacyJSON, *json );
+
+    vector<uint8> legacyBytes;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &legacy, *SerializerSampleTickCount::StaticType(), legacyBytes, {}, getContext() ) );
+    SerializerSampleTime fromLegacy;
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromLegacy, timeType, legacyBytes.data(), legacyBytes.size() ).isRead() );
+    SW_EXPECT_TRUE( fromLegacy._time == source._time );
+    SW_EXPECT_TRUE( fromLegacy._monotonic == source._monotonic );
+}

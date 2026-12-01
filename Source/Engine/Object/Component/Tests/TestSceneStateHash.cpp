@@ -219,6 +219,7 @@ namespace
                     *static_cast<int32*>( pValue ) += 1; // 첫 성분
                     return true;
                 case ReflectBuiltinLayout::Angle: // State 가 아니다
+                case ReflectBuiltinLayout::Ticks:
                     return false;
                 case ReflectBuiltinLayout::None:
                     break;

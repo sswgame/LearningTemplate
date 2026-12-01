@@ -168,6 +168,12 @@ namespace sw
                 result->_bAngle = SW_TRUE;
                 return result;
             }
+            // 시각은 메모리가 int64 틱 하나다 — int64 칸과 같은 정수 칸으로 싣는다(값 형식은 `getLayoutScalarType` 이 `TickCount` 로 읽는다). 스키마 바이트가 int64 칸과 같다.
+            if ( pTraits->_layout == ReflectBuiltinLayout::Ticks )
+            {
+                result->_kind = LayoutValueKind::Integer;
+                return result;
+            }
         }
         // 압축 타입은 인코딩 표 밖이다. 적격이 아닌 것으로 조용히 넘기지 않도록 표시를 달아 스키마 생성기가 오류로 멈추게 한다.
         if ( session._typeNameMap.isPacked( result->_typeName ) )

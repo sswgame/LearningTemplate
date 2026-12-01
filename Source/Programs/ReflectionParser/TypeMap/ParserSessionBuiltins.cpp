@@ -37,6 +37,7 @@ namespace sw
         inline constexpr const utf8* kLayoutF32    = "f32";
         inline constexpr const utf8* kLayoutI32    = "i32";
         inline constexpr const utf8* kLayoutAngle  = "angle";
+        inline constexpr const utf8* kLayoutTicks  = "ticks";
         // Roles 칸의 철자 — `|` 로 잇는다(엔진 `ReflectBuiltinRole` 의 이름과 같다).
         inline constexpr const utf8* kRoleNone      = "None";
         inline constexpr const utf8* kRoleInterp    = "Interp";
@@ -158,14 +159,15 @@ namespace sw
                 return listAlias;
             }
 
-            /** @brief Layout 칸(`none` · `num` · `angle` · `f32(멤버, …)` · `i32(멤버, …)`)을 읽습니다. 모르는 철자 · 빈 멤버 목록 · 식별자가 아닌 멤버는 false 입니다. */
+            /** @brief Layout 칸(`none` · `num` · `angle` · `ticks` · `f32(멤버, …)` · `i32(멤버, …)`)을 읽습니다. 모르는 철자 · 빈 멤버 목록 · 식별자가 아닌 멤버는 false 입니다. */
             [[nodiscard]] static bool parseLayout( const string_view text, BuiltinTypeTraits& outTraits )
             {
-                if ( text == builtinmacro::kLayoutNone || text == builtinmacro::kLayoutNumber || text == builtinmacro::kLayoutAngle )
+                if ( text == builtinmacro::kLayoutNone || text == builtinmacro::kLayoutNumber || text == builtinmacro::kLayoutAngle || text == builtinmacro::kLayoutTicks )
                 {
                     outTraits._layout = text == builtinmacro::kLayoutNone   ? ReflectBuiltinLayout::None
                                       : text == builtinmacro::kLayoutNumber ? ReflectBuiltinLayout::Number
-                                                                            : ReflectBuiltinLayout::Angle;
+                                      : text == builtinmacro::kLayoutAngle  ? ReflectBuiltinLayout::Angle
+                                                                            : ReflectBuiltinLayout::Ticks;
                     return true;
                 }
                 const size_t open  = text.find( '(' );
@@ -218,7 +220,7 @@ namespace sw
                 outTraits._bPacked      = listArgument[kTextConvColumn] == builtinmacro::kTextConvPacked ? SW_TRUE : SW_FALSE;
                 if ( parseLayout( listArgument[kLayoutColumn], outTraits ) == false )
                 {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadLayout", "%#: '%#' has layout '%#' - use none, num, angle, f32(members) or i32(members)", absPath, canonical,
+                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadLayout", "%#: '%#' has layout '%#' - use none, num, angle, ticks, f32(members) or i32(members)", absPath, canonical,
                                      listArgument[kLayoutColumn] );
                     return false;
                 }

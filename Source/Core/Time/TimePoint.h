@@ -9,16 +9,12 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include <type_traits>
 
 namespace sw
 {
-    /** @brief 유닉스 시계(UTC) 태그입니다. 서버 루프의 `nowMs` 와 `WallClock` 이 이 시계다. */
-    struct UnixClockTag;
-    /** @brief 단조 시계 태그입니다. 기준점이 없어 두 시각의 차이나 같은 시계로 만든 만료 시각과의 비교로만 쓴다. */
-    struct MonotonicClockTag;
-
     /**
      * @class TimePoint
      * @brief 시계 @p TClockTag 의 시각(정수 틱, 한 틱이 @p kTickNanoseconds 나노초)입니다. 같은 시계 · 같은 틱끼리만 비교하고, 길이를 더해 시한을 만들며, 둘의 차이는 `Duration` 이다.
@@ -28,6 +24,9 @@ namespace sw
     class TimePoint
     {
     public:
+        /** @brief 틱 수의 형식입니다. 리플렉션 · 레이아웃 스키마가 이 형식의 칸 하나로 싣는다(`getLayoutScalarType`). */
+        using TickCount = int64;
+
         /** @brief 시계의 기준점(틱 0)입니다. 칸 · 맵 값의 기본값이다(`std::chrono::time_point` 의 기본 생성과 같다). */
         constexpr TimePoint() noexcept = default;
         constexpr explicit TimePoint( int64 count ) noexcept
@@ -72,13 +71,13 @@ namespace sw
         int64 _count{ 0 };
     };
 
-    /** @brief 유닉스 시각(UTC, 밀리초)입니다. 서버 루프의 `nowMs` 와 `WallClock` 이 이 시각입니다. */
-    using UnixMilliseconds = TimePoint<UnixClockTag, constant::time::kNanosecondsPerMillisecond>;
-    /** @brief 단조 시각(밀리초)입니다. 기준점이 없어 두 시각의 차이나 같은 시계로 만든 만료 시각과의 비교로만 씁니다. */
-    using MonotonicMilliseconds = TimePoint<MonotonicClockTag, constant::time::kNanosecondsPerMillisecond>;
-    /** @brief 단조 시각(나노초)입니다. 시계 계약 `IClock::now` 가 돌려준다(`std::chrono::steady_clock::time_point` 자리). */
-    using MonotonicNanoseconds = TimePoint<MonotonicClockTag, 1>;
+    /** @brief @p T 가 시각 형식(`TimePoint`)이면 true 입니다. 내장 타입 표의 글 · 표시 갈래가 씁니다. */
+    template <typename T>
+    inline constexpr bool kIsTimePoint = false;
+    template <typename TClockTag, int64 kTickNanoseconds>
+    inline constexpr bool kIsTimePoint<TimePoint<TClockTag, kTickNanoseconds>> = true;
 
+    static_assert( sizeof( UnixMilliseconds ) == sizeof( int64 ) && std::is_trivially_copyable_v<UnixMilliseconds>, "a time point is one int64 tick count" );
     static_assert( std::is_convertible_v<UnixMilliseconds, MonotonicMilliseconds> == false && std::is_convertible_v<MonotonicMilliseconds, UnixMilliseconds> == false,
                    "유닉스 시각과 단조 시각은 서로 바뀌지 않는다" );
 } // namespace sw

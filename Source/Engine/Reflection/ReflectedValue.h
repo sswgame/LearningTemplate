@@ -9,6 +9,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Math/PackedTypesFwd.h"
 #include "Core/Task/TaskArgs.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectBuiltinTraits.h"
@@ -90,6 +91,7 @@ namespace sw
                 case ReflectBuiltinLayout::None:
                     return hasStateHandHandler( builtinIndex );
                 case ReflectBuiltinLayout::Angle: // 각은 State 가 아니다 — 달려면 상태 직렬화 · 해시에 각 칸을 더한다
+                case ReflectBuiltinLayout::Ticks: // 시각도 State 가 아니다(Duration 과 같다)
                     break;
             }
             return false;
@@ -107,6 +109,7 @@ namespace sw
 #undef SW_BUILTIN_LAYOUT_KIND_f32
 #undef SW_BUILTIN_LAYOUT_KIND_i32
 #undef SW_BUILTIN_LAYOUT_KIND_angle
+#undef SW_BUILTIN_LAYOUT_KIND_ticks
 } // namespace sw
 
 namespace sw

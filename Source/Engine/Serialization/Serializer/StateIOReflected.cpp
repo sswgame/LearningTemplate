@@ -91,6 +91,7 @@ namespace sw
                     case ReflectBuiltinLayout::Int32:
                         return LeafKind::Int32s;
                     case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
+                    case ReflectBuiltinLayout::Ticks:
                         return LeafKind::Unsupported;
                     case ReflectBuiltinLayout::None:
                         break;

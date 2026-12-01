@@ -50,6 +50,7 @@ namespace sw
                     }
                     case ReflectBuiltinLayout::None:
                     case ReflectBuiltinLayout::Int32:
+                    case ReflectBuiltinLayout::Ticks:
                         break;
                 }
                 return 0;
@@ -82,6 +83,7 @@ namespace sw
                     }
                     case ReflectBuiltinLayout::None:
                     case ReflectBuiltinLayout::Int32:
+                    case ReflectBuiltinLayout::Ticks:
                         return;
                 }
             }
@@ -117,6 +119,7 @@ namespace sw
                     }
                     case ReflectBuiltinLayout::None:
                     case ReflectBuiltinLayout::Int32:
+                    case ReflectBuiltinLayout::Ticks:
                         break;
                 }
                 return false;

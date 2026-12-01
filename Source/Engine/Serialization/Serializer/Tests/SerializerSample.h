@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -116,5 +117,31 @@ namespace sw
 
         PROPERTY()
         int32 _count = 0;
+    };
+
+    /** @brief 시각 칸 샘플입니다. 옛 int64 칸(`SerializerSampleTickCount`)과 칸 이름이 같아 글 · 값 바이트가 같은지 견준다. */
+    REFLECT()
+    struct SerializerSampleTime
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "_timeMs" )
+        UnixMilliseconds _time{};
+
+        PROPERTY()
+        MonotonicNanoseconds _monotonic{};
+    };
+
+    /** @brief `SerializerSampleTime` 이 옮겨 오기 전의 모양입니다(시각을 int64 칸으로 든다). */
+    REFLECT()
+    struct SerializerSampleTickCount
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int64 _timeMs = 0;
+
+        PROPERTY()
+        int64 _monotonic = 0;
     };
 } // namespace sw

@@ -89,6 +89,7 @@ namespace sw
                             foldComponents( inoutBuilder, traits._layout, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
+                        case ReflectBuiltinLayout::Ticks:
                             return false;
                         case ReflectBuiltinLayout::None:
                             break;

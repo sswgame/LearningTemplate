@@ -10,6 +10,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValueTraits.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
@@ -415,6 +416,17 @@ namespace sw::editor
             return true;
         }
 
+        /** @brief 시각: 틱 수 정수로 드래그합니다. 단위는 형식이 든다(`UnixMilliseconds` 면 밀리초). */
+        template <typename T>
+        bool drawTimePointWidget( EditorWidgetID id, T& value )
+        {
+            int64 count = value.count();
+            if ( EditorWidgets::dragScalar( id, getNumberDataType<int64>(), &count, 1.0f, nullptr, nullptr, getNumberFormat<int64>() ) == false )
+                return false;
+            value = T{ count };
+            return true;
+        }
+
         /** @brief 태그: Enter 로 확정하는 글 입력란입니다. 빈 글은 빈 태그입니다. */
         template <typename T>
         bool drawTagWidget( EditorWidgetID id, T& value )
@@ -473,6 +485,8 @@ namespace sw::editor
                 return drawDirectionWidget( id, value );
             else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
                 return drawDurationWidget( id, value );
+            else if constexpr ( kWidget == PropertyGridValueWidget::TimePoint )
+                return drawTimePointWidget( id, value );
             else
             {
                 static_assert( kWidget == PropertyGridValueWidget::Tag, "drawValueWidget: no widget for this PropertyGridValueWidget" );
