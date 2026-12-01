@@ -365,7 +365,7 @@ namespace sw
 
         ModuleRecord& context = *iter->second;
         SW_LOG_INFO_ID( "HotReload.ManualQueued", "Manual hot reload queued for %# (debounce %#ms)...",
-                        moduleName, kMtimeDebounceMs );
+                        moduleName, kMtimeDebounce.toMilliseconds() );
         context._debounceStat = FileStat{};
         (void)FileUtil::getFileStat( context._originalModulePath, context._debounceStat ); // 빌드 도중이라 없으면 빈 도장 - 다음 확인에서 도장이 달라 다시 기다린다
         context._debounceTimer.restart();
@@ -469,13 +469,12 @@ namespace sw
             if ( context._bMtimeDebouncing == false || bBuildInProgress )
                 continue;
 
-            const float64 elapsedSec = context._debounceTimer.getElapsed().toSeconds();
-            if ( elapsedSec < static_cast<float32>( kMtimeDebounceMs ) / constant::time::kMillisecondsPerSecond )
+            if ( context._debounceTimer.getElapsed() < kMtimeDebounce )
                 continue;
 
             FileStat   sourceStat{};
             const bool bReadable = FileUtil::getFileStat( context._originalModulePath, sourceStat );
-            // 바깥 링커가 쓰는 중인지는 알릴 길이 없어 조용해지기를 시간 창(`kMtimeDebounceMs`)으로 기다린다 — 바깥 도구의 쓰기만 시간으로 거르는 자리.
+            // 바깥 링커가 쓰는 중인지는 알릴 길이 없어 조용해지기를 시간 창(`kMtimeDebounce`)으로 기다린다 — 바깥 도구의 쓰기만 시간으로 거르는 자리.
             if ( bReadable == false || sourceStat != context._debounceStat ) // 없으면(빌드가 쓰는 중) 더 기다린다
             {
                 context._debounceStat = sourceStat;

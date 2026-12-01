@@ -10,7 +10,7 @@ namespace sw::editor
         : _previewGraph{}
         , _previewPlayer{}
         , _previewStateName{}
-        , _holdSeconds{ 0.0f }
+        , _holdElapsed{}
         , _flowLinkID{ 0 }
         , _bPlaying{ SW_FALSE }
     {
@@ -20,7 +20,7 @@ namespace sw::editor
     {
         _previewPlayer.stop();
         _previewStateName.clear();
-        _holdSeconds = 0.0f;
+        _holdElapsed = Duration::zero();
         _flowLinkID  = 0;
         _bPlaying    = SW_FALSE;
     }
@@ -30,7 +30,7 @@ namespace sw::editor
         syncGraph( graph );
         (void)_previewPlayer.play( hashed_string{}, LoopMode::Once, 0.0f ); // 클립이 없어 재생은 비고 상태 이름만 옮긴다
         _bPlaying    = SW_TRUE;
-        _holdSeconds = 0.0f;
+        _holdElapsed = Duration::zero();
         EditorViewportPreview::applyAnimationNode( _previewPlayer.getCurrentStateName().c_str(), graphPath );
         recordTransition();
     }
@@ -51,10 +51,10 @@ namespace sw::editor
     {
         if ( _bPlaying == false )
             return;
-        _holdSeconds += deltaSeconds;
-        if ( _holdSeconds < kHoldSeconds )
+        _holdElapsed += Duration::fromSeconds( deltaSeconds );
+        if ( _holdElapsed < kHold )
             return;
-        _holdSeconds = 0.0f;
+        _holdElapsed = Duration::zero();
         step( graphPath );
     }
 

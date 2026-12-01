@@ -61,10 +61,10 @@ namespace sw::editor
 
             /** @brief 감시 울타리 표지 파일 이름입니다(작업 도메인 폴더 바로 아래 — 이 프로세스의 실행 뿌리 안이라 다른 에디터와 겹치지 않는다). */
             static constexpr const utf8* kFenceFileName = "contentfence.tmp";
-            /** @brief 표지 사건을 기다리는 시한(밀리초)입니다. 감시는 보통 몇 ms 안에 알린다. */
-            static constexpr int64 kFenceTimeoutMilliseconds = 5000;
-            /** @brief 표지 사건 뒤에 사본이 일으킨 임포트가 끝나기를 기다리는 시한(밀리초)입니다. 텍스처 압축은 큰 이미지 하나에 수십 초 걸릴 수 있다. */
-            static constexpr int64 kFenceImportTimeoutMilliseconds = 120000;
+            /** @brief 표지 사건을 기다리는 시한입니다. 감시는 보통 몇 ms 안에 알린다. */
+            static constexpr Duration kFenceTimeout = Duration::fromSeconds( 5 );
+            /** @brief 표지 사건 뒤에 사본이 일으킨 임포트가 끝나기를 기다리는 시한입니다. 텍스처 압축은 큰 이미지 하나에 수십 초 걸릴 수 있다. */
+            static constexpr Duration kFenceImportTimeout = Duration::fromSeconds( 120 );
 
             /** @brief 맡김 칸(`IModuleStateStore`)에 둘 바뀐 파일 목록의 키와 형식 판입니다. */
             static constexpr string_view kPendingStoreKey = "editor.assetHotReload.pending";
@@ -546,23 +546,23 @@ namespace sw::editor
                 return false;
             }
             _bFenceWaiting = SW_TRUE;
-            _fenceDeadline = MonotonicClock::now() + Duration::fromMilliseconds( Internal::kFenceTimeoutMilliseconds );
+            _fenceDeadline = MonotonicClock::now() + Internal::kFenceTimeout;
             return true;
         }
         const bool bTimedOut = MonotonicClock::now() >= _fenceDeadline;
         if ( _bFenceSeen == false && bTimedOut == false )
             return true;
         if ( _bFenceSeen == false )
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.FileWatchDidNot", "[ContentWatchFence] the file watch did not report the fence marker within %# ms - the scenario starts anyway", Internal::kFenceTimeoutMilliseconds );
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.FileWatchDidNot", "[ContentWatchFence] the file watch did not report the fence marker within %# ms - the scenario starts anyway", Internal::kFenceTimeout.toMilliseconds() );
         else if ( isImportBusy() )
         {
             // 표지 앞의 사본 쓰기가 일으킨 원본 임포트가 워커에서 돈다. 임포트가 끝나기 전에 시작하면 시나리오가 낡은 결과(옛 DDS · 메시)를 읽는다.
             const MonotonicNanoseconds now = MonotonicClock::now();
             if ( _fenceImportDeadline.has_value() == false )
-                _fenceImportDeadline = now + Duration::fromMilliseconds( Internal::kFenceImportTimeoutMilliseconds );
+                _fenceImportDeadline = now + Internal::kFenceImportTimeout;
             if ( now < *_fenceImportDeadline )
                 return true;
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportDidNot", "[ContentWatchFence] the asset import did not finish within %# ms - the scenario starts anyway", Internal::kFenceImportTimeoutMilliseconds );
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportDidNot", "[ContentWatchFence] the asset import did not finish within %# ms - the scenario starts anyway", Internal::kFenceImportTimeout.toMilliseconds() );
         }
         _fenceImportDeadline.reset();
         (void)FileUtil::removeFile( markerPath ); // 표지는 한 번 쓰고 지운다 — 못 지워도 다음 울타리가 덮어쓴다

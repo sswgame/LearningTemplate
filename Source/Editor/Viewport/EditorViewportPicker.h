@@ -3,6 +3,7 @@
  * @brief 씬 뷰의 클릭 선택 · 상자 선택 · 호버 강조 View 입니다. 마우스 · 수정 키 · 호버 빈도만 다루고, 판정과 선택 적용은 `EditorViewportPickViewModel`(Model)이 id 로 합니다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
@@ -46,12 +47,12 @@ namespace sw::editor
         [[nodiscard]] static bool findObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit );
 
     private:
-        uint64        _hoveredObjectID;      ///< 마우스 아래 오브젝트. 0 이면 없다
-        float64       _lastHoverPickSeconds; ///< 마지막 호버 피킹에 걸린 시간(초)
-        float64       _lastHoverPickTime;    ///< 그 피킹을 한 ImGui 시각(초)
-        float2        _hoverMousePos;        ///< 마지막으로 호버 피킹한 마우스 위치. 그대로이면 다시 찾지 않는다
-        float2        _marqueeStart;         ///< 상자 선택을 시작한 화면 위치
-        SelectionMode _marqueeMode;          ///< 상자 선택의 모드(누를 때의 수정 키)
-        uint8         _bMarqueeArmed : 1;    ///< 빈 곳을 눌러 상자 선택을 기다리는 중(끌기 문턱을 넘으면 상자가 보인다)
+        uint64        _hoveredObjectID;   ///< 마우스 아래 오브젝트. 0 이면 없다
+        Duration      _hoverPickDuration; ///< 마지막 호버 피킹에 걸린 시간
+        float64       _lastHoverPickTime; ///< 그 피킹을 한 ImGui 시각(초)
+        float2        _hoverMousePos;     ///< 마지막으로 호버 피킹한 마우스 위치. 그대로이면 다시 찾지 않는다
+        float2        _marqueeStart;      ///< 상자 선택을 시작한 화면 위치
+        SelectionMode _marqueeMode;       ///< 상자 선택의 모드(누를 때의 수정 키)
+        uint8         _bMarqueeArmed : 1; ///< 빈 곳을 눌러 상자 선택을 기다리는 중(끌기 문턱을 넘으면 상자가 보인다)
     };
 } // namespace sw::editor

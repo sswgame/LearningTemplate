@@ -289,7 +289,7 @@ namespace sw::editor
             _callTree.addFrame( _listCallFrame );
             _callTreeFrameEnd = _listCallFrameBegin[beginIndex + 1];
         }
-        const bool bOrderDue            = nowSeconds - _callTreeOrderTime >= kCallTreeOrderSeconds;
+        const bool bOrderDue            = Duration::fromSeconds( nowSeconds - _callTreeOrderTime ) >= kCallTreeOrderInterval;
         const bool bFirstRootsAvailable = _callTree.getRoots().empty() && _callTree.getFrameCount() > 0;
         if ( bOrderDue || bFirstRootsAvailable )
         {

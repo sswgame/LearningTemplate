@@ -126,7 +126,7 @@ namespace sw::editor
         /** @brief 세션이 띄운 전용 서버가 남기는 틱별 상태 해시 이력의 길이입니다(`-gv_stateHashHistory`, Sync 탭이 읽는다). 60 Hz 로 1 분입니다. */
         static constexpr int32 kServerStateHashHistoryTicks = 3600;
         /** @brief `updateUntil` 이 조건을 다시 보는 간격입니다. */
-        static constexpr int64 kUpdatePollMilliseconds = 50;
+        static constexpr Duration kUpdatePoll = Duration::fromMilliseconds( 50 );
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
@@ -178,7 +178,7 @@ namespace sw::editor
                 update();
                 if ( isDone() || deadline.isExpired() )
                     return;
-                ThreadUtil::sleep( Duration::fromMilliseconds( kUpdatePollMilliseconds ) );
+                ThreadUtil::sleep( kUpdatePoll );
             }
         }
 

@@ -19,8 +19,8 @@ namespace sw
     {
         struct FrameHitchInjectionInternal
         {
-            /** @brief 한 번에 걸 수 있는 가장 긴 지연(밀리초)입니다. 잘못 친 값이 시나리오 시한보다 오래 창을 멈추지 않게 합니다. */
-            static constexpr int32 kMaxStallMilliseconds = 5000;
+            /** @brief 한 번에 걸 수 있는 가장 긴 지연입니다. 잘못 친 값이 시나리오 시한보다 오래 창을 멈추지 않게 합니다. */
+            static constexpr Duration kMaxStall = Duration::fromSeconds( 5 );
 
             /** @brief `profile.stall <ms>`: 다음 게임 스레드 프레임을 그만큼 붙잡습니다(프로파일러 스파이크 정지 확인). */
             static bool runStall( const vector<string>& listArgument, string& outReply )
@@ -28,11 +28,11 @@ namespace sw
                 int32 milliseconds = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], milliseconds ) == false )
                     return false;
-                const bool bInRange = 1 <= milliseconds && milliseconds <= kMaxStallMilliseconds;
+                const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStallMilliseconds );
+                    replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() );
                     outReply = string( replyBuilder.view() );
                     return true;
                 }

@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
@@ -24,8 +25,8 @@ namespace sw::editor
     class DialogueGraphPreviewViewModel
     {
     public:
-        /** @brief 재생 중 대사 노드에 머무는 시간(초)입니다. 지나면 다음 노드로 넘긴다. */
-        static constexpr float32 kHoldSeconds = 0.9f;
+        /** @brief 재생 중 대사 노드에 머무는 시간입니다. 지나면 다음 노드로 넘긴다. */
+        static constexpr Duration kHold = Duration::fromMilliseconds( 900 );
 
         DialogueGraphPreviewViewModel();
 
@@ -36,7 +37,7 @@ namespace sw::editor
         void step( const DialogueGraphAsset& graph, string_view graphPath, const DialogueStepInput& input );
         /** @brief 재생을 멈추고 지금 노드를 잊습니다. 다른 문서를 읽으면 부른다(옛 문서의 노드 id 로 새 문서를 걷지 않는다). */
         void stop();
-        /** @brief 재생 중이면 기다리지 않는 노드를 지나고, 대사 노드는 `kHoldSeconds` 뒤 넘깁니다. 선택지 · 조건은 사람이 고른다. 그리기마다 부릅니다. */
+        /** @brief 재생 중이면 기다리지 않는 노드를 지나고, 대사 노드는 `kHold` 뒤 넘깁니다. 선택지 · 조건은 사람이 고른다. 그리기마다 부릅니다. */
         void update( const DialogueGraphAsset& graph, string_view graphPath, float32 deltaSeconds );
 
         /** @brief 미리보기의 지금 노드입니다. 0 이면 없다. */
@@ -47,8 +48,8 @@ namespace sw::editor
         void enterNode( const DialogueGraphAsset& graph, string_view graphPath, optional<uint32> nodeID );
 
     private:
-        float32 _holdSeconds; ///< 지금 노드에 머문 시간
-        uint32  _nodeID;
-        uint8   _bPlaying : 1;
+        Duration _holdElapsed; ///< 지금 노드에 머문 시간
+        uint32   _nodeID;
+        uint8    _bPlaying : 1;
     };
 } // namespace sw::editor

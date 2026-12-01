@@ -283,7 +283,7 @@ namespace sw
             ModuleRecord() noexcept;
         };
 
-        static constexpr int32 kMtimeDebounceMs = 300;
+        static constexpr Duration kMtimeDebounce = Duration::fromMilliseconds( 300 );
 
         /** @brief 빌드 쪽(`notifyBuildStarted` · `notifyBuildFinished`, 빌드 스레드)이 쓰고 `update` 가 읽는 상태입니다. `_buildMutex` 가 지킵니다. */
         struct BuildEvent
