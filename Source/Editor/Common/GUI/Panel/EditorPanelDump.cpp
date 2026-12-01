@@ -41,10 +41,8 @@ namespace sw
             /**
              * @brief `BeginChild( int )` 로 만든 서드파티 자식 창인지 판별합니다.
              * @details 엔진의 패널은 자식 창에 항상 문자열 id 를 준다(`##log_scroll`, `GvTable_...`). 숫자만으로 된 이름은 라이브러리가
-             *          정수 id 로 만든 것이고, 그런 위젯은 부모의 드로우 리스트에 그리는 경우가 있다. 예를 들어
-             *          ImSequencer 는 함수 앞부분에서 `GetWindowDrawList()` 를 잡아 두고 `BeginChild( 889 )` 안에서도 계속 그 리스트에
-             *          그린다(vcpkg imguizmo 1.10 의 ImSequencer.cpp 81행과 165행). 그래서 자식 창 `00000379`(=889)는 정점이 0
-             *          인데 화면에는 타임라인이 그려져 있다. 판별할 방법이 없으므로 빈 패널로 세지 않는다.
+             *          정수 id 로 만든 것이고, 그런 위젯은 부모의 드로우 리스트를 잡아 둔 채 자식 창 안에서도 그 리스트에 그리는 경우가
+             *          있다. 그러면 자식 창은 정점이 0 인데 화면에는 내용이 그려져 있다. 판별할 방법이 없으므로 빈 패널로 세지 않는다.
              */
             static bool isThirdPartyNumberedChild( const ImGuiWindow* pWindow )
             {

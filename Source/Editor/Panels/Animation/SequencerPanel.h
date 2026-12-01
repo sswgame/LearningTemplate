@@ -21,8 +21,6 @@ namespace sw
 
 namespace sw::editor
 {
-    struct ClipSequence;
-
     /**
      * @brief 바인딩 · 카메라 컷 차선 · 키 트랙(트랜스폼 · 프로퍼티 · 리그 슬롯 · 렌즈) · 구간 항목 타임라인을 편집하는 시퀀서입니다. SequenceAsset XML 을 읽고 씁니다.
      * @details 바인딩 문맥: 미리보기와 "선택을 묶기" 는 지금 씬에서 이 시퀀스를 트는 `SequencePlayerComponent` 하나의 바인딩 표를 쓴다(언리얼 Sequencer 가 레벨의 Level Sequence Actor 로 여는 것과 같다).
@@ -36,6 +34,7 @@ namespace sw::editor
      *          보기 `sequencer.zoomIn` · `sequencer.zoomOut` · `sequencer.zoomFit` · `sequencer.viewScroll`(Ctrl+휠 확대, Shift+휠 스크롤 — 눈금자 · 키 띠 · 컷 차선 위),
      *          바인딩 줄 `sequencer.binding.<n>`, `sequencer.bindSelection`, `sequencer.addBindingFromSelection`, 컷 차선 `sequencer.cutLane`, `sequencer.addCut`,
      *          쇼트 도구 `sequencer.splitCut` · `sequencer.deleteCut` · `sequencer.cutCamera` · 쇼트 목록 줄 `sequencer.shot.<n>`, 항목 복사 · 붙여넣기 `sequencer.copyItem` · `sequencer.pasteItem`,
+     *          항목 더하기 · 지우기 · 사본 `sequencer.addItem` · `sequencer.deleteItem` · `sequencer.duplicateItem`, 항목 띠 `sequencer.itemStrip.<n>`(구간 안쪽을 끌면 옮기고 가장자리를 끌면 길이를 바꾼다),
      *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text`, 초안 단추 `sequencer.item.create` · `.cancel`.
      *          편집 조작은 언리얼 Sequencer(트랙 끌어 순서 바꾸기 · 키/섹션 복사 · Camera Cut 섹션 Split)와 유니티 Timeline(Ctrl+휠 확대)을 따른다 — 단추로 두는 것은 ImGui 표 줄 끌기가 키 띠 끌기와 겹치기 때문이다.
      */
@@ -114,6 +113,8 @@ namespace sw::editor
         [[nodiscard]] bool drawItemBindingCombo( SequenceTrackItem& edit, const SequenceItemKindInfo& kindInfo );
         /** @brief 초안의 만들기 · 취소 단추와 안내입니다. 만들기는 필수 칸이 찰 때까지 꺼져 있습니다. */
         void drawItemDraftButtons();
+        /** @brief 항목 더하기(종류 고르기) · 고른 항목 지우기 · 사본 단추와 항목마다 한 행인 구간 띠를 그립니다. 배치가 바뀌었으면 되돌리기 한 단계로 남긴다. */
+        void drawItemTracks();
 
         // 키 트랙
         /** @brief 키 트랙 목록 · 고른 트랙의 채널 값 · 커브 편집기를 그립니다. */
@@ -135,21 +136,20 @@ namespace sw::editor
         struct CutLaneTracks;
         /** @brief 키 트랙 행의 트랙 자료입니다. 키를 누르면 고르고(Ctrl 은 더하기 · 빼기) 끌면 옮기며, 빈 곳을 누르면 그 트랙을 고르고 그 프레임으로 갑니다. */
         struct KeyTracks;
+        /** @brief 구간 항목 행의 트랙 자료입니다(항목마다 한 행 · 구간 하나). 누르면 그 항목을 고르고, 구간을 끌면 옮기거나 길이를 바꾼다(언리얼 Sequencer 섹션). */
+        struct ItemTracks;
 
     private:
-        SequenceEditModel              _document; ///< 애셋 · 고른 번호(`_sequence` 가 참조하므로 먼저 선언한다)
-        unique_ptr<ClipSequence>       _sequence;
+        SequenceEditModel              _document; ///< 애셋 · 고른 번호
         unique_ptr<sw::SequencePlayer> _previewPlayer;
-        vector<SequenceClipTiming>     _listTimingBefore; ///< 타임라인 위젯을 부르기 전 배치(멤버라 프레임마다 할당하지 않는다)
+        vector<SequenceClipTiming>     _listTimingBefore; ///< 항목 띠를 그리기 전 배치(멤버라 프레임마다 할당하지 않는다)
         vector<float32>                _listKeyFrame;     ///< 키 띠가 쓰는 키 프레임(멤버라 프레임마다 할당하지 않는다)
         vector<int32>                  _listCutItem;      ///< 컷 차선이 그리는 컷 항목 번호(멤버라 프레임마다 할당하지 않는다)
         SequencerViewModel             _viewModel;        ///< 바인딩 문맥 · 선택 · 미리보기 · 파일(씬 쪽)
         SequencerSceneViewState        _sceneState;       ///< 바인딩 줄이 그리는 씬 쪽 값(`drawBindings` 앞에서 모은다)
         EditorCurveEditorState         _curveState;       ///< 커브 단추로 연 채널의 편집기 상태
-        EditorTimelineState            _timeline;         ///< 눈금자 · 컷 차선 · 키 트랙이 함께 쓰는 시간축 상태(키 끌기 · 구간 선택)
+        EditorTimelineState            _timeline;         ///< 눈금자 · 컷 차선 · 키 트랙 · 항목 띠가 함께 쓰는 시간축 상태(키 · 구간 끌기 · 구간 선택)
         int32                          _currentFrame;
-        int32                          _firstFrame;
-        bool                           _bExpanded;         ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
         uint8                          _bRulerVisible : 1; ///< 지난 그리기에서 눈금자가 패널 안에 보였다(감시 값 `Editor.SequencerRulerVisible`)
     };
 } // namespace sw::editor

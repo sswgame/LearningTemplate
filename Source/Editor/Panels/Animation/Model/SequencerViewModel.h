@@ -28,7 +28,7 @@ namespace sw::editor
         int32            _end{ 0 };
         SequenceItemKind _kind{ SequenceItemKind::Clip };
 
-        // 타임라인 위젯(ImSequencer)을 부르기 전후의 배치를 비교합니다.
+        // 항목 띠(더하기 · 지우기 · 사본 · 구간 끌기)를 그리기 전후의 배치를 비교합니다.
         /** @brief 항목들의 배치를 @p outListTiming 에 뜹니다(앞 내용은 버린다 — 멤버 버퍼를 다시 쓰면 프레임마다 할당하지 않는다). */
         static void captureTiming( const vector<SequenceTrackItem>& listItem, vector<SequenceClipTiming>& outListTiming );
         /** @brief 떠 둔 배치와 지금 항목들의 개수 · 시작 · 끝 · 종류 가운데 하나라도 다르면 true 입니다. */

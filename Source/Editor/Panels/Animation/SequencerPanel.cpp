@@ -24,92 +24,10 @@
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 
 #include <imgui.h>
-#include <ImGuizmo.h>
-#include <ImSequencer.h>
 
 namespace sw::editor
 {
     SW_EDITOR_PANEL( SequencerPanel, SequencerPanel::kPanelID, EditorPanelCategory::Tool, 1000 );
-
-    /**
-     * @brief ImSequencer 가 보는 시퀀스입니다. 항목은 문서의 `SequenceTrackItem` 그대로이고, 더하기 · 지우기 · 사본은 문서의 명령입니다.
-     * @details 위젯의 종류 번호는 `SequenceItemKind` 값입니다.
-     */
-    struct ClipSequence : ImSequencer::SequenceInterface
-    {
-        SequenceEditModel&     _document;
-        mutable string         _labelScratch;
-        uint8                  _bDraftOpened : 1; ///< 이번 `Add` 가 항목 대신 초안을 열었다 — 패널이 위젯의 "끝 항목 고르기" 를 버릴지 본다
-        [[maybe_unused]] uint8 _reserved     : 7;
-
-        explicit ClipSequence( SequenceEditModel& document )
-            : _document{ document }
-            , _labelScratch{}
-            , _bDraftOpened{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
-
-        int32 GetFrameMin() const override
-        {
-            return _document._asset._frameMin;
-        }
-        int32 GetFrameMax() const override
-        {
-            return _document._asset._frameMax;
-        }
-        int32 GetItemCount() const override
-        {
-            return static_cast<int32>( _document._asset._listItem.size() );
-        }
-        int32 GetItemTypeCount() const override
-        {
-            return static_cast<int32>( SequenceItemKind::Count );
-        }
-        const utf8* GetItemTypeName( int32 typeIndex ) const override
-        {
-            return getEnumName( static_cast<SequenceItemKind>( typeIndex ) ); // 라이브러리가 const utf8* 를 요구한다 — 등록되지 않았으면 "Unknown"
-        }
-        const utf8* GetItemLabel( int32 itemIndex ) const override
-        {
-            const vector<SequenceTrackItem>& listItem     = _document._asset._listItem;
-            const bool                       bHasItemName = 0 <= itemIndex && itemIndex < static_cast<int32>( listItem.size() ) && listItem[static_cast<size_t>( itemIndex )]._name.empty() == false;
-            if ( bHasItemName )
-                return listItem[static_cast<size_t>( itemIndex )]._name.c_str();
-            _labelScratch = "Item ";
-            _labelScratch += to_string( itemIndex );
-            return _labelScratch.c_str();
-        }
-
-        void Get( int32 itemIndex, int32** ppStart, int32** ppEnd, int32* pType, uint32* pColor ) override
-        {
-            SequenceTrackItem& item = _document._asset._listItem[static_cast<size_t>( itemIndex )];
-            if ( ppStart != nullptr )
-                *ppStart = &item._start;
-            if ( ppEnd != nullptr )
-                *ppEnd = &item._end;
-            if ( pType != nullptr )
-                *pType = static_cast<int32>( item._kind );
-            if ( pColor != nullptr )
-                *pColor = item._color;
-        }
-
-        void Add( int32 type ) override
-        {
-            (void)_document.addItem( static_cast<SequenceItemKind>( type ), GetItemTypeName( type ) );
-            _bDraftOpened = _document.isDraftingItem() ? SW_TRUE : SW_FALSE;
-        }
-
-        void Del( int32 itemIndex ) override
-        {
-            (void)_document.removeItem( itemIndex );
-        }
-
-        void Duplicate( int32 itemIndex ) override
-        {
-            (void)_document.duplicateItem( itemIndex );
-        }
-    };
 
     namespace
     {
@@ -270,10 +188,67 @@ namespace sw::editor
         const utf8* findRowTooltip( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "KeyStripTip" ); }
     };
 
+    struct SequencerPanel::ItemTracks final : IEditorTimelineTrackSource
+    {
+        SequencerPanel& _panel;
+
+        explicit ItemTracks( SequencerPanel& panel )
+            : _panel{ panel }
+        {
+        }
+
+        int32 getRowCount() const override { return static_cast<int32>( _panel._document._asset._listItem.size() ); }
+
+        void drawRowLabel( int32 row, float32 width ) override
+        {
+            SequenceEditModel&                      document = _panel._document;
+            const SequenceTrackItem&                item     = document._asset._listItem[static_cast<size_t>( row )];
+            fixed_string<constant::buffer::kMax256> label;
+            formatstring( label.data(), label.capacity(), "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
+            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, width } ) )
+                document.selectItem( row );
+        }
+
+        void collectRow( int32 row, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& outListSection ) override
+        {
+            const SequenceEditModel& document = _panel._document;
+            const SequenceTrackItem& item     = document._asset._listItem[static_cast<size_t>( row )];
+            // 끝 프레임까지 칠한다(컷 차선과 같다)
+            outListSection.emplace_back( static_cast<float64>( item._start ), static_cast<float64>( item._end + 1 ), item._color, nullptr, row == document.getSelectedItem() );
+        }
+
+        void onRowPressed( int32 row, const EditorTimelinePress& /*press*/ ) override { _panel._document.selectItem( row ); }
+
+        bool allowsSectionDrag( int32 /*row*/ ) const override { return true; }
+
+        void onSectionMoved( int32 row, int32 /*sectionIndex*/, EditorTimelineDragTarget target, float64 delta ) override
+        {
+            // 문서를 바로 고친다. 되돌리기 한 단계는 그린 뒤 배치를 견주어 남긴다(`drawItemTracks`). 시퀀스 범위 밖으로는 옮기지 않는다.
+            const SequenceAsset& asset = _panel._document._asset;
+            SequenceTrackItem&   item  = _panel._document._asset._listItem[static_cast<size_t>( row )];
+            const int32          shift = static_cast<int32>( MathUtil::round( delta ) );
+            if ( target == EditorTimelineDragTarget::SectionBegin )
+            {
+                item._start = MathUtil::clamp( item._start + shift, asset._frameMin, item._end );
+            }
+            else if ( target == EditorTimelineDragTarget::SectionEnd )
+            {
+                item._end = MathUtil::clamp( item._end + shift, item._start, asset._frameMax );
+            }
+            else
+            {
+                const int32 clamped = MathUtil::clamp( shift, asset._frameMin - item._start, asset._frameMax - item._end );
+                item._start += clamped;
+                item._end += clamped;
+            }
+        }
+
+        void recordRowMark( int32 row ) const override { EditorAutomationMarks::recordFormat( "sequencer.itemStrip.%#", row ); }
+    };
+
     SequencerPanel::SequencerPanel()
         : EditorDocumentPanel{ SequencerViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus }
         , _document{}
-        , _sequence{ make_unique<ClipSequence>( _document ) }
         , _previewPlayer{ make_unique<sw::SequencePlayer>() }
         , _listTimingBefore{}
         , _listKeyFrame{}
@@ -283,8 +258,6 @@ namespace sw::editor
         , _curveState{}
         , _timeline{}
         , _currentFrame{ 0 }
-        , _firstFrame{ 0 }
-        , _bExpanded{ true }
         , _bRulerVisible{ SW_FALSE }
     {
         _document.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
@@ -385,24 +358,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "sequencer.pasteItem" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PasteItemTip" ) );
         drawItemProperties();
-
-        // ImSequencer 는 여러 항목을 그리는 위젯이라 IsItemEdited("마지막 항목")가 클립 끌기 · 더하기 · 지우기를 뜻하지 않는다 — 부르기 전후의 배치를 비교한다.
-        const vector<SequenceTrackItem>& listItem = _document._asset._listItem;
-        SequenceClipTiming::captureTiming( listItem, _listTimingBefore );
-        const int32  frameBefore     = _currentFrame;
-        const size_t itemCountBefore = listItem.size();
-        int32        selectedItem    = _document.getSelectedItem();
-        _sequence->_bDraftOpened     = SW_FALSE;
-        ImSequencer::Sequencer( _sequence.get(), &_currentFrame, &_bExpanded, &selectedItem, &_firstFrame,
-                                ImSequencer::SEQUENCER_EDIT_STARTEND | ImSequencer::SEQUENCER_ADD | ImSequencer::SEQUENCER_DEL | ImSequencer::SEQUENCER_CHANGE_FRAME );
-        // 위젯은 지운 항목 뒤의 선택을 당겨 주지 않는다(이름 칸이 옆 항목을 고친다) — 지웠으면 문서(`removeItem`)가 맞춘 번호를 쓴다.
-        // 더하기 뒤에는 끝 항목을 고르는데, 초안을 열었으면 새 항목이 아니라 앞 항목이다 — 그 선택도 버린다.
-        if ( listItem.size() >= itemCountBefore && _sequence->_bDraftOpened == SW_FALSE )
-            _document.selectItem( selectedItem );
-        if ( SequenceClipTiming::hasTimingChanged( _listTimingBefore, listItem ) )
-            _document.commitTimelineEdit();
-        if ( _currentFrame != frameBefore )
-            previewCurrentFrame();
+        drawItemTracks();
 
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "CinematicNote" ) );                  // 폭 전체 칸이라 이름표는 위에(오른쪽 이름표는 창 밖으로 잘린다)
         (void)EditorWidgets::drawTextFieldMultiline( "##CinematicNote", _document._note, 2 ); // 바뀐 때는 아래 IsItemDeactivatedAfterEdit 가 본다
@@ -778,6 +734,59 @@ namespace sw::editor
         {
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequencer", "DraftHint" ) );
+        }
+    }
+
+    void SequencerPanel::drawItemTracks()
+    {
+        // 더하기 · 지우기 · 사본 · 띠 끌기가 문서를 바로 고친다. 그리기 전후의 배치를 견주어 바뀌었으면 되돌리기 한 단계로 남긴다.
+        const vector<SequenceTrackItem>& listItem = _document._asset._listItem;
+        SequenceClipTiming::captureTiming( listItem, _listTimingBefore );
+
+        // 더하기는 종류를 고른다(언리얼 Sequencer 의 + Track 메뉴). 필수 칸이 빈 종류는 항목 대신 초안을 연다.
+        const utf8* const pAdd = SW_LOCKEY( "EdText", "Add" );
+        ImGui::SetNextItemWidth( ImGui::CalcTextSize( pAdd ).x + ImGui::GetFrameHeight() * 2.0f );
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##addItem", pAdd ) )
+        {
+            for ( int32 kindIndex = 0; kindIndex < static_cast<int32>( SequenceItemKind::Count ); ++kindIndex )
+            {
+                const SequenceItemKind kind = static_cast<SequenceItemKind>( kindIndex );
+                if ( EditorWidgets::drawSelectable( { getEnumName( kind ), false } ) )
+                {
+                    const optional<int32> added = _document.addItem( kind, getEnumName( kind ) );
+                    if ( added.has_value() )
+                        _document.selectItem( *added );
+                }
+            }
+        }
+        EditorAutomationMarks::record( "sequencer.addItem" );
+        const utf8* const pDuplicate = SW_LOCKEY( "EdVerb", "Duplicate" );
+        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pDuplicate ) );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedItem() < 0 );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDuplicate } ) )
+            {
+                const expected<int32> copied = _document.duplicateItem( _document.getSelectedItem() ); // 스폰 항목은 사본을 거절한다(한 바인딩을 둘이 채운다)
+                if ( copied.has_value() )
+                    _document.selectItem( *copied );
+            }
+        }
+        EditorAutomationMarks::record( "sequencer.duplicateItem" );
+        const utf8* const pDelete = SW_LOCKEY( "EdVerb", "Delete" );
+        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pDelete ) );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedItem() < 0 );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDelete } ) )
+                (void)_document.removeItem( _document.getSelectedItem() ); // 고른 번호는 문서가 당긴다
+        }
+        EditorAutomationMarks::record( "sequencer.deleteItem" );
+
+        ItemTracks itemTracks{ *this };
+        applyTimelineResult( makeTimeline( "##itemTracks" ).drawTracks( _timeline, itemTracks ) );
+        if ( SequenceClipTiming::hasTimingChanged( _listTimingBefore, listItem ) )
+        {
+            _document.commitTimelineEdit();
+            previewCurrentFrame();
         }
     }
 
