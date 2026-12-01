@@ -26,7 +26,7 @@ namespace
     <Stage id="blood" fail="true"/>
   </Quest>
   <Quest id="daily" repeatable="true"><Stage id="work" next="end"><Objective kind="Work" target="field"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="timed"><Stage id="run" time="5" next="end"><Objective kind="Reach" target="gate"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="timed"><Stage id="run" timeSeconds="5" next="end"><Objective kind="Reach" target="gate"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="chain"><Stage id="a" next="b"/><Stage id="b" next="c"/><Stage id="c" complete="true"/></Quest>
   <Quest id="loop"><Stage id="a" next="b"/><Stage id="b" next="a"/></Quest>
   <Quest id="gather"><Stage id="get" next="end"><Objective kind="Have" target="herb" count="3"/></Stage><Stage id="end" complete="true"/></Quest>

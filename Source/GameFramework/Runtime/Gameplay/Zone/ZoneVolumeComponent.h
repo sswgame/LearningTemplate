@@ -4,7 +4,7 @@
  * @details 입력은 겹침(보이지 않는 영역)이다 — 모양(상자 · 구 · 원기둥) 안에 든 물리 개체(캐릭터 컨트롤러의 발 · 움직이는 강체의 중심)가 대상이다. 대상마다 위치 값을 낸다:
  *          `zoneDepth01`(가장자리 0 → 중심 1, 모양 기준), `distanceToCenter`(당김 중심까지 수평 거리), `immersion`(윗면 아래로 잠긴 비율), 흐름 방향(흐름 점이 있으면).
  *          처리(진입 · 체류 · 이탈 · 조건 전환 · 대상 역할)는 `ZoneTracker` 하나가 하고, 건 효과의 출처는 `volume:<오브젝트 이름>` 이다(Ability 디버거).
- *          런타임 영역: 같은 컴포넌트에 수명(`_lifetime`, 끝나면 오브젝트를 지운다)과 퍼짐(`_growthRate` · `_maxGrowth`, 크기가 는다)을 두면 독가스 살포 프리팹이 된다.
+ *          런타임 영역: 같은 컴포넌트에 수명(`_lifetimeSeconds`, 끝나면 오브젝트를 지운다)과 퍼짐(`_growthRate` · `_maxGrowth`, 크기가 는다)을 두면 독가스 살포 프리팹이 된다.
  *          세 층: 프리셋 · 변형은 프로필 파일이, 이 자리의 차이는 `_listModuleOverride`(같은 형식, 이름 열쇠 · `_op`)가 맡는다 — 같은 사구라도 빠지는 속도 · NPC 반응을 자리마다.
  *          S6 의 `AbilityEffectVolumeComponent` 를 대신한다 — 이펙트 하나 · 진입/체류/이탈 정책이던 것이 프로필의 할 일 모듈이 됐다. 언리얼 `APhysicsVolume` · GAS 이펙트 볼륨, 유니티 트리거 + Effector 자리(기억).
  *          모양 · 당김 중심 · 흐름 점은 오너 로컬 공간이다 — 회전 · 배율을 따른다(언리얼 볼륨 브러시 · 유니티 트리거 콜라이더와 같다). 기울인 늪 · 돌린 상자 영역이 그대로 맞는다.
@@ -13,6 +13,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -125,8 +126,8 @@ namespace sw
         vector<float3> _listFlowPoint;
         PROPERTY( Category = "Zone", DisplayName = "Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on): Activate counts it as entering, Ignore waits until it leaves and comes back" )
         TriggerSpawnInside _spawnInside;
-        PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Units = s, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields" )
-        float32 _lifetime;
+        PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields" )
+        Duration _lifetimeSeconds;
         PROPERTY( Category = "Runtime", DisplayName = "Growth Rate", Min = 0.0, Units = "m/s", Tooltip = "How fast the size grows (added to the half extents and radius)" )
         float32 _growthRate;
         PROPERTY( Category = "Runtime", DisplayName = "Max Growth", Min = 0.0, Units = m, Tooltip = "Most the size grows" )

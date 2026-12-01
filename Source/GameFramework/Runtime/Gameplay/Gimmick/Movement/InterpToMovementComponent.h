@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -58,7 +59,7 @@ namespace sw
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
         void setPath( const vector<float3>& listWaypoint, float32 segmentSeconds, LoopMode loopMode );
         /** @brief 틱 @p tick 의 자세로 트랜스폼을 옮깁니다. */
-        void applyTick( uint32 tick ) { applySeconds( static_cast<float64>( tick ) * static_cast<float64>( _tickSeconds ) ); }
+        void applyTick( uint32 tick ) { applySeconds( static_cast<float64>( tick ) * _tickSeconds.toSeconds() ); }
         /** @brief 바닥 시각 @p seconds(틱 × 틱 길이, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. 네트 걸음의 간격이 이 바닥의 틱 길이와 달라도 같은 시각이면 같은 자세다. */
         void applySeconds( float64 seconds );
         /** @brief 바닥 시각 @p seconds 의 자세입니다(씬 자리) — 시각의 순수 함수라 서버 · 예측 · 다시 돌리기 · 원격 표시가 같은 값을 얻습니다. 시작하지 않았으면 false 입니다. */
@@ -72,10 +73,10 @@ namespace sw
     private:
         PROPERTY( Category = "Path", DisplayName = "Waypoints", Tooltip = "Offsets from the start position, visited in order", Units = m, Meta = "Shape=Points,ShapeAxes=World" )
         vector<float3> _listWaypoint;
-        PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints", Units = s )
-        float32 _segmentSeconds;
-        PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)", Units = s )
-        float32 _tickSeconds;
+        PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints" )
+        Duration _segmentSeconds;
+        PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)" )
+        Duration _tickSeconds;
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )
         LoopMode _loopMode;
         PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path" )

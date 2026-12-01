@@ -35,7 +35,7 @@ namespace sw
         , _maxOpenCount{ 0 }
         , _bHideWhenOpened{ true }
         , _listChoice{}
-        , _respawnDelay{ 3.0f }
+        , _respawnDelaySeconds{ Duration::fromSeconds( 3 ) }
         , _seed{ 1u }
         , _openCount{ 0 }
         , _respawnStepsLeft{ 0 }
@@ -87,8 +87,8 @@ namespace sw
             return hashed_string{};
         ++_openCount;
         const bool bSpent = _maxOpenCount > 0 && _openCount >= _maxOpenCount;
-        if ( bSpent == false && _respawnDelay > 0.0f )
-            _respawnStepsLeft = TickTurn::secondsToIntervalCount( kTickInterval, _respawnDelay, 1 );
+        if ( bSpent == false && _respawnDelaySeconds > Duration::zero() )
+            _respawnStepsLeft = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _respawnDelaySeconds.toSeconds() ), 1 );
         if ( isAvailable() )
             return choice._item.key(); // 늘 있는 상자(낚시터)
         if ( _bHideWhenOpened )

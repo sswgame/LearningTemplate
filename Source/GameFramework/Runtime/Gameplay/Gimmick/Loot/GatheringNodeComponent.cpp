@@ -19,8 +19,8 @@ namespace sw
         : _item{}
         , _count{ 1 }
         , _uses{ 3 }
-        , _respawnDelay{ 30.0f }
-        , _fallDuration{ 0.0f }
+        , _respawnDelaySeconds{ Duration::fromSeconds( 30 ) }
+        , _fallDurationSeconds{}
         , _usesTaken{ 0 }
         , _respawnStepsLeft{ 0 }
         , _fallStepsLeft{ 0 }
@@ -65,9 +65,9 @@ namespace sw
         GameObject&           owner = *getOwner(); // gather 가 이미 봤다
         const SceneComponent* pRoot = owner.getPrimarySceneComponent();
         const SceneComponent* pWho  = who.getPrimarySceneComponent();
-        _respawnStepsLeft           = _respawnDelay > 0.0f ? TickTurn::secondsToIntervalCount( kTickInterval, _respawnDelay, 1 ) : 0;
+        _respawnStepsLeft           = _respawnDelaySeconds > Duration::zero() ? TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _respawnDelaySeconds.toSeconds() ), 1 ) : 0;
         GimmickUtil::setInteractableEnabled( owner, false );
-        if ( _fallDuration <= 0.0f || pRoot == nullptr )
+        if ( _fallDurationSeconds <= Duration::zero() || pRoot == nullptr )
         {
             GimmickUtil::setBodyActive( owner, false, this );
             return;
@@ -75,7 +75,7 @@ namespace sw
         const float3 away = pWho != nullptr ? pRoot->getWorldPosition() - pWho->getWorldPosition() : float3{ 0.0f, 0.0f, 1.0f };
         _fallYaw          = MathUtil::atan2( away._x, away._z );
         _standingRotation = pRoot->getLocalRotation();
-        _fallStepsLeft    = TickTurn::secondsToIntervalCount( kTickInterval, _fallDuration, 1 );
+        _fallStepsLeft    = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _fallDurationSeconds.toSeconds() ), 1 );
     }
 
     void GatheringNodeComponent::applyFall( float32 amount )
@@ -108,7 +108,7 @@ namespace sw
         if ( _fallStepsLeft > 0 )
         {
             --_fallStepsLeft;
-            const int32   total = TickTurn::secondsToIntervalCount( kTickInterval, _fallDuration, 1 );
+            const int32   total = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _fallDurationSeconds.toSeconds() ), 1 );
             const float32 time  = 1.0f - static_cast<float32>( _fallStepsLeft ) / static_cast<float32>( total );
             applyFall( time * time );
             if ( _fallStepsLeft == 0 )
@@ -121,7 +121,7 @@ namespace sw
         if ( _respawnStepsLeft > 0 )
             return;
         _usesTaken = 0;
-        if ( _fallDuration > 0.0f )
+        if ( _fallDurationSeconds > Duration::zero() )
             applyFall( 0.0f );
         GimmickUtil::setBodyActive( *pOwner, true, this );
         GimmickUtil::setInteractableEnabled( *pOwner, true );

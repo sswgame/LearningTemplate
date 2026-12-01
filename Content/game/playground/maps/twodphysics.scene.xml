@@ -200,7 +200,7 @@
 						</_requiredTags>
 						<_listOccupant />
 					</GimmickTriggerComponent>
-					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="5" _damage="80" _fuseTime="1.5" _fractureStrain="200" _blastImpulse="400" />
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="5" _damage="80" _fuseTimeSeconds="1.5" _fractureStrain="200" _blastImpulse="400" />
 				</_listComponent>
 			</GameObject>
 		</entity>

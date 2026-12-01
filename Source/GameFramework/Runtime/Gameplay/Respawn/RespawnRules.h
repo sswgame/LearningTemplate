@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -52,7 +53,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _safeRadius{ 0.0f }; ///< `InPlace` — 죽은 자리가 안전하지 않을 때 안전 지점을 찾는 반경(m). 0 이면 그 자리만 본다
         PROPERTY( Min = 0.0 )
-        float32 _choiceTimeout{ 0.0f }; ///< `PlayerChoice` — 이 초 안에 고르지 않으면 다음 정책으로 넘어간다. 0 이면 고를 때까지 기다린다
+        Duration _choiceTimeoutSeconds{ Duration::zero() }; ///< `PlayerChoice` — 이 초 안에 고르지 않으면 다음 정책으로 넘어간다. 0 이면 고를 때까지 기다린다
         PROPERTY()
         bool _bRequestOnly{ false }; ///< 저절로 시도하지 않고 플레이어 요청(`PlayerChoice` 단계)으로만 쓴다 — MMO 의 "제자리에서 부활(비용)" 단추
     };
@@ -70,7 +71,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _delay{ 0.0f }; ///< 죽은 뒤 자리를 고르기 시작할 때까지(초)
         PROPERTY( Min = 0.0 )
-        float32 _invulnerableTime{ 0.0f }; ///< 부활 뒤 피해를 받지 않는 시간(초, 스폰 보호)
+        Duration _invulnerableTimeSeconds{ Duration::zero() }; ///< 부활 뒤 피해를 받지 않는 시간(초, 스폰 보호)
         PROPERTY()
         hashed_string _penaltyCurrency{}; ///< 벌칙 통화. 비면 통화 벌칙이 없다
         PROPERTY( Min = 0.0, Max = 1.0 )

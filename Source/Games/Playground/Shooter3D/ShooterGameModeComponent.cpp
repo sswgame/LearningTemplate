@@ -121,7 +121,7 @@ namespace sw
     }
 
     ShooterGameModeComponent::ShooterGameModeComponent()
-        : MatchGameModeComponent( 0.0f ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
+        : MatchGameModeComponent( Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
         , _effectPrefab{}
         , _tracerPrefab{}
         , _autoPlayPrefab{}

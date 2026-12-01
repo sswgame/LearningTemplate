@@ -58,8 +58,8 @@
 			</GimmickTriggerComponent>
 			<CrumblePlatformComponent _localID="17677550886606026876" _componentName="CrumblePlatformComponent"
 			                          _bActive="true"
-			                          _crumbleDelay="0.5"
-			                          _respawnDelay="3" />
+			                          _crumbleDelaySeconds="0.5"
+			                          _respawnDelaySeconds="3" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

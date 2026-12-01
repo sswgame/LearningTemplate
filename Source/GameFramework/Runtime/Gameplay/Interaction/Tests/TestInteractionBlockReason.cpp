@@ -40,7 +40,7 @@ SW_TEST_CASE( InteractionBlockReasonTest, EffectPropertiesReadFromData )
 {
     InteractionCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Interactions>
-  <Interaction id="channel" mode="Hold" duration="2" startEffect="GE_Channel" completeEffect="GE_Blessing" cancelEffect="GE_Drained"/>
+  <Interaction id="channel" mode="Hold" durationSeconds="2" startEffect="GE_Channel" completeEffect="GE_Blessing" cancelEffect="GE_Drained"/>
   <Interaction id="keep" mode="Press" startEffect="GE_Mark" endStartEffect="false"/>
 </Interactions>)",
                                                    "InteractionBlockReasonTest" ) );

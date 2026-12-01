@@ -93,8 +93,8 @@ namespace
     sw::AutosaveSettings makeSettings()
     {
         sw::AutosaveSettings settings;
-        settings._interval  = 0.0f;
-        settings._slotCount = 3;
+        settings._intervalSeconds = sw::Duration::zero();
+        settings._slotCount       = 3;
         return settings;
     }
 
@@ -186,7 +186,7 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
 SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
 {
     sw::AutosaveSettings settings = makeSettings();
-    settings._minimumGap          = 30.0f;
+    settings._minimumGapSeconds   = sw::Duration::fromSeconds( 30 );
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -229,7 +229,7 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
 SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
 {
     sw::AutosaveSettings settings = makeSettings();
-    settings._minimumGap          = 0.0f;
+    settings._minimumGapSeconds   = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -295,8 +295,8 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
 SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
 {
     sw::AutosaveSettings settings = makeSettings();
-    settings._interval            = 10.0f;
-    settings._minimumGap          = 0.0f;
+    settings._intervalSeconds     = sw::Duration::fromSeconds( 10 );
+    settings._minimumGapSeconds   = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -340,7 +340,7 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
 SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
 {
     sw::AutosaveSettings settings = makeSettings();
-    settings._minimumGap          = 0.0f;
+    settings._minimumGapSeconds   = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;

@@ -59,7 +59,7 @@
 					                _attachOwner="None"
 					                _attachComponent="None" />
 					<WidgetComponent _localID="11339505928329980331" _pivot="0.5,0.5" />
-					<DamageNumberComponent _localID="9739220881735957719" _damageValue="123" _lifeTime="0" _floatSpeed="0" />
+					<DamageNumberComponent _localID="9739220881735957719" _damageValue="123" _lifeTimeSeconds="0" _floatSpeed="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -88,7 +88,7 @@
 					                 _textureName="guid:02b451717dc7eac75de9a188f4b33c41"
 					                 _uvRect="0.5,0.5,0.5,0.5"
 					                 _tint="1,0.55,0.1,1" />
-					<FadeOutComponent _localID="8724306910464882795" _duration="3.6" />
+					<FadeOutComponent _localID="8724306910464882795" _durationSeconds="3.6" />
 				</_listComponent>
 			</GameObject>
 		</entity>

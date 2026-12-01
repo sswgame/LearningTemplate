@@ -473,7 +473,7 @@
 					                          _health="30"
 					                          _radius="3"
 					                          _damage="80"
-					                          _fuseTime="1.5"
+					                          _fuseTimeSeconds="1.5"
 					                          _fractureStrain="200"
 					                          _blastImpulse="400" />
 				</_listComponent>
@@ -561,7 +561,7 @@
 					                          _health="30"
 					                          _radius="3"
 					                          _damage="80"
-					                          _fuseTime="0"
+					                          _fuseTimeSeconds="0"
 					                          _fractureStrain="200"
 					                          _blastImpulse="400" />
 				</_listComponent>

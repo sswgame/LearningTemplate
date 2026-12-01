@@ -156,7 +156,7 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
     SW_REQUIRE_TRUE( sw::RespawnRules::readXML( document.getRoot(), context, rules ) );
     (void)context.report();
     SW_EXPECT_NEAR( 2.0f, rules._delay, kRespawnTolerance );
-    SW_EXPECT_NEAR( 1.5f, rules._invulnerableTime, kRespawnTolerance );
+    SW_EXPECT_NEAR( 1.5f, static_cast<float32>( rules._invulnerableTimeSeconds.toSeconds() ), kRespawnTolerance );
     SW_EXPECT_EQUAL( kGold, rules._penaltyCurrency );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listPolicy.size() );
     SW_EXPECT_TRUE( rules._listPolicy[0]._kind == sw::RespawnPolicyKind::PlayerChoice );
@@ -376,12 +376,12 @@ SW_TEST_CASE( RespawnFlowTest, WaitsForALocationAndForItToBeReady )
 SW_TEST_CASE( RespawnFlowTest, SpawnRestoresHealthGrantsInvulnerabilityAndPenalizes )
 {
     sw::RespawnRules rules;
-    rules._invulnerableTime       = 2.0f;
-    rules._penaltyCurrency        = kGold;
-    rules._penaltyCurrencyRatio   = 0.1f;
-    rules._penaltyCurrencyAmount  = 5;
-    rules._penaltyExperienceRatio = 0.25f;
-    rules._penaltyDurabilityRatio = 0.1f;
+    rules._invulnerableTimeSeconds = sw::Duration::fromSeconds( 2 );
+    rules._penaltyCurrency         = kGold;
+    rules._penaltyCurrencyRatio    = 0.1f;
+    rules._penaltyCurrencyAmount   = 5;
+    rules._penaltyExperienceRatio  = 0.25f;
+    rules._penaltyDurabilityRatio  = 0.1f;
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
@@ -468,7 +468,7 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
 {
     sw::RespawnRules rules;
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::PlayerChoice ) );
-    rules._listPolicy[0]._choiceTimeout = 5.0f;
+    rules._listPolicy[0]._choiceTimeoutSeconds = sw::Duration::fromSeconds( 5 );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
     rules._listPolicy[1]._bRequestOnly = true;
     rules._listPolicy[1]._safeRadius   = 1.0f;

@@ -38,7 +38,7 @@ namespace
             : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
         {
             AutosaveSettings settings;
-            settings._interval = 0.0f;
+            settings._intervalSeconds = Duration::zero();
             SW_REQUIRE_TRUE( _autosave.initialize( settings, *_pStore, _saveLock, SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, []( vector<uint8>& outBytes, float64& outPlayTime )
             {
                 outBytes.push_back( 1 );
@@ -148,13 +148,13 @@ SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
 }
 
-/** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldown`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
+/** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldownSeconds`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
 SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
 {
     AutosaveVolumeRig     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     rig._pVolume->setOnce( false );
-    rig._pVolume->setCooldown( 0.5f );
+    rig._pVolume->setCooldown( Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );

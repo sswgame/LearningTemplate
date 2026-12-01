@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
@@ -85,7 +86,7 @@ namespace sw
      *          진입 동작(`_onEnter`, `;` 로 나눈 `GameActionCall` 글, 지역 모듈의 `do` 와 같은 꼴)은 들어온 활성자를 대상 칸(`ActionTargetSlot`)에, 볼륨을 출처 칸에 넣고 차례로 부른다.
      *          상태 없는 반응(부스트 `movement.boost` · 발사 `movement.launch` · 연출 신호 `cue.send` · 자동 저장 `save.autosave` · 튜토리얼 힌트 `tutorial.hint`)은 컴포넌트 없이 이 칸의 데이터다
      *          (언리얼 `ATriggerVolume` + BP · Godot `Area3D` 신호에 붙는 반응을 데이터로 둔다). 상태가 있는 반응(텔레포트 도착 기억 · 시퀀스 관객)은 파생으로 남는다.
-     *          다시 걸리기까지의 시간(`_cooldown`)은 볼륨의 성질이다(Source 엔진 `trigger_multiple` 의 `wait`). 동작 호출마다 두지 않는다. 한 진입이 부른 동작 묶음이 함께 다시 걸린다.
+     *          다시 걸리기까지의 시간(`_cooldownSeconds`)은 볼륨의 성질이다(Source 엔진 `trigger_multiple` 의 `wait`). 동작 호출마다 두지 않는다. 한 진입이 부른 동작 묶음이 함께 다시 걸린다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Activator Volume", Tooltip = "Runs its enter actions (and the derived volume's work) when an activator enters (trigger overlap or distance)" )
     class SW_GF_API TriggerComponent : public Component
@@ -97,7 +98,7 @@ namespace sw
         TriggerComponent();
         ~TriggerComponent() override = default;
 
-        /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)과 재발동 대기(`_cooldown` 이 있을 때만, `kCooldownSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
+        /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)과 재발동 대기(`_cooldownSeconds` 가 있을 때만, `kCooldownSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
         /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameFrameworkOverlapAccess` 친구 목록). */
         void onRegister( GameObjectManager& manager ) override;
@@ -119,7 +120,7 @@ namespace sw
         /** @brief 이미 안에 있는 채로 나타난 활성자를 셀지 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setSpawnInside( TriggerSpawnInside spawnInside ) { _spawnInside = spawnInside; }
         /** @brief 발동한 뒤 다시 걸리기까지의 시간(초, 0 은 바로)을 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setCooldown( float32 seconds );
+        void setCooldown( Duration seconds );
         /**
          * @brief 진입 동작 글(`;` 로 나눔)을 정하고 읽습니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다.
          * @return 모르는 이름 · 틀린 칸이면 오류 로그(`GameAction.Invalid`)를 남기고 false 다. 그 볼륨은 고칠 때까지 일하지 않는다(반쯤 맞은 동작 목록으로 돌지 않는다).
@@ -185,8 +186,8 @@ namespace sw
                   Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Cue.Scare)); wrap text arguments holding ',' or ';' in double quotes" )
         string       _onEnter;
         SW_TRANSIENT vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
-        PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Units = s, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)" )
-        float32 _cooldown;
+        PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)" )
+        Duration _cooldownSeconds;
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime", Units = s )
         float32 _cooldownLeft;
 

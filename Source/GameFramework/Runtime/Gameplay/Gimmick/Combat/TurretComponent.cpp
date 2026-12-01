@@ -101,7 +101,7 @@ namespace sw
         , _viewAngle{}
         , _turnSpeed{ MathUtil::kPi }
         , _aimTolerance{ Radians::fromDegrees( 5.0f ) }
-        , _fireInterval{ 0.5f }
+        , _fireIntervalSeconds{ Duration::fromMilliseconds( 500 ) }
         , _damage{ 10.0f }
         , _projectileSpeed{ 0.0f }
         , _projectileGravityScale{ 0.0f }
@@ -280,7 +280,7 @@ namespace sw
         const bool bAimed = MathUtil::abs( delta ) <= _aimTolerance.radians() + maxTurn;
         if ( bAimed == false || bCanHit == false || _cooldownSteps > 0 )
             return;
-        _cooldownSteps            = TickTurn::secondsToIntervalCount( kTickInterval, _fireInterval, 1 );
+        _cooldownSteps            = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _fireIntervalSeconds.toSeconds() ), 1 );
         const GameObject* pVictim = pManager->resolveGameObject( _target );
         if ( pVictim == nullptr )
             return;

@@ -372,9 +372,9 @@ namespace sw
         const utf8* const pID                 = params._id.c_str();
         outDef._id                            = params._id;
         outDef._durationPolicy                = params._duration;
-        outDef._duration._baseValue           = params._seconds;
+        outDef._duration._baseValue           = static_cast<float32>( params._durationSeconds.toSeconds() );
         outDef._duration._perLevel            = params._secondsPerLevel;
-        outDef._period                        = params._period;
+        outDef._period                        = static_cast<float32>( params._periodSeconds.toSeconds() );
         outDef._bExecutePeriodicOnApplication = params._bExecuteOnApplication ? SW_TRUE : SW_FALSE;
         outDef._bRefreshDurationOnStack       = params._bRefreshOnStack ? SW_TRUE : SW_FALSE;
         outDef._stackLimit                    = params._stackLimit;
@@ -384,9 +384,9 @@ namespace sw
         // 주기를 적었으면 0 보다 커야 한다 — 0 은 "주기 없음" 과 구별되지 않아 적은 사람의 뜻(도트 · 리젠)이 조용히 사라지거나 매 프레임 돈다(감사 G-8).
         // 주기는 지속 이펙트에만 뜻이 있다(GAS `Period` 도 Instant 에는 쓰이지 않는다).
         const bool bPeriodWritten = node.findAttribute( "period" ) != nullptr;
-        if ( bPeriodWritten && ( params._period <= 0.0f || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
+        if ( bPeriodWritten && ( params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
         {
-            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._period );
+            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds.toSeconds() );
             return false;
         }
         const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._duration._baseValue <= 0.0f;
@@ -442,7 +442,7 @@ namespace sw
         outDef._bOnRemoved     = params._bOnRemoved ? SW_TRUE : SW_FALSE;
         outDef._bPositional    = params._bPositional ? SW_TRUE : SW_FALSE;
         outDef._shake          = params._shake;
-        outDef._shakeSeconds   = params._shakeSeconds;
+        outDef._shakeSeconds   = static_cast<float32>( params._shakeSeconds.toSeconds() );
         outDef._shakeRadius    = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )

@@ -55,7 +55,7 @@ namespace sw
             case InteractionInputMode::Hold:
             {
                 InteractionConfig config;
-                config._duration          = step._duration;
+                config._duration          = static_cast<float32>( step._durationSeconds.toSeconds() );
                 config._maxParticipants   = step._maxParticipants;
                 config._bResetOnInterrupt = SW_TRUE;
                 if ( _holdProgress.initialize( config, nullptr, 1u ) == false )
@@ -74,7 +74,7 @@ namespace sw
             {
                 GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _actorID ) );
                 _reactionTime     = 0.0f;
-                _reactionOpenTime = random.nextRange( step._delayMin, step._delayMax );
+                _reactionOpenTime = random.nextRange( static_cast<float32>( step._delayMinSeconds.toSeconds() ), static_cast<float32>( step._delayMaxSeconds.toSeconds() ) );
                 break;
             }
         }
@@ -138,7 +138,7 @@ namespace sw
                 _reactionTime += deltaTime;
                 if ( bPressed && isReactionOpen() )
                     completeStep();
-                else if ( bPressed || _reactionTime > _reactionOpenTime + step._window )
+                else if ( bPressed || _reactionTime > _reactionOpenTime + static_cast<float32>( step._windowSeconds.toSeconds() ) )
                     cancel(); // 먼저 눌렀거나 놓쳤다
                 break;
             }
@@ -167,7 +167,7 @@ namespace sw
             case InteractionInputMode::Mash:
                 return MathUtil::saturate( _mashProgress );
             case InteractionInputMode::Reaction:
-                return isReactionOpen() ? 1.0f - MathUtil::saturate( ( _reactionTime - _reactionOpenTime ) / pStep->_window ) : 0.0f;
+                return isReactionOpen() ? 1.0f - MathUtil::saturate( ( _reactionTime - _reactionOpenTime ) / static_cast<float32>( pStep->_windowSeconds.toSeconds() ) ) : 0.0f;
         }
         return 0.0f;
     }
@@ -175,7 +175,7 @@ namespace sw
     bool InteractionSession::isReactionOpen() const
     {
         const InteractionStepDef* pStep = getStep();
-        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reactionOpenTime <= _reactionTime && _reactionTime <= _reactionOpenTime + pStep->_window;
+        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reactionOpenTime <= _reactionTime && _reactionTime <= _reactionOpenTime + static_cast<float32>( pStep->_windowSeconds.toSeconds() );
     }
 
     const InteractionStepDef* InteractionSession::getStep() const

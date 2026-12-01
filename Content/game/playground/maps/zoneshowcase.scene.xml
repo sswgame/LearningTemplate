@@ -70,7 +70,7 @@
 			<GameObject _schemaVersion="0" _name="Swamp" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c0132485206b586b58adca5a48a87d3d" _shape="Box" _halfExtents="2,1,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c0132485206b586b58adca5a48a87d3d" _shape="Box" _halfExtents="2,1,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -93,7 +93,7 @@
 			<GameObject _schemaVersion="0" _name="Dune" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c91138d8af23f02768b8864e4da804af" _shape="Cylinder" _halfExtents="3,1,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c91138d8af23f02768b8864e4da804af" _shape="Cylinder" _halfExtents="3,1,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -116,7 +116,7 @@
 			<GameObject _schemaVersion="0" _name="QuietDune" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c91138d8af23f02768b8864e4da804af" _shape="Cylinder" _halfExtents="3,1,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0">
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c91138d8af23f02768b8864e4da804af" _shape="Cylinder" _halfExtents="3,1,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0">
 						<_listModuleOverride>
 							<ZoneModuleDef _name="npcAvoid" _op="Remove" />
 							<ZoneModuleDef _name="sink">
@@ -192,7 +192,7 @@
 			<GameObject _schemaVersion="0" _name="SulfurVent" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="36,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:abd3a3d9e13ab2af855a187a0b4ff57c" _shape="Box" _halfExtents="2,1.5,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:abd3a3d9e13ab2af855a187a0b4ff57c" _shape="Box" _halfExtents="2,1.5,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -215,7 +215,7 @@
 			<GameObject _schemaVersion="0" _name="Spring" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="42,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:f0a3e1ee852129c56d2e9998b7dcdf54" _shape="Cylinder" _halfExtents="1.5,1.5,1.5" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:f0a3e1ee852129c56d2e9998b7dcdf54" _shape="Cylinder" _halfExtents="1.5,1.5,1.5" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -238,7 +238,7 @@
 			<GameObject _schemaVersion="0" _name="SkillCircle" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="48,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:d09251c8f2367db315e07fb1290108fb" _shape="Cylinder" _halfExtents="1.5,1.5,1.5" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:d09251c8f2367db315e07fb1290108fb" _shape="Cylinder" _halfExtents="1.5,1.5,1.5" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -261,7 +261,7 @@
 			<GameObject _schemaVersion="0" _name="Pit" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="54,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:6d56f39975d06be37a07deb851b6da62" _shape="Box" _halfExtents="2,1,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:6d56f39975d06be37a07deb851b6da62" _shape="Box" _halfExtents="2,1,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -284,7 +284,7 @@
 			<GameObject _schemaVersion="0" _name="ZeroG" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:7631712d293160330094574f00fcf48f" _shape="Box" _halfExtents="2,3,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:7631712d293160330094574f00fcf48f" _shape="Box" _halfExtents="2,3,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -368,7 +368,7 @@
 			<GameObject _schemaVersion="0" _name="LavaField" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="20,0,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c070f43a04824203ed2ac3b728a9e82b" _shape="Box" _halfExtents="1,1,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:c070f43a04824203ed2ac3b728a9e82b" _shape="Box" _halfExtents="1,1,3" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -406,7 +406,7 @@
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="1.8" _touchDistance="0.15" />
 					<SinkOffsetComponent _localID="12540341874576279047" _attribute="SinkDepth" _scale="1" />
 					<RemoveStacksOnJumpComponent _localID="5849550536987586871" _effect="GE_Sink" _stacksPerJump="3" _blockedTag="State.Engulfed" />
-					<TagPostProcessComponent _localID="2155262817840300902" _tag="State.Poisoned" _fadeInTime="0.25" _fadeOutTime="0.5">
+					<TagPostProcessComponent _localID="2155262817840300902" _tag="State.Poisoned" _fadeInTimeSeconds="0.25" _fadeOutTimeSeconds="0.5">
 						<_postProcess _exposureCompensation="-0.5" _vignetteIntensity="0.6" _saturation="0.4" _contrast="0.8" />
 					</TagPostProcessComponent>
 					<TagComponent _localID="5249839963692551013">

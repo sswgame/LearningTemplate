@@ -153,7 +153,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<TriggerComponent _localID="9539312581633076328" _activatorTag="Player" _bOnce="true" _cooldown="1" _onEnter="cue.send(Cue.Scare, guid:a9cdbbc0d90e08595a54f70a3313eefe)" />
+					<TriggerComponent _localID="9539312581633076328" _activatorTag="Player" _bOnce="true" _cooldownSeconds="1" _onEnter="cue.send(Cue.Scare, guid:a9cdbbc0d90e08595a54f70a3313eefe)" />
 				</_listComponent>
 			</GameObject>
 		</entity>

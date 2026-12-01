@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -71,12 +72,12 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         EffectDurationPolicy _duration{ AbilityEffectDef{}._durationPolicy };
-        PROPERTY( Units = s )
-        float32 _seconds{ AbilityEffectDef{}._duration._baseValue };
+        PROPERTY()
+        Duration _durationSeconds{ Duration::fromSeconds( AbilityEffectDef{}._duration._baseValue ) };
         PROPERTY()
         float32 _secondsPerLevel{ AbilityEffectDef{}._duration._perLevel };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _period{ AbilityEffectDef{}._period };
+        PROPERTY( Min = 0.0 )
+        Duration _periodSeconds{ Duration::fromSeconds( AbilityEffectDef{}._period ) };
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
         PROPERTY()
@@ -177,8 +178,8 @@ namespace sw
         /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeSeconds` 도 적는다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shake{ 0.0f };
-        PROPERTY( Min = 0, Units = s )
-        float32 _shakeSeconds{ 0.0f };
+        PROPERTY( Min = 0 )
+        Duration _shakeSeconds{};
         /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shakeRadius{ 0.0f };

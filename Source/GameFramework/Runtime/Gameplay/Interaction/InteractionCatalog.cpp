@@ -52,9 +52,9 @@ namespace sw
             /** @brief 반응 단계의 때 범위는 뒤집히지 않아야 하고, 페어드 애니메이션을 쓰는 단계는 두 역할이 있어야 하고, 몽타주와 함께 쓰지 않습니다(둘 다 하는 쪽의 애니메이터를 재생한다). */
             [[nodiscard]] static bool validateStep( const InteractionStepDef& step, const hashed_string& interactionID, string_view sourceName )
             {
-                if ( step._mode == InteractionInputMode::Reaction && step._delayMax < step._delayMin )
+                if ( step._mode == InteractionInputMode::Reaction && step._delayMaxSeconds < step._delayMinSeconds )
                 {
-                    SW_LOG_WARNING_ID( "InteractionCatalog.ReactionDelayReversed", "%#: <Interaction id=\"%#\"> delayMax %# is below delayMin %#", sourceName, interactionID.c_str(), step._delayMax, step._delayMin );
+                    SW_LOG_WARNING_ID( "InteractionCatalog.ReactionDelayReversed", "%#: <Interaction id=\"%#\"> delayMax %# is below delayMin %#", sourceName, interactionID.c_str(), step._delayMaxSeconds.toSeconds(), step._delayMinSeconds.toSeconds() );
                     return false;
                 }
                 if ( step._listPairedAnimationPath.empty() )
@@ -92,7 +92,7 @@ namespace sw
         , _alignmentMarker{}
         , _maxDistance{ 2.0f }
         , _maxAngle{}
-        , _cooldown{ 0.0f }
+        , _cooldownSeconds{}
         , _highlight{ InstanceHighlightStyle::Outline }
         , _highlightColor{ 1.0f, 0.85f, 0.3f }
         , _authority{ GameplayAuthority::Local }

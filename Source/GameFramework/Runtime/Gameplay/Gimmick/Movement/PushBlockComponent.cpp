@@ -2,6 +2,7 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -23,7 +24,7 @@ namespace sw
 {
     /**
      * @class PushBlockComponent
-     * @brief 한 셀 단위로 미는 블록입니다(젤다, 소코반). `push( 방향 )` 은 방향을 가장 가까운 축으로 맞추고, 한 셀 앞이 비어 있으면(`WorldQuery` 광선으로 확인) `_moveTime` 동안 블록을 옮깁니다.
+     * @brief 한 셀 단위로 미는 블록입니다(젤다, 소코반). `push( 방향 )` 은 방향을 가장 가까운 축으로 맞추고, 한 셀 앞이 비어 있으면(`WorldQuery` 광선으로 확인) `_moveTimeSeconds` 동안 블록을 옮깁니다.
      * @details 같은 오브젝트의 `InteractableComponent`(Push)를 끝내면 끝낸 쪽에서 블록 방향으로 민다(완료 알림). 2D 는 `_bPlanar2D`(XY 축)를 켠다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Push Block", Tooltip = "Grid-snapped block pushed one cell at a time if the cell ahead is free" )
@@ -54,8 +55,8 @@ namespace sw
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Push", DisplayName = "Cell Size", Min = 0.01, Units = m )
         float32 _cellSize;
-        PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0, Units = s )
-        float32 _moveTime;
+        PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0 )
+        Duration _moveTimeSeconds;
         PROPERTY( Category = "Push", DisplayName = "Planar 2D", Tooltip = "Push along X/Y instead of X/Z" )
         bool _bPlanar2D;
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "From", Tooltip = "Runtime: absolute position of the cell the move started from", Units = m )
@@ -70,7 +71,7 @@ namespace sw
 
     PushBlockComponent::PushBlockComponent()
         : _cellSize{ 1.0f }
-        , _moveTime{ 0.3f }
+        , _moveTimeSeconds{ Duration::fromMilliseconds( 300 ) }
         , _bPlanar2D{ false }
         , _from{}
         , _to{}
@@ -105,7 +106,7 @@ namespace sw
             return false;
         _from      = pManager->getWorldOrigin().toAbsolute( from ); // 저장하는 자리라 절대다 — 되돌릴 때의 원점이 다를 수 있다
         _to        = pManager->getWorldOrigin().toAbsolute( from + cellStep );
-        _moveSteps = TickTurn::secondsToIntervalCount( kTickInterval, _moveTime, 1 );
+        _moveSteps = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _moveTimeSeconds.toSeconds() ), 1 );
         _stepsLeft = _moveSteps;
         return true;
     }

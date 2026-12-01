@@ -28,7 +28,7 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-			<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelay="3" _seed="1">
+			<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelaySeconds="3" _seed="1">
 				<_listChoice>
 					<ItemBoxChoice _item="potion_health" _weight="3" _count="1" />
 					<ItemBoxChoice _item="herb_wild" _weight="2" _count="1" />

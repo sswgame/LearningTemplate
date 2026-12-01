@@ -153,7 +153,7 @@ namespace sw
         {
             const float3 acceleration = ( velocity - _lastSeatVelocity ) * ( 1.0f / context.getDeltaTime().count() );
             rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, 0 ) ), acceleration.dot( Internal::makeAxis( world, 1 ) ), acceleration.dot( Internal::makeAxis( world, 2 ) ) };
-            const float32 blend       = _rideFeel._smoothingTime > 0.0f ? context.getDeltaTime().count() / ( _rideFeel._smoothingTime + context.getDeltaTime().count() ) : 1.0f;
+            const float32 blend       = _rideFeel._smoothingTimeSeconds > Duration::zero() ? context.getDeltaTime().count() / ( static_cast<float32>( _rideFeel._smoothingTimeSeconds.toSeconds() ) + context.getDeltaTime().count() ) : 1.0f;
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
         _lastSeatPosition = position;

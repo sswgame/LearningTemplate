@@ -198,7 +198,7 @@ SW_TEST_CASE( LootGrantTest, DepletedTreeFallsAwayFromWhoFelledIt )
     SceneComponent*         pRoot                          = pTree->addComponent<SceneComponent>();
     GatheringNodeComponent* pNode                          = pTree->addComponent<GatheringNodeComponent>();
     pNode->configure( hashed_string( "Log" ), 2, 1 );
-    pNode->setFallDuration( 0.5f );
+    pNode->setFallDuration( Duration::fromMilliseconds( 500 ) );
     manager.beginPlay();
 
     SW_EXPECT_TRUE( pNode->gather( *pWho ) );

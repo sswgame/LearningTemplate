@@ -17,7 +17,7 @@
 			                     _shape="Cylinder"
 			                     _halfExtents="1,1.5,1"
 			                     _pullCenterOffset="0,0,0"
-			                     _lifetime="6"
+			                     _lifetimeSeconds="6"
 			                     _growthRate="0.5"
 			                     _maxGrowth="2" />
 		</_listComponent>
