@@ -17,7 +17,7 @@
 	<Store watch="Object.Property" target="GameCamera" key="CameraComponent._fovY" as="fovBefore"/>
 	<!-- ① 켜기 -->
 	<DevCommand line="photo.on"/>
-	<ExpectLog id="DevCommand.Reply" contains="photo mode: on (game paused)" atLeast="1"/>
+	<Expect watch="PhotoMode.Active" equals="1"/>
 	<Expect watch="Time.Paused" equals="1"/>
 	<Expect watch="UI.HUDHidden" equals="1"/>
 	<AdvanceSimulation frames="2"/>
@@ -34,6 +34,7 @@
 	<WaitUntil watch="Object.Property" target="GameCamera" key="CameraComponent._fovY" differsFrom="fovBefore" timeoutFrames="10"/>
 	<!-- ④ 끄기 -->
 	<DevCommand line="photo.off"/>
+	<Expect watch="PhotoMode.Active" equals="0"/>
 	<WaitUntil watch="Time.Paused" equals="0" timeoutFrames="5"/>
 	<Expect watch="UI.HUDHidden" equals="0"/>
 	<WaitUntil watch="Object.Z" target="GameCamera" near="-8" tolerance="0.001" timeoutFrames="5"/>

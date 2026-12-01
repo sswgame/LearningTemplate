@@ -102,6 +102,16 @@ namespace sw
                 outValue.setNumber( static_cast<float64>( ( pDirector->getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength() ) );
                 return true;
             }
+
+            /** @brief 감시 값 `PhotoMode.Active` 입니다. 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드면 1, 아니면 0 입니다. 장면이나 디렉터가 없으면 값이 없습니다. */
+            [[nodiscard]] static bool readPhotoModeActive( const GameObjectManager* pManager, float64& outValue )
+            {
+                const CameraDirectorComponent* pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager ) : nullptr;
+                if ( pDirector == nullptr )
+                    return false;
+                outValue = pDirector->isInPhotoMode() ? 1.0 : 0.0;
+                return true;
+            }
         };
     } // namespace
 
@@ -115,4 +125,5 @@ namespace sw
                                &CameraDirectorWatchDevInternal::readFieldOfView, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorTargetDistance, "CameraDirector.TargetDistance", "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)",
                                &CameraDirectorWatchDevInternal::readTargetDistance, true, false, Simulation );
+    SW_AUTOMATION_WATCH( photoModeActive, "PhotoMode.Active", "1 while the camera director that drives the view is in photo mode, else 0", &CameraDirectorWatchDevInternal::readPhotoModeActive, Simulation );
 } // namespace sw

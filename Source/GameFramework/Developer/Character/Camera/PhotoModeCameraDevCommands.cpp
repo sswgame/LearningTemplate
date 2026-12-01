@@ -53,17 +53,23 @@ namespace sw
                 if ( listArgument.empty() == false )
                     return false;
                 CameraDirectorComponent* pDirector = findDirector( false );
+                // 켜지 못하면 false 다. 시나리오 `<DevCommand>` 가 실패로 적고, 켜졌는지는 감시 값 `PhotoMode.Active` 가 낸다.
                 if ( pDirector == nullptr )
                 {
                     outReply = "photo mode: no game camera director in the active scene";
-                    return true;
+                    return false;
                 }
                 if ( pDirector->isInPhotoMode() )
                 {
                     outReply = "photo mode: already on";
                     return true;
                 }
-                outReply = pDirector->enterPhotoMode() ? "photo mode: on (game paused)" : "photo mode: not entered - no pose yet or the photo mode input map did not load (see the log)";
+                if ( pDirector->enterPhotoMode() == false )
+                {
+                    outReply = "photo mode: not entered - no pose yet or the photo mode input map did not load (see the log)";
+                    return false;
+                }
+                outReply = "photo mode: on (game paused)";
                 return true;
             }
 

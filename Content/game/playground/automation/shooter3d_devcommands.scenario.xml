@@ -2,7 +2,7 @@
 <?asset guid="af1f00f4c519a162072e247c24fea40d"?>
 <!--
   게임 쪽 개발 명령과 리플레이 단계. 사진 모드(카메라 디렉터가 있어야 한다)와 리플레이 기록 · 재생 · 의도 재생을 본다. 게임프레임워크 컴포넌트를 쓰므로 engine 이 아니라 이 팩에 둔다.
-  사진 모드: 켜면 "game paused" 로 답하고, 찍기 · 끄기까지. 리플레이: 활성 장면을 30 틱 기록해 파일로 쓰고(ReplayRecord), 그 파일의 의도 트랙을 폰에 다시 튼다(intent.play).
+  사진 모드: 켜면 PhotoMode.Active · Time.Paused 가 1 이고, 찍기 · 끄기까지. 명령이 일을 못 하면 DevCommand 단계가 실패한다. 리플레이: 활성 장면을 30 틱 기록해 파일로 쓰고(ReplayRecord), 그 파일의 의도 트랙을 폰에 다시 튼다(intent.play).
   이어서 같은 파일을 장면에 틀어 0.25 초로 탐색한 뒤 끝까지 기록과 같아야 하고(ReplayPlay), 같은 파일끼리 견주면 갈라진 틱이 없다(ExpectReplayHashes).
   실행: App -scenario=game/playground/automation/shooter3d_devcommands.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
@@ -12,17 +12,17 @@
 	<AdvanceSimulation frames="60"/>
 	<DevCommand line="autoplay off"/>
 	<DevCommand line="photo.on"/>
-	<ExpectLog id="DevCommand.Reply" contains="photo mode: on (game paused)" atLeast="1"/>
+	<Expect watch="PhotoMode.Active" equals="1"/>
+	<Expect watch="Time.Paused" equals="1"/>
 	<AdvanceSimulation frames="5"/>
 	<DevCommand line="photo.shot"/>
 	<AdvanceSimulation frames="5"/>
 	<DevCommand line="photo.off"/>
-	<ExpectLog id="DevCommand.Reply" contains="photo mode: off" atLeast="1"/>
+	<Expect watch="PhotoMode.Active" equals="0"/>
 	<AdvanceSimulation frames="5"/>
 	<ReplayRecord file="devcommands.swreplay" ticks="30" keyIntervalTicks="120"/>
 	<AdvanceSimulation frames="2"/>
-	<DevCommand line="intent.play {out}/devcommands.swreplay"/>
-	<ExpectLog id="DevCommand.Reply" contains="intent: playing" atLeast="1"/>
+	<DevCommand line="intent.play {out}/devcommands.swreplay"/> <!-- 튼 트랙이 없으면 명령이 실패한다 -->
 	<AdvanceSimulation frames="10"/>
 	<ReplayPlay file="devcommands.swreplay" seekSeconds="0.25"/>
 	<ExpectReplayHashes file="devcommands.swreplay" other="devcommands.swreplay"/>

@@ -3,8 +3,8 @@
  * @brief 시나리오가 리플레이 세션(`ReplaySubsystem`)으로 기록 · 재생 · 해시 비교를 하는 단계입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
  * @details - `<ReplayRecord file="a.swreplay" ticks="30" keyIntervalTicks="120"/>`: 활성 장면 기록을 시작하고 조종 틱 `ticks` 개를 돌 때까지 시나리오 시계를 붙잡은 뒤
  *            파일에 쓴다(`ReplayFile::writeFile`). 상대 경로는 시나리오 산출물 폴더 아래다.
- *          - `<ReplayPlay file="a.swreplay" seekSeconds="0.25"/>`: 파일을 읽어(`ReplayFile::readFile`) 활성 장면에 틀고, 끝날 때까지 붙잡는다. 끝까지 기록과 같아야 통과다.
- *            `seekSeconds` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다.
+ *          - `<ReplayPlay file="a.swreplay" seekSeconds="0.25" ticksPerFrame="8"/>`: 파일을 읽어(`ReplayFile::readFile`) 활성 장면에 틀고, 끝날 때까지 붙잡는다. 끝까지 기록과 같아야 통과다.
+ *            `seekSeconds` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다. `ticksPerFrame` 은 배속이다(기본 1).
  *          - `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>`: 두 기록의 틱 상태 해시를 견주어 갈라진 틱이 있으면 실패다(백엔드끼리 · 프로세스끼리 같은 궤적인지).
  *          기다림은 모두 조건 대기다(`holdUntilReady`). 고정 프레임 수를 기다리지 않는다. 언리얼 `demorec` · `demoplay` 를 자동화 테스트에서 부르는 자리다.
  */
@@ -56,6 +56,8 @@ namespace sw
         string _file{};
         PROPERTY( Min = 0 )
         optional<Duration> _seekSeconds{};
+        PROPERTY( Min = 1 )
+        uint32 _ticksPerFrame{ 1 }; ///< 렌더 프레임마다 도는 기록 틱 수(배속, `replay.speed`)
         PROPERTY( Min = 1 )
         uint32 _timeoutFrames{ 1800 };
     };
@@ -171,6 +173,8 @@ namespace sw
                     if ( readReplay( context, step, params._file, file ) == false )
                         return AutomationStepHold::Run;
                     expected<void> played = pReplay->startPlayback( std::move( file ) );
+                    if ( played.has_value() )
+                        played = pReplay->setPlaybackTicksPerFrame( params._ticksPerFrame );
                     if ( played.has_value() && params._seekSeconds.has_value() )
                         played = pReplay->seekPlayback( pReplay->findPlayer()->findTickAtTime( *params._seekSeconds ) );
                     if ( played.has_value() == false )
