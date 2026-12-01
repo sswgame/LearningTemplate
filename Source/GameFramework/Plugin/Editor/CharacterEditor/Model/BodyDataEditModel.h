@@ -12,7 +12,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -40,8 +39,13 @@ namespace sw::editor
     class BodyDataEditModel
     {
     public:
-        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
-        explicit BodyDataEditModel( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param readInteraction 위젯을 끄는 중인지 읽습니다. 끄는 동안의 편집은 한 단계다(`flushEdit` 가 놓은 뒤 올린다). 묶지 않으면 편집마다 한 단계다.
+         */
+        explicit BodyDataEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         /** @brief 글 @p text 를 문서로 엽니다(기록을 비우고 "저장된 상태" 로 맞춘다). 읽지 못하면 false 이고 이유는 `getError` 입니다. @p diskPath 는 저장할 곳(비면 저장하지 않는다). */
         [[nodiscard]] bool openText( string_view text, const DiskPath& diskPath );
@@ -58,31 +62,31 @@ namespace sw::editor
         const string&   getError() const { return _error; }
         /** @brief 편집 · 되돌리기마다 오르는 번호입니다(화면이 다시 읽을지 가른다). */
         uint32 getRevision() const { return _revision; }
+        /** @brief 마지막 편집이 문서를 글로 굳히는 데 든 시간(마이크로초)입니다. 편집마다 글 전체를 다시 쓰므로 감시 값(`Editor.CharacterEditorBodyDataSerializeMicros`)으로 본다. */
+        uint32 getLastSerializeMicros() const { return _lastSerializeMicros; }
 
         /** @brief 경로의 원소가 있으면 true 입니다. */
         bool hasElement( vector_reference<const BodyDataElementKey> path ) const;
         /** @brief 경로 원소의 속성 글입니다. 원소 · 속성이 없으면 빈 글입니다. */
         string readAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute ) const;
-        /**
-         * @brief 경로 원소의 속성을 @p value 로 바꿉니다(없는 원소는 열쇠 속성을 단 채 만든다). 이미 같은 값이면 false 이고 기록하지 않습니다.
-         * @param interaction Continuous 면 같은 원소 · 속성의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다(`endContinuousEdit` 로 끊는다).
-         */
-        bool setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value, EditInteraction interaction );
+        /** @brief 경로 원소의 속성을 @p value 로 바꿉니다(없는 원소는 열쇠 속성을 단 채 만든다). 이미 같은 값이면 false 이고 기록하지 않습니다. 끄는 동안의 편집은 한 단계입니다. */
+        bool setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value );
         /** @brief 경로 원소의 속성 여럿을 한 되돌리기 단계로 바꿉니다(없는 원소는 만든다 — 새 축 · 새 덮어쓰기). 바뀐 것이 없으면 false 입니다. */
         bool setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> listAttribute );
         /** @brief 경로 원소를 만듭니다(열쇠 속성만 단다). 이미 있으면 false 입니다. 되돌리기 한 단계입니다. */
         bool ensureElement( vector_reference<const BodyDataElementKey> path );
-        void endContinuousEdit() { _state.endCoalescing(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯을 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
         /** @brief 경로 원소입니다. @p bCreate 면 없는 칸을 만들며 걷는다(문서를 고친다 — 부르는 쪽이 기록한다). */
         XMLNode findElement( vector_reference<const BodyDataElementKey> path, bool bCreate ) const;
-        /** @brief 편집 전 글 @p before 를 기록하고 문서를 글로 굳힙니다. */
-        void commit( const string& before, string_view coalesceKey );
+        /** @brief 편집 창구로 @p mutate(문서 원소를 고친다)를 부르고 문서를 글로 굳힙니다. 부르는 쪽이 바뀔 것을 먼저 가렸다. */
+        template <typename TMutate>
+        void commitEdit( string_view label, TMutate&& mutate );
         /** @brief 글 @p text 로 문서를 다시 읽습니다(되돌리기 · 다시 하기). */
         [[nodiscard]] bool reparse( const string& text );
-        static string      makeCoalesceKey( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute );
 
     private:
         using CaptureDelegate = EditorDocumentState<string>::CaptureDelegate;
@@ -95,5 +99,6 @@ namespace sw::editor
         string                      _error;
         EditorDocumentState<string> _state;
         uint32                      _revision;
+        uint32                      _lastSerializeMicros; ///< `getLastSerializeMicros`
     };
 } // namespace sw::editor

@@ -107,6 +107,10 @@ namespace sw::editor
             {
                 return readPublished( &CharacterEditorPanel::Published::_bodyDataDirty, outValue );
             }
+            [[nodiscard]] static bool readBodyDataSerializeMicros( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return readPublished( &CharacterEditorPanel::Published::_bodyDataSerializeMicros, outValue );
+            }
 
             [[nodiscard]] static bool readBoneCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -163,6 +167,9 @@ namespace sw::editor
                          &CharacterEditorPanelSceneInternal::readBodyHiddenSlotCount, Simulation );
     SW_AUTOMATION_WATCH( editorCharacterEditorBodyDataDirty, "Editor.CharacterEditorBodyDataDirty", "1 while the body data files (channel mapping, body profiles, sections) have unsaved edits",
                          &CharacterEditorPanelSceneInternal::readBodyDataDirty, Simulation );
+    SW_AUTOMATION_WATCH( editorCharacterEditorBodyDataSerializeMicros, "Editor.CharacterEditorBodyDataSerializeMicros",
+                         "Microseconds the last body data edit spent writing the file text again (largest of the three files, published while the Body tab draws)",
+                         &CharacterEditorPanelSceneInternal::readBodyDataSerializeMicros, Simulation );
     SW_AUTOMATION_WATCH( editorCharacterEditorBoneCount, "Editor.CharacterEditorBoneCount", "Bones of the skeleton the Character Editor has loaded", &CharacterEditorPanelSceneInternal::readBoneCount, Simulation );
     SW_AUTOMATION_WATCH( editorCharacterEditorStatusSet, "Editor.CharacterEditorStatusSet", "1 while the Character Editor status line holds a message (an edit error or progress)", &CharacterEditorPanelSceneInternal::readStatusSet, Simulation );
     SW_AUTOMATION_WATCH( editorCharacterEditorSocketCount, "Editor.CharacterEditorSocketCount", "Sockets in the socket file the Character Editor has loaded", &CharacterEditorPanelSceneInternal::readSocketCount, Simulation );
@@ -203,7 +210,8 @@ namespace sw::editor
 
     CharacterEditorPanel::CharacterEditorPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, CharacterEditorPanelInternal::kInitialSize }
-        , _document{ getAssetWriter(), getDocumentCommandStack() } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다
+        , _document{ getAssetWriter(), getDocumentCommandStack(), SW_DELEGATE_LAMBDA( CharacterEditorViewModel::InteractionDelegate, [this]()
+    { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다(읽기 함수는 그리기 때만 부른다 — 기즈모 멤버는 그때 섰다)
         , _newName{}
         , _renameBuffer{}
         , _bClipLoop{ true }
@@ -347,11 +355,7 @@ namespace sw::editor
             getPreviewSelection().selectObject( pProxy );
         // 주인이 바뀌었으면 지난 자리와 견주지 않는다 — 다른 본 · 소켓의 자리를 "끌었다" 로 읽어 옮기면 안 된다.
         if ( target != _placedGizmoTarget )
-        {
             _bGizmoPlaced = SW_FALSE;
-            _document.getPoseModel().endContinuousEdit();
-            _document.getSocketModel().endContinuousEdit();
-        }
         // 지난 그리기에 놓은 자리와 달라졌으면 기즈모가 옮긴 것이다 — 주인의 데이터(포즈 덮어쓰기 · 소켓 로컬 변환)로 되돌린다.
         bool           bMoved       = false;
         const float4x4 currentWorld = pScene->getWorldMatrix();
@@ -363,15 +367,7 @@ namespace sw::editor
             }
         }
         if ( bMoved )
-        {
-            applyGizmoWorld( target, currentWorld, parentWorld );
-        }
-        else if ( _bGizmoPlaced && _gizmo.hasMouse() == false )
-        {
-            // 끌기가 끝났다 — 다음 편집은 새 되돌리기 단계
-            _document.getPoseModel().endContinuousEdit();
-            _document.getSocketModel().endContinuousEdit();
-        }
+            applyGizmoWorld( target, currentWorld, parentWorld ); // 끄는 동안의 편집은 모델이 한 구간으로 쥔다(`readEditInteraction`)
         if ( bMoved == false )
         {
             pScene->setWorldTransform( desiredWorld );
@@ -447,15 +443,15 @@ namespace sw::editor
                 BonePoseEditModel&   pose    = _document.getPoseModel();
                 const BoneTransform  local   = BoneTransform::makeFromMatrix( world * parentWorld.invert() );
                 const float3         degrees = local._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
-                const expected<bool> moved   = pose.setTranslation( _document.getSelectedBone(), local._translation, EditInteraction::Continuous );
-                const expected<bool> turned  = pose.setRotationDegrees( _document.getSelectedBone(), degrees, EditInteraction::Continuous );
+                const expected<bool> moved   = pose.setTranslation( _document.getSelectedBone(), local._translation );
+                const expected<bool> turned  = pose.setRotationDegrees( _document.getSelectedBone(), degrees );
                 _document.reportEdit( moved.has_value() ? turned : moved ); // 같은 값이면 false 다 — 오류만 상태 줄에 남는다
                 break;
             }
             case CharacterGizmoTarget::Socket:
             {
                 // 월드 두 행렬에 몸의 월드가 함께 곱혀 있어 나누면 유닛 공간과 같은 로컬이다 — 소켓 파일의 부모 기준 변환으로 쓴다.
-                _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), world, parentWorld, EditInteraction::Continuous ) );
+                _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), world, parentWorld ) );
                 break;
             }
         }

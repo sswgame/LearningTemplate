@@ -266,17 +266,17 @@ namespace sw::editor
         return model.moveSkinLayer( index, delta );
     }
 
-    bool BodyCustomizationViewModel::setSkinLayer( AppearanceEditModel& model, uint32 index, const SkinLayerValue& value, EditInteraction interaction )
+    bool BodyCustomizationViewModel::setSkinLayer( AppearanceEditModel& model, uint32 index, const SkinLayerValue& value )
     {
-        return model.setSkinLayer( index, value, interaction );
+        return model.setSkinLayer( index, value );
     }
 
-    bool BodyCustomizationViewModel::setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value, EditInteraction interaction )
+    bool BodyCustomizationViewModel::setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value )
     {
         const BodyDataElementKey arrPath[] = {
             BodyDataElementKey{ "Axis", "name", string( channel.c_str() ) }
         };
-        return shapes.setAttribute( arrPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ), interaction );
+        return shapes.setAttribute( arrPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::addAxis( BodyDataEditModel& shapes, const hashed_string& channel )
@@ -301,36 +301,34 @@ namespace sw::editor
         return shapes.ensureElement( arrPath );
     }
 
-    bool BodyCustomizationViewModel::setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value,
-                                                     EditInteraction interaction )
+    bool BodyCustomizationViewModel::setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value )
     {
         vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         path.push_back( BodyDataElementKey{ "Jiggle", "group", string( group.c_str() ) } );
-        return profiles.setAttribute( path, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ), interaction );
+        return profiles.setAttribute( path, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
-    bool BodyCustomizationViewModel::setWrinkleIntensity( BodyDataEditModel& profiles, const hashed_string& profile, float32 value, EditInteraction interaction )
+    bool BodyCustomizationViewModel::setWrinkleIntensity( BodyDataEditModel& profiles, const hashed_string& profile, float32 value )
     {
-        return profiles.setAttribute( BodyCustomizationViewModelInternal::makeProfilePath( profile ), "wrinkleIntensity", BodyCustomizationViewModelInternal::formatFloat( value ), interaction );
+        return profiles.setAttribute( BodyCustomizationViewModelInternal::makeProfilePath( profile ), "wrinkleIntensity", BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::setWrinkleMask( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, uint32 mask )
     {
         vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         path.push_back( BodyDataElementKey{ "Wrinkle", "region", string( region.c_str() ) } );
-        return profiles.setAttribute( path, "mask", to_string( static_cast<int32>( mask ) ), EditInteraction::Commit );
+        return profiles.setAttribute( path, "mask", to_string( static_cast<int32>( mask ) ) );
     }
 
-    bool BodyCustomizationViewModel::setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight,
-                                                       EditInteraction interaction )
+    bool BodyCustomizationViewModel::setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight )
     {
         vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         path.push_back( BodyDataElementKey{ "Wrinkle", "region", string( region.c_str() ) } );
         path.push_back( BodyDataElementKey{ "Source", "expression", string( expression.c_str() ) } );
-        return profiles.setAttribute( path, "weight", BodyCustomizationViewModelInternal::formatFloat( weight ), interaction );
+        return profiles.setAttribute( path, "weight", BodyCustomizationViewModelInternal::formatFloat( weight ) );
     }
 
-    bool BodyCustomizationViewModel::setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint, EditInteraction interaction )
+    bool BodyCustomizationViewModel::setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint )
     {
         if ( listPoint.size() < 2 )
             return false; // 경로는 점 둘 이상이다(읽기가 거절한다)
@@ -341,29 +339,29 @@ namespace sw::editor
         }
         vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         path.push_back( BodyDataElementKey{ "Fluid", "name", string( fluid.c_str() ) } );
-        return profiles.setAttribute( path, "path", text.view(), interaction );
+        return profiles.setAttribute( path, "path", text.view() );
     }
 
-    bool BodyCustomizationViewModel::setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value, EditInteraction interaction )
+    bool BodyCustomizationViewModel::setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value )
     {
         vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
         path.push_back( BodyDataElementKey{ "Fluid", "name", string( fluid.c_str() ) } );
-        return profiles.setAttribute( path, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ), interaction );
+        return profiles.setAttribute( path, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::setSectionAlias( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view alias )
     {
-        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), "alias", alias, EditInteraction::Commit );
+        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), "alias", alias );
     }
 
     bool BodyCustomizationViewModel::setSectionGroups( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view groups )
     {
-        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), "groups", groups, EditInteraction::Commit );
+        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), "groups", groups );
     }
 
     bool BodyCustomizationViewModel::setSectionDyeable( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, bool bDyeable )
     {
-        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), "dyeable", bDyeable ? "true" : "false", EditInteraction::Commit );
+        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), "dyeable", bDyeable ? "true" : "false" );
     }
 
     optional<uint32> BodyCustomizationViewModel::findSectionRow( const BodyCustomizationViewState& state, const hashed_string& section )
@@ -376,14 +374,14 @@ namespace sw::editor
         return nullopt;
     }
 
-    bool BodyCustomizationViewModel::placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv, EditInteraction interaction )
+    bool BodyCustomizationViewModel::placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv )
     {
         const vector<SkinLayerValue>& listLayer = model.getSelection()._listSkinLayer;
         if ( index >= listLayer.size() )
             return false;
         SkinLayerValue value = listLayer[index];
         value._offset        = float2{ MathUtil::saturate( uv._x ), MathUtil::saturate( uv._y ) };
-        return model.setSkinLayer( index, value, interaction );
+        return model.setSkinLayer( index, value );
     }
 
     void BodyCustomizationViewModel::applyPreview( GameObject* pBody, const PreviewCommand& command )

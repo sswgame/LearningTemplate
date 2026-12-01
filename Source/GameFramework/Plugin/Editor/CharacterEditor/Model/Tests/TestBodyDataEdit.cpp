@@ -6,6 +6,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
@@ -48,14 +49,16 @@ namespace
 SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
 {
     CommandStack      profilesStack{ kTestLimit };
-    BodyDataEditModel profiles{ profilesStack };
+    EditInteraction   interaction{ EditInteraction::Continuous }; // 창의 읽기 함수 자리 — 슬라이더를 끄는 중이다
+    BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
     SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
     const string opened = profiles.getText();
     SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( opened.find( "설명 주석" ) != string::npos ); // 주석을 남긴 채 읽는다
 
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f, EditInteraction::Continuous ) );
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, EditInteraction::Continuous ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f ) );
     const BodyDataElementKey arrHero[] = {
         BodyDataElementKey{"BodyProfile",    "id",  "Hero"},
         BodyDataElementKey{     "Jiggle", "group", "Torso"}
@@ -69,9 +72,12 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_TRUE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( profiles.getText().find( "설명 주석" ) != string::npos );
     // 같은 값은 기록하지 않는다.
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, EditInteraction::Continuous ) );
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f ) );
 
-    profiles.endContinuousEdit();
+    SW_EXPECT_EQUAL( size_t{ 0 }, profilesStack.getCommandCount() ); // 끄는 동안은 쥐고 올리지 않는다
+    interaction = EditInteraction::Commit;                           // 놓았다
+    profiles.flushEdit();
+    SW_EXPECT_EQUAL( size_t{ 1 }, profilesStack.getCommandCount() );
     SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
     SW_EXPECT_FALSE( profiles.hasElement( arrHero ) );
     SW_EXPECT_EQUAL( opened, profiles.getText() );
@@ -93,7 +99,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
         float2{ 0.5f, 0.75f},
         float2{ 0.5f,  1.0f}
     };
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), arrPoint, EditInteraction::Commit ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), arrPoint ) );
     const BodyDataElementKey arrFluid[] = {
         BodyDataElementKey{"BodyProfile",   "id",  "Base"},
         BodyDataElementKey{      "Fluid", "name", "TearL"}
@@ -101,7 +107,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     const string path = profiles.readAttribute( arrFluid, "path" );
     SW_EXPECT_EQUAL( size_t{ 2 }, static_cast<size_t>( std::count( path.begin(), path.end(), ';' ) ) ); // 점 셋 = 구분 둘
     SW_EXPECT_NEAR( 0.25f, readNumber( path.substr( 0, path.find( ' ' ) ) ), 1e-5f );
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( arrPoint, 1 ), EditInteraction::Commit ) );
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( arrPoint, 1 ) ) );
 
     CommandStack      shapesStack{ kTestLimit };
     BodyDataEditModel shapes{ shapesStack };
@@ -272,16 +278,21 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
 SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
 {
     CommandStack        modelStack{ kTestLimit };
-    AppearanceEditModel model{ modelStack };
+    EditInteraction     interaction{ EditInteraction::Commit }; // 창의 읽기 함수 자리 — 몸 표면 층 끌기
+    AppearanceEditModel model{ modelStack, SW_DELEGATE_LAMBDA( AppearanceEditModel::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
     model.setSelection( AppearanceSelection{} );
     SW_REQUIRE_TRUE( model.addSkinLayer( hashed_string( "rose" ), SRGBColor{}, 1.0f ) );
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f }, EditInteraction::Continuous ) );
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 1.5f, 0.6f }, EditInteraction::Continuous ) );
+    interaction = EditInteraction::Continuous; // 눌렀다
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f } ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 1.5f, 0.6f } ) );
     SW_EXPECT_NEAR( 1.0f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
     SW_EXPECT_NEAR( 0.6f, model.getSelection()._listSkinLayer[0]._offset._y, 1e-4f );
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::placeSkinLayer( model, 3, float2{ 0.5f, 0.5f }, EditInteraction::Commit ) );
-    model.endContinuousEdit();
-    SW_REQUIRE_TRUE( modelStack.undo() ); // 끈 두 배치가 한 단계다
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::placeSkinLayer( model, 3, float2{ 0.5f, 0.5f } ) );
+    interaction = EditInteraction::Commit; // 놓았다
+    model.flushEdit();
+    SW_EXPECT_EQUAL( size_t{ 2 }, modelStack.getCommandCount() ); // 층 더하기 + 끌기 한 번
+    SW_REQUIRE_TRUE( modelStack.undo() );                         // 끈 두 배치가 한 단계다
     SW_EXPECT_NEAR( 0.5f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
 }
 
@@ -290,7 +301,7 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
 {
     AssetWriter              writer;
     CommandStack             stack{ kTestLimit };
-    CharacterEditorViewModel model{ writer, stack };
+    CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
     SW_EXPECT_FALSE( model.isUnsaved() );
     BodyDataEditModel& shapes = model.getBodyShapesModel();
     SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );

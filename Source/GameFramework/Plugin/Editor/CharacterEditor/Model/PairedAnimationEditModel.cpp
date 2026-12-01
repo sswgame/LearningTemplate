@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
@@ -26,21 +27,13 @@ namespace sw::editor
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "Value must be finite and 0 or more", pField } );
             }
-
-            /** @brief 연속 편집을 합칠 키입니다(필드 + 인덱스). */
-            static string makeCoalesceKey( const utf8* pField, uint32 index )
-            {
-                utf8 arrKey[constant::buffer::kMax64];
-                formatstring( arrKey, constant::buffer::kMax64, "%#:%#", pField, index );
-                return string( arrKey );
-            }
         };
     } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    PairedAnimationEditModel::PairedAnimationEditModel( CommandStack& stack )
+    PairedAnimationEditModel::PairedAnimationEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _content{}
         , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
@@ -48,7 +41,18 @@ namespace sw::editor
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const PairedAnimationContentDef& snapshot )
-        { _content = snapshot; } ) );
+        { _content = snapshot; } ),
+                     std::move( readInteraction ) );
+    }
+
+    template <typename TMutate>
+    void PairedAnimationEditModel::commitEdit( string_view label, TMutate&& mutate )
+    {
+        (void)_state.getEditRecorder().edit( label, [&mutate]()
+        {
+            mutate();
+            return true;
+        } );
     }
 
     ToolAssetLoadResult PairedAnimationEditModel::readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const
@@ -105,19 +109,21 @@ namespace sw::editor
         return check.loadFromDetachedText( saveToString(), "paired animation editor" );
     }
 
-    expected<void> PairedAnimationEditModel::setDuration( float32 seconds, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setDuration( float32 seconds )
     {
         if ( expected<void> check = PairedAnimationEditModelInternal::validateNonNegative( seconds, "Duration" ); check.has_value() == false )
             return check;
         if ( seconds <= 0.0f )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Duration must be positive" } );
-        recordUndo( interaction == EditInteraction::Continuous ? string_view( "duration" ) : string_view{} );
-        _content._duration = Duration::fromSeconds( seconds ); // 슬라이더가 주는 float 초를 여기서 한 번 바꾼다
-        setScrubTime( _scrubTime );                            // 줄었으면 스크럽 시각도 자른다
+        commitEdit( "Set Duration", [this, seconds]()
+        {
+            _content._duration = Duration::fromSeconds( seconds ); // 슬라이더가 주는 float 초를 여기서 한 번 바꾼다
+            setScrubTime( _scrubTime );                            // 줄었으면 스크럽 시각도 자른다
+        } );
         return {};
     }
 
-    expected<void> PairedAnimationEditModel::setRoleStart( uint32 roleIndex, float32 seconds, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setRoleStart( uint32 roleIndex, float32 seconds )
     {
         if ( expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]()
         { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Start" ); } );
@@ -125,12 +131,12 @@ namespace sw::editor
             return check;
         if ( _content._listRole[roleIndex]._bAnchor )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The anchor role starts at 0", _content._listRole[roleIndex]._name.view() } );
-        recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "start", roleIndex ) : string{} );
-        _content._listRole[roleIndex]._startSeconds = seconds;
+        commitEdit( "Set Role Start", [this, roleIndex, seconds]()
+        { _content._listRole[roleIndex]._startSeconds = seconds; } );
         return {};
     }
 
-    expected<void> PairedAnimationEditModel::setRoleBlend( uint32 roleIndex, Duration enterSeconds, Duration exitSeconds, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setRoleBlend( uint32 roleIndex, Duration enterSeconds, Duration exitSeconds )
     {
         const expected<void> check = validateRoleIndex( roleIndex )
                                          .and_then( [enterSeconds]()
@@ -139,13 +145,15 @@ namespace sw::editor
         { return PairedAnimationEditModelInternal::validateNonNegative( exitSeconds.toSecondsFloat32(), "Exit blend" ); } );
         if ( check.has_value() == false )
             return check;
-        recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "blend", roleIndex ) : string{} );
-        _content._listRole[roleIndex]._enterBlendSeconds = enterSeconds;
-        _content._listRole[roleIndex]._exitBlendSeconds  = exitSeconds;
+        commitEdit( "Set Role Blend", [this, roleIndex, enterSeconds, exitSeconds]()
+        {
+            _content._listRole[roleIndex]._enterBlendSeconds = enterSeconds;
+            _content._listRole[roleIndex]._exitBlendSeconds  = exitSeconds;
+        } );
         return {};
     }
 
-    expected<void> PairedAnimationEditModel::setRoleOffset( uint32 roleIndex, const float3& offset, const Radians yaw, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setRoleOffset( uint32 roleIndex, const float3& offset, const Radians yaw )
     {
         if ( expected<void> check = validateRoleIndex( roleIndex ); check.has_value() == false )
             return check;
@@ -156,23 +164,24 @@ namespace sw::editor
         const bool bFinite = offset.isFinite() && MathUtil::isFinite( yaw.radians() );
         if ( bFinite == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Offset and yaw must be finite" } );
-        recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "offset", roleIndex ) : string{} );
-        role._offset = offset;
-        role._yaw    = Radians::fromRadians( MathUtil::wrapAngle( yaw.radians() ) );
+        commitEdit( "Set Role Offset", [&role, &offset, yaw]()
+        {
+            role._offset = offset;
+            role._yaw    = Radians::fromRadians( MathUtil::wrapAngle( yaw.radians() ) );
+        } );
         return {};
     }
 
-    expected<void> PairedAnimationEditModel::setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw,
-                                                                     EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw )
     {
         // `PairedAnimationDef::computeAlignTarget` 의 역 — 앵커 요를 되돌려 앵커 기준 자리로 만든다.
         const quaternion unrotate = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, -anchorYaw );
         const float3     offset   = float3::transform( rolePosition - anchorPosition, unrotate );
         const Radians    yaw      = Radians::fromRadians( roleYaw - anchorYaw );
-        return setRoleOffset( roleIndex, offset, yaw, interaction );
+        return setRoleOffset( roleIndex, offset, yaw );
     }
 
-    expected<void> PairedAnimationEditModel::setRoleWarpEnd( uint32 roleIndex, float32 seconds, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setRoleWarpEnd( uint32 roleIndex, float32 seconds )
     {
         if ( expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]()
         { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Warp end" ); } );
@@ -181,8 +190,8 @@ namespace sw::editor
         PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor || role._align != PairedAnimationAlign::Warp )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Role does not warp", role._name.view() } );
-        recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "warpEnd", roleIndex ) : string{} );
-        role._warpEndSeconds = seconds;
+        commitEdit( "Set Role Warp End", [&role, seconds]()
+        { role._warpEndSeconds = seconds; } );
         return {};
     }
 
@@ -200,8 +209,8 @@ namespace sw::editor
         }
         if ( bRoleKnown == false )
             return unexpected( Error{ ErrorKind::NotFound, "Role is not in this paired animation", role.view() } );
-        recordUndo( string_view{} );
-        _content._listNotify.push_back( PairedAnimationNotifyDef{ name, role, time } );
+        commitEdit( "Add Notify", [this, &name, &role, time]()
+        { _content._listNotify.push_back( PairedAnimationNotifyDef{ name, role, time } ); } );
         return {};
     }
 
@@ -209,20 +218,20 @@ namespace sw::editor
     {
         if ( expected<void> check = validateNotifyIndex( notifyIndex ); check.has_value() == false )
             return check;
-        recordUndo( string_view{} );
-        _content._listNotify.erase( _content._listNotify.begin() + static_cast<ptrdiff_t>( notifyIndex ) );
+        commitEdit( "Remove Notify", [this, notifyIndex]()
+        { _content._listNotify.erase( _content._listNotify.begin() + static_cast<ptrdiff_t>( notifyIndex ) ); } );
         return {};
     }
 
-    expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time, EditInteraction interaction )
+    expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )
     {
         if ( expected<void> check = validateNotifyIndex( notifyIndex ); check.has_value() == false )
             return check;
         const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
         if ( bTimeInRange == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
-        recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "notifyTime", notifyIndex ) : string{} );
-        _content._listNotify[notifyIndex]._time = time;
+        commitEdit( "Set Notify Time", [this, notifyIndex, time]()
+        { _content._listNotify[notifyIndex]._time = time; } );
         return {};
     }
 
@@ -237,8 +246,8 @@ namespace sw::editor
         }
         if ( bRoleKnown == false )
             return unexpected( Error{ ErrorKind::NotFound, "Role is not in this paired animation", role.view() } );
-        recordUndo( string_view{} );
-        _content._listNotify[notifyIndex]._role = role;
+        commitEdit( "Set Notify Role", [this, notifyIndex, &role]()
+        { _content._listNotify[notifyIndex]._role = role; } );
         return {};
     }
 
@@ -291,11 +300,6 @@ namespace sw::editor
         const bool                    bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
         if ( bAligned )
             PairedAnimationDef::computeAlignTarget( anchorPosition, anchorYaw, role, outPosition, outYaw );
-    }
-
-    void PairedAnimationEditModel::recordUndo( string_view coalesceKey )
-    {
-        _state.record( _content, coalesceKey );
     }
 
     expected<void> PairedAnimationEditModel::validateRoleIndex( uint32 roleIndex ) const

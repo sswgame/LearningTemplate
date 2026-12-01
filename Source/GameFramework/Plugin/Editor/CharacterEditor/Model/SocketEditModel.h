@@ -16,7 +16,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Character/Socket/SocketSet.h"
@@ -34,8 +33,13 @@ namespace sw::editor
     class SocketEditModel
     {
     public:
-        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
-        explicit SocketEditModel( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<SocketSet>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param readInteraction 위젯 · 기즈모를 끄는 중인지 읽습니다. 끄는 동안의 편집은 한 단계다(`flushEdit` 가 놓은 뒤 올린다). 묶지 않으면 편집마다 한 단계다.
+         */
+        explicit SocketEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         /** @brief 소켓 종류 표를 정합니다. 종류를 고르거나 검증할 때 이 표를 봅니다. 비어 있으면 종류 검증을 하지 않습니다. */
         void setKindTable( const SocketKindTable& kinds ) { _kinds = kinds; }
@@ -79,7 +83,7 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 실패하면 표를 바꾸지 않고 되돌리기 기록도 남기지 않은 채 이유(`Error`)를 돌려줍니다.
-        // interaction 이 Continuous 면 같은 소켓 · 같은 필드의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
+        // 위젯 · 기즈모 끌기 한 번은 되돌리기 한 단계입니다(생성자의 읽기 함수가 정한다).
 
         [[nodiscard]] expected<void> addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& kind );
         [[nodiscard]] expected<void> removeSocket( const hashed_string& name );
@@ -87,16 +91,16 @@ namespace sw::editor
         [[nodiscard]] expected<void> renameSocket( const hashed_string& oldName, const hashed_string& newName );
         [[nodiscard]] expected<void> setParent( const hashed_string& name, const hashed_string& parent );
         [[nodiscard]] expected<void> setKind( const hashed_string& name, const hashed_string& kind );
-        [[nodiscard]] expected<void> setTranslation( const hashed_string& name, const float3& translation, EditInteraction interaction );
+        [[nodiscard]] expected<void> setTranslation( const hashed_string& name, const float3& translation );
         /** @brief 회전을 도(피치 · 요 · 롤, 파일의 `rotation` 과 같은 배치)로 정합니다. */
-        [[nodiscard]] expected<void> setRotationDegrees( const hashed_string& name, const float3& degrees, EditInteraction interaction );
-        [[nodiscard]] expected<void> setScale( const hashed_string& name, const float3& scale, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRotationDegrees( const hashed_string& name, const float3& degrees );
+        [[nodiscard]] expected<void> setScale( const hashed_string& name, const float3& scale );
         /**
          * @brief 뷰포트 기즈모가 놓은 유닛 공간 자리 @p unitTransform 을 부모(@p parentUnitTransform, `SocketSet::computeParentTransform`) 기준 로컬로 되돌려 위치 · 회전 · 크기를 한 번에 씁니다.
-         * @details 세 칸을 한 되돌리기 단계로 묶는다(끄는 동안 `EditInteraction::Continuous` — 칸마다 따로 쌓으면 끌기 한 번이 세 단계가 된다). 크기가 그대로면 크기 칸을 적지 않는다(적은 칸만 저장한다).
-         *          프리뷰 오브젝트가 아니라 소켓 데이터를 고친다 — 저장 · 다시 읽기 뒤에도 같은 자리다.
+         * @details 세 칸을 한 편집으로 쓴다(칸마다 따로 쓰면 끌지 않는 호출에서 세 단계가 된다). 크기가 그대로면 크기 칸을 적지 않는다(적은 칸만 저장한다).
+         *          프리뷰 오브젝트가 아니라 소켓 데이터를 고치므로 저장 · 다시 읽기 뒤에도 같은 자리다.
          */
-        [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform, EditInteraction interaction );
+        [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform );
         [[nodiscard]] expected<void> setPreviewMesh( const hashed_string& name, string_view previewMesh );
         [[nodiscard]] expected<void> setAnchor( const hashed_string& name, SocketAnchor anchor );
         [[nodiscard]] expected<void> setFallback( const hashed_string& name, const vector<hashed_string>& listFallback );
@@ -107,22 +111,24 @@ namespace sw::editor
          * @details 이름에 짝 토큰이 없는 소켓(가운데)은 대칭할 수 없어 실패합니다. 짝 이름이 원본 자신이 되는 경우는 없다(토큰이 서로 다르다).
          */
         [[nodiscard]] expected<hashed_string> mirrorSocket( const hashed_string& name );
-        /** @brief 연속 편집을 끝냅니다. 다음 편집은 새 되돌리기 단계를 만듭니다. */
-        void endContinuousEdit() { _state.endCoalescing(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
 
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
-        /** @brief 편집 직전에 부릅니다. */
-        void recordUndo( string_view coalesceKey = {} );
+        /** @brief 소켓 @p socket 을 표에 넣는 편집입니다(같은 이름이면 바꾼다). @p label 은 되돌리기 이름입니다. */
+        void commitSocket( string_view label, const SocketDef& socket );
+        /** @brief 소켓 목록을 통째로 바꾸는 편집입니다(`replaceSockets`). */
+        void commitSockets( string_view label, const vector<SocketDef>& listSocket );
+        /** @brief 값을 고친 사본 @p socket 에 @p fieldBit 를 켜고 표에 넣는 편집입니다(적은 칸만 저장한다). */
+        void commitField( string_view label, SocketDef socket, uint16 fieldBit );
         /** @brief 이름의 소켓 사본입니다. 없으면 오류입니다. */
         [[nodiscard]] expected<SocketDef> copySocket( const hashed_string& name ) const;
         /** @brief 소켓 목록을 통째로 바꿉니다(가상 본은 유지). */
         void replaceSockets( const vector<SocketDef>& listSocket );
         bool isParentAllowed( const hashed_string& parent ) const;
         bool isKindAllowed( const hashed_string& kind ) const;
-        /** @brief 값을 고치는 편집의 공통 경로입니다. 소켓을 복사해 @p fieldBit 를 켜고 되돌리기를 남긴 사본을 돌려줍니다(부르는 쪽이 고쳐 표에 되돌려 넣는다). */
-        [[nodiscard]] expected<SocketDef> beginFieldEdit( const hashed_string& name, uint16 fieldBit, EditInteraction interaction, string_view fieldName );
 
     private:
         using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;

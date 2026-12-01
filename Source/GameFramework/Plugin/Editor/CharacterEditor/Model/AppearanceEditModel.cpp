@@ -2,7 +2,7 @@
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 
-#include "Core/String/StringBuilder.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
@@ -70,7 +70,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    AppearanceEditModel::AppearanceEditModel( CommandStack& stack )
+    AppearanceEditModel::AppearanceEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _selection{}
         , _state{ stack }
         , _revision{ 0 }
@@ -78,7 +78,17 @@ namespace sw::editor
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _selection; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const AppearanceSelection& snapshot )
-        { _selection = snapshot; ++_revision; } ) );
+        { _selection = snapshot; ++_revision; } ),
+                     std::move( readInteraction ) );
+    }
+
+    template <typename TMutate>
+    bool AppearanceEditModel::commitEdit( string_view label, TMutate&& mutate )
+    {
+        if ( _state.getEditRecorder().edit( label, std::forward<TMutate>( mutate ) ) == false )
+            return false;
+        ++_revision;
+        return true;
     }
 
     void AppearanceEditModel::setSelection( const AppearanceSelection& selection )
@@ -95,17 +105,19 @@ namespace sw::editor
         AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, slot );
         if ( pExisting != nullptr && pExisting->_itemID == itemID )
             return false;
-        recordUndo( {} );
-        if ( pExisting != nullptr )
+        return commitEdit( "Set Slot Item", [this, pExisting, &slot, &itemID]()
         {
-            pExisting->_itemID = itemID;
+            if ( pExisting != nullptr )
+            {
+                pExisting->_itemID = itemID;
+                return true;
+            }
+            AppearanceSlotRequest request;
+            request._slot   = slot;
+            request._itemID = itemID;
+            _selection._listSlot.push_back( request );
             return true;
-        }
-        AppearanceSlotRequest request;
-        request._slot   = slot;
-        request._itemID = itemID;
-        _selection._listSlot.push_back( request );
-        return true;
+        } );
     }
 
     bool AppearanceEditModel::removeSlot( const hashed_string& slot )
@@ -114,9 +126,11 @@ namespace sw::editor
         {
             if ( _selection._listSlot[index]._slot == slot )
             {
-                recordUndo( {} );
-                _selection._listSlot.erase( _selection._listSlot.begin() + static_cast<ptrdiff_t>( index ) );
-                return true;
+                return commitEdit( "Remove Slot", [this, index]()
+                {
+                    _selection._listSlot.erase( _selection._listSlot.begin() + static_cast<ptrdiff_t>( index ) );
+                    return true;
+                } );
             }
         }
         return false;
@@ -128,31 +142,37 @@ namespace sw::editor
         const uint8            flag      = bHidden ? SW_TRUE : SW_FALSE;
         if ( pExisting == nullptr || pExisting->_bHiddenByPlayer == flag )
             return false;
-        recordUndo( {} );
-        pExisting->_bHiddenByPlayer = flag;
-        return true;
+        return commitEdit( "Hide Slot", [pExisting, flag]()
+        {
+            pExisting->_bHiddenByPlayer = flag;
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::addSkinLayer( const hashed_string& layer, const SRGBColor& color, float32 opacity )
     {
         if ( layer.empty() )
             return false;
-        recordUndo( {} );
-        SkinLayerValue value;
-        value._layer   = layer;
-        value._color   = color;
-        value._opacity = opacity;
-        _selection._listSkinLayer.push_back( value );
-        return true;
+        return commitEdit( "Add Skin Layer", [this, &layer, &color, opacity]()
+        {
+            SkinLayerValue value;
+            value._layer   = layer;
+            value._color   = color;
+            value._opacity = opacity;
+            _selection._listSkinLayer.push_back( value );
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::removeSkinLayer( uint32 index )
     {
         if ( index >= _selection._listSkinLayer.size() )
             return false;
-        recordUndo( {} );
-        _selection._listSkinLayer.erase( _selection._listSkinLayer.begin() + static_cast<ptrdiff_t>( index ) );
-        return true;
+        return commitEdit( "Remove Skin Layer", [this, index]()
+        {
+            _selection._listSkinLayer.erase( _selection._listSkinLayer.begin() + static_cast<ptrdiff_t>( index ) );
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::moveSkinLayer( uint32 index, int32 delta )
@@ -160,41 +180,46 @@ namespace sw::editor
         const int64 target = static_cast<int64>( index ) + delta;
         if ( index >= _selection._listSkinLayer.size() || target < 0 || target >= static_cast<int64>( _selection._listSkinLayer.size() ) || delta == 0 )
             return false;
-        recordUndo( {} );
-        std::swap( _selection._listSkinLayer[index], _selection._listSkinLayer[static_cast<size_t>( target )] );
-        return true;
+        return commitEdit( "Move Skin Layer", [this, index, target]()
+        {
+            std::swap( _selection._listSkinLayer[index], _selection._listSkinLayer[static_cast<size_t>( target )] );
+            return true;
+        } );
     }
 
-    bool AppearanceEditModel::setSkinLayer( uint32 index, const SkinLayerValue& value, EditInteraction interaction )
+    bool AppearanceEditModel::setSkinLayer( uint32 index, const SkinLayerValue& value )
     {
         if ( index >= _selection._listSkinLayer.size() || _selection._listSkinLayer[index] == value )
             return false;
-        StringBuilder<constant::buffer::kMax32> coalesceKey;
-        if ( interaction == EditInteraction::Continuous )
-            coalesceKey.appendFormat( "skinlayer:%#", index );
-        recordUndo( coalesceKey.view() );
-        _selection._listSkinLayer[index] = value;
-        return true;
+        return commitEdit( "Edit Skin Layer", [this, index, &value]()
+        {
+            _selection._listSkinLayer[index] = value;
+            return true;
+        } );
     }
 
-    bool AppearanceEditModel::setNumber( const hashed_string& parameter, float32 value, EditInteraction interaction )
+    bool AppearanceEditModel::setNumber( const hashed_string& parameter, float32 value )
     {
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_number._x == value )
             return false;
-        recordUndo( interaction == EditInteraction::Continuous ? makeKey( "number", parameter ) : string{} );
-        _selection._customization.setNumber( parameter, value );
-        return true;
+        return commitEdit( "Set Customization", [this, &parameter, value]()
+        {
+            _selection._customization.setNumber( parameter, value );
+            return true;
+        } );
     }
 
-    bool AppearanceEditModel::setColor( const hashed_string& parameter, const float4& color, EditInteraction interaction )
+    bool AppearanceEditModel::setColor( const hashed_string& parameter, const float4& color )
     {
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_number == color )
             return false;
-        recordUndo( interaction == EditInteraction::Continuous ? makeKey( "color", parameter ) : string{} );
-        _selection._customization.setColor( parameter, color );
-        return true;
+        return commitEdit( "Set Customization Color", [this, &parameter, &color]()
+        {
+            _selection._customization.setColor( parameter, color );
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other )
@@ -204,23 +229,23 @@ namespace sw::editor
         return other._symmetry == param._symmetry && other._kind == param._kind;
     }
 
-    void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value, EditInteraction interaction )
+    void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value )
     {
-        (void)setNumber( param._name, value, interaction ); // 같은 값이면 false 이고 그대로 둔다
+        (void)setNumber( param._name, value ); // 같은 값이면 false 이고 그대로 둔다
         for ( const CustomizationParamDef& other : listParameter )
         {
             if ( isSymmetryPartner( param, other ) )
-                (void)setNumber( other._name, MathUtil::clamp( value, other._min, other._max ), interaction );
+                (void)setNumber( other._name, MathUtil::clamp( value, other._min, other._max ) );
         }
     }
 
-    void AppearanceEditModel::setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color, EditInteraction interaction )
+    void AppearanceEditModel::setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color )
     {
-        (void)setColor( param._name, color, interaction ); // 같은 값이면 false 이고 그대로 둔다
+        (void)setColor( param._name, color ); // 같은 값이면 false 이고 그대로 둔다
         for ( const CustomizationParamDef& other : listParameter )
         {
             if ( isSymmetryPartner( param, other ) )
-                (void)setColor( other._name, color, interaction );
+                (void)setColor( other._name, color );
         }
     }
 
@@ -229,62 +254,74 @@ namespace sw::editor
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_option == option )
             return false;
-        recordUndo( {} );
-        _selection._customization.setOption( parameter, option );
-        return true;
+        return commitEdit( "Set Customization Option", [this, &parameter, &option]()
+        {
+            _selection._customization.setOption( parameter, option );
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::removeValue( const hashed_string& parameter )
     {
         if ( _selection._customization.findValue( parameter ) == nullptr )
             return false;
-        recordUndo( {} );
-        return _selection._customization.removeValue( parameter );
+        return commitEdit( "Remove Customization", [this, &parameter]()
+        { return _selection._customization.removeValue( parameter ); } );
     }
 
     bool AppearanceEditModel::setBodyType( const hashed_string& bodyType )
     {
         if ( _selection._bodyType == bodyType )
             return false;
-        recordUndo( {} );
-        _selection._bodyType = bodyType;
-        return true;
+        return commitEdit( "Set Body Type", [this, &bodyType]()
+        {
+            _selection._bodyType = bodyType;
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::setBodyShape( const hashed_string& bodyShape )
     {
         if ( _selection._bodyShape == bodyShape )
             return false;
-        recordUndo( {} );
-        _selection._bodyShape = bodyShape;
-        return true;
+        return commitEdit( "Set Body Shape", [this, &bodyShape]()
+        {
+            _selection._bodyShape = bodyShape;
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::setFace( const hashed_string& face )
     {
         if ( _selection._face == face )
             return false;
-        recordUndo( {} );
-        _selection._face = face;
-        return true;
+        return commitEdit( "Set Face", [this, &face]()
+        {
+            _selection._face = face;
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::setBasePreset( const hashed_string& basePresetID )
     {
         if ( _selection._basePresetID == basePresetID )
             return false;
-        recordUndo( {} );
-        _selection._basePresetID = basePresetID;
-        return true;
+        return commitEdit( "Set Base Preset", [this, &basePresetID]()
+        {
+            _selection._basePresetID = basePresetID;
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::setSeed( uint32 seed )
     {
         if ( _selection._seed == seed )
             return false;
-        recordUndo( {} );
-        _selection._seed = seed;
-        return true;
+        return commitEdit( "Set Seed", [this, seed]()
+        {
+            _selection._seed = seed;
+            return true;
+        } );
     }
 
     hashed_string AppearanceEditModel::findSlotItem( const hashed_string& slot ) const
@@ -333,44 +370,30 @@ namespace sw::editor
         vector<EquipmentSetPieceDef> listPiece;
         database.getSets().computePieces( *pSet, _selection._bodyType, listPiece );
 
-        const AppearanceSelection before = _selection;
-        for ( const EquipmentSetPieceDef& piece : listPiece )
+        return commitEdit( "Equip Set", [this, &listPiece]()
         {
-            if ( piece._listItem.empty() )
-                continue;
-            AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, piece._slot );
-            if ( pExisting != nullptr )
-                pExisting->_itemID = piece._listItem.front();
-            else
+            const AppearanceSelection before = _selection;
+            for ( const EquipmentSetPieceDef& piece : listPiece )
             {
-                AppearanceSlotRequest request;
-                request._slot   = piece._slot;
-                request._itemID = piece._listItem.front();
-                _selection._listSlot.push_back( request );
+                if ( piece._listItem.empty() )
+                    continue;
+                AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, piece._slot );
+                if ( pExisting != nullptr )
+                    pExisting->_itemID = piece._listItem.front();
+                else
+                {
+                    AppearanceSlotRequest request;
+                    request._slot   = piece._slot;
+                    request._itemID = piece._listItem.front();
+                    _selection._listSlot.push_back( request );
+                }
             }
-        }
-        if ( AppearanceEditModelInternal::isSameSelection( before, _selection ) )
-            return false;
-        _state.record( before );
-        ++_revision;
-        return true;
+            return AppearanceEditModelInternal::isSameSelection( before, _selection ) == false;
+        } );
     }
 
     void AppearanceEditModel::previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const
     {
         AppearanceSelection::previewSelection( database, _selection, CharacterAppearanceSpec{}, nullptr, outResolved, outReport );
-    }
-
-    void AppearanceEditModel::recordUndo( string_view coalesceKey )
-    {
-        _state.record( _selection, coalesceKey );
-        ++_revision;
-    }
-
-    string AppearanceEditModel::makeKey( string_view kind, const hashed_string& target )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "%#:%#", kind, target.c_str() );
-        return string( key.view() );
     }
 } // namespace sw::editor

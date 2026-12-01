@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -32,7 +33,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    BonePoseEditModel::BonePoseEditModel( CommandStack& stack )
+    BonePoseEditModel::BonePoseEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _skeleton{}
         , _override{}
         , _state{ stack, _override.saveToString() }
@@ -40,7 +41,8 @@ namespace sw::editor
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _override; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const ReferencePoseOverride& snapshot )
-        { _override = snapshot; } ) );
+        { _override = snapshot; } ),
+                     std::move( readInteraction ) );
     }
 
     bool BonePoseEditModel::loadSkeleton( const AssetID& assetID )
@@ -98,31 +100,31 @@ namespace sw::editor
         return unexpected( Error{ ErrorKind::NotFound, "Bone is not in the skeleton", bone.view() } );
     }
 
-    void BonePoseEditModel::recordUndo( const hashed_string& bone, string_view fieldName )
+    void BonePoseEditModel::commitOverride( string_view label, const BoneOverride& edit )
     {
-        StringBuilder<constant::buffer::kMax128> key;
-        if ( fieldName.empty() == false )
-            key.appendFormat( "%#:%#", fieldName, bone.c_str() );
-        _state.record( _override, key.view() );
+        (void)_state.getEditRecorder().edit( label, [this, &edit]()
+        {
+            _override.setOverride( edit );
+            return true;
+        } );
     }
 
-    expected<bool> BonePoseEditModel::setTranslation( const hashed_string& bone, const float3& translation, EditInteraction interaction )
+    expected<bool> BonePoseEditModel::setTranslation( const hashed_string& bone, const float3& translation )
     {
         const expected<BoneTransform> current = findCurrent( bone );
         if ( current.has_value() == false )
             return unexpected( current.error() );
         if ( current->_translation == translation )
             return false;
-        recordUndo( bone, interaction == EditInteraction::Continuous ? string_view( "translation" ) : string_view{} );
         BoneOverride edit;
         edit._bone        = bone;
         edit._translation = translation;
         edit._fieldMask   = BoneOverride::kTranslationBit;
-        _override.setOverride( edit );
+        commitOverride( "Move Bone", edit );
         return true;
     }
 
-    expected<bool> BonePoseEditModel::setRotationDegrees( const hashed_string& bone, const float3& degrees, EditInteraction interaction )
+    expected<bool> BonePoseEditModel::setRotationDegrees( const hashed_string& bone, const float3& degrees )
     {
         const expected<BoneTransform> current = findCurrent( bone );
         if ( current.has_value() == false )
@@ -130,28 +132,26 @@ namespace sw::editor
         const quaternion rotation = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
         if ( BonePoseEditModelInternal::isSameRotation( current->_rotation, rotation ) )
             return false;
-        recordUndo( bone, interaction == EditInteraction::Continuous ? string_view( "rotation" ) : string_view{} );
         BoneOverride edit;
         edit._bone      = bone;
         edit._rotation  = rotation;
         edit._fieldMask = BoneOverride::kRotationBit;
-        _override.setOverride( edit );
+        commitOverride( "Rotate Bone", edit );
         return true;
     }
 
-    expected<bool> BonePoseEditModel::setScale( const hashed_string& bone, const float3& scale, EditInteraction interaction )
+    expected<bool> BonePoseEditModel::setScale( const hashed_string& bone, const float3& scale )
     {
         const expected<BoneTransform> current = findCurrent( bone );
         if ( current.has_value() == false )
             return unexpected( current.error() );
         if ( current->_scale == scale )
             return false;
-        recordUndo( bone, interaction == EditInteraction::Continuous ? string_view( "scale" ) : string_view{} );
         BoneOverride edit;
         edit._bone      = bone;
         edit._scale     = scale;
         edit._fieldMask = BoneOverride::kScaleBit;
-        _override.setOverride( edit );
+        commitOverride( "Scale Bone", edit );
         return true;
     }
 
@@ -159,10 +159,12 @@ namespace sw::editor
     {
         if ( hasOverride( bone ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Bone has no override", bone.view() } );
-        recordUndo( bone, {} );
-        const bool bRemoved = _override.removeOverride( bone );
-        SW_ASSERT( bRemoved );
-        (void)bRemoved;
+        (void)_state.getEditRecorder().edit( "Reset Bone", [this, &bone]()
+        {
+            const bool bRemoved = _override.removeOverride( bone );
+            SW_ASSERT( bRemoved );
+            return bRemoved;
+        } );
         return {};
     }
 
@@ -176,11 +178,14 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "Mirror bone is not in the skeleton", counterpart.view() } );
         if ( hasOverride( bone ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Bone has no override to mirror", bone.view() } );
-        recordUndo( bone, {} );
-        _override.addMirrorPair( bone, counterpart );
-        const bool bMirrored = _override.mirrorOverride( bone );
-        SW_ASSERT( bMirrored );
-        (void)bMirrored;
+        (void)_state.getEditRecorder().edit( "Mirror Bone", [this, &bone, &counterpart]()
+        {
+            _override.addMirrorPair( bone, counterpart );
+            const bool bMirrored = _override.mirrorOverride( bone );
+            SW_ASSERT( bMirrored );
+            (void)bMirrored;
+            return true;
+        } );
         return counterpart;
     }
 

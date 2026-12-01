@@ -116,9 +116,17 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    EditInteraction CharacterEditorPanel::readEditInteraction() const
+    {
+        // 위젯 끌기 · 기즈모 끌기 · 몸 표면 층 끌기 가운데 하나라도 쥐고 있으면 편집이 한 구간이다
+        const bool bHolding = EditorWidgets::getEditInteraction() == EditInteraction::Continuous || _gizmo.isDragging() || _bBodyPickDrag == SW_TRUE;
+        return bHolding ? EditInteraction::Continuous : EditInteraction::Commit;
+    }
+
     void CharacterEditorPanel::drawDocumentContent()
     {
         using PackDataState = CharacterEditorViewModel::PackDataState;
+        _document.flushEdits(); // 지난 그리기에 놓은 끌기는 여기서 되돌리기 한 단계로 오른다
         _document.ensurePackData();
         if ( _document.getPaths()._rigPath.empty() )
             _bRigPreview = false; // 리그가 없는 게임으로 바뀌면 켜 둔 단추도 내린다
@@ -439,23 +447,17 @@ namespace sw::editor
         float3 translation = socket._translation;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Translation" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Translation" ), &translation._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( sockets.setTranslation( name, translation, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            sockets.endContinuousEdit();
+            _document.reportEdit( sockets.setTranslation( name, translation ) );
 
         float3 degrees = socket._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Rotation" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), &degrees._x, CharacterEditorPanelInternal::kRotationDragSpeed ) )
-            _document.reportEdit( sockets.setRotationDegrees( name, degrees, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            sockets.endContinuousEdit();
+            _document.reportEdit( sockets.setRotationDegrees( name, degrees ) );
 
         float3 scale = socket._scale;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Scale" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Scale" ), &scale._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( sockets.setScale( name, scale, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            sockets.endContinuousEdit();
+            _document.reportEdit( sockets.setScale( name, scale ) );
 
         int32 anchorIndex = socket._anchor == SocketAnchor::Surface ? 1 : 0;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Anchor" ) );
@@ -558,24 +560,18 @@ namespace sw::editor
         float3 translation = current._translation;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneTranslation" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonetranslation" ), &translation._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( pose.setTranslation( bone, translation, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            pose.endContinuousEdit();
+            _document.reportEdit( pose.setTranslation( bone, translation ) );
         EditorAutomationMarks::record( "charactereditor.bone.translation" );
 
         float3 degrees = current._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneRotation" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonerotation" ), &degrees._x, CharacterEditorPanelInternal::kRotationDragSpeed ) )
-            _document.reportEdit( pose.setRotationDegrees( bone, degrees, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            pose.endContinuousEdit();
+            _document.reportEdit( pose.setRotationDegrees( bone, degrees ) );
 
         float3 scale = current._scale;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneScale" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonescale" ), &scale._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( pose.setScale( bone, scale, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            pose.endContinuousEdit();
+            _document.reportEdit( pose.setScale( bone, scale ) );
 
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.hasOverride( bone ) == false );
@@ -615,10 +611,11 @@ namespace sw::editor
         gatherBodyTab();
         const BodyCustomizationViewState& state = _bodyState;
         _document.openBodyData( state._bodyShapes ); // 고친 파일은 다시 읽지 않는다
-        _published._bodyDataDirty       = _document.isBodyDataUnsaved() ? 1u : 0u;
-        _published._bodyLayerCount      = static_cast<uint32>( state._listLayer.size() );
-        _published._bodyHiddenSlotCount = static_cast<uint32>( std::count_if( state._listSlot.begin(), state._listSlot.end(), []( const BodyCustomizationViewState::SlotRow& row )
-        { return row._bHidden == SW_TRUE; } ) );
+        _published._bodyDataDirty           = _document.isBodyDataUnsaved() ? 1u : 0u;
+        _published._bodyDataSerializeMicros = _document.getBodyDataSerializeMicros();
+        _published._bodyLayerCount          = static_cast<uint32>( state._listLayer.size() );
+        _published._bodyHiddenSlotCount     = static_cast<uint32>( std::count_if( state._listSlot.begin(), state._listSlot.end(), []( const BodyCustomizationViewState::SlotRow& row )
+            { return row._bHidden == SW_TRUE; } ) );
         if ( _document.isDatabaseLoaded() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "LoadTheItemsFileAndTheAppearanceFolder" ) );
@@ -723,11 +720,9 @@ namespace sw::editor
                         float32 arrRange[2] = { Internal::readFloat( shapes.readAttribute( arrAxis, "min" ) ), Internal::readFloat( shapes.readAttribute( arrAxis, "max" ) ) };
                         if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), arrRange, Internal::kDragSpeed ) )
                         {
-                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0], EditInteraction::Continuous );
-                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1], EditInteraction::Continuous );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0] );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1] );
                         }
-                        if ( ImGui::IsItemDeactivatedAfterEdit() )
-                            shapes.endContinuousEdit();
                     }
                 }
             }
@@ -849,9 +844,7 @@ namespace sw::editor
                         bChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &value, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
                     }
                     if ( bChanged )
-                        (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, field._pAttribute, value, EditInteraction::Continuous );
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        profiles.endContinuousEdit();
+                        (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, field._pAttribute, value );
                 }
             }
             EditorAutomationMarks::record( "charactereditor.body.jiggle" );
@@ -865,9 +858,7 @@ namespace sw::editor
             float32                        intensity      = state._wrinkleIntensity;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "WrinkleIntensity" ) );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##wrinkleIntensity" ), &intensity, static_cast<float32>( intensityRange._clampMin ), static_cast<float32>( intensityRange._clampMax ) ) )
-                (void)BodyCustomizationViewModel::setWrinkleIntensity( profiles, state._bodyProfile, intensity, EditInteraction::Continuous );
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                profiles.endContinuousEdit();
+                (void)BodyCustomizationViewModel::setWrinkleIntensity( profiles, state._bodyProfile, intensity );
             for ( const BodyCustomizationViewState::WrinkleRow& row : state._listWrinkle )
             {
                 const WrinkleRegionDef& region = row._region;
@@ -888,9 +879,7 @@ namespace sw::editor
                         bWeightChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &weight, static_cast<float32>( weightRange._clampMin ), static_cast<float32>( weightRange._clampMax ) );
                     }
                     if ( bWeightChanged )
-                        (void)BodyCustomizationViewModel::setWrinkleWeight( profiles, state._bodyProfile, region._region, source._expression, weight, EditInteraction::Continuous );
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        profiles.endContinuousEdit();
+                        (void)BodyCustomizationViewModel::setWrinkleWeight( profiles, state._bodyProfile, region._region, source._expression, weight );
                 }
             }
             ImGui::Separator();
@@ -907,15 +896,13 @@ namespace sw::editor
                 {
                     const EditorIDScope idScope2( static_cast<int32>( point ) );
                     bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &listPoint[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        profiles.endContinuousEdit();
                 }
                 if ( bChanged )
-                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, EditInteraction::Continuous );
+                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
                 {
                     listPoint.push_back( listPoint.back() );
-                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, EditInteraction::Commit );
+                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
                 }
                 ImGui::SameLine();
                 {
@@ -923,7 +910,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
                     {
                         listPoint.pop_back();
-                        (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, EditInteraction::Commit );
+                        (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
                     }
                 }
                 struct FluidField
@@ -949,9 +936,7 @@ namespace sw::editor
                         bValueChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, field._speed, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
                     }
                     if ( bValueChanged )
-                        (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, field._pAttribute, value, EditInteraction::Continuous );
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        profiles.endContinuousEdit();
+                        (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, field._pAttribute, value );
                 }
             }
             EditorAutomationMarks::record( "charactereditor.body.fluids" );
@@ -988,10 +973,7 @@ namespace sw::editor
         if ( bPress == false || ( bPlacingLayer == false && pointer.wasPressed( EditorMouseButton::Left ) == false ) )
         {
             if ( _bBodyPickDrag == SW_TRUE && bDown == false )
-            {
-                _document.getAppearanceModel().endContinuousEdit(); // 끌기가 끝났다 — 다음 끌기는 새 되돌리기 단계
-                _bBodyPickDrag = SW_FALSE;
-            }
+                _bBodyPickDrag = SW_FALSE; // 끌기가 끝났다. 다음 그리기의 `flushEdits` 가 한 단계로 올린다
             return;
         }
         Ray ray{};
@@ -1039,7 +1021,7 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##visible", &bVisible } ) )
             {
                 value._bHidden = bVisible ? SW_FALSE : SW_TRUE;
-                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditInteraction::Commit );
+                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
             }
             ImGui::SameLine();
             ImGui::TextUnformatted( value._layer.c_str() );
@@ -1059,7 +1041,7 @@ namespace sw::editor
             if ( row._listSwatch.empty() )
             {
                 if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditorWidgets::getEditInteraction() );
+                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
             }
             for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
             {
@@ -1069,7 +1051,7 @@ namespace sw::editor
                     if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
                     {
                         value._color = SRGBColor{ color._x, color._y, color._z, color._w };
-                        (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditInteraction::Commit );
+                        (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
                     }
                 }
                 ImGui::SameLine();
@@ -1077,9 +1059,7 @@ namespace sw::editor
             ImGui::NewLine();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerOpacity" ), SW_LOCKEY( "EdPlugin", "LayerOpacityTooltip" ) );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##opacity" ), &value._opacity, 0.0f, 1.0f ) )
-                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditInteraction::Continuous );
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                appearance.endContinuousEdit();
+                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
             if ( row._bPlaceable == SW_TRUE )
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
@@ -1109,9 +1089,7 @@ namespace sw::editor
                     bChanged       = true;
                 }
                 if ( bChanged )
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditInteraction::Continuous );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    appearance.endContinuousEdit();
+                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
             }
         }
     }
@@ -1301,9 +1279,7 @@ namespace sw::editor
             const EditorIDScope idScope( value._parameter.c_str() );
             EditorWidgets::drawPropertyRowLabel( value._parameter.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &number, CharacterEditorPanelInternal::kDragSpeed ) )
-                (void)appearance.setNumber( value._parameter, number, EditInteraction::Continuous ); // 같은 값이면 false 이고 그대로 둔다
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                appearance.endContinuousEdit();
+                (void)appearance.setNumber( value._parameter, number ); // 같은 값이면 false 이고 그대로 둔다
         }
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SlidersColoursAndChoicesOfTheSchemaAre" ) );
     }
@@ -1345,11 +1321,9 @@ namespace sw::editor
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
                     if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, param._min, param._max ) )
                     {
-                        appearance.setNumberSymmetric( pSchema->_listParameter, param, number, EditInteraction::Continuous );
+                        appearance.setNumberSymmetric( pSchema->_listParameter, param, number );
                     }
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        appearance.endContinuousEdit();
                     if ( bFirstSlider )
                         EditorAutomationMarks::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
                     bFirstSlider = false;
@@ -1363,11 +1337,9 @@ namespace sw::editor
                     if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##value" ), arrColor ) )
                     {
                         const float4 edited{ arrColor[0], arrColor[1], arrColor[2], arrColor[3] };
-                        appearance.setColorSymmetric( pSchema->_listParameter, param, edited, EditInteraction::Continuous );
+                        appearance.setColorSymmetric( pSchema->_listParameter, param, edited );
                     }
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        appearance.endContinuousEdit();
                     break;
                 }
                 case CustomizationKind::Choice:

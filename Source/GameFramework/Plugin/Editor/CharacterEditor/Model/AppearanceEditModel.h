@@ -12,7 +12,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
@@ -36,8 +35,13 @@ namespace sw::editor
     class AppearanceEditModel
     {
     public:
-        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
-        explicit AppearanceEditModel( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param readInteraction 위젯 · 기즈모를 끄는 중인지 읽습니다. 끄는 동안의 편집은 한 단계다(`flushEdit` 가 놓은 뒤 올린다). 묶지 않으면 편집마다 한 단계다.
+         */
+        explicit AppearanceEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
         void                       setSelection( const AppearanceSelection& selection );
@@ -54,7 +58,7 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 바뀌는 것이 없으면(이미 같은 값) false 를 반환하고 되돌리기 기록도 남기지 않습니다.
-        // interaction 이 Continuous 면 같은 대상의 연속 편집(슬라이더 끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
+        // 슬라이더 · 기즈모를 끄는 동안의 편집은 되돌리기 한 단계입니다(생성자의 읽기 함수가 정한다).
 
         /** @brief 슬롯에 아이템을 입힙니다. @p itemID 가 비면 그 슬롯을 "비움" 으로 둡니다. 슬롯 요청이 없으면 만듭니다. */
         bool setSlotItem( const hashed_string& slot, const hashed_string& itemID );
@@ -69,16 +73,16 @@ namespace sw::editor
         /** @brief 피부 층을 @p delta 칸 옮깁니다(−1 아래로 · +1 위로 — 목록 뒤가 위다). 끝을 넘으면 false 입니다. */
         bool moveSkinLayer( uint32 index, int32 delta );
         /** @brief 피부 층 하나의 값(색 · 불투명도 · 배치 · 대칭 · 숨김)을 바꿉니다. */
-        bool setSkinLayer( uint32 index, const SkinLayerValue& value, EditInteraction interaction );
-        bool setNumber( const hashed_string& parameter, float32 value, EditInteraction interaction );
-        bool setColor( const hashed_string& parameter, const float4& color, EditInteraction interaction );
+        bool setSkinLayer( uint32 index, const SkinLayerValue& value );
+        bool setNumber( const hashed_string& parameter, float32 value );
+        bool setColor( const hashed_string& parameter, const float4& color );
         bool setOption( const hashed_string& parameter, const hashed_string& option );
         /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
         static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
         /** @brief 값을 정하고 대칭 그룹(좌우 귀)의 짝도 같은 값으로 바꿉니다. 짝은 자기 범위로 자릅니다. */
-        void setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value, EditInteraction interaction );
+        void setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value );
         /** @brief 색을 정하고 대칭 그룹의 짝도 같은 색으로 바꿉니다. */
-        void setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color, EditInteraction interaction );
+        void setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color );
         /** @brief 꾸미기 값을 지웁니다(스키마 기본값으로 돌아갑니다). 없으면 false 입니다. */
         [[nodiscard]] bool removeValue( const hashed_string& parameter );
         bool               setBodyType( const hashed_string& bodyType );
@@ -86,8 +90,8 @@ namespace sw::editor
         bool               setFace( const hashed_string& face );
         bool               setBasePreset( const hashed_string& basePresetID );
         bool               setSeed( uint32 seed );
-        /** @brief 연속 편집을 끝냅니다. 다음 편집은 새 되돌리기 단계를 만듭니다. */
-        void endContinuousEdit() { _state.endCoalescing(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
 
         /** @brief 슬롯에 입힌 아이템을 반환합니다. 슬롯 요청이 없거나 비움이면 빈 이름입니다. */
         hashed_string findSlotItem( const hashed_string& slot ) const;
@@ -115,8 +119,9 @@ namespace sw::editor
         void previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const;
 
     private:
-        void          recordUndo( string_view coalesceKey );
-        static string makeKey( string_view kind, const hashed_string& target );
+        /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부르고, 바뀌었으면 세대를 올립니다. 이 .cpp 만 쓴다. */
+        template <typename TMutate>
+        bool commitEdit( string_view label, TMutate&& mutate );
 
     private:
         using CaptureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::CaptureDelegate;

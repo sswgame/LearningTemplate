@@ -13,6 +13,7 @@
         "Editor.NetPlayMeasuredLossPercent": "연결의 손실 값은 표본 창을 지나 부드럽게 오르고 netplay.stats 는 한 순간만 읽어 시나리오로 흔들린다. 손실 측정은 단위 테스트 NetEndpointTest 가 본다",
         "Animation.CrowdVertexAnimationMeshes": "아주 먼 군중의 정점 애니메이션을 켠 콘텐츠가 아직 없어 값이 늘 0 이다 - 그런 콘텐츠를 놓을 때 판정한다",
         "Editor.AssetImportFinishedCount": "임포트 끝 횟수 진단 값. 임포트를 끝까지 기다리는 판정은 Editor.AssetImportBusy 가 한다",
+        "Editor.CharacterEditorBodyDataSerializeMicros": "시간 값이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 몸 데이터 편집이 글 전체를 다시 쓰는 비용을 통합 측정이 characterbodyedit 시나리오 뒤에 읽는다",
         "Editor.CharacterEditorPenetrationMarks": "관통 점은 피팅 데이터가 겹치는 차림에서만 찍힌다(charactereditor 시나리오 주석) - 겹치는 데이터가 시험 팩에 없다",
         "SocketPartPoolSubsystem.TakeHits": "재스폰이 있어야 오른다. 카운터 자체는 단위 테스트(SocketPartPoolTest)가 본다",
         "Render.StillFrames": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderTemporalAccumulation)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",

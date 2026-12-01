@@ -80,7 +80,8 @@ namespace sw::editor
 
     PairedAnimationPanel::PairedAnimationPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, PairedAnimationPanelInternal::kInitialSize }
-        , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
+        , _model{ getDocumentCommandStack(), SW_DELEGATE_LAMBDA( PairedAnimationEditModel::InteractionDelegate, [this]()
+    { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
         , _previewDriver{}
         , _listFiredNotify{}
@@ -139,7 +140,7 @@ namespace sw::editor
                 return;
             const uint32  notifyIndex = static_cast<uint32>( _panel._selectedNotify );
             const float32 time        = MathUtil::clamp( listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration.toSecondsFloat32() );
-            _panel.reportEdit( _panel._model.setNotifyTime( notifyIndex, time, EditInteraction::Commit ) );
+            _panel.reportEdit( _panel._model.setNotifyTime( notifyIndex, time ) );
         }
 
         void recordRowMark( int32 row ) const override
@@ -165,8 +166,16 @@ namespace sw::editor
         }
     };
 
+    EditInteraction PairedAnimationPanel::readEditInteraction() const
+    {
+        // 위젯 끌기와 오프셋 기즈모 끌기 가운데 하나라도 쥐고 있으면 편집이 한 구간이다
+        const bool bHolding = EditorWidgets::getEditInteraction() == EditInteraction::Continuous || _gizmo.isDragging();
+        return bHolding ? EditInteraction::Continuous : EditInteraction::Commit;
+    }
+
     void PairedAnimationPanel::drawDocumentContent()
     {
+        _model.flushEdit(); // 지난 그리기에 놓은 끌기는 여기서 되돌리기 한 단계로 오른다
         updateFocusedDocument();
         ensureDocumentLoaded();
         beginPreviewFrame();
@@ -188,7 +197,7 @@ namespace sw::editor
         {
             bool           bEdited = false;
             expected<void> edit{};
-            _previewDriver.sync( getPreviewScene(), _model, _gizmo.hasMouse(), _status, bEdited, edit );
+            _previewDriver.sync( getPreviewScene(), _model, _status, bEdited, edit );
             if ( bEdited )
                 reportEdit( edit );
         }
@@ -270,9 +279,7 @@ namespace sw::editor
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "DurationS" ) );
         EditorChrome::setNextItemWidthColumns( 16.0f );
         if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Durations" ), &duration, 0.01f, 0.01f, 60.0f, "%.3f" ) )
-            reportEdit( _model.setDuration( duration, EditInteraction::Continuous ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            _model.endContinuousEdit();
+            reportEdit( _model.setDuration( duration ) );
         EditorAutomationMarks::record( "pairedanim.duration" );
 
         // 공유 시간축의 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(readPreviewTimeline · seekPreviewTimeline).
@@ -343,18 +350,14 @@ namespace sw::editor
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "StartS" ) );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Starts" ), &start, 0.01f, 0.0f, _model.getContent()._duration.toSecondsFloat32(), "%.3f" ) )
-                    reportEdit( _model.setRoleStart( roleIndex, start, EditInteraction::Continuous ) );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    _model.endContinuousEdit();
+                    reportEdit( _model.setRoleStart( roleIndex, start ) );
                 ImGui::SameLine();
             }
             float32 arrBlend[2] = { role._enterBlendSeconds.toSecondsFloat32(), role._exitBlendSeconds.toSecondsFloat32() };
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "EnterExitBlendS" ) );
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, 0.01f, 0.0f, 5.0f, "%.3f" ) )
-                reportEdit( _model.setRoleBlend( roleIndex, Duration::fromSeconds( arrBlend[0] ), Duration::fromSeconds( arrBlend[1] ), EditInteraction::Continuous ) );
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                _model.endContinuousEdit();
+                reportEdit( _model.setRoleBlend( roleIndex, Duration::fromSeconds( arrBlend[0] ), Duration::fromSeconds( arrBlend[1] ) ) );
 
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             if ( bAligned )
@@ -364,16 +367,12 @@ namespace sw::editor
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "OffsetM" ) );
                 EditorChrome::setNextItemWidthColumns( 32.0f );
                 const bool bOffsetChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Offsetm" ), offset.data(), 0.01f, -10.0f, 10.0f, "%.3f" );
-                const bool bOffsetDone    = ImGui::IsItemDeactivatedAfterEdit();
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "YawDeg" ) );
                 EditorChrome::setNextItemWidthColumns( 13.0f );
                 const bool bYawChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Yawdeg" ), &yawDegrees, 0.5f, -180.0f, 180.0f, "%.1f" );
-                const bool bYawDone    = ImGui::IsItemDeactivatedAfterEdit();
                 if ( bOffsetChanged || bYawChanged )
-                    reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ), EditInteraction::Continuous ) );
-                if ( bOffsetDone || bYawDone )
-                    _model.endContinuousEdit();
+                    reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ) ) );
                 EditorAutomationMarks::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "AnchorRelativeRootPositionAndYawAt" ) );
             }
@@ -383,9 +382,7 @@ namespace sw::editor
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "WarpEndS" ) );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Warpends" ), &warpEnd, 0.01f, 0.0f, 10.0f, "%.3f" ) )
-                    reportEdit( _model.setRoleWarpEnd( roleIndex, warpEnd, EditInteraction::Continuous ) );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    _model.endContinuousEdit();
+                    reportEdit( _model.setRoleWarpEnd( roleIndex, warpEnd ) );
             }
         }
     }
@@ -403,9 +400,7 @@ namespace sw::editor
             float32 time = notify._time;
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Time" ), &time, PairedAnimationPanelInternal::kNotifyTimeDrag, 0.0f, content._duration.toSecondsFloat32(), "%.3f s" ) ) // 시간축 위치는 역할 트랙의 키가 맡고 여기는 값 칸이다
-                reportEdit( _model.setNotifyTime( notifyIndex, time, EditInteraction::Continuous ) );
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                _model.endContinuousEdit();
+                reportEdit( _model.setNotifyTime( notifyIndex, time ) );
             EditorAutomationMarks::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 19.0f );

@@ -75,9 +75,9 @@ SW_TEST_CASE_F( BodyCustomizationEditTest, ReorderHideRemoveAndHideSlot )
 
     SkinLayerValue hidden = _model.getSelection()._listSkinLayer[1];
     hidden._bHidden       = SW_TRUE;
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSkinLayer( _model, 1, hidden, EditInteraction::Commit ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSkinLayer( _model, 1, hidden ) );
     SW_EXPECT_EQUAL( SW_TRUE, _model.getSelection()._listSkinLayer[1]._bHidden );
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::setSkinLayer( _model, 1, hidden, EditInteraction::Commit ) ); // 같은 값은 기록하지 않는다
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::setSkinLayer( _model, 1, hidden ) ); // 같은 값은 기록하지 않는다
 
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSlotHidden( _model, hashed_string( "Head" ), true ) );
     SW_EXPECT_EQUAL( SW_TRUE, _model.getSelection()._listSlot[0]._bHiddenByPlayer );
