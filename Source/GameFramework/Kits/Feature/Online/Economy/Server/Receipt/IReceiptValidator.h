@@ -197,12 +197,12 @@ namespace sw
         virtual void removeRefund( const ReceiptRefundNotification& notification ) { (void)notification; }
         /** @brief 환불 조회 구간을 저장소에 남겨야 하는 제공자이면 true 입니다. 서비스가 기동 때 읽어 `restoreRefundCursor` 로 넘기고, 옮겨지면 `takeRefundCursor` 로 받아 씁니다. */
         virtual bool usesRefundCursor() const { return false; }
-        /** @brief 저장소에 남은 조회 기준 시각(유닉스 밀리초, 없으면 0)을 넘깁니다. `usesRefundCursor` 인 제공자는 이것을 받기 전에 조회를 시작하지 않습니다 — 먼저 시작하면 재시작이 구간을 건너뛴다. */
-        virtual void restoreRefundCursor( int64 lastReadMs ) { (void)lastReadMs; }
+        /** @brief 저장소에 남은 조회 기준 시각(없으면 유닉스 시각 0)을 넘깁니다. `usesRefundCursor` 인 제공자는 이것을 받기 전에 조회를 시작하지 않습니다 — 먼저 시작하면 재시작이 구간을 건너뛴다. */
+        virtual void restoreRefundCursor( UnixMilliseconds lastRead ) { (void)lastRead; }
         /** @brief 끝까지 읽은 조회로 기준이 옮겨졌으면 그 시각과 true 입니다. 한 번 꺼내면 다음에 옮겨질 때까지 false 입니다. */
-        [[nodiscard]] virtual bool takeRefundCursor( int64& outLastReadMs )
+        [[nodiscard]] virtual bool takeRefundCursor( UnixMilliseconds& outLastRead )
         {
-            (void)outLastReadMs;
+            (void)outLastRead;
             return false;
         }
         /** @brief 지급 뒤 스토어에 알려야 하는 제공자이면 true 입니다(구글의 구매 확인). 서비스가 남은 알림을 주기적으로 읽어 다시 보냅니다. */

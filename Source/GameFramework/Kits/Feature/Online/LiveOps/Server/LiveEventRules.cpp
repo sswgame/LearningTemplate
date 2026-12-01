@@ -39,10 +39,10 @@ namespace sw
             outWindowEnd   = definition._end;
             return true;
         }
-        const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), now );
-        if ( occurrenceMs.has_value() == false )
+        const optional<UnixMilliseconds> latest = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), now );
+        if ( latest.has_value() == false )
             return false;
-        const UnixMilliseconds occurrence{ *occurrenceMs };
+        const UnixMilliseconds occurrence    = *latest;
         const UnixMilliseconds occurrenceEnd = occurrence + definition._activeDurationMs;
         if ( now >= occurrenceEnd )
             return false;

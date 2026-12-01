@@ -307,12 +307,12 @@ namespace sw
         {
             for ( IReceiptValidator* pValidator : _settings._pReceiptRegistry->getValidators() )
             {
-                int64 lastReadMs = 0;
-                if ( pValidator->takeRefundCursor( lastReadMs ) == false )
+                UnixMilliseconds lastRead;
+                if ( pValidator->takeRefundCursor( lastRead ) == false )
                     continue;
-                const EconomyRefundCursor cursor{ pValidator->getStoreName(), lastReadMs };
+                const EconomyRefundCursor cursor{ pValidator->getStoreName(), lastRead };
                 _store.submit( [cursor]( IServiceStoreConnection& connection )
-                { return EconomyStoreLogic::writeRefundCursor( connection, cursor._storeName, cursor._lastReadMs ); },
+                { return EconomyStoreLogic::writeRefundCursor( connection, cursor._storeName, cursor._lastRead ); },
                                [this, cursor]( ServiceStoreResult result, ServiceStoreCompletion completion )
                 { completeRefundCursorWrite( cursor, result, completion ); } );
             }
@@ -324,7 +324,7 @@ namespace sw
         for ( const IReceiptValidator* pValidator : _settings._pReceiptRegistry->getValidators() )
         {
             if ( pValidator->usesRefundCursor() )
-                listCursor.push_back( EconomyRefundCursor{ pValidator->getStoreName(), 0 } );
+                listCursor.push_back( EconomyRefundCursor{ pValidator->getStoreName(), UnixMilliseconds{} } );
         }
         if ( listCursor.empty() )
         {
@@ -338,7 +338,7 @@ namespace sw
             read._result = ServiceStoreResult::Ok;
             for ( EconomyRefundCursor& cursor : listCursor )
             {
-                read._result = EconomyStoreLogic::readRefundCursor( connection, cursor._storeName, cursor._lastReadMs );
+                read._result = EconomyStoreLogic::readRefundCursor( connection, cursor._storeName, cursor._lastRead );
                 if ( read._result != ServiceStoreResult::Ok )
                     break; // 하나라도 못 읽으면 다시 읽는다 — 그 스토어를 기준 없이 시작하면 구간을 건너뛴다
             }
@@ -361,7 +361,7 @@ namespace sw
         {
             IReceiptValidator* pValidator = _settings._pReceiptRegistry->findValidator( cursor._storeName );
             if ( pValidator != nullptr )
-                pValidator->restoreRefundCursor( cursor._lastReadMs );
+                pValidator->restoreRefundCursor( cursor._lastRead );
         }
         _bRefundCursorsRestored = SW_TRUE;
     }

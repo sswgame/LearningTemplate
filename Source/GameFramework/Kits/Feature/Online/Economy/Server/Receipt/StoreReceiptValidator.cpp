@@ -41,9 +41,9 @@ namespace sw
         , _lookback{ lookback }
         , _maxAge{ maxAge }
         , _next{}
-        , _lastMs{ 0 }
-        , _startMs{ 0 }
-        , _cursorMs{ 0 }
+        , _last{}
+        , _start{}
+        , _cursor{}
         , _bInFlight{ SW_FALSE }
     {
     }
@@ -54,37 +54,37 @@ namespace sw
             return false;
         _bInFlight = SW_TRUE;
         _next      = now + _interval;
-        if ( _cursorMs != 0 )
+        if ( _cursor != UnixMilliseconds{} )
             return true; // 잘린 조회를 잇는다 — 끝 시각은 처음 정한 그대로다
-        _startMs = now.count();
-        if ( _lastMs == 0 )
-            _lastMs = now.count();
+        _start = now;
+        if ( _last == UnixMilliseconds{} )
+            _last = now;
         return true;
     }
 
-    int64 ReceiptPollWindow::getFromMs() const
+    UnixMilliseconds ReceiptPollWindow::getFrom() const
     {
-        if ( _cursorMs != 0 )
-            return _cursorMs;
-        const int64 fromMs = _lastMs - _lookback.toMilliseconds();
+        if ( _cursor != UnixMilliseconds{} )
+            return _cursor;
+        const UnixMilliseconds from = _last - _lookback;
         if ( _maxAge <= Duration::zero() )
-            return fromMs;
-        const int64 oldestMs = _startMs - _maxAge.toMilliseconds();
-        return fromMs < oldestMs ? oldestMs : fromMs; // 스토어가 받지 않는 시작점은 그 조회를 영원히 400 으로 만든다
+            return from;
+        const UnixMilliseconds oldest = _start - _maxAge;
+        return from < oldest ? oldest : from; // 스토어가 받지 않는 시작점은 그 조회를 영원히 400 으로 만든다
     }
 
     Duration ReceiptPollWindow::getLost() const
     {
-        if ( _cursorMs != 0 || _maxAge <= Duration::zero() )
+        if ( _cursor != UnixMilliseconds{} || _maxAge <= Duration::zero() )
             return Duration::zero();
-        const Duration lost = Duration::fromMilliseconds( _startMs - _lastMs ) + _lookback - _maxAge; // (시작 - 한계) - (기준 - 겹침)
+        const Duration lost = ( _start - _maxAge ) - ( _last - _lookback ); // (시작 - 한계) - (기준 - 겹침)
         return lost > Duration::zero() ? lost : Duration::zero();
     }
 
     void ReceiptPollWindow::finishRead()
     {
-        _lastMs    = _startMs;
-        _cursorMs  = 0;
+        _last      = _start;
+        _cursor    = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
 
@@ -95,13 +95,13 @@ namespace sw
 
     void ReceiptPollWindow::finishIncomplete()
     {
-        _cursorMs  = 0;
+        _cursor    = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
 
-    void ReceiptPollWindow::continueFrom( int64 cursorMs )
+    void ReceiptPollWindow::continueFrom( UnixMilliseconds cursor )
     {
-        _cursorMs  = cursorMs;
+        _cursor    = cursor;
         _next      = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
@@ -128,18 +128,18 @@ namespace sw
 
     StoreReceiptValidator::~StoreReceiptValidator() = default;
 
-    void StoreReceiptValidator::restoreRefundCursor( int64 lastReadMs )
+    void StoreReceiptValidator::restoreRefundCursor( UnixMilliseconds lastRead )
     {
-        _refundWindow.restore( lastReadMs );
+        _refundWindow.restore( lastRead );
         _bCursorRestored = SW_TRUE;
     }
 
-    bool StoreReceiptValidator::takeRefundCursor( int64& outLastReadMs )
+    bool StoreReceiptValidator::takeRefundCursor( UnixMilliseconds& outLastRead )
     {
         if ( _bCursorMoved == SW_FALSE )
             return false;
         _bCursorMoved = SW_FALSE;
-        outLastReadMs = _refundWindow.getLastReadMs();
+        outLastRead   = _refundWindow.getLastRead();
         return true;
     }
 
@@ -497,9 +497,9 @@ namespace sw
         }
         if ( page._bTruncated == SW_TRUE )
         {
-            if ( page._cursorMs > _refundWindow.getFromMs() )
+            if ( page._cursor > _refundWindow.getFrom() )
             {
-                _refundWindow.continueFrom( page._cursorMs ); // 다음 틱에 이어 읽는다. 읽지 못한 것이 있었으면 끝난 뒤에 구간을 묶는다
+                _refundWindow.continueFrom( page._cursor ); // 다음 틱에 이어 읽는다. 읽지 못한 것이 있었으면 끝난 뒤에 구간을 묶는다
                 return;
             }
             // 이을 시각이 없다 — 구간을 옮기면 잘린 뒤쪽의 환불을 영영 놓친다. 앞쪽은 이미 알렸다.

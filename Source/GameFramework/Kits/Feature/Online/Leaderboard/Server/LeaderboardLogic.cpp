@@ -1037,15 +1037,15 @@ namespace sw
         {
             case LeaderboardReset::Daily:
             {
-                schedule._kind                     = ScheduleKind::Daily;
-                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
-                return occurrenceMs.has_value() ? static_cast<uint64>( *occurrenceMs ) : uint64{ 0 };
+                schedule._kind                              = ScheduleKind::Daily;
+                const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
+                return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 }; // 기간 id 는 기간 시작 시각의 정수다
             }
             case LeaderboardReset::Weekly:
             {
-                schedule._kind                     = ScheduleKind::Weekly;
-                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
-                return occurrenceMs.has_value() ? static_cast<uint64>( *occurrenceMs ) : uint64{ 0 };
+                schedule._kind                              = ScheduleKind::Weekly;
+                const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
+                return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 };
             }
             case LeaderboardReset::Season:
             {

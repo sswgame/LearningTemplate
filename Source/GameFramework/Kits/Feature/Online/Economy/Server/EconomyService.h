@@ -80,8 +80,8 @@ namespace sw
     /** @brief 스토어 하나의 환불 조회 기준 시각입니다. */
     struct EconomyRefundCursor
     {
-        string _storeName{};
-        int64  _lastReadMs{ 0 };
+        string           _storeName{};
+        UnixMilliseconds _lastRead{};
     };
 } // namespace sw
 

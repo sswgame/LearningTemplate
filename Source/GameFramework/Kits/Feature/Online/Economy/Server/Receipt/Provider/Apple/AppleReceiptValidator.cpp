@@ -148,9 +148,9 @@ namespace sw
         JSONWriter writer{ body };
         writer.beginObject();
         writer.key( "startDate" );
-        writer.valueInt( getRefundWindow().getFromMs() );
+        writer.valueInt( getRefundWindow().getFrom().count() );
         writer.key( "endDate" );
-        writer.valueInt( getRefundWindow().getToMs() );
+        writer.valueInt( getRefundWindow().getTo().count() );
         writer.key( "notificationType" );
         writer.valueString( "REFUND" );
         writer.endObject();

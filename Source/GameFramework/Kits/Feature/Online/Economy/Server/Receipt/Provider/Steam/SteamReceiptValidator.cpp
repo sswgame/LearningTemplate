@@ -143,7 +143,7 @@ namespace sw
 
     expected<HTTPClientRequest> SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
-        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFromMs() ) : makeQueryURL( call._query._transactionID );
+        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFrom().count() ) : makeQueryURL( call._query._transactionID );
         expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
         StringUtil::wipeSecret( url ); // 출판사 키를 실은 글이다
         if ( sameOrigin.has_value() == false )
@@ -205,8 +205,8 @@ namespace sw
             const JSONValue order    = orders.at( index );
             int64           orderMs  = 0;
             const bool      bHasTime = parseTime( readText( order, "time" ), orderMs );
-            if ( bHasTime && orderMs > outPage._cursorMs )
-                outPage._cursorMs = orderMs; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
+            if ( bHasTime && UnixMilliseconds{ orderMs } > outPage._cursor )
+                outPage._cursor = UnixMilliseconds{ orderMs }; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
             const string           status   = readText( order, "status" );
             const bool             bWhole   = isRefundStatus( status );
             const bool             bPartial = isPartialRefundStatus( status );

@@ -120,7 +120,7 @@ namespace
             settings._voidedLookback        = Duration::fromMilliseconds( kLookbackMs );
             _pValidator                     = make_unique<GoogleReceiptValidator>( std::move( settings ), &_security, &_http._client );
             if ( bRestoreCursor )
-                _pValidator->restoreRefundCursor( 0 ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
+                _pValidator->restoreRefundCursor( UnixMilliseconds{} ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
         }
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
@@ -236,7 +236,7 @@ namespace
             settings._bRequireAppleMarkers = SW_TRUE;
             settings._bSandboxServer       = bSandboxServer ? SW_TRUE : SW_FALSE;
             _pValidator                    = make_unique<AppleReceiptValidator>( std::move( settings ), &_security, &_http._client );
-            _pValidator->restoreRefundCursor( 0 ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
+            _pValidator->restoreRefundCursor( UnixMilliseconds{} ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
         }
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
@@ -445,30 +445,30 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
     ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 5000 } ) ); // 진행 중
-    SW_EXPECT_EQUAL( int64( 990 ), window.getFromMs() );
-    SW_EXPECT_EQUAL( int64( 1000 ), window.getToMs() );
+    SW_EXPECT_EQUAL( int64( 990 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 1000 ), window.getTo().count() );
     window.finishFailed();
     SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 1099 } ) ); // 주기 전
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1100 } ) );
-    SW_EXPECT_EQUAL( int64( 990 ), window.getFromMs() ); // 첫 조회가 실패해도 그대로다
+    SW_EXPECT_EQUAL( int64( 990 ), window.getFrom().count() ); // 첫 조회가 실패해도 그대로다
     window.finishRead();
 
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1200 } ) );
-    SW_EXPECT_EQUAL( int64( 1090 ), window.getFromMs() );
-    window.continueFrom( 1150 );
+    SW_EXPECT_EQUAL( int64( 1090 ), window.getFrom().count() );
+    window.continueFrom( UnixMilliseconds{ 1150 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1201 } ) ); // 잘린 조회는 주기를 기다리지 않는다
-    SW_EXPECT_EQUAL( int64( 1150 ), window.getFromMs() );
-    SW_EXPECT_EQUAL( int64( 1200 ), window.getToMs() );
+    SW_EXPECT_EQUAL( int64( 1150 ), window.getFrom().count() );
+    SW_EXPECT_EQUAL( int64( 1200 ), window.getTo().count() );
     window.finishRead();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1301 } ) );
-    SW_EXPECT_EQUAL( int64( 1190 ), window.getFromMs() );
+    SW_EXPECT_EQUAL( int64( 1190 ), window.getFrom().count() );
 
     // 끝까지 갔지만 읽지 못한 항목이 있으면 이어 읽던 자리가 아니라 구간의 처음부터다.
-    window.continueFrom( 1250 );
+    window.continueFrom( UnixMilliseconds{ 1250 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1302 } ) );
     window.finishIncomplete();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1402 } ) );
-    SW_EXPECT_EQUAL( int64( 1190 ), window.getFromMs() );
+    SW_EXPECT_EQUAL( int64( 1190 ), window.getFrom().count() );
 }
 
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 시작점은 스토어가 받는 가장 오랜 시각으로 잘린다 — 그보다 앞이면 조회가 영원히 400 이다 */
@@ -478,29 +478,29 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     window.finishFailed();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 9000 } ) );
-    SW_EXPECT_EQUAL( int64( 8500 ), window.getFromMs() );
+    SW_EXPECT_EQUAL( int64( 8500 ), window.getFrom().count() );
 }
 
 /** @brief [StoreReceiptValidatorTest] 조회 구간의 영속: 넣은 기준에서 잇고, 스토어 한계에 잘린 길이를 알며, 잘린 조회를 잇는 동안에는 다시 세지 않는다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowRestoresAndKnowsWhatIsLost )
 {
     ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
-    window.restore( 800 );
+    window.restore( UnixMilliseconds{ 800 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
-    SW_EXPECT_EQUAL( int64( 790 ), window.getFromMs() ); // 재시작 전의 기준에서 잇는다
+    SW_EXPECT_EQUAL( int64( 790 ), window.getFrom().count() ); // 재시작 전의 기준에서 잇는다
     SW_EXPECT_TRUE( window.getLost() == Duration::zero() );
     window.finishRead();
-    SW_EXPECT_EQUAL( int64( 1000 ), window.getLastReadMs() );
+    SW_EXPECT_EQUAL( int64( 1000 ), window.getLastRead().count() );
 
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2000 } ) );
-    SW_EXPECT_EQUAL( int64( 1500 ), window.getFromMs() );
+    SW_EXPECT_EQUAL( int64( 1500 ), window.getFrom().count() );
     SW_EXPECT_EQUAL( int64( 510 ), window.getLost().toMilliseconds() ); // 990 ~ 1500 은 스토어에 물을 수 없다
-    window.continueFrom( 1700 );
+    window.continueFrom( UnixMilliseconds{ 1700 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2001 } ) );
     SW_EXPECT_TRUE( window.getLost() == Duration::zero() );
 
     ReceiptPollWindow noLimit( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
-    noLimit.restore( 1 );
+    noLimit.restore( UnixMilliseconds{ 1 } );
     SW_EXPECT_TRUE( noLimit.tryBegin( UnixMilliseconds{ 1000000 } ) );
     SW_EXPECT_TRUE( noLimit.getLost() == Duration::zero() );
 }
@@ -512,17 +512,17 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, RefundQueryWaitsForTheStoredCursor )
     rig.poll();
     SW_EXPECT_TRUE( rig._listVoidedStart.empty() );
 
-    int64 cursorMs = 0;
-    SW_EXPECT_FALSE( rig._pValidator->takeRefundCursor( cursorMs ) );
+    UnixMilliseconds cursor;
+    SW_EXPECT_FALSE( rig._pValidator->takeRefundCursor( cursor ) );
     const int64 storedMs = kNowMs - kPollMs * 5; // 다섯 주기 동안 꺼져 있었다 — 겹침(두 주기)보다 길다
-    rig._pValidator->restoreRefundCursor( storedMs );
+    rig._pValidator->restoreRefundCursor( UnixMilliseconds{ storedMs } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listVoidedStart.size() );
     SW_EXPECT_EQUAL( to_string( storedMs - kLookbackMs ), rig._listVoidedStart[0] );
 
-    SW_EXPECT_TRUE( rig._pValidator->takeRefundCursor( cursorMs ) );
-    SW_EXPECT_EQUAL( kNowMs, cursorMs );
-    SW_EXPECT_FALSE( rig._pValidator->takeRefundCursor( cursorMs ) );
+    SW_EXPECT_TRUE( rig._pValidator->takeRefundCursor( cursor ) );
+    SW_EXPECT_EQUAL( kNowMs, cursor.count() );
+    SW_EXPECT_FALSE( rig._pValidator->takeRefundCursor( cursor ) );
 }
 
 /** @brief [GoogleReceiptValidatorTest] 멈춘 동안 스토어 한계(구글 30 일)를 넘겼으면 잘린 구간을 경고하고, 한계 안에서 조회는 이어진다 */
@@ -531,7 +531,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, GapBeyondTheStoreLimitWarns )
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundGapBeyondStoreLimit" );
     constexpr int64 kDayMs = 24ll * 60 * 60 * 1000;
     GoogleFixture   rig( false );
-    rig._pValidator->restoreRefundCursor( kNowMs - 40 * kDayMs );
+    rig._pValidator->restoreRefundCursor( UnixMilliseconds{ kNowMs - 40 * kDayMs } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listVoidedStart.size() );
     SW_EXPECT_EQUAL( to_string( kNowMs - 29 * kDayMs ), rig._listVoidedStart[0] );
