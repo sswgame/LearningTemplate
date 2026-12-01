@@ -13,9 +13,12 @@ Scripts/lint/index_cache.py
 - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일만큼 옛 토큰을 빼고 새 토큰을
   더한다(옛 사실은 그 파일의 조각에 있다). 사실 전체를 한 번에 읽는 길은 없다 — 호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
 
-- 키는 git 이 이미 아는 해시다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 sha1 을 낸다.
+- 키는 git 블롭 id 다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 같은 식(`blob <크기>\0` + 내용의 sha1)으로 낸다.
+  같은 내용이면 스테이지했든 안 했든 키가 같다. 커밋 훅(스테이지됨)과 손 린트(스테이지 전)가 번갈아 돌아도 서로의 항목을 낡았다고 보지 않는다.
+- 저장소 하나의 읽기 → 다시 뽑기 → 쓰기는 프로세스 사이 잠금(`lock_shared_file`, 폴더 경로가 열쇠라 워크트리마다 따로) 안에서 한다.
+  같은 워크트리의 린트 둘이 겹쳐 쓰면 manifest 와 조각이 엇갈려 다음 읽기가 저장소 전체를 다시 뽑았다(lint-shape 가 실행마다 다른 수로 졌다).
 - 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일이 바뀌면(뽑는 법이 바뀌었다) 캐시를 통째로 버린다 — 판 번호를 손으로 올리지 않는다.
-- 캐시는 파생물이다. 없거나 깨지면(조각 해시가 manifest 와 다르다 — 쓰다 멈췄다) 처음부터 다시 뽑는다(정답은 늘 소스다).
+- 캐시는 파생물이다. 없거나 깨지면(manifest · 조각을 못 읽거나 조각 해시가 manifest 와 다르다) 처음부터 다시 뽑는다(정답은 늘 소스다).
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from common.config_file import read_json
+from common.shared_file_update import lock_shared_file
 from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
 from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
 
@@ -50,14 +54,19 @@ def get_dirty_files(project_root: Path) -> frozenset[str]:
 
 @functools.cache
 def get_working_tree_key(project_root: Path, relative: str) -> str | None:
-    """작업 트리 파일의 내용 키(없으면 None). 인덱스와 같은 파일은 블롭 id, 다르거나 새 파일은 읽어서 낸 sha1 — 물은 파일만 읽는다(새 파일이 많아도 모두 읽지 않는다)."""
+    """작업 트리 파일의 내용 키(없으면 None). 인덱스와 같은 파일은 블롭 id, 다르거나 새 파일은 읽어서 낸 블롭 id — 물은 파일만 읽는다(새 파일이 많아도 모두 읽지 않는다)."""
     if relative not in get_dirty_files(project_root):
         return get_index_keys(project_root).get(relative)
     try:
         data = read_bytes(project_root / relative)
     except OSError:
         return None
-    return None if data is None else "w" + hashlib.sha1(data).hexdigest()
+    return None if data is None else compute_blob_id(data)
+
+
+def compute_blob_id(data: bytes) -> str:
+    """`git hash-object` 와 같은 블롭 id. 저장소가 `eol=lf` 라 작업 트리 바이트가 블롭 내용이다(변환이 다른 파일은 그 파일만 다시 뽑는다)."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def read_working_tree(project_root: Path, list_relative: list[str], errors: str) -> dict[str, str | None]:
@@ -121,10 +130,12 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
     - `contribute(경로, 사실)`: 요약에 더할 토큰 — 판정이 이 수만으로 나면 사실 조각을 읽지 않는다.
     - `shard_of(경로)`: 조각을 고르는 열쇠 — 함께 묻는 파일(같은 폴더 · 같은 이름 짝)이 한 조각에 들게 한다.
     """
-    try:
-        return _open_facts(project_root, name, list_version_file, list(list_relative), extract, errors, map_key, read_texts, want, contribute, shard_of, False)
-    except CacheBrokenError:
-        return _open_facts(project_root, name, list_version_file, list(list_relative), extract, errors, map_key, read_texts, want, contribute, shard_of, True)
+    list_relative = list(list_relative)
+    with lock_shared_file(project_root / CACHE_FOLDER / name):
+        try:
+            return _open_facts(project_root, name, list_version_file, list_relative, extract, errors, map_key, read_texts, want, contribute, shard_of, False)
+        except CacheBrokenError:
+            return _open_facts(project_root, name, list_version_file, list_relative, extract, errors, map_key, read_texts, want, contribute, shard_of, True)
 
 
 def digest_shard(list_path_key: Iterable[tuple[str, str]]) -> str:
