@@ -30,7 +30,7 @@ namespace
     constexpr Duration         kLookback = Duration::fromSeconds( 7200 );
     constexpr uint64           kBuyer    = 42;
     constexpr uint64           kTicket   = 9;
-    constexpr const utf8*      kBundle   = "com.x.game";
+    constexpr const utf8*      kAppID    = "com.x.game";
 
     /** @brief 망 · 시계 · 가짜 서버 · 실제 HTTP 클라이언트의 묶음입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
     struct LoopbackHTTP
@@ -114,7 +114,7 @@ namespace
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ).str() );
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
-            settings._packageName           = kBundle;
+            settings._packageName           = kAppID;
             settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
             settings._voidedPollInterval    = kPoll;
             settings._voidedLookback        = kLookback;
@@ -228,7 +228,7 @@ namespace
             settings._issuerID             = "issuer";
             settings._keyID                = "key";
             settings._privateKeyPem        = apiKey;
-            settings._bundleID             = kBundle;
+            settings._bundleID             = kAppID;
             settings._baseURL              = StoreTestUtil::makeBaseURL( _http );
             settings._trustedRootsPem      = _signer.getRootPem();
             settings._historyPollInterval  = kPoll;
@@ -306,13 +306,13 @@ namespace
         }
 
         /** @brief 거래 @p pTransactionID 의 환불 알림 항목(JSON)을 만듭니다. 알림과 그 안의 거래를 모두 지금의 서명자로 서명한다. */
-        string makeRefundItem( const utf8* pTransactionID, const utf8* pEnvironment = "Production", const utf8* pNotificationBundle = kBundle, const utf8* pTransactionBundle = kBundle ) const
+        string makeRefundItem( const utf8* pTransactionID, const utf8* pEnvironment = "Production", const utf8* pNotificationBundleID = kAppID, const utf8* pTransactionBundleID = kAppID ) const
         {
             StringBuilder<constant::buffer::kMax256> transactionBody;
-            transactionBody.appendFormat( R"({"transactionId":"%#","bundleId":"%#","revocationDate":1700000000000})", pTransactionID, pTransactionBundle );
+            transactionBody.appendFormat( R"({"transactionId":"%#","bundleId":"%#","revocationDate":1700000000000})", pTransactionID, pTransactionBundleID );
             const string                              transaction = makeJws( transactionBody.view() );
             StringBuilder<constant::buffer::kMax4096> notificationBody;
-            notificationBody.appendFormat( R"({"notificationType":"REFUND","data":{"bundleId":"%#","environment":"%#","signedTransactionInfo":"%#"}})", pNotificationBundle, pEnvironment, transaction );
+            notificationBody.appendFormat( R"({"notificationType":"REFUND","data":{"bundleId":"%#","environment":"%#","signedTransactionInfo":"%#"}})", pNotificationBundleID, pEnvironment, transaction );
             const string                              notification = makeJws( notificationBody.view() );
             StringBuilder<constant::buffer::kMax8192> item;
             item.appendFormat( R"({"signedPayload":"%#"})", notification );
@@ -918,7 +918,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFilters )
     AppleFixture                              rig;
     StringBuilder<constant::buffer::kMax8192> items;
     items.appendFormat( "%#,%#,%#,%#,%#,%#", rig.makeRefundItem( "1" ), rig.makeRefundItem( "2", "Sandbox" ), rig.makeRefundItem( "3", "Production", "com.other" ),
-                        rig.makeRefundItem( "4", "Production", kBundle, "com.other" ), rig.makeRefundItem( "x5" ), rig.makeRefundItem( "1" ) );
+                        rig.makeRefundItem( "4", "Production", kAppID, "com.other" ), rig.makeRefundItem( "x5" ), rig.makeRefundItem( "1" ) );
     rig._listHistoryBody.push_back( AppleBodyTestUtil::makeHistory( string( items.view() ) ) );
     rig.poll();
     const vector<ReceiptRefundNotification> listNotification = rig.takeRefunds();

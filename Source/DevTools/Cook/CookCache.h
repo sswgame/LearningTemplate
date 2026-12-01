@@ -1,5 +1,5 @@
 /**
- * @file CookStore.h
+ * @file CookCache.h
  * @brief 쿠킹 출력 하나를 기록(`.cookrec`)과 DDC 를 거쳐 만듭니다. 기록이 새것이면 DDC 의 출력을 다시 쓰고, 아니면 베이크하고 기록과 DDC 를 새로 씁니다.
  * @details 쿠커(씬 · 프리팹 · 레지스트리 · VAT · 내비메시)는 출력 하나마다 `cookFile` 을 부르고, 베이크하는 일은 함수로 넘긴다. 그 함수는 작업 범위(`CookJob`) 안에서
  *          돌므로 읽은 에셋이 모두 입력으로 기록된다.
@@ -59,7 +59,7 @@ namespace sw
         uint32 getWrittenCount() const { return _reusedCount + _cookedCount; }
     };
 
-    /** @struct CookPassDesc @brief 쿠커 한 바퀴(`CookStore::cookEachSource`)가 훑을 소스입니다. 쿠커마다 다른 것은 접미사와 소스 하나 굽기뿐이다. */
+    /** @struct CookPassDesc @brief 쿠커 한 바퀴(`CookCache::cookEachSource`)가 훑을 소스입니다. 쿠커마다 다른 것은 접미사와 소스 하나 굽기뿐이다. */
     struct CookPassDesc
     {
         AbsolutePath        _sourceRoot; ///< 훑을 콘텐츠 루트
@@ -99,16 +99,16 @@ namespace sw
 namespace sw
 {
     /**
-     * @class CookStore
+     * @class CookCache
      * @brief 기록 폴더와 DDC 한 쌍입니다. 파일 머리말 참고.
      */
-    class CookStore
+    class CookCache
     {
     public:
-        CookStore( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
+        CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
 
         /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/Saved/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
-        [[nodiscard]] static expected<CookStore> makeLocal();
+        [[nodiscard]] static expected<CookCache> makeLocal();
 
         /**
          * @brief 출력 파일 하나를 만듭니다.

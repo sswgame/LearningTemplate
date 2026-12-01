@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Asset/Cook/Tests/DerivedDataCacheTestAccess.h"
@@ -12,7 +12,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
-// CookStoreTest — 쿠킹 출력 하나를 기록(.cookrec)과 DDC 로 만드는 저장소: 입력이 그대로면 굽지 않고 다시 쓰고, 입력 · 쿠커 버전이 바뀌면 다시 굽고,
+// CookCacheTest — 쿠킹 출력 하나를 기록(.cookrec)과 DDC 로 만드는 저장소: 입력이 그대로면 굽지 않고 다시 쓰고, 입력 · 쿠커 버전이 바뀌면 다시 굽고,
 // 입력을 기록하지 않은 작업은 실패, 요청에서 빠진 옛 출력만 지운다. 쿠커는 가짜다 — 입력 파일을 디스크 입구(`AssetIO::readBinaryFile`)로 읽어 접두어를 붙여 쓴다(nogpu).
 
 using namespace sw;
@@ -24,13 +24,13 @@ namespace
         AbsolutePath _root{ test::makeScratchPath( "Cook" ) }; ///< 케이스 폴더
         AbsolutePath _inputPath{ _root.join( "Source/a.txt" ) };
         AbsolutePath _cookedDir{ _root.join( "Cooked" ) };
-        CookStore    _store{ makeNextRun() };
+        CookCache    _cookCache{ makeNextRun() };
         int32        _bakeCount{ 0 };
 
         /** @brief 같은 기록 · DDC 폴더의 새 저장소입니다(다음 쿠킹 실행). */
-        CookStore makeNextRun() const
+        CookCache makeNextRun() const
         {
-            return CookStore{
+            return CookCache{
                 _root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ _root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
                     )
             };
@@ -39,10 +39,10 @@ namespace
         AbsolutePath makeOutputPath( string_view outputID ) const { return _cookedDir.join( outputID ); }
 
         /** @brief 입력 파일을 읽어 `baked:` 를 붙여 씁니다. */
-        CookResult cook( const CookStore& store, const CookJobDesc& desc, string_view outputID )
+        CookResult cook( const CookCache& cookCache, const CookJobDesc& desc, string_view outputID )
         {
             const AbsolutePath outputPath = makeOutputPath( outputID );
-            return store.cookFile( desc, outputID, outputPath, [&]
+            return cookCache.cookFile( desc, outputID, outputPath, [&]
             {
                 ++_bakeCount;
                 vector<uint8> bytes;
@@ -66,18 +66,18 @@ namespace
 } // namespace
 
 /**
- * @brief [CookStoreTest] 입력이 그대로면 두 번째 쿠킹은 굽지 않고, 지워진 출력은 DDC 에서 같은 바이트로 되살린다
+ * @brief [CookCacheTest] 입력이 그대로면 두 번째 쿠킹은 굽지 않고, 지워진 출력은 DDC 에서 같은 바이트로 되살린다
  */
-SW_TEST_CASE( CookStoreTest, ReusesWhileInputsAreUnchanged )
+SW_TEST_CASE( CookCacheTest, ReusesWhileInputsAreUnchanged )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
 
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:one" ), fixture.readOutput( "x.bin" ) );
-    SW_EXPECT_TRUE( FileUtil::exists( fixture._store.makeRecordPath( "x.bin" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( fixture._cookCache.makeRecordPath( "x.bin" ) ) );
 
-    const CookStore nextRun = fixture.makeNextRun();
+    const CookCache nextRun = fixture.makeNextRun();
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "x.bin" ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( fixture.makeOutputPath( "x.bin" ) ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "x.bin" ) );
@@ -87,18 +87,18 @@ SW_TEST_CASE( CookStoreTest, ReusesWhileInputsAreUnchanged )
 }
 
 /**
- * @brief [CookStoreTest] 입력 · 설정이 같은 두 출력은 DDC 열쇠가 다르다 — 지워진 출력은 저마다 제 바이트로 되살아난다
- * @details 변이: 작업 키에서 출력 이름을 빼면 두 출력이 한 항목을 번갈아 덮어, 되살리기가 `CookStore.CookDDCEntryDoes` 경고와 함께 다시 굽는다(문화권마다의 번역 표가 그랬다).
+ * @brief [CookCacheTest] 입력 · 설정이 같은 두 출력은 DDC 열쇠가 다르다 — 지워진 출력은 저마다 제 바이트로 되살아난다
+ * @details 변이: 작업 키에서 출력 이름을 빼면 두 출력이 한 항목을 번갈아 덮어, 되살리기가 `CookCache.CookDDCEntryDoes` 경고와 함께 다시 굽는다(문화권마다의 번역 표가 그랬다).
  */
-SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
+SW_TEST_CASE( CookCacheTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
     int32      bakeCount  = 0;
-    const auto cookOutput = [&]( const CookStore& store, string_view outputID )
+    const auto cookOutput = [&]( const CookCache& cookCache, string_view outputID )
     {
         const AbsolutePath outputPath = fixture.makeOutputPath( outputID );
-        return store.cookFile( kDesc, outputID, outputPath, [&]
+        return cookCache.cookFile( kDesc, outputID, outputPath, [&]
         {
             ++bakeCount;
             vector<uint8> bytes;
@@ -109,9 +109,9 @@ SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
     };
     for ( const string_view outputID : { string_view( "text.ko.locres" ), string_view( "text.en.locres" ) } )
     {
-        SW_EXPECT_EQUAL( CookResult::Cooked, cookOutput( fixture._store, outputID ) );
+        SW_EXPECT_EQUAL( CookResult::Cooked, cookOutput( fixture._cookCache, outputID ) );
     }
-    const CookStore nextRun = fixture.makeNextRun();
+    const CookCache nextRun = fixture.makeNextRun();
     for ( const string_view outputID : { string_view( "text.ko.locres" ), string_view( "text.en.locres" ) } )
     {
         SW_REQUIRE_TRUE( FileUtil::removeFile( fixture.makeOutputPath( outputID ) ).has_value() );
@@ -122,57 +122,57 @@ SW_TEST_CASE( CookStoreTest, OutputsOfTheSameInputsKeepTheirOwnEntry )
 }
 
 /**
- * @brief [CookStoreTest] 입력 내용이나 쿠커 버전이 바뀌면 다시 굽는다
+ * @brief [CookCacheTest] 입력 내용이나 쿠커 버전이 바뀌면 다시 굽는다
  */
-SW_TEST_CASE( CookStoreTest, CooksAgainWhenInputOrVersionChanges )
+SW_TEST_CASE( CookCacheTest, CooksAgainWhenInputOrVersionChanges )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "two" ).has_value() );
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:two" ), fixture.readOutput( "x.bin" ) );
 
     CookJobDesc nextVersion = kDesc; // 쿠커 코드가 바뀌면 지문이 바뀌어 다시 굽는다
     nextVersion._codeDigest = 2;
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, nextVersion, "x.bin" ) );
-    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture._store, nextVersion, "x.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, nextVersion, "x.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture._cookCache, nextVersion, "x.bin" ) );
     SW_EXPECT_EQUAL( 3, fixture._bakeCount );
 }
 
 /**
- * @brief [CookStoreTest] 입력을 기록하지 않은 작업은 실패이고 기록을 남기지 않는다. 건너뛴 출력도 기록이 없다
+ * @brief [CookCacheTest] 입력을 기록하지 않은 작업은 실패이고 기록을 남기지 않는다. 건너뛴 출력도 기록이 없다
  */
-SW_TEST_CASE( CookStoreTest, RejectsJobsWithoutInputs )
+SW_TEST_CASE( CookCacheTest, RejectsJobsWithoutInputs )
 {
     CookFixture        fixture;
     const AbsolutePath outputPath = fixture.makeOutputPath( "none.bin" );
     SW_EXPECT_LOG( "Cook.NoInputRecorded" );
-    const CookResult result = fixture._store.cookFile( kDesc, "none.bin", outputPath, [&]
+    const CookResult result = fixture._cookCache.cookFile( kDesc, "none.bin", outputPath, [&]
     { return FileUtil::writeFile( outputPath, "x" ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed; } );
     SW_EXPECT_EQUAL( CookResult::Failed, result );
-    SW_EXPECT_FALSE( FileUtil::exists( fixture._store.makeRecordPath( "none.bin" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( fixture._cookCache.makeRecordPath( "none.bin" ) ) );
 
-    SW_EXPECT_EQUAL( CookResult::Skipped, fixture._store.cookFile( kDesc, "skip.bin", fixture.makeOutputPath( "skip.bin" ), []
+    SW_EXPECT_EQUAL( CookResult::Skipped, fixture._cookCache.cookFile( kDesc, "skip.bin", fixture.makeOutputPath( "skip.bin" ), []
     { return CookOutputResult::Skipped; } ) );
-    SW_EXPECT_FALSE( FileUtil::exists( fixture._store.makeRecordPath( "skip.bin" ) ) );
-    SW_EXPECT_EQUAL( 1u, fixture._store.getStats()._failedCount );
+    SW_EXPECT_FALSE( FileUtil::exists( fixture._cookCache.makeRecordPath( "skip.bin" ) ) );
+    SW_EXPECT_EQUAL( 1u, fixture._cookCache.getStats()._failedCount );
 }
 
 /**
- * @brief [CookStoreTest] 이번 실행이 요청하지 않은 옛 출력만 지운다 — 건너뛴 출력은 요청이 아니고, 기록 없는 파일은 건드리지 않는다
+ * @brief [CookCacheTest] 이번 실행이 요청하지 않은 옛 출력만 지운다 — 건너뛴 출력은 요청이 아니고, 기록 없는 파일은 건드리지 않는다
  */
-SW_TEST_CASE( CookStoreTest, RemovesOnlyUnrequestedRecordedOutputs )
+SW_TEST_CASE( CookCacheTest, RemovesOnlyUnrequestedRecordedOutputs )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "keep.bin" ) );
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "sub/gone.bin" ) );
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "skipped.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "keep.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "sub/gone.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "skipped.bin" ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture.makeOutputPath( "authored.bin" ), "hand" ).has_value() );
 
-    const CookStore nextRun = fixture.makeNextRun();
+    const CookCache nextRun = fixture.makeNextRun();
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "keep.bin" ) );
     CookJobDesc noLongerCooked   = kDesc; // 설정이 바뀌어 기록이 낡아야 쿠커가 건너뛸 기회를 얻는다 — 입력 · 설정이 그대로면 기록이 이긴다
     noLongerCooked._settingsHash = 1;
@@ -238,15 +238,15 @@ SW_TEST_CASE( CookRecordTest, OtherFormatVersionIsSilentMiss )
     SW_EXPECT_TRUE( CookRecord::makeHeader() != "SWCOOKREC 4" ); // 판을 올렸다(입력 줄 머리가 열거자 이름)
 }
 
-/** @brief [CookStoreTest] 대상 플랫폼 태그가 다르면 다른 작업이다 — 쿠커가 읽는 글의 조건이 그 값으로 풀리는데 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 */
-SW_TEST_CASE( CookStoreTest, CookAxisTagsAreInTheJobKey )
+/** @brief [CookCacheTest] 대상 플랫폼 태그가 다르면 다른 작업이다 — 쿠커가 읽는 글의 조건이 그 값으로 풀리는데 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 */
+SW_TEST_CASE( CookCacheTest, CookAxisTagsAreInTheJobKey )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
     AssetTags&        tags     = engine::getSubsystem<AssetTags>();
     const AssetTagSet previous = tags.exchange( tags.capture() );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "windows" ) );
-    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._store, kDesc, "x.bin" ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
     SW_EXPECT_TRUE( tags.setAxisValue( "quality", "low" ) ); // 읽을 때 정하는 축은 출력을 가르지 않는다
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );

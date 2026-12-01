@@ -37,7 +37,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {
@@ -48,7 +48,7 @@ namespace sw::editor
             static constexpr const utf8* kFolderName  = "Autosave";
             static constexpr const utf8* kSceneSuffix = ".scene.xml";
             static constexpr const utf8* kMetaSuffix  = ".meta";
-            /** @brief 맡김 칸(`IModuleStateStore`)에 둘 세션 id 의 키와 형식 판입니다. */
+            /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 id 의 키와 형식 판입니다. */
             static constexpr string_view kSessionStoreKey = "editor.autosaveSession";
             static constexpr FormatDesc  kSessionFormat{ "EDAS" };
 
@@ -88,7 +88,7 @@ namespace sw::editor
             {
                 EditorAutosaveSession session{ Process::getCurrentProcessID(), FileUtil::getCurrentFileWriteTime() };
                 outResumed                      = false;
-                IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+                IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
                 if ( pStore == nullptr )
                     return session;
                 vector<uint8> bytes;

@@ -12,7 +12,7 @@
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -74,7 +74,7 @@ namespace sw
         , _bInterpolate{ true }
         , _socketPhysics{ *this }
         , _pPosePage{ nullptr }
-        , _poseSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
+        , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _pendingField{}
         , _frameField{}
         , _worldScale{ 1.0f, 1.0f, 1.0f }
@@ -85,12 +85,12 @@ namespace sw
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ false }
     {
-        _poseSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension3D>().allocateSlot( this, _pPosePage );
+        _poseSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<PhysicsDimension3D>().allocateSlot( this, _pPosePage );
     }
 
     RigidBodyComponent::~RigidBodyComponent()
     {
-        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension3D>().freeSlot( _poseSlot );
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<PhysicsDimension3D>().freeSlot( _poseSlot );
     }
 
     PhysicsBodyHandle RigidBodyComponent::getBodyHandle() const

@@ -27,7 +27,7 @@ namespace sw
         Mouse,   ///< 마우스 버튼
     };
 
-    /** @brief `<InputMap>` 루트입니다. 더하는 파일(`appendFromAsset` · 묶음의 뒤 파일)은 `virtualCursor` 말고는 이 칸을 적지 않는다(`InputMap::loadBundle`). */
+    /** @brief `<InputMap>` 루트입니다. 더하는 파일(`appendFromAsset` · 묶음의 뒤 파일)은 `virtualCursor` 말고는 이 칸을 적지 않는다(`InputMap::loadSources`). */
     REFLECT()
     struct SW_API InputMapRootParams
     {

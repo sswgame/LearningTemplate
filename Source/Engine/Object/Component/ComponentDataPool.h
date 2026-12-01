@@ -1,5 +1,5 @@
 /**
- * @file ComponentDataStore.h
+ * @file ComponentDataPool.h
  * @brief 컴포넌트 핫 데이터를 종류마다 연속 배열(SoA 페이지)로 두는 칸 저장소 틀입니다. 컴포넌트는 칸 번호와 페이지 포인터만 가집니다.
  */
 #pragma once
@@ -16,7 +16,7 @@
 namespace sw
 {
     /**
-     * @class ComponentDataStore
+     * @class ComponentDataPool
      * @brief 페이지 @p TPage 를 칸 번호로 나눠 주는 저장소입니다(트랜스폼 · 물리 바디 자세 · 명령이 같은 틀을 쓴다).
      * @details 페이지 계약. `TPage` 는 다음을 가진다:
      *          - `kSlotShift` · `kSlotCount`(= 1 << kSlotShift) · `kSlotMask` — 페이지 안 칸 수.
@@ -33,7 +33,7 @@ namespace sw
      *          씬마다가 아니라 서비스 하나에 둔다.
      */
     template <typename TPage, uint32 TMaxPageCount>
-    class ComponentDataStore
+    class ComponentDataPool
     {
     public:
         using Page  = TPage;
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 페이지 표의 칸 수입니다. 칸 상한은 이 수 × `TPage::kSlotCount` 입니다. */
         static constexpr uint32 kMaxPageCount = TMaxPageCount;
 
-        ComponentDataStore()
+        ComponentDataPool()
             : _arrPage{}
             , _freeSlot{}
             , _nextSlot{ 0 }
@@ -53,7 +53,7 @@ namespace sw
         {
         }
         /** @brief 페이지를 모두 해제합니다. 남은 칸 경고는 쓰는 쪽(서비스)이 자기 이름으로 낸다(`getLiveSlotCount`). */
-        ~ComponentDataStore()
+        ~ComponentDataPool()
         {
             for ( atomic<TPage*>& page : _arrPage )
             {
@@ -62,8 +62,8 @@ namespace sw
             }
         }
 
-        ComponentDataStore( const ComponentDataStore& )            = delete;
-        ComponentDataStore& operator=( const ComponentDataStore& ) = delete;
+        ComponentDataPool( const ComponentDataPool& )            = delete;
+        ComponentDataPool& operator=( const ComponentDataPool& ) = delete;
 
         /**
          * @brief 빈 칸 하나를 받아 페이지의 기본값으로 채웁니다. 어느 스레드에서 불러도 됩니다.

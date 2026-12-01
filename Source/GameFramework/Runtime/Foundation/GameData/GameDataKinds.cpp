@@ -3,7 +3,7 @@
 #include "Engine/Config/NetEmulationPresetTable.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Input/Map/InputMapBundle.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 
@@ -14,7 +14,7 @@ namespace sw
         [[nodiscard]] bool loadGameSettings( const AssetID& id, GameSettings& outSettings )
         {
             // 입력 맵 묶음도 이 파일의 내용이다 — 카탈로그 편집기의 검사가 겹침을 함께 잡는다.
-            return outSettings.loadFromAsset( id ) && InputMapBundle::validateSettings( id );
+            return outSettings.loadFromAsset( id ) && InputMapSourceList::validateSettings( id );
         }
     } // namespace
 

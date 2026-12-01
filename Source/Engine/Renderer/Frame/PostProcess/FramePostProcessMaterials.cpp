@@ -29,7 +29,7 @@ namespace sw
         release();
     }
 
-    const RHIStructuredBuffer* FramePostProcessMaterials::ensureElementBuffer( const RHIUploadPhase& phase, const hashed_string& materialPath, const shared_ptr<const MaterialRenderData>& data )
+    const RHIStructuredBuffer* FramePostProcessMaterials::ensureElementBuffer( const RHIUploadPhase& phase, const hashed_string& materialPath, const shared_ptr<const MaterialRenderSnapshot>& data )
     {
         // 원소 stride 는 셰이더 리플렉션의 구조 버퍼 원소 크기다(GPUScene 머티리얼 그룹과 같은 규칙 — 다르면 DX11 이 SRV stride 를 거절한다).
         const uint32   stride  = data->_elementStride != 0 ? data->_elementStride : static_cast<uint32>( data->_bytes.size() );

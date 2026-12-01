@@ -195,7 +195,7 @@ namespace sw
         /** @brief 마지막으로 올린 바이트입니다(버퍼의 CPU 거울). 원소가 바뀌면 그 원소 칸만 고치고 그 구간만 올립니다. */
         vector<uint8> _lastBytes;
         /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
-        vector<shared_ptr<const MaterialRenderData>> _listUploadedData;
+        vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
     };
 } // namespace sw
 

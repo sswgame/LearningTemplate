@@ -87,7 +87,7 @@
 #include "Engine/Window/NativeWindowEvent.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>
@@ -251,7 +251,7 @@ namespace sw::editor
             /** @brief `allocateForImGui` 로 할당한 메모리를 해제합니다. */
             static void freeForImGui( void* pPtr, void* /*pUserData*/ ) { Memory::free( pPtr ); }
 
-            /** @brief 맡김 칸(`IModuleStateStore`)에 둘 세션 상태의 키와 형식 판입니다. */
+            /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 상태의 키와 형식 판입니다. */
             static constexpr string_view kSessionStoreKey = "editor.session";
             static constexpr FormatDesc  kSessionFormat{ "EDSE" };
 
@@ -259,7 +259,7 @@ namespace sw::editor
             static void storeEditSession()
             {
                 // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 상태가 없다.
-                IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+                IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
                 if ( pStore == nullptr )
                     return;
                 const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
@@ -290,7 +290,7 @@ namespace sw::editor
                 workspace.setObservedSceneGeneration( generation );
                 workspace.captureSceneDiskBaseline(); // 앞 인스턴스의 기준은 함께 사라졌다 — 지금 디스크부터 다시 본다
                 // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
-                IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+                IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
                 vector<uint8>            bytes;
                 if ( pStore == nullptr || pStore->take( kSessionStoreKey, bytes ) == false )
                     return false;

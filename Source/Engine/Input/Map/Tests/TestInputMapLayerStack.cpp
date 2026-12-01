@@ -105,7 +105,7 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
     const hashed_string onFoot( "OnFoot" );
     const hashed_string gameplay( "Gameplay" );
     SW_REQUIRE_TRUE( input.initialize() );
-    SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "shared.input.xml" ) } ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "shared.input.xml" ) } ) );
     const Subscription pawn  = input.getInputMap().pushLayer( onFoot );
     Subscription       block = input.pushSharedLayer( cutscene, true );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );

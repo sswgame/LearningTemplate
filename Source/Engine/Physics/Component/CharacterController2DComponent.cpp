@@ -9,7 +9,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -28,7 +28,7 @@ namespace sw
         , _character{}
         , _state{}
         , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
+        , _commandSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _previousPosition{}
         , _worldPosition{}
         , _worldRotation{}
@@ -37,12 +37,12 @@ namespace sw
         , _bFrameClimb{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand2D>().allocateSlot( this, _pCommandPage );
+        _commandSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand2D>().allocateSlot( this, _pCommandPage );
     }
 
     CharacterController2DComponent::~CharacterController2DComponent()
     {
-        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand2D>().freeSlot( _commandSlot );
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand2D>().freeSlot( _commandSlot );
     }
 
     template <typename TFunction>

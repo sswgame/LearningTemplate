@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/pair.h"
-#include "Core/Diagnostics/CrashContextStore.h"
+#include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -44,7 +44,7 @@ namespace sw
             struct CrashFileKind
             {
                 const utf8* _pExtension;
-                const utf8* _pBundleName;
+                const utf8* _pReportFileName;
             };
             static constexpr CrashFileKind kArrCrashFile[] = {
                 {            "txt",             "crash.txt"},
@@ -76,12 +76,12 @@ namespace sw
             /** @brief 컨텍스트 파일 이름이면 세션 id 를 꺼냅니다(`crash_<세션>.txt` — `.stack.txt` · `.breadcrumbs.txt` 는 아니다). */
             [[nodiscard]] static bool findSessionOfContextFile( string_view fileName, string& outSessionID )
             {
-                const bool bPrefix  = StringUtil::startsWith( fileName, CrashReportSubsystem::kBundlePrefix );
+                const bool bPrefix  = StringUtil::startsWith( fileName, CrashReportSubsystem::kReportFolderPrefix );
                 const bool bContext = StringUtil::endsWith( fileName, ".txt" ) && StringUtil::endsWith( fileName, ".stack.txt" ) == false &&
                                       StringUtil::endsWith( fileName, ".breadcrumbs.txt" ) == false;
                 if ( bPrefix == false || bContext == false )
                     return false;
-                const size_t prefixLength = StringUtil::strlen( CrashReportSubsystem::kBundlePrefix );
+                const size_t prefixLength = StringUtil::strlen( CrashReportSubsystem::kReportFolderPrefix );
                 outSessionID.assign( fileName.data() + prefixLength, fileName.size() - prefixLength - 4 );
                 return outSessionID.empty() == false;
             }
@@ -106,14 +106,14 @@ namespace sw
                 bool operator()( const CrashReportSummary& lhs, const CrashReportSummary& rhs ) const { return lhs._crashTime < rhs._crashTime; }
             };
 
-            [[nodiscard]] static bool loadManifest( const AbsolutePath& bundleFolder, JSONDocument& outDocument )
+            [[nodiscard]] static bool loadManifest( const AbsolutePath& reportFolder, JSONDocument& outDocument )
             {
-                return outDocument.tryParse( readText( bundleFolder.join( CrashReportSubsystem::kManifestFileName ) ) );
+                return outDocument.tryParse( readText( reportFolder.join( CrashReportSubsystem::kManifestFileName ) ) );
             }
 
-            [[nodiscard]] static bool saveManifest( const AbsolutePath& bundleFolder, const JSONDocument& document )
+            [[nodiscard]] static bool saveManifest( const AbsolutePath& reportFolder, const JSONDocument& document )
             {
-                return document.saveToFile( bundleFolder.join( CrashReportSubsystem::kManifestFileName ), 2 );
+                return document.saveToFile( reportFolder.join( CrashReportSubsystem::kManifestFileName ), 2 );
             }
 
             static string readText( const AbsolutePath& path )
@@ -135,7 +135,7 @@ namespace sw
             static void setState( const JSONDocument& manifest, CrashReportState state ) { manifest.getRoot().set( "state" ).setString( toString( state ) ); }
 
             /** @brief 묶음 폴더들(이름 `crash_*`)입니다. */
-            static void collectBundleFolders( const AbsolutePath& reportsFolder, vector<AbsolutePath>& outListFolder )
+            static void collectReportFolders( const AbsolutePath& reportsFolder, vector<AbsolutePath>& outListFolder )
             {
                 outListFolder.clear();
                 vector<AbsolutePath> listFolder;
@@ -143,7 +143,7 @@ namespace sw
                     return;
                 for ( const AbsolutePath& folder : listFolder )
                 {
-                    if ( StringUtil::startsWith( PathText::getFileNamePart( folder.str() ), CrashReportSubsystem::kBundlePrefix ) )
+                    if ( StringUtil::startsWith( PathText::getFileNamePart( folder.str() ), CrashReportSubsystem::kReportFolderPrefix ) )
                         outListFolder.push_back( folder );
                 }
                 VectorUtil::sort( outListFolder );
@@ -166,7 +166,7 @@ namespace sw
                 for ( const AbsolutePath& path : listFile )
                 {
                     const string name{ PathText::getFileNamePart( path.str() ) };
-                    if ( StringUtil::startsWith( name, CrashReportSubsystem::kBundlePrefix ) || StringUtil::endsWith( name, suffix ) == false )
+                    if ( StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) || StringUtil::endsWith( name, suffix ) == false )
                         continue;
                     log += readText( path );
                 }
@@ -286,7 +286,7 @@ namespace sw
             string sessionID;
             if ( Internal::findSessionOfContextFile( PathText::getFileNamePart( path.str() ), sessionID ) == false || sessionID == _currentSessionID )
                 continue;
-            if ( createBundle( sessionID, path ) )
+            if ( createReportFolder( sessionID, path ) )
                 ++createdCount;
         }
         if ( createdCount > 0 )
@@ -294,13 +294,13 @@ namespace sw
         return createdCount;
     }
 
-    bool CrashReportSubsystem::createBundle( string_view sessionID, const AbsolutePath& contextPath )
+    bool CrashReportSubsystem::createReportFolder( string_view sessionID, const AbsolutePath& contextPath )
     {
         using Internal = CrashReportSubsystemInternal;
-        StringBuilder<constant::buffer::kMax128> bundleName;
-        bundleName.appendFormat( "%#%#", kBundlePrefix, sessionID );
-        const AbsolutePath bundleFolder = _reportsFolder.join( bundleName.view() );
-        if ( FileUtil::isDirectory( bundleFolder ) || FileUtil::ensureDirectoryExists( bundleFolder ).has_value() == false )
+        StringBuilder<constant::buffer::kMax128> reportName;
+        reportName.appendFormat( "%#%#", kReportFolderPrefix, sessionID );
+        const AbsolutePath reportFolder = _reportsFolder.join( reportName.view() );
+        if ( FileUtil::isDirectory( reportFolder ) || FileUtil::ensureDirectoryExists( reportFolder ).has_value() == false )
             return false;
 
         JSONDocument    manifest;
@@ -326,7 +326,7 @@ namespace sw
         const string       platform     = context.get( "Platform" ).asString();
         const string       rhi          = context.get( "RHI" ).asString();
         const string       gpu          = context.get( "GPU" ).asString();
-        const AbsolutePath fixedLogPath = FileUtil::toDiskPath( context.get( CrashContextStore::kLogFileKey ).asString() );
+        const AbsolutePath fixedLogPath = FileUtil::toDiskPath( context.get( CrashContextTable::kLogFileKey ).asString() );
         root.set( "reason" ).setString( reason );
         root.set( "buildID" ).setString( buildID );
         root.set( "build" ).setString( build );
@@ -349,7 +349,7 @@ namespace sw
             const AbsolutePath source = Internal::makeCrashFilePath( _crashFolder, sessionID, kind._pExtension );
             if ( FileUtil::exists( source ) == false )
                 continue;
-            const AbsolutePath target = bundleFolder.join( kind._pBundleName );
+            const AbsolutePath target = reportFolder.join( kind._pReportFileName );
             if ( FileUtil::copyFile( source, target ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCouldNot", "Crash report: '%#' could not be copied into the bundle", source.c_str() );
@@ -360,7 +360,7 @@ namespace sw
             (void)FileUtil::removeFile( source ); // 실패는 removeFile 이 경고로 남긴다 — 사본은 이미 묶음에 있다
             const JSONValue entry = files.pushBack();
             entry.setObject();
-            entry.set( "name" ).setString( kind._pBundleName );
+            entry.set( "name" ).setString( kind._pReportFileName );
             uint64 byteCount = 0;
             if ( FileStat targetStat{}; FileUtil::getFileStat( target, targetStat ) )
                 byteCount = targetStat._sizeBytes;
@@ -369,7 +369,7 @@ namespace sw
             entry.set( "bytes" ).setUint( byteCount );
         }
         const string log = Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes );
-        if ( log.empty() == false && FileUtil::writeFile( bundleFolder.join( "last.log" ), log ).has_value() )
+        if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( "last.log" ), log ).has_value() )
         {
             const JSONValue entry = files.pushBack();
             entry.setObject();
@@ -384,12 +384,12 @@ namespace sw
         else if ( _consent == CrashReportConsent::Send )
             state = CrashReportState::Queued;
         Internal::setState( manifest, state );
-        if ( Internal::saveManifest( bundleFolder, manifest ) == false )
+        if ( Internal::saveManifest( reportFolder, manifest ) == false )
         {
-            SW_LOG_WARNING_ID( "CrashReport.CrashReportManifestCould", "Crash report: manifest of '%#' could not be written", bundleFolder.c_str() );
+            SW_LOG_WARNING_ID( "CrashReport.CrashReportManifestCould", "Crash report: manifest of '%#' could not be written", reportFolder.c_str() );
             return false;
         }
-        SW_LOG_INFO_ID( "CrashReport.CrashReportBundledSession", "Crash report: bundled session %# (%#) into '%#' - %#", sessionID, reason.c_str(), bundleFolder.c_str(),
+        SW_LOG_INFO_ID( "CrashReport.CrashReportBundledSession", "Crash report: bundled session %# (%#) into '%#' - %#", sessionID, reason.c_str(), reportFolder.c_str(),
                         toString( state ) );
         return true;
     }
@@ -398,7 +398,7 @@ namespace sw
     {
         using Internal = CrashReportSubsystemInternal;
         vector<AbsolutePath> listFolder;
-        Internal::collectBundleFolders( _reportsFolder, listFolder );
+        Internal::collectReportFolders( _reportsFolder, listFolder );
         for ( const AbsolutePath& folder : listFolder )
         {
             JSONDocument manifest;
@@ -422,7 +422,7 @@ namespace sw
     {
         using Internal = CrashReportSubsystemInternal;
         vector<AbsolutePath> listFolder;
-        Internal::collectBundleFolders( _reportsFolder, listFolder );
+        Internal::collectReportFolders( _reportsFolder, listFolder );
         if ( listFolder.size() <= kMaxReports )
             return;
         // 크래시 시각 순으로 — 오래된 것부터 지운다.
@@ -439,12 +439,12 @@ namespace sw
         for ( size_t index = 0; index + kMaxReports < listByTime.size(); ++index )
         {
             // 같은 폴더를 쓰는 다른 프로세스(서버 · 클라이언트를 함께 띄운 실행)도 같은 묶음을 정리한다 — 이름을 옮긴 하나만 지운다. 옮기지 못했으면 남이 지우는 중이거나 읽는 중이다(다음 정리가 다시 본다).
-            const AbsolutePath&                      bundle     = listByTime[index].second;
-            const string_view                        bundleName = PathText::getFileNamePart( bundle.str() );
+            const AbsolutePath&                      report     = listByTime[index].second;
+            const string_view                        reportName = PathText::getFileNamePart( report.str() );
             StringBuilder<constant::buffer::kMax256> claimedName;
-            claimedName.appendFormat( "removing_%#", bundleName );
-            const AbsolutePath claimed = bundle.getParent().join( claimedName.view() );
-            if ( FileUtil::renamePath( bundle, claimed ).has_value() )
+            claimedName.appendFormat( "removing_%#", reportName );
+            const AbsolutePath claimed = report.getParent().join( claimedName.view() );
+            if ( FileUtil::renamePath( report, claimed ).has_value() )
                 (void)FileUtil::removeDirectory( claimed ); // 실패는 removeDirectory 가 경고로 남긴다
         }
     }
@@ -454,7 +454,7 @@ namespace sw
         using Internal = CrashReportSubsystemInternal;
         outListReport.clear();
         vector<AbsolutePath> listFolder;
-        Internal::collectBundleFolders( _reportsFolder, listFolder );
+        Internal::collectReportFolders( _reportsFolder, listFolder );
         for ( const AbsolutePath& folder : listFolder )
         {
             JSONDocument manifest;
@@ -481,14 +481,14 @@ namespace sw
     bool CrashReportSubsystem::decide( string_view sessionID, bool bSend )
     {
         using Internal = CrashReportSubsystemInternal;
-        StringBuilder<constant::buffer::kMax128> bundleName;
-        bundleName.appendFormat( "%#%#", kBundlePrefix, sessionID );
-        const AbsolutePath bundleFolder = _reportsFolder.join( bundleName.view() );
+        StringBuilder<constant::buffer::kMax128> reportName;
+        reportName.appendFormat( "%#%#", kReportFolderPrefix, sessionID );
+        const AbsolutePath reportFolder = _reportsFolder.join( reportName.view() );
         JSONDocument       manifest;
-        if ( Internal::loadManifest( bundleFolder, manifest ) == false || Internal::getState( manifest ) != CrashReportState::AwaitingDecision )
+        if ( Internal::loadManifest( reportFolder, manifest ) == false || Internal::getState( manifest ) != CrashReportState::AwaitingDecision )
             return false;
         Internal::setState( manifest, bSend ? CrashReportState::Queued : CrashReportState::Declined );
-        return Internal::saveManifest( bundleFolder, manifest );
+        return Internal::saveManifest( reportFolder, manifest );
     }
 
     uint32 CrashReportSubsystem::countPendingUploads() const
@@ -519,7 +519,7 @@ namespace sw
     {
         using Internal = CrashReportSubsystemInternal;
         vector<AbsolutePath> listFolder;
-        Internal::collectBundleFolders( reportsFolder.join( {} ), listFolder );
+        Internal::collectReportFolders( reportsFolder.join( {} ), listFolder );
         uint32 sentCount = 0;
         for ( const AbsolutePath& folder : listFolder )
         {
@@ -530,9 +530,9 @@ namespace sw
             uint64          attempts = 0;
             if ( root.readMember( "attempts", Requirement::Required, attempts ) == false || attempts >= kMaxAttempts )
                 continue; // 깨진 매니페스트는 보내지 않는다(읽기가 알렸다)
-            CrashReportUploadBundle bundle;
-            bundle._folder                = folder.str();
-            bundle._sessionID             = root.get( "session" ).asString();
+            CrashReportPayload report;
+            report._folder                = folder.str();
+            report._sessionID             = root.get( "session" ).asString();
             expected<string> manifestText = manifest.dump( -1 );
             if ( manifestText.has_value() == false )
             {
@@ -540,13 +540,13 @@ namespace sw
                                  manifestText.error().detail() );
                 continue;
             }
-            bundle._manifest      = std::move( *manifestText );
+            report._manifest      = std::move( *manifestText );
             const JSONValue files = root.get( "files" );
             for ( size_t index = 0; index < files.size(); ++index )
             {
-                bundle._listFilePath.push_back( folder.join( files.at( index ).get( "name" ).asString() ) );
+                report._listFilePath.push_back( folder.join( files.at( index ).get( "name" ).asString() ) );
             }
-            const TelemetryUploadResult result = uploader.upload( bundle );
+            const TelemetryUploadResult result = uploader.upload( report );
             if ( result == TelemetryUploadResult::Kept )
                 continue; // 보내지 않은 업로더(기본)는 시도가 아니다 — 시도 수를 쓰면 끝점을 나중에 정해도 묶음이 상한에 걸려 영영 못 간다. 매니페스트도 쓰지 않아 같은 묶음을 올리는 다른 프로세스와 겹쳐 쓰지 않는다
             if ( result == TelemetryUploadResult::Sent )

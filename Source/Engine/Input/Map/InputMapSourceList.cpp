@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Map/InputMapBundle.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -49,20 +49,20 @@ namespace sw
 
 namespace sw
 {
-    bool InputMapBundle::isSettingsFile( string_view settingsAssetID )
+    bool InputMapSourceList::isSettingsFile( string_view settingsAssetID )
     {
         const string_view suffix = constant::path::kGameSettingsFile;
         return settingsAssetID.size() >= suffix.size() && settingsAssetID.substr( settingsAssetID.size() - suffix.size() ) == suffix;
     }
 
-    bool InputMapBundle::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
+    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
     {
         outListAsset.clear();
         XMLDocument     doc;
         AssetReadOrigin origin;
         if ( doc.loadAsset( settingsAssetID, &origin ) == false )
         {
-            SW_LOG_ERROR_ID( "InputMapBundle.SettingsUnreadable", "Input map bundle: could not read %#", settingsAssetID.c_str() );
+            SW_LOG_ERROR_ID( "InputMapSourceList.SettingsUnreadable", "Input map bundle: could not read %#", settingsAssetID.c_str() );
             return false;
         }
         const string    sourceName = origin.toString();
@@ -70,10 +70,10 @@ namespace sw
         vector<AssetID> listListed;
         for ( XMLNode line = root.findChild( kSettingsElement ); line.isValid(); line = line.findNextSibling( kSettingsElement ) )
         {
-            InputMapBundleLine params;
+            InputMapSourceLine params;
             if ( XMLFields::readPropertiesAndReport( line, params, sourceName ) == false || params._path.isSet() == false )
             {
-                SW_LOG_ERROR_ID( "InputMapBundle.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
+                SW_LOG_ERROR_ID( "InputMapSourceList.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
                 return false;
             }
             listListed.push_back( AssetID{ params._path.get() } );
@@ -85,7 +85,7 @@ namespace sw
         {
             if ( listKit.empty() )
                 return true;
-            SW_LOG_ERROR_ID( "InputMapBundle.KitWithoutBase", "Input map bundle %#: a loaded kit declares %# but the game lists no <%#> base map", sourceName, listKit.front().c_str(), kSettingsElement );
+            SW_LOG_ERROR_ID( "InputMapSourceList.KitWithoutBase", "Input map bundle %#: a loaded kit declares %# but the game lists no <%#> base map", sourceName, listKit.front().c_str(), kSettingsElement );
             return false;
         }
         // 기본 맵 → 키트 → 나머지 줄. 게임 차이가 맨 뒤라 키트의 액션도 덮을 수 있다.
@@ -95,21 +95,21 @@ namespace sw
         return true;
     }
 
-    bool InputMapBundle::loadFromSettings( InputMap& map, const AssetID& settingsAssetID )
+    bool InputMapSourceList::loadFromSettings( InputMap& map, const AssetID& settingsAssetID )
     {
         vector<AssetID> listAsset;
         if ( collectAssets( settingsAssetID, listAsset ) == false )
             return false;
-        return listAsset.empty() || map.loadBundle( listAsset );
+        return listAsset.empty() || map.loadSources( listAsset );
     }
 
-    bool InputMapBundle::validateSettings( const AssetID& settingsAssetID )
+    bool InputMapSourceList::validateSettings( const AssetID& settingsAssetID )
     {
         InputMap scratch; // 입력 장치에 붙이지 않는다 — 읽기와 겹침 검사만 한다
         return loadFromSettings( scratch, settingsAssetID );
     }
 
-    bool InputMapBundle::validatePack( string_view packRoot )
+    bool InputMapSourceList::validatePack( string_view packRoot )
     {
         return validateSettings( AssetID{ AssetPaths::makeAssetID( packRoot, constant::path::kGameSettingsFile ) } );
     }

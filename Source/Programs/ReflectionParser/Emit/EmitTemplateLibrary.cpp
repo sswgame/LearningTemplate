@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
+#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/CharUtil.h"
@@ -10,10 +10,10 @@ namespace sw
 {
     namespace
     {
-        struct EmitTemplateStoreInternal
+        struct EmitTemplateLibraryInternal
         {
             /** @brief 변수 목록에서 키를 찾습니다. 없으면 빈 뷰입니다. */
-            static string_view findVar( const EmitTemplateStore::TemplateVars vars, const string_view key )
+            static string_view findVar( const EmitTemplateLibrary::TemplateVars vars, const string_view key )
             {
                 for ( const auto& [name, value] : vars )
                 {
@@ -28,7 +28,7 @@ namespace sw
 
 namespace sw
 {
-    bool EmitTemplateStore::loadDirectory( const AbsolutePath& absDir, const string_view extension )
+    bool EmitTemplateLibrary::loadDirectory( const AbsolutePath& absDir, const string_view extension )
     {
         for ( string& content : _arrTemplate )
         {
@@ -37,7 +37,7 @@ namespace sw
 
         if ( FileUtil::isDirectory( absDir ) == false )
         {
-            SW_LOG_ERROR_ID( "EmitTemplateStore.NotDirectory", "Not a directory: %#", absDir.str() );
+            SW_LOG_ERROR_ID( "EmitTemplateLibrary.NotDirectory", "Not a directory: %#", absDir.str() );
             return false;
         }
 
@@ -45,7 +45,7 @@ namespace sw
         if ( FileUtil::collectFiles( absDir, extension, listFile, ScanDepth::TopOnly ) == false )
         {
             // 일부 템플릿만 읽으면 빠진 템플릿의 출력이 조용히 비어 나온다 — 읽지 않는다(경로는 collectFiles 가 알린다).
-            SW_LOG_ERROR_ID( "EmitTemplateStore.EmitTemplatesUnderCould", "Emit templates under '%#' could not all be listed", absDir.str() );
+            SW_LOG_ERROR_ID( "EmitTemplateLibrary.EmitTemplatesUnderCould", "Emit templates under '%#' could not all be listed", absDir.str() );
             return false;
         }
 
@@ -56,7 +56,7 @@ namespace sw
             string content;
             if ( FileUtil::readTextFile( filePath, content ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "EmitTemplateStore.EmitTemplateCouldNot", "Emit template '%#' could not be read", filePath.str() );
+                SW_LOG_ERROR_ID( "EmitTemplateLibrary.EmitTemplateCouldNot", "Emit template '%#' could not be read", filePath.str() );
                 return false;
             }
 
@@ -69,7 +69,7 @@ namespace sw
             // 모르는 이름은 철자가 틀린 골격이다 - 쓰이지 않고 남아 고친 줄 알게 한다.
             if ( index == SW_COUNT_OF( kArrEmitTemplateName ) )
             {
-                SW_LOG_ERROR_ID( "EmitTemplateStore.EmitTemplateNotKnown", "Emit template '%#' is not a known template (EmitTemplate) - rename or remove it", filePath.str() );
+                SW_LOG_ERROR_ID( "EmitTemplateLibrary.EmitTemplateNotKnown", "Emit template '%#' is not a known template (EmitTemplate) - rename or remove it", filePath.str() );
                 return false;
             }
             _arrTemplate[index] = std::move( content );
@@ -81,22 +81,22 @@ namespace sw
         {
             if ( arrLoaded[index] )
                 continue;
-            SW_LOG_ERROR_ID( "EmitTemplateStore.EmitTemplateMissingUnder", "Emit template '%#%#' is missing under '%#'", kArrEmitTemplateName[index], extension, absDir.str() );
+            SW_LOG_ERROR_ID( "EmitTemplateLibrary.EmitTemplateMissingUnder", "Emit template '%#%#' is missing under '%#'", kArrEmitTemplateName[index], extension, absDir.str() );
             bAllLoaded = false;
         }
         if ( bAllLoaded == false )
             return false;
 
-        SW_LOG_TRACE_ID( "EmitTemplateStore.LoadedTemplates", "Loaded %# templates from %#", static_cast<uint32>( listFile.size() ), absDir.str() );
+        SW_LOG_TRACE_ID( "EmitTemplateLibrary.LoadedTemplates", "Loaded %# templates from %#", static_cast<uint32>( listFile.size() ), absDir.str() );
         return true;
     }
 
-    string EmitTemplateStore::render( const EmitTemplate kind, const TemplateVars vars ) const
+    string EmitTemplateLibrary::render( const EmitTemplate kind, const TemplateVars vars ) const
     {
         return expand( _arrTemplate[static_cast<size_t>( kind )], vars );
     }
 
-    string EmitTemplateStore::expand( const string_view tpl, const TemplateVars vars )
+    string EmitTemplateLibrary::expand( const string_view tpl, const TemplateVars vars )
     {
         size_t extraEstimated = 0;
         for ( const auto& [name, value] : vars )
@@ -153,7 +153,7 @@ namespace sw
                 continue;
             }
 
-            const string_view value = EmitTemplateStoreInternal::findVar( vars, key );
+            const string_view value = EmitTemplateLibraryInternal::findVar( vars, key );
             if ( value.empty() == false )
                 out.append( value.data(), value.size() );
             charIndex = keyEnd;

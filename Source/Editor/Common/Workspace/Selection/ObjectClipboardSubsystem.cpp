@@ -7,7 +7,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {
@@ -25,7 +25,7 @@ namespace sw::editor
     SubsystemInitResult ObjectClipboardSubsystem::initializeSubsystem()
     {
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 빈 버퍼로 시작한다.
-        IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
         if ( pStore == nullptr || pStore->take( ObjectClipboardSubsystemInternal::kStoreKey, bytes ) == false )
             return SubsystemInitResult::Succeeded;
@@ -53,7 +53,7 @@ namespace sw::editor
     void ObjectClipboardSubsystem::shutdownSubsystem()
     {
         // 선택 조회(②): 종료 경로 - 맡김 칸이 먼저 풀렸으면 넘길 곳이 없다.
-        IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         if ( pStore == nullptr || _listEntry.empty() )
             return;
         Archive archive;

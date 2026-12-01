@@ -1,5 +1,5 @@
 /**
- * @file EmitTemplateStore.h
+ * @file EmitTemplateLibrary.h
  * @brief 이름 붙은 .tpl 골격을 로드하고 $VAR / ${VAR} 자리 표시자를 확장합니다.
  */
 #pragma once
@@ -46,16 +46,16 @@ namespace sw
     // 2) emit — *.tpl 골격 로드·$VAR 확장
     // ------------------------------------------------------------------------------
     /**
-     * @class EmitTemplateStore
+     * @class EmitTemplateLibrary
      * @brief 파일로 두는 emit 골격(registrar · traits 등)입니다. 제어 흐름은 C++ 에 둡니다.
      */
-    class EmitTemplateStore
+    class EmitTemplateLibrary
     {
     public:
         using TemplateVars = std::initializer_list<pair<string_view, string_view>>;
 
-        EmitTemplateStore()  = default;
-        ~EmitTemplateStore() = default;
+        EmitTemplateLibrary()  = default;
+        ~EmitTemplateLibrary() = default;
 
         /**
          * @brief 절대 경로 디렉터리에서 골격을 모두 로드합니다. 파일 이름(확장자 뺀 것)이 골격 이름입니다.

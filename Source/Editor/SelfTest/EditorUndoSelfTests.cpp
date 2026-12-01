@@ -12,7 +12,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 // 되돌리기 기록이 리로드 · 백엔드 교체를 넘는지(데이터 단계 + 맡김 칸) 확인한다 — 기록을 바이트로 썼다 새 스택에 읽어 되돌린다.
 namespace sw::editor
@@ -56,7 +56,7 @@ namespace sw::editor
                 (void)context.expect( pObject->getName() == hashed_string( "UndoHandoffProbeRenamed" ), "redo from the resumed history did not apply the name" );
 
                 // 호스트가 맡김 칸을 모듈에 넘겼는지 — 없으면 리로드 사이에 기록이 사라진다(모듈 서비스 범위는 고른 것만 건다).
-                (void)context.expect( editor::findSubsystem<IModuleStateStore>() != nullptr, "the host state store is not reachable from the editor module" );
+                (void)context.expect( editor::findSubsystem<IModuleStateTable>() != nullptr, "the host state store is not reachable from the editor module" );
 
                 stack.clear();
                 manager.destroyGameObject( pObject );

@@ -10,8 +10,8 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/CookReflectionDigest.h"
-#include "DevTools/Cook/CookStore.h"
 #include "DevTools/Cook/IShaderCookService.h"
 #include "DevTools/Cook/LocalizationCooker.h"
 #include "DevTools/Cook/PackCooker.h"
@@ -39,7 +39,7 @@
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
-#include "Engine/Input/Map/InputMapBundle.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -65,7 +65,7 @@ namespace sw
              *          @p bCrowdSettingsLoaded 가 거짓이면 코드 기본 프레임율로 베이크하지 않고 VAT 베이크를 실패로 센다(군중 표는 쿠킹 세션 전에 읽는다 — 작업 키의 설정이다).
              *          @p featureCheck 는 세션 밖에서 한 번 구한 렌더 기능 대조다(팩을 구우면 팩이 담는 원본으로 좁힌다). 씬 · 프리팹 쿠킹이 같은 값을 쓴다.
              */
-            [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookStore& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
+            [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookCache& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
                                                       bool bCrowdSettingsLoaded, const ShippedRenderFeatureCheck& featureCheck )
             {
                 const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
@@ -196,7 +196,7 @@ namespace sw
             /**
              * @brief 팩을 베이크합니다. 셰이더 굽기 · 판정은 세션 앞의 `cookShadersForPack` 이 끝냈고, @p params 는 그때와 같은 값에 요청 바이너리 · 저장 방식을 채운 것이다.
              */
-            [[nodiscard]] static bool cookPackStage( const CommandLine& commandLine, const PackConfig& packConfig, const PackCookParams& params, const CookStore& cookStore )
+            [[nodiscard]] static bool cookPackStage( const CommandLine& commandLine, const PackConfig& packConfig, const PackCookParams& params, const CookCache& cookStore )
             {
                 uint32 packCount = 0;
                 if ( PackCooker::cookAllPacks( packConfig, params, cookStore, packCount ) == false )
@@ -348,13 +348,13 @@ namespace sw
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCook", "Starting Headless (Cook%#) -> '%#'...", bCookAll ? "All" : ( bCookPacks ? "Packs" : "Scenes" ), cookedDir.str() );
                 AnimationCrowdSettings crowdSettings{};
                 const bool             bCrowdSettingsLoaded = crowdSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get() } );
-                expected<CookStore>    localStore           = CookStore::makeLocal();
-                if ( localStore.has_value() == false )
+                expected<CookCache>    localCookCache       = CookCache::makeLocal();
+                if ( localCookCache.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Headless.CookStoreUnavailable", "Cooking stopped: %# (%#)", localStore.error().message(), localStore.error().detail() );
+                    SW_LOG_ERROR_ID( "Headless.CookCacheUnavailable", "Cooking stopped: %# (%#)", localCookCache.error().message(), localCookCache.error().detail() );
                     return false;
                 }
-                const CookStore& cookStore = *localStore;
+                const CookCache& cookStore = *localCookCache;
                 // 쿠킹 시작에 한 번 — 언리얼 파일 DDC 가 시작할 때 오래 안 쓴 항목을 지우는 자리다. 지운 수는 DDC.EntriesEvicted 로그가 남긴다.
                 DerivedDataCache::evictAllBuckets();
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
@@ -362,9 +362,9 @@ namespace sw
                 [[maybe_unused]] const ContentHashCacheSubsystem& hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
                 [[maybe_unused]] const uint64                     hashedBytesBefore = hashCache.getHashedByteCount(); // 로그로만 쓴다(Shipping 은 빠진다)
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
-                if ( InputMapBundle::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
+                if ( InputMapSourceList::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {
-                    SW_LOG_ERROR_ID( "Headless.InputMapBundleRejected", "Cooking stopped: the input map bundle of the active game pack was rejected (listed above)" );
+                    SW_LOG_ERROR_ID( "Headless.InputMapSourceListRejected", "Cooking stopped: the input map bundle of the active game pack was rejected (listed above)" );
                     return false;
                 }
                 // 팩 설정 · 입력은 셰이더 굽기와 팩 단계가 함께 본다(`makePackCookParams`).

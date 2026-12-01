@@ -235,7 +235,7 @@ namespace sw
         /** @brief 렌더 스레드 쪽 객체(인스턴스 상수 버퍼)입니다. 렌더 스레드만 고친다. */
         shared_ptr<MaterialRenderProxy> _renderProxy;
         /** @brief 마지막으로 만든 불변 사본입니다(`getRenderBinding`). */
-        shared_ptr<const MaterialRenderData> _renderData;
+        shared_ptr<const MaterialRenderSnapshot> _renderData;
         /** @brief 사본을 만들 때의 부모 `getBufferGeneration()` 입니다. 다르면 부모 값이나 레이아웃이 바뀐 것이라 다시 만듭니다. */
         uint32 _parentBufferGeneration;
         /**

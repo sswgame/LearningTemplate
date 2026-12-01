@@ -37,11 +37,11 @@ namespace sw
          * @param typeID 엔티티의 종류 번호입니다(클라이언트가 이 엔티티를 회로 상태로 알아보는 표시).
          * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `kMaxCircuitBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.
          */
-        static uint32 encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID );
+        static uint32 encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& state, uint32 firstEntityID, uint32 typeID );
         /**
          * @brief 스냅샷의 범위 안 조각 엔티티(종류 번호가 @p typeID 인 것)를 모아 묶음을 만듭니다. 조각이 빠졌거나 어긋났거나 읽지 못한(다른 빌드, 잘림, 범위 밖) 회로는 건너뜁니다.
          * @return 건너뛴 회로 수입니다.
          */
-        static uint32 decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle );
+        static uint32 decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outState );
     };
 } // namespace sw

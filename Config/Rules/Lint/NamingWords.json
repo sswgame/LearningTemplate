@@ -19,7 +19,8 @@
     "Judgement": "Result(판정의 결과 — 금지어 Verdict 와 같은 자리)",
     "Tally": "Stats · Count(형식은 이미 …Stats 다)",
     "Dirtied": "Dirty — markDirty(언리얼 MarkRenderStateDirty)",
-    "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)"
+    "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
+    "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled — 2026-12-01)"
   },
   "_keepTerms": [
     "WorkGroup",
@@ -43,7 +44,9 @@
     "ShutdownNotice",
     "RequiredNameFields",
     "required-name-fields",
-    "ThirdPartyNotices"
+    "ThirdPartyNotices",
+    "CertificateBundle",
+    "BundleID"
   ],
   "_predicateWords": [
     "is",
@@ -7972,7 +7975,7 @@
         "NoSavedSettings",
         "validateSettings"
       ],
-      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapBundle::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
+      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapSourceList::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
     },
     "settings": {
       "exceptPaths": [
@@ -8004,7 +8007,7 @@
         "NoSavedSettings",
         "validateSettings"
       ],
-      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapBundle::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
+      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapSourceList::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
     },
     "stamp": {
       "paths": [

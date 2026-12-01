@@ -1,6 +1,6 @@
 /**
- * @file PhysicsPoseStoreSubsystem.h
- * @brief 강체(3D · 2D)의 바디 핸들 · 스텝 자세 · 속도 · 명령과 캐릭터 컨트롤러(3D · 2D)의 입력 대기를 칸 SoA 로 두는 저장소입니다(`ComponentDataStore` 의 물리 사용자).
+ * @file PhysicsPoseStorageSubsystem.h
+ * @brief 강체(3D · 2D)의 바디 핸들 · 스텝 자세 · 속도 · 명령과 캐릭터 컨트롤러(3D · 2D)의 입력 대기를 칸 SoA 로 두는 저장소입니다(`ComponentDataPool` 의 물리 사용자).
  */
 #pragma once
 #include "Core/Concurrency/SpinLock.h"
@@ -10,7 +10,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Object/Component/ComponentDataStore.h"
+#include "Engine/Object/Component/ComponentDataPool.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
@@ -57,7 +57,7 @@ namespace sw
     template <typename TDimension>
     struct alignas( kPhysicsBodyPageAlignment ) PhysicsBodyPage
     {
-        using Owner    = PhysicsComponent; ///< `ComponentDataStore` 페이지 계약
+        using Owner    = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
         using Vector   = typename TDimension::Vector;
         using Rotation = typename TDimension::Rotation;
         using Angular  = typename TDimension::Angular;
@@ -80,7 +80,7 @@ namespace sw
         SpinLock          _arrCommandLock[kSlotCount];     ///< 아무 스레드의 입력(`addForce` …) → 물리 프레임의 꺼내기를 지킨다
         PhysicsComponent* _arrOwner[kSlotCount];           ///< 칸을 쓰는 강체. 빈 칸이면 nullptr
 
-        /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataStore` 페이지 계약). */
+        /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
         {
             _arrBody[pageIndex]             = PhysicsBodyHandle{};
@@ -197,7 +197,7 @@ namespace sw
     template <typename TCommand>
     struct alignas( kPhysicsBodyPageAlignment ) PhysicsCommandPage
     {
-        using Owner   = PhysicsComponent; ///< `ComponentDataStore` 페이지 계약
+        using Owner   = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
         using Command = TCommand;
 
         static constexpr uint32 kSlotShift = 8;
@@ -208,7 +208,7 @@ namespace sw
         SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`setMoveVelocity` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
         PhysicsComponent* _arrOwner[kSlotCount];       ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
 
-        /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataStore` 페이지 계약). */
+        /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
         {
             _arrCommand[pageIndex] = Command{};
@@ -230,30 +230,30 @@ namespace sw
     using VehicleInputPage       = PhysicsCommandPage<VehicleDriverInput>;
 
     /**
-     * @class PhysicsPoseStoreSubsystem
+     * @class PhysicsPoseStorageSubsystem
      * @brief 강체 3D · 2D 와 캐릭터 컨트롤러 3D · 2D · 바퀴 차 입력의 칸 저장소를 든 서비스입니다(`SceneTransformStorageSubsystem` 와 같은 틀 · 같은 수명 — 서비스 범위라 모든 컴포넌트보다 오래 산다).
      * @details 페이지 4096 × 칸 256 = 종류마다 약 100만 개(오브젝트 id 표의 끝과 같다).
      */
-    class SW_API PhysicsPoseStoreSubsystem final : public Subsystem
+    class SW_API PhysicsPoseStorageSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "PhysicsPoseStoreSubsystem";
+        static constexpr const utf8* kSubsystemName = "PhysicsPoseStorageSubsystem";
 
         /** @brief 차원마다 페이지 표의 칸 수입니다(위 설명). */
         static constexpr uint32 kMaxPageCount = 4096;
         template <typename TDimension>
-        using Store = ComponentDataStore<PhysicsBodyPage<TDimension>, kMaxPageCount>;
+        using Pool = ComponentDataPool<PhysicsBodyPage<TDimension>, kMaxPageCount>;
         template <typename TCommand>
-        using CommandStore = ComponentDataStore<PhysicsCommandPage<TCommand>, kMaxPageCount>;
+        using CommandPool = ComponentDataPool<PhysicsCommandPage<TCommand>, kMaxPageCount>;
 
         /** @brief 칸이 없음을 나타냅니다. */
-        static constexpr uint32 kInvalidSlot = Store<PhysicsDimension3D>::kInvalidSlot;
+        static constexpr uint32 kInvalidSlot = Pool<PhysicsDimension3D>::kInvalidSlot;
 
-        PhysicsPoseStoreSubsystem();
-        ~PhysicsPoseStoreSubsystem() override;
+        PhysicsPoseStorageSubsystem();
+        ~PhysicsPoseStorageSubsystem() override;
 
-        PhysicsPoseStoreSubsystem( const PhysicsPoseStoreSubsystem& )            = delete;
-        PhysicsPoseStoreSubsystem& operator=( const PhysicsPoseStoreSubsystem& ) = delete;
+        PhysicsPoseStorageSubsystem( const PhysicsPoseStorageSubsystem& )            = delete;
+        PhysicsPoseStorageSubsystem& operator=( const PhysicsPoseStorageSubsystem& ) = delete;
 
         // Subsystem — 세울 것이 없다(처음 받는 칸부터 페이지를 만든다).
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
@@ -262,44 +262,44 @@ namespace sw
 
         /** @brief 차원 @p TDimension 의 칸 저장소입니다. */
         template <typename TDimension>
-        Store<TDimension>& getStore()
+        Pool<TDimension>& getPool()
         {
             if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
-                return _store3D;
+                return _pool3D;
             else
-                return _store2D;
+                return _pool2D;
         }
         template <typename TDimension>
-        const Store<TDimension>& getStore() const
+        const Pool<TDimension>& getPool() const
         {
             if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
-                return _store3D;
+                return _pool3D;
             else
-                return _store2D;
+                return _pool2D;
         }
 
         /** @brief 입력 @p TCommand(`CharacterCommand3D` · `CharacterCommand2D` · `VehicleDriverInput`)의 칸 저장소입니다. */
         template <typename TCommand>
-        CommandStore<TCommand>& getCommandStore()
+        CommandPool<TCommand>& getCommandPool()
         {
             if constexpr ( std::is_same_v<TCommand, CharacterCommand3D> )
-                return _commandStore3D;
+                return _commandPool3D;
             else if constexpr ( std::is_same_v<TCommand, CharacterCommand2D> )
-                return _commandStore2D;
+                return _commandPool2D;
             else
             {
-                static_assert( std::is_same_v<TCommand, VehicleDriverInput>, "PhysicsPoseStoreSubsystem has no command store for this input type" );
-                return _vehicleInputStore;
+                static_assert( std::is_same_v<TCommand, VehicleDriverInput>, "PhysicsPoseStorageSubsystem has no command store for this input type" );
+                return _vehicleInputPool;
             }
         }
 
     private:
-        Store<PhysicsDimension3D>        _store3D;
-        Store<PhysicsDimension2D>        _store2D;
-        CommandStore<CharacterCommand3D> _commandStore3D;
-        CommandStore<CharacterCommand2D> _commandStore2D;
-        CommandStore<VehicleDriverInput> _vehicleInputStore;
+        Pool<PhysicsDimension3D>        _pool3D;
+        Pool<PhysicsDimension2D>        _pool2D;
+        CommandPool<CharacterCommand3D> _commandPool3D;
+        CommandPool<CharacterCommand2D> _commandPool2D;
+        CommandPool<VehicleDriverInput> _vehicleInputPool;
 
-        SW_SUBSYSTEM_SLOT( PhysicsPoseStoreSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( PhysicsPoseStorageSubsystem, Required );
     };
 } // namespace sw

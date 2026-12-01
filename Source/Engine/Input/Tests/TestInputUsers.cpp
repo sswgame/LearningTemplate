@@ -43,7 +43,7 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
                          .has_value() );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
-    SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
     SW_EXPECT_NULL( input.findUserMap( 1 ) );
     SW_EXPECT_LOG( "InputSubsystem.LocalUsersRefused" );
     SW_EXPECT_FALSE( input.openLocalUsers( 1 ) );
@@ -89,7 +89,7 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );
-    SW_REQUIRE_TRUE( input.getInputMap().loadBundle( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );
+    SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
     input.getInputMap().getMutableAccessibilitySettings()._bInvertY = SW_TRUE;
     SW_REQUIRE_NOT_NULL( input.findUserMap( 1 ) );

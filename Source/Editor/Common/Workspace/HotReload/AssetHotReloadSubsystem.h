@@ -30,7 +30,7 @@ namespace sw
 {
     struct AssetIdentityRules; // Engine/Asset/AssetDatabase.h — 엔진 이름 공간이다
 
-    class IModuleStateStore;
+    class IModuleStateTable;
 } // namespace sw
 
 namespace sw::editor
@@ -92,9 +92,9 @@ namespace sw::editor
          * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
          * @details 감시 사건은 한 번만 온다 — 에디터 모듈 리로드 · 백엔드 교체가 줄에 선 원본 임포트를 버리면, 그 원본이 다시 바뀔 때까지 낡은 결과로 돈다.
          */
-        static void storePendingPaths( IModuleStateStore& store, const vector<string>& listPath );
+        static void storePendingPaths( IModuleStateTable& store, const vector<string>& listPath );
         /** @brief 앞선 인스턴스가 맡긴 바뀐 파일을 꺼냅니다(한 번). 맡긴 것이 없거나 읽을 수 없으면 빈 목록입니다. */
-        static void takePendingPaths( IModuleStateStore& store, vector<string>& outListPath );
+        static void takePendingPaths( IModuleStateTable& store, vector<string>& outListPath );
 
         /**
          * @brief 에디터 프레임마다 호출해 변경 이벤트를 꺼내고, 끝난 임포트 잡의 결과를 가져와 다음 잡을 시작합니다. 에디터 스레드에서만 부릅니다.

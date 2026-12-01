@@ -526,10 +526,10 @@ namespace sw
         syncRenderState( inputs );
         if ( _renderData == nullptr || _renderDataGeneration != _bufferGeneration.get() )
         {
-            shared_ptr<MaterialRenderData> data = sw::make_shared<MaterialRenderData>();
-            data->_bytes                        = _data._bytes;
-            data->_elementStride                = _elementStride;
-            const size_t slotCount              = MathUtil::min( _listMaterialTextureSRV.size(), static_cast<size_t>( shaderslot::kMaterialTextureCount ) );
+            shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
+            data->_bytes                            = _data._bytes;
+            data->_elementStride                    = _elementStride;
+            const size_t slotCount                  = MathUtil::min( _listMaterialTextureSRV.size(), static_cast<size_t>( shaderslot::kMaterialTextureCount ) );
             for ( size_t slot = 0; slot < slotCount; ++slot )
             {
                 data->_arrTextureSRV[slot] = _listMaterialTextureSRV[slot];

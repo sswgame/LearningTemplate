@@ -37,7 +37,7 @@ using namespace sw;
 namespace
 {
     constexpr uint64      kBuyer         = 42;
-    constexpr const utf8* kBundle        = "com.x.game";
+    constexpr const utf8* kAppID         = "com.x.game";
     constexpr const utf8* kSteamKey      = "steamkey";
     constexpr const utf8* kSteamEnv      = "SW_TEST_RECEIPT_STEAM_KEY";
     constexpr const utf8* kGoogleEnv     = "SW_TEST_RECEIPT_GOOGLE_ACCOUNT";
@@ -167,7 +167,7 @@ namespace
         string makeAppleTransaction() const
         {
             StringBuilder<constant::buffer::kMax256> payload;
-            payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kBundle );
+            payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kAppID );
             const string transaction = _appleSigner.makeJws( game::getSubsystem<INetSecurityProvider>(), payload.view() );
             SW_EXPECT_FALSE( transaction.empty() );
             return transaction;
@@ -181,7 +181,7 @@ namespace
                 {"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"},
                 {"kind":"apple","issuerId":"issuer","keyId":"key","bundleId":"%#","signingKeySecretEnvironment":"%#","rootCertificateFile":"%#","baseUrl":"%#","buyerBinding":"accountToken"}
             ]})",
-                                      kSteamEnv, baseURL, kBundle, kGoogleEnv, baseURL, baseURL, kBundle, kAppleEnv, _appleRootFile, baseURL );
+                                      kSteamEnv, baseURL, kAppID, kGoogleEnv, baseURL, baseURL, kAppID, kAppleEnv, _appleRootFile, baseURL );
             const string text{ textBuilder.view() };
             return test::writeScratchText( "receipts.json", text );
         }
@@ -345,7 +345,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitOptionsSelectTheProviders )
     const test::ScopedEnvironmentVariable    googleEnv{ kGoogleEnv, googleAccountJSON.view() };
     const string                             baseURL = endpoint.makeBaseURL();
     StringBuilder<constant::buffer::kMax256> textBuilder;
-    textBuilder.appendFormat( R"({"providers":[{"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kBundle, kGoogleEnv, baseURL, baseURL );
+    textBuilder.appendFormat( R"({"providers":[{"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kAppID, kGoogleEnv, baseURL, baseURL );
     const string providersFile =
         test::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
 

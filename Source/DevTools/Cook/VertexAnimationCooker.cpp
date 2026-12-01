@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Scene/MeshVertexAnimationBaker.h"
@@ -51,11 +51,11 @@ namespace sw
         return true;
     }
 
-    uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookStore& store,
+    uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookCache& cookCache,
                                            uint32& outFailedCount )
     {
         const CookJobDesc    desc = CookJobDesc::make( "VertexAnimation", BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
-        const CookPassResult pass = store.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string& relativePath = source.getAssetID();
             // 목록은 무엇을 구울지 정하려고 먼저 읽는다. 이 읽기는 기록하지 않는다 — 클립 작업마다 목록을 다시 읽어 그 작업의 입력으로 남긴다.
@@ -74,7 +74,7 @@ namespace sw
             {
                 const string       outputID   = MeshVertexAnimation::makeCookedPath( list._meshPath, clipName );
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                inoutPass.addOutput( store.cookFile( desc, outputID, outputPath, [&]()
+                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]()
                 {
                     VertexAnimationCookList jobList;
                     const bool              bCooked = jobList.loadFromAsset( AssetID{ relativePath } ) && cookClip( jobList, clipName, outputPath, framesPerSecond );

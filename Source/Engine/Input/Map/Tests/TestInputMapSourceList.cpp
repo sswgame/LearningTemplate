@@ -1,4 +1,4 @@
-// InputMapBundle — 입력 맵 묶음: 차례대로 쌓기, 레이어 겹침, 차이(덮기 · 지우기), 재배치 우선순위, 파일별 저장 글, 저장소의 모든 게임 묶음(nogpu).
+// InputMapSourceList — 입력 맵 묶음: 차례대로 쌓기, 레이어 겹침, 차이(덮기 · 지우기), 재배치 우선순위, 파일별 저장 글, 저장소의 모든 게임 묶음(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -10,14 +10,14 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Map/InputMapBundle.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 using namespace sw;
 
 namespace
 {
-    struct InputMapBundleTestUtil
+    struct InputMapSourceListTestUtil
     {
         /** @brief 시험 묶음 폴더의 파일 이름들로 읽는 차례를 만듭니다. */
         static vector<AssetID> makeList( std::initializer_list<const utf8*> listName )
@@ -40,16 +40,16 @@ namespace
             return pBinding != nullptr ? pBinding->_arrSlot[0] : InputSlot{};
         }
     };
-    using Util = InputMapBundleTestUtil;
+    using Util = InputMapSourceListTestUtil;
 } // namespace
 
 /**
- * @brief [InputMapBundleTest] 게임 설정 파일의 줄 차례대로 쌓인다 — 맵 전체 값은 기본 맵, 덮기는 레이어를 물려받고, 지운 액션은 없다
+ * @brief [InputMapSourceListTest] 게임 설정 파일의 줄 차례대로 쌓인다 — 맵 전체 값은 기본 맵, 덮기는 레이어를 물려받고, 지운 액션은 없다
  */
-SW_TEST_CASE( InputMapBundleTest, SettingsFileStacksMapsInOrder )
+SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( InputMapBundle::loadFromSettings( map, AssetID{ "game/playground/input/bundletest/data/gamesettings.xml" } ) );
+    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "game/playground/input/bundletest/data/gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 3 }, map.getSourceCount() );
     SW_EXPECT_NEAR( 0.5, map.getHoldThreshold().toSeconds(), 0.0001 );
@@ -64,22 +64,22 @@ SW_TEST_CASE( InputMapBundleTest, SettingsFileStacksMapsInOrder )
 }
 
 /**
- * @brief [InputMapBundleTest] 게임 설정 파일 판별은 팩 안의 그 자리만 본다 — 패널의 경로 칸이 맵 파일과 묶음을 가른다
+ * @brief [InputMapSourceListTest] 게임 설정 파일 판별은 팩 안의 그 자리만 본다 — 패널의 경로 칸이 맵 파일과 묶음을 가른다
  */
-SW_TEST_CASE( InputMapBundleTest, SettingsFileIsRecognizedByItsPlace )
+SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 {
-    SW_EXPECT_TRUE( InputMapBundle::isSettingsFile( "game/playground/data/gamesettings.xml" ) );
-    SW_EXPECT_FALSE( InputMapBundle::isSettingsFile( "game/playground/shooter3d/data/shooter.input.xml" ) );
-    SW_EXPECT_FALSE( InputMapBundle::isSettingsFile( "gamesettings.xml" ) );
+    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/playground/data/gamesettings.xml" ) );
+    SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/playground/shooter3d/data/shooter.input.xml" ) );
+    SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "gamesettings.xml" ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 다른 레이어면 같은 키를 함께 쓴다. 함께 켜져 있으면 재배치 겹침으로는 본다
+ * @brief [InputMapSourceListTest] 다른 레이어면 같은 키를 함께 쓴다. 함께 켜져 있으면 재배치 겹침으로는 본다
  */
-SW_TEST_CASE( InputMapBundleTest, DifferentLayersMayShareAKey )
+SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( Util::makeList( { "base", "common", "otherlayer" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "otherlayer" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == Util::firstSlot( map, "Game.Fire" ) );
 
     const hashed_string gameplay( "Gameplay" );
@@ -93,82 +93,82 @@ SW_TEST_CASE( InputMapBundleTest, DifferentLayersMayShareAKey )
 }
 
 /**
- * @brief [InputMapBundleTest] 같은 레이어의 같은 입력은 오류이고, 거절된 묶음은 맵을 비운다
+ * @brief [InputMapSourceListTest] 같은 레이어의 같은 입력은 오류이고, 거절된 묶음은 맵을 비운다
  */
-SW_TEST_CASE( InputMapBundleTest, SameLayerSameInputIsRejected )
+SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
 {
     SW_EXPECT_LOG( "InputMap.InputMapActionUsesSame" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadBundle( Util::makeList( { "base", "common", "samelayer" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "common", "samelayer" } ) ) );
     SW_EXPECT_TRUE( map.getActionNames().empty() );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getSourceCount() );
 }
 
 /**
- * @brief [InputMapBundleTest] 겹침은 다 읽은 맵에서 본다 — 앞 파일끼리의 겹침을 뒤 차이가 풀면 맞는 묶음이다
+ * @brief [InputMapSourceListTest] 겹침은 다 읽은 맵에서 본다 — 앞 파일끼리의 겹침을 뒤 차이가 풀면 맞는 묶음이다
  */
-SW_TEST_CASE( InputMapBundleTest, LaterDiffCanResolveAnEarlierClash )
+SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( Util::makeList( { "base", "common", "samelayer", "unsnarl" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "samelayer", "unsnarl" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::G ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputSlot::fromKey( Key::E ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 한 액션을 두 파일이 덮으면 오류다 — 이기는 쪽이 읽는 차례에 달리지 않게
+ * @brief [InputMapSourceListTest] 한 액션을 두 파일이 덮으면 오류다 — 이기는 쪽이 읽는 차례에 달리지 않게
  */
-SW_TEST_CASE( InputMapBundleTest, OneDiffPerAction )
+SW_TEST_CASE( InputMapSourceListTest, OneDiffPerAction )
 {
     SW_EXPECT_LOG( "InputMap.DiffTwice" );
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadBundle( Util::makeList( { "base", "common", "unsnarl", "secondoverride" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "common", "unsnarl", "secondoverride" } ) ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 차이가 앞 파일에 없는 액션을 가리키면 오류다 — 공통 이름이 바뀌면 낡은 차이가 조용히 남지 않는다
+ * @brief [InputMapSourceListTest] 차이가 앞 파일에 없는 액션을 가리키면 오류다 — 공통 이름이 바뀌면 낡은 차이가 조용히 남지 않는다
  */
-SW_TEST_CASE( InputMapBundleTest, DiffOfUnknownActionIsRejected )
+SW_TEST_CASE( InputMapSourceListTest, DiffOfUnknownActionIsRejected )
 {
     SW_EXPECT_LOG( "InputMap.DiffUnknownAction" );
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadBundle( Util::makeList( { "base", "badtarget" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "badtarget" } ) ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 맵 전체 값은 기본 맵에서만 정한다
+ * @brief [InputMapSourceListTest] 맵 전체 값은 기본 맵에서만 정한다
  */
-SW_TEST_CASE( InputMapBundleTest, MapWideValuesBelongToTheBaseMap )
+SW_TEST_CASE( InputMapSourceListTest, MapWideValuesBelongToTheBaseMap )
 {
     SW_EXPECT_LOG( "InputMap.InputMapAppendedAnotherMap" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadBundle( Util::makeList( { "base", "mapwide" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "mapwide" } ) ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 뒤 파일의 가상 커서는 앞뒤 파일의 패드 바인딩과 함께 검사한다
+ * @brief [InputMapSourceListTest] 뒤 파일의 가상 커서는 앞뒤 파일의 패드 바인딩과 함께 검사한다
  */
-SW_TEST_CASE( InputMapBundleTest, VirtualCursorIsCheckedAgainstTheWholeBundle )
+SW_TEST_CASE( InputMapSourceListTest, VirtualCursorIsCheckedAgainstAllSources )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( Util::makeList( { "base", "cursor" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "cursor" } ) ) );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::LeftStick );
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
-    SW_EXPECT_FALSE( map.loadBundle( Util::makeList( { "base", "cursorclash", "cursor" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "cursorclash", "cursor" } ) ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 레이어에 적은 가상 커서는 그 레이어가 발화하는 동안만 켜지고, 함께 발화하지 않는 레이어의 패드 바인딩은 막지 않는다 — 같은 레이어의 패드 A 는 거절한다
+ * @brief [InputMapSourceListTest] 레이어에 적은 가상 커서는 그 레이어가 발화하는 동안만 켜지고, 함께 발화하지 않는 레이어의 패드 바인딩은 막지 않는다 — 같은 레이어의 패드 A 는 거절한다
  */
-SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
+SW_TEST_CASE( InputMapSourceListTest, LayerVirtualCursorFollowsItsLayer )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
@@ -176,7 +176,7 @@ SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
   <action name="Game.Accept" layer="Gameplay" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
-                                               "InputMapBundleTest" ) );
+                                               "InputMapSourceListTest" ) );
     const hashed_string command( "Command" );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
     Subscription pushed = map.pushLayer( command );
@@ -186,21 +186,21 @@ SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
 
     // 함께 켤 묶음은 쌓기 전에 본다 — 커서 레이어와 패드 A 를 묶은 레이어는 함께 켜지 못한다.
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
-    SW_EXPECT_TRUE( map.canStackLayers( { command }, "InputMapBundleTest" ) );
-    SW_EXPECT_TRUE( map.canStackLayers( { hashed_string( "Gameplay" ) }, "InputMapBundleTest" ) );
-    SW_EXPECT_FALSE( map.canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapBundleTest" ) );
+    SW_EXPECT_TRUE( map.canStackLayers( { command }, "InputMapSourceListTest" ) );
+    SW_EXPECT_TRUE( map.canStackLayers( { hashed_string( "Gameplay" ) }, "InputMapSourceListTest" ) );
+    SW_EXPECT_FALSE( map.canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapSourceListTest" ) );
 
     SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
 </InputMap>)",
-                                               "InputMapBundleTest" ) );
+                                               "InputMapSourceListTest" ) );
 }
 
 /**
- * @brief [InputMapBundleTest] 다 읽은 뒤 검사에서 진 다시 읽기는 쓰던 맵(액션 · 기본 레이어 · 가상 커서 · 파일 기록)을 그대로 둔다
+ * @brief [InputMapSourceListTest] 다 읽은 뒤 검사에서 진 다시 읽기는 쓰던 맵(액션 · 기본 레이어 · 가상 커서 · 파일 기록)을 그대로 둔다
  */
-SW_TEST_CASE( InputMapBundleTest, FailedReloadKeepsThePreviousMap )
+SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
@@ -224,12 +224,12 @@ SW_TEST_CASE( InputMapBundleTest, FailedReloadKeepsThePreviousMap )
 }
 
 /**
- * @brief [InputMapBundleTest] 우선순위는 공통 < 게임 차이 < 플레이어 재배치다 — 재배치가 이기고, 기본으로 되돌리면 차이의 키다
+ * @brief [InputMapSourceListTest] 우선순위는 공통 < 게임 차이 < 플레이어 재배치다 — 재배치가 이기고, 기본으로 되돌리면 차이의 키다
  */
-SW_TEST_CASE( InputMapBundleTest, PlayerRebindWinsOverDiffAndResetsToIt )
+SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
     const hashed_string action( "Use" );
     SW_REQUIRE_TRUE( map.rebindSlot( action, InputSlot::fromKey( Key::H ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::H ) );
@@ -242,12 +242,12 @@ SW_TEST_CASE( InputMapBundleTest, PlayerRebindWinsOverDiffAndResetsToIt )
 }
 
 /**
- * @brief [InputMapBundleTest] 저장 글은 파일마다 자기 몫이다 — 공통 파일은 덮이고 지워진 정의를 잃지 않고, 차이 파일은 차이만 쓰며, 다시 읽으면 같은 글이다
+ * @brief [InputMapSourceListTest] 저장 글은 파일마다 자기 몫이다 — 공통 파일은 덮이고 지워진 정의를 잃지 않고, 차이 파일은 차이만 쓰며, 다시 읽으면 같은 글이다
  */
-SW_TEST_CASE( InputMapBundleTest, SourceTextRoundTripsPerFile )
+SW_TEST_CASE( InputMapSourceListTest, SourceTextRoundTripsPerFile )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
 
     string baseText;
     string commonText;
@@ -262,19 +262,19 @@ SW_TEST_CASE( InputMapBundleTest, SourceTextRoundTripsPerFile )
     SW_EXPECT_TRUE( diffText.find( "name=\"Move\"" ) == string::npos );
 
     InputMap reread;
-    SW_REQUIRE_TRUE( reread.loadBundle( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( reread.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
     string rereadDiff;
     SW_REQUIRE_TRUE( reread.writeSourceText( 2, rereadDiff ) );
     SW_EXPECT_EQUAL( diffText, rereadDiff );
 }
 
 /**
- * @brief [InputMapBundleTest] 패널이 덮은 액션을 지우면 차이 파일에 지우기로 남는다 — 앞 파일의 정의가 다시 살아나지 않게
+ * @brief [InputMapSourceListTest] 패널이 덮은 액션을 지우면 차이 파일에 지우기로 남는다 — 앞 파일의 정의가 다시 살아나지 않게
  */
-SW_TEST_CASE( InputMapBundleTest, RemovingAnOverrideBecomesARemove )
+SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
     SW_REQUIRE_TRUE( map.removeAction( hashed_string( "Use" ) ) );
     string diffText;
     SW_REQUIRE_TRUE( map.writeSourceText( 2, diffText ) );
@@ -283,9 +283,9 @@ SW_TEST_CASE( InputMapBundleTest, RemovingAnOverrideBecomesARemove )
 }
 
 /**
- * @brief [InputMapBundleTest] 키트 맵은 등록 차례가 아니라 id 순이고, 같은 id 는 거절한다
+ * @brief [InputMapSourceListTest] 키트 맵은 등록 차례가 아니라 id 순이고, 같은 id 는 거절한다
  */
-SW_TEST_CASE( InputMapBundleTest, ExtensionsAreOrderedByID )
+SW_TEST_CASE( InputMapSourceListTest, ExtensionsAreOrderedByID )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     InputMapExtensionRegistrySubsystem registry;
@@ -309,9 +309,9 @@ SW_TEST_CASE( InputMapBundleTest, ExtensionsAreOrderedByID )
 }
 
 /**
- * @brief [InputMapBundleTest] 공용 이름 표가 공통 파일과 맞고, 공통 파일을 모두 쌓아도 겹치지 않는다
+ * @brief [InputMapSourceListTest] 공용 이름 표가 공통 파일과 맞고, 공통 파일을 모두 쌓아도 겹치지 않는다
  */
-SW_TEST_CASE( InputMapBundleTest, CommonActionTableMatchesTheCommonFiles )
+SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonFiles )
 {
     vector<AssetID> listAsset;
     for ( const utf8* pName : { "base", "move", "traversal", "look", "camera", "camerapan", "cameraorbit", "menu", "time", "fastforward", "interact" } )
@@ -321,7 +321,7 @@ SW_TEST_CASE( InputMapBundleTest, CommonActionTableMatchesTheCommonFiles )
         listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "common/input", fileName ) } );
     }
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadBundle( listAsset ) );
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
     for ( const utf8* pAction :
           { CommonInputActions::kMove, CommonInputActions::kJump, CommonInputActions::kSprint, CommonInputActions::kLook, CommonInputActions::kToggleMouseLock, CommonInputActions::kCameraPan, CommonInputActions::kCameraRotate,
             CommonInputActions::kCameraLook, CommonInputActions::kCameraLookHold, CommonInputActions::kCameraZoom, CommonInputActions::kInteract, CommonInputActions::kStatus, CommonInputActions::kPause, CommonInputActions::kSlower,
@@ -332,9 +332,9 @@ SW_TEST_CASE( InputMapBundleTest, CommonActionTableMatchesTheCommonFiles )
 }
 
 /**
- * @brief [InputMapBundleTest] 모든 게임 프리셋의 묶음이 읽히고 겹침이 없다 — 활성 게임만 보는 쿠킹 · 시나리오가 놓치는 다른 게임까지 커밋 전에 잡는다
+ * @brief [InputMapSourceListTest] 모든 게임 프리셋의 묶음이 읽히고 겹침이 없다 — 활성 게임만 보는 쿠킹 · 시나리오가 놓치는 다른 게임까지 커밋 전에 잡는다
  */
-SW_TEST_CASE( InputMapBundleTest, EveryGamePackBundleLoads )
+SW_TEST_CASE( InputMapSourceListTest, EveryGamePackSourceListLoads )
 {
     const AbsolutePath   presetFolder = ProcessRoots::get()._project.join( "Config/Game" );
     vector<AbsolutePath> listPreset;
@@ -344,6 +344,6 @@ SW_TEST_CASE( InputMapBundleTest, EveryGamePackBundleLoads )
     {
         GameConfig preset;
         SW_REQUIRE_TRUE_MSG( ConfigSubsystem::readConfigFile( preset, presetPath ) == ReadResult::Read, presetPath.c_str() );
-        SW_EXPECT_TRUE_MSG( InputMapBundle::validatePack( preset._packRoot.get() ), presetPath.c_str() );
+        SW_EXPECT_TRUE_MSG( InputMapSourceList::validatePack( preset._packRoot.get() ), presetPath.c_str() );
     }
 }

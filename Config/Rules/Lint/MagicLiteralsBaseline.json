@@ -814,7 +814,7 @@
     "Source/Games/Playground/Shooter3D/ShooterNetSimGame.cpp": {"float": 2},
     "Source/Games/Playground/Shooter3D/ShooterPlayerComponent.cpp": {"float": 6, "hex": 1},
     "Source/Programs/OnlineLoadBot/LoadBotModuleEntry.cpp": {"minus-one": 1},
-    "Source/Programs/ReflectionParser/Emit/EmitTemplateStore.cpp": {"integer": 1},
+    "Source/Programs/ReflectionParser/Emit/EmitTemplateLibrary.cpp": {"integer": 1},
     "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/Parse/PropertyResolver.cpp": {"integer": 1},
     "Source/Programs/ReflectionParser/ReflectionParser.cpp": {"float": 1},
