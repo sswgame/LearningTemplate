@@ -56,15 +56,15 @@ namespace
         static sw::WeaponDef makeShotgun()
         {
             sw::WeaponDef weapon;
-            weapon._id             = sw::hashed_string( "gun" );
-            weapon._projectileID   = sw::CatalogKey<sw::ProjectileDef>( sw::hashed_string( "pellet" ) );
-            weapon._minSpread      = sw::Radians{};
-            weapon._maxSpread      = sw::Radians{};
-            weapon._spreadPerShot  = sw::Radians{};
-            weapon._pelletCount    = 3;
-            weapon._magazineSize   = 2;
-            weapon._maxReserveAmmo = 0;
-            weapon._fireInterval   = 0.1f;
+            weapon._id                  = sw::hashed_string( "gun" );
+            weapon._projectileID        = sw::CatalogKey<sw::ProjectileDef>( sw::hashed_string( "pellet" ) );
+            weapon._minSpread           = sw::Radians{};
+            weapon._maxSpread           = sw::Radians{};
+            weapon._spreadPerShot       = sw::Radians{};
+            weapon._pelletCount         = 3;
+            weapon._magazineSize        = 2;
+            weapon._maxReserveAmmo      = 0;
+            weapon._fireIntervalSeconds = sw::Duration::fromSeconds( 0.1 );
             return weapon;
         }
 

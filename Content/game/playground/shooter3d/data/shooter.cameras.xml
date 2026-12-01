@@ -14,24 +14,24 @@
 	<Preset id="thirdperson">
 		<View mode="ThirdPerson" offset="0.75,0.2,0" distance="3.8" pitch="8.00021" />
 		<Lens fieldOfViewY="69.99825" nearPlane="0.05" farPlane="150" />
-		<Collision radius="0.25" minDistance="0.4" recoverTime="0.35" layers="Default,Static" />
+		<Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.35" layers="Default,Static" />
 		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
 	</Preset>
 	<!-- 궤도 — 오른쪽 버튼을 끌어 돌리고 휠로 당긴다. 움직이는 쪽을 조금 미리 본다. -->
 	<Preset id="orbit">
 		<View mode="Orbit" offset="0,-0.6,0" distance="11" pitch="32.000266" yaw="35.000273" />
 		<Lens fieldOfViewY="54.99994" nearPlane="0.1" farPlane="200" />
-		<Damping positionTime="0.2" orientationTime="0.08" />
+		<Damping positionTimeSeconds="0.2" orientationTimeSeconds="0.08" />
 		<Input lookSensitivity="0.004" lookWhileHeld="true" zoomStep="0.85" />
 		<Confiner pitchMin="-4.9999734" pitchMax="80.0021" zoomMin="3" zoomMax="30" />
-		<Framing lookAheadTime="0.25" lookAheadSmoothing="0.3" />
-		<Collision radius="0.3" minDistance="1" recoverTime="0.5" layers="Default,Static" />
+		<Framing lookAheadTimeSeconds="0.25" lookAheadSmoothingSeconds="0.3" />
+		<Collision radius="0.3" minDistance="1" recoverTimeSeconds="0.5" layers="Default,Static" />
 	</Preset>
 	<!-- CCTV — 아레나 모서리 높이 박힌 카메라가 플레이어를 따라 돈다(데드존 안의 움직임은 놔두고, 손떨림 조금). -->
 	<Preset id="cctv">
 		<View mode="Fixed" offset="17,9,17" aim="Target" />
 		<Lens fieldOfViewY="49.999734" nearPlane="0.1" farPlane="200" />
-		<Framing compose="true" deadZone="0.15,0.15" softZone="0.7,0.7" damping="0.5" />
+		<Framing compose="true" deadZone="0.15,0.15" softZone="0.7,0.7" dampingSeconds="0.5" />
 		<Noise positionAmplitude="0,0,0" rotationAmplitude="0.15,0.25,0" frequency="0.4" seed="3" />
 	</Preset>
 	<!--
@@ -47,7 +47,7 @@
 		      dutch="8.00021"
 		      nearPlane="0.1"
 		      farPlane="200" />
-		<Damping positionTime="0.4" orientationTime="0.15" />
+		<Damping positionTimeSeconds="0.4" orientationTimeSeconds="0.15" />
 		<Dolly type="CatmullRom" closed="false" pathOffset="0">
 			<Point position="-15 5 -15" />
 			<Point position="0 6 -17" />
@@ -62,8 +62,8 @@
 	<Preset id="killcam">
 		<View mode="Orbit" offset="0,0.2,0" distance="3.2" pitch="15.000035" yaw="179.99985" />
 		<Lens focalLength="50" sensorSize="36,24" focusDistance="3.2" aperture="2" nearPlane="0.05" farPlane="150" />
-		<Damping positionTime="0.25" orientationTime="0.1" />
-		<Collision radius="0.25" minDistance="0.8" recoverTime="0.3" layers="Default,Static" />
+		<Damping positionTimeSeconds="0.25" orientationTimeSeconds="0.1" />
+		<Collision radius="0.25" minDistance="0.8" recoverTimeSeconds="0.3" layers="Default,Static" />
 		<PostProcess saturation="0.8" contrast="1.1" vignetteIntensity="0.35" />
 	</Preset>
 	<!--
@@ -77,7 +77,7 @@
 	<Preset id="thirdperson_aim">
 		<View mode="ThirdPerson" offset="0.6,0.15,0" distance="1.8" pitch="4.999973" />
 		<Lens fieldOfViewY="55.00003" nearPlane="0.05" farPlane="150" />
-		<Collision radius="0.2" minDistance="0.3" recoverTime="0.25" layers="Default,Static" />
+		<Collision radius="0.2" minDistance="0.3" recoverTimeSeconds="0.25" layers="Default,Static" />
 		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
 		<BlendIn curve="EaseInOut" duration="0.15" exponent="2" />
 	</Preset>

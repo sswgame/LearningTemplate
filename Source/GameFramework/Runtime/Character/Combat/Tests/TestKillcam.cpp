@@ -83,8 +83,8 @@ SW_TEST_CASE( KillcamTest, TimelineFollowsThenHoldsEachHit )
     const KillcamShot shot = KillcamTestUtil::makePiercingShot();
     KillcamSettings   settings;
     settings._bulletSpeed    = 10.0f;
-    settings._hitHoldSeconds = 0.5f;
-    settings._maxSeconds     = 10.0f;
+    settings._hitHoldSeconds = Duration::fromSeconds( 0.5 );
+    settings._maxSeconds     = Duration::fromSeconds( 10 );
     // 4 m 를 0.4 초, 멈춤 0.5 초, 6 m 를 0.6 초, 멈춤 0.5 초 = 2.0 초
     SW_EXPECT_NEAR( 2.0f, KillcamShot::computeDuration( shot, settings ), 1e-4f );
 
@@ -109,7 +109,7 @@ SW_TEST_CASE( KillcamTest, TimelineFollowsThenHoldsEachHit )
     SW_EXPECT_EQUAL( 1, last._hitIndex );
     SW_EXPECT_TRUE( KillcamShot::sample( shot, settings, 2.0f )._phase == KillcamPhase::Done );
 
-    settings._maxSeconds = 0.5f; // 길이 상한
+    settings._maxSeconds = Duration::fromSeconds( 0.5 ); // 길이 상한
     SW_EXPECT_NEAR( 0.5f, KillcamShot::computeDuration( shot, settings ), 1e-4f );
     SW_EXPECT_TRUE( KillcamShot::sample( shot, settings, 0.5f )._phase == KillcamPhase::Done );
 }

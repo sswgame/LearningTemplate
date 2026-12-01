@@ -46,7 +46,7 @@
 			<NoiseEmitterComponent _localID="3368014348673673199" _componentName="NoiseEmitterComponent"
 			                       _bActive="true"
 			                       _radius="8"
-			                       _interval="0"
+			                       _intervalSeconds="0"
 			                       _bOnStep="true" />
 			<AIStimulusSourceComponent _localID="7417170765597658317" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
 		</_listComponent>

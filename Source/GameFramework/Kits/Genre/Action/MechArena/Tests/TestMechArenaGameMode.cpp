@@ -19,7 +19,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kMechDirectorWeaponXML = R"(<WeaponCatalog>
-  <Weapon id="rifle" fireSound="RifleFire" projectile="beam" accepts="Ammo.Beam" fireInterval="0.1" reloadTime="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
+  <Weapon id="rifle" fireSound="RifleFire" projectile="beam" accepts="Ammo.Beam" fireIntervalSeconds="0.1" reloadTimeSeconds="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
 </WeaponCatalog>)";
 
     constexpr const utf8* kMechDirectorProjectileXML = R"(<ProjectileCatalog>

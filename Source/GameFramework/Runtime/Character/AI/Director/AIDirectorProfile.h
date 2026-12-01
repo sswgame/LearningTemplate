@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -74,8 +75,8 @@ namespace sw
         float32 _max{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Decay per second" )
         float32 _decayPerSecond{ 0.1f };
-        PROPERTY( Min = 0.0, Tooltip = "Decay starts this long after the last combat signal", Units = s )
-        float32 _decayDelay{ 3.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Decay starts this long after the last combat signal" )
+        Duration _decayDelaySeconds{ Duration::fromSeconds( 3 ) };
     };
 } // namespace sw
 
@@ -90,14 +91,14 @@ namespace sw
         PROPERTY( Required )
         hashed_string   _to{};
         optional<int32> _toIndex{}; ///< 읽을 때 푼 `_to` 의 단계 번호(`resolveReferences` — 모르는 이름이면 읽기 실패)
-        PROPERTY( Min = 0.0, Tooltip = "Time spent in the phase is at least this", Units = s )
-        float32 _minTime{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Time spent in the phase is at least this" )
+        Duration _minTimeSeconds{};
         PROPERTY( Tooltip = "Intensity is at least this; negative is no clause" )
         float32 _intensityAbove{ -1.0f };
         PROPERTY( Tooltip = "Intensity is at most this; negative is no clause" )
         float32 _intensityBelow{ -1.0f };
-        PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat", Units = s )
-        float32 _calmFor{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat" )
+        Duration _calmForSeconds{};
     };
 } // namespace sw
 
@@ -164,10 +165,10 @@ namespace sw
         float32 _weight{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Cost in a budget pool" )
         float32 _cost{ 1.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _cooldown{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Not before this long after the director starts", Units = s )
-        float32 _minTime{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _cooldownSeconds{};
+        PROPERTY( Min = 0.0, Tooltip = "Not before this long after the director starts" )
+        Duration _minTimeSeconds{};
         PROPERTY()
         float32 _minIntensity{ 0.0f };
         /** @brief `_maxIntensity` 가 이 값이면(음수) 긴장도 위 끝이 없다. */
@@ -210,12 +211,12 @@ namespace sw
         hashed_string _phase{};
         PROPERTY( Name = "need", Tooltip = "Need signal a Budget pool reads (a signal of the intensity model)" )
         hashed_string _needSignal{};
-        PROPERTY( Min = 0.01, Units = s )
-        float32 _interval{ 10.0f };
+        PROPERTY( Min = 0.01 )
+        Duration _intervalSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _chance{ 1.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool", Units = s )
-        float32 _cooldown{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool" )
+        Duration _cooldownSeconds{};
         PROPERTY( Min = 0.0 )
         float32 _perMinute{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -241,7 +242,7 @@ namespace sw
      * @code
      *     <AIDirector startPhase="BuildUp">
      *       <Calendar weathers="sunny,rain"/>                                         <!-- 조건 이름 검사(선택) -->
-     *       <Intensity max="1" decayPerSecond="0.08" decayDelay="4">
+     *       <Intensity max="1" decayPerSecond="0.08" decayDelaySeconds="4">
      *         <Signal id="damageTaken" kind="Impulse" scale="0.02" combat="true"/>
      *         <Signal id="enemiesNearby" kind="Rate" scale="0.01" max="0.06"/>
      *         <Signal id="lowResources" kind="Level" scale="0.3"/>
@@ -251,7 +252,7 @@ namespace sw
      *         <Exit to="Peak" intensityAbove="0.8" minTime="5"/><Exit to="Peak" minTime="90"/>
      *       </Phase>
      *       <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTime="5"/></Phase>
-     *       <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmFor="5" minTime="15"/></Phase>
+     *       <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmForSeconds="5" minTimeSeconds="15"/></Phase>
      *       <Pool id="horde" kind="Encounter" trigger="PhaseEnter" phase="Peak">
      *         <Encounter id="swarm" weight="3" count="6"/><Encounter id="elite" weight="1" cooldown="120" minCycle="2"/>
      *       </Pool>

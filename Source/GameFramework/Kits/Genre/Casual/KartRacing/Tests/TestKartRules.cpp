@@ -41,10 +41,10 @@ namespace
 
     // 아이템이 가리키는 탄(운동은 탄, 반응은 아이템). 카트는 평면에서 돌아 중력이 없고 사거리 대신 수명으로 끝난다. 유도는 도/초다(10 rad/s ≈ 573°/s, 3 rad/s ≈ 172°/s).
     constexpr const utf8* kKartProjectileXML = R"(<ProjectileCatalog>
-  <Projectile id="banana_peel" speed="0" lifetime="0" range="0" radius="1.2" gravityScale="0"/>
-  <Projectile id="green_shell" speed="45" lifetime="1" range="0" radius="1.2" gravityScale="0"/>
-  <Projectile id="red_shell" speed="45" lifetime="3" range="0" radius="1.2" homingRate="572.9578" gravityScale="0"/>
-  <Projectile id="blue_shell" speed="45" lifetime="3" range="0" radius="1.2" homingRate="171.8873" blastRadius="4" gravityScale="0"/>
+  <Projectile id="banana_peel" speed="0" lifetimeSeconds="0" range="0" radius="1.2" gravityScale="0"/>
+  <Projectile id="green_shell" speed="45" lifetimeSeconds="1" range="0" radius="1.2" gravityScale="0"/>
+  <Projectile id="red_shell" speed="45" lifetimeSeconds="3" range="0" radius="1.2" homingRate="572.9578" gravityScale="0"/>
+  <Projectile id="blue_shell" speed="45" lifetimeSeconds="3" range="0" radius="1.2" homingRate="171.8873" blastRadius="4" gravityScale="0"/>
 </ProjectileCatalog>)";
 
     constexpr float32 kKartTolerance = 1.0e-3f;

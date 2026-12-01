@@ -122,7 +122,7 @@ namespace sw
                 if ( inoutState._armLength < 0.0f || allowed < inoutState._armLength )
                     inoutState._armLength = allowed;
                 else
-                    inoutState._armLength += ( allowed - inoutState._armLength ) * computeDampingAlpha( collision._recoverTime, deltaTime );
+                    inoutState._armLength += ( allowed - inoutState._armLength ) * computeDampingAlpha( collision._recoverTimeSeconds, deltaTime );
                 return inoutState._armLength;
             }
         };
@@ -228,12 +228,12 @@ namespace sw
 
     float3 CameraModeInternal::computeLookAheadFocus( const CameraFramingDef& framing, const CameraTarget& target, float32 elapsed, CameraModeState& inoutState )
     {
-        if ( framing._lookAheadTime <= 0.0f )
+        if ( framing._lookAheadTimeSeconds <= Duration::zero() )
             return target._focus;
         if ( inoutState._bHasPreviousFocus == SW_TRUE && elapsed > 0.0f )
         {
             const float3 velocity = ( target._focus - inoutState._previousFocus ) * ( 1.0f / elapsed );
-            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * framing._lookAheadTime, computeDampingAlpha( framing._lookAheadSmoothing, elapsed ) );
+            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * static_cast<float32>( framing._lookAheadTimeSeconds.toSeconds() ), computeDampingAlpha( framing._lookAheadSmoothingSeconds, elapsed ) );
         }
         inoutState._previousFocus     = target._focus;
         inoutState._bHasPreviousFocus = SW_TRUE;
@@ -371,7 +371,7 @@ namespace sw
         }
         else
         {
-            const float32 alpha  = computeDampingAlpha( framing._damping, elapsed );
+            const float32 alpha  = computeDampingAlpha( framing._dampingSeconds, elapsed );
             inoutState._aimYaw   = composeAxis( inoutState._aimYaw, desiredYaw, computeAtan( framing._deadZone._x * tanHalfX ), computeAtan( framing._softZone._x * tanHalfX ), alpha );
             inoutState._aimPitch = composeAxis( inoutState._aimPitch, desiredPitch, computeAtan( framing._deadZone._y * tanHalfY ), computeAtan( framing._softZone._y * tanHalfY ),
                                                 alpha );
@@ -387,7 +387,7 @@ namespace sw
         const CameraFramingDef&  framing  = def._framing;
         const float32            elapsed  = MathUtil::max( 0.0f, deltaTime );
         inoutState._time += elapsed;
-        inoutState._rotateYawShown += ( inoutState._rotateYaw - inoutState._rotateYawShown ) * computeDampingAlpha( def._input._rotateTime, elapsed );
+        inoutState._rotateYawShown += ( inoutState._rotateYaw - inoutState._rotateYawShown ) * computeDampingAlpha( def._input._rotateTimeSeconds, elapsed );
 
         CameraPose pose;
         pose._fieldOfViewY  = def._lens.computeFieldOfViewY();
@@ -398,7 +398,7 @@ namespace sw
 
         const float32 distance = applyZoom( def, target, inoutState, pose );
         const float32 sweep    = def._sweep._yawAmplitude > Radians{}
-                                   ? def._sweep._yawAmplitude.radians() * MathUtil::sin( MathUtil::kTwoPi * ( inoutState._time / def._sweep._period + def._sweep._phase ) )
+                                   ? def._sweep._yawAmplitude.radians() * MathUtil::sin( MathUtil::kTwoPi * ( inoutState._time / static_cast<float32>( def._sweep._periodSeconds.toSeconds() ) + def._sweep._phase ) )
                                    : 0.0f;
         const float32 inputYaw = inoutState._yawOffset + inoutState._rotateYawShown + sweep;
 
@@ -473,7 +473,7 @@ namespace sw
             const float32 speed        = inoutState._bobDistance / deltaTime;
             const float32 targetWeight = MathUtil::saturate( speed / MathUtil::max( MathUtil::kEpsilon, headBob._referenceSpeed ) );
             inoutState._bobDistance    = 0.0f;
-            inoutState._bobWeight += ( targetWeight - inoutState._bobWeight ) * computeDampingAlpha( headBob._blendTime, deltaTime );
+            inoutState._bobWeight += ( targetWeight - inoutState._bobWeight ) * computeDampingAlpha( headBob._blendTimeSeconds, deltaTime );
         }
         // 한 주기(두 걸음)에 위아래는 두 번, 좌우는 한 번 — 발이 땅을 디딜 때마다 내려간다.
         offset._position = float3{ MathUtil::sin( inoutState._bobPhase ) * headBob._lateralAmplitude, MathUtil::sin( inoutState._bobPhase * 2.0f ) * headBob._verticalAmplitude,

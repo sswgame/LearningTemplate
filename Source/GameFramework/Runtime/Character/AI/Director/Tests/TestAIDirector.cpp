@@ -22,22 +22,22 @@ namespace
     struct DirectorRig
     {
         static constexpr const utf8* kProfileXML = R"(<AIDirector startPhase="BuildUp">
-  <Intensity max="1" decayPerSecond="0.5" decayDelay="1">
+  <Intensity max="1" decayPerSecond="0.5" decayDelaySeconds="1">
     <Signal id="hit" kind="Impulse" scale="0.1" max="0.5" combat="true"/>
     <Signal id="near" kind="Rate" scale="0.1" max="0.2"/>
     <Signal id="low" kind="Level" scale="0.3"/>
   </Intensity>
   <Phase id="BuildUp" spawnScale="1">
     <Exit to="Peak" intensityAbove="0.8"/>
-    <Exit to="Peak" minTime="90"/>
+    <Exit to="Peak" minTimeSeconds="90"/>
   </Phase>
-  <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTime="5"/></Phase>
-  <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmFor="2" minTime="3"/></Phase>
+  <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTimeSeconds="5"/></Phase>
+  <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmForSeconds="2" minTimeSeconds="3"/></Phase>
   <Pool id="horde" trigger="PhaseEnter" phase="Peak" picks="2">
     <Encounter id="swarm" effect="Horde" count="6" scale="1.5"/>
   </Pool>
-  <Pool id="ambient" trigger="Interval" interval="10" pacing="Relax">
-    <Encounter id="stranger" cooldown="100"/>
+  <Pool id="ambient" trigger="Interval" intervalSeconds="10" pacing="Relax">
+    <Encounter id="stranger" cooldownSeconds="100"/>
   </Pool>
   <Pool id="supplies" kind="Reward" trigger="Budget" perMinute="60" maxBudget="4" need="low" needScale="1" pacing="Relax">
     <Encounter id="ammo" cost="3"/>
@@ -91,7 +91,7 @@ namespace
         static string makePoolProfile( string_view poolXML )
         {
             StringBuilder<constant::buffer::kMax1024> text;
-            text.appendFormat( "<AIDirector startPhase=\"A\"><Phase id=\"A\"><Exit to=\"B\" minTime=\"1000\"/></Phase><Phase id=\"B\"/>%#</AIDirector>", poolXML );
+            text.appendFormat( "<AIDirector startPhase=\"A\"><Phase id=\"A\"><Exit to=\"B\" minTimeSeconds=\"1000\"/></Phase><Phase id=\"B\"/>%#</AIDirector>", poolXML );
             return string( text.view() );
         }
     };
@@ -275,7 +275,7 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     <Encounter id="onlyB" pacing="B"/>
     <Encounter id="capped" maxCount="0"/>
     <Encounter id="late" minCycle="1"/>
-    <Encounter id="wait" minTime="50"/>
+    <Encounter id="wait" minTimeSeconds="50"/>
     <Encounter id="tense" minIntensity="0.5"/>
     <Encounter id="forest" areas="Forest"/>
     <Encounter id="expensive" cost="9"/>
@@ -312,7 +312,7 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
 
 SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
 {
-    const string      xml = DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval" interval="1"><Encounter id="once" maxCount="2"/></Pool>)" );
+    const string      xml = DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval" intervalSeconds="1"><Encounter id="once" maxCount="2"/></Pool>)" );
     AIDirectorProfile profile;
     SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml, "DirectorTest" ) );
     AIDirector director;
@@ -334,7 +334,7 @@ SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
 // 긴 멈춤 한 번이 밀린 틱을 한꺼번에 쏟지 않는다.
 SW_TEST_CASE( AIDirectorPoolTest, LongFrameIsCappedPerUpdate )
 {
-    const string      xml = DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval" interval="1"><Encounter id="tick"/></Pool>)" );
+    const string      xml = DirectorProfileTestUtil::makePoolProfile( R"(<Pool id="p" trigger="Interval" intervalSeconds="1"><Encounter id="tick"/></Pool>)" );
     AIDirectorProfile profile;
     SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml, "DirectorTest" ) );
     AIDirector director;
@@ -548,7 +548,7 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     string       reshaped = DirectorRig::kProfileXML;
     const size_t endAt    = reshaped.find( "</AIDirector>" );
     SW_REQUIRE_TRUE( endAt != string::npos );
-    reshaped.insert( endAt, "<Pool id=\"extra\" trigger=\"Interval\" interval=\"10\"><Encounter id=\"lurker\"/></Pool>\n" );
+    reshaped.insert( endAt, "<Pool id=\"extra\" trigger=\"Interval\" intervalSeconds=\"10\"><Encounter id=\"lurker\"/></Pool>\n" );
     AIDirectorProfile reshapedProfile;
     SW_REQUIRE_TRUE( reshapedProfile.loadFromDetachedText( reshaped, "DirectorTest" ) );
     const uint64 hashBefore = rig._director.computeStateHash();

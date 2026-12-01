@@ -47,7 +47,7 @@ namespace sw
                 for ( const MonsterShotDef& shot : def._listShot )
                 {
                     const ProjectileDef* pProjectile = pProjectiles->find( shot._projectileID );
-                    if ( pProjectile == nullptr || ( pProjectile->_lifetime <= 0.0f && pProjectile->_range <= 0.0f ) )
+                    if ( pProjectile == nullptr || ( pProjectile->_lifetimeSeconds <= Duration::zero() && pProjectile->_range <= 0.0f ) )
                     {
                         SW_LOG_ERROR_ID( "ActionCombatRoom.ShotProjectileUnusable", "Monster '%#' shoots projectile '%#' that is not in the projectile catalog or has neither lifetime nor range - the action room does not spawn it",
                                          def._id, shot._projectileID.c_str() );

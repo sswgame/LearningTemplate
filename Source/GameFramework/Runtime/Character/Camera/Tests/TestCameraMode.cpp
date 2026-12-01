@@ -210,9 +210,9 @@ SW_TEST_CASE( CameraModeTest, PanFollowsTheShownYawAndTheOrthoZoom )
 
 SW_TEST_CASE( CameraModeTest, RotateStepIsShownOverTime )
 {
-    CameraPresetDef def    = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
-    def._input._rotateStep = Radians::fromRadians( 1.0f );
-    def._input._rotateTime = 0.1f;
+    CameraPresetDef def           = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
+    def._input._rotateStep        = Radians::fromRadians( 1.0f );
+    def._input._rotateTimeSeconds = Duration::fromSeconds( 0.1 );
     CameraModeState state;
     CameraModeInput input;
     input._rotateSteps = 1;
@@ -232,11 +232,11 @@ SW_TEST_CASE( CameraModeTest, RotateStepIsShownOverTime )
 // 막히면 바로 당기고, 풀리면 회복 시간으로 돌아간다. 최소 거리 안으로는 당기지 않는다.
 SW_TEST_CASE( CameraModeTest, SpringArmPullsInAtOnceAndEasesBack )
 {
-    CameraPresetDef def         = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
-    def._collision._bEnabled    = true;
-    def._collision._minDistance = 1.0f;
-    def._collision._recoverTime = 0.2f;
-    const CameraTarget target   = CameraModeTestUtil::makeTarget( float3{} );
+    CameraPresetDef def                = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
+    def._collision._bEnabled           = true;
+    def._collision._minDistance        = 1.0f;
+    def._collision._recoverTimeSeconds = Duration::fromSeconds( 0.2 );
+    const CameraTarget target          = CameraModeTestUtil::makeTarget( float3{} );
     CameraModeState    state;
 
     FakeCameraProbe clear( -1.0f );
@@ -287,9 +287,9 @@ SW_TEST_CASE( CameraModeTest, GroupFitBacksOffButNeverCloses )
 
 SW_TEST_CASE( CameraModeTest, LookAheadLeadsAMovingTarget )
 {
-    CameraPresetDef def              = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
-    def._framing._lookAheadTime      = 0.5f;
-    def._framing._lookAheadSmoothing = 0.0f; // 곧바로
+    CameraPresetDef def                     = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
+    def._framing._lookAheadTimeSeconds      = Duration::fromSeconds( 0.5 );
+    def._framing._lookAheadSmoothingSeconds = Duration::zero(); // 곧바로
     CameraModeState state;
 
     (void)CameraModeState::evaluate( def, CameraModeTestUtil::makeTarget( float3{} ), 0.1f, state, nullptr );
@@ -422,9 +422,9 @@ SW_TEST_CASE( CameraModeTest, DollyWithoutARailStandsAtItsOffset )
 
 SW_TEST_CASE( CameraModeTest, SweepSwingsOverItsPeriod )
 {
-    CameraPresetDef def      = CameraModeTestUtil::makePreset( CameraPresetMode::Fixed );
-    def._sweep._yawAmplitude = Radians::fromRadians( 0.5f );
-    def._sweep._period       = 4.0f;
+    CameraPresetDef def       = CameraModeTestUtil::makePreset( CameraPresetMode::Fixed );
+    def._sweep._yawAmplitude  = Radians::fromRadians( 0.5f );
+    def._sweep._periodSeconds = Duration::fromSeconds( 4 );
     CameraModeState state;
     const float3    quarter = CameraModeTestUtil::computeForward( CameraModeState::evaluate( def, CameraTarget{}, 1.0f, state, nullptr ) ); // 주기의 1/4
     CameraModeTestUtil::expectPoint( quarter, float3{ MathUtil::sin( 0.5f ), 0.0f, MathUtil::cos( 0.5f ) } );
@@ -435,14 +435,14 @@ SW_TEST_CASE( CameraModeTest, SweepSwingsOverItsPeriod )
 // 데드존 안의 움직임은 카메라를 돌리지 않고, 소프트존 밖으로는 감쇠가 늦어도 나가지 않는다.
 SW_TEST_CASE( CameraModeTest, FramingHoldsInTheDeadZoneAndNeverLeavesTheSoftZone )
 {
-    CameraPresetDef def    = CameraModeTestUtil::makePreset( CameraPresetMode::Dolly );
-    def._view._offset      = float3{}; // 레일이 없어 원점에 선다
-    def._framing._bCompose = true;
-    def._framing._deadZone = float2{ 0.2f, 0.2f };
-    def._framing._softZone = float2{ 0.4f, 0.4f };
-    def._framing._damping  = 1000.0f; // 거의 따라가지 않는다
-    CameraTarget target    = CameraModeTestUtil::makeTarget( float3{ 0.0f, 0.0f, 10.0f } );
-    target._aspectRatio    = 1.0f;
+    CameraPresetDef def          = CameraModeTestUtil::makePreset( CameraPresetMode::Dolly );
+    def._view._offset            = float3{}; // 레일이 없어 원점에 선다
+    def._framing._bCompose       = true;
+    def._framing._deadZone       = float2{ 0.2f, 0.2f };
+    def._framing._softZone       = float2{ 0.4f, 0.4f };
+    def._framing._dampingSeconds = Duration::fromSeconds( 1000 ); // 거의 따라가지 않는다
+    CameraTarget target          = CameraModeTestUtil::makeTarget( float3{ 0.0f, 0.0f, 10.0f } );
+    target._aspectRatio          = 1.0f;
     CameraModeState state;
     (void)CameraModeState::evaluate( def, target, 0.016f, state, nullptr );
     SW_EXPECT_TRUE( state._bAimValid == SW_TRUE );
@@ -467,7 +467,7 @@ SW_TEST_CASE( CameraModeTest, HeadBobMovesWithDistanceNotEvaluations )
     headBob._lateralAmplitude  = 0.05f;
     headBob._strideLength      = 2.0f;
     headBob._referenceSpeed    = 1.0f;
-    headBob._blendTime         = 0.0f; // 곧바로
+    headBob._blendTimeSeconds  = Duration::zero(); // 곧바로
     CameraModeState state;
 
     (void)CameraModeState::computeHeadBob( headBob, float3{}, 0.1f, state ); // 첫 평가는 자리만 기억한다

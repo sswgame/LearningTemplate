@@ -5,7 +5,7 @@
      swarm · elite = 스켈레톤 count 기를 한꺼번에(체력 × scale, elite 는 전사 프리셋), ammo = 탄 채우기, repair = 체력 회복(scale × 10).
      쉼에 들어서면 탄 · 수리를 하나씩(항목 쿨다운 1 초라 두 번 고르기가 같은 것을 두 번 고르지 않는다). -->
 <AIDirector startPhase="BuildUp">
-  <Intensity max="1" decayPerSecond="0.06" decayDelay="4">
+  <Intensity max="1" decayPerSecond="0.06" decayDelaySeconds="4">
     <Signal id="damageTaken" kind="Impulse" scale="0.012" combat="true"/>
     <Signal id="enemyKilled" kind="Impulse" scale="0.035" combat="true"/>
     <Signal id="enemiesNear" kind="Rate" scale="0.01" max="0.08" combat="true"/>
@@ -16,23 +16,23 @@
       <Key time="0" value="0.6"/>
       <Key time="30" value="1.5"/>
     </Curve>
-    <Exit to="Peak" intensityAbove="0.7" minTime="8"/>
-    <Exit to="Peak" minTime="45"/>
+    <Exit to="Peak" intensityAbove="0.7" minTimeSeconds="8"/>
+    <Exit to="Peak" minTimeSeconds="45"/>
   </Phase>
   <Phase id="Peak" spawnScale="1" spawnTags="Skeleton">
-    <Exit to="Relax" minTime="6"/>
+    <Exit to="Relax" minTimeSeconds="6"/>
   </Phase>
   <Phase id="Relax" spawnScale="0" rewardScale="2">
-    <Exit to="BuildUp" intensityBelow="0.3" calmFor="4" minTime="6"/>
-    <Exit to="BuildUp" minTime="20"/>
+    <Exit to="BuildUp" intensityBelow="0.3" calmForSeconds="4" minTimeSeconds="6"/>
+    <Exit to="BuildUp" minTimeSeconds="20"/>
   </Phase>
   <Pool id="surge" trigger="PhaseEnter" phase="Peak">
     <Encounter id="swarm" weight="3" count="3"/>
-    <Encounter id="elite" effect="Elite" weight="1" count="2" scale="2" minCycle="1" cooldown="60"/>
+    <Encounter id="elite" effect="Elite" weight="1" count="2" scale="2" minCycle="1" cooldownSeconds="60"/>
   </Pool>
   <Pool id="resupply" kind="Reward" trigger="PhaseEnter" phase="Relax" picks="2">
-    <Encounter id="ammo" effect="Ammo" cooldown="1"/>
-    <Encounter id="repair" effect="Repair" scale="3" cooldown="1"/>
+    <Encounter id="ammo" effect="Ammo" cooldownSeconds="1"/>
+    <Encounter id="repair" effect="Repair" scale="3" cooldownSeconds="1"/>
   </Pool>
   <Pool id="field" kind="Reward" trigger="Budget" perMinute="1" maxBudget="2" need="lowAmmo" needScale="2" pacing="BuildUp,Relax">
     <Encounter id="repair" effect="Repair" cost="1" scale="2" maxIntensity="0.6"/>

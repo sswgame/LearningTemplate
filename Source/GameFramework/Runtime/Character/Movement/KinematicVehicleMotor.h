@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -121,8 +122,8 @@ namespace sw
         float32 _acceleration{ 45.0f };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Forward speed added at once when a boost starts" )
         float32 _impulse{ 3.0f };
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Boost time of one nitro" )
-        float32 _nitroBoostTime{ 2.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Boost time of one nitro" )
+        Duration _nitroBoostTimeSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Tooltip = "No off-road slowdown while boosting" )
         bool _bIgnoresOffroad{ true };
     };

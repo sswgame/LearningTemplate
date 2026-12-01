@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -105,12 +106,12 @@ namespace sw
         float32 _followDistance{ 1.2f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Height above the bullet line while following and holding" )
         float32 _followHeight{ 0.25f };
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Hold on each hit" )
-        float32 _hitHoldSeconds{ 0.6f };
+        PROPERTY( Min = 0.0, Tooltip = "Hold on each hit" )
+        Duration _hitHoldSeconds{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Close-up distance from a hit" )
         float32 _closeUpDistance{ 2.0f };
-        PROPERTY( Min = 0.1, Units = s, Tooltip = "Longest killcam; longer shots are cut here" )
-        float32 _maxSeconds{ 4.0f };
+        PROPERTY( Min = 0.1, Tooltip = "Longest killcam; longer shots are cut here" )
+        Duration _maxSeconds{ Duration::fromSeconds( 4 ) };
     };
 
     /** @brief 킬캠 시간표의 단계입니다. */

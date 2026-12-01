@@ -15,8 +15,8 @@ namespace
 {
     /** @brief 조우 풀 하나 · 보상 풀 하나를 든 프로필 글입니다. 두 `%#` 는 조우 항목 · 보상 항목의 속성 글이다. */
     constexpr const utf8* kProfileFormat = R"(<AIDirector startPhase="BuildUp">
-  <Phase id="BuildUp" spawnScale="1"><Exit to="Peak" minTime="5"/></Phase>
-  <Phase id="Peak" spawnScale="1"><Exit to="BuildUp" minTime="5"/></Phase>
+  <Phase id="BuildUp" spawnScale="1"><Exit to="Peak" minTimeSeconds="5"/></Phase>
+  <Phase id="Peak" spawnScale="1"><Exit to="BuildUp" minTimeSeconds="5"/></Phase>
   <Pool id="surge" trigger="PhaseEnter" phase="Peak">
     <Encounter id="horde" count="3"/>
     <Encounter id="champions" %# count="2"/>

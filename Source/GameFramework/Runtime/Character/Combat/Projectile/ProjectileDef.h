@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -122,8 +123,8 @@ namespace sw
         float32 _drag; ///< 초당 속도 감소 비율(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
         float32 _range; ///< 날아간 거리 상한(0 = 없음)
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _lifetime; ///< 수명(0 = 없음)
+        PROPERTY( Min = 0.0 )
+        Duration _lifetimeSeconds; ///< 수명(0 = 없음)
         PROPERTY( Min = 0.0, Units = m )
         float32 _radius; ///< 맞음 반지름(0 은 선분)
         PROPERTY( Min = 0.0 )

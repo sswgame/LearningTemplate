@@ -22,7 +22,7 @@ namespace sw
         , _acceleration{ 40.0f }
         , _deceleration{ 50.0f }
         , _jumpSpeed{ 7.0f }
-        , _climbReleaseSeconds{ 0.3f }
+        , _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) }
         , _velocity{ 0.0f }
         , _climbReleaseLeft{ 0.0f }
         , _bClimbing{ false }
@@ -87,7 +87,7 @@ namespace sw
         if ( bWasClimbing && intent.wasTriggered( _jumpIndex ) && constraint._bJumpBlocked == SW_FALSE )
         {
             controller.jump( _jumpSpeed );
-            _climbReleaseLeft = _climbReleaseSeconds;
+            _climbReleaseLeft = static_cast<float32>( _climbReleaseSeconds.toSeconds() );
             return true;
         }
         const float3  axis    = pZone->computeAxis();

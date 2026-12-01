@@ -13,7 +13,7 @@ namespace sw
 {
     MoveAnimationComponent::MoveAnimationComponent()
         : _speedParameter{}
-        , _smoothingSeconds{ 0.15f }
+        , _smoothingSeconds{ Duration::fromSeconds( 0.15 ) }
         , _faceMinSpeed{ 0.2f }
         , _turnRate{ Radians::fromDegrees( 540.0f ) }
         , _teleportDistance{ 2.0f }
@@ -48,7 +48,7 @@ namespace sw
         _bHasLast                  = SW_TRUE;
         if ( bCounts == false )
             return;
-        _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), _smoothingSeconds );
+        _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), static_cast<float32>( _smoothingSeconds.toSeconds() ) );
 
         SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
