@@ -62,7 +62,7 @@ namespace sw::editor
 
     void EditorNotificationSubsystem::push( const EditorNotificationDesc& desc )
     {
-        SW_ASSERT( desc._duration > Duration::zero() ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        SW_ASSERT( desc._durationSeconds > Duration::zero() ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
         if ( desc._key.empty() == false )
         {
             for ( NotificationItem& item : _listNotification )
@@ -76,15 +76,15 @@ namespace sw::editor
             }
         }
         NotificationItem item;
-        item._title          = string{ desc._title };
-        item._message        = string{ desc._message };
-        item._type           = desc._type;
-        item._duration       = desc._duration;
-        item._elapsed        = Duration::zero();
-        item._progress       = desc._progress;
-        item._revealPath     = string{ desc._revealPath };
-        item._key            = string{ desc._key };
-        item._bReloadShaders = desc._bReloadShaders ? SW_TRUE : SW_FALSE;
+        item._title           = string{ desc._title };
+        item._message         = string{ desc._message };
+        item._type            = desc._type;
+        item._durationSeconds = desc._durationSeconds;
+        item._elapsed         = Duration::zero();
+        item._progress        = desc._progress;
+        item._revealPath      = string{ desc._revealPath };
+        item._key             = string{ desc._key };
+        item._bReloadShaders  = desc._bReloadShaders ? SW_TRUE : SW_FALSE;
 
         _listNotification.push_back( std::move( item ) );
     }
@@ -108,6 +108,6 @@ namespace sw::editor
         }
 
         VectorUtil::removeIf( _listNotification, []( const NotificationItem& item )
-        { return item._elapsed >= item._duration; } );
+        { return item._elapsed >= item._durationSeconds; } );
     }
 } // namespace sw::editor

@@ -121,9 +121,9 @@ namespace
             R"({ "_name": "arrival", "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStopMs": 0, "_listStep": [ { "_action": "logout" } ] })" );
         if ( scenario.has_value() )
         {
-            scenario->_botCount = 4; // 봇 풀
-            scenario->_rampUp   = rampUp;
-            scenario->_duration = Duration::fromSeconds( 1 );
+            scenario->_botCount        = 4; // 봇 풀
+            scenario->_rampUp          = rampUp;
+            scenario->_durationSeconds = Duration::fromSeconds( 1 );
         }
         return scenario;
     }

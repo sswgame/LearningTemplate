@@ -43,7 +43,7 @@ namespace sw::editor
         {
             const NotificationItem& item = listNotification[notificationIndex - 1];
 
-            const float32 remainingTime = static_cast<float32>( ( item._duration - item._elapsed ).toSeconds() );
+            const float32 remainingTime = static_cast<float32>( ( item._durationSeconds - item._elapsed ).toSeconds() );
             float32       alpha         = 1.0f;
             if ( item._key.empty() && remainingTime < 0.5f )
                 alpha = remainingTime / 0.5f;

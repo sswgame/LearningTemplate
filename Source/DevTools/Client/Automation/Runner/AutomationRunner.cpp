@@ -637,7 +637,7 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
-        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
+        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._durationSeconds.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
         if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );
@@ -757,7 +757,7 @@ namespace sw
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
         const AutomationLoad& load = scenario.getTestOptions()._load;
         if ( load._bDeclared )
-            limit += Duration::fromSeconds( MathUtil::ceil( load._duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+            limit += Duration::fromSeconds( MathUtil::ceil( load._durationSeconds.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
