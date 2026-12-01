@@ -100,9 +100,9 @@ namespace
     };
 
     /** @brief 테스트의 로그인 설정입니다. 해시 줄 상한 · nonce 수명은 키트 설정의 필수 칸이라 기본값이 없다. */
-    LoginLogicConfig makeLoginLogicSettings()
+    LoginLogicDesc makeLoginLogicSettings()
     {
-        LoginLogicConfig settings;
+        LoginLogicDesc settings;
         settings._sessionLifetimeMs           = Duration::fromMilliseconds( 43200000 );
         settings._reconnectGraceMs            = Duration::fromMilliseconds( 120000 );
         settings._tombstoneLifetimeMs         = Duration::fromMilliseconds( 600000 );
@@ -135,7 +135,7 @@ namespace
         LoginLogic                _service;
         uint64                    _nextTag{ 1 };
 
-        explicit LoginFixture( MemoryServiceDatabase& database, const LoginLogicConfig& settings = makeLoginLogicSettings(), MemoryCacheDatabase* pSharedCache = nullptr )
+        explicit LoginFixture( MemoryServiceDatabase& database, const LoginLogicDesc& settings = makeLoginLogicSettings(), MemoryCacheDatabase* pSharedCache = nullptr )
             : _clock{ MonotonicMilliseconds{ 1000 } }
             , _ownCacheData{ _clock }
             , _cache{ pSharedCache != nullptr ? pSharedCache : &_ownCacheData }
@@ -232,7 +232,7 @@ namespace
 SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
 {
     MemoryServiceDatabase database;
-    LoginLogicConfig      settings = makeLoginLogicSettings();
+    LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 2;
     LoginFixture rig( database, settings );
 
@@ -255,7 +255,7 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
 SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
 {
     MemoryServiceDatabase database;
-    LoginLogicConfig      settings = makeLoginLogicSettings();
+    LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 1;
     LoginFixture rig( database, settings );
     for ( int32 index = 0; index < 5; ++index )
@@ -551,7 +551,7 @@ SW_TEST_CASE( LoginLogicTest, LoginHashNeverRunsOnAStoreWorker )
 SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
 {
     MemoryServiceDatabase database;
-    LoginLogicConfig      settings        = makeLoginLogicSettings();
+    LoginLogicDesc        settings        = makeLoginLogicSettings();
     settings._maxConcurrentPasswordHashes = 1;
     settings._maxQueuedPasswordHashes     = 1;
     LoginFixture rig( database, settings );
@@ -583,7 +583,7 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
 SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
 {
     MemoryServiceDatabase database;
-    LoginLogicConfig      settings        = makeLoginLogicSettings();
+    LoginLogicDesc        settings        = makeLoginLogicSettings();
     settings._attemptBurst                = 2;
     settings._maxConcurrentPasswordHashes = 1;
     settings._maxQueuedPasswordHashes     = 2; // 자리 셋
@@ -634,7 +634,7 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
 SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
 {
     MemoryServiceDatabase database;
-    LoginLogicConfig      settings = makeLoginLogicSettings();
+    LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 100; // 서버마다의 버킷은 걸리지 않는다
     settings._sharedAttemptLimit   = 2;
     settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );

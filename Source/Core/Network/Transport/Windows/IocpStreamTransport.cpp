@@ -37,7 +37,7 @@ namespace sw
         IocpStreamTransport();
         ~IocpStreamTransport() override;
 
-        [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override;
+        [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         void                   shutdown() override;
         [[nodiscard]] bool     listen( const NetAddress& bindAddress ) override;
         uint16                 getListenPort() const override;
@@ -148,7 +148,7 @@ namespace sw
             const uint8* getReceiveData() const { return _receiveBuffer.data(); }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
-            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportConfig& settings )
+            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
             {
                 openStateLocked( remote, phase, settings );
                 _receiveBuffer.resize( static_cast<size_t>( settings._receiveChunkBytes ) );
@@ -413,7 +413,7 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot     SW_GUARDED_BY( _tableMutex );
         unique_ptr<IocpAcceptSlot[]>                       _arrAcceptSlot;
         vector<sw::thread>                                 _listThread;
-        OnceInit<StreamTransportConfig>                    _settings; ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
+        OnceInit<StreamTransportDesc>                      _settings; ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
         OnceInit<IStreamHandler*>                          _pHandler; ///< 위와 같다.
         HANDLE                                             _completionPort{ nullptr };
         atomic<SOCKET>                                     _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_arrAcceptSlot` 도 보인다(`listen` 이 칸을 먼저 만든다)
@@ -847,7 +847,7 @@ namespace sw
         shutdown();
     }
 
-    bool IocpStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings )
+    bool IocpStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
         const bool bCannotInitialize = pHandler == nullptr || _state->_bInitialized == SW_TRUE || PlatformSocketUtil::initialize() == false;
         if ( bCannotInitialize )

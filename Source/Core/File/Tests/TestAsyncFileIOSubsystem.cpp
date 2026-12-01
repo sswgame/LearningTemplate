@@ -70,7 +70,7 @@ namespace
     /** @brief 동시 진행 1 개 · 스레드 하나인 매니저를 시작합니다(순서 테스트용). */
     bool startSerialIO( sw::AsyncFileIOSubsystem& io, sw::AsyncIOBackendKind kind )
     {
-        sw::AsyncFileIOConfig settings{};
+        sw::AsyncFileIODesc settings{};
         settings._backendKind           = kind;
         settings._maxInFlightCount      = 1;
         settings._threadPoolThreadCount = 1;
@@ -134,7 +134,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
     for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -196,7 +196,7 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
     for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -381,7 +381,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
  */
 SW_TEST_CASE( AsyncFileIOTest, BackendFailureFailsBacklogAndLateRequestsAtOnce )
 {
-    sw::AsyncFileIOQueue                       queue{ sw::AsyncFileIOConfig{} };
+    sw::AsyncFileIOQueue                       queue{ sw::AsyncFileIODesc{} };
     const sw::shared_ptr<sw::AsyncReadRequest> backlog = sw::make_shared<sw::AsyncReadRequest>();
     backlog->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
     SW_REQUIRE_TRUE( queue.push( backlog ) == sw::AsyncIOStatus::Pending );
@@ -409,7 +409,7 @@ SW_TEST_CASE( AsyncFileIOTest, FutureCarriesTheResult )
     SW_REQUIRE_FALSE( path.empty() );
 
     sw::AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( sw::AsyncFileIOConfig{} ) );
+    SW_REQUIRE_TRUE( io.initialize( sw::AsyncFileIODesc{} ) );
 
     sw::TaskFuture<sw::AsyncReadResult> future = io.readFuture( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
     sw::TaskFuture<size_t>              sized  = future.then( []( const sw::AsyncReadResult& result )
@@ -432,7 +432,7 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
     for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -482,7 +482,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
     for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._backendKind      = kind;
         settings._maxInFlightCount = 8;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
@@ -609,7 +609,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
     for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._backendKind           = kind;
         settings._maxInFlightCount      = 4;
         settings._threadPoolThreadCount = 2;
@@ -660,7 +660,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
     SW_REQUIRE_TRUE( taskManager.initialize( 2 ) );
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._pTaskManager = &taskManager;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -693,7 +693,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
     SW_REQUIRE_TRUE( taskManager.initialize( 1 ) );
     {
         sw::AsyncFileIOSubsystem io;
-        sw::AsyncFileIOConfig    settings{};
+        sw::AsyncFileIODesc      settings{};
         settings._pTaskManager = &taskManager;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 

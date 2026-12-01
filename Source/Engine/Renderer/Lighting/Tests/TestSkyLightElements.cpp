@@ -28,7 +28,7 @@ namespace
             sky._zenithColor  = float3{ zenith, zenith, zenith };
             sky._horizonColor = float3{ 0.5f, 0.5f, 0.5f };
             sky._intensity    = 1.0f;
-            SkyLightConfig config;
+            SkyLightSettings config;
             config._resolution            = kResolution;
             config._levelCount            = kLevelCount;
             config._filterSampleCount     = 4;

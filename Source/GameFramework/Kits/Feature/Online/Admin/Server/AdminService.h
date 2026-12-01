@@ -34,7 +34,7 @@ namespace sw
     class ServerBus;
 
     /** @brief GM 서비스 설정입니다. 포인터는 빌려 씁니다. */
-    struct AdminServiceConfig
+    struct AdminServiceDesc
     {
         const IAccountDirectory* _pDirectory{ nullptr };      ///< 이 프로세스에 접속해 있는지에 쓴다
         const IAccountNameIndex* _pNameIndex{ nullptr };      ///< 이름과 id 로 계정을 찾는다(저장소). 계정 키트가 없으면 null 이고 이름 조회는 UnknownAccount 이다
@@ -78,7 +78,7 @@ namespace sw
         AdminService& operator=( const AdminService& ) = delete;
 
         /** @brief 저장소가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool initialize( ServiceStore& store, const AdminServiceConfig& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const AdminServiceDesc& settings );
         /** @brief 맡긴 작업이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -124,6 +124,6 @@ namespace sw
     private:
         LocalCallTable                         _localCalls;
         unordered_map<uint64, AdminCallRecord> _mapCallToRecord; ///< 응답을 기다리는 명령의 칸이다
-        AdminServiceConfig                     _settings;
+        AdminServiceDesc                       _settings;
     };
 } // namespace sw

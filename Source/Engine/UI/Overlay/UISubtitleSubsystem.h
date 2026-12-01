@@ -1,6 +1,6 @@
 /**
  * @file UISubtitleSubsystem.h
- * @brief 자막 서비스입니다. 화자, 텍스트, 표시 시간을 받아 화면 아래 가운데에 정한 수(`SubtitleConfig`)까지 쌓아 띄우며, 사용자 설정(끔/켬, 크기, 배경 불투명도)을 따릅니다.
+ * @brief 자막 서비스입니다. 화자, 텍스트, 표시 시간을 받아 화면 아래 가운데에 정한 수(`SubtitleSettings`)까지 쌓아 띄우며, 사용자 설정(끔/켬, 크기, 배경 불투명도)을 따릅니다.
  */
 #pragma once
 #include "Core/Container/IDAllocator.h"
@@ -90,8 +90,8 @@ namespace sw
          * @brief 표시 규칙을 정합니다. 기동(`initializeSubsystem`)이 엔진 설정으로 부르고, 테스트는 값을 직접 넣습니다.
          * @return 줄 수 · 최소 표시 시간 · 글자당 시간 · 크기 배율 가운데 0 이하가 있으면 오류를 남기고 false 이며, 규칙은 그대로입니다.
          */
-        [[nodiscard]] bool    configure( const SubtitleConfig& config );
-        const SubtitleConfig& getConfig() const { return _config; }
+        [[nodiscard]] bool      configure( const SubtitleSettings& config );
+        const SubtitleSettings& getConfig() const { return _config; }
 
         /**
          * @brief 줄 하나를 올립니다. 자리가 있으면 다음 `update` 부터 보이고, 없으면 대기열 끝에 섭니다. `configure` 뒤에만 부릅니다.
@@ -162,7 +162,7 @@ namespace sw
 
     private:
         SubtitleSink           _subtitleSink;
-        SubtitleConfig         _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
+        SubtitleSettings       _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
         UISubsystem*           _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
         Subscription           _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
         vector<UISubtitleLine> _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).

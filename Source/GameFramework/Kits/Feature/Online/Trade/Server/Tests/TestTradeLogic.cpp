@@ -29,7 +29,7 @@ namespace
         MemoryServiceStore _store;
         DefaultTradePolicy _policy;
         TradeLogic         _service;
-        TradeLogicConfig   _settings;
+        TradeLogicDesc     _settings;
         UnixMilliseconds   _now{ kNow };
         uint64             _nextTag{ 1 };
 

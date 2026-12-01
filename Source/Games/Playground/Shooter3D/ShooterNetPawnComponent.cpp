@@ -160,7 +160,7 @@ namespace sw
         , _listFloorScratch{}
         , _listEnemyNetObjectID{}
         , _listNetObjectScratch{}
-        , _lagHistory{ ReplicationServerConfig{}._maxViewLagTicks + 1 } // 보던 시각의 되감기 한도(서버 클램프)까지 기억한다
+        , _lagHistory{ ReplicationServerDesc{}._maxViewLagTicks + 1 } // 보던 시각의 되감기 한도(서버 클램프)까지 기억한다
         , _stride{ 1 }
         , _tick{ 0 }
         , _pawnNetObjectID{ 0 }
@@ -219,7 +219,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShooterNetPawn.TooManySeats", "Shooter net pawn: %# guest spawns do not fit %# seats - the networked movement stays off", static_cast<uint32>( _listGuestSpawn.size() ), kMaxSeat );
                 return;
             }
-            ReplicationServerConfig settings;
+            ReplicationServerDesc settings;
             settings._tickIntervalSeconds = _tickIntervalSeconds;
             const bool bInitialized       = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
                                       _server.initialize( link._pPeers, settings, &_interest );
@@ -242,7 +242,7 @@ namespace sw
         }
         else
         {
-            ReplicationClientConfig settings;
+            ReplicationClientDesc settings;
             settings._tickIntervalSeconds = _tickIntervalSeconds;
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );

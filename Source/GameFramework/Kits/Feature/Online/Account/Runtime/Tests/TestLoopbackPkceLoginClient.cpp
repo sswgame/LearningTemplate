@@ -6,7 +6,7 @@
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
@@ -86,13 +86,13 @@ namespace
         {
             _security._bRandomOk = SW_TRUE;
             _security._bHashOk   = SW_TRUE;
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerConfig serverSettings;
+            HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = kRequestTimeout;
             SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &PkceFixture::onTokenRequest, this ) ) );
-            SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
-            PkceLoginProviderConfig settings;
+            SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
+            PkceLoginProviderDesc settings;
             settings._provider         = "google";
             settings._authorizationURL = "https://accounts.example/o/oauth2/v2/auth?prompt=select_account";
             StringBuilder<constant::buffer::kMax64> tokenURL;

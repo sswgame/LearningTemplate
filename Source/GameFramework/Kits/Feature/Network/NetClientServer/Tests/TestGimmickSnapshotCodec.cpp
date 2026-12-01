@@ -48,7 +48,7 @@ namespace
         static NetSnapshot encodeTick( const GimmickStateSnapshot& state, NetObjectTypeID typeID )
         {
             ReplicationServer server;
-            SW_EXPECT_TRUE( server.initialize( nullptr, ReplicationServerConfig{} ) );
+            SW_EXPECT_TRUE( server.initialize( nullptr, ReplicationServerDesc{} ) );
             server.beginTick( 1 );
             SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( server, state, kFirstNetObjectID, typeID ) );
             server.endTick();
@@ -102,13 +102,13 @@ namespace
 
         GimmickReplicationTestRig()
         {
-            const NetEndpointConfig settings;
+            const NetEndpointDesc settings;
             (void)_cluster.addEndpoint( 4300, settings ); // 빈 클러스터라 포트가 겹치지 않는다
             (void)_cluster.addEndpoint( 4400, settings );
             SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
             _cluster.enterWorld();
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerConfig{} ) );
-            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientConfig{} ) );
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerDesc{} ) );
+            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientDesc{} ) );
         }
 
         /** @brief 서버 틱 하나로 묶음과 덧붙일 복제 객체를 보내고, 클라이언트가 받을 때까지 망을 돌립니다. */

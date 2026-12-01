@@ -49,7 +49,7 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
         /**
          * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
-         * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderConfig::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
+         * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
          *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipeline/forward2dpipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
         SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
@@ -110,7 +110,7 @@ namespace sw
         host._pSimulationOnly  = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
         host._pPinnedMaterials = &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
 
-        const RenderConfig& render = engine::getSubsystem<EngineConfig>()._render;
+        const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
         host._pPinnedMaterials->setQualityCap( render._materialQualityLevel, render._maxShaderLOD ); // 단계가 바뀌면 onConfigReloaded 가 다시 넣는다
         _frameRenderer->bindHost( host );
         // 커맨드라인이 주 출력의 보기 모드를 정했으면 여기서 받는다(에디터 씬 뷰는 툴바가 따로 정한다).
@@ -168,7 +168,7 @@ namespace sw
     {
         if ( ( configTypeName == EngineConfig::StaticType()->_fullyQualifiedName ) == false )
             return;
-        const RenderConfig& render = engine::getSubsystem<EngineConfig>()._render;
+        const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
         engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityCap( render._materialQualityLevel, render._maxShaderLOD );
         RenderPipelineRequest pipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
         if ( pipeline._path == _chosenPipelinePath )

@@ -13,7 +13,7 @@
 #include "Engine/Config/Server/ServerSecret.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw

@@ -21,7 +21,7 @@ namespace sw
     bool LoadBotGameSession::start( const NetAddress& serverAddress )
     {
         stop();
-        NetEndpointConfig settings; // 게임 번호 · 선로 버전은 서버의 기본 설정(`GameNetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
+        NetEndpointDesc settings; // 게임 번호 · 선로 버전은 서버의 기본 설정(`GameNetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
         if ( NetSendThrottleSettings::loadFromEngineConfigFile( settings ) == false )
             return false; // 게임 클라이언트와 같은 송신 속도 조절 — 없으면 열지 않는다
         // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`GameNetSessionSubsystem::createShard` 와 같은 규칙).
@@ -225,7 +225,7 @@ namespace sw
     {
         _bConnecting     = SW_FALSE;
         _bConnectionOpen = SW_TRUE;
-        OnlineServiceClientConfig settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }; // TLS 는 실행기의 공유 엔드포인트가 정한다. 다시 보내지 않는다 — 봇은 kBusy · kRateLimited 비율을 잰다
+        OnlineServiceClientDesc settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }; // TLS 는 실행기의 공유 엔드포인트가 정한다. 다시 보내지 않는다 — 봇은 kBusy · kRateLimited 비율을 잰다
         settings._gameBuild = LoadBotInternal::kGameBuild;
         if ( _client.initializeOnSharedEndpoint( pEndpoint, pRequestClient, handle, settings ) == false )
             stop();

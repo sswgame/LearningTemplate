@@ -107,7 +107,7 @@ namespace sw
         float32 _moveSpeed{ 0.0f };
         PROPERTY( Required, Min = 0.1, Units = "m/s", Tooltip = "Fastest an avatar may move while riding (not below the gallop speed of the horses)" )
         float32 _rideSpeed{ 0.0f };
-        PROPERTY( Required, Min = 1, Tooltip = "Remote calls one connection may send at once before the server starts refusing them (RemoteCallServerConfig)" )
+        PROPERTY( Required, Min = 1, Tooltip = "Remote calls one connection may send at once before the server starts refusing them (RemoteCallServerDesc)" )
         int32 _remoteCallBurstCount{ 0 };
         PROPERTY( Required, Min = 1, Tooltip = "Time for one more remote call to be allowed - the steady limit is 1000 / this per second" )
         Duration _remoteCallRefillMs{};

@@ -124,7 +124,7 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 로그인 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct LoginStoreRun
         {
-            static LoginCallResult runCall( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static LoginCallResult runCall( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                             LoginCallInput& inoutInput )
             {
                 LoginCallInput& input = inoutInput;
@@ -139,7 +139,7 @@ namespace sw
                 return done;
             }
 
-            static void runOperation( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static void runOperation( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                       LoginCallInput& input, LoginCallResult& done )
             {
                 LoginCompletion&       completion = done._completion;
@@ -229,7 +229,7 @@ namespace sw
                 }
             }
 
-            static LoginStoreResult runMaintenance( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static LoginStoreResult runMaintenance( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                                     const LoginMaintenanceInput& input )
             {
                 LoginStoreResult serviceResult;
@@ -253,7 +253,7 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 읽기 단계입니다(저장소 스레드). 비밀번호는 오지 않는다. */
-            static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings,
+            static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
                                                         const LoginTicketAuthority& authority, const string& loginName, UnixMilliseconds now )
             {
                 LoginStoreResult   unused;
@@ -264,7 +264,7 @@ namespace sw
             }
 
             /** @brief 가입 · 이름 연동의 커밋 단계입니다(저장소 스레드). @p input 의 비밀번호는 이미 지웠다 — 해시를 마친 @p prepared 만 쓴다. */
-            static LoginCallResult runNewPasswordCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings,
+            static LoginCallResult runNewPasswordCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
                                                          const LoginTicketAuthority& authority, const LoginCallInput& input, const PasswordHashRecord& prepared )
             {
                 LoginCallResult done;
@@ -284,7 +284,7 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 커밋 단계입니다(저장소 스레드). */
-            static LoginCommitResult runLoginCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static LoginCommitResult runLoginCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                                      const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
             {
                 LoginCommitResult commit;
@@ -335,12 +335,12 @@ namespace sw
 
     LoginLogic::~LoginLogic() = default; // 비밀번호 요청(`LoginPasswordCall`)이 이 파일에서 완전한 형식이다
 
-    expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicConfig& settings,
+    expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
                                            const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] )
     {
         if ( const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginPolicy&>( settings ) ); rangeError.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
-        PasswordHashQueueConfig hashSettings;
+        PasswordHashQueueDesc hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
         if ( expected<void> queued = _hashQueue.initialize( taskManager, hasher, hashSettings ); queued.has_value() == false )

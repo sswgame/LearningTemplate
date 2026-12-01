@@ -21,7 +21,7 @@ namespace sw
 {
     struct DirectionalShadowProjection;
     struct Frustum;
-    struct RenderConfig;
+    struct RenderSettings;
 
     class DirectionalLightComponent;
 
@@ -126,7 +126,7 @@ namespace sw
         /**
          * @brief 이번 프레임의 칸을 나눕니다.
          * @param atlasResolution   아틀라스 한 변의 텍셀 수. 지난 프레임과 다르면 자리를 지키지 않는다
-         * @param minTileResolution 칸 한 변의 하한(`RenderConfig::_shadowLocalMinTileResolution`)
+         * @param minTileResolution 칸 한 변의 하한(`RenderSettings::_shadowLocalMinTileResolution`)
          * @param listRequest       빛마다의 요청 — 우선순위 순서(앞이 먼저 칸을 받는다)
          */
         void build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& listRequest );
@@ -246,7 +246,7 @@ namespace sw
          * @param inoutLocalAtlas       점광 · 스폿 아틀라스 할당기(부르는 쪽이 프레임 사이에 들고 있다 — 서 있는 빛의 칸을 지킨다)
          * @details 주 시점 그림자(`outFrame._mainView`)는 늘 유효합니다. 그림자 빛이 없을 때 키 라이트로 볼륨을 대신 만들지 않습니다.
          */
-        static void populateFrame( const DirectionalLightComponent* pShadowLight, const float4x4* pMainViewProj, uint32 atlasResolution, const RenderConfig& renderConfig,
+        static void populateFrame( const DirectionalLightComponent* pShadowLight, const float4x4* pMainViewProj, uint32 atlasResolution, const RenderSettings& renderConfig,
                                    const vector<LocalShadowLight>& listShadowLight, LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
 
         /**
@@ -259,7 +259,7 @@ namespace sw
         static uint32 appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutListView );
 
         /** @brief 추가 뷰 하나의 방향광 그림자입니다. 그림자 빛이 없으면 프레임의 주 시점 값을 그대로 씁니다. */
-        static ViewShadowData makeViewShadowFor( const DirectionalLightComponent* pShadowLight, const float4x4& viewProj, const RenderConfig& renderConfig, const FrameShadowData& frame );
+        static ViewShadowData makeViewShadowFor( const DirectionalLightComponent* pShadowLight, const float4x4& viewProj, const RenderSettings& renderConfig, const FrameShadowData& frame );
 
         /**
          * @brief 그림자 없는 뷰입니다 — 행렬은 기본값이고, 그림자를 받는 방향광이 없으므로 셰이더는 이 볼륨을 읽지 않습니다.
@@ -277,7 +277,7 @@ namespace sw
          *          슬롯 사각형과 바이어스 — 그 원소의 `_directionType` 은 PCSS 의 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)), 그릴 타일, 경계 구를 더합니다. 점광의 면은 +X −X +Y −Y +Z −Z 순서이고 시야각은 90°에 PCF 여유 텍셀을 더한 것입니다.
          * @param pPriorityViewProj 주 시점 카메라의 뷰-투영(우선순위의 기준). nullptr 이면 목록 순서입니다.
          */
-        static void populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderConfig& renderConfig, const vector<LocalShadowLight>& listShadowLight,
+        static void populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& listShadowLight,
                                           LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
 
         /**

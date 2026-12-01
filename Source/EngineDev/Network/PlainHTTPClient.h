@@ -6,7 +6,7 @@
  *          여러 스레드가 함께 불러도 된다. 리다이렉트 · 압축 · 1xx · keep-alive 는 하지 않는다.
  *          시한은 잇기 · 보내기 · 받기를 덮지만 호스트 이름 해석(`getaddrinfo`, OS 해석기 시한)은 덮지 않는다. `-fileserve` 에는 IP 리터럴(`adb reverse` 면 127.0.0.1)을 준다.
  *          응답은 믿지 않는다. 문법 · 몸 길이 규칙 · 1xx 거절 · chunked 몸 · 머리말 · 본문 · 원시 바이트 상한은 엔진의 HTTP/1.1 파서 하나(`HTTPMessageParser`)가 보고,
- *          여기서는 요청 시한만 본다. 넘치면 그 요청은 실패(`_status` 0 + `_error`)다. 한도는 `EngineConfig::_fileServe`(`FileServeConfig`).
+ *          여기서는 요청 시한만 본다. 넘치면 그 요청은 실패(`_status` 0 + `_error`)다. 한도는 `EngineConfig::_fileServe`(`FileServeSettings`).
  *          EngineDev 라 배포 구성은 짓지 않는다. 언리얼 쿡 데이터 네트워크 파일(`FNetworkPlatformFile`)의 개발 전용 전송 자리다.
  */
 #pragma once
@@ -37,7 +37,7 @@ namespace sw
     {
     public:
         /** @param settings 응답 한도 · 시한(복사해 둔다). */
-        explicit PlainHTTPClient( const FileServeConfig& settings );
+        explicit PlainHTTPClient( const FileServeSettings& settings );
 
         /** @brief GET 만 받는다(그 밖은 `_status` 0). URL 은 `http://<호스트>[:<포트>][/<경로>[?<질의>]]` 이다. */
         HTTPResponse send( const HTTPRequest& request ) override;
@@ -59,6 +59,6 @@ namespace sw
         [[nodiscard]] static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPResponse& outResponse );
 
     private:
-        FileServeConfig _settings;
+        FileServeSettings _settings;
     };
 } // namespace sw

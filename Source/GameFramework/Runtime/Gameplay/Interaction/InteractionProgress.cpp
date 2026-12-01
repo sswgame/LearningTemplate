@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    float32 InteractionConfig::computeParticipantScale( int32 participantCount ) const
+    float32 InteractionDesc::computeParticipantScale( int32 participantCount ) const
     {
         if ( participantCount <= 0 )
             return 0.0f;
@@ -41,7 +41,7 @@ namespace sw
     {
     }
 
-    bool InteractionProgress::initialize( const InteractionConfig& config, const TimingJudge* pJudge, uint32 seed )
+    bool InteractionProgress::initialize( const InteractionDesc& config, const TimingJudge* pJudge, uint32 seed )
     {
         if ( config._durationSeconds < Duration::fromMilliseconds( 1 ) || config._maxParticipants < 1 )
         {

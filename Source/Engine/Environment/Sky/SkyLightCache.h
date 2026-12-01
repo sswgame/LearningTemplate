@@ -11,7 +11,7 @@
  *          `.radiancemap`(`SkyGradient::_hdriRadianceMap`, 회전을 돌려 읽는다)이다 — CPU 는 BC6H 텍스처를 읽지 않는다. 언리얼 Sky Light 가 HDRI 큐브맵을 걸러 밉에 담는 자리다.
  *
  *          다시 거르는 때(`SkyLightCache::update`): 처음 보는 하늘(스카이 라이트가 없었다 · 다른 `SkyComponent` · 거르기 설정이 바뀜)은 그 프레임에, 같은 하늘의 값이 바뀌면
- *          (시간대 · 날씨) `SkyLightConfig::_captureIntervalFrames` 에 한 번이다(언리얼 Real Time Capture 의 주기 자리). 하늘이 그대로인 프레임의 비용은 값 견주기 한 번이다.
+ *          (시간대 · 날씨) `SkyLightSettings::_captureIntervalFrames` 에 한 번이다(언리얼 Real Time Capture 의 주기 자리). 하늘이 그대로인 프레임의 비용은 값 견주기 한 번이다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -24,7 +24,7 @@
 
 namespace sw
 {
-    struct SkyLightConfig;
+    struct SkyLightSettings;
 
     /**
      * @struct SkyLightData
@@ -45,7 +45,7 @@ namespace sw
          * @param pHdriRadiance HDRI 모드의 원본(`SkyGradient::_hdriRadianceMap` 을 읽은 것, 밉 0 만 쓴다). 다른 모드는 보지 않는다
          * @return 크기 · 단계 수 · 밉 수가 범위 밖이거나 표본이 0 이거나 HDRI 모드에 원본이 없으면 그 까닭이고 @p outData 는 빈다.
          */
-        [[nodiscard]] static expected<void> make( const SkyGradient& sky, const OctahedralRadianceMap* pHdriRadiance, const SkyLightConfig& config, SkyLightData& outData );
+        [[nodiscard]] static expected<void> make( const SkyGradient& sky, const OctahedralRadianceMap* pHdriRadiance, const SkyLightSettings& config, SkyLightData& outData );
     };
 
     /**
@@ -60,7 +60,7 @@ namespace sw
          * @param pSky 씬의 하늘. 없으면 nullptr — 스카이 라이트도 없다(지난 것을 놓는다. 하늘이 다시 생기면 그 프레임에 거른다)
          * @return 이번 프레임에 쓸 스카이 라이트. 하늘이 없거나 거르지 못했으면(설정이 범위 밖 — 오류를 한 번 남긴다) nullptr 입니다.
          */
-        [[nodiscard]] const SkyLightData* update( const SkyGradient* pSky, const SkyLightConfig& config );
+        [[nodiscard]] const SkyLightData* update( const SkyGradient* pSky, const SkyLightSettings& config );
         /** @brief 거른 횟수입니다(`SkyLightData::_revision`). 내용이 바뀔 때마다 오른다. */
         uint32 getRevision() const { return _data._revision; }
 
@@ -70,8 +70,8 @@ namespace sw
          * @details 반사 프로브 데이터(`ReflectionProbeComponent`)도 경로가 정해질 때 동기로 읽는다 — 같은 크기의 일이다.
          */
         const OctahedralRadianceMap* findHdriRadiance( const SkyGradient& sky );
-        /** @brief 지난 캡처(`_source`)와 견주어 @p sky 의 하늘빛이 바뀌었으면 true 입니다 — 해 방향은 `SkyLightConfig::_captureSunAngle` 보다 벌어졌을 때만 바뀜으로 센다. */
-        [[nodiscard]] bool hasRadianceChanged( const SkyGradient& sky, const SkyLightConfig& config ) const;
+        /** @brief 지난 캡처(`_source`)와 견주어 @p sky 의 하늘빛이 바뀌었으면 true 입니다 — 해 방향은 `SkyLightSettings::_captureSunAngle` 보다 벌어졌을 때만 바뀜으로 센다. */
+        [[nodiscard]] bool hasRadianceChanged( const SkyGradient& sky, const SkyLightSettings& config ) const;
 
     private:
         SkyLightData          _data;                    ///< 지금 쓰는 스카이 라이트(`_bCaptured` 일 때만 뜻이 있다)

@@ -19,9 +19,9 @@ using namespace sw;
 namespace
 {
     /** @brief 자막 테스트의 표시 규칙 — 커밋한 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_subtitles`)과 같은 값이다(서비스는 기동 때 그 파일로 받는다). */
-    SubtitleConfig makeSubtitleTestConfig()
+    SubtitleSettings makeSubtitleTestConfig()
     {
-        SubtitleConfig config;
+        SubtitleSettings config;
         config._maxVisibleLineCount        = 2;
         config._minDisplaySeconds          = Duration::fromSeconds( 2.0 );
         config._readingPerCharacterSeconds = Duration::fromSeconds( 0.06 );
@@ -120,8 +120,8 @@ SW_TEST_CASE( UIScreenServicesTest, CursorAndTooltipOwnerTraverseThePath )
 /** @brief [UIScreenServicesTest] 읽는 시간은 바이트가 아니라 글자 수로 세고 하한이 있다. 크기 설정은 범위 안으로 자른다 */
 SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
 {
-    const SubtitleConfig config = makeSubtitleTestConfig();
-    UISubtitleSubsystem  service;
+    const SubtitleSettings config = makeSubtitleTestConfig();
+    UISubtitleSubsystem    service;
     SW_REQUIRE_TRUE( service.configure( config ) );
     SW_EXPECT_NEAR( config._minDisplaySeconds.toSecondsFloat32(), service.computeReadingSeconds( "" ).toSecondsFloat32(), 1.0e-5f );
     const string longLatin( 100, 'a' );
@@ -141,12 +141,12 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
 }
 
 /** @brief [UIScreenServicesTest] 자막 규칙이 비었거나 0 이면(설정 파일에 칸이 없다) 받지 않고 알린다 — 코드 값으로 대신하지 않는다 */
-SW_TEST_CASE( UIScreenServicesTest, SubtitleConfigMustBeComplete )
+SW_TEST_CASE( UIScreenServicesTest, SubtitleSettingsMustBeComplete )
 {
     SW_EXPECT_LOG( "UISubtitle.InvalidConfig" );
     UISubtitleSubsystem service;
-    SW_EXPECT_FALSE( service.configure( SubtitleConfig{} ) );
-    SubtitleConfig noScale   = makeSubtitleTestConfig();
+    SW_EXPECT_FALSE( service.configure( SubtitleSettings{} ) );
+    SubtitleSettings noScale = makeSubtitleTestConfig();
     noScale._arrSizeScale[2] = 0.0f;
     SW_EXPECT_FALSE( service.configure( noScale ) );
     SW_EXPECT_TRUE( service.configure( makeSubtitleTestConfig() ) );
@@ -192,8 +192,8 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
     const test::ScopedGlobalVariableValue subtitlesValue{ *pSubtitles, "false" }; // 화면을 열지 않고 차례만 본다 — 케이스가 어떻게 끝나도 되돌린다
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );
     {
-        const SubtitleConfig config = makeSubtitleTestConfig();
-        UISubtitleSubsystem  service;
+        const SubtitleSettings config = makeSubtitleTestConfig();
+        UISubtitleSubsystem    service;
         SW_REQUIRE_TRUE( service.configure( config ) );
         const uint32 firstID = service.post( "", "first", Duration::fromSeconds( 1.0 ) );
         (void)service.post( "", "second", Duration::fromSeconds( 3.0 ) );

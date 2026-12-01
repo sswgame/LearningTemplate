@@ -105,9 +105,9 @@ namespace
     };
 
     /** @brief 운영 견본(`Playground.online.json` 의 채팅 `_spam`)과 같은 도배 한도를 채운 설정입니다 — 한도는 필수라 빈 설정은 서지 않는다. */
-    ChatLogicConfig makeChatSettings()
+    ChatLogicDesc makeChatSettings()
     {
-        ChatLogicConfig settings;
+        ChatLogicDesc settings;
         settings._spam._refillIntervalMs  = Duration::fromMilliseconds( 1000 );
         settings._spam._repeatWindowMs    = Duration::fromMilliseconds( 10000 );
         settings._spam._burstCount        = 5;
@@ -136,7 +136,7 @@ namespace
         ChatLogic                  _service;
         uint64                     _nextTag{ 1 };
 
-        ChatFixture( MemoryServiceDatabase& database, LocalServerBusHub* pHub, uint64 serverID, ChatLogicConfig settings = makeChatSettings() )
+        ChatFixture( MemoryServiceDatabase& database, LocalServerBusHub* pHub, uint64 serverID, ChatLogicDesc settings = makeChatSettings() )
             : _store{ &database }
             , _directory{}
             , _policy{}
@@ -273,9 +273,9 @@ namespace
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
-        static ChatLogicConfig makeOpenSettings()
+        static ChatLogicDesc makeOpenSettings()
         {
-            ChatLogicConfig settings       = makeChatSettings();
+            ChatLogicDesc settings         = makeChatSettings();
             settings._spam._burstCount     = 1000;
             settings._spam._maxRepeatCount = 1000;
             return settings;
@@ -294,12 +294,12 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     MemoryServiceStore    store( &database );
     FakeDirectory         directory;
     ChatLogic             service;
-    SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicConfig{} ) );
+    SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
     ChatLogicDependencies dependencies;
     dependencies._pStore            = &store;
     dependencies._pDirectory        = &directory;
-    ChatLogicConfig settings        = makeChatSettings();
+    ChatLogicDesc settings          = makeChatSettings();
     settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/chat_ignored_characters.txt" );
     settings._bannedWordsPath       = test::makeScratchPath( "missing_banned.txt" );
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );
@@ -410,7 +410,7 @@ SW_TEST_CASE( ChatLogicTest, RefreshDuringSanctionReadReadsAgain )
 SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
 {
     MemoryServiceDatabase database;
-    ChatLogicConfig       settings    = ChatTestUtil::makeOpenSettings();
+    ChatLogicDesc         settings    = ChatTestUtil::makeOpenSettings();
     settings._maxPendingSendPerMember = 2;
     ChatFixture rig( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, kNow ) == ChatResult::Ok );
@@ -447,7 +447,7 @@ SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
     SW_REQUIRE_TRUE( FileUtil::writeFile( bannedPath, "badword\n" ).has_value() );
 
     MemoryServiceDatabase database;
-    ChatLogicConfig       settings   = makeChatSettings();
+    ChatLogicDesc         settings   = makeChatSettings();
     settings._spam._burstCount       = 3;
     settings._spam._refillIntervalMs = Duration::fromMilliseconds( 1000 );
     settings._spam._maxRepeatCount   = 1;
@@ -692,7 +692,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_EXPECT_LOG( "ChatLogic.ChatLogicChatHistoryRecords" );
     SW_EXPECT_LOG( "ChatLogic.ChatLogicChatHistoryQueue" );
     MemoryServiceDatabase database;
-    ChatLogicConfig       settings = ChatTestUtil::makeOpenSettings();
+    ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
     settings._maxQueuedHistory     = 2;
     ChatFixture rig( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
@@ -730,7 +730,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
 SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
 {
     MemoryServiceDatabase database;
-    ChatLogicConfig       settings = ChatTestUtil::makeOpenSettings();
+    ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
     settings._reportBurst          = 2;
     ChatFixture rig( database, nullptr, kServerA, settings );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
@@ -889,7 +889,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     ChatLogicDependencies dependencies;
     dependencies._pStore          = &store;
     dependencies._pDirectory      = &directory;
-    ChatLogicConfig settings      = makeChatSettings();
+    ChatLogicDesc settings        = makeChatSettings();
     settings._maxChannelPerMember = 0;
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );
 }

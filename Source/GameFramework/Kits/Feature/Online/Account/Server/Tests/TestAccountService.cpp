@@ -125,9 +125,9 @@ namespace
     };
 
     /** @brief 테스트의 계정 서버 설정입니다(키트 설정 `_server` — 코드 기본값이 없다). */
-    AccountServiceConfig makeAccountServiceSettings()
+    AccountServiceDesc makeAccountServiceSettings()
     {
-        AccountServiceConfig settings;
+        AccountServiceDesc settings;
         settings._purgeIntervalMs             = Duration::fromMilliseconds( 60000 );
         settings._refreshIntervalMs           = Duration::fromMilliseconds( 10000 );
         settings._refreshCount                = 64;
@@ -138,9 +138,9 @@ namespace
     }
 
     /** @brief 테스트의 로그인 설정입니다. 운영 값 · 해시 줄 상한은 키트 설정의 필수 칸이라 기본값이 없다. */
-    LoginLogicConfig makeAccountServiceLoginSettings()
+    LoginLogicDesc makeAccountServiceLoginSettings()
     {
-        LoginLogicConfig settings;
+        LoginLogicDesc settings;
         settings._sessionLifetimeMs           = Duration::fromMilliseconds( 43200000 );
         settings._reconnectGraceMs            = Duration::fromMilliseconds( 120000 );
         settings._tombstoneLifetimeMs         = Duration::fromMilliseconds( 600000 );
@@ -169,7 +169,7 @@ namespace
         vector<unique_ptr<AccountClient>>   _listAccount{};
         unique_ptr<test::OnlineTestFixture> _pRig{};
 
-        explicit AccountServiceFixture( const LoginLogicConfig& settings = makeAccountServiceLoginSettings() )
+        explicit AccountServiceFixture( const LoginLogicDesc& settings = makeAccountServiceLoginSettings() )
         {
             _pRig = make_unique<test::OnlineTestFixture>( false );
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
@@ -641,8 +641,8 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
 /** @brief [AccountServiceTest] 시도 제한은 공통 오류 kRateLimited 와 기다릴 시간으로 간다 */
 SW_TEST_CASE( AccountServiceTest, RateLimitReachesTheClient )
 {
-    LoginLogicConfig settings = makeAccountServiceLoginSettings();
-    settings._attemptBurst    = 1;
+    LoginLogicDesc settings = makeAccountServiceLoginSettings();
+    settings._attemptBurst  = 1;
     AccountServiceFixture rig( settings );
     const int32           client = rig.addClient();
     (void)rig.registerAccount( client, "alice_01" );

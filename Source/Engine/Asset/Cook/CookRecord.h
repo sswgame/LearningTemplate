@@ -107,9 +107,9 @@ namespace sw
         optional<DerivedDataEvictionPolicy> _evictionPolicy{}; ///< 없으면 이 프로세스가 지우지 않는다(읽기 전용 층 · 테스트 층)
     };
 
-    /** @struct DerivedDataLayerConfig @brief 설정의 층 한 줄입니다. 폴더와 환경 변수 중 정확히 하나를 적는다. */
+    /** @struct DerivedDataLayerSettings @brief 설정의 층 한 줄입니다. 폴더와 환경 변수 중 정확히 하나를 적는다. */
     REFLECT()
-    struct SW_API DerivedDataLayerConfig
+    struct SW_API DerivedDataLayerSettings
     {
         REFLECT_BODY();
 
@@ -125,9 +125,9 @@ namespace sw
         uint32 _unusedFileAgeDays{ 0 }; ///< 쓰는 층의 정리 나이(1 이상 — `DerivedDataEvictionPolicy`). 읽기 전용 층은 적지 않는다
     };
 
-    /** @struct DerivedDataBucketConfig @brief 설정의 버킷 한 줄(이름 · 크기 상한)입니다. */
+    /** @struct DerivedDataBucketSettings @brief 설정의 버킷 한 줄(이름 · 크기 상한)입니다. */
     REFLECT()
-    struct SW_API DerivedDataBucketConfig
+    struct SW_API DerivedDataBucketSettings
     {
         REFLECT_BODY();
 
@@ -137,18 +137,18 @@ namespace sw
         uint32 _maxSizeGB{ 0 };
     };
 
-    /** @struct DerivedDataConfig @brief DDC 설정(`Config/Dev/DevConfig.json:_derivedData`)입니다. */
+    /** @struct DerivedDataSettings @brief DDC 설정(`Config/Dev/DevConfig.json:_derivedData`)입니다. */
     REFLECT()
-    struct SW_API DerivedDataConfig
+    struct SW_API DerivedDataSettings
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<DerivedDataConfig> kConfigFile{ kDevConfigFile, "_derivedData" };
+        static constexpr ConfigFileID<DerivedDataSettings> kConfigFile{ kDevConfigFile, "_derivedData" };
 
         PROPERTY( Required )
-        vector<DerivedDataLayerConfig> _listLayer; ///< 앞이 먼저(로컬 · 공유)
+        vector<DerivedDataLayerSettings> _listLayer; ///< 앞이 먼저(로컬 · 공유)
         PROPERTY( Required )
-        vector<DerivedDataBucketConfig> _listBucket;
+        vector<DerivedDataBucketSettings> _listBucket;
 
         /** @brief 층이 하나 이상이고, 층마다 자리가 하나이며, 쓰는 층에 정리 나이가 있는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;

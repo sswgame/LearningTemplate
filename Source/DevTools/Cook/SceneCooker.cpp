@@ -568,7 +568,7 @@ namespace sw
             if ( VectorUtil::contains( outList, feature ) == false )
                 outList.push_back( feature );
         };
-        // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `RenderConfig::isFeatureScaledOff` 에 그 기능을 적는다.
+        // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `RenderSettings::isFeatureScaledOff` 에 그 기능을 적는다.
         manager.forEachComponentOfType<SkyComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const SkyComponent* pSky )
         {
             if ( pSky->getCloudMode() == SkyCloudMode::Volumetric )

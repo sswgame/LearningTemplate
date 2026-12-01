@@ -196,7 +196,7 @@ namespace
     constexpr uint32 kAvatarID = 11;
 
     /** @brief 테스트가 넘기지 않는 한 상한에 닿지 않는 호출률이다(한 테스트의 호출이 수십 개 안이다). */
-    constexpr RemoteCallServerConfig kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
+    constexpr RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇고, 받은 메시지를 받은 채널 그대로 넘깁니다. */
     struct RemoteCallTestRig
@@ -211,9 +211,9 @@ namespace
         int32                 _connectionID{ -1 };
         vector<Subscription>  _listRegistration;
 
-        explicit RemoteCallTestRig( const RemoteCallServerConfig& callLimit = kRoomyCallLimit )
+        explicit RemoteCallTestRig( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
         {
-            const NetEndpointConfig settings;
+            const NetEndpointDesc settings;
             (void)_cluster.addEndpoint( 4300, settings );
             (void)_cluster.addEndpoint( 4400, settings );
             SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
@@ -543,7 +543,7 @@ SW_TEST_CASE( RemoteCallTest, ClosedConnectionDropsItsTargets )
 SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 {
     // 다시 차는 간격을 길게 잡아 테스트가 도는 동안 버킷이 차지 않는다.
-    RemoteCallTestRig rig( RemoteCallServerConfig{ 3, Duration::fromSeconds( 600 ) } );
+    RemoteCallTestRig rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 5; ++index )
     {
@@ -567,9 +567,9 @@ SW_TEST_CASE( RemoteCallTest, ServerRefusesAMissingRateLimit )
 {
     RemoteCallServer server;
     SW_EXPECT_LOG( "RemoteCall.RateLimitMissing" );
-    SW_EXPECT_FALSE( server.initialize( nullptr, nullptr, RemoteCallServerConfig{} ) );
+    SW_EXPECT_FALSE( server.initialize( nullptr, nullptr, RemoteCallServerDesc{} ) );
     SW_EXPECT_LOG( "RemoteCall.RateLimitMissing" );
-    SW_EXPECT_FALSE( server.initialize( nullptr, nullptr, RemoteCallServerConfig{ 4, Duration::zero() } ) );
+    SW_EXPECT_FALSE( server.initialize( nullptr, nullptr, RemoteCallServerDesc{ 4, Duration::zero() } ) );
 }
 
 /**

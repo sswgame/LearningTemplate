@@ -54,7 +54,7 @@ namespace sw
             }
             case InteractionInputMode::Hold:
             {
-                InteractionConfig config;
+                InteractionDesc config;
                 config._durationSeconds   = step._durationSeconds;
                 config._maxParticipants   = step._maxParticipants;
                 config._bResetOnInterrupt = SW_TRUE;

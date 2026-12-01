@@ -1,5 +1,5 @@
 /**
- * @file RenderScaleAdjusterConfig.h
+ * @file RenderScaleAdjusterSettings.h
  * @brief 자동 렌더 배율 조정기(`RenderScaleAdjuster`)의 설정입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_render._autoRenderScale`)에 있고 이 헤더는 모양만 둡니다.
  * @details 렌더러 헤더(`RenderScaleAdjuster.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
  */
@@ -14,11 +14,11 @@
 namespace sw
 {
     /**
-     * @struct RenderScaleAdjusterConfig
+     * @struct RenderScaleAdjusterSettings
      * @brief 조정기의 설정입니다(모든 칸이 필수). 맞지 않으면 엔진 설정 읽기가 실패한다(기본값으로 대신하지 않는다).
      */
     REFLECT()
-    struct SW_API RenderScaleAdjusterConfig
+    struct SW_API RenderScaleAdjusterSettings
     {
         REFLECT_BODY();
 
@@ -46,37 +46,37 @@ namespace sw
         {
             if ( _budgetMs <= Duration::zero() )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_budgetMs must be > 0" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_budgetMs must be > 0" );
                 return;
             }
             if ( _minScale <= 0.0f || _minScale > 1.0f )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_minScale must be in (0, 1]" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_minScale must be in (0, 1]" );
                 return;
             }
             if ( _stepDown <= 0.0f || _stepUp <= 0.0f )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_stepDown and _stepUp must be > 0" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_stepDown and _stepUp must be > 0" );
                 return;
             }
             if ( _stepUp >= _stepDown )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_stepUp must be smaller than _stepDown (otherwise the scale oscillates)" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_stepUp must be smaller than _stepDown (otherwise the scale oscillates)" );
                 return;
             }
             if ( _overRatio < 1.0f )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_overRatio must be >= 1" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_overRatio must be >= 1" );
                 return;
             }
             if ( _headroomRatio <= 0.0f || _headroomRatio >= 1.0f )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_headroomRatio must be in (0, 1)" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_headroomRatio must be in (0, 1)" );
                 return;
             }
             if ( _downFrames == 0 || _upFrames == 0 )
             {
-                context.addError( "RenderScaleAdjusterConfig.Invalid", "_downFrames and _upFrames must be >= 1" );
+                context.addError( "RenderScaleAdjusterSettings.Invalid", "_downFrames and _upFrames must be >= 1" );
                 return;
             }
             return;

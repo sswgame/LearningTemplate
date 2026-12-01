@@ -17,9 +17,9 @@ namespace
     {
         static constexpr uint32 kIntervalFrames = 4;
 
-        static SkyLightConfig makeConfig()
+        static SkyLightSettings makeConfig()
         {
-            SkyLightConfig config;
+            SkyLightSettings config;
             config._resolution            = 16;
             config._levelCount            = 4;
             config._filterSampleCount     = 32;
@@ -117,7 +117,7 @@ SW_TEST_CASE( SkyLightTest, OutOfRangeConfigIsRejected )
 {
     const SkyGradient sky = Util::makeSky( 1.0f, 1 );
     SkyLightData      data;
-    SkyLightConfig    config = Util::makeConfig();
+    SkyLightSettings  config = Util::makeConfig();
     config._resolution       = ReflectionProbeAsset::kMaxResolution + 1u;
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, config, data ) );
     SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
@@ -141,8 +141,8 @@ SW_TEST_CASE( SkyLightTest, OutOfRangeConfigIsRejected )
 /** @brief [SkyLightTest] 하늘이 없으면 스카이 라이트도 없고, 하늘이 생긴 프레임에 바로 거르며, 하늘이 그대로면 다시 거르지 않는다(구름만 바뀌어도 그대로다) */
 SW_TEST_CASE( SkyLightTest, CapturesOnceWhileTheSkyStaysTheSame )
 {
-    const SkyLightConfig config = Util::makeConfig();
-    SkyLightCache        cache;
+    const SkyLightSettings config = Util::makeConfig();
+    SkyLightCache          cache;
     SW_EXPECT_NULL( cache.update( nullptr, config ) );
     SW_EXPECT_EQUAL( 0u, cache.getRevision() );
 
@@ -165,9 +165,9 @@ SW_TEST_CASE( SkyLightTest, CapturesOnceWhileTheSkyStaysTheSame )
 /** @brief [SkyLightTest] 같은 하늘의 값이 프레임마다 바뀌어도(시간대) 간격에 한 번만 다시 거르고, 간격이 지난 뒤의 첫 변화는 그 프레임에 거른다 */
 SW_TEST_CASE( SkyLightTest, ChangingSkyIsRecapturedOncePerInterval )
 {
-    const SkyLightConfig config = Util::makeConfig();
-    SkyLightCache        cache;
-    SkyGradient          sky = Util::makeSky( 1.0f, 1 );
+    const SkyLightSettings config = Util::makeConfig();
+    SkyLightCache          cache;
+    SkyGradient            sky = Util::makeSky( 1.0f, 1 );
     SW_REQUIRE_NOT_NULL( cache.update( &sky, config ) );
     // 프레임마다 조금씩 밝아진다 — 간격의 세 배 동안 세 번만 거른다.
     for ( uint32 frame = 0; frame < Util::kIntervalFrames * 3u; ++frame )
@@ -194,7 +194,7 @@ SW_TEST_CASE( SkyLightTest, ChangingSkyIsRecapturedOncePerInterval )
 /** @brief [SkyLightTest] 해만 문턱 각보다 덜 움직인 하늘은 간격이 차도 다시 거르지 않고, 문턱을 넘으면 거른다 — 대기 하늘의 캡처 비용을 해의 작은 움직임에 쓰지 않는다 */
 SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
 {
-    SkyLightConfig config   = Util::makeConfig();
+    SkyLightSettings config = Util::makeConfig();
     config._captureSunAngle = Radians::fromDegrees( 2.0f );
     SkyLightCache cache;
     SkyGradient   sky = Util::makeSky( 1.0f, 1 );
@@ -216,7 +216,7 @@ SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
 /** @brief [SkyLightTest] 다른 하늘(다른 컴포넌트: 장면 전환 · 레이어 교체)과 거르기 설정의 변화는 간격을 기다리지 않는다. 지난 하늘의 빛을 한 프레임도 쓰지 않는다 */
 SW_TEST_CASE( SkyLightTest, ADifferentSkyOrConfigIsCapturedAtOnce )
 {
-    SkyLightConfig    config = Util::makeConfig();
+    SkyLightSettings  config = Util::makeConfig();
     SkyLightCache     cache;
     const SkyGradient day   = Util::makeSky( 1.0f, 1 );
     const SkyGradient night = Util::makeSky( 0.1f, 2 );

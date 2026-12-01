@@ -19,7 +19,7 @@ namespace
 
     NetRenderClock makeRenderClock( uint32 stride, Duration sampleInterval )
     {
-        NetRenderClockConfig settings;
+        NetRenderClockDesc settings;
         settings._stride                    = stride;
         settings._interpolationDelaySeconds = Duration::fromSeconds( 0.1 );
         settings._sampleIntervalSeconds     = sampleInterval;

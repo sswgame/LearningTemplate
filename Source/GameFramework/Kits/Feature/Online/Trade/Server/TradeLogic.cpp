@@ -34,7 +34,7 @@ namespace sw
         struct TradeStoreRun
         {
             static TradeCallResult runCall( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID,
-                                            const TradeLogicConfig& settings, const TradeCallInput& input )
+                                            const TradeLogicDesc& settings, const TradeCallInput& input )
             {
                 TradeCallResult  done;
                 TradeCompletion& completion = done._completion;
@@ -100,7 +100,7 @@ namespace sw
     {
     }
 
-    void TradeLogic::initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicConfig& settings )
+    void TradeLogic::initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicDesc& settings )
     {
         SW_ASSERT( settings._idleTimeout > Duration::zero() && settings._inviteTimeout > Duration::zero() ); // 거래 키트 설정의 필수 칸이다 — 0 이면 열리자마자 시한이 끝난다
         _store.bindStore( &store );

@@ -26,9 +26,9 @@ namespace sw
 
     /**
      * @brief 송신 속도 조절의 계수입니다. 값은 데이터(엔진 설정 `_netSendThrottle`)가 정하고 `NetSendThrottle::validate` 가 검사합니다.
-     * @details 상한은 `NetEndpointConfig::_maxBytesPerSecond` 다(같은 파일의 `_maxBytesPerSecond` 가 채운다).
+     * @details 상한은 `NetEndpointDesc::_maxBytesPerSecond` 다(같은 파일의 `_maxBytesPerSecond` 가 채운다).
      */
-    struct NetSendThrottleConfig
+    struct NetSendThrottleDesc
     {
         int32    _minBytesPerSecond{ 0 };      ///< 속도 하한(초당 바이트). 패킷 하나(`kNetMaxPacketSize`) 이상, 상한 이하
         int32    _increaseBytesPerSecond{ 0 }; ///< 막힘이 없던 조절마다 더하는 속도(덧셈 증가, > 0)
@@ -52,13 +52,13 @@ namespace sw
         static constexpr Duration kMinRttWindow = Duration::fromSeconds( 10 );
 
         /** @brief 계수가 쓸 수 있는 값이면 성공입니다. 틀린 칸은 오류의 세부(`Error::detail`)에 이름이 실립니다. */
-        [[nodiscard]] static expected<void> validate( const NetSendThrottleConfig& config, int32 maxBytesPerSecond );
+        [[nodiscard]] static expected<void> validate( const NetSendThrottleDesc& config, int32 maxBytesPerSecond );
 
         /**
          * @brief @p now 에 조절 간격이 지났으면 @p stats 로 속도를 한 번 조절합니다.
-         * @param maxBytesPerSecond 상한(`NetEndpointConfig::_maxBytesPerSecond`).
+         * @param maxBytesPerSecond 상한(`NetEndpointDesc::_maxBytesPerSecond`).
          */
-        void update( MonotonicNanoseconds now, const NetSendThrottleConfig& config, int32 maxBytesPerSecond, const NetConnectionStats& stats );
+        void update( MonotonicNanoseconds now, const NetSendThrottleDesc& config, int32 maxBytesPerSecond, const NetConnectionStats& stats );
 
         /** @brief 지금 송신 속도(초당 바이트)입니다. `update` 전이면 @p maxBytesPerSecond 입니다. */
         float64 getBytesPerSecond( int32 maxBytesPerSecond ) const { return _bytesPerSecond > 0.0 ? _bytesPerSecond : static_cast<float64>( maxBytesPerSecond ); }

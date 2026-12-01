@@ -87,7 +87,7 @@ namespace
         MemoryServiceDatabase database;
         FakeLoginCrypto       crypto;
         FakeLoginHasher       hasher;
-        LoginLogicConfig      settings;
+        LoginLogicDesc        settings;
         LoginTicketAuthority  ticketAuthority;
 
         Fixture()

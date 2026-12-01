@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Config/OcclusionCullingSettings.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/Tests/FakeShaderBytecodeScope.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
@@ -142,7 +142,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
 
     const test::FakeShaderBytecodeScope shaders; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
     FrameRenderer                       renderer;
-    SW_REQUIRE_TRUE( renderer.initialize( &device, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) );
+    SW_REQUIRE_TRUE( renderer.initialize( &device, nullptr, RenderFrameSettings{}, request, OcclusionCullingSettings{} ) );
     SW_REQUIRE_TRUE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
 
     device._sdrBackBufferFormatForTest = RHIFormat::B8G8R8A8_UNORM;

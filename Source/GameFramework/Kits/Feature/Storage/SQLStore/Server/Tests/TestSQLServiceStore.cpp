@@ -125,7 +125,7 @@ namespace
             SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration _name=\"0000_fake\" _compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
             SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
             _driver.addRows( test::FakeSQLDriver::kNextCommitVersion, { vector<SQLValue>{ SQLValue::makeInt64( 77 ) } }, 1 );
-            SQLConnectionPoolConfig settings;
+            SQLConnectionPoolDesc settings;
             settings._connection  = "fake";
             settings._secret      = "not logged";
             settings._workerCount = 1;
@@ -146,7 +146,7 @@ namespace
 
         SQLiteStoreFixture()
         {
-            SQLConnectionPoolConfig settings;
+            SQLConnectionPoolDesc settings;
             settings._connection         = test::makeScratchPath( "store.db" ).str();
             settings._workerCount        = 2;
             const expected<void> started = _store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } );
@@ -714,7 +714,7 @@ SW_TEST_CASE( SQLServiceStoreTest, JobAfterShutdownIsCancelled )
 
 SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
 {
-    SQLConnectionPoolConfig settings;
+    SQLConnectionPoolDesc settings;
     settings._connection  = test::makeScratchPath( "init.db" ).str();
     settings._workerCount = 1;
     string error;
@@ -755,7 +755,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedMigrationStopsTheStartup )
     test::FakeSQLDriver         driver;
     const SQLDriverRegistration registration{ driver };
     driver.addResult( "CREATE FAKE", SQLResult::Error );
-    SQLConnectionPoolConfig settings;
+    SQLConnectionPoolDesc settings;
     settings._connection  = "fake";
     settings._workerCount = 2;
     SQLServiceStore                          store;

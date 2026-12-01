@@ -63,7 +63,7 @@ namespace sw
      * @brief 채팅 설정입니다 — 운영 값은 키트 설정(`ChatKitConfig`, 리플렉션 필수 칸) 그대로이고, 풀어 둔 경로와 동작만 더합니다.
      * @details 칸을 다시 적어 옮기지 않는다 — 옮기다 빠진 칸이 코드 기본값으로 서던 모양이다. 필수 칸이 비면 `initialize` 가 거절한다(키트 밖에서 지은 설정).
      */
-    struct ChatLogicConfig : ChatKitConfig
+    struct ChatLogicDesc : ChatKitConfig
     {
         AbsolutePath   _bannedWordsPath{};       ///< 비면 거르지 않는다. 서버 조립 단계는 `_bannedWordsFile` 을 푼 경로다
         AbsolutePath   _ignoredCharactersPath{}; ///< 건너뛸 글자 파일(필수 — `ChatTextNormalizer`). 서버 조립 단계는 `_ignoredCharactersFile` 을 푼 경로다
@@ -137,7 +137,7 @@ namespace sw
         ChatLogic& operator=( const ChatLogic& ) = delete;
 
         /** @brief 저장소나 계정 디렉터리가 없으면 false 를 반환합니다. 버스가 있으면 이 서버의 주제와 제재 주제의 구독을 요청합니다. */
-        [[nodiscard]] bool initialize( const ChatLogicDependencies& dependencies, const ChatLogicConfig& settings );
+        [[nodiscard]] bool initialize( const ChatLogicDependencies& dependencies, const ChatLogicDesc& settings );
         /** @brief 맡긴 저장 작업이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -248,7 +248,7 @@ namespace sw
         ChatWordFilter                           _wordFilter;
         ChatSpamGuard                            _spamGuard;
         TokenBucketMap                           _reportGuard;
-        ChatLogicConfig                          _settings;
+        ChatLogicDesc                            _settings;
         ChatLogicDependencies                    _dependencies;
         AccountPresenceTracker                   _presenceFinds; ///< 다른 서버 귓속말의 상대 찾기(`initialize` 가 묶고 `shutdown` 이 푼다)
         string                                   _serverTopic;

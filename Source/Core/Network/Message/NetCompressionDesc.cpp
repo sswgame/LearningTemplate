@@ -20,8 +20,8 @@ namespace sw
 
 namespace sw
 {
-    bool NetCompressionConfig::compressEnvelope( const NetCompressionConfig& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
-                                                 CompressionCodecRegistrySubsystem* pRegistry )
+    bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
+                                               CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.wipe();
         const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
@@ -47,7 +47,7 @@ namespace sw
         return true;
     }
 
-    bool NetCompressionConfig::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
+    bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.wipe();
         if ( pData == nullptr || size < 2 )

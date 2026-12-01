@@ -64,7 +64,7 @@ namespace sw
     };
 
     /** @brief 스트림 전송 설정입니다. 크기는 바이트입니다. */
-    struct StreamTransportConfig
+    struct StreamTransportDesc
     {
         int32    _ioThreadCount{ 1 };                                                 ///< 0 = 전용 스레드 없음 — 부르는 쪽이 `pollIO` 를 돈다
         int32    _maxConnections{ 1024 };                                             ///< 넘는 수락은 바로 닫는다

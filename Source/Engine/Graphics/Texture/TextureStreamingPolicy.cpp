@@ -15,7 +15,7 @@ namespace sw
         {
             static constexpr uint32 kPercentScale = 100; ///< 비율(%)의 분모
             /** @brief 유휴를 반영한 필요한 밉입니다 — 오래 안 보인 텍스처는 가장 작은 밉만 있으면 된다. */
-            static uint32 computeWantedFirstMip( const TextureStreamingCandidate& candidate, const TextureStreamingConfig& config )
+            static uint32 computeWantedFirstMip( const TextureStreamingCandidate& candidate, const TextureStreamingSettings& config )
             {
                 const uint32 lastMip = candidate._mipCount > 0 ? candidate._mipCount - 1u : 0u;
                 if ( candidate._idleFrames >= config._idleFramesBeforeRelease )
@@ -52,7 +52,7 @@ namespace sw
         return mip;
     }
 
-    void TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate> listCandidate, uint64 residentBytes, uint64 budgetBytes, const TextureStreamingConfig& config,
+    void TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate> listCandidate, uint64 residentBytes, uint64 budgetBytes, const TextureStreamingSettings& config,
                                          vector<TextureStreamingDecision>& outListDecision )
     {
         using Internal = TextureStreamingPolicyInternal;

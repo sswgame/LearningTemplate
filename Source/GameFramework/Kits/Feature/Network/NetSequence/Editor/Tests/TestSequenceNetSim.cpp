@@ -102,7 +102,7 @@ namespace
         SequenceHarnessFixture()
         {
             SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
-            SW_EXPECT_TRUE( _harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimConfig{}, &_game ) );
+            SW_EXPECT_TRUE( _harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimDesc{}, &_game ) );
             const expected<int32> firstClient  = _harness.addClient( NetSimLinkConditions{} );
             const expected<int32> secondClient = _harness.addClient( NetSimLinkConditions{} );
             SW_EXPECT_TRUE( firstClient.has_value() && secondClient.has_value() );

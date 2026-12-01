@@ -38,15 +38,15 @@ namespace sw
         NeverStream, ///< 밉 전부를 올리고 내리지 않는다
     };
 
-    /** @brief 한 프레임의 텍스처 밉 스트리밍 예산입니다(`TextureCache::updateStreaming`). 값은 `RenderConfig`(Config/Engine/EngineConfig.json `_render`)가 정본이다. */
+    /** @brief 한 프레임의 텍스처 밉 스트리밍 예산입니다(`TextureCache::updateStreaming`). 값은 `RenderSettings`(Config/Engine/EngineConfig.json `_render`)가 정본이다. */
     struct TextureStreamingBudget
     {
         uint64 _poolBytes{ 0 };                  ///< 위쪽 밉으로 올린 텍스처 바이트 합의 상한(`TextureStreamingPool`)
         uint64 _maxBytesInFlight{ 0 };           ///< 범위로 읽는 중 · 제출을 기다리는 위쪽 밉 바이트 합의 상한(MR-2 — 하나가 이보다 크면 혼자일 때만 읽는다)
         uint32 _viewHeightPixels{ 0 };           ///< 주 뷰의 높이(픽셀). 화면 크기를 필요한 밉으로 바꾼다(0 이면 화면을 모르므로 올리고 내리는 판단을 하지 않는다, R6-6)
-        uint32 _idleFramesBeforeRelease{ 0 };    ///< 화면 크기를 알리지 않은 지 이만큼 지나면 필요 없는 것으로 본다(`TextureStreamingConfig::_idleFramesBeforeRelease`)
-        uint32 _minFramesBetweenChanges{ 0 };    ///< 밉을 바꾼 뒤 다시 바꾸기까지의 최소 프레임(`TextureStreamingConfig::_minFramesBetweenChanges`)
-        uint32 _promoteBudgetMarginPercent{ 0 }; ///< 올리기가 남기는 예산 여유(%)(`TextureStreamingConfig::_promoteBudgetMarginPercent`)
+        uint32 _idleFramesBeforeRelease{ 0 };    ///< 화면 크기를 알리지 않은 지 이만큼 지나면 필요 없는 것으로 본다(`TextureStreamingSettings::_idleFramesBeforeRelease`)
+        uint32 _minFramesBetweenChanges{ 0 };    ///< 밉을 바꾼 뒤 다시 바꾸기까지의 최소 프레임(`TextureStreamingSettings::_minFramesBetweenChanges`)
+        uint32 _promoteBudgetMarginPercent{ 0 }; ///< 올리기가 남기는 예산 여유(%)(`TextureStreamingSettings::_promoteBudgetMarginPercent`)
     };
 
     /**

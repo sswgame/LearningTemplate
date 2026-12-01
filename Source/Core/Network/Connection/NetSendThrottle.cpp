@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    expected<void> NetSendThrottle::validate( const NetSendThrottleConfig& config, int32 maxBytesPerSecond )
+    expected<void> NetSendThrottle::validate( const NetSendThrottleDesc& config, int32 maxBytesPerSecond )
     {
         if ( maxBytesPerSecond < kNetMaxPacketSize )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be at least one packet (1200 bytes) per second", "_maxBytesPerSecond" } );
@@ -27,7 +27,7 @@ namespace sw
         return {};
     }
 
-    void NetSendThrottle::update( MonotonicNanoseconds now, const NetSendThrottleConfig& config, int32 maxBytesPerSecond, const NetConnectionStats& stats )
+    void NetSendThrottle::update( MonotonicNanoseconds now, const NetSendThrottleDesc& config, int32 maxBytesPerSecond, const NetConnectionStats& stats )
     {
         const float64 maxRate      = static_cast<float64>( maxBytesPerSecond );
         const float64 rtt          = static_cast<float64>( stats._rtt );

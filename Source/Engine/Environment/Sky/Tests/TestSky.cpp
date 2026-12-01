@@ -204,7 +204,7 @@ SW_TEST_CASE( SkyTest, FindSkyTakesTheSunFromTheDirectionalLight )
 /** @brief [SkyTest] 볼륨 구름은 품질이 켠 때만 볼륨으로 남고 걸음 수 · 기록 비율을 받는다. 끄면 평면 구름이고, 평면 · 없음은 품질과 무관하다 */
 SW_TEST_CASE( SkyTest, CloudQualityTurnsVolumetricIntoLayer )
 {
-    SkyCloudConfig config;
+    SkyCloudSettings config;
     config._bVolumetric        = true;
     config._viewStepCount      = 32;
     config._scatterOctaveCount = 4;

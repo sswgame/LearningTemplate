@@ -24,7 +24,7 @@
 namespace sw
 {
     struct ComputePipeline;
-    struct OcclusionCullingConfig;
+    struct OcclusionCullingSettings;
     class RenderGraphImportedResourceTable;
     class IRHICommandList;
     class IRHIPassCommandList;
@@ -89,7 +89,7 @@ namespace sw
          * @details 프레임 처음 피라미드는 지난 프레임 깊이로 이번 경계를 보므로 그 사이에 드러난 물체는 한 프레임 늦게 나온다 — 2 단계 가림의 뒤 단계가 그것을 이번 프레임 깊이로
          *          다시 본다(`FramePassRecorder::recordLateOcclusion`). 컷 프레임은 프레임 처음 피라미드를 짓지 않는다(지난 깊이가 다른 장면이다).
          */
-        static void fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, GPUCullView& inoutParams );
+        static void fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, GPUCullView& inoutParams );
         /** @brief 뷰 @p view 의 컬링이 지금 피라미드로 가림을 판정하는지입니다(`fillCullParams` 가 켜는 조건). 가림을 보는 슬롯은 자기 피라미드를 걸어야 해 다른 슬롯과 한 디스패치로 묶이지 않는다. */
         static bool usesOcclusion( const FrameViewTarget& view );
 

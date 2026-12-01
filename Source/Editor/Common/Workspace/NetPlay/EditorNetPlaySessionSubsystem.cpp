@@ -353,7 +353,7 @@ namespace sw::editor
     {
         unique_ptr<IStreamTransport>                             probe = StreamTransportFactory::createPlatformTransport();
         EditorNetPlaySessionSubsystemInternal::NullStreamHandler handler;
-        if ( probe == nullptr || probe->initialize( &handler, StreamTransportConfig{} ) == false )
+        if ( probe == nullptr || probe->initialize( &handler, StreamTransportDesc{} ) == false )
             return 0;
         uint16 port = 0;
         if ( probe->listen( NetAddress::makeLoopback( 0 ) ) )

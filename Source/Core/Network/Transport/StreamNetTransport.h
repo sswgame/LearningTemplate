@@ -38,12 +38,12 @@ namespace sw
          * @brief 서버 — @p bindAddress 에서 받습니다(포트 0 = 아무 포트).
          * @param maxConnectionsPerRemote 한 호스트가 열 수 있는 연결 수입니다. 넘는 연결은 바로 닫습니다(1 보다 작으면 열지 않고 false).
          */
-        [[nodiscard]] bool listen( const NetAddress& bindAddress, const StreamTransportConfig& settings, int32 maxConnectionsPerRemote );
+        [[nodiscard]] bool listen( const NetAddress& bindAddress, const StreamTransportDesc& settings, int32 maxConnectionsPerRemote );
         /** @brief 클라이언트 — @p server 에 겁니다. 연결이 열리기 전의 `send` 는 버려집니다(false). */
-        [[nodiscard]] bool connect( const NetAddress& server, const StreamTransportConfig& settings );
+        [[nodiscard]] bool connect( const NetAddress& server, const StreamTransportDesc& settings );
         /** @brief 연결을 모두 닫습니다. 기다리는 스레드를 멈춘 뒤에 부릅니다. */
         void close();
-        /** @brief `StreamTransportConfig::_ioThreadCount` 가 0 이면 부르는 쪽이 스트림 전송을 한 번 돌립니다. */
+        /** @brief `StreamTransportDesc::_ioThreadCount` 가 0 이면 부르는 쪽이 스트림 전송을 한 번 돌립니다. */
         int32 pollIO( int32 timeoutMilli );
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;

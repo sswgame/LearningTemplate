@@ -308,7 +308,7 @@ namespace sw
     /**
      * @enum RenderPassVisibility
      * @brief 패스가 할 일이 있으려면 주 시점 화면에 보여야 하는 배치 종류입니다(패스 종류 표의 칸 `_requiredVisibleBatches`). 판정은 GPU 컬링 되읽기다(`PassVisibilityReadback`).
-     * @details 그 종류의 배치가 씬에 있어도 유지 프레임(`RenderConfig::_passVisibilityHoldFrames`) 동안 한 번도 보이지 않았으면 뷰 패스 고르기가 패스를 뺀다.
+     * @details 그 종류의 배치가 씬에 있어도 유지 프레임(`RenderSettings::_passVisibilityHoldFrames`) 동안 한 번도 보이지 않았으면 뷰 패스 고르기가 패스를 뺀다.
      *          Spartan 엔진이 바다 픽셀 되읽기로 바다 · 반사 패스를 끄는 자리이고, 빼는 판정은 언리얼 RDG 처럼 패스 고르기 한 곳에서 한다.
      */
     enum class RenderPassVisibility : uint8

@@ -20,8 +20,8 @@ namespace sw
      */
     struct ShippedRenderLayer
     {
-        string       _sourceName; ///< 로그에 쓰는 출처(설정 파일, 품질 단계가 있으면 `파일 [단계]`)
-        RenderConfig _render;     ///< 그 층의 렌더 설정(`EngineConfig::_render`). 끈 기능은 런타임과 같은 `RenderConfig::isFeatureScaledOff` 로 묻는다
+        string         _sourceName; ///< 로그에 쓰는 출처(설정 파일, 품질 단계가 있으면 `파일 [단계]`)
+        RenderSettings _render;     ///< 그 층의 렌더 설정(`EngineConfig::_render`). 끈 기능은 런타임과 같은 `RenderSettings::isFeatureScaledOff` 로 묻는다
 
         /**
          * @brief 프로젝트의 바탕 설정(Config/Engine/EngineConfig.json), 플랫폼 층(Config/Platform/<플랫폼>/EngineConfig.json, `PlatformConfigOverride::apply`), 품질 단계(RenderQuality.json, `RenderQualityOverride::apply`)를
@@ -29,9 +29,9 @@ namespace sw
          * @return 파일을 읽지 못했거나 합친 설정이 엄격 읽기를 통과하지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collect( vector<ShippedRenderLayer>& outList );
-        /** @brief @p listLayer 의 파이프라인 계열(`RenderConfig::_listRenderPipeline`) 합집합을 처음 나온 차례로 @p outListPath 에 모읍니다. */
+        /** @brief @p listLayer 의 파이프라인 계열(`RenderSettings::_listRenderPipeline`) 합집합을 처음 나온 차례로 @p outListPath 에 모읍니다. */
         static void collectPipelinePaths( const vector<ShippedRenderLayer>& listLayer, vector<string>& outListPath );
-        /** @brief @p listLayer 의 셰이더 LOD 상한(`RenderConfig::_maxShaderLOD`)을 같은 값은 한 번, 처음 나온 차례로 @p outListCap 에 모읍니다. 머티리얼 쿠킹이 상한마다 셰이더 LOD 를 굽는다. */
+        /** @brief @p listLayer 의 셰이더 LOD 상한(`RenderSettings::_maxShaderLOD`)을 같은 값은 한 번, 처음 나온 차례로 @p outListCap 에 모읍니다. 머티리얼 쿠킹이 상한마다 셰이더 LOD 를 굽는다. */
         static void collectShaderLODCaps( const vector<ShippedRenderLayer>& listLayer, vector<uint32>& outListCap );
     };
 } // namespace sw

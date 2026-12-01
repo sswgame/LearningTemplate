@@ -42,7 +42,7 @@ namespace sw
     };
 
     /** @brief HTTP 서버 설정입니다. */
-    struct HTTPServerConfig
+    struct HTTPServerDesc
     {
         NetAddress         _listenAddress{ NetAddress::makeLoopback( 0 ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
         ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
@@ -70,7 +70,7 @@ namespace sw
         HTTPServer& operator=( const HTTPServer& ) = delete;
 
         /** @brief 전송(넘겨받는다)을 띄우고 듣습니다. 요청마다 @p onRequest 를 부른다. */
-        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const HTTPServerConfig& settings,
+        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPServerDesc& settings,
                                        const HTTPRequestFunction& onRequest );
         void               shutdown();
         /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 마감이 지난 요청에는 408 로, 모인 요청에는 처리기로 답합니다. `OnReceive` 서버도 마감을 보려면 주기적으로 부른다. */
@@ -112,7 +112,7 @@ namespace sw
         unordered_map<uint64, unique_ptr<Peer>> _mapPeer SW_GUARDED_BY( _mutex );
         vector<ReadyRequest> _listReady                  SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>           _transport;
-        OnceInit<HTTPServerConfig>                       _settings;
+        OnceInit<HTTPServerDesc>                         _settings;
         OnceInit<HTTPRequestFunction>                    _onRequest;
         int32                                            _ioThreadCount;
         DevCounter                                       _handledCount;

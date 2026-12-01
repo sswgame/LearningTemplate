@@ -16,7 +16,7 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimeRolloverUtil.h"
 
-#include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Config/OcclusionCullingSettings.h"
 #include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Environment/Surface/SurfaceDeformBinding.h"
@@ -139,8 +139,8 @@ namespace sw
          */
         RenderFrameSettings _settings{};
         /// @brief 가림 판정 설정(엔진 설정 `_render._occlusionCulling`)입니다. 게임 스레드가 엔진 설정에서 꺼내 렌더러 초기화에 넘긴다 — 화면 밖 렌더러는 주 렌더러의 사본이다.
-        OcclusionCullingConfig _occlusionConfig{};
-        GPUScene               _gpuScene{};
+        OcclusionCullingSettings _occlusionConfig{};
+        GPUScene                 _gpuScene{};
         /** @brief 파이프라인 XML 의 `_listPass` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
         RenderGraph _graph{};
         /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
@@ -175,7 +175,7 @@ namespace sw
         /**
          * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 그림자 컬링 입력입니다(감사 RN-5 — 합친 칸은 방향광 볼륨까지 덮는다).
          * @details 슬롯은 캐스케이드 슬롯 뒤에 붙는다(`_localShadowCullSlotBase` + 타일 번호). 타일 번호는 `FrameShadowData::_listLocalTile` 의 번호(빛 우선순위 순서)이고
-         *          앞 `_localShadowCullCount` 개 타일만 자기 슬롯을 가진다(상한 `RenderConfig::_shadowLocalCullSlotLimit`). 나머지는 합친 칸이다.
+         *          앞 `_localShadowCullCount` 개 타일만 자기 슬롯을 가진다(상한 `RenderSettings::_shadowLocalCullSlotLimit`). 나머지는 합친 칸이다.
          *          목록은 줄이지 않는다 — 슬롯 수가 바뀌면 GPU 장면을 통째로 다시 올리므로 빛이 들고 나도 칸 수를 지킨다.
          */
         vector<RenderView>            _listLocalShadowCullInput{};

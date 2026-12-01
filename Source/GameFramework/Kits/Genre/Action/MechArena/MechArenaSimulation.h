@@ -103,7 +103,7 @@ namespace sw
 namespace sw
 {
     /** @brief 조종사가 판에 들고 나오는 것입니다. */
-    struct MechPilotConfig
+    struct MechPilotDesc
     {
         vector<hashed_string> _listMechID{};  ///< 덱(첫 슬롯으로 출격한다)
         vector<hashed_string> _listSkillID{}; ///< 장착 스킬(기체의 `_skillSlots` 개수만큼 앞에서부터 쓴다)
@@ -263,7 +263,7 @@ namespace sw
         /** @brief 팀을 추가하고 번호를 반환합니다. */
         int32 addTeam( const hashed_string& name );
         /** @brief 조종사를 추가합니다. 덱이 비었거나, 모르는 기체 · 스킬 · 팀이거나, 덱 코스트가 상한을 넘거나, 덱 기체의 체력 설정이 범위 밖이거나, 슬롯의 무기 · 기술이 카탈로그에 없으면 이유를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addPilot( const MechPilotConfig& config );
+        [[nodiscard]] expected<int32> addPilot( const MechPilotDesc& config );
         /** @brief 팀 게이지를 정하고(코스트 합) 출격시킵니다. */
         void start();
         void update( GameSeconds frameTime );

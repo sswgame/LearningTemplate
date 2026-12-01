@@ -102,14 +102,14 @@ namespace
         unique_ptr<IStreamTransport>      _server{};
         unique_ptr<IStreamTransport>      _client{};
 
-        static bool makeLoopback( StreamFixture& outRig, const StreamTransportConfig& baseSettings, const LoopbackStreamConditions& conditions )
+        static bool makeLoopback( StreamFixture& outRig, const StreamTransportDesc& baseSettings, const LoopbackStreamConditions& conditions )
         {
             outRig._network = make_unique<LoopbackStreamNetwork>( 7u );
             outRig._network->setConditions( conditions );
-            outRig._server                 = outRig._network->createTransport();
-            outRig._client                 = outRig._network->createTransport();
-            StreamTransportConfig settings = baseSettings;
-            settings._ioThreadCount        = 0;
+            outRig._server               = outRig._network->createTransport();
+            outRig._client               = outRig._network->createTransport();
+            StreamTransportDesc settings = baseSettings;
+            settings._ioThreadCount      = 0;
             return outRig._server->initialize( &outRig._serverRecorder, settings ) && outRig._client->initialize( &outRig._clientRecorder, settings );
         }
 
@@ -253,21 +253,21 @@ namespace
 SW_TEST_CASE( StreamTransportTest, LoopbackOpensSendsInOrderAndClosesGracefully )
 {
     StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportConfig{}, LoopbackStreamConditions{ 777, 0 } ) ); // 1..777 조각으로 쪼개 받는다
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{ 777, 0 } ) ); // 1..777 조각으로 쪼개 받는다
     runOpenSendGracefulClose( rig );
 }
 
 SW_TEST_CASE( StreamTransportTest, LoopbackAbortResetsPeer )
 {
     StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportConfig{}, LoopbackStreamConditions{} ) );
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
     runAbortResetsPeer( rig );
 }
 
 SW_TEST_CASE( StreamTransportTest, LoopbackConnectToClosedPortFails )
 {
     StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportConfig{}, LoopbackStreamConditions{} ) );
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
     runConnectToClosedPortFails( rig );
 }
 
@@ -277,7 +277,7 @@ SW_TEST_CASE( StreamTransportTest, LoopbackShutsDownAfterThePeerTransportIsDestr
     LoopbackStreamNetwork        network{ 21u };
     StreamRecorder               serverRecorder;
     StreamRecorder               clientRecorder;
-    StreamTransportConfig        settings;
+    StreamTransportDesc          settings;
     unique_ptr<IStreamTransport> server = network.createTransport();
     settings._ioThreadCount             = 0;
     SW_REQUIRE_TRUE( server->initialize( &serverRecorder, settings ) );
@@ -297,7 +297,7 @@ SW_TEST_CASE( StreamTransportTest, LoopbackShutsDownAfterThePeerTransportIsDestr
 
 SW_TEST_CASE( StreamTransportTest, LoopbackBackpressureFillsThenDrains )
 {
-    StreamTransportConfig settings;
+    StreamTransportDesc settings;
     settings._sendHighWatermarkBytes = 64 * 1024;
     settings._sendLowWatermarkBytes  = 16 * 1024;
     settings._maxQueuedSendBytes     = 256 * 1024;
@@ -343,7 +343,7 @@ namespace
         rig._network = make_unique<LoopbackStreamNetwork>( 7u );
         rig._server  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), serverDelay, clock );
         rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), clientDelay, clock );
-        StreamTransportConfig settings;
+        StreamTransportDesc settings;
         settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
         if ( rig._server->initialize( &rig._serverRecorder, settings ) == false || rig._client->initialize( &rig._clientRecorder, settings ) == false )
             return StreamConnectionHandle{};

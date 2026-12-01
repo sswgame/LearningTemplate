@@ -24,7 +24,7 @@ namespace
             , _layout{ *_fonts._fontService }
             , _bInitialized{ SW_FALSE }
         {
-            sw::test::FakeFontFaceConfig tall{};
+            sw::test::FakeFontFaceDesc tall{};
             tall.addRange( 0xAC00u, 0xD7A3u );
             tall._ascender = 1.0f;
             _fonts._pRasterizer->setFaceConfig( kTallPath, tall );

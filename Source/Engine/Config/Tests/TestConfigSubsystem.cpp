@@ -354,7 +354,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
 
     ConfigSubsystem baseOnly;
     SW_REQUIRE_TRUE( baseOnly.loadConfigFile<EngineConfig>( basePath.str() ) == ReadResult::Read );
-    const RenderConfig& baseRender = baseOnly.getConfig<EngineConfig>()->_render;
+    const RenderSettings& baseRender = baseOnly.getConfig<EngineConfig>()->_render;
 
     // 1) 단계가 플랫폼 위에 선다 — 같은 키는 단계가, 단계가 적지 않은 키는 플랫폼이, 둘 다 적지 않은 키는 바탕이 남는다.
     {
@@ -436,7 +436,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
         SW_EXPECT_NULL( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "nope" ) ) );
     }
 
-    // 3) 단계의 모르는 키, 그리고 `_render` 밖 칸(단계는 `_render` 안쪽이라 `_window` 는 RenderConfig 의 모르는 키다).
+    // 3) 단계의 모르는 키, 그리고 `_render` 밖 칸(단계는 `_render` 안쪽이라 `_window` 는 RenderSettings 의 모르는 키다).
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     for ( const utf8* pTiers : { R"({ "low": { "_shadowCullSlots": 4 } })", R"({ "low": { "_window": { "_width": 1 } } })" } )
     {

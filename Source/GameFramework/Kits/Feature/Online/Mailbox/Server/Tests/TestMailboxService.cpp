@@ -37,7 +37,7 @@ namespace
         MailboxClient           _client{};
         int32                   _clientIndex{ -1 };
 
-        explicit MailboxFixture( MailboxServiceConfig settings, bool bLogin = true )
+        explicit MailboxFixture( MailboxServiceDesc settings, bool bLogin = true )
         {
             SW_EXPECT_TRUE( _service.initialize( _rig._server._store, settings ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
@@ -120,9 +120,9 @@ namespace
     struct MailboxServiceTestUtil
     {
         /** @brief 새 우편 알림을 돌지 않는 설정입니다(알림을 보는 케이스만 켠다). */
-        static MailboxServiceConfig makeQuietSettings()
+        static MailboxServiceDesc makeQuietSettings()
         {
-            MailboxServiceConfig settings;
+            MailboxServiceDesc settings;
             settings._sweepInterval          = Duration::fromMilliseconds( 60000 );
             settings._campaignRefreshMs      = Duration::fromMilliseconds( 60000 );
             settings._sweepBatchCount        = 256;
@@ -239,8 +239,8 @@ SW_TEST_CASE( MailboxServiceTest, ClaimAllCounts )
 SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
 {
     SW_EXPECT_LOG( "MailboxService.MailCampaignsCouldNot" );
-    MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._campaignRefreshMs   = Duration::fromMilliseconds( 1000 );
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._campaignRefreshMs = Duration::fromMilliseconds( 1000 );
     MailboxFixture rig( settings );
 
     ServiceMailCampaign campaign;
@@ -301,8 +301,8 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 /** @brief [MailboxServiceTest] 정리: 만료된 우편을 치워 목록에서 사라진다 */
 SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
 {
-    MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._sweepInterval       = Duration::zero(); // 틱이 스스로 돌지 않는다
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
     (void)rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     rig._service.requestSweep();
@@ -317,7 +317,7 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
     SW_EXPECT_LOG( "MailboxService.ClaimedRetentionMissing" );
     MemoryServiceDatabase database;
     MemoryServiceStore    store{ &database };
-    MailboxServiceConfig  settings = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxServiceDesc    settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._claimedRetention     = Duration::zero();
     MailboxService service;
     SW_EXPECT_FALSE( service.initialize( store, settings ) );
@@ -326,8 +326,8 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
 /** @brief [MailboxServiceTest] 정리: 받은 우편은 받은 뒤 보관 기간이 지나면 정리가 지운다 — 우편 레코드가 0 이 되고 받은 재화는 그대로다 */
 SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
 {
-    MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._sweepInterval       = Duration::zero(); // 틱이 스스로 돌지 않는다
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
@@ -366,7 +366,7 @@ SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
 /** @brief [MailboxServiceTest] 알림: 접속한 계정의 새 우편은 표에 적은 알림으로 클라이언트에 닿는다 */
 SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 {
-    MailboxServiceConfig settings    = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
     settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5 );
@@ -383,8 +383,8 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 /** @brief [MailboxServiceTest] 알림: 접속하지 않은 계정의 새 우편은 기기 푸시로 간다 */
 SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
 {
-    FakeOfflinePush      offlinePush;
-    MailboxServiceConfig settings    = MailboxServiceTestUtil::makeQuietSettings();
+    FakeOfflinePush    offlinePush;
+    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
     settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush           = &offlinePush;
     MailboxFixture rig( settings, false );
@@ -397,9 +397,9 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
 /** @brief [MailboxServiceTest] 지표: 업무 결과와 공통 범주를 메서드마다 한 표에 센다 */
 SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 {
-    MetricRegistry       registry;
-    MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._pMetricRegistry     = &registry;
+    MetricRegistry     registry;
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._pMetricRegistry   = &registry;
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5 );
 

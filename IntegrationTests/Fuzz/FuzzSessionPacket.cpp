@@ -15,15 +15,15 @@ namespace
 {
     struct FuzzSessionPacketInternal
     {
-        static constexpr sw::Duration kStep  = sw::Duration::fromSeconds( 1 ) / 60;
-        static constexpr uint16  kServerPort   = 4000;
-        static constexpr uint16  kAttackerPort = 5000;
+        static constexpr sw::Duration kStep         = sw::Duration::fromSeconds( 1 ) / 60;
+        static constexpr uint16       kServerPort   = 4000;
+        static constexpr uint16       kAttackerPort = 5000;
 
         /** @brief 선 연결 하나에 패킷 줄을 넣고, 답 · 꺼내기도 함께 돌립니다(받은 큐 · 확인 · 재전송 갈래까지). */
         static void feedConnection( const uint8* pData, size_t size )
         {
-            sw::NetConnection connection;
-            sw::ByteReader    reader( pData, size );
+            sw::NetConnection        connection;
+            sw::ByteReader           reader( pData, size );
             sw::MonotonicNanoseconds time{};
             while ( reader.getRemainingByteCount() > sizeof( uint16 ) )
             {
@@ -54,7 +54,7 @@ namespace
             sw::LoopbackNetwork    network;
             sw::LoopbackTransport* pServerTransport = network.createEndpoint( kServerPort );
             sw::LoopbackTransport* pAttacker        = network.createEndpoint( kAttackerPort );
-            sw::NetEndpointConfig  settings;
+            sw::NetEndpointDesc    settings;
             settings._saltSeed = 1; // 같은 입력은 같은 길을 지난다
             sw::NetEndpoint server;
             const bool      bReady = pServerTransport != nullptr && pAttacker != nullptr && server.initialize( pServerTransport, settings ) && server.listen();

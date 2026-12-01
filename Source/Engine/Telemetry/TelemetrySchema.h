@@ -87,7 +87,7 @@ namespace sw
 {
     /** @brief 파이프라인 설정입니다(`<Pipeline>`). */
     REFLECT()
-    struct SW_API TelemetryPipelineConfig
+    struct SW_API TelemetryPipelineSettings
     {
         REFLECT_BODY();
 
@@ -139,7 +139,7 @@ namespace sw
 
         const TelemetryEventDef*         findEvent( const hashed_string& eventID ) const;
         const vector<TelemetryEventDef>& getEvents() const { return _listEvent; }
-        const TelemetryPipelineConfig&   getSettings() const { return _settings; }
+        const TelemetryPipelineSettings& getSettings() const { return _settings; }
         int32                            getVersion() const { return _version; }
 
     private:
@@ -147,7 +147,7 @@ namespace sw
 
     private:
         vector<TelemetryEventDef> _listEvent;
-        TelemetryPipelineConfig   _settings;
+        TelemetryPipelineSettings _settings;
         int32                     _version;
     };
 } // namespace sw

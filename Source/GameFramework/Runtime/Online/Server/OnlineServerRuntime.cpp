@@ -42,7 +42,7 @@ namespace sw
             /** @brief 원격 설정을 저장소에서 다시 읽는 간격입니다. 바꾼 서버는 버스로 바로 알리므로, 이것은 버스를 놓친 서버의 늦은 따라잡기다. */
             static constexpr Duration kRemoteConfigReload = Duration::fromSeconds( 60 );
 
-            static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreConfig::kMemoryDriverName; }
+            static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreDesc::kMemoryDriverName; }
 
             /** @brief memory 캐시에 건 링크 지연을 거절합니다(늦출 링크가 없어 말없이 버려진다). 설정 읽기와 캐시 만들기가 함께 부른다. @p target 은 오류의 대상 이름이다. */
             [[nodiscard]] static expected<void> validateCacheLinkDelay( string_view driver, Duration linkDelay, string_view target )
@@ -162,7 +162,7 @@ namespace sw
             const string& getKitName() const { return _entry._name; }
 
             /**
-             * @brief 의존이 없는 키트끼리의 순서를 이름 역순으로 못 박습니다(`OnlineServerRuntimeConfig::_bReverseIndependentKitOrder`).
+             * @brief 의존이 없는 키트끼리의 순서를 이름 역순으로 못 박습니다(`OnlineServerRuntimeDesc::_bReverseIndependentKitOrder`).
              * @details 컬렉션은 준비된 노드가 여럿이면 이름 순으로 세운다. 이름 역순으로 고른 위상 순서대로 앞 노드를 의존에 더해, 이름 순에 기댄 조립(적지 않은 의존)이
              *          테스트에서 드러나게 한다. 순환이 있으면 거기서 멈춘다 — 그 오류는 컬렉션 정렬이 알린다.
              */
@@ -266,7 +266,7 @@ namespace sw
     {
     public:
         /** @p settings 는 `initialize` 의 인자이고 그 함수가 도는 동안(컬렉션 초기화)만 읽는다. */
-        BaseNode( OnlineServerRuntime& runtime, OnlineServerRuntimeConfig& settings, UnixMilliseconds now )
+        BaseNode( OnlineServerRuntime& runtime, OnlineServerRuntimeDesc& settings, UnixMilliseconds now )
             : _runtime{ runtime }
             , _settings{ settings }
             , _now{ now }
@@ -313,9 +313,9 @@ namespace sw
         const utf8* getSubsystemName() const override { return OnlineServerKitName::kBase; }
 
     private:
-        OnlineServerRuntime&       _runtime;
-        OnlineServerRuntimeConfig& _settings;
-        UnixMilliseconds           _now;
+        OnlineServerRuntime&     _runtime;
+        OnlineServerRuntimeDesc& _settings;
+        UnixMilliseconds         _now;
     };
 } // namespace sw
 
@@ -332,7 +332,7 @@ namespace sw
         shutdown();
     }
 
-    expected<void> OnlineServerRuntime::resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeConfig& outSettings )
+    expected<void> OnlineServerRuntime::resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeDesc& outSettings )
     {
         using Internal                                 = OnlineServerRuntimeInternal;
         const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._listStore, onlineConfig._storeName, "_storeName", "_listStore" );
@@ -359,7 +359,7 @@ namespace sw
         return {};
     }
 
-    expected<void> OnlineServerRuntime::initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds now )
+    expected<void> OnlineServerRuntime::initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._pClock == nullptr )
@@ -432,7 +432,7 @@ namespace sw
         return {};
     }
 
-    expected<void> OnlineServerRuntime::createStores( OnlineServerRuntimeConfig& settings, UnixMilliseconds now )
+    expected<void> OnlineServerRuntime::createStores( OnlineServerRuntimeDesc& settings, UnixMilliseconds now )
     {
         using Internal = OnlineServerRuntimeInternal;
         Parts& parts   = *_parts;
@@ -630,10 +630,10 @@ namespace sw
         return {};
     }
 
-    expected<void> OnlineServerRuntime::startHost( OnlineServerRuntimeConfig& settings )
+    expected<void> OnlineServerRuntime::startHost( OnlineServerRuntimeDesc& settings )
     {
-        Parts&                  parts = *_parts;
-        OnlineServiceHostConfig hostSettings;
+        Parts&                parts = *_parts;
+        OnlineServiceHostDesc hostSettings;
         hostSettings._transportSettings._ioThreadCount  = parts._config._ioThreadCount;
         hostSettings._transportSettings._maxConnections = parts._config._maxConnections;
         hostSettings._listenAddress                     = settings._listenAddress;

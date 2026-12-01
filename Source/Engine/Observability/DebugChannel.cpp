@@ -34,14 +34,14 @@ namespace sw
         SW_ASSERT( _pTransport.get() == nullptr );
     }
 
-    bool DebugChannel::initialize( IStreamTransport* pTransport, const StreamTransportConfig& transportSettings, const DebugChannelConfig& settings,
+    bool DebugChannel::initialize( IStreamTransport* pTransport, const StreamTransportDesc& transportSettings, const DebugChannelDesc& settings,
                                    const DebugChannelExecuteDelegate& execute )
     {
         if ( pTransport == nullptr || execute.isBound() == false )
             return false;
         if ( settings._token.empty() )
         {
-            SW_LOG_ERROR_ID( "DebugChannel.DebugChannelNeedsToken", "Debug channel needs a token (the caller passes it in DebugChannelConfig::_token) - not started" );
+            SW_LOG_ERROR_ID( "DebugChannel.DebugChannelNeedsToken", "Debug channel needs a token (the caller passes it in DebugChannelDesc::_token) - not started" );
             return false;
         }
         if ( settings._bindAddress.isLoopback() == false )
@@ -209,7 +209,7 @@ namespace sw
         disconnect();
         _token     = SecretText( token ); // 상태 깃발은 위 disconnect 가 잠금 아래에서 내렸다
         _transport = StreamTransportFactory::createPlatformTransport();
-        StreamTransportConfig settings;
+        StreamTransportDesc settings;
         settings._idleTimeoutSeconds = Duration::zero();
         if ( _transport == nullptr || _transport->initialize( this, settings ) == false )
         {

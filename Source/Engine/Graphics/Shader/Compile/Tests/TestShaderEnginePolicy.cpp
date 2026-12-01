@@ -41,7 +41,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, RenderPolicyDefinesComeFromEngineConfig )
 {
     vector<ShaderMacroDefine> listDefine;
     ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
-    const RenderConfig& render = engine::getSubsystem<EngineConfig>()._render;
+    const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
     struct Expected
     {
         const utf8* _pName;
@@ -68,8 +68,8 @@ SW_TEST_CASE( ShaderEngineDefinesTest, RenderPolicyDefinesComeFromEngineConfig )
 /** @brief [ShaderEngineDefinesTest] 프로브 GI 빛샘 막기 계수(lighting.hlsli 가 기본값 없이 요구한다)가 설정에서 뜬 사본 그대로 하나씩 든다 */
 SW_TEST_CASE( ShaderEngineDefinesTest, ProbeVisibilityComesFromEngineConfig )
 {
-    const ProbeVisibilityConfig& config = engine::getSubsystem<EngineConfig>()._render._probeVisibility;
-    vector<ShaderMacroDefine>    listDefine;
+    const ProbeVisibilitySettings& config = engine::getSubsystem<EngineConfig>()._render._probeVisibility;
+    vector<ShaderMacroDefine>      listDefine;
     ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
     const struct
     {

@@ -34,7 +34,7 @@ namespace sw
     class TaskSubsystem;
 
     /** @brief 해시 줄의 상한입니다. 기본값이 없다 — 키트 설정(`AccountKitConfig`)이 정하고, 1 미만이면 `initialize` 가 기동 오류를 낸다. */
-    struct PasswordHashQueueConfig
+    struct PasswordHashQueueDesc
     {
         int32 _maxConcurrentPasswordHashes{ 0 }; ///< 동시에 도는 해시 수(작업 풀 워커를 이만큼까지 잡는다)
         int32 _maxQueuedPasswordHashes{ 0 };     ///< 자리를 기다리는 해시 수. 넘는 요청은 받지 않고 `kBusy` 로 끝난다
@@ -111,7 +111,7 @@ namespace sw
         PasswordHashQueue& operator=( const PasswordHashQueue& ) = delete;
 
         /** @brief 작업 풀과 해시 구현(스레드 안전)을 빌리고 상한을 정합니다. 상한이 1 미만이면 오류입니다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] expected<void> initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueConfig& settings );
+        [[nodiscard]] expected<void> initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueDesc& settings );
         /** @brief 자리 하나를 잡습니다. (도는 + 기다리는 + 쓰지 않은 티켓) 수가 두 상한의 합이면 빈 값입니다 — 부른 쪽이 `kBusy` 로 답한다. */
         [[nodiscard]] optional<PasswordHashTicket> tryReserve();
         /** @brief 티켓의 자리로 해시를 맡깁니다. 돌 자리가 있으면 바로 작업 풀에, 없으면 기다리는 줄에 넣습니다. 반환값은 완료의 `_jobID` 입니다. */
@@ -155,7 +155,7 @@ namespace sw
         TaskStageHandle                _stage;                          ///< 맡긴 해시 전부 — 종료가 기다린다
         TaskSubsystem*                 _pTaskManager;
         IPasswordHasher*               _pHasher;
-        PasswordHashQueueConfig        _settings;
+        PasswordHashQueueDesc          _settings;
         IDAllocator<uint64>            _jobIDAllocator;
         int32                          _reservedCount;
         int32                          _runningCount;

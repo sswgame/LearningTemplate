@@ -53,7 +53,7 @@ namespace sw
 
 namespace sw
 {
-    HTTP2Connection::HTTP2Connection( const HTTP2ConnectionConfig& settings )
+    HTTP2Connection::HTTP2Connection( const HTTP2ConnectionDesc& settings )
         : _decoder{ HPACKDecoder::kDefaultTableSize, settings._maxHeaderListBytes }
         , _settings{ settings }
         , _mapStream{}

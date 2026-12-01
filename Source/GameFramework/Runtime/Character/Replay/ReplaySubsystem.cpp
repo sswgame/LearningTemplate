@@ -35,7 +35,7 @@ namespace sw
     {
         struct ReplaySubsystemInternal
         {
-            // 탐색 중 프레임 하나에 다시 돌 틱 수의 상한. 되감기 막대(`IntentRewindConfig::_intervalTicks` 기본값)와 같은 60 틱이면 키 간격 하나를 한 프레임에 덮는다.
+            // 탐색 중 프레임 하나에 다시 돌 틱 수의 상한. 되감기 막대(`IntentRewindDesc::_intervalTicks` 기본값)와 같은 60 틱이면 키 간격 하나를 한 프레임에 덮는다.
             static constexpr uint32      kSeekTicksPerFrame = 60;
             static constexpr const utf8* kFreeCameraName    = "ReplayFreeCamera";
             // 명령줄 기록(`-replayRecord`)의 키 간격. 탐색 상한과 같은 60 틱이면 어느 틱이든 한 프레임 안에 닿는다.

@@ -970,7 +970,7 @@ namespace sw
                 }
                 if ( bOverInFlight == false )
                 {
-                    // 풀 예산(`TextureStreamingConfig::_poolMegabytes`)을 넘으면 이 텍스처와 뒤의 것은 아래쪽 밉 그대로 줄에 남는다(화면에서 큰 것부터 받고 작은 것이 건너뛰어 채우지 않는다).
+                    // 풀 예산(`TextureStreamingSettings::_poolMegabytes`)을 넘으면 이 텍스처와 뒤의 것은 아래쪽 밉 그대로 줄에 남는다(화면에서 큰 것부터 받고 작은 것이 건너뛰어 채우지 않는다).
                     optional<TextureStreamingReservation> reservation = _impl->_streamingPool.tryReserve( rangeSize, bShrink ? UINT64_MAX : budget._poolBytes );
                     bOverBudget                                       = reservation.has_value() == false;
                     if ( bOverBudget == false )
@@ -1082,7 +1082,7 @@ namespace sw
                 listDemoted.push_back( entry._bDemoted ? SW_TRUE : SW_FALSE );
             }
         }
-        TextureStreamingConfig config{};
+        TextureStreamingSettings config{};
         config._idleFramesBeforeRelease    = budget._idleFramesBeforeRelease;
         config._minFramesBetweenChanges    = budget._minFramesBetweenChanges;
         config._promoteBudgetMarginPercent = budget._promoteBudgetMarginPercent;

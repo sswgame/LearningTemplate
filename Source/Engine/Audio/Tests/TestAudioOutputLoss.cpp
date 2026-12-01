@@ -51,9 +51,9 @@ namespace
     };
 
     /** @brief 엔진 설정 파일과 같은 다시 열기 간격 · 캐시 예산입니다(첫 1 초, 상한 30 초, 192 MB — `Config/Engine/EngineConfig.json`). */
-    sw::AudioConfig makeOutputConfig()
+    sw::AudioSettings makeOutputConfig()
     {
-        sw::AudioConfig config;
+        sw::AudioSettings config;
         config._reopenFirstDelayMs    = sw::Duration::fromMilliseconds( 1000 );
         config._reopenMaxDelayMs      = sw::Duration::fromMilliseconds( 30000 );
         config._clipCacheMegabytes    = 192;
@@ -126,7 +126,7 @@ SW_TEST_CASE( AudioSubsystemTest, InvalidReopenDelayFailsInitialize )
 {
     FakeOutputDevice::reset();
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
-    sw::AudioConfig    config = makeOutputConfig();
+    sw::AudioSettings  config = makeOutputConfig();
     config._reopenMaxDelayMs  = config._reopenFirstDelayMs - sw::Duration::fromMilliseconds( 1 );
     SW_EXPECT_LOG( "AudioSubsystem.InvalidReopenDelay" );
     SW_EXPECT_FALSE( service.initialize( config ) );

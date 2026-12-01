@@ -43,9 +43,9 @@ namespace sw
             }
 
             /** @brief 서버 설정입니다. 몸은 받지 않는다(GET 만 답한다 — 몸이 있으면 413). */
-            static HTTPServerConfig makeServerConfig( const OpsHTTPEndpointConfig& settings )
+            static HTTPServerDesc makeServerConfig( const OpsHTTPEndpointDesc& settings )
             {
-                HTTPServerConfig serverSettings;
+                HTTPServerDesc serverSettings;
                 serverSettings._listenAddress       = settings._bindAddress;
                 serverSettings._maxRequestHeadBytes = settings._maxRequestBytes;
                 serverSettings._maxRequestBodyBytes = 0;
@@ -72,7 +72,7 @@ namespace sw
         shutdown();
     }
 
-    bool OpsHTTPEndpoint::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const OpsHTTPEndpointConfig& settings,
+    bool OpsHTTPEndpoint::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const OpsHTTPEndpointDesc& settings,
                                       const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry )
     {
         if ( transport == nullptr )
@@ -152,8 +152,8 @@ namespace sw
     int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                          const SecretText& bearerToken, string& outResponse )
     {
-        const HTTPServerConfig serverSettings = OpsHTTPEndpointInternal::makeServerConfig( OpsHTTPEndpointConfig{} );
-        HTTPMessageParser      parser;
+        const HTTPServerDesc serverSettings = OpsHTTPEndpointInternal::makeServerConfig( OpsHTTPEndpointDesc{} );
+        HTTPMessageParser    parser;
         parser.reset( HTTPMessageKind::Request, serverSettings._maxRequestBodyBytes, serverSettings._maxRequestHeadBytes );
         (void)parser.append( reinterpret_cast<const uint8*>( requestHead.data() ), requestHead.size() );
         const HTTPParseState state = parser.append( reinterpret_cast<const uint8*>( HTTP1MessageHead::kHeadEnd.data() ), HTTP1MessageHead::kHeadEnd.size() );

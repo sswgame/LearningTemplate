@@ -72,7 +72,7 @@ namespace sw
         vector<vector<string>> _listGameLayerRoot;
 
         /**
-         * @brief 배포 엔진 설정 층(바탕 · 플랫폼 × 품질 단계, `ShippedRenderLayer::collect`)이 읽는 렌더 파이프라인 계열(`RenderConfig::_listRenderPipeline`)을 `_listConfigRoot` 에 채웁니다.
+         * @brief 배포 엔진 설정 층(바탕 · 플랫폼 × 품질 단계, `ShippedRenderLayer::collect`)이 읽는 렌더 파이프라인 계열(`RenderSettings::_listRenderPipeline`)을 `_listConfigRoot` 에 채웁니다.
          * @details 설정 파일(`Config/`)은 팩 밖이라 참조 칸으로 닿지 않는다. 언리얼 쿠커가 ini 의 에셋 경로(GameDefaultMap 류)를 뿌리로 넣는 자리다. 설정을 읽지 못하면 false 입니다.
          */
         [[nodiscard]] bool collectConfigRoots();

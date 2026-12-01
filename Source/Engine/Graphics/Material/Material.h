@@ -225,7 +225,7 @@ namespace sw
          */
         void collectRuntimeSwitchVariants( vector<vector<string>>& outListDefine, vector<uint64>& outListPermutationHash ) const;
         /**
-         * @brief 플랫폼 · 품질 단계의 상한 둘을 정합니다. 머티리얼 품질 @p level(`RenderConfig::_materialQualityLevel`)과 셰이더 LOD @p maxShaderLOD(`RenderConfig::_maxShaderLOD`)다.
+         * @brief 플랫폼 · 품질 단계의 상한 둘을 정합니다. 머티리얼 품질 @p level(`RenderSettings::_materialQualityLevel`)과 셰이더 LOD @p maxShaderLOD(`RenderSettings::_maxShaderLOD`)다.
          * @details define 값은 에셋 값과 상한 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines` · `appendShaderLODDefine`). 엔진 머티리얼은 캐시가 정한다
          *          (`MaterialCache::setQualityCap`, 품질 단계를 바꾸면 쥔 머티리얼 모두). 쿠커는 상한마다 바꿔 가며 변형을 모은다.
          *          캐시 밖에서 만든 머티리얼(도구 · 테스트)은 `Epic` · `kNoShaderLODCap` 라 에셋 값 그대로다. 바뀌면 퍼뮤테이션 변경으로 적는다.

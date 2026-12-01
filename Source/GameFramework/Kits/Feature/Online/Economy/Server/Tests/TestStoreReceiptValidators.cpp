@@ -5,7 +5,7 @@
 
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
@@ -55,12 +55,12 @@ namespace
 
         static void startServer( LoopbackHTTP& http, const HTTPRequestFunction& onRequest )
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerConfig serverSettings;
+            HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
-            SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientConfig{} ) );
+            SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientDesc{} ) );
         }
 
         /** @brief 가짜 서버의 평문 루프백 주소입니다. 개발 빌드의 설정 읽기만 받는다. */

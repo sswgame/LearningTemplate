@@ -7,7 +7,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 
 namespace sw
 {
@@ -83,7 +83,7 @@ namespace sw
         shutdown( listDropped ); // 워커가 이 객체의 칸을 쓰는 채로 사라지지 않게 기다린다
     }
 
-    expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueConfig& settings )
+    expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueDesc& settings )
     {
         if ( settings._maxConcurrentPasswordHashes < 1 || settings._maxQueuedPasswordHashes < 1 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the password hash queue needs _maxConcurrentPasswordHashes and _maxQueuedPasswordHashes of at least 1 (the account kit settings set them)" } );

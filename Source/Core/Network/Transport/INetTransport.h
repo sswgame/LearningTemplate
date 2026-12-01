@@ -67,7 +67,7 @@ namespace sw
         /**
          * @brief `waitForReceive` 에서 자는 스레드를 깨웁니다. 아무 스레드에서나 부른다 — 다른 스레드가 보낼 것을 넣었을 때(GameNetworkingSockets `WakeSteamDatagramThread`).
          * @details 잠들기 전에 불려도 다음 `waitForReceive` 가 바로 돌아온다(깨움을 잃지 않는다). 기본은 아무것도 하지 않는다 — 그런 전송은 기다리는 쪽이
-         *          제한 시간(`NetEndpointThreadConfig::_maxWait`)마다 돈다.
+         *          제한 시간(`NetEndpointThreadDesc::_maxWait`)마다 돈다.
          */
         virtual void wake() {}
     };

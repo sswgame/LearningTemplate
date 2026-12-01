@@ -45,7 +45,7 @@ namespace sw
         setReady( false );
     }
 
-    void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceConfig& settings )
+    void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )
     {
         const string rangeError    = ConfigRangeUtil::describeRangeErrors( static_cast<const AccountServicePolicy&>( settings ) );
         const string presenceError = ConfigRangeUtil::describeRangeErrors( settings._presence );

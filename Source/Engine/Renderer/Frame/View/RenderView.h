@@ -21,7 +21,7 @@ namespace sw
     /// @brief 주 시점(뷰 0 번)의 시점 컬링 슬롯입니다.
     inline constexpr uint32 kMainCullSlot = 0;
     /**
-     * @brief 추가 뷰 자리 수(`RenderConfig::_maxExtraViewCount`)가 넘을 수 없는 구조 상한입니다 — 보임 판정의 스택 배열이 이 크기다.
+     * @brief 추가 뷰 자리 수(`RenderSettings::_maxExtraViewCount`)가 넘을 수 없는 구조 상한입니다 — 보임 판정의 스택 배열이 이 크기다.
      * @details 한 프레임의 실제 자리 수는 Config 값이다(컬링 슬롯, 상수 버퍼, 트랜지언트 풀이 뷰마다 하나씩 있다 — 8 상수였다, 감사 RN-16).
      *          언리얼은 씬 캡처 · 분할 화면 수를 설정으로 두고, 유니티는 카메라 수 제한이 없다.
      */

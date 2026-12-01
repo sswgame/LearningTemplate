@@ -155,7 +155,7 @@ namespace sw::test
         /** @brief 받기 시작합니다(서비스를 모두 올린 뒤). */
         void start()
         {
-            OnlineServiceHostConfig settings;
+            OnlineServiceHostDesc settings;
             settings._transportSettings._ioThreadCount = 0;
             settings._listenAddress                    = NetAddress::makeLoopback( _port );
             settings._pServiceStore                    = &_store;
@@ -190,9 +190,9 @@ namespace sw::test
             , _listHandle{}
             , _loginClientService{}
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointConfig{} ) );
+            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointDesc{} ) );
             SW_EXPECT_TRUE( _transport->initialize( &_endpoint, transportSettings ) );
             _requestClient.initialize( &_endpoint );
         }
@@ -255,7 +255,7 @@ namespace sw::test
             (void)origin;
             const optional<int32> clientIndex = findClient( handle );
             if ( clientIndex.has_value() )
-                SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientConfig{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
         }
 
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override

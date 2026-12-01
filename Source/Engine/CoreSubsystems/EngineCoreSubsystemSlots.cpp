@@ -70,7 +70,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( AsyncFileIOSubsystem, HostOnly, Process, Startup, ( TaskSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
-        AsyncFileIOConfig fileIOSettings{};
+        AsyncFileIODesc fileIOSettings{};
         fileIOSettings._pTaskManager = &scope.get<TaskSubsystem>();
         scope.emplaceSubsystem<AsyncFileIOSubsystem>().setSubsystemSettings( fileIOSettings );
     } );

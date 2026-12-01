@@ -94,7 +94,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceConfig& settings )
+    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings )
     {
         const bool bMissingDependencies = settings._pCurrencyCatalog == nullptr || settings._pOfferCatalog == nullptr;
         if ( bMissingDependencies )

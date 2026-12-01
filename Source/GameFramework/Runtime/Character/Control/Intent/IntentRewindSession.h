@@ -68,7 +68,7 @@ namespace sw
         IntentRewindSession();
 
         /** @brief 설정과 세계를 받아 비운 채 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 이며 이전 상태 그대로입니다. 세계는 세션보다 오래 살아야 합니다. */
-        [[nodiscard]] bool initialize( const IntentRewindConfig& config, IIntentRewindWorld* pWorld );
+        [[nodiscard]] bool initialize( const IntentRewindDesc& config, IIntentRewindWorld* pWorld );
 
         /** @brief 지금 틱이 키를 찍을 차례이고 그 틱의 키가 아직 없으면 찍습니다. 틱 하나를 돌리기 전에 부릅니다. 찍지 못하면 false(오류는 남긴다)입니다. */
         [[nodiscard]] bool captureIfDue();

@@ -238,7 +238,7 @@ namespace
         {
             SW_EXPECT_TRUE( _client.registerClientService( &_serviceA ) );
             SW_EXPECT_TRUE( _client.registerClientService( &_serviceB ) );
-            OnlineServiceClientConfig settings{ OnlineClientSecurity::plaintextLoopback(), retryPolicy };
+            OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), retryPolicy };
             settings._transportSettings._ioThreadCount = 0;
             settings._serverAddress                    = NetAddress::makeLoopback( port );
             settings._gameBuild                        = "test-1";
@@ -261,7 +261,7 @@ namespace
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
 
-        explicit HostFixture( OnlineServiceHostConfig settings = makeSettings(), bool bAdminListener = false )
+        explicit HostFixture( OnlineServiceHostDesc settings = makeSettings(), bool bAdminListener = false )
             : _network{ 13u }
             , _hostTransport{ _network.createTransport() }
             , _adminTransport{ bAdminListener ? _network.createTransport() : nullptr }
@@ -280,9 +280,9 @@ namespace
             }
         }
 
-        static OnlineServiceHostConfig makeSettings()
+        static OnlineServiceHostDesc makeSettings()
         {
-            OnlineServiceHostConfig settings;
+            OnlineServiceHostDesc settings;
             settings._transportSettings._ioThreadCount = 0;
             settings._listenAddress                    = NetAddress::makeLoopback( 0 );
             settings._requestBurstPerRemote            = 1000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
@@ -343,9 +343,9 @@ namespace
             , _lastBodyBytes{}
             , _bAnswered{ false }
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointConfig{} ) );
+            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointDesc{} ) );
             SW_EXPECT_TRUE( _transport->initialize( &_endpoint, transportSettings ) );
             _requestClient.initialize( &_endpoint );
             _handle = _endpoint.connect( NetAddress::makeLoopback( port ) );
@@ -436,9 +436,9 @@ namespace
             , _endpoint{}
             , _requestClient{}
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointConfig{} ) );
+            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointDesc{} ) );
             SW_EXPECT_TRUE( _transport->initialize( &_endpoint, transportSettings ) );
             _requestClient.initialize( &_endpoint );
             for ( int32 index = 0; index < 2; ++index )
@@ -473,7 +473,7 @@ namespace
             for ( int32 index = 0; index < 2; ++index )
             {
                 if ( _arrHandle[index] == handle )
-                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientConfig{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
             }
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
@@ -756,7 +756,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
 /** @brief [OnlineServiceHostTest] Hello 를 기한 안에 끝내지 않은 연결은 서버가 닫고, 한 주소의 동시 연결은 상한을 넘지 못한다 */
 SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 {
-    OnlineServiceHostConfig settings  = HostFixture::makeSettings();
+    OnlineServiceHostDesc settings    = HostFixture::makeSettings();
     settings._helloTimeout            = Duration::fromMilliseconds( 200 );
     settings._maxConnectionsPerRemote = 2;
     HostFixture rig( settings );
@@ -791,7 +791,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 
 SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
 {
-    OnlineServiceHostConfig settings         = HostFixture::makeSettings();
+    OnlineServiceHostDesc settings           = HostFixture::makeSettings();
     settings._requestBurstPerRemote          = 3;
     settings._requestRefillIntervalPerRemote = Duration::fromSeconds( 10 );
     HostFixture rig( settings );
@@ -935,12 +935,12 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
 
 SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 {
-    SystemMonotonicClock    clock;
-    MemoryCacheDatabase     database{ clock };
-    MemoryCacheStore        writer( &database );
-    MemoryCacheStore        hostCache( &database );
-    OnlineServiceHostConfig settings = HostFixture::makeSettings();
-    settings._pCacheStore            = &hostCache;
+    SystemMonotonicClock  clock;
+    MemoryCacheDatabase   database{ clock };
+    MemoryCacheStore      writer( &database );
+    MemoryCacheStore      hostCache( &database );
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pCacheStore          = &hostCache;
     HostFixture rig( settings );
     (void)writer.submit( CacheRequest::makeSet( "a", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 1 } ), sw::Duration::zero() ) );    // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
     (void)writer.submit( CacheRequest::makeSet( "b", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 2, 2 } ), sw::Duration::zero() ) ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
@@ -959,11 +959,11 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 
 SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices )
 {
-    LocalServerBusHub       hub;
-    LocalServerBus          busOfHost( &hub, 1 );
-    LocalServerBus          busOfOther( &hub, 2 );
-    OnlineServiceHostConfig settings = HostFixture::makeSettings();
-    settings._pServerBusTransport    = &busOfHost;
+    LocalServerBusHub     hub;
+    LocalServerBus        busOfHost( &hub, 1 );
+    LocalServerBus        busOfOther( &hub, 2 );
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pServerBusTransport  = &busOfHost;
     HostFixture        rig( settings );
     Subscription       subscriptionA = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
     const Subscription subscriptionB = rig._host.subscribeServerBus( "sd.changed", &rig._serviceB );
@@ -998,14 +998,14 @@ SW_TEST_CASE( OnlineServiceHostTest, SubscribingWithoutABusTransportIsAnAssembly
  */
 SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCacheReplies )
 {
-    SystemMonotonicClock    clock;
-    MemoryCacheDatabase     database{ clock };
-    MemoryCacheStore        hostCache( &database );
-    LocalServerBusHub       hub;
-    LocalServerBus          busOfHost( &hub, 1 );
-    OnlineServiceHostConfig settings = HostFixture::makeSettings();
-    settings._pCacheStore            = &hostCache;
-    settings._pServerBusTransport    = &busOfHost;
+    SystemMonotonicClock  clock;
+    MemoryCacheDatabase   database{ clock };
+    MemoryCacheStore      hostCache( &database );
+    LocalServerBusHub     hub;
+    LocalServerBus        busOfHost( &hub, 1 );
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pCacheStore          = &hostCache;
+    settings._pServerBusTransport  = &busOfHost;
     HostFixture        rig( settings );
     const Subscription subscription    = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
     const Subscription cacheReplyOwner = rig._host.getCacheRouter()->openReplyOwner();
@@ -1088,7 +1088,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingPendingCallLimit )
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    OnlineServiceHostConfig      settings  = HostFixture::makeSettings();
+    OnlineServiceHostDesc        settings  = HostFixture::makeSettings();
     settings._maxPendingCallsPerService    = 0;
     OnlineServiceHost host;
     SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );

@@ -121,7 +121,7 @@ namespace sw
         if ( _settings._onlineRequestRetryLimit < 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
         _client.shutdown();
-        OnlineServiceClientConfig settings{ security, OnlineRetryPolicy::make( _settings._onlineRequestRetryLimit ) };
+        OnlineServiceClientDesc settings{ security, OnlineRetryPolicy::make( _settings._onlineRequestRetryLimit ) };
         settings._transportSettings._ioThreadCount = 0; // `update` 가 전송을 돌린다
         settings._serverAddress                    = address;
         settings._gameBuild                        = _settings._onlineGameBuild;

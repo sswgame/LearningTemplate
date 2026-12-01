@@ -856,8 +856,8 @@ namespace sw
 
     ShaderEnginePolicy ShaderEnginePolicy::capture()
     {
-        const RenderConfig&          render     = engine::getSubsystem<EngineConfig>()._render;
-        const ProbeVisibilityConfig& visibility = render._probeVisibility;
+        const RenderSettings&          render     = engine::getSubsystem<EngineConfig>()._render;
+        const ProbeVisibilitySettings& visibility = render._probeVisibility;
         return ShaderEnginePolicy{ render._taaHistoryWeight, visibility._normalBias, visibility._viewBias, visibility._backfaceFloor,
                                    visibility._chebyshevExponent, render._taaMinHistoryWeight, render._taaVarianceClipGamma, render._taaVelocityRejectPixels,
                                    render._autoExposureLowPercent, render._autoExposureHighPercent, render._autoExposureHistogramLogMin, render._autoExposureHistogramLogMax };

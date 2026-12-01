@@ -36,7 +36,7 @@ namespace sw
         ~DelayedStreamTransport() override;
 
         // 덮어쓰지 않은 함수(listen · connect · setReceivePaused · getRemoteAddress · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.
-        [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override;
+        [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         void               shutdown() override;
         StreamSendResult   send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void               close( StreamConnectionHandle handle, StreamCloseMode mode ) override;

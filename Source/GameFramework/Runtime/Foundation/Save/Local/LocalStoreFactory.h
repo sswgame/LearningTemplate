@@ -24,7 +24,7 @@ namespace sw
     class ILocalStoreBackend;
 
     /** @brief 로컬 저장 설정(게임 데이터)입니다. */
-    struct LocalStoreConfig
+    struct LocalStoreDesc
     {
         string             _backend;  ///< "file", "memory", 등록된 이름("sqlite")
         LocalStoreLocation _location; ///< 슬롯을 두는 자리 - 기본값을 두지 않는다(어디에 쓸지는 부르는 쪽이 고른다)
@@ -51,7 +51,7 @@ namespace sw
         static constexpr const utf8* kMemoryBackendName = "memory";
 
         /** @brief 프런트를 만듭니다. 봉인 인터페이스(@p sealContext)는 빌려 쓰므로 프런트보다 오래 살아야 합니다. */
-        [[nodiscard]] static expected<unique_ptr<ILocalStore>> createLocalStore( string_view gameName, const LocalStoreConfig& settings, const LocalSealContext& sealContext );
+        [[nodiscard]] static expected<unique_ptr<ILocalStore>> createLocalStore( string_view gameName, const LocalStoreDesc& settings, const LocalSealContext& sealContext );
 
         static constexpr const utf8* kEntryKind = "Local store backend";
 

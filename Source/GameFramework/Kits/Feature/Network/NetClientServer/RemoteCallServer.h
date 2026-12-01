@@ -14,7 +14,7 @@
  *            검증은 부정행위 탐지이고 게임 규칙의 거절(사거리 밖 · 재사용 대기)은 함수 몸이 한다.
  *          - 함수 번호: 함수는 이름 글이 아니라 이름의 32 비트 해시(`hashed_string::getHash` — 대소문자 무시 FNV-1a, 이름 같음 규칙과 같다)로 가리킨다(감사 N-13).
  *            접속 때 표를 주고받지 않아도 양쪽이 같은 번호를 낸다. 한 타입 사슬 안에서 원격 함수의 번호가 다른 함수와 겹치면 등록이 오류로 멈춘다(언리얼 NetFieldExport 인덱스의 자리).
- *          - 호출률: 서버는 연결마다 토큰 버킷으로 `Server` 호출 수를 제한한다(`RemoteCallServerConfig`, 언리얼 RPC DoS Detection). 넘친 호출은 몸을 부르지 않고
+ *          - 호출률: 서버는 연결마다 토큰 버킷으로 `Server` 호출 수를 제한한다(`RemoteCallServerDesc`, 언리얼 RPC DoS Detection). 넘친 호출은 몸을 부르지 않고
  *            `RateLimited` 로 거절한다 — 끊지 않는다(정상 클라이언트도 지연 뒤 몰아 보낼 수 있다). 함수에 `FUNCTION( Server, MaxCallsPerSecond = N )` 을 적으면
  *            연결 버킷 위에 그 연결 · 그 함수의 버킷(초당 N, 한꺼번에 N)을 하나 더 둔다. 적지 않은 함수는 연결 상한만 받는다 — 함수 상한의 기본값이 아니라 계약이다.
  *            `Server` 가 아닌 함수에 적으면 서버가 지킬 수 없어 등록이 거절한다.
@@ -63,7 +63,7 @@ namespace sw
         UnknownTarget = 0, ///< 그 id 의 대상이 없다(이미 사라졌다)
         UnknownFunction,   ///< 대상 타입에 그 이름의 함수가 없다
         ArgumentMismatch,  ///< 인자를 그 타입으로 읽지 못했거나 수가 맞지 않는다
-        RateLimited        ///< 이 연결의 호출률 상한(`RemoteCallServerConfig`)을 넘었다 — 몸을 부르지 않았다
+        RateLimited        ///< 이 연결의 호출률 상한(`RemoteCallServerDesc`)을 넘었다 — 몸을 부르지 않았다
     };
 
     /** @brief 받지 못한 호출(서버 → 클라이언트) 본문입니다. */
@@ -88,7 +88,7 @@ namespace sw
          *        함수 번호와 타입별 이진 꼴 인자를 싣는다.
          */
         static constexpr uint32 kCallHoldMilliseconds = 10000;                                                                                                                                                                                 ///< 대상이 아직 서지 않은 신뢰 호출을 기다리는 시간(씬 로드 · 스폰 복제)
-        using Call                                    = NetHeldMessageDesc<NetLimitedMessageDesc<NetMessageSenderChannelDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, NetRequestLimit::kBurst>, kCallHoldMilliseconds>; ///< 월드 대상(세션 대상 0 이 아닌 번호) 뒤에 월드 세대가 온다. 채널은 함수의 `Reliable` 이 고른다(`beginMessage( channel )`). 호출률은 `RemoteCallServerConfig` 가 먼저 거절로 답하고, 표의 상한은 그 앞의 바닥이다
+        using Call                                    = NetHeldMessageDesc<NetLimitedMessageDesc<NetMessageSenderChannelDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, NetRequestLimit::kBurst>, kCallHoldMilliseconds>; ///< 월드 대상(세션 대상 0 이 아닌 번호) 뒤에 월드 세대가 온다. 채널은 함수의 `Reliable` 이 고른다(`beginMessage( channel )`). 호출률은 `RemoteCallServerDesc` 가 먼저 거절로 답하고, 표의 상한은 그 앞의 바닥이다
         /** @brief 서버 → 클라이언트. 받지 못한 호출(`RemoteCallRejectedBody`). */
         using Rejected = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, RemoteCallRejectedBody>;
         using Table    = NetMessageTable<NetKitMessageRange::kRemoteCall, Call, Rejected>;
@@ -117,7 +117,7 @@ namespace sw
     };
 
     /** @brief 서버의 호출률 상한입니다. 기본값이 없다 — 게임 데이터가 정하고, 0 이하면 `RemoteCallServer::initialize` 가 오류로 멈춘다. */
-    struct RemoteCallServerConfig
+    struct RemoteCallServerDesc
     {
         int32    _callBurstCount{ 0 };  ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
         Duration _callRefillInterval{}; ///< 호출 하나가 다시 차는 간격. 지속 상한은 1 초를 이 값으로 나눈 수다
@@ -206,7 +206,7 @@ namespace sw
         void setClock( ClockFunction pClock );
 
         /** @brief 보낼 창구 · 월드 세대를 묻는 라우터(직접 전달하는 테스트는 nullptr — 세대 0) · 호출률 상한을 받습니다. 상한이 0 이하면 오류를 남기고 false 입니다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] bool initialize( INetPeers* pPeers, const NetMessageRouter* pRouter, const RemoteCallServerConfig& config );
+        [[nodiscard]] bool initialize( INetPeers* pPeers, const NetMessageRouter* pRouter, const RemoteCallServerDesc& config );
         /**
          * @brief 대상을 등록합니다. 연결 @p ownerConnectionID 만 이 대상의 `Server` 함수를 부를 수 있습니다.
          * @return 등록을 소유하는 구독입니다 — 풀리면 내린다. 타입이 원격 호출 계약을 어기거나(`RemoteCallTargets::validateRemoteCallContract`), 인스턴스가 없거나, id 가 0(세션)이거나 이미 있으면 오류를 남기고 빈 구독입니다
@@ -262,7 +262,7 @@ namespace sw
         unordered_map<int32, RemoteCallTargets::Target> _mapSession;            ///< 연결마다 세션 대상(id 0)
         unordered_map<int32, CallBucket>                _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
         unordered_map<uint64, CallBucket>               _mapFunctionCallBucket; ///< (연결 << 32 | 함수 번호)마다 함수 호출률 버킷. 연결이 닫히면 지운다
-        RemoteCallServerConfig                          _config;
+        RemoteCallServerDesc                            _config;
         RemoteCallStats                                 _stats;
         NetMessageWriter                                _messageWriter;
         INetPeers*                                      _pPeers;

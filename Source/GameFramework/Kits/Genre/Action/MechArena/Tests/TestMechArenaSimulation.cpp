@@ -128,7 +128,7 @@ namespace
 
         expected<int32> addPilot( int32 team, const float3& position, const vector<hashed_string>& listMech, const vector<hashed_string>& listSkill = {} )
         {
-            MechPilotConfig config;
+            MechPilotDesc config;
             config._listMechID    = listMech;
             config._listSkillID   = listSkill;
             config._spawnPosition = position;
@@ -794,7 +794,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, BrokenPilotConfigsAreRefused )
     SW_EXPECT_EQUAL( 0, _world.getPilotCount() );
 
     MechArenaSimulation noCatalog; // initialize 전에는 받지 않는다
-    MechPilotConfig     config;
+    MechPilotDesc       config;
     config._listMechID.push_back( hashed_string( "gunner" ) );
     SW_EXPECT_FALSE( noCatalog.addPilot( config ).has_value() );
 }
@@ -1111,10 +1111,10 @@ SW_TEST_CASE_F( MechArenaRulesTest, WorldDeterminism )
             return false;
         (void)world.addTeam( hashed_string( "A" ) );
         (void)world.addTeam( hashed_string( "B" ) );
-        MechPilotConfig gunner;
+        MechPilotDesc gunner;
         gunner._listMechID = { hashed_string( "gunner" ) };
         gunner._team       = 0;
-        MechPilotConfig flyer;
+        MechPilotDesc flyer;
         flyer._listMechID    = { hashed_string( "flyer" ) };
         flyer._listSkillID   = { hashed_string( "iron" ) };
         flyer._spawnPosition = float3{ 0.0f, 0.0f, 8.0f };

@@ -221,7 +221,7 @@ namespace sw
 
     void RenderPacketSceneCollector::populateViewShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights ) const
     {
-        const RenderConfig& renderConfig = engine::getSubsystem<EngineConfig>()._render;
+        const RenderSettings& renderConfig = engine::getSubsystem<EngineConfig>()._render;
         for ( RenderViewRequest& view : packet._listView )
         {
             if ( view._bRender == SW_TRUE )

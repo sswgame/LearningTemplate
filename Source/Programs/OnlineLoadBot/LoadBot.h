@@ -18,7 +18,7 @@
 #include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/NetConnectionState.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/Time/TimePoint.h"
 

@@ -19,7 +19,7 @@ namespace sw
     {
     }
 
-    bool RenderScaleAdjuster::configure( const RenderScaleAdjusterConfig& config )
+    bool RenderScaleAdjuster::configure( const RenderScaleAdjusterSettings& config )
     {
         if ( ValidationContext::validateToExpected( config, {} ).has_value() == false )
             return false;

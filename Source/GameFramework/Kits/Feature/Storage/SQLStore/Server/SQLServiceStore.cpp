@@ -335,7 +335,7 @@ namespace sw
         _pool.shutdown();
     }
 
-    expected<void> SQLServiceStore::initialize( string_view driverName, const SQLConnectionPoolConfig& settings, string_view migrationFolder, UnixMilliseconds now )
+    expected<void> SQLServiceStore::initialize( string_view driverName, const SQLConnectionPoolDesc& settings, string_view migrationFolder, UnixMilliseconds now )
     {
         const expected<ISQLDriver*> driver = SQLDriverRegistry::findDriver( driverName );
         if ( driver.has_value() == false )

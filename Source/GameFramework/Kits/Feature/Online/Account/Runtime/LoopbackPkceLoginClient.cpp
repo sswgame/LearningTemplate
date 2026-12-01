@@ -55,19 +55,19 @@ namespace sw
     }
 
     bool LoopbackPkceLoginClient::initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
-                                              const StreamTransportConfig& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                              const vector<PkceLoginProviderConfig>& listProviderSettings, Duration redirectRequestTimeout )
+                                              const StreamTransportDesc& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
+                                              const vector<PkceLoginProviderDesc>& listProviderSettings, Duration redirectRequestTimeout )
     {
         if ( pProvider == nullptr || pBrowser == nullptr )
             return false;
         _pProvider            = pProvider;
         _pBrowser             = pBrowser;
         _listProviderSettings = listProviderSettings;
-        HTTPServerConfig serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
+        HTTPServerDesc serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
         serverSettings._requestTimeoutMs = redirectRequestTimeout;
         if ( _redirectServer.initialize( std::move( serverTransport ), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &LoopbackPkceLoginClient::onHTTPRequest, this ) ) == false )
             return false;
-        return _httpClient.initialize( std::move( clientTransport ), transportSettings, HTTPClientConfig{} );
+        return _httpClient.initialize( std::move( clientTransport ), transportSettings, HTTPClientDesc{} );
     }
 
     void LoopbackPkceLoginClient::shutdown()
@@ -87,11 +87,11 @@ namespace sw
         using Internal         = LoopbackPkceLoginClientInternal;
         const uint64 requestID = _requestIDAllocator.allocate();
         PendingLogin pending;
-        pending._requestID                       = requestID;
-        pending._provider                        = string( provider );
-        pending._nonce                           = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
-        const PkceLoginProviderConfig* pSettings = findSettings( provider );
-        const bool                     bSecrets  = pSettings != nullptr && makeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
+        pending._requestID                     = requestID;
+        pending._provider                      = string( provider );
+        pending._nonce                         = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
+        const PkceLoginProviderDesc* pSettings = findSettings( provider );
+        const bool                   bSecrets  = pSettings != nullptr && makeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
                               makeRandomText( Internal::kStateBytes, pending._state );
         uint8      arrChallenge[NetSecurityConstant::kSHA256Size];
         const bool bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.data() ),
@@ -181,10 +181,10 @@ namespace sw
         const PendingLogin login = std::move( *pFound ); // 한 번 돌아온 로그인은 기다리지 않는다 — 같은 state 의 둘째 되돌아옴은 모르는 state 다
         _listPending.erase( _listPending.begin() + ( pFound - _listPending.data() ) );
         Internal::setPage( outResponse, HTTPConstant::kStatusOk );
-        const HTTPHeader*              pError       = request.findQuery( "error" );
-        const HTTPHeader*              pCode        = request.findQuery( "code" );
-        const PkceLoginProviderConfig* pSettings    = findSettings( login._provider );
-        const bool                     bLoginDenied = pError != nullptr || pCode == nullptr || pCode->_value.empty() || pSettings == nullptr;
+        const HTTPHeader*            pError       = request.findQuery( "error" );
+        const HTTPHeader*            pCode        = request.findQuery( "code" );
+        const PkceLoginProviderDesc* pSettings    = findSettings( login._provider );
+        const bool                   bLoginDenied = pError != nullptr || pCode == nullptr || pCode->_value.empty() || pSettings == nullptr;
         if ( bLoginDenied )
         {
             const bool                               bDenied = pError != nullptr && pError->_value == "access_denied";
@@ -219,11 +219,11 @@ namespace sw
 
     void LoopbackPkceLoginClient::finishExchange( const PendingLogin& login, const HTTPClientResponse& response )
     {
-        const PkceLoginProviderConfig* pSettings = findSettings( login._provider );
-        JSONDocument                   document{ TextCase::Exact };
-        const bool                     bParsed = response.isSuccess() && document.tryParse( response.getBodyText() ) && document.getRoot().isObject();
-        const JSONValue                token   = bParsed ? document.getRoot().get( pSettings->_bUseIDToken == SW_TRUE ? "id_token" : "access_token" )
-                                                         : JSONValue{};
+        const PkceLoginProviderDesc* pSettings = findSettings( login._provider );
+        JSONDocument                 document{ TextCase::Exact };
+        const bool                   bParsed = response.isSuccess() && document.tryParse( response.getBodyText() ) && document.getRoot().isObject();
+        const JSONValue              token   = bParsed ? document.getRoot().get( pSettings->_bUseIDToken == SW_TRUE ? "id_token" : "access_token" )
+                                                       : JSONValue{};
         if ( token.isString() == false || token.asString().empty() )
         {
             document.wipe(); // 응답 DOM 의 토큰(갱신 토큰 포함) 사본을 지운다
@@ -241,9 +241,9 @@ namespace sw
         finish( login, true, false, "", std::move( ticket ) );
     }
 
-    const PkceLoginProviderConfig* LoopbackPkceLoginClient::findSettings( string_view provider ) const
+    const PkceLoginProviderDesc* LoopbackPkceLoginClient::findSettings( string_view provider ) const
     {
-        return VectorUtil::findBy<&PkceLoginProviderConfig::_provider>( _listProviderSettings, provider );
+        return VectorUtil::findBy<&PkceLoginProviderDesc::_provider>( _listProviderSettings, provider );
     }
 
     bool LoopbackPkceLoginClient::makeRandomText( int32 byteCount, string& outText )

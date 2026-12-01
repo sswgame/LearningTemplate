@@ -79,7 +79,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::ExternalFailure, "the game created nothing", settings._gameName } );
         }
         _conditions          = settings._conditions;
-        NetSimConfig config  = settings._harness;
+        NetSimDesc config    = settings._harness;
         config._pSceneSource = _pSceneSource.get();
         _pHarness            = make_unique<NetSimHarness>();
         if ( _pHarness->initialize( pSceneManager->getSceneEngineSubsystems(), config, _pGame.get() ) == false )

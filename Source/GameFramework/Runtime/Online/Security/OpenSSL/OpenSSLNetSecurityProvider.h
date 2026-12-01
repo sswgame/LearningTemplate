@@ -26,7 +26,7 @@ namespace sw
         [[nodiscard]] bool                computePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params,
                                                                uint8* pOut, int32 outSize ) override;
         unique_ptr<INetAEAD>              createAEAD( NetAEADAlgorithm algorithm, const uint8* pKey ) override;
-        expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextConfig& settings ) override;
+        expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) override;
         [[nodiscard]] bool                createSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) override;
         [[nodiscard]] bool                computeCertificateSHA256( const string& certificatePem, string& outHex ) override;
         [[nodiscard]] bool                computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) override;

@@ -41,7 +41,7 @@ namespace sw
     class ServiceTransaction;
 
     /** @brief 거래 서비스 설정입니다. 둘 다 필수(거래 키트 설정)이며 코드 기본값이 없다 — 0 이면 `TradeLogic::initialize` 가 멈춘다(감사 O-18). */
-    struct TradeLogicConfig
+    struct TradeLogicDesc
     {
         Duration _idleTimeout{};   ///< 수락한 거래가 움직임 없이 열려 있을 수 있는 시간이다(키트 설정 `_idleTimeoutMs`)
         Duration _inviteTimeout{}; ///< 신청이 답을 기다리는 시간이다(키트 설정 `_inviteTimeoutMs`)
@@ -57,7 +57,7 @@ namespace sw
     class SW_KIT_SERVER_API TradeStoreLogic
     {
     public:
-        TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicConfig& settings );
+        TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
 
         static const ServiceRecordTable<TradeSessionRecord>& getSessionTable();
         static const ServiceLinkTable&                       getActiveTable();
@@ -78,7 +78,7 @@ namespace sw
         /** @brief 이 서버가 주인인 열린 거래를 모두 닫습니다(ServerRestart). 아무것도 움직이지 않았으므로 안전합니다. 닫은 거래는 @p outListClosed 에 담습니다. */
         TradeServiceResult recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
 
-        static bool isIdleExpired( const TradeSnapshot& trade, const TradeLogicConfig& settings, UnixMilliseconds now );
+        static bool isIdleExpired( const TradeSnapshot& trade, const TradeLogicDesc& settings, UnixMilliseconds now );
 
     private:
         struct SessionRead
@@ -117,7 +117,7 @@ namespace sw
         ServiceReadSetConnection _connection; ///< 읽은 레코드를 다음 커밋의 조건으로 붙인다(커밋마다 비우므로 시도마다 다시 읽는다)
         const ITradePolicy&      _policy;
         const ILedgerPolicy*     _pLedgerPolicy;
-        const TradeLogicConfig&  _settings;
+        const TradeLogicDesc&    _settings;
         uint64                   _serverID;
     };
 } // namespace sw

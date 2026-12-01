@@ -28,7 +28,7 @@ namespace sw::test
     inline constexpr GlyphAtlasLayout kTestGlyphAtlasLayout{ 1024, 8, 2 };
 
     /** @brief 가짜 면 하나의 설정입니다. */
-    struct FakeFontFaceConfig
+    struct FakeFontFaceDesc
     {
         struct CodepointRange
         {
@@ -42,7 +42,7 @@ namespace sw::test
         float32                _lineGap{ 0.0f };    ///< em 비율
 
         /** @brief 가진 범위를 더합니다(체이닝). */
-        FakeFontFaceConfig& addRange( uint32 first, uint32 last )
+        FakeFontFaceDesc& addRange( uint32 first, uint32 last )
         {
             _listRange.push_back( CodepointRange{ first, last } );
             return *this;
@@ -73,7 +73,7 @@ namespace sw::test
         static constexpr uint32  kSDFSize      = 4;     ///< SDF 한 변의 기본값(래스터 픽셀)
 
         /** @brief 그 경로로 열릴 면의 설정을 적습니다. 적지 않은 경로는 모든 코드 포인트를 가진 기본 설정입니다. */
-        void setFaceConfig( const string& path, const FakeFontFaceConfig& config ) { _mapConfigByPath[path] = config; }
+        void setFaceConfig( const string& path, const FakeFontFaceDesc& config ) { _mapConfigByPath[path] = config; }
         /** @brief 두 코드 포인트 사이 커닝(em)을 적습니다(모든 면 공통). */
         void setKerning( uint32 leftCodepoint, uint32 rightCodepoint, float32 kerning ) { _mapKerning[makePairKey( leftCodepoint, rightCodepoint )] = kerning; }
         /** @brief SDF 비트맵 한 변을 바꿉니다(아틀라스를 빨리 채우는 테스트). */
@@ -93,7 +93,7 @@ namespace sw::test
             ++_loadCount;
             const auto       iter = _mapConfigByPath.find( string( debugName ) );
             const FontFaceID faceID{ _nextFaceID++ };
-            _mapFace[faceID] = iter != _mapConfigByPath.end() ? iter->second : FakeFontFaceConfig{};
+            _mapFace[faceID] = iter != _mapConfigByPath.end() ? iter->second : FakeFontFaceDesc{};
             return faceID;
         }
 
@@ -185,14 +185,14 @@ namespace sw::test
     private:
         static uint64 makePairKey( uint32 left, uint32 right ) { return ( static_cast<uint64>( left ) << 32 ) | right; }
 
-        unordered_map<string, FakeFontFaceConfig>     _mapConfigByPath{};
-        unordered_map<FontFaceID, FakeFontFaceConfig> _mapFace{};
-        unordered_map<uint64, float32>                _mapKerning{};
-        uint32                                        _nextFaceID{ 1 };
-        uint32                                        _rasterizeCount{ 0 };
-        uint32                                        _msdfRasterizeCount{ 0 };
-        uint32                                        _sdfSize{ kSDFSize };
-        uint32                                        _loadCount{ 0 };
+        unordered_map<string, FakeFontFaceDesc>     _mapConfigByPath{};
+        unordered_map<FontFaceID, FakeFontFaceDesc> _mapFace{};
+        unordered_map<uint64, float32>              _mapKerning{};
+        uint32                                      _nextFaceID{ 1 };
+        uint32                                      _rasterizeCount{ 0 };
+        uint32                                      _msdfRasterizeCount{ 0 };
+        uint32                                      _sdfSize{ kSDFSize };
+        uint32                                      _loadCount{ 0 };
     };
 } // namespace sw::test
 

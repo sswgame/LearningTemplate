@@ -49,7 +49,7 @@ SW_TEST_CASE( NetSendBudgetTest, FirstItemLargerThanTheBudgetStillGoes )
  */
 SW_TEST_CASE( NetSendBudgetTest, KitTickBudgetFollowsTheConnectionCap )
 {
-    SW_EXPECT_EQUAL( 1000, NetSendBudget::computeTickBudget( 1000, NetEndpointConfig{}._maxBytesPerSecond, Duration::fromSeconds( 1.0 / 30.0 ) ) ); // 몫 1666 — 설정이 작다
+    SW_EXPECT_EQUAL( 1000, NetSendBudget::computeTickBudget( 1000, NetEndpointDesc{}._maxBytesPerSecond, Duration::fromSeconds( 1.0 / 30.0 ) ) ); // 몫 1666 — 설정이 작다
     SW_EXPECT_EQUAL( 333, NetSendBudget::computeTickBudget( 1000, 20000, Duration::fromSeconds( 1.0 / 30.0 ) ) );
     SW_EXPECT_EQUAL( 1000, NetSendBudget::computeTickBudget( 1000, 0, Duration::fromSeconds( 1.0 / 30.0 ) ) );
     SW_EXPECT_EQUAL( 1000, NetSendBudget::computeTickBudget( 1000, 20000, Duration::zero() ) );

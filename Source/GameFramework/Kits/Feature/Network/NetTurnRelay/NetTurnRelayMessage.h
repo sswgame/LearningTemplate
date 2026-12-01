@@ -14,7 +14,7 @@
  *            토큰은 64 비트이고 접속 주체(티켓으로 확인한 계정, `INetPeers::getConnectionPrincipal`)에 묶인다 — 토큰과 주체가 모두 같아야 자리를 돌려준다. 새어 나간 토큰으로 남이 앉지 못한다.
  *            토큰이 맞아도 그 자리의 연결이 살아 있으면 거절한다(`SeatInUse`).
  *            한 연결은 자리를 하나만 가진다. 같은 방에 다시 들어오면 같은 자리를 주고, 다른 방에 들어오면 `AlreadySeated` 로 거절한다.
- *          - 방 되돌리기: 아무도 잇지 않고 돌아올 판이 없으면(끝났다 · 시작하지 않았다 · 모두 스스로 떠났다), 또는 시간이 지나면(`TurnRelayConfig` 의 초) 방을 없애 번호를 다시 쓴다.
+ *          - 방 되돌리기: 아무도 잇지 않고 돌아올 판이 없으면(끝났다 · 시작하지 않았다 · 모두 스스로 떠났다), 또는 시간이 지나면(`TurnRelayDesc` 의 초) 방을 없애 번호를 다시 쓴다.
  *            방마다 서버에서 한 번만 쓰는 세대(`TurnRoom::_generation`)가 모든 메시지에 실려, 같은 번호의 지난 방에서 늦게 온 행동 · 토큰 · 알림은 새 방에 닿지 않는다.
  */
 #pragma once
@@ -60,8 +60,8 @@ namespace sw
         UnknownRoom,
         SeatInUse,     ///< 토큰은 맞지만 그 자리의 연결이 살아 있다. 이전 연결이 끊긴 것을 서버가 알기 전이면 잠시 뒤에 다시 시도한다
         AlreadySeated, ///< 이 연결은 다른 방에 자리가 있다
-        ServerFull,    ///< 서버의 방 수가 상한(`TurnRelayConfig::_maxRoomCount`)이다
-        HistoryFull,   ///< 방의 행동 기록이 상한(`TurnRelayConfig::_maxActionsPerRoom`)이다
+        ServerFull,    ///< 서버의 방 수가 상한(`TurnRelayDesc::_maxRoomCount`)이다
+        HistoryFull,   ///< 방의 행동 기록이 상한(`TurnRelayDesc::_maxActionsPerRoom`)이다
         RoomClosed     ///< 판이 끝났거나, 토큰 · 행동이 가리키는 세대의 방이 되돌려졌다
     };
 } // namespace sw
@@ -361,7 +361,7 @@ namespace sw
      * @details 예전에는 자리 수 0을 조용히 1로 바꿨다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API TurnRelayConfig
+    struct SW_KIT_API TurnRelayDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 1 )
@@ -392,7 +392,7 @@ namespace sw
          * @brief 중계를 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며, 거절된 중계기는 메시지를 처리하지 않습니다.
          * @param tokenSeed 자리 토큰의 비밀 값입니다. 0이면 운영체제 난수를 쓰며, 테스트에서는 고정해도 됩니다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, const TurnRelayConfig& settings, const ITurnPolicy* pPolicy = nullptr, uint64 tokenSeed = 0 );
+        [[nodiscard]] bool initialize( INetPeers* pHost, const TurnRelayDesc& settings, const ITurnPolicy* pPolicy = nullptr, uint64 tokenSeed = 0 );
         /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param now 단조 시계의 지금 시각입니다(게임은 `DeterministicRunSubsystem::getClock`). */
         void update( MonotonicNanoseconds now );
         // 표의 메시지 — 서버가 받는 메시지는 방 입장 · 행동 · 떠남이다

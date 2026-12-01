@@ -572,7 +572,7 @@ namespace sw
         class OpenSSLContext final : public ITLSContext
         {
         public:
-            OpenSSLContext( SSL_CTX* pContext, const TLSContextConfig& settings )
+            OpenSSLContext( SSL_CTX* pContext, const TLSContextDesc& settings )
                 : _serverName{ settings._serverName }
                 , _pinnedSHA256Hex{ settings._pinnedCertificateSHA256Hex }
                 , _alpnWire{ makeALPNWire( settings._alpnProtocol ) }
@@ -737,7 +737,7 @@ namespace sw
         return aead;
     }
 
-    expected<unique_ptr<ITLSContext>> OpenSSLNetSecurityProvider::createTLSContext( const TLSContextConfig& settings )
+    expected<unique_ptr<ITLSContext>> OpenSSLNetSecurityProvider::createTLSContext( const TLSContextDesc& settings )
     {
         using Internal = OpenSSLNetSecurityInternal;
         ERR_clear_error();

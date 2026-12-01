@@ -104,9 +104,9 @@ namespace sw
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
         if ( engine::isEveryEngineSubsystemBound() )
         {
-            const RenderConfig& renderConfig = engine::getSubsystem<EngineConfig>()._render;
-            settings._bDepthOfField          = Internal::toFlag( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false );
-            settings._bMotionBlur            = Internal::toFlag( gv_motionBlur && renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) == false );
+            const RenderSettings& renderConfig = engine::getSubsystem<EngineConfig>()._render;
+            settings._bDepthOfField            = Internal::toFlag( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false );
+            settings._bMotionBlur              = Internal::toFlag( gv_motionBlur && renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) == false );
         }
         // 배포에는 덮는 쪽이 없다 — 진단 값은 늘 기본값(배포 동작)이다.
         if constexpr ( build::kShipping == false )

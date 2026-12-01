@@ -94,7 +94,7 @@ namespace sw
             if ( expected<void> dev = ensureDevCertificate( provider, *certificatePath, *privateKeyPath ); dev.has_value() == false )
                 return unexpected( dev.error() );
         }
-        TLSContextConfig settings;
+        TLSContextDesc settings;
         settings._role                 = NetPeerRole::Server;
         settings._privateKeyPassphrase = string( privateKeyPassphrase );
         expected<void> pem             = Internal::readPem( *certificatePath, settings._certificatePem );
@@ -113,7 +113,7 @@ namespace sw
     expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, string_view alpnProtocol )
     {
         using Internal = NetSecurityInternal;
-        TLSContextConfig settings;
+        TLSContextDesc settings;
         settings._role                   = NetPeerRole::Client;
         settings._serverName             = string( serverName );
         settings._alpnProtocol           = string( alpnProtocol );

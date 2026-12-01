@@ -128,8 +128,8 @@ namespace
         ClientSide                           _clientSide{};
         test::StreamEndpointPair             _pair;
 
-        explicit RequestFixture( const NetRequestServerConfig& serverSettings = NetRequestServerConfig{}, uint64 principalID = 0 )
-            : _pair{ _serverSide, _clientSide, StreamEndpointConfig{}, LoopbackStreamConditions{} }
+        explicit RequestFixture( const NetRequestServerDesc& serverSettings = NetRequestServerDesc{}, uint64 principalID = 0 )
+            : _pair{ _serverSide, _clientSide, StreamEndpointDesc{}, LoopbackStreamConditions{} }
         {
             _serverSide._principalID = principalID;
             _serverSide._server.initialize( &_pair._server, serverSettings );
@@ -209,7 +209,7 @@ SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
  */
 SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
 {
-    RequestFixture               rig( NetRequestServerConfig{}, 42 );
+    RequestFixture               rig( NetRequestServerDesc{}, 42 );
     ResponseLog&                 lostLog  = rig.makeLog();
     ResponseLog&                 retryLog = rig.makeLog();
     ResponseLog&                 freshLog = rig.makeLog(); // 끝까지 처리 중이라 rig 소멸(연결 닫힘)이 ConnectionLost 콜백을 부른다
@@ -265,7 +265,7 @@ SW_TEST_CASE( NetRequestTest, InFlightDuplicateKeyWaitsForFirstResponse )
 
 SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
 {
-    NetRequestServerConfig settings;
+    NetRequestServerDesc settings;
     settings._maxInFlightPerConnection = 2;
     RequestFixture rig( settings );
     ResponseLog&   log = rig.makeLog();
@@ -288,7 +288,7 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
 
 SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
 {
-    RequestFixture rig( NetRequestServerConfig{}, 7 );
+    RequestFixture rig( NetRequestServerDesc{}, 7 );
     ResponseLog&   log = rig.makeLog();
     LogContext     caller;
     caller._traceID = LogTraceID{ 0xAB, 0xCD };

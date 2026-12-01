@@ -9,10 +9,10 @@
 #include "Engine/Config/IConfig.h"
 #include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/Config/NetSendThrottleSettings.h"
-#include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Config/OcclusionCullingSettings.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/Config/RenderScaleAdjusterConfig.h"
+#include "Engine/Config/RenderScaleAdjusterSettings.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -22,12 +22,12 @@ namespace sw
 {
 
     /**
-     * @struct WindowConfig
+     * @struct WindowSettings
      * @brief 주 창과 기본 렌더링 백엔드 설정입니다. 창 제목은 팩 설정(`PackEngineSettings::_windowTitle`)이 정합니다.
      * @details 값은 `Config/Engine/EngineConfig.json` 에 있습니다(이 헤더는 형식만). 예외는 `_defaultRHI` 하나로, 출처가 쿠킹 표 `default_rhi_backend` 입니다.
      */
     REFLECT()
-    struct SW_API WindowConfig
+    struct SW_API WindowSettings
     {
         REFLECT_BODY();
 
@@ -104,13 +104,13 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct AudioConfig
+     * @struct AudioSettings
      * @brief 오디오 서비스(`AudioSubsystem::initialize`)가 읽는 설정입니다 — 출력 장치 다시 열기 간격과 클립 캐시 예산.
      * @details 다시 열기는 장치를 잃었거나 없이 시작했을 때 기본 장치를 다시 열어 보는 백오프다(지터를 섞어 두 배씩 상한까지). 헤드폰을 다시 꽂으면 곧 붙고(첫 간격),
      *          장치가 없는 기계는 상한마다 한 번만 본다. 언리얼 AudioMixer 의 장치 스왑 재시도 · 유니티 `OnAudioConfigurationChanged` 자리다.
      */
     REFLECT()
-    struct SW_API AudioConfig
+    struct SW_API AudioSettings
     {
         REFLECT_BODY();
 
@@ -140,12 +140,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct RigidBodyReactionConfig
+     * @struct RigidBodyReactionSettings
      * @brief 강체 접촉 반응(`SurfaceReactionSubsystem`)의 정책 값입니다 — 충돌 · 끌림 · 구름을 내는 문턱, 같은 짝의 반복 억제, 동시 반복 소리 수, 데칼 수.
      * @details 언리얼 Physical Material 의 Impact 문턱 · 유니티 `OnCollisionEnter` 의 relativeVelocity 문턱을 게임마다 손으로 쓰던 자리를 한 벌로 둔다.
      */
     REFLECT()
-    struct SW_API RigidBodyReactionConfig
+    struct SW_API RigidBodyReactionSettings
     {
         REFLECT_BODY();
 
@@ -174,9 +174,9 @@ namespace sw
 
 namespace sw
 {
-    /** @struct TerrainConfig @brief 지형(`TerrainComponent`)의 정책 값입니다. */
+    /** @struct TerrainSettings @brief 지형(`TerrainComponent`)의 정책 값입니다. */
     REFLECT()
-    struct SW_API TerrainConfig
+    struct SW_API TerrainSettings
     {
         REFLECT_BODY();
 
@@ -189,13 +189,13 @@ namespace sw
     };
 
     /**
-     * @struct SequencerConfig
+     * @struct SequencerSettings
      * @brief 시퀀스 재생(컷씬)의 정책 값입니다(`SequencePlayerComponent`).
      * @details 빨리감기 동안 이벤트는 모두 쏘고(정수 틱이라 문턱을 건너뛰지 않는다), 자막은 벽시계 길이(구간 ÷ 속도)로 올리고, 소리 구간은 음 높이를 그대로 둔 채
      *          구간이 끝나면 멈춘다(늘이기 · 피치 이동 없음 — 언리얼 시퀀서도 재생 속도에 소리를 늘이지 않는다).
      */
     REFLECT()
-    struct SW_API SequencerConfig
+    struct SW_API SequencerSettings
     {
         REFLECT_BODY();
 
@@ -208,13 +208,13 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct SubtitleConfig
+     * @struct SubtitleSettings
      * @brief 자막 서비스(`UISubtitleSubsystem::configure`)의 표시 규칙입니다 — 동시에 보이는 줄 수, 최소 표시 시간, 읽기 속도, 크기 설정 배율.
      * @details Xbox Accessibility Guidelines(XAG 104)의 자막 항목 — 한 번에 많은 줄을 쌓지 않고, 읽을 시간을 주고, 크기를 고르게 한다 — 을 데이터로 둔다.
      *          언리얼 `USubtitleManager` 는 같은 값을 코드 상수로 두지만, 여기서는 정책 값이라 설정 파일이 정하고 없으면 자막 서비스 기동이 오류로 멈춘다.
      */
     REFLECT()
-    struct SW_API SubtitleConfig
+    struct SW_API SubtitleSettings
     {
         REFLECT_BODY();
 
@@ -242,33 +242,33 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct CharacterMeshCacheConfig
+     * @struct CharacterMeshCacheSettings
      * @brief 캐릭터 외형이 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 설정입니다. 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
      * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`ConfigSubsystem`, 자리는 `EngineConfig::_characterMeshCache`).
      *          메모리 태그 예산(`EngineConfig::_memoryBudget` 의 Mesh)보다 작게 둔다. 캐시가 원본 메시도 쥐어 씬을 바꿔도 같은 차림을 다시 짓지 않는다 — 언리얼 Mutable 결과 캐시 · DDC 자리다.
      */
     REFLECT()
-    struct SW_API CharacterMeshCacheConfig
+    struct SW_API CharacterMeshCacheSettings
     {
         REFLECT_BODY();
 
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _budgetMegabytes{}; ///< 캐시 예산(MB). 0 이면(키가 없다) 캐시가 처음 남길 때 오류로 멈춘다
 
-        SW_SUBSYSTEM_SLOT_CONST( CharacterMeshCacheConfig, Required );
+        SW_SUBSYSTEM_SLOT_CONST( CharacterMeshCacheSettings, Required );
     };
 } // namespace sw
 
 namespace sw
 {
     /**
-     * @struct MinigameConfig
+     * @struct MinigameSettings
      * @brief 미니게임 흐름(`MinigameSubsystem`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
-     * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`CharacterMeshCacheConfig` 와 같은 길).
+     * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`CharacterMeshCacheSettings` 와 같은 길).
      *          칸마다 덮인 씬의 스냅숏을 쥐므로 깊이가 메모리를 정한다. 언리얼 · 유니티에는 미니게임 스택이 없고 게임마다 정한다(용과 같이의 가게 안 오락기 · 마리오 파티의 연속은 2 단).
      */
     REFLECT()
-    struct SW_API MinigameConfig
+    struct SW_API MinigameSettings
     {
         REFLECT_BODY();
 
@@ -277,20 +277,20 @@ namespace sw
         PROPERTY( Min = 0.1 )
         Duration _subLevelReadySeconds{}; ///< 넷 세션의 서버가 하위 레벨 미니게임을 짓기 전에 클라이언트가 맵을 다 읽기를 기다리는 한도(초) — 답하지 않는 연결 하나가 서버를 붙잡지 못한다. 0 이면(키가 없다) 세션 중 진입이 오류로 진다
 
-        SW_SUBSYSTEM_SLOT_CONST( MinigameConfig, Required );
+        SW_SUBSYSTEM_SLOT_CONST( MinigameSettings, Required );
     };
 } // namespace sw
 
 namespace sw
 {
     /**
-     * @struct FileServeConfig
+     * @struct FileServeSettings
      * @brief 장치가 PC 의 팩 폴더를 받는 개발 전용 전송(`-fileserve=<주소>` — `FileServeContentSource` + 평문 HTTP 클라이언트 `PlainHTTPClient`)의 한도입니다.
      * @details 응답은 PC 쪽 서버(`py -3 -m Scripts file-server`)가 보내지만 믿지 않는다 — 머리말 · 본문 상한과 요청 시한이 넘치면 그 요청은 실패다(언리얼 `HttpMaxContentLength` · 요청 시한 자리).
      *          본문 상한은 받는 구간(`FileServeContentSource::kChunkBytes`, 1 MiB) 이상이어야 한다 — 아니면 기동(`AndroidMain`)이 멈춘다. 배포 구성은 이 전송을 짓지 않는다.
      */
     REFLECT()
-    struct SW_API FileServeConfig
+    struct SW_API FileServeSettings
     {
         REFLECT_BODY();
 
@@ -306,12 +306,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct TextureStreamingConfig
+     * @struct TextureStreamingSettings
      * @brief 텍스처 밉 스트리밍의 정책 값입니다 — 렌더 스레드의 프레임당 제출 수, 위쪽 밉 풀 예산, 올리고 내리는 판단(`TextureStreamingPolicy`)의 값이 한 곳에 있다.
      * @details 언리얼 `r.Streaming.*`(PoolSize · MaxNumTexturesToStreamPerFrame) · 유니티 `QualitySettings.streamingMipmaps*` 자리다.
      */
     REFLECT()
-    struct SW_API TextureStreamingConfig
+    struct SW_API TextureStreamingSettings
     {
         REFLECT_BODY();
 
@@ -357,13 +357,13 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct SkyLightConfig
+     * @struct SkyLightSettings
      * @brief 스카이 라이트(하늘을 거칠기 단계마다 걸러 프로브 밖 환경광으로 쓰는 것 — `SkyLightCache`)의 정책 값입니다.
      * @details 언리얼 Sky Light 의 Cubemap Resolution · Real Time Capture, 유니티 Environment Reflections 의 Resolution, Godot Sky 의 Radiance Size · Process Mode 자리다.
      *          거르기는 CPU 가 하늘이 바뀐 프레임에만 한다 — 비용은 한 변² × (단계 수 − 1) × 표본 수에 비례한다.
      */
     REFLECT()
-    struct SW_API SkyLightConfig
+    struct SW_API SkyLightSettings
     {
         REFLECT_BODY();
 
@@ -406,12 +406,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct SkyCloudConfig
+     * @struct SkyCloudSettings
      * @brief 볼륨 구름(`SkyCloudMode::Volumetric`)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
      * @details 언리얼 `r.VolumetricCloud` · `r.VolumetricCloud.ViewRaySampleMaxCount`, 유니티 HDRP Volumetric Clouds 의 품질 칸 자리다.
      */
     REFLECT()
-    struct SW_API SkyCloudConfig
+    struct SW_API SkyCloudSettings
     {
         REFLECT_BODY();
 
@@ -444,18 +444,18 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct VolumetricFogConfig
+     * @struct VolumetricFogSettings
      * @brief 볼륨 안개(froxel, `FogComponent` 의 Volumetric)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
-     * @details 언리얼 `r.VolumetricFog.HistoryWeight` · 유니티 HDRP Fog 의 Denoising 자리다. froxel 격자 크기는 셰이더 첨부 배치라 binding_slots.hlsli 11 절이 원천이다(`RenderConfig` 머리말).
+     * @details 언리얼 `r.VolumetricFog.HistoryWeight` · 유니티 HDRP Fog 의 Denoising 자리다. froxel 격자 크기는 셰이더 첨부 배치라 binding_slots.hlsli 11 절이 원천이다(`RenderSettings` 머리말).
      */
     REFLECT()
-    struct SW_API VolumetricFogConfig
+    struct SW_API VolumetricFogSettings
     {
         REFLECT_BODY();
 
         /**
          * @brief 볼륨 안개를 그립니다. 끄면 Volumetric 을 켠 안개도 평범한 안개로 그린다(froxel 패스 · 기록이 없고 오류도 없다, `FogVolumeState::Disabled`).
-         * @details 언리얼 `r.VolumetricFog`(모바일 장치 프로필이 끈다) 자리다. 이 칸이 꺼진 층은 파이프라인에 froxel 패스가 없어도 씬 쿠킹이 받는다(`RenderConfig::isFeatureScaledOff`).
+         * @details 언리얼 `r.VolumetricFog`(모바일 장치 프로필이 끈다) 자리다. 이 칸이 꺼진 층은 파이프라인에 froxel 패스가 없어도 씬 쿠킹이 받는다(`RenderSettings::isFeatureScaledOff`).
          */
         PROPERTY()
         bool _bVolumetric{};
@@ -477,14 +477,14 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct ProbeVisibilityConfig
+     * @struct ProbeVisibilitySettings
      * @brief 프로브 GI 의 빛샘 막기 계수입니다 — 소비 셰이더(lighting.hlsli `LightData::sampleProbeVolume`)가 이웃 프로브 여덟의 가중에 쓴다. 쿠킹 define `SW_PROBE_*` 로 간다.
      * @details DDGI(RTXGI · Adria) 모양이다: 표면 위치를 노멀 · 시선 쪽으로 띄우고(자기 그림자 바이어스), 표면 뒤에 있는 프로브를 코사인으로 줄이고(뒷면 가중),
      *          실시간 볼륨은 프로브마다의 거리 모먼트로 체비쇼프 가시성을 곱한다(벽 너머 프로브가 0 에 가깝다). 언리얼 Lumen 은 스크린 프로브 · 표면 캐시라 이 자리가 없고,
      *          유니티 APV 의 Virtual Offset · 누수 감소(Leak Reduction) · Godot SDFGI 의 프로브 가림이 같은 자리다. C++ 가중 식은 `ProbeVisibility` 다(테스트가 본다).
      */
     REFLECT()
-    struct SW_API ProbeVisibilityConfig
+    struct SW_API ProbeVisibilitySettings
     {
         REFLECT_BODY();
 
@@ -508,7 +508,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetConfig::_listBudget` 의 원소). 같은 태그 두 번 · 0 이하 크기는 `MemoryBudgetConfig::validate` 가 거절한다. */
+    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetSettings::_listBudget` 의 원소). 같은 태그 두 번 · 0 이하 크기는 `MemoryBudgetSettings::validate` 가 거절한다. */
     REFLECT()
     struct SW_API MemoryBudgetEntry
     {
@@ -521,11 +521,11 @@ namespace sw
     };
 
     /**
-     * @struct MemoryBudgetConfig
+     * @struct MemoryBudgetSettings
      * @brief 메모리 태그 예산 표입니다(`MemoryBudgetMonitor` 가 프로파일러에 건다). 언리얼 LLM 의 태그별 예산(플랫폼 .ini) 자리다.
      */
     REFLECT()
-    struct SW_API MemoryBudgetConfig
+    struct SW_API MemoryBudgetSettings
     {
         REFLECT_BODY();
 
@@ -540,14 +540,14 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct RenderConfig
+     * @struct RenderSettings
      * @brief 렌더러 정책 값입니다(감사 RN-16 — C++ 상수에 흩어졌던 렌더 정책을 이 한 자리로 옮긴다. 언리얼 `r.*` 콘솔 변수의 바탕 층 · 유니티 SRP 에셋 자리).
      * @details 셰이더가 읽는 값은 쿠킹 define 한 경로로만 간다(`ShaderCompiler::appendEngineDefines` — 도구 지문에 섞여 값이 바뀌면 셰이더 캐시가 함께 낡는다).
      *          C++ 가 읽는 값은 부르는 쪽이 이 구조체를 인자로 넘긴다. 셰이더 버퍼 배치를 정하는 상수(라이트 그리드 16x9x24 · 프레임 라이트 상한 1024)는
      *          binding_slots.hlsli 한 곳이 C++ · HLSL 의 공통 원천이고 groupshared 크기 · 스레드 수를 컴파일 때 검사하므로 여기 두지 않는다.
      */
     REFLECT()
-    struct SW_API RenderConfig
+    struct SW_API RenderSettings
     {
         REFLECT_BODY();
 
@@ -653,13 +653,13 @@ namespace sw
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshDeformPoolMaxVertices{};
 
-        /** @brief 텍스처 밉 스트리밍 설정입니다(프레임당 제출 수 · 풀 예산 · 내리기까지의 유휴 프레임 — `TextureStreamingConfig`). 스트리밍 값은 이 칸 한 곳이다. */
+        /** @brief 텍스처 밉 스트리밍 설정입니다(프레임당 제출 수 · 풀 예산 · 내리기까지의 유휴 프레임 — `TextureStreamingSettings`). 스트리밍 값은 이 칸 한 곳이다. */
         PROPERTY()
-        TextureStreamingConfig _textureStreaming{};
+        TextureStreamingSettings _textureStreaming{};
 
-        /** @brief 스카이 라이트 설정입니다(거르기 크기 · 단계 수 · 표본 수 · 다시 거르는 간격 — `SkyLightConfig`). */
+        /** @brief 스카이 라이트 설정입니다(거르기 크기 · 단계 수 · 표본 수 · 다시 거르는 간격 — `SkyLightSettings`). */
         PROPERTY()
-        SkyLightConfig _skyLight{};
+        SkyLightSettings _skyLight{};
 
         /**
          * @brief 비 가림 맵(`RainOcclusionComponent`)의 한 변 텍셀 수입니다. 0 이면 맵이 없다(표면은 어디서나 젖고, 맵을 읽는 GPU 강수는 가려지지 않는다 — 모바일 · 웹).
@@ -667,13 +667,13 @@ namespace sw
         PROPERTY( Min = 0, Max = 2048 )
         uint32 _rainOcclusionResolution{};
 
-        /** @brief 볼륨 구름의 품질입니다(켬 · 걸음 수 · 기록 비율 — `SkyCloudConfig`). */
+        /** @brief 볼륨 구름의 품질입니다(켬 · 걸음 수 · 기록 비율 — `SkyCloudSettings`). */
         PROPERTY()
-        SkyCloudConfig _skyClouds{};
+        SkyCloudSettings _skyClouds{};
 
-        /** @brief 볼륨 안개의 품질입니다(켬 · 기록 비율 · 그림자 표본 수 — `VolumetricFogConfig`). */
+        /** @brief 볼륨 안개의 품질입니다(켬 · 기록 비율 · 그림자 표본 수 — `VolumetricFogSettings`). */
         PROPERTY()
-        VolumetricFogConfig _volumetricFog{};
+        VolumetricFogSettings _volumetricFog{};
 
         /**
          * @brief 이 층이 피사계 심도 · 모션 블러를 그리는지입니다. 끈 층은 파이프라인에 그 패스가 있어도 돌리지 않고(`RenderFrameSettings::capture`), 패스가 없어도 씬 쿠킹이 받는다.
@@ -709,12 +709,12 @@ namespace sw
         PROPERTY( Required )
         uint32 _maxShaderLOD{ 0 };
 
-        /** @brief 프로브 GI 의 빛샘 막기 계수입니다(바이어스 · 뒷면 가중 · 체비쇼프 지수 — `ProbeVisibilityConfig`). */
+        /** @brief 프로브 GI 의 빛샘 막기 계수입니다(바이어스 · 뒷면 가중 · 체비쇼프 지수 — `ProbeVisibilitySettings`). */
         PROPERTY()
-        ProbeVisibilityConfig _probeVisibility{};
+        ProbeVisibilitySettings _probeVisibility{};
 
         /**
-         * @brief 반사 프로브 베이크가 거르는 원본(단계 0)의 밉 수 상한입니다(`ReflectionProbeAsset::makeFromFaces`, `SkyLightConfig::_filterMipCount` 와 같은 뜻).
+         * @brief 반사 프로브 베이크가 거르는 원본(단계 0)의 밉 수 상한입니다(`ReflectionProbeAsset::makeFromFaces`, `SkyLightSettings::_filterMipCount` 와 같은 뜻).
          * @details 표본 수는 프로브마다의 칸(`ReflectionProbeComponent` Samples Per Texel)이다. 베이크는 에디터에서 한 번이라 스카이 라이트와 따로 둔다(언리얼도 캡처 설정이 따로다).
          */
         PROPERTY( Min = 1, Max = 11 )
@@ -727,17 +727,17 @@ namespace sw
         PROPERTY( Required )
         bool _bRectLightShadows{};
 
-        /** @brief HZB 가림 판정이 켜졌을 때의 모양입니다(2 단계 · 문턱 — `OcclusionCullingConfig`). 렌더러가 기동 때 한 번 받아 사본을 쥔다. */
+        /** @brief HZB 가림 판정이 켜졌을 때의 모양입니다(2 단계 · 문턱 — `OcclusionCullingSettings`). 렌더러가 기동 때 한 번 받아 사본을 쥔다. */
         PROPERTY()
-        OcclusionCullingConfig _occlusionCulling{};
+        OcclusionCullingSettings _occlusionCulling{};
 
-        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterConfig`). */
+        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterSettings`). */
         PROPERTY()
-        RenderScaleAdjusterConfig _autoRenderScale{};
+        RenderScaleAdjusterSettings _autoRenderScale{};
 
         /**
          * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`IShaderCookService::findMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
-         * @details 볼륨 구름은 `SkyCloudConfig::_bVolumetric`, 볼륨 안개는 `VolumetricFogConfig::_bVolumetric`, 피사계 심도 · 모션 블러는 `_bDepthOfField` · `_bMotionBlur` 가 끈다.
+         * @details 볼륨 구름은 `SkyCloudSettings::_bVolumetric`, 볼륨 안개는 `VolumetricFogSettings::_bVolumetric`, 피사계 심도 · 모션 블러는 `_bDepthOfField` · `_bMotionBlur` 가 끈다.
          *          끄는 칸이 없는 기능(DBuffer 데칼 · 깊이 프리패스 · 화면 효과)은 false 다.
          */
         bool isFeatureScaledOff( RenderPipelineFeature feature ) const
@@ -806,13 +806,13 @@ namespace sw
     };
 
     /**
-     * @struct RHIConfig
+     * @struct RHISettings
      * @brief 렌더 장치(`IRHIDevice::initialize`)가 읽는 정책 값입니다. 장치는 `RHISwapChainDesc` 로 받는다.
      * @details 값은 모두 `Config/Engine/EngineConfig.json` 의 `_rhi` 에 있다 — 빠진 숫자 키는 범위 검사(`Min`)에서 로드 오류다.
      *          검증 스위치(검증 층 · GBV · syncval)는 Engine 의 장치가 읽어야 해서 DevTools 만 읽는 `Config/Dev` 가 아니라 여기 둔다. 배포가 아닌 구성에서만 뜻이 있다.
      */
     REFLECT()
-    struct SW_API RHIConfig
+    struct SW_API RHISettings
     {
         REFLECT_BODY();
 
@@ -950,7 +950,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        WindowConfig _window; ///< 창·백엔드 설정
+        WindowSettings _window; ///< 창·백엔드 설정
 
         /** @brief 한 프레임이 인정하는 최대 가변 델타(초)입니다. 디버거 정지 같은 긴 멈춤을 잘라 냅니다. */
         PROPERTY( Min = 0.001, Units = s )
@@ -1006,31 +1006,31 @@ namespace sw
         TextureFormatSettings _textureFormats{}; ///< 대상별 텍스처 압축 형식 목록
 
         PROPERTY()
-        AudioConfig _audio{}; ///< 오디오 출력 장치 다시 열기 간격 · 클립 캐시 예산 · 크로스페이드 · 가림 검사 수
+        AudioSettings _audio{}; ///< 오디오 출력 장치 다시 열기 간격 · 클립 캐시 예산 · 크로스페이드 · 가림 검사 수
 
         PROPERTY( Required )
-        RigidBodyReactionConfig _rigidBodyReaction{}; ///< 강체 접촉 반응의 문턱 · 반복 억제 · 반복 소리 수 · 데칼 수
+        RigidBodyReactionSettings _rigidBodyReaction{}; ///< 강체 접촉 반응의 문턱 · 반복 억제 · 반복 소리 수 · 데칼 수
 
         PROPERTY( Required )
-        TerrainConfig _terrain{}; ///< 지형 정책 값 — 프레임마다 다시 만드는 청크 메시 수
+        TerrainSettings _terrain{}; ///< 지형 정책 값 — 프레임마다 다시 만드는 청크 메시 수
 
         PROPERTY()
-        SubtitleConfig _subtitles{}; ///< 자막 표시 규칙(줄 수 · 최소 표시 시간 · 읽기 속도 · 크기 배율)
+        SubtitleSettings _subtitles{}; ///< 자막 표시 규칙(줄 수 · 최소 표시 시간 · 읽기 속도 · 크기 배율)
 
         PROPERTY()
-        SequencerConfig _sequencer{}; ///< 시퀀스 재생(컷씬) 정책 값 — 빨리감기 배율
+        SequencerSettings _sequencer{}; ///< 시퀀스 재생(컷씬) 정책 값 — 빨리감기 배율
 
         PROPERTY()
-        CharacterMeshCacheConfig _characterMeshCache{}; ///< 캐릭터 외형이 구운 · 합친 메시 캐시의 예산(게임 모듈이 보는 조각)
+        CharacterMeshCacheSettings _characterMeshCache{}; ///< 캐릭터 외형이 구운 · 합친 메시 캐시의 예산(게임 모듈이 보는 조각)
 
         PROPERTY()
-        MinigameConfig _minigame{}; ///< 미니게임 흐름의 정책 값 — 쌓기 깊이 한도(게임 모듈이 보는 조각)
+        MinigameSettings _minigame{}; ///< 미니게임 흐름의 정책 값 — 쌓기 깊이 한도(게임 모듈이 보는 조각)
 
         PROPERTY()
-        FileServeConfig _fileServe{}; ///< 개발 전용 장치 전송(Fileserve)의 응답 한도 · 시한
+        FileServeSettings _fileServe{}; ///< 개발 전용 장치 전송(Fileserve)의 응답 한도 · 시한
 
         PROPERTY()
-        RenderConfig _render{}; ///< 렌더러 정책 값(PSO 예산 · …)
+        RenderSettings _render{}; ///< 렌더러 정책 값(PSO 예산 · …)
 
         /**
          * @brief 창이 배경(포커스 없음)일 때도 패드 입력을 게임에 넣을지입니다(감사 P-10).
@@ -1043,13 +1043,13 @@ namespace sw
         RHIDeviceLostPolicy _deviceLostPolicy{ RHIDeviceLostPolicy::None }; ///< 렌더 장치를 잃었을 때 할 일(`None` 이면 기동이 오류로 멈춘다)
 
         PROPERTY()
-        RHIConfig _rhi{}; ///< 렌더 장치 정책 값(할당 수 여유 · 파이프라인 캐시 저장 주기 · 검증 스위치)
+        RHISettings _rhi{}; ///< 렌더 장치 정책 값(할당 수 여유 · 파이프라인 캐시 저장 주기 · 검증 스위치)
 
         PROPERTY()
         NetSendThrottleSettings _netSendThrottle{}; ///< 연결 송신 속도의 상한 · 하한 · AIMD 계수(게임 세션이 `applyTo` 로 옮긴다)
 
         PROPERTY()
-        MemoryBudgetConfig _memoryBudget{}; ///< 메모리 태그 예산 표(배포본은 프로파일러가 없어 듣지 않는다)
+        MemoryBudgetSettings _memoryBudget{}; ///< 메모리 태그 예산 표(배포본은 프로파일러가 없어 듣지 않는다)
 
         /**
          * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`TimeRolloverUtil::fold`).

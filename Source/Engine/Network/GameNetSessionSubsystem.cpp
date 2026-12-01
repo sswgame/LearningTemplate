@@ -104,9 +104,9 @@ namespace sw
                 return params._bShardsSharePort ? 1 : params._shardCount;
             }
             /** @brief 스트림 전송의 설정입니다. */
-            static StreamTransportConfig makeStreamConfig( const GameNetSessionParams& params )
+            static StreamTransportDesc makeStreamConfig( const GameNetSessionParams& params )
             {
-                StreamTransportConfig settings;
+                StreamTransportDesc settings;
                 settings._maxConnections = params._hostSettings._maxConnections * kStreamConnectionsPerSlot;
                 // 보낼 줄이 차면 데이터그램을 버린다(UDP 와 같다) — 연결 하나가 1 초 남짓의 송신 상한까지만 쌓는다.
                 settings._maxQueuedSendBytes     = MathUtil::max( params._hostSettings._maxBytesPerSecond, kNetMaxPacketSize );
@@ -474,8 +474,8 @@ namespace sw
         {
             _listenPort = _listShard.front()->_transport->getLocalAddress()._port;
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
-            const NetSecurityConfig& security = params._hostSettings._security;
-            _bTicketBound                     = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
+            const NetSecurityDesc& security = params._hostSettings._security;
+            _bTicketBound                   = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
                 _listShard[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );

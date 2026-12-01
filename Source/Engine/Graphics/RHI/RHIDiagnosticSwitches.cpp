@@ -32,7 +32,7 @@ namespace sw
         return bConfigValue;
     }
 
-    expected<RHIDiagnosticSwitches> resolveRHIDiagnosticSwitches( const RHIConfig& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
+    expected<RHIDiagnosticSwitches> resolveRHIDiagnosticSwitches( const RHISettings& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
         const expected<bool> validation  = resolveRHIDiagnosticSwitch( config._validationLayer, CommandLineArgument::RHI_VALIDATION, pCommandLine, build );
         const expected<bool> dred        = resolveRHIDiagnosticSwitch( config._dred, CommandLineArgument::RHI_DRED, pCommandLine, build );

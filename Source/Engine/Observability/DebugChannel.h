@@ -31,7 +31,7 @@ namespace sw
     using DebugChannelExecuteDelegate = Delegate<bool( string_view line, string& outReply )>;
 
     /** @brief 디버그 채널 설정입니다. */
-    struct DebugChannelConfig
+    struct DebugChannelDesc
     {
         NetAddress _bindAddress{ NetAddress::makeLoopback( 0 ) }; ///< 루프백만 받는다(다른 주소면 시작을 거절). 포트 0 = 아무 포트
         SecretText _token;                                        ///< 비면 시작을 거절한다. 사라질 때 지우고 로그 서식에 넘길 수 없다
@@ -53,7 +53,7 @@ namespace sw
         DebugChannel& operator=( const DebugChannel& ) = delete;
 
         /** @brief 루프백 주소와 토큰이 올바르면 받기를 시작합니다. 아니면 false(이유는 로그). */
-        [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamTransportConfig& transportSettings, const DebugChannelConfig& settings,
+        [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamTransportDesc& transportSettings, const DebugChannelDesc& settings,
                                        const DebugChannelExecuteDelegate& execute );
         /** @brief 전송을 내립니다. 두 번 불러도 됩니다. */
         void   shutdown();
@@ -84,7 +84,7 @@ namespace sw
     private:
         vector<Connection> _listConnection    SW_GUARDED_BY( _mutex );
         vector<Request> _listRequest          SW_GUARDED_BY( _mutex );
-        OnceInit<DebugChannelConfig>          _settings;
+        OnceInit<DebugChannelDesc>            _settings;
         OnceInit<DebugChannelExecuteDelegate> _execute;
         mutex                                 _mutex;
         OnceInit<IStreamTransport*>           _pTransport;

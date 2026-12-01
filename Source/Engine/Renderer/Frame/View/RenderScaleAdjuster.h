@@ -8,7 +8,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Config/RenderScaleAdjusterConfig.h"
+#include "Engine/Config/RenderScaleAdjusterSettings.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 
@@ -27,7 +27,7 @@ namespace sw
         RenderScaleAdjuster();
 
         /** @brief 설정을 넣고 배율을 1 로 되돌립니다. 설정이 틀리면 false 이고 상태는 그대로입니다. */
-        [[nodiscard]] bool configure( const RenderScaleAdjusterConfig& config );
+        [[nodiscard]] bool configure( const RenderScaleAdjusterSettings& config );
         /**
          * @brief 시계의 상태를 봅니다. 타임스탬프가 없는 장치(`Unsupported`)면 배율을 1 로 되돌리고 false 입니다 — 부르는 쪽은 자동 배율을 끈다(벽시계로 대신하지 않는다).
          */
@@ -39,10 +39,10 @@ namespace sw
         float32 getScale() const { return _scale; }
 
     private:
-        RenderScaleAdjusterConfig _config;
-        float32                   _scale;
-        uint32                    _overCount;
-        uint32                    _underCount;
+        RenderScaleAdjusterSettings _config;
+        float32                     _scale;
+        uint32                      _overCount;
+        uint32                      _underCount;
         /// @brief 마지막으로 센 표본의 순번입니다(0 = 아직 없음).
         uint32 _lastSerial;
         /// @brief 단계를 바꾼 뒤 아직 버릴 표본 수입니다.

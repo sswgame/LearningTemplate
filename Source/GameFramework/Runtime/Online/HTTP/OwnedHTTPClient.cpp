@@ -27,7 +27,7 @@ namespace sw
 
     bool OwnedHTTPClient::initialize()
     {
-        return _client.initialize( StreamTransportFactory::createPlatformTransport(), StreamTransportConfig{}, HTTPClientConfig{} );
+        return _client.initialize( StreamTransportFactory::createPlatformTransport(), StreamTransportDesc{}, HTTPClientDesc{} );
     }
 
     void OwnedHTTPClient::shutdown()

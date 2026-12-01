@@ -95,9 +95,9 @@ namespace
 
         bool start()
         {
-            StreamTransportConfig settings;
+            StreamTransportDesc settings;
             settings._ioThreadCount = 0;
-            OpsHTTPEndpointConfig opsSettings;
+            OpsHTTPEndpointDesc opsSettings;
             opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
             opsSettings._requestTimeoutMs = kRequestTimeout;
             const bool bEndpoint          = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, &_metrics, &_health );
@@ -271,11 +271,11 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     OpsHTTPEndpoint       endpoint{ SystemMonotonicClock::get() }; // 실제 소켓을 기다린다
     OpsHTTPProbe          probe;
-    OpsHTTPEndpointConfig opsSettings;
+    OpsHTTPEndpointDesc   opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만
     opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
     opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeout;
-    StreamTransportConfig transportSettings;
+    StreamTransportDesc transportSettings;
     transportSettings._maxConnections = 8;
     health.markTick( MonotonicClock::now() );
     SW_REQUIRE_TRUE( endpoint.initialize( std::move( serverTransport ), transportSettings, opsSettings, &metrics, &health ) );

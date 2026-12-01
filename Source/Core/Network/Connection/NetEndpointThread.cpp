@@ -23,7 +23,7 @@ namespace sw
         stop();
     }
 
-    bool NetEndpointThread::start( NetEndpoint* pHost, const NetEndpointThreadConfig& settings )
+    bool NetEndpointThread::start( NetEndpoint* pHost, const NetEndpointThreadDesc& settings )
     {
         if ( pHost == nullptr || _thread.joinable() )
             return false;

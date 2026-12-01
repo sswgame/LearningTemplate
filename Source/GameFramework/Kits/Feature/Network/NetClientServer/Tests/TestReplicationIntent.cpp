@@ -27,13 +27,13 @@ namespace
 
         ReplicationIntentTestRig()
         {
-            const NetEndpointConfig settings;
+            const NetEndpointDesc settings;
             (void)_cluster.addEndpoint( 4100, settings ); // 빈 클러스터라 포트가 겹치지 않는다
             (void)_cluster.addEndpoint( 4200, settings );
             SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
             _cluster.enterWorld();
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerConfig{} ) );
-            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientConfig{} ) );
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerDesc{} ) );
+            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientDesc{} ) );
             vector<int32> listConnection;
             _cluster.getServer().collectConnected( listConnection );
             SW_EXPECT_EQUAL( size_t{ 1 }, listConnection.size() );
@@ -287,7 +287,7 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
     vector<MeleeHitClaim> listClaim;
     SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() ); // 시간이 흐르지 않았다
 
-    const ReplicationServerConfig settings;
+    const ReplicationServerDesc settings;
     rig._server.accumulateInputBudget( settings._tickIntervalSeconds.toSecondsFloat32() * 4.0f ); // 여유 5 % 는 한 틱에 못 미친다
     int32 popCount = 0;
     while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() )

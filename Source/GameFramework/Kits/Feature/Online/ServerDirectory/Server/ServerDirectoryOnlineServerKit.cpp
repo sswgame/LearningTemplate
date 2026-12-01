@@ -88,9 +88,9 @@ namespace sw
             }
 
         private:
-            ServerDirectoryLogic       _service;
-            ServerDirectoryService     _server;
-            ServerDirectoryLogicConfig _settings;
+            ServerDirectoryLogic     _service;
+            ServerDirectoryService   _server;
+            ServerDirectoryLogicDesc _settings;
         };
     } // namespace
 } // namespace sw

@@ -388,7 +388,7 @@ namespace
             , _lastServiceResult{}
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
-            EconomyServiceConfig settings;
+            EconomyServiceDesc settings;
             static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
             settings._pCurrencyCatalog              = &_data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
@@ -458,7 +458,7 @@ namespace
             , _now{ now }
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
-            EconomyServiceConfig settings;
+            EconomyServiceDesc settings;
             static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -750,7 +750,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
     SW_EXPECT_TRUE( registry.requiresExternalLinks() );
 
-    EconomyServiceConfig settings;
+    EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1302,7 +1302,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     MemoryServiceStore store{ &data._database };
     const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry )
     {
-        EconomyServiceConfig settings;
+        EconomyServiceDesc settings;
         static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
         settings._pCurrencyCatalog              = &data._currencies;
         settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1353,7 +1353,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     CursorRecordingValidator validator;
     ReceiptValidatorRegistry registry;
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
-    EconomyServiceConfig settings;
+    EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1409,8 +1409,8 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
 
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
-    SW_EXPECT_FALSE( service.initialize( store, EconomyServiceConfig{} ) );
-    EconomyServiceConfig settings;
+    SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{} ) );
+    EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );

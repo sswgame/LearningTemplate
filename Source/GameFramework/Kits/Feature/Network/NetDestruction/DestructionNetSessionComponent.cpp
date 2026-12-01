@@ -40,7 +40,7 @@ namespace sw
 
     void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        DestructionReplicationConfig settings;
+        DestructionReplicationDesc settings;
         settings._hashIntervalSeconds       = _hashIntervalSeconds;
         settings._interpolationDelaySeconds = _interpolationDelaySeconds;
         const NetPeerRole side              = link._role;
@@ -116,7 +116,7 @@ namespace sw
     }
 
     void DestructionNetSession::initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side,
-                                            const DestructionReplicationConfig& settings, const SceneIterationKey& key )
+                                            const DestructionReplicationDesc& settings, const SceneIterationKey& key )
     {
         shutdown();
         _side       = side;

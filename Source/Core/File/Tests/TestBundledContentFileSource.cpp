@@ -166,7 +166,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
     for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
     {
         AsyncFileIOSubsystem io;
-        AsyncFileIOConfig    settings;
+        AsyncFileIODesc      settings;
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -209,7 +209,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeBundledRead )
     } ) );
     const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
     AsyncFileIOSubsystem           io;
-    SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
+    SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
 
     vector<uint8>   range;
     AsyncReadHandle rangeRead = source.readAsync( io, makeRootedPath( "app/Packs/second.pack" ), ByteRange{ 4, 3 }, Priority::Normal,

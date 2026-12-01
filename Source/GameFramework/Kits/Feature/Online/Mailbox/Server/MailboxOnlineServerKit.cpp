@@ -80,7 +80,7 @@ namespace sw
 
         private:
             MailboxService                                               _service;
-            MailboxServiceConfig                                         _settings;
+            MailboxServiceDesc                                           _settings;
             AfterDeleteAccountFunction<&MailboxStoreLogic::eraseAccount> _afterDeleteAccount;
         };
     } // namespace

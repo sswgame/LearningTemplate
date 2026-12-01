@@ -21,9 +21,9 @@ namespace
         unique_ptr<StreamNetTransport>    _client{};
         NetAddress                        _serverAddress{};
 
-        static StreamTransportConfig makeConfig()
+        static StreamTransportDesc makeConfig()
         {
-            StreamTransportConfig settings;
+            StreamTransportDesc settings;
             settings._ioThreadCount = 0;
             return settings;
         }
@@ -187,8 +187,8 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
     SW_REQUIRE_TRUE( rig.start( 4 ) );
     NetEndpoint server;
     NetEndpoint client;
-    SW_REQUIRE_TRUE( server.initialize( rig._server.get(), NetEndpointConfig{} ) );
-    SW_REQUIRE_TRUE( client.initialize( rig._client.get(), NetEndpointConfig{} ) );
+    SW_REQUIRE_TRUE( server.initialize( rig._server.get(), NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( client.initialize( rig._client.get(), NetEndpointDesc{} ) );
     SW_REQUIRE_TRUE( server.listen() );
     const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ rig._serverAddress } );
 

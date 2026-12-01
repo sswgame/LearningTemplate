@@ -45,7 +45,7 @@ namespace sw
     class ServerBus;
 
     /** @brief 서버 디렉터리 설정입니다. */
-    struct ServerDirectoryLogicConfig : ServerDirectoryPolicy
+    struct ServerDirectoryLogicDesc : ServerDirectoryPolicy
     {
         vector<string> _listServerKind{};     ///< 배정과 목록을 받는 서버 종류이다(예: "game")
         string         _connectKind{};        ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
@@ -144,7 +144,7 @@ namespace sw
         ServerDirectoryLogic( const ServerDirectoryLogic& )            = delete;
         ServerDirectoryLogic& operator=( const ServerDirectoryLogic& ) = delete;
 
-        void initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicConfig& settings );
+        void initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicDesc& settings );
         /**
          * @brief 점검 · 공지 표를 지금 읽고 끝날 때까지 저장소를 비웁니다(키트 `start`). 읽지 못했거나 @p deadline 이 지나면 false 이고, 키트는 기동을 멈춥니다.
          * @details 게임 포트의 인증기는 이 뒤에 묶인다(`gameConnect` 는 구현 목록의 제공 키트인 이 키트 다음에 선다). 점검을 모르는 채로 받거나 모두 거절하는 창이 없다.
@@ -208,7 +208,7 @@ namespace sw
         vector<MaintenanceWindow>                 _listMaintenance;
         vector<ServiceAnnouncement>               _listAnnouncement; ///< 우선순위 내림차순이다
         EventBuffer<ServerDirectoryCompletion>    _completionBuffer;
-        ServerDirectoryLogicConfig                _settings;
+        ServerDirectoryLogicDesc                  _settings;
         ServerDirectoryDependencies               _dependencies;
         uint64                                    _lastVisibleHash;
         uint64                                    _statusRevision;

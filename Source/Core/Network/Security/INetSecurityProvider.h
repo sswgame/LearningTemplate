@@ -70,7 +70,7 @@ namespace sw
         /** @brief close_notify 를 보냅니다(보낼 레코드는 `takeCiphertext` 로). */
         virtual void        close()                = 0;
         virtual const utf8* getFailureText() const = 0;
-        /** @brief 핸드셰이크가 끝난 뒤 협상된 ALPN 프로토콜 이름입니다. 협상하지 않았거나 합의가 없으면 빈 문자열(`TLSContextConfig::_alpnProtocol`). */
+        /** @brief 핸드셰이크가 끝난 뒤 협상된 ALPN 프로토콜 이름입니다. 협상하지 않았거나 합의가 없으면 빈 문자열(`TLSContextDesc::_alpnProtocol`). */
         virtual string getNegotiatedProtocol() const = 0;
     };
 } // namespace sw
@@ -139,7 +139,7 @@ namespace sw
         virtual unique_ptr<INetAEAD> createAEAD( NetAEADAlgorithm algorithm, const uint8* pKey ) = 0;
 
         /** @brief TLS 컨텍스트를 만듭니다. 실패하면 오류(바깥 라이브러리 실패는 `ErrorKind::ExternalFailure`, 대상은 그 쪽 오류 글)입니다. */
-        virtual expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextConfig& settings ) = 0;
+        virtual expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) = 0;
         /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. */
         [[nodiscard]] virtual bool createSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) = 0;
         /** @brief PEM 인증서(첫 장)의 DER SHA-256 을 소문자 16 진 64 자로 줍니다. */
