@@ -180,9 +180,10 @@ namespace sw
         uint32 _arrMask[kWordCount];
     };
 
-    using NetObjectTypeID  = NetTableID<NetObjectTypePolicy>;
-    using NetObjectTypeSet = NetTableIDSet<NetObjectTypePolicy>;
-    using NetMessageKindID = NetTableID<NetMessageKindPolicy>;
+    using NetObjectTypeID   = NetTableID<NetObjectTypePolicy>;
+    using NetObjectTypeSet  = NetTableIDSet<NetObjectTypePolicy>;
+    using NetMessageKindID  = NetTableID<NetMessageKindPolicy>;
+    using NetMessageKindSet = NetTableIDSet<NetMessageKindPolicy>;
     template <typename TEnum, TEnum... kValues>
     using NetObjectTypeTable = NetIDTable<NetObjectTypePolicy, TEnum, kValues...>;
     template <typename TEnum, TEnum... kValues>

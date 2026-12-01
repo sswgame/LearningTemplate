@@ -108,6 +108,20 @@ namespace sw
         return false;
     }
 
+    optional<NetMessageKindID> NetMessageChannel::readKind( const NetMessageKindSet& kinds, BitReader& inoutReader )
+    {
+        const uint32 wireKind = inoutReader.readBits( 8 );
+        if ( inoutReader.hasOverflowed() )
+        {
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindTruncated", "a received message has no kind byte - the message is dropped" );
+            return nullopt;
+        }
+        const optional<NetMessageKindID> kind = kinds.tryFromWire( wireKind );
+        if ( kind.has_value() == false )
+            SW_LOG_ERROR_ID( "NetMessageChannel.UnknownMessageKind", "message kind 0x%02x is not one this receiver accepts - the message is dropped", wireKind );
+        return kind;
+    }
+
     void NetMessageChannel::logMissingSchema( const hashed_string& typeFqn, const Error& reason )
     {
         SW_LOG_ERROR_ID( "NetMessageChannel.NoLayoutSchema", "%# has no layout schema (%#: %#) - it cannot be registered on a net channel", typeFqn.c_str(), reason.message(), reason.detail() );

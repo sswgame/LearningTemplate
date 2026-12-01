@@ -121,16 +121,38 @@ SW_TEST_CASE( NetMessageChannelTest, MessageKindFromTableRoundTrips )
     SW_REQUIRE_TRUE( bytes.empty() == false );
     SW_EXPECT_EQUAL( static_cast<uint32>( bytes[0] ), static_cast<uint32>( kSnapshotKindForTest.getValue() ) );
 
-    BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_EXPECT_EQUAL( reader.readBits( 8 ), static_cast<uint32>( kSnapshotKindForTest.getValue() ) );
+    const NetMessageKindSet          kinds{ kSnapshotKindForTest, kScoreKindForTest };
+    BitReader                        reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+    const optional<NetMessageKindID> kind = NetMessageChannel::readKind( kinds, reader );
+    SW_REQUIRE_TRUE( kind.has_value() );
+    SW_EXPECT_TRUE( *kind == kSnapshotKindForTest );
     LayoutSampleStat received;
-    SW_REQUIRE_TRUE( channel.readMessage( kSnapshotKindForTest, reader, received ) == LayoutReadResult::Ok );
+    SW_REQUIRE_TRUE( channel.readMessage( *kind, reader, received ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( received._health, 321 );
 
     BitReader otherReader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    (void)otherReader.readBits( 8 );
+    SW_REQUIRE_TRUE( NetMessageChannel::readKind( kinds, otherReader ).has_value() );
     SW_EXPECT_LOG( "NetMessageChannel.MessageKindXNot" );
     SW_EXPECT_TRUE( channel.readMessage( kScoreKindForTest, otherReader, received ) == LayoutReadResult::SchemaMismatch );
+}
+
+/**
+ * @brief [NetMessageChannelTest] 첫 바이트가 수신 모음에 없는 종류(표에는 있어도 받지 않는 종류 · 표 밖 번호)거나 비었으면 오류 로그와 함께 거절된다
+ */
+SW_TEST_CASE( NetMessageChannelTest, UnknownMessageKindIsRefused )
+{
+    const NetMessageKindSet snapshotOnly{ kSnapshotKindForTest };
+    const uint8             arrScore[]   = { static_cast<uint8>( kScoreKindForTest.getValue() ) };
+    const uint8             arrOutside[] = { 0x40 };
+    BitReader               scoreReader( arrScore, 1 );
+    BitReader               outsideReader( arrOutside, 1 );
+    BitReader               emptyReader( arrScore, 0 );
+    SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageKind" );
+    SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, scoreReader ).has_value() );
+    SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageKind" );
+    SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, outsideReader ).has_value() );
+    SW_EXPECT_LOG( "NetMessageChannel.MessageKindTruncated" );
+    SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, emptyReader ).has_value() );
 }
 
 /**
