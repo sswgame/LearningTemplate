@@ -191,7 +191,7 @@ SW_TEST_CASE( LoginStoreLogicTest, FailuresLockTheAccount )
     for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount; ++attempt )
         (void)fixture.login( "Dave_05", "wrong horse!", grant );
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::AccountLocked );
-    SW_EXPECT_TRUE( grant._retryAfterMs > 0 );
+    SW_EXPECT_TRUE( grant._retryAfterMs > sw::Duration::zero() );
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant, kNowMs + fixture.settings._lockoutMs + 1 ) == LoginResult::Ok );
 }
 

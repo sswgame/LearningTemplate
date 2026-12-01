@@ -112,7 +112,7 @@ namespace sw
         [[nodiscard]] bool takeStateChange();
         /**
          * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outListStart 뒤에 붙이고 비웁니다.
-         * @details 열린 지 `LiveOpsPush::kStartGraceMs` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
+         * @details 열린 지 `LiveOpsPush::kStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
          *          같은 창을 서버 여럿이 보지 않게 하는 일은 부르는 쪽이다(발송기의 `notifyTopicOnce`).
          */
         void takeStartedEvents( vector<LiveEventStart>& outListStart );

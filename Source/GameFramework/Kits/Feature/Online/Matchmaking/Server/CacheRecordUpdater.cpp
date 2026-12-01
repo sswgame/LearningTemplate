@@ -82,9 +82,9 @@ namespace sw
         if ( bErase )
             write = CacheRequest::makeCompareAndErase( operation->_key, operation->_oldValue );
         else if ( operation->_bExists != SW_FALSE )
-            write = CacheRequest::makeCompareAndSet( operation->_key, operation->_oldValue, operation->_newValue, operation->_ttl.toMilliseconds() );
+            write = CacheRequest::makeCompareAndSet( operation->_key, operation->_oldValue, operation->_newValue, operation->_ttl );
         else
-            write = CacheRequest::makeSet( operation->_key, operation->_newValue, operation->_ttl.toMilliseconds(), CacheCondition::IfAbsent );
+            write = CacheRequest::makeSet( operation->_key, operation->_newValue, operation->_ttl, CacheCondition::IfAbsent );
         _pRouter->submit( write, _replyOwner, [this, operation = std::move( operation )]( const CacheReply& writeReply ) mutable
         { onWriteReply( std::move( operation ), writeReply ); } );
     }

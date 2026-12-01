@@ -212,7 +212,7 @@ namespace sw
         }
         else if ( errorCode == OnlineError::kRateLimited && errorDetail.empty() == false )
         {
-            reply._grant._retryAfterMs = detail.readVarUint<int64>();
+            reply._grant._retryAfterMs = Duration::fromMilliseconds( detail.readVarUint<int64>() );
         }
         return reply;
     }

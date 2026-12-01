@@ -19,8 +19,10 @@ namespace
 {
     /** @brief 2023-11-14T22:13:20 UTC 입니다. */
     constexpr int64       kNowMs         = 1700000000000ll;
-    constexpr int64       kPollMs        = 3600000;
-    constexpr int64       kLookbackMs    = 7200000;
+    constexpr Duration    kPoll          = Duration::fromSeconds( 3600 );
+    constexpr Duration    kLookback      = Duration::fromSeconds( 7200 );
+    constexpr int64       kPollMs        = kPoll.toMilliseconds(); // 테스트 시계가 정수 밀리초라 시각 셈에만 쓴다
+    constexpr int64       kLookbackMs    = kLookback.toMilliseconds();
     constexpr uint64      kBuyer         = 42;
     constexpr uint64      kTicket        = 9;
     constexpr const utf8* kOrder         = "1234";
@@ -62,8 +64,8 @@ namespace
             else
                 baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             settings._baseURL            = SecureURL::parseFromConfig( baseURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
-            settings._reportPollInterval = Duration::fromMilliseconds( kPollMs );                // 테스트 시계가 정수 밀리초라 상수는 그 단위로 둔다
-            settings._reportLookback     = Duration::fromMilliseconds( kLookbackMs );
+            settings._reportPollInterval = kPoll;
+            settings._reportLookback     = kLookback;
             settings._bSandbox           = bSandbox ? SW_TRUE : SW_FALSE;
             settings._buyerRule._binding = binding;
             if ( binding == ReceiptBuyerBinding::LinkedLogin )

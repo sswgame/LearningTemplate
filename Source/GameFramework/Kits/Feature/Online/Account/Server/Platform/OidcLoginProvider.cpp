@@ -112,8 +112,8 @@ namespace sw
     void OidcLoginProvider::startJWKSFetch( UnixMilliseconds nowMs )
     {
         HTTPClientRequest request;
-        request._url       = _settings._jwksURL;
-        request._timeoutMs = _settings._requestTimeout.toMilliseconds();
+        request._url     = _settings._jwksURL;
+        request._timeout = _settings._requestTimeout;
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         _jwksRequestID    = _pHTTPClient->submitRequest( request );
         _lastFetchStartMs = nowMs;

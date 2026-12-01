@@ -21,8 +21,8 @@ namespace sw
             static constexpr const utf8* kPushTypeAlert      = "alert";
             static constexpr const utf8* kPushTypeBackground = "background";
             static constexpr const utf8* kBackgroundPriority = "5"; ///< 조용한 알림은 우선순위 5 여야 한다(APNs 규칙)
-            static constexpr int64       kServerErrorRetryMs = 15 * constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond;
-            static constexpr int64       kTokenSignFailed    = -1; ///< `ensureProviderToken` 이 서명하지 못했다(키가 틀림)
+            static constexpr Duration    kServerErrorRetry   = Duration::fromSeconds( 15 * constant::time::kSecondsPerMinute );
+            static constexpr Duration    kTokenSignFailed    = Duration::fromMilliseconds( -1 ); ///< `ensureProviderToken` 이 서명하지 못했다(키가 틀림)
         };
     } // namespace
 } // namespace sw
@@ -39,7 +39,7 @@ namespace sw
         , _pHTTPClient{ pHTTPClient }
         , _tokenIssued{ 0 }
     {
-        SW_ASSERT( _settings._tokenRefreshMinMs > 0 ); // 제공자 파일의 필수 키다 — 0 이면 403 마다 곧바로 다시 서명한다
+        SW_ASSERT( _settings._tokenRefreshMin > Duration::zero() ); // 제공자 파일의 필수 키다 — 0 이면 403 마다 곧바로 다시 서명한다
         StringBuilder<constant::buffer::kMax256> prefix;
         prefix.appendFormat( "%#/3/device/", _settings._baseURL.str() );
         _deviceURLPrefix = string( prefix.view() );
@@ -93,22 +93,22 @@ namespace sw
         return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected; // 403(제공자 토큰)과 그 밖의 4xx 는 다시 보내지 않는다
     }
 
-    int64 APNSPushProvider::computeRetryAfterMs( const HTTPClientResponse& response, UnixMilliseconds nowMs )
+    Duration APNSPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds nowMs )
     {
-        const int64 retryAfterMs = response.getRetryAfterMs( nowMs );
-        if ( retryAfterMs > 0 )
-            return retryAfterMs;
-        return response.getKind() == HTTPResponseKind::ServerError ? APNSPushProviderInternal::kServerErrorRetryMs : 0;
+        const Duration retryAfter = response.getRetryAfter( nowMs );
+        if ( retryAfter > Duration::zero() )
+            return retryAfter;
+        return response.getKind() == HTTPResponseKind::ServerError ? APNSPushProviderInternal::kServerErrorRetry : Duration::zero();
     }
 
-    int64 APNSPushProvider::ensureProviderToken( UnixMilliseconds nowMs )
+    Duration APNSPushProvider::ensureProviderToken( UnixMilliseconds nowMs )
     {
-        using Internal            = APNSPushProviderInternal;
-        const int64 sinceIssuedMs = ( nowMs - _tokenIssued ).toMilliseconds();
-        if ( _providerToken.empty() == false && sinceIssuedMs < kTokenRefreshMs )
-            return 0;
-        if ( _tokenIssued != UnixMilliseconds{} && sinceIssuedMs < _settings._tokenRefreshMinMs ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
-            return _settings._tokenRefreshMinMs - sinceIssuedMs;
+        using Internal             = APNSPushProviderInternal;
+        const Duration sinceIssued = nowMs - _tokenIssued;
+        if ( _providerToken.empty() == false && sinceIssued < kTokenRefresh )
+            return Duration::zero();
+        if ( _tokenIssued != UnixMilliseconds{} && sinceIssued < _settings._tokenRefreshMin ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
+            return _settings._tokenRefreshMin - sinceIssued;
         JSONWriter writer;
         writer.beginObject();
         writer.key( "iss" );
@@ -127,7 +127,7 @@ namespace sw
         }
         _providerToken = std::move( token );
         _tokenIssued   = nowMs;
-        return 0;
+        return Duration::zero();
     }
 
     void APNSPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs )
@@ -139,11 +139,11 @@ namespace sw
             complete( deliveryID, PushDeliveryStatus::InvalidToken ); // 경로에 넣을 수 없는 토큰이다 — 보내지 않는다
             return;
         }
-        const int64 refreshWaitMs = ensureProviderToken( nowMs );
-        if ( refreshWaitMs != 0 )
+        const Duration refreshWait = ensureProviderToken( nowMs );
+        if ( refreshWait != Duration::zero() )
         {
-            if ( refreshWaitMs > 0 )
-                complete( deliveryID, PushDeliveryStatus::RateLimited, refreshWaitMs ); // 다시 서명할 수 있을 때 발송기가 다시 보낸다
+            if ( refreshWait > Duration::zero() )
+                complete( deliveryID, PushDeliveryStatus::RateLimited, refreshWait ); // 다시 서명할 수 있을 때 발송기가 다시 보낸다
             else
                 complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
@@ -160,9 +160,9 @@ namespace sw
         }
         const bool        bAlert = message.hasAlert();
         HTTPClientRequest request;
-        request._method    = HTTPMethod::Post;
-        request._url       = std::move( *sameOrigin );
-        request._timeoutMs = _settings._requestTimeout.toMilliseconds();
+        request._method  = HTTPMethod::Post;
+        request._url     = std::move( *sameOrigin );
+        request._timeout = _settings._requestTimeout;
         request._bodyBytes.append( makePayloadJSON( message ) );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
         request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );
@@ -180,12 +180,12 @@ namespace sw
             _providerToken.clear();
             SW_LOG_WARNING_ID( "ApnsPushProvider.APNsRejectedProviderToken", "APNs rejected the provider token (status %#) - it will be signed again after the minimum interval", response.getStatusCode() );
         }
-        complete( deliveryID, mapStatus( response ), computeRetryAfterMs( response, nowMs ) );
+        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, nowMs ) );
     }
 
-    void APNSPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, int64 retryAfterMs )
+    void APNSPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter )
     {
-        _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfterMs, status } );
+        _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } );
     }
 
     void APNSPushProvider::update( UnixMilliseconds nowMs )

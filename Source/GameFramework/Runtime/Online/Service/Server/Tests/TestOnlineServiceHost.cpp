@@ -942,8 +942,8 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
     OnlineServiceHostConfig settings = HostFixture::makeSettings();
     settings._pCacheStore            = &hostCache;
     HostFixture rig( settings );
-    (void)writer.submit( CacheRequest::makeSet( "a", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 1 } ), 0 ) );    // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
-    (void)writer.submit( CacheRequest::makeSet( "b", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 2, 2 } ), 0 ) ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
+    (void)writer.submit( CacheRequest::makeSet( "a", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 1 } ), sw::Duration::zero() ) );    // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
+    (void)writer.submit( CacheRequest::makeSet( "b", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 2, 2 } ), sw::Duration::zero() ) ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
     rig._serviceA._cacheKeyToRead   = "a";
     rig._serviceB._cacheKeyToRead   = "b";
     rig._serviceA._bReadCacheOnTick = SW_TRUE;

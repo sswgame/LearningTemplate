@@ -101,19 +101,23 @@ namespace sw
         return kind == HTTPResponseKind::TransportFailed || kind == HTTPResponseKind::RateLimited || kind == HTTPResponseKind::ServerError;
     }
 
-    int64 HTTPClientResponse::getRetryAfterMs( UnixMilliseconds nowMs ) const
+    Duration HTTPClientResponse::getRetryAfter( UnixMilliseconds now ) const
     {
         const HTTPHeader* pHeader = findHeader( "Retry-After" );
         if ( pHeader == nullptr )
-            return 0;
+            return Duration::zero();
         const string_view text    = StringUtil::trim( pHeader->_value );
         int64             seconds = 0;
-        if ( StringUtil::parseInt64( text, seconds ) ) // 상한은 두지 않는다 — 부르는 쪽이 시도 횟수로 막는다. 넘치는 곱만 막는다
-            return MathUtil::clamp( seconds, int64{ 0 }, HTTPConstant::kMaxRetryAfterSeconds ) * constant::time::kMillisecondsPerSecond;
+        if ( StringUtil::parseInt64( text, seconds ) ) // 머리 값은 정수 초다. 넘치는 곱만 막고, 횟수 상한은 부르는 쪽이 둔다
+            return Duration::fromSeconds( MathUtil::clamp( seconds, int64{ 0 }, HTTPConstant::kMaxRetryAfterSeconds ) );
         const optional<int64> dateMs = parseDate( text );
         if ( dateMs.has_value() == false )
-            return 0;
-        return MathUtil::clamp( *dateMs - nowMs.count(), int64{ 0 }, HTTPConstant::kMaxRetryAfterSeconds * constant::time::kMillisecondsPerSecond );
+            return Duration::zero();
+        const Duration wait = UnixMilliseconds{ *dateMs } - now;
+        if ( wait <= Duration::zero() )
+            return Duration::zero();
+        const Duration maxWait = Duration::fromSeconds( HTTPConstant::kMaxRetryAfterSeconds );
+        return wait < maxWait ? wait : maxWait;
     }
 
     optional<int64> HTTPClientResponse::parseDate( string_view text )

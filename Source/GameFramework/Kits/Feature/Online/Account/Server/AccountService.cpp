@@ -417,7 +417,7 @@ namespace sw
         {
             case OnlineError::kRateLimited:
             {
-                detail.writeVarUint( static_cast<uint64>( grant._retryAfterMs < 0 ? 0 : grant._retryAfterMs ) );
+                detail.writeVarUint( static_cast<uint64>( grant._retryAfterMs < Duration::zero() ? 0 : grant._retryAfterMs.toMilliseconds() ) ); // 손으로 쓰는 자세한 몸은 정수 밀리초다
                 (void)_calls.fail( callID, OnlineError::kRateLimited, &detail );
                 return true;
             }

@@ -335,7 +335,7 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
         sw::HTTPClientResponse response;
         response.setStatusCode( 503 );
         response._listHeader.push_back( sw::HTTPHeader{ "retry-after", sw::string( value ) } );
-        return response.getRetryAfterMs( sw::UnixMilliseconds{ nowMs } );
+        return response.getRetryAfter( sw::UnixMilliseconds{ nowMs } ).toMilliseconds(); // 아래 기대값이 밀리초 수다
     };
     SW_EXPECT_EQUAL( int64( 120000 ), read( "120", kDateMs ) );
     SW_EXPECT_EQUAL( int64( 5000 ), read( "Sun, 06 Nov 1994 08:49:37 GMT", kDateMs - 5000 ) );
@@ -344,7 +344,7 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     SW_EXPECT_EQUAL( int64( 0 ), read( "soon", 0 ) );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kMaxRetryAfterSeconds * 1000, read( "9223372036854775807", 0 ) );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kMaxRetryAfterSeconds * 1000, read( "Sun, 06 Nov 1994 08:49:37 GMT", 0 ) );
-    SW_EXPECT_EQUAL( int64( 0 ), sw::HTTPClientResponse{}.getRetryAfterMs( sw::UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_TRUE( sw::HTTPClientResponse{}.getRetryAfter( sw::UnixMilliseconds{ 0 } ) == sw::Duration::zero() );
 
     const sw::optional<int64> date = sw::HTTPClientResponse::parseDate( "Sun, 06 Nov 1994 08:49:37 GMT" );
     SW_REQUIRE_TRUE( date.has_value() );

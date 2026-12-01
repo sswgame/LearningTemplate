@@ -427,7 +427,7 @@ namespace sw
         request._actorID    = accountID;
         request._partyID    = allocateID();
         request._requestTag = requestTag;
-        submitStep( CacheRequest::makeSet( makeAccountPartyKey( accountID ), CacheValue::makeID( request._partyID ), _policy._partyTTLMs.toMilliseconds(),
+        submitStep( CacheRequest::makeSet( makeAccountPartyKey( accountID ), CacheValue::makeID( request._partyID ), _policy._partyTTLMs,
                                            CacheCondition::IfAbsent ),
                     StepKind::IndexReserve, request );
     }
@@ -644,7 +644,7 @@ namespace sw
                     break;
                 }
                 submitStep( CacheRequest::makeSet( makeAccountPartyKey( step._request._actorID ), CacheValue::makeID( step._request._partyID ),
-                                                   _policy._partyTTLMs.toMilliseconds(), CacheCondition::IfAbsent ),
+                                                   _policy._partyTTLMs, CacheCondition::IfAbsent ),
                             StepKind::IndexReserve, step._request );
                 break;
             }
@@ -806,7 +806,7 @@ namespace sw
                 if ( result != MatchmakingResult::Ok )
                     break;
                 submitFireAndForget( CacheRequest::makeSet( makeInviteKey( request._targetID, request._partyID ), CacheValue::makeID( request._actorID ),
-                                                            _policy._inviteTTLMs.toMilliseconds() ) );
+                                                            _policy._inviteTTLMs ) );
                 PartyLobbyNotification notification;
                 notification._recipientID       = request._targetID;
                 notification._pushKind          = MatchmakingMethod::PartyInvited::kKind;
@@ -892,7 +892,7 @@ namespace sw
                 }
             }
             if ( bErased == false ) // 목록도 살아 있는 로비만큼만 유지한다
-                submitFireAndForget( CacheRequest::makeExpire( makeLobbyListKey( lobby._modeID ), _policy._lobbyTTLMs.toMilliseconds() ) );
+                submitFireAndForget( CacheRequest::makeExpire( makeLobbyListKey( lobby._modeID ), _policy._lobbyTTLMs ) );
         }
         if ( request._operation == PartyLobbyOperation::LobbyReopen )
             return; // 완료는 없다
@@ -912,7 +912,7 @@ namespace sw
     {
         for ( const AccountID memberID : party._listMemberID )
         {
-            submitFireAndForget( CacheRequest::makeExpire( makeAccountPartyKey( memberID ), _policy._partyTTLMs.toMilliseconds() ) ); // 파티 기록과 함께 연장한다
+            submitFireAndForget( CacheRequest::makeExpire( makeAccountPartyKey( memberID ), _policy._partyTTLMs ) ); // 파티 기록과 함께 연장한다
         }
     }
 

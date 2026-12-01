@@ -20,7 +20,7 @@ namespace sw
 
             static bool isExpired( MonotonicMilliseconds expiresAt, MonotonicMilliseconds now ) { return expiresAt != MonotonicMilliseconds{} && now >= expiresAt; }
 
-            static MonotonicMilliseconds makeExpiresAt( int64 ttlMs, MonotonicMilliseconds now ) { return ttlMs > 0 ? now + ttlMs : MonotonicMilliseconds{}; }
+            static MonotonicMilliseconds makeExpiresAt( Duration ttl, MonotonicMilliseconds now ) { return ttl > Duration::zero() ? now + ttl : MonotonicMilliseconds{}; }
 
             /** @brief 부호 있는 10 진 정수 글을 읽습니다(RESP `INCRBY` 와 같은 엄격함 — 공백 · `+` · 빈 글은 아니다). */
             [[nodiscard]] static bool parseInteger( const vector<uint8>& bytes, int64& outValue )
@@ -237,7 +237,7 @@ namespace sw
                 _mapScoreSet.erase( request._key ); // 같은 키의 다른 종류는 덮어쓴다(RESP `SET` 과 같다)
                 ValueEntry& entry = _mapValue[request._key];
                 entry._bytes      = request._value;
-                entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, now );
+                entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttl, now );
                 break;
             }
             case CacheOperation::Erase:
@@ -258,7 +258,7 @@ namespace sw
                     break;
                 }
                 pValue->_bytes     = request._value;
-                pValue->_expiresAt = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, now );
+                pValue->_expiresAt = MemoryCacheStoreInternal::makeExpiresAt( request._ttl, now );
                 break;
             }
             case CacheOperation::CompareAndErase:
@@ -293,7 +293,7 @@ namespace sw
                 if ( pValue == nullptr )
                 {
                     ValueEntry& entry = _mapValue[request._key];
-                    entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, now ); // 새 창만 만료를 건다
+                    entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttl, now ); // 새 창만 만료를 건다
                     pValue            = &entry;
                 }
                 pValue->_bytes    = MemoryCacheStoreInternal::makeIntegerText( next );
@@ -308,13 +308,13 @@ namespace sw
                     outReply._result = CacheResult::NotFound;
                     break;
                 }
-                if ( request._ttlMs <= 0 ) // RESP `PEXPIRE 0` 과 같이 바로 지운다
+                if ( request._ttl <= Duration::zero() ) // RESP `PEXPIRE 0` 과 같이 바로 지운다
                 {
                     _mapValue.erase( request._key );
                     _mapScoreSet.erase( request._key );
                     break;
                 }
-                const MonotonicMilliseconds expiresAt = now + request._ttlMs;
+                const MonotonicMilliseconds expiresAt = now + request._ttl;
                 if ( pValue != nullptr )
                     pValue->_expiresAt = expiresAt;
                 if ( pScoreSet != nullptr )

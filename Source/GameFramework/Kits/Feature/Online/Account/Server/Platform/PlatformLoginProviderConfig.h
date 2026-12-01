@@ -78,7 +78,7 @@ namespace sw
         Duration                  _clockSkew{ Duration::fromSeconds( 60 ) }; ///< exp 와 iat 의 허용 오차이다
         Duration                  _jwksRefreshInterval{ Duration::fromSeconds( 3600 ) };
         Duration                  _minRefetchInterval{ Duration::fromSeconds( 30 ) }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
-        Duration                  _requestTimeout{ Duration::fromMilliseconds( HTTPConstant::kDefaultTimeoutMs ) };
+        Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
         PlatformLoginProviderKind _kind{ PlatformLoginProviderKind::Oidc };
         uint8                     _bRequireNonce{ SW_FALSE }; ///< Oidc 에서 티켓에 `|<nonce>` 가 있고 토큰의 `nonce` 와 같아야 한다
 

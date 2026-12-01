@@ -11,12 +11,12 @@ namespace sw
     {
     }
 
-    void FakePushProvider::scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count, int64 retryAfterMs )
+    void FakePushProvider::scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count, Duration retryAfter )
     {
         Script& script         = _mapTokenToScript[string( deviceToken )];
         script._status         = status;
         script._remainingCount = count;
-        script._retryAfterMs   = retryAfterMs;
+        script._retryAfter     = retryAfter;
     }
 
     void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs )
@@ -41,8 +41,8 @@ namespace sw
         const auto scriptIt = _mapTokenToScript.find( scriptKey );
         if ( scriptIt != _mapTokenToScript.end() && scriptIt->second._remainingCount > 0 )
         {
-            result._status       = scriptIt->second._status;
-            result._retryAfterMs = scriptIt->second._retryAfterMs;
+            result._status     = scriptIt->second._status;
+            result._retryAfter = scriptIt->second._retryAfter;
             --scriptIt->second._remainingCount;
         }
         _resultBuffer.push( result );

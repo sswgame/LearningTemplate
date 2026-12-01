@@ -30,7 +30,7 @@ namespace sw
         FakePushProvider();
 
         /** @brief @p deviceToken(토픽 발송이면 토픽 이름)에 다음 @p count 번 @p status 를 돌려줍니다. 그 뒤에는 Delivered 를 돌려줍니다. */
-        void scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count = 1, int64 retryAfterMs = 0 );
+        void scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() );
 
         string_view getProviderID() const override { return "fake"; }
         void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs ) override;
@@ -43,7 +43,7 @@ namespace sw
     private:
         struct Script
         {
-            int64              _retryAfterMs{ 0 };
+            Duration           _retryAfter{};
             int32              _remainingCount{ 0 };
             PushDeliveryStatus _status{ PushDeliveryStatus::Delivered };
         };

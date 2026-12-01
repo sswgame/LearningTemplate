@@ -226,7 +226,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 
     LiveOpsFixture late;
     SW_EXPECT_TRUE( late.put( withPush ) == LiveOpsResult::Ok );
-    late.update( kStartMs + LiveOpsPush::kStartGraceMs + 1 );
+    late.update( kStartMs + LiveOpsPush::kStartGrace.toMilliseconds() + 1 );
     listStart.clear();
     late._service.takeStartedEvents( listStart );
     SW_EXPECT_TRUE( listStart.empty() );

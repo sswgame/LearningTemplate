@@ -166,7 +166,7 @@ namespace sw
                 const auto isSameWindow = [&definition, windowEnd]( const OpenWindow& window )
                 { return window._eventID == definition._eventID && window._windowEnd == windowEnd; };
                 const bool bKnown      = VectorUtil::containsIf( _listOpenWindow, isSameWindow );
-                const bool bJustOpened = ( nowMs - windowStart ).toMilliseconds() <= LiveOpsPush::kStartGraceMs;
+                const bool bJustOpened = nowMs - windowStart <= LiveOpsPush::kStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;
                 PushNotificationMessage message;

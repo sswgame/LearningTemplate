@@ -28,9 +28,9 @@ namespace sw
             static HTTPClientRequest makeRequest( const SecureURL& url, Duration timeout, string_view token, HTTPMethod method )
             {
                 HTTPClientRequest request;
-                request._method    = method;
-                request._url       = url;
-                request._timeoutMs = timeout.toMilliseconds(); // HTTP 요청 칸은 정수 밀리초다
+                request._method  = method;
+                request._url     = url;
+                request._timeout = timeout;
                 request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( token ) );
                 request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
                 if ( method == HTTPMethod::Post )

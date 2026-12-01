@@ -114,9 +114,9 @@ namespace sw
         listForm.push_back( HTTPHeader{ "grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer" } );
         listForm.push_back( HTTPHeader{ "assertion", assertion } );
         HTTPClientRequest httpRequest;
-        httpRequest._method    = HTTPMethod::Post;
-        httpRequest._url       = _credentials._tokenURL;
-        httpRequest._timeoutMs = _requestTimeout.toMilliseconds();
+        httpRequest._method  = HTTPMethod::Post;
+        httpRequest._url     = _credentials._tokenURL;
+        httpRequest._timeout = _requestTimeout;
         HTTPHeader::encodeForm( listForm, httpRequest._bodyBytes );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         _requestID = _pHTTPClient->submitRequest( httpRequest );

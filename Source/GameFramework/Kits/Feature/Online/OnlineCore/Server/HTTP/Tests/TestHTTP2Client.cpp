@@ -73,7 +73,7 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
 
     HTTPClientRequest request;
     request._url         = SecureURL::parse( "https://127.0.0.1:8443/push" ).value();
-    request._timeoutMs   = 100;
+    request._timeout     = sw::Duration::fromMilliseconds( 100 );
     const uint64 firstID = client.submitRequest( request );
     poll();
     SW_EXPECT_EQUAL( 1, server._openedCount );

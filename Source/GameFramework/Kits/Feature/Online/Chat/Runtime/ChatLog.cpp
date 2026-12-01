@@ -70,7 +70,7 @@ namespace sw
     void ChatLog::onSendReply( const OnlineResult<ChatSendReply>& reply )
     {
         _lastResult = reply._errorCode != OnlineError::kOk ? ChatServiceResult::fail( reply._errorCode ) : ChatServiceResult{ reply._reply._result };
-        _retryAfter = Duration::fromMilliseconds( reply._reply._retryAfterMs ); // 와이어 칸은 정수 밀리초다
+        _retryAfter = reply._reply._retryAfterMs;
         ++_revision;
     }
 } // namespace sw

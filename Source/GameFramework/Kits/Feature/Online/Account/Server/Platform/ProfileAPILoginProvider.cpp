@@ -62,7 +62,7 @@ namespace sw
         const uint64      verificationID = _verificationIDAllocator.allocate();
         const string_view ticket         = ticketBytes.revealText();
         HTTPClientRequest request;
-        request._timeoutMs = _settings._requestTimeout.toMilliseconds();
+        request._timeout = _settings._requestTimeout;
         if ( _settings._kind == PlatformLoginProviderKind::TicketQuery )
         {
             if ( isQuerySafe( ticket ) == false )

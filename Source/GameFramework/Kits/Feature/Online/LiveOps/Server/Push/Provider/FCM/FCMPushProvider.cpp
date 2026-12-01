@@ -18,7 +18,7 @@ namespace sw
     {
         struct FCMPushProviderInternal
         {
-            static constexpr int64 kQuotaMinimumRetryMs = constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond;
+            static constexpr Duration kQuotaMinimumRetry = Duration::fromSeconds( constant::time::kSecondsPerMinute );
 
             /** @brief FCM v1 오류 몸의 `error.details[].errorCode`(`FcmError`)입니다. 없거나 JSON 이 아니면 빈 글이다 — 몸의 아무 자리의 글자를 찾지 않는다. */
             static string findErrorCode( string_view body )
@@ -135,12 +135,12 @@ namespace sw
         return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected; // 401 · 403 과 그 밖의 4xx 는 다시 보내지 않는다
     }
 
-    int64 FCMPushProvider::computeRetryAfterMs( const HTTPClientResponse& response, UnixMilliseconds nowMs )
+    Duration FCMPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds nowMs )
     {
-        const int64 retryAfterMs = response.getRetryAfterMs( nowMs );
-        if ( retryAfterMs > 0 )
-            return retryAfterMs;
-        return response.getKind() == HTTPResponseKind::RateLimited ? FCMPushProviderInternal::kQuotaMinimumRetryMs : 0;
+        const Duration retryAfter = response.getRetryAfter( nowMs );
+        if ( retryAfter > Duration::zero() )
+            return retryAfter;
+        return response.getKind() == HTTPResponseKind::RateLimited ? FCMPushProviderInternal::kQuotaMinimumRetry : Duration::zero();
     }
 
     void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs )
@@ -186,9 +186,9 @@ namespace sw
             return;
         }
         HTTPClientRequest request;
-        request._method    = HTTPMethod::Post;
-        request._url       = _sendURL;
-        request._timeoutMs = _requestTimeout.toMilliseconds();
+        request._method  = HTTPMethod::Post;
+        request._url     = _sendURL;
+        request._timeout = _requestTimeout;
         request._bodyBytes.assign( bodyBytes.data(), bodyBytes.size() );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _tokenSource.getToken() ) );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
@@ -216,12 +216,12 @@ namespace sw
             _tokenSource.invalidate();
             SW_LOG_WARNING_ID( "FcmPushProvider.FCMRejectedAccessToken", "FCM rejected the access token (status %#) - it will be requested again", response.getStatusCode() );
         }
-        complete( deliveryID, mapStatus( response ), computeRetryAfterMs( response, nowMs ) );
+        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, nowMs ) );
     }
 
-    void FCMPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, int64 retryAfterMs )
+    void FCMPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter )
     {
-        _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfterMs, status } );
+        _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } );
     }
 
     void FCMPushProvider::update( UnixMilliseconds nowMs )

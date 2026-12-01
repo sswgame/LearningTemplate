@@ -116,7 +116,7 @@ namespace sw
         }
         const Duration ttl       = pMode->_matchTimeLimitMs;
         placement._expires       = placement._match._placed + ttl;
-        const CacheRequest write = CacheRequest::makeSet( makeMatchRecordKey( placement._serverID, placement._recordName ), std::move( value ), ttl.toMilliseconds() );
+        const CacheRequest write = CacheRequest::makeSet( makeMatchRecordKey( placement._serverID, placement._recordName ), std::move( value ), ttl );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply ) mutable
         {
             if ( reply._result == CacheResult::Ok )
@@ -143,9 +143,9 @@ namespace sw
     {
         const MatchModeDef* pMode = _modeCatalog.find( placement._match._modeID );
         if ( pMode != nullptr )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( makeMatchListKey( placement._serverID ), pMode->_matchTimeLimitMs.toMilliseconds() ) ); // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
-        if ( _dependencies._pBus != nullptr )                                                                                                                 // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
-            (void)MatchQueueBus::kAssignTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( placement._serverID ), placement._match );            // 실패는 발행이 로그에 남겼다
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( makeMatchListKey( placement._serverID ), pMode->_matchTimeLimitMs ) );       // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
+        if ( _dependencies._pBus != nullptr )                                                                                                      // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
+            (void)MatchQueueBus::kAssignTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( placement._serverID ), placement._match ); // 실패는 발행이 로그에 남겼다
         for ( const PendingDelivery& delivery : placement._listDelivery )
         {
             deliverPending( delivery );
@@ -336,14 +336,14 @@ namespace sw
             return; // 응답을 기다린다
         if ( state._bLeaseAttempted != SW_FALSE && nowMs - state._leaseAttempt < _dependencies._policy._leaseRenewMs )
             return;
-        const int64        leaseTTLMs = _dependencies._policy._leaseTTLMs.toMilliseconds(); // 캐시 요청은 정수 밀리초다
-        const CacheValue   selfValue  = CacheValue::makeID( _dependencies._serverID );
-        const CacheRequest request    = state._bAuthority != SW_FALSE
-                                          ? CacheRequest::makeCompareAndSet( makeLeaseKey( modeID ), selfValue, selfValue, leaseTTLMs )
-                                          : CacheRequest::makeSet( makeLeaseKey( modeID ), selfValue, leaseTTLMs, CacheCondition::IfAbsent );
-        state._leaseAttempt           = nowMs;
-        state._bLeaseAttempted        = SW_TRUE;
-        state._bLeasePending          = SW_TRUE;
+        const Duration     leaseTTL  = _dependencies._policy._leaseTTLMs;
+        const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );
+        const CacheRequest request   = state._bAuthority != SW_FALSE
+                                         ? CacheRequest::makeCompareAndSet( makeLeaseKey( modeID ), selfValue, selfValue, leaseTTL )
+                                         : CacheRequest::makeSet( makeLeaseKey( modeID ), selfValue, leaseTTL, CacheCondition::IfAbsent );
+        state._leaseAttempt          = nowMs;
+        state._bLeaseAttempted       = SW_TRUE;
+        state._bLeasePending         = SW_TRUE;
         _dependencies._pRouter->submit( request, _replyOwner, [this, modeID]( const CacheReply& reply )
         { onLeaseReply( modeID, reply ); } );
     }

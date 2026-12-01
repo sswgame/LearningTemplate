@@ -198,18 +198,18 @@ SW_TEST_CASE( FCMPushProviderTest, StatusTable )
 /** @brief [FCMPushProviderTest] 기다릴 시간: `Retry-After` 를 따르고, 없는 429 는 문서의 최소 1 분이며, 5xx 는 발송기의 백오프에 맡긴다 */
 SW_TEST_CASE( FCMPushProviderTest, RetryAfter )
 {
-    SW_EXPECT_EQUAL( int64( 7000 ), FCMPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 503, "7" ), UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( int64( 7000 ), FCMPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 429, "7" ), UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( int64( 60000 ), FCMPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( int64( 60000 ), FCMPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 429, "not a number" ), UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( int64( 0 ), FCMPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "7" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 7000 ) );
+    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "7" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 7000 ) );
+    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
+    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "not a number" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
+    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
 
     FCMFixture rig;
     rig._sendStatus                 = 429;
     rig._retryAfter                 = "9";
     const PushDeliveryResult result = rig.send();
     SW_EXPECT_TRUE( result._status == PushDeliveryStatus::RateLimited );
-    SW_EXPECT_EQUAL( int64( 9000 ), result._retryAfterMs );
+    SW_EXPECT_TRUE( result._retryAfter == sw::Duration::fromSeconds( 9 ) );
 }
 
 /** @brief [FCMPushProviderTest] 왕복의 답이 결과가 된다: 몸의 UNREGISTERED 는 InvalidToken, 401 은 Rejected 이고 토큰을 버려 다음 배달이 새로 받는다 */
@@ -290,9 +290,9 @@ SW_TEST_CASE( APNSPushProviderTest, StatusTable )
 /** @brief [APNSPushProviderTest] 기다릴 시간: `retry-after` 를 따르고, 없는 5xx 는 애플 문서의 15 분이며, 429 는 발송기의 백오프에 맡긴다 */
 SW_TEST_CASE( APNSPushProviderTest, RetryAfter )
 {
-    SW_EXPECT_EQUAL( int64( 5000 ), APNSPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 429, "5" ), UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( int64( 900000 ), APNSPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( int64( 0 ), APNSPushProvider::computeRetryAfterMs( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_TRUE( APNSPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "5" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 5000 ) );
+    SW_EXPECT_TRUE( APNSPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 900000 ) );
+    SW_EXPECT_TRUE( APNSPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
 }
 
 /** @brief [APNSPushProviderTest] 본문: 문구가 있으면 현지화 키와 배지를, 없으면 조용한 알림(`content-available`)을 싣는다. 인자와 화면은 사용자 키다 */
@@ -330,11 +330,11 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
     SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( string( 201, 'a' ) ) );
 
     APNSPushSettings settings;
-    settings._privateKeyPem     = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다
-    settings._keyID             = "key";
-    settings._teamID            = "team";
-    settings._topic             = "com.x.game";
-    settings._tokenRefreshMinMs = 1200000;
+    settings._privateKeyPem   = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다
+    settings._keyID           = "key";
+    settings._teamID          = "team";
+    settings._topic           = "com.x.game";
+    settings._tokenRefreshMin = sw::Duration::fromSeconds( 1200 );
     APNSPushProvider provider( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), nullptr ); // 닿으면 null 역참조로 드러난다
     SW_EXPECT_FALSE( provider.supportsTopics() );
 
