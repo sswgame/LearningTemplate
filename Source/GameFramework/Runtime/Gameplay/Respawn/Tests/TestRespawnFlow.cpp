@@ -146,8 +146,8 @@ SW_TEST_CASE( CheckpointStateTest, StateRoundTripAndRejectsInconsistentBytes )
 SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
 {
     sw::XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="2" invulnerableTime="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
-  <Policy kind="PlayerChoice" choiceTimeout="10"/>
+    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="2" invulnerableTimeSeconds="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
+  <Policy kind="PlayerChoice" choiceTimeoutSeconds="10"/>
   <Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
   <Policy kind="LastCheckpoint"/>
 </Respawn>)" ) );
