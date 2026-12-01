@@ -28,6 +28,9 @@ namespace sw
     {
         struct UIDemoScreenSwitchInternal
         {
+            /** @brief 견본 힌트가 떠 있는 시간입니다. 견본 화면을 보는 동안 사라지지 않게 길게 둔다. */
+            static constexpr Duration kHintDuration = Duration::fromSeconds( 600 );
+
             /**
              * @brief 화면 스위치: `gv_uiDemo` 를 따라 견본 화면을 열고 닫습니다(열면 입력 방식을 탐색으로 바꿔 첫 버튼에 포커스 테두리를 보입니다).
              *        열 수 없으면(설정 · 문서 오류) 스위치를 내려 프레임마다 다시 시도하지 않는다.
@@ -54,7 +57,7 @@ namespace sw
                 // 알림과 액션 글리프도 함께 보인다(오버레이 레이어, 스크린샷 확인용).
                 UINotificationDef hint{};
                 hint._text            = "[action=UI.Accept] Select";
-                hint._durationSeconds = 600.0f;
+                hint._durationSeconds = kHintDuration;
                 hint._kind            = UINotificationKind::Hint;
                 game::getSubsystem<UINotificationSubsystem>().post( hint );
                 return screen;

@@ -60,6 +60,9 @@ namespace sw
 
         struct ShooterPlayerComponentInternal
         {
+            /** @brief 맞힘 표시가 떠 있는 시간입니다. */
+            static constexpr Duration kHitMarkerDuration = Duration::fromMilliseconds( 150 );
+
             /**
              * @brief 몸 리그가 체형의 다리 길이로 몸을 올린 높이(`rest_leg_lift` 를 내는 노드 — 발 디딤)입니다. 리그가 없거나 아직 묶이지 않았으면 0 입니다.
              * @details 쉬는 자세의 값이라 걷기 클립의 골반 출렁임이 섞이지 않는다 — 눈높이 · 조준 원점이 프레임마다 흔들리지 않는다.
@@ -497,14 +500,14 @@ namespace sw
         if ( confirmedHitCount <= _hitCount )
             return;
         _hitCount = confirmedHitCount;
-        _hitMarkerTimer.start( 0.15f );
+        _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
         _soundQueue.queueEvent( _hitEnemySound );
     }
 
     void ShooterPlayerComponent::recordMeleeHit()
     {
         ++_hitCount;
-        _hitMarkerTimer.start( 0.15f );
+        _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
         _soundQueue.queueEvent( _hitEnemySound );
     }
 
@@ -902,7 +905,7 @@ namespace sw
             if ( bAnyHit )
             {
                 ++_hitCount;
-                _hitMarkerTimer.start( 0.15f );
+                _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
                 _soundQueue.queueEvent( _hitEnemySound );
             }
             else if ( bHitCover )

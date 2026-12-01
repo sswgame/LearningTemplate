@@ -81,7 +81,7 @@ namespace sw
             return false;
         _deathPosition = position;
         _deathYaw      = yaw;
-        _delay.start( _rules._delay );
+        _delay.start( Duration::fromSeconds( _rules._delay ) );
         _choice.clear();
         _cursor      = 0;
         _choiceEntry = constant::invalid_index::kInt32;
@@ -133,7 +133,7 @@ namespace sw
             if ( entry._kind == RespawnPolicyKind::PlayerChoice )
             {
                 _choiceEntry = index;
-                _choice.start( static_cast<float32>( entry._choiceTimeoutSeconds.toSeconds() ) );
+                _choice.start( entry._choiceTimeoutSeconds );
                 _phase = RespawnPhase::Selection;
                 return;
             }

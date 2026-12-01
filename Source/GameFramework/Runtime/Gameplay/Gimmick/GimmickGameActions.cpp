@@ -76,7 +76,7 @@ namespace sw
                 IBoostReceiver* const pReceiver = pTarget != nullptr ? pTarget->findInterface<IBoostReceiver>() : nullptr;
                 if ( pReceiver == nullptr )
                     return ActionResult::Failed; // 부스트를 받지 않는 몸(걷는 캐릭터 · 상자)은 지나간다. 태그로 거르지 않은 패드에서는 흔한 일이라 경고하지 않는다
-                if ( pReceiver->receiveBoost( static_cast<float32>( params._durationSeconds.toSeconds() ) ) )
+                if ( pReceiver->receiveBoost( params._durationSeconds ) )
                     return ActionResult::Succeeded;
                 SW_LOG_WARNING_ID( "MovementActions.BoostRefused", "movement.boost: '%#' refused a %.2f s boost (boost disabled in its tuning)", pTarget->getName().c_str(), params._durationSeconds.toSeconds() );
                 return ActionResult::Failed;

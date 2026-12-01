@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -180,8 +181,8 @@ namespace sw
         // --------------------------------------------------------------------------
         /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니면 붙이지 않고 nullptr 을 반환합니다. */
         AbilityTask* addTask( unique_ptr<AbilityTask> pTask );
-        /** @brief @p seconds 뒤에 @p onFinished 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). */
-        AbilityTask* waitDelay( float32 seconds, const Delegate<void()>& onFinished );
+        /** @brief @p delay 뒤에 @p onFinished 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). */
+        AbilityTask* waitDelay( Duration delay, const Delegate<void()>& onFinished );
         /**
          * @brief 주인에게 @p eventTag 나 그 하위 태그의 게임플레이 이벤트가 오면 @p onEvent 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
          * @param bOnlyTriggerOnce 처음 한 번만 받고 끝낼지 여부

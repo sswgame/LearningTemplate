@@ -63,7 +63,7 @@ namespace sw
             if ( _value >= getMax() )
             {
                 _bLocked = SW_TRUE;
-                _overheatPenalty.start( static_cast<float32>( _settings._overheatCooldownSeconds.toSeconds() ) );
+                _overheatPenalty.start( _settings._overheatCooldownSeconds );
             }
             return true;
         }
@@ -91,7 +91,7 @@ namespace sw
             if ( _value >= getMax() )
             {
                 _bLocked = SW_TRUE;
-                _overheatPenalty.start( static_cast<float32>( _settings._overheatCooldownSeconds.toSeconds() ) );
+                _overheatPenalty.start( _settings._overheatCooldownSeconds );
                 return false;
             }
             return true;
@@ -125,7 +125,7 @@ namespace sw
             if ( _value >= getMax() && _bLocked == SW_FALSE )
             {
                 _bLocked = SW_TRUE;
-                _overheatPenalty.start( static_cast<float32>( _settings._overheatCooldownSeconds.toSeconds() ) );
+                _overheatPenalty.start( _settings._overheatCooldownSeconds );
             }
             return _value - before;
         }

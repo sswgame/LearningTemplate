@@ -99,7 +99,7 @@ namespace sw
         _profiles.bindSource( std::move( storeSource ) );
         _pPeers  = &peers;
         _pRouter = &router;
-        _autosaveTimer.start( static_cast<float32>( rules._autosaveSeconds.toSeconds() ) );
+        _autosaveTimer.start( rules._autosaveSeconds );
         // 핫 리로드로 다시 선 링크는 이미 붙은 연결의 열림 사건을 받지 못한다(`GameNetSessionSubsystem` 경고) — 붙어 있는 연결을 들인다.
         vector<int32> listConnection;
         peers.collectConnected( listConnection );
@@ -174,7 +174,7 @@ namespace sw
             if ( _world.consumeDirtyFlag( entry.second->_avatarID ) )
                 sendProgress( *entry.second );
         }
-        if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, static_cast<float32>( _world.getRules()._autosaveSeconds.toSeconds() ), true ) )
+        if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosaveSeconds, true ) )
             saveAll();
         publishEntities();
         _replicator.update( deltaSeconds );

@@ -176,7 +176,7 @@ namespace
             sw::StateIO::writeName( written, _region );
             written << static_cast<uint64>( 77 );
             written << incidentID;
-            sw::StateIO::writeCountdown( written, sw::Countdown( 3.0f ) );
+            sw::StateIO::writeCountdown( written, sw::Countdown( sw::Duration::fromSeconds( 3 ) ) );
             written << static_cast<uint8>( SW_FALSE );
             sw::Archive reading( written.getData(), written.getSize() );
             return _law.readState( reading );

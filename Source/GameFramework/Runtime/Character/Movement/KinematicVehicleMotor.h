@@ -318,7 +318,7 @@ namespace sw
         /** @brief 부딪힘이나 튕기기를 속도에 더하고 드리프트를 끊습니다. 드리프트 보상은 주지 않습니다. */
         void addImpulse( const float3& impulse );
         /** @brief 게임이 주는 부스트(대시 판, 버섯)를 겁니다. 남은 시간보다 길 때만 바꿉니다. 부스트 모듈이 꺼져 있으면 아무 일도 없습니다. */
-        void startBoost( float32 duration, int32 source = -1 );
+        void startBoost( Duration duration, int32 source = -1 );
 
         /** @brief 고정 걸음 하나 @p step 만큼 나아갑니다. 프레임 시간은 `advance` 가 걸음으로 나눠 받는다 — 걸음이 없는 프레임의 눌림을 쥐는 자리가 거기다(결함 511b3359). */
         void update( const KinematicVehicleInput& input, StepSeconds step );

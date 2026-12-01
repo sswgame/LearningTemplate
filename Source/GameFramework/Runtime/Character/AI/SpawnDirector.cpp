@@ -132,7 +132,7 @@ namespace sw
         _budgetScale  = 1.0f;
         _time         = 0.0f;
         _pendingIndex = -1;
-        _intervalTimer.start( pTable != nullptr ? static_cast<float32>( pTable->getMinInterval().toSeconds() ) : 0.0f ); // 첫 것은 최소 간격 뒤에 나온다
+        _intervalTimer.start( pTable != nullptr ? pTable->getMinInterval() : Duration::zero() ); // 첫 것은 최소 간격 뒤에 나온다
         _spawnIDAllocator.restore( 1 );
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
     }
@@ -217,7 +217,7 @@ namespace sw
         if ( _intervalTimer.isActive() )
             return 0;
         spawnPending( 0.0f );
-        _intervalTimer.restart( rollInterval() ); // 늦은 만큼을 이어받아 빈도가 프레임률에 매이지 않는다
+        _intervalTimer.restart( Duration::fromSeconds( rollInterval() ) ); // 늦은 만큼을 이어받아 빈도가 프레임률에 매이지 않는다
         return 1;
     }
 

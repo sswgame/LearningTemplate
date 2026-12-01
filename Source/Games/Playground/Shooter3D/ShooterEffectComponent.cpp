@@ -18,7 +18,7 @@ namespace sw
 
     void ShooterEffectComponent::activate( float32 lifetime )
     {
-        _remaining.start( lifetime );
+        _remaining.start( Duration::fromSeconds( lifetime ) );
         _bShowing = SW_TRUE;
     }
 

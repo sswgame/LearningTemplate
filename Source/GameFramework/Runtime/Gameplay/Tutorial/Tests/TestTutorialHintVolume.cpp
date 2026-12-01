@@ -30,9 +30,9 @@ namespace
         PlayerNotificationKind _lastKind{};
         uint32                 _postCount{ 0 };
 
-        void postNotification( const string& text, float32 durationSeconds, PlayerNotificationKind kind ) override
+        void postNotification( const string& text, Duration duration, PlayerNotificationKind kind ) override
         {
-            (void)durationSeconds;
+            (void)duration;
             _lastText = text;
             _lastKind = kind;
             ++_postCount;

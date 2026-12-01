@@ -73,7 +73,7 @@ namespace sw
     class SW_GF_API AbilityTaskWaitDelay final : public AbilityTask
     {
     public:
-        AbilityTaskWaitDelay( float32 seconds, const Delegate<void()>& onFinished );
+        AbilityTaskWaitDelay( Duration delay, const Delegate<void()>& onFinished );
 
         void onActivate() override;
         void onTick( GameSeconds frameTime ) override;

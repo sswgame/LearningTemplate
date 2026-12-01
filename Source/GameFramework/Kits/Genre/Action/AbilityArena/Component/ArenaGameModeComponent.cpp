@@ -578,7 +578,7 @@ namespace sw
             }
             if ( unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) )
             {
-                unit._death = Countdown( static_cast<float32>( _deathLifeSpanSeconds.toSeconds() ) );
+                unit._death = Countdown( _deathLifeSpanSeconds );
                 if ( unit._kind == ArenaUnitKind::Player )
                 {
                     SW_LOG_INFO_ID( "ArenaGameMode.PlayerFellWaveAfter", "[Arena] the player fell on wave %# after %# kills", _wave, _killCount );
@@ -664,7 +664,7 @@ namespace sw
         }
         // 쓰러진 플레이어는 정리된 뒤 잠시 있다가 중앙에 다시 등장한다(웨이브는 이어진다).
         if ( _playerRespawn.has_value() == false )
-            _playerRespawn = Countdown( static_cast<float32>( _playerRespawnDelaySeconds.toSeconds() ) );
+            _playerRespawn = Countdown( _playerRespawnDelaySeconds );
         (void)_playerRespawn->update( GameSeconds{ deltaTime } );
         if ( _playerRespawn->isActive() )
             return;

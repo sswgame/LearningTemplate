@@ -257,7 +257,7 @@ namespace sw
         {
             UINotificationDef notification{};
             notification._text            = SW_LOCALIZED_MESSAGE( "Notification", "RestartRequired" ).str();
-            notification._durationSeconds = 6.0f;
+            notification._durationSeconds = Duration::fromSeconds( 6 );
             notification._kind            = UINotificationKind::Warning;
             engine::getSubsystem<UINotificationSubsystem>().post( notification );
         }

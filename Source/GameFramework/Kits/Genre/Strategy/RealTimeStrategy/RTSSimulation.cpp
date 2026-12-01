@@ -1549,7 +1549,7 @@ namespace sw
         if ( bPathStillValid )
             return;
         unit._moveGoal = target;
-        unit._repathTimer.start( _settings._repathInterval );
+        unit._repathTimer.start( Duration::fromSeconds( _settings._repathInterval ) );
         // 걸음 끝에 모아 푼다(`applyPathResults`) — 유닛 수만큼의 A* 가 워커로 나뉜다. 같은 걸음에 다시 다가가면 앞 요청은 버린다(마지막 목표가 이긴다).
         GridPathJob job;
         job._from         = unit._position;
@@ -1714,7 +1714,7 @@ namespace sw
             if ( unit._cooldown.isActive() == false )
             {
                 // 늦은 만큼을 이어받아 공격 빈도가 고정 걸음 격자에 맞춰 내려가지 않게 한다. 1.2초 쿨다운이 25걸음(1.25초)이 되면 안 된다.
-                unit._cooldown.restart( unit._pDef->_cooldown );
+                unit._cooldown.restart( Duration::fromSeconds( unit._pDef->_cooldown ) );
                 dealDamage( unit, *pTarget );
             }
             return;

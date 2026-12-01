@@ -220,9 +220,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kTickInterval    = 0.125f; ///< 이진수로 딱 맞는 값 — 테스트 프레임(1/64 초) 여덟
-        static constexpr uint32  kSlowSubTick     = 1;
-        static constexpr float32 kSlowTickSeconds = 0.5f;
+        static constexpr float32  kTickInterval     = 0.125f; ///< 이진수로 딱 맞는 값 — 테스트 프레임(1/64 초) 여덟
+        static constexpr uint32   kSlowSubTick      = 1;
+        static constexpr Duration kSlowTickInterval = Duration::fromMilliseconds( 500 );
 
         vector<uint32> _listTickFrame;      ///< 주 틱이 돈 프레임(주기 수만큼 되풀이해 적는다)
         uint32*        _pFrame{ nullptr };  ///< 테스트가 세는 프레임
@@ -233,7 +233,7 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
-            (void)registerSubTick( TickGroup::DuringPhysics, kSlowSubTick, TickPhase::Normal, 0, kSlowTickSeconds );
+            (void)registerSubTick( TickGroup::DuringPhysics, kSlowSubTick, TickPhase::Normal, 0, kSlowTickInterval );
         }
 
         void onTick( TickContext& context ) override

@@ -120,7 +120,7 @@ namespace sw
             endAbility();
             return;
         }
-        (void)waitDelay( *duration, SW_DELEGATE_METHOD( Delegate<void()>, &ArenaDashAbility::handleDashFinished, this ) );
+        (void)waitDelay( Duration::fromSeconds( *duration ), SW_DELEGATE_METHOD( Delegate<void()>, &ArenaDashAbility::handleDashFinished, this ) );
     }
 
     void ArenaDashAbility::handleDashFinished()

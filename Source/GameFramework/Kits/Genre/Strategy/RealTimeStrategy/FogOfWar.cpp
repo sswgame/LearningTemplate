@@ -29,7 +29,7 @@ namespace sw
         _repaintTimer.update( frameTime );
         if ( _repaintTimer.isActive() )
             return false;
-        _repaintTimer.start( interval );
+        _repaintTimer.start( Duration::fromSeconds( interval ) );
         return true;
     }
 

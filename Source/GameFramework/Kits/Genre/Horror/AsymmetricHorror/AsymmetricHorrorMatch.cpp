@@ -559,7 +559,7 @@ namespace sw
         const bool bFast       = target._lastMoveSpeed >= rules._survivorSpeed * rules._window._fastSpeedRatio;
         target._activity       = SurvivorActivity::Vaulting;
         target._activityTarget = window;
-        target._vaultRemaining.start( static_cast<float32>( ( bFast ? rules._window._fastTimeSeconds : rules._window._mediumTimeSeconds ).toSeconds() ) );
+        target._vaultRemaining.start( bFast ? rules._window._fastTimeSeconds : rules._window._mediumTimeSeconds );
         target._vaultExit = AsymmetricHorrorMatchInternal::computeVaultExit( target._position, frame._position );
         pushEvent( AsymmetricHorrorEvent::Kind::Vaulted, survivor, window, bFast ? 1.0f : 0.0f, frame._position );
         awardScore( target._score, "Vault", 1.0f );
@@ -697,14 +697,14 @@ namespace sw
         }
         if ( victim < 0 )
         {
-            _killer._attackCooldown.start( static_cast<float32>( def._missCooldownSeconds.toSeconds() ) );
+            _killer._attackCooldown.start( def._missCooldownSeconds );
             pushEvent( AsymmetricHorrorEvent::Kind::Missed, nullopt, nullopt, 0.0f, _killer._position );
             return KillerAttackResult::Missed;
         }
 
         AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( victim )];
         leaveActivity( victim );
-        _killer._attackCooldown.start( static_cast<float32>( def._hitCooldownSeconds.toSeconds() ) );
+        _killer._attackCooldown.start( def._hitCooldownSeconds );
         _match.reportDamage( _killer._participant, target._participant, 1.0f );
         (void)target._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         target._healthMachine.discardEvents();
@@ -717,7 +717,7 @@ namespace sw
             return KillerAttackResult::Downed;
         }
         target._state = SurvivorState::Injured;
-        target._hasteRemaining.start( static_cast<float32>( _pCatalog->getRules()._hitHasteTimeSeconds.toSeconds() ) );
+        target._hasteRemaining.start( _pCatalog->getRules()._hitHasteTimeSeconds );
         pushEvent( AsymmetricHorrorEvent::Kind::Hit, victim, nullopt, 0.0f, target._position );
         return KillerAttackResult::Hit;
     }
@@ -796,7 +796,7 @@ namespace sw
         if ( _listPalletState[static_cast<size_t>( pallet )] != PalletState::Dropped ||
              isNear( _killer._position, _listPallet[static_cast<size_t>( pallet )], _pCatalog->getRules()._interactRange ) == false )
             return false;
-        _killer._busyRemaining.start( static_cast<float32>( _pCatalog->getRules()._pallet._breakTimeSeconds.toSeconds() ) );
+        _killer._busyRemaining.start( _pCatalog->getRules()._pallet._breakTimeSeconds );
         _killer._breakingPallet = pallet;
         return true;
     }
@@ -809,7 +809,7 @@ namespace sw
         const AsymmetricHorrorWindow& frame = _listWindow[static_cast<size_t>( window )];
         if ( isNear( _killer._position, frame._position, _pCatalog->getRules()._interactRange ) == false )
             return false;
-        _killer._busyRemaining.start( static_cast<float32>( _pCatalog->getRules()._window._killerTimeSeconds.toSeconds() ) );
+        _killer._busyRemaining.start( _pCatalog->getRules()._window._killerTimeSeconds );
         _killer._busyExit  = AsymmetricHorrorMatchInternal::computeVaultExit( _killer._position, frame._position );
         _killer._bVaulting = SW_TRUE;
         pushEvent( AsymmetricHorrorEvent::Kind::Vaulted, nullopt, window, 0.0f, frame._position );
@@ -824,7 +824,7 @@ namespace sw
         const float3& position = _listLocker[static_cast<size_t>( locker )];
         if ( isNear( _killer._position, position, _pCatalog->getRules()._interactRange ) == false )
             return false;
-        _killer._busyRemaining.start( static_cast<float32>( _pCatalog->getRules()._locker._searchTimeSeconds.toSeconds() ) );
+        _killer._busyRemaining.start( _pCatalog->getRules()._locker._searchTimeSeconds );
         const int32 occupant = _listLockerOccupant[static_cast<size_t>( locker )];
         if ( occupant < 0 )
             return false;
@@ -872,8 +872,8 @@ namespace sw
         const bool bAbilityUnavailable = _killer._pDef == nullptr || _killer._pDef->_abilityDurationSeconds <= Duration::zero() || _killer.canAct() == false || _killer._abilityCooldown.isActive() || isEnded();
         if ( bAbilityUnavailable )
             return false;
-        _killer._abilityCooldown.start( static_cast<float32>( _killer._pDef->_abilityCooldownSeconds.toSeconds() ) );
-        _killer._abilityRemaining.start( static_cast<float32>( _killer._pDef->_abilityDurationSeconds.toSeconds() ) );
+        _killer._abilityCooldown.start( _killer._pDef->_abilityCooldownSeconds );
+        _killer._abilityRemaining.start( _killer._pDef->_abilityDurationSeconds );
         pushEvent( AsymmetricHorrorEvent::Kind::KillerAbilityUsed, nullopt, nullopt, static_cast<float32>( _killer._pDef->_abilityDurationSeconds.toSeconds() ), _killer._position );
         return true;
     }
@@ -1049,7 +1049,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::stunKiller( float32 seconds )
     {
-        _killer._stunRemaining.extendTo( seconds );
+        _killer._stunRemaining.extendTo( Duration::fromSeconds( seconds ) );
         _killer._busyRemaining.clear();
         _killer._breakingPallet = constant::invalid_index::kInt32;
         if ( _killer._bVaulting == SW_TRUE )
@@ -1065,7 +1065,7 @@ namespace sw
         if ( _bCollapseStarted == SW_TRUE )
             return;
         _bCollapseStarted = SW_TRUE;
-        _collapseRemaining.start( static_cast<float32>( _pCatalog->getRules()._endgame._collapseTimeSeconds.toSeconds() ) );
+        _collapseRemaining.start( _pCatalog->getRules()._endgame._collapseTimeSeconds );
         pushEvent( AsymmetricHorrorEvent::Kind::CollapseStarted, nullopt, nullopt, _collapseRemaining.getRemaining(), float3{} );
     }
 
@@ -1145,7 +1145,7 @@ namespace sw
         {
             AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
             target._noiseRadius              = MathUtil::max( target._noiseRadius, radius );
-            target._noiseRemaining.start( _settings._fixedStep * 2.0f );
+            target._noiseRemaining.start( Duration::fromSeconds( _settings._fixedStep * 2.0f ) );
         }
         pushEvent( AsymmetricHorrorEvent::Kind::Noise, survivor, nullopt, radius, position );
     }

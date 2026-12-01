@@ -303,7 +303,7 @@ namespace sw
         (void)context;
     }
 
-    SubTickHandle Component::registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, float32 interval )
+    SubTickHandle Component::registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval )
     {
         if ( subTickID == 0 )
             return {};
@@ -312,10 +312,9 @@ namespace sw
             SW_LOG_WARNING_ID( "Component.SubTickAsksTick", "Sub-tick %# asks for tick group %#, which does not exist - not registered", subTickID, static_cast<uint32>( group ) );
             return {};
         }
-        const bool bValidInterval = interval >= 0.0f; // NaN 도 여기서 걸러진다
-        if ( bValidInterval == false )
+        if ( interval < Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "Component.SubTickInterval", "Sub-tick %# asks for the interval %# s - an interval is 0 (every frame) or longer; not registered", subTickID, interval );
+            SW_LOG_ERROR_ID( "Component.SubTickInterval", "Sub-tick %# asks for the interval %# s - an interval is 0 (every frame) or longer; not registered", subTickID, interval.toSeconds() );
             return {};
         }
         if ( priority > kMaxTickPriority )
@@ -331,7 +330,7 @@ namespace sw
 
         if ( SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID ) )
         {
-            pInfo->_interval = interval;
+            pInfo->_interval = static_cast<float32>( interval.toSeconds() ); // 틱 차례 계산(`TickTurn`)이 게임 시간 float 초로 센다
             pInfo->_group    = group;
             pInfo->_phase    = phase;
             pInfo->_priority = priority;
@@ -344,7 +343,7 @@ namespace sw
 
         SubTickInfo newInfo{};
         newInfo._subTickID = subTickID;
-        newInfo._interval  = interval;
+        newInfo._interval  = static_cast<float32>( interval.toSeconds() );
         newInfo._group     = group;
         newInfo._phase     = phase;
         newInfo._priority  = priority;

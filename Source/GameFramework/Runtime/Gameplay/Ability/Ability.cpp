@@ -195,9 +195,9 @@ namespace sw
         return pRaw;
     }
 
-    AbilityTask* Ability::waitDelay( float32 seconds, const Delegate<void()>& onFinished )
+    AbilityTask* Ability::waitDelay( Duration delay, const Delegate<void()>& onFinished )
     {
-        return addTask( make_unique<AbilityTaskWaitDelay>( seconds, onFinished ) );
+        return addTask( make_unique<AbilityTaskWaitDelay>( delay, onFinished ) );
     }
 
     AbilityTask* Ability::waitGameplayEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce )

@@ -86,7 +86,7 @@ namespace
                 outArchive << float3{};
                 outArchive << _flee;
                 outArchive << _hp;
-                StateIO::writeCountdown( outArchive, Countdown( 1.0f ) );
+                StateIO::writeCountdown( outArchive, Countdown( Duration::fromSeconds( 1 ) ) );
                 outArchive << _id;
                 outArchive << _state;
             }

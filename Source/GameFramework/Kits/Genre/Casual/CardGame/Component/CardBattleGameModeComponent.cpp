@@ -58,7 +58,7 @@ namespace sw
         if ( openBattle( battle ) == false )
             return false;
         _battle = std::move( battle );
-        _autoPlayTimer.start( static_cast<float32>( _autoPlayIntervalSeconds.toSeconds() ) );
+        _autoPlayTimer.start( _autoPlayIntervalSeconds );
         return true;
     }
 
@@ -158,7 +158,7 @@ namespace sw
         if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
         {
             stepAutoPlay();
-            _autoPlayTimer.start( static_cast<float32>( _autoPlayIntervalSeconds.toSeconds() ) );
+            _autoPlayTimer.start( _autoPlayIntervalSeconds );
             settle();
         }
     }

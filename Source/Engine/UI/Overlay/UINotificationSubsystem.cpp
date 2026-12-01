@@ -80,11 +80,11 @@ namespace sw
         return kArrDependency;
     }
 
-    void UINotificationSubsystem::postNotification( const string& text, const float32 durationSeconds, const PlayerNotificationKind kind )
+    void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const PlayerNotificationKind kind )
     {
         UINotificationDef notification{};
         notification._text            = text;
-        notification._durationSeconds = durationSeconds;
+        notification._durationSeconds = duration;
         if ( kind == PlayerNotificationKind::Hint )
         {
             notification._kind     = UINotificationKind::Hint;
@@ -141,7 +141,7 @@ namespace sw
         VectorUtil::removeIf( _listFading, isFadeDone );
         // 1) 보이는 알림의 시간: 끝난 것을 내린다(자리는 바로 비고, 위젯은 페이드 뒤에 지운다).
         const auto isTimeUp = []( const Entry& entry )
-        { return ( entry._ageSeconds < entry._desc._durationSeconds ) == false; };
+        { return ( entry._ageSeconds < static_cast<float32>( entry._desc._durationSeconds.toSeconds() ) ) == false; };
         for ( Entry& entry : _listVisible )
         {
             entry._ageSeconds += unscaledDeltaTime.count();

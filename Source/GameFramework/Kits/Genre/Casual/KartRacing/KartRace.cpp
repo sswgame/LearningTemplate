@@ -271,7 +271,7 @@ namespace sw
         if ( _pGhost != nullptr )
             startGhostRecording( _ghostRacer, *_pGhost );
         _phase = MatchPhase::Warmup;
-        _countdown.start( static_cast<float32>( _settings._countdownSeconds.toSeconds() ) );
+        _countdown.start( _settings._countdownSeconds );
         _raceTime = 0.0f;
         updatePlaces();
         if ( _countdown.isActive() == false )
@@ -592,7 +592,7 @@ namespace sw
                 if ( kart._bFinished == SW_TRUE || float3::getHorizontalDistanceSquared( kart._motor.getPosition(), listBox[boxIndex] ) > reach * reach )
                     continue;
                 // 상자는 들고 있어도 깨진다. 빈 손이면 순위 테이블로 뽑는다.
-                _listItemBoxTimer[boxIndex].start( static_cast<float32>( _settings._itemBoxRespawnSeconds.toSeconds() ) );
+                _listItemBoxTimer[boxIndex].start( _settings._itemBoxRespawnSeconds );
                 hashed_string itemID;
                 if ( kart._itemID.empty() )
                 {
@@ -679,12 +679,12 @@ namespace sw
             }
             case KartItemKind::Booster:
             {
-                kart._motor.startBoost( static_cast<float32>( pItem->_boostTime.toSeconds() ), -1 );
+                kart._motor.startBoost( pItem->_boostTime, -1 );
                 break;
             }
             case KartItemKind::Shield:
             {
-                kart._shieldTime.start( static_cast<float32>( pItem->_shieldTime.toSeconds() ) );
+                kart._shieldTime.start( pItem->_shieldTime );
                 break;
             }
         }
@@ -796,7 +796,7 @@ namespace sw
         const float3& velocity = kart._motor.getVelocity();
         const float32 cut      = 1.0f - MathUtil::saturate( def._hitSpeedScale );
         kart._motor.addImpulse( float3{ -velocity._x * cut, 0.0f, -velocity._z * cut } );
-        kart._spinTime.extendTo( static_cast<float32>( def._spinTime.toSeconds() ) );
+        kart._spinTime.extendTo( def._spinTime );
         pushEvent( KartRaceEvent::Kind::Hit, victim, attacker, static_cast<int32>( def._kind ), _raceTime );
         _eventBuffer.getLast()._itemID = itemID;
         return true;

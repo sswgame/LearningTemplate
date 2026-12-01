@@ -156,8 +156,8 @@ namespace sw
         uint32 _offscreenUpdateRateDivisor{ 1 };
         PROPERTY( Min = 1, Tooltip = "Upper bound the budget allocator may raise a divisor to" )
         uint32 _maxUpdateRateDivisor{ 16 };
-        PROPERTY( Min = 0.0, Units = ms, Tooltip = "Animation budget per frame (0: unlimited)" )
-        float32 _budgetMilliseconds{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Animation budget per frame (0: unlimited)" )
+        Duration _budgetMilliseconds{};
         PROPERTY( Min = 0.0, Tooltip = "Modelled cost of one pose evaluation in microseconds - the budget divides by this, never by measured time (required when the budget is on)" )
         float32 _meshCostMicroseconds{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Crowd skeletalMeshes smaller than this on screen are drawn with vertex animation (0: never)" )

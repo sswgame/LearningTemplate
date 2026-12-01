@@ -214,7 +214,7 @@ namespace sw
             return;
         }
         _phase = PartyGamePhase::Intermission;
-        _phaseTimer.start( static_cast<float32>( _intermissionSeconds.toSeconds() ) );
+        _phaseTimer.start( _intermissionSeconds );
     }
 
     void PartyGameModeComponent::updateMatch( GameSeconds frameTime )

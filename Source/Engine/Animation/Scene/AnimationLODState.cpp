@@ -45,7 +45,7 @@ namespace sw
             context.addError( "AnimationLOD.AnimationLODSettingsLast", "the last rate level must have _minScreenSize 0" );
             return;
         }
-        if ( _budgetMilliseconds > 0.0f && _meshCostMicroseconds <= 0.0f )
+        if ( _budgetMilliseconds > Duration::zero() && _meshCostMicroseconds <= 0.0f )
         {
             context.addError( "AnimationLOD.AnimationLODSettingsBudgetMilliseconds", "_budgetMilliseconds is set but _meshCostMicroseconds is not - the budget needs a modelled skeletalMesh cost" );
             return;

@@ -376,7 +376,7 @@ namespace sw
         _phase           = MonsterHuntPhase::Hunt;
         _monsterHP       = _monsterMaxHP;
         _monsterPosition = _spawnPosition;
-        _monsterAttack.start( static_cast<float32>( _monsterAttackSeconds.toSeconds() ) );
+        _monsterAttack.start( _monsterAttackSeconds );
         getSoundQueue().queueEvent( _monsterSound );
         (void)_bestiary.investigate( _monster.key() ); // 이미 아는 단계면 그대로다
         reportEvents();
@@ -389,7 +389,7 @@ namespace sw
             return false;
         if ( _combat.performAction( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
-        _attackCooldown.start( static_cast<float32>( _attackCooldownSeconds.toSeconds() ) );
+        _attackCooldown.start( _attackCooldownSeconds );
         const hashed_string& swingSound = bStrong ? _strongSound : _fastSound;
         getSoundQueue().queueEvent( swingSound );
         if ( computeMonsterDistance() > _attackReach )
@@ -408,7 +408,7 @@ namespace sw
     {
         if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
             return false;
-        _dodge.start( static_cast<float32>( _dodgeSeconds.toSeconds() ) );
+        _dodge.start( _dodgeSeconds );
         getSoundQueue().queueEvent( _dodgeSound );
         return true;
     }
@@ -533,7 +533,7 @@ namespace sw
             _monsterPosition += WalkSweep::walkOnGround( getObjectManager(), getMonsterPosition(), toPlayer, _bodyRadius ); // 바위에 막히면 따라 미끄러진다
         }
         const bool bInReach = computeMonsterDistance() <= _monsterReach + MathUtil::kLooseEpsilon;
-        if ( _monsterAttack.updateRepeat( frameTime, static_cast<float32>( _monsterAttackSeconds.toSeconds() ), bInReach ) == false || _dodge.isActive() )
+        if ( _monsterAttack.updateRepeat( frameTime, _monsterAttackSeconds, bInReach ) == false || _dodge.isActive() )
             return;
         _combat.registerHitTaken();
         getSoundQueue().queueEvent( _hurtSound );

@@ -65,7 +65,7 @@ namespace sw
                 IPlayerNotificationSink* pNotifications = game::findSubsystem<IPlayerNotificationSink>();
                 if ( pNotifications == nullptr )
                     return ActionResult::Failed; // 서버처럼 알림 화면이 없다
-                pNotifications->postNotification( params._text, static_cast<float32>( params._durationSeconds.toSeconds() ), PlayerNotificationKind::Hint );
+                pNotifications->postNotification( params._text, params._durationSeconds, PlayerNotificationKind::Hint );
                 return ActionResult::Succeeded;
             }
         };

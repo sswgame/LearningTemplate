@@ -190,7 +190,7 @@ namespace sw
 
     void GameModeComponent::startStatusLog( Duration interval )
     {
-        (void)registerSubTick( TickGroup::PrePhysics, kStatusSubTick, TickPhase::Normal, 0, static_cast<float32>( interval.toSeconds() ) ); // 핸들은 쓰지 않는다 — id 로 다룬다
+        (void)registerSubTick( TickGroup::PrePhysics, kStatusSubTick, TickPhase::Normal, 0, interval ); // 핸들은 쓰지 않는다 — id 로 다룬다
     }
 
     void GameModeComponent::deferRules( TickContext& context )

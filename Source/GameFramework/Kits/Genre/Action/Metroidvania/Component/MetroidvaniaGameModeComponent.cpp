@@ -297,7 +297,7 @@ namespace sw
         const bool bCanSwing = _command._bAttackPressed == SW_TRUE && _attackCooldown.isActive() == false && _player.tryAttack();
         if ( bCanSwing )
         {
-            _attackCooldown.start( static_cast<float32>( _playerAttackIntervalSeconds.toSeconds() ) );
+            _attackCooldown.start( _playerAttackIntervalSeconds );
             getSoundQueue().queueEvent( _swingSound );
             swing();
         }
@@ -323,7 +323,7 @@ namespace sw
             }
             if ( enemy._startup.update( step ) )
             {
-                enemy._cooldown.start( static_cast<float32>( _enemyIntervalSeconds.toSeconds() ) );
+                enemy._cooldown.start( _enemyIntervalSeconds );
                 if ( bInReach == false )
                     continue;
                 // 패리 · 막기는 전투원이 정한다.
@@ -332,7 +332,7 @@ namespace sw
             }
             else if ( bInReach && enemy._startup.isActive() == false && enemy._cooldown.isActive() == false )
             {
-                enemy._startup.start( static_cast<float32>( _enemyStartupSeconds.toSeconds() ) );
+                enemy._startup.start( _enemyStartupSeconds );
             }
         }
     }
@@ -417,7 +417,7 @@ namespace sw
         (void)_deathRest.die( _area, _motor.getPosition(), _player.getHealthMachine() );
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         _phase = MetroidvaniaPhase::Dead;
-        _respawnDelay.start( static_cast<float32>( _respawnDelaySeconds.toSeconds() ) );
+        _respawnDelay.start( _respawnDelaySeconds );
     }
 
     void MetroidvaniaGameModeComponent::respawnPlayer()

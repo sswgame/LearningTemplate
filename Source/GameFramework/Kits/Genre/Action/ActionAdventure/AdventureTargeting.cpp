@@ -85,14 +85,14 @@ namespace sw
             if ( bBack )
             {
                 _state = AdventureTargetingState::Backflip;
-                _evade.start( static_cast<float32>( _settings._backflipDurationSeconds.toSeconds() ) );
+                _evade.start( _settings._backflipDurationSeconds );
             }
             else
             {
                 _state = bToRight ? AdventureTargetingState::SideHopRight : AdventureTargetingState::SideHopLeft;
-                _evade.start( static_cast<float32>( _settings._sideHopDurationSeconds.toSeconds() ) );
+                _evade.start( _settings._sideHopDurationSeconds );
             }
-            _invulnerable.start( static_cast<float32>( _settings._evadeInvulnerableSeconds.toSeconds() ) );
+            _invulnerable.start( _settings._evadeInvulnerableSeconds );
             return _state;
         }
         if ( bSide )

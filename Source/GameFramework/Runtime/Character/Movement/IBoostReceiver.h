@@ -3,7 +3,7 @@
  * @brief 부스트(대시 판 · 버섯)를 받는 이동 컴포넌트가 내보내는 리플렉션 인터페이스입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/Duration.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -24,7 +24,7 @@ namespace sw
 
         virtual ~IBoostReceiver() = default;
 
-        /** @brief @p durationSeconds 초 부스트를 겁니다. 받는 쪽이 부스트를 쓰지 않으면(모듈이 꺼짐 · 시간 0 이하) false 입니다. */
-        [[nodiscard]] virtual bool receiveBoost( float32 durationSeconds ) = 0;
+        /** @brief @p duration 동안 부스트를 겁니다. 받는 쪽이 부스트를 쓰지 않으면(모듈이 꺼짐 · 시간 0 이하) false 입니다. */
+        [[nodiscard]] virtual bool receiveBoost( Duration duration ) = 0;
     };
 } // namespace sw

@@ -73,7 +73,7 @@ namespace sw
 
     void InteractionProgress::scheduleSkillCheck()
     {
-        _skillCheckCountdown.start( _config._skillCheckInterval > 0.0f ? _config._skillCheckInterval * _random.nextRange( 0.5f, 1.5f ) : 0.0f );
+        _skillCheckCountdown.start( Duration::fromSeconds( _config._skillCheckInterval > 0.0f ? _config._skillCheckInterval * _random.nextRange( 0.5f, 1.5f ) : 0.0f ) );
     }
 
     void InteractionProgress::pushEvent( InteractionEvent::Kind kind, uint32 actorID, float32 value )
