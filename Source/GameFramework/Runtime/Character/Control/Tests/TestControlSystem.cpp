@@ -74,6 +74,29 @@ namespace
             return intent;
         }
     };
+
+    /** @brief 조종 시스템의 틱에 서 있는 세계입니다. 키는 바이트 하나다(기록기 시작만 쓴다). */
+    class ControlTickWorld final : public IIntentRewindWorld
+    {
+    public:
+        explicit ControlTickWorld( const ControlSystem& system )
+            : _system{ system }
+        {
+        }
+        uint32 getTick() const override { return _system.getTick(); }
+        bool   loadRecording( const ReplayFile& ) override { return true; }
+        bool   captureKey( vector<uint8>& outBytes ) override
+        {
+            outBytes.assign( 1, uint8{ 0 } );
+            return true;
+        }
+        bool   restoreKey( uint32, const vector<uint8>& ) override { return false; }
+        void   stepTick() override {}
+        uint64 stepReplayTick( float32 ) override { return 0; }
+
+    private:
+        const ControlSystem& _system;
+    };
 } // namespace
 
 // ---------------------------------------------------------------------- 의도
@@ -505,29 +528,6 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
 /** @brief 리플레이 기록기를 붙이면 시뮬레이션이 돈 틱마다 상태 해시 · dt · 의도 덩이가 그 틱 번호로 하나씩 쌓이고, 떼면 멈춘다. 기록기의 시작 틱에 서 있지 않으면 붙지 않는다 */
 SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
 {
-    /** @brief 조종 시스템의 틱에 서 있는 세계입니다. 키는 바이트 하나다(기록기 시작만 쓴다). */
-    class ControlTickWorld final : public IIntentRewindWorld
-    {
-    public:
-        explicit ControlTickWorld( const ControlSystem& system )
-            : _system{ system }
-        {
-        }
-        uint32 getTick() const override { return _system.getTick(); }
-        bool   loadRecording( const ReplayFile& ) override { return true; }
-        bool   captureKey( vector<uint8>& outBytes ) override
-        {
-            outBytes.assign( 1, uint8{ 0 } );
-            return true;
-        }
-        bool   restoreKey( uint32, const vector<uint8>& ) override { return false; }
-        void   stepTick() override {}
-        uint64 stepReplayTick( float32 ) override { return 0; }
-
-    private:
-        const ControlSystem& _system;
-    };
-
     SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
     ControlRig     rig;
     ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
@@ -575,6 +575,55 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     SW_REQUIRE_TRUE( system.attachReplayRecorder( *late ) );
     rig._manager.removeFrameSystem<ControlSystem>();
     SW_EXPECT_FALSE( late->isAttached() );
+}
+
+/**
+ * @brief 뗀 기록기는 뗀 틱에 선 조종 시스템에만 다시 붙고(로컬 킬캠 복귀), 다시 붙은 뒤의 dt · 의도 덩이가 빈틈 없이 이어진다.
+ * @details 킬캠은 기록기를 떼고 지난 틱을 돈 뒤 죽은 자리 키로 돌아온다. 키 복원이 세운 새 조종 시스템은 의도 기록이 비어 있다(`setRecording( false )` 로 흉내 낸다).
+ */
+SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
+{
+    SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
+    ControlRig     rig;
+    ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
+    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ), ControlRig::makeMove( 0.25f ), ControlRig::makeMove( -0.5f ) }, false );
+    ControlTickWorld         world{ system };
+    expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    SW_REQUIRE_TRUE( system.attachReplayRecorder( recorder ) );
+    rig.update();
+    rig.update();
+    system.detachReplayRecorder();
+    SW_EXPECT_EQUAL( 0u, recorder.getStartTick() );
+    SW_EXPECT_EQUAL( 2u, recorder.getAttachTick() );
+
+    system.setTick( 1 ); // 킬캠이 지난 틱을 도는 자리
+    SW_EXPECT_FALSE( system.attachReplayRecorder( recorder ) );
+    system.setTick( 2 ); // 죽은 자리 키로 돌아온 자리
+    system.setRecording( false );
+    SW_REQUIRE_TRUE( system.attachReplayRecorder( recorder ) );
+    rig.update();
+    rig.update();
+    system.detachReplayRecorder();
+
+    uint32 deltaCount = 0;
+    for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
+    {
+        if ( chunk._track != ReplayTrack::FrameDelta )
+            continue;
+        SW_EXPECT_EQUAL( deltaCount, chunk._tick );
+        ++deltaCount;
+    }
+    SW_EXPECT_EQUAL( 4u, deltaCount );
+    ControlIntentHistory loaded;
+    SW_REQUIRE_TRUE( loaded.readChunks( recorder.getFile(), "test" ).has_value() );
+    SW_REQUIRE_EQUAL( 1, loaded.getTrackCount() );
+    SW_EXPECT_EQUAL( 0u, loaded.getTrack( 0 )._firstTick );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listIntent.size() );
+    SW_EXPECT_EQUAL( -0.5f, listIntent[3]._move._y );
 }
 
 // ---------------------------------------------------------------------- 재생 진입점

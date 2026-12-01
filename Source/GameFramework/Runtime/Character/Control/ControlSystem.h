@@ -149,10 +149,11 @@ namespace sw
          * @details 시뮬레이션이 돈 틱(dt > 0)마다 틱 첫머리의 상태 해시와 그 틱의 의도 · dt 를 기록기에 넣는다. 언리얼 `UDemoNetDriver` 가 틱마다 스트리머에 덩이를 넘기는 자리다.
          *          연결은 두 쪽 수명에 묶인다. 이 시스템이 사라지면(장면을 내림 · 마지막 폰이 빠짐 · 키 복원) 소멸자가 끊고(`ReplayRecorder::isAttached` 가 거짓),
          *          기록기가 먼저 사라지면 기록기의 소멸자가 끊는다. 어느 쪽에도 사라진 주소가 남지 않는다. 앞에 붙은 다른 기록기는 떼어진다.
-         * @return 이 시스템이 기록기의 시작 틱(첫 키 틱)에 서 있지 않거나 기록기가 이미 다른 시스템에 붙어 있으면 오류를 남기고 붙이지 않는다. 첫 키와 첫 dt 가 같은 틱이어야 재생이 첫 키에서 시작할 수 있다.
+         * @return 이 시스템이 기록기가 받을 틱(`ReplayRecorder::getAttachTick`, 처음은 첫 키 틱 · 뗀 뒤는 뗀 틱)에 서 있지 않거나 기록기가 이미 다른 시스템에 붙어 있으면
+         *         오류를 남기고 붙이지 않는다. 첫 키와 첫 dt 가 같은 틱이어야 재생이 첫 키에서 시작하고, 다시 붙을 때 그 틱이어야 dt 가 빈틈 없이 이어진다.
          */
         [[nodiscard]] bool attachReplayRecorder( ReplayRecorder& recorder );
-        /** @brief 붙은 기록기를 뗍니다. 없으면 할 일이 없습니다. */
+        /** @brief 붙은 기록기를 뗍니다. 기록기는 지금 틱을 다시 받을 틱으로 적는다. 없으면 할 일이 없습니다. */
         void detachReplayRecorder();
         /**
          * @brief 시뮬레이션이 도는 틱(dt > 0)마다 틱 첫머리의 상태 해시를 잴지 정합니다. 리플레이 기록기가 붙어 있으면 이 값과 상관없이 잰다.
@@ -167,6 +168,8 @@ namespace sw
          * @details 두 리플레이가 갈라진 틱에서 어느 오브젝트가 다른지 짚는 데 쓴다(`replay.diff`). 씬 순회 열쇠를 이 시스템만 받으므로 여기 둔다.
          */
         static void collectStateObjects( const GameObjectManager& manager, vector<SceneObjectHash>& outListObject );
+        /** @brief @p manager 의 지금 상태 해시입니다(틱 첫머리에 재면 `getTickStateHash` 와 같은 값). 로컬 킬캠이 죽은 자리와 복귀한 자리를 견줄 때 틱 밖에서 잰다. */
+        static uint64 computeStateHash( const GameObjectManager& manager );
         /**
          * @brief 다음 틱 첫머리에 @p controller 가 @p pawn 을 쥐게 합니다. @p pawn 이 무효면 놓게 합니다.
          * @details 조종자가 의도를 내는 중(`produceIntent`)에 빙의를 옮길 때 쓴다.

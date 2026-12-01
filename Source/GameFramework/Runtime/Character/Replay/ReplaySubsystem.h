@@ -11,6 +11,7 @@
  *          게임 스레드에서만 씁니다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -27,6 +28,7 @@ namespace sw
 {
     class AbsolutePath;
     class GameInstance;
+    class GameObjectManager;
     class ReplayPlayer;
 
     /**
@@ -97,11 +99,23 @@ namespace sw
         /** @brief 재생 카메라를 씬 자리 @p position · 회전(라디안, 피치 · 요 · 롤) @p rotation 으로 옮깁니다. 자유 시점이 꺼져 있으면 실패입니다. */
         [[nodiscard]] expected<void> setFreeCameraPose( const float3& position, const float3& rotation );
         bool                         isFreeCamera() const;
-        /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 틀고 있지 않으면 할 일이 없습니다. */
+        /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 킬캠이었으면 죽은 자리로 돌아가 기록을 잇는다(`startKillcam`). 틀고 있지 않으면 할 일이 없습니다. */
         void stopPlayback();
         bool isPlaying() const { return _pPlayback != nullptr; }
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
+
+        /**
+         * @brief 로컬 킬캠입니다. 지금 기록의 마지막 @p length(기록 시간)를 다시 튼 뒤 이 자리로 돌아와 기록을 잇는다(언리얼 리플레이 킬캠의 로컬 판).
+         * @details 지금 틱(죽은 자리)의 키를 찍어 `Restore` 로 표시하고(`ReplayRecorder::captureRestorePoint`) 기록기를 뗀 뒤, 기록 사본을 재생으로 열어
+         *          `ReplayPlayer::findTickBeforeEnd` 로 탐색한다. 트는 동안은 재생과 같다(게임 시간 정지 · 배속 · 자유 시점 · 갈라지면 멈춤). 끝나거나 멈추면(`stopPlayback`)
+         *          죽은 자리 키로 되돌리고 상태 해시를 죽은 자리와 견준 뒤(다르면 `ReplaySubsystem.KillcamStateDiffers`) 기록기를 다시 붙인다(`ReplaySubsystem.KillcamReturned`).
+         *          넷 판 킬캠(샷캠 연출, `KillcamComponent`)과는 따로다.
+         * @return 기록 중이 아니거나, 이미 킬캠 중이거나, 장면이 사라졌거나, 키를 찍지 못하면 실패이고 아무것도 바꾸지 않는다. 재생을 열거나 탐색하지 못하면 죽은 자리로 돌아와 실패를 돌려준다.
+         */
+        [[nodiscard]] expected<void> startKillcam( Duration length );
+        /** @brief 킬캠을 트는 중이면 true 입니다. 기록 중의 재생은 킬캠뿐이다. */
+        bool isKillcam() const { return _pRecording != nullptr && _pPlayback != nullptr; }
 
         /**
          * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.play` 가 쓴다.
@@ -125,6 +139,10 @@ namespace sw
 
         /** @brief 서버가 뽑은 씨앗을 지금 틱에 적습니다(`_seedSink` 가 부른다). 기록 중이 아니면 할 일이 없습니다. */
         void recordSeed( uint32 seed );
+        /** @brief @p file 을 @p manager 에 재생으로 열고 게임 시간 정지를 쥡니다(`startPlayback` · `startKillcam`). */
+        [[nodiscard]] expected<void> openPlayback( GameObjectManager& manager, ReplayFile file );
+        /** @brief 킬캠 재생을 닫은 뒤 부릅니다. 죽은 자리 키로 되돌려 해시를 견주고 기록기를 다시 붙입니다. 장면이 바뀌었거나 되돌리지 못하면 기록을 멈춥니다. */
+        void returnFromKillcam();
         /** @brief 재생 프레임 하나입니다. 끝 · 갈라짐 · 장면 바뀜이면 재생을 멈춥니다. */
         void updatePlayback();
         /** @brief 자유 시점이 켜져 있고 재생 카메라가 없으면(처음 · 키 복원 뒤) 기억한 자리에 세웁니다. 세우지 못하면 자유 시점을 끕니다. */

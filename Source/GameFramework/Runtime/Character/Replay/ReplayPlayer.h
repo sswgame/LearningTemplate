@@ -9,6 +9,7 @@
  *          - 검증: 틱마다 세계가 그 틱 안의 해시 자리(기록과 같은 지점, `IIntentRewindWorld::stepReplayTick`)에서 잰 해시를 그 틱의 `StateHash` 덩이와 견준다
  *            (키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다). 다르면 `Replay.Diverged` 를 남기고 그 틱을 돈 자리에서 멈춘다.
  *            갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
+ *          - 복원: `Restore` 덩이가 있는 틱은 돌기 전에 그 틱에 찍은 키로 돌아간다(로컬 킬캠 복귀, `ReplayRecorder::captureRestorePoint`). 기록한 게임이 돌아간 자리와 같은 상태에서 잇는다.
  *          게임 스레드 하나에서 씁니다. 파일과 세계는 재생기보다 오래 살아야 합니다.
  */
 #pragma once
@@ -109,10 +110,11 @@ namespace sw
 
         const ReplayFile*   _pFile;
         IIntentRewindWorld* _pWorld;
-        vector<KeyEntry>    _listKey;   ///< 틱 오름차순
-        vector<HashEntry>   _listHash;  ///< 틱 오름차순
-        vector<float32>     _listDelta; ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
-        uint32              _firstTick; ///< dt 가 있는 첫 틱(기록을 시작한 틱)
+        vector<KeyEntry>    _listKey;     ///< 틱 오름차순
+        vector<KeyEntry>    _listRestore; ///< 복원 표시의 틱과 돌아갈 키 덩이(틱 오름차순)
+        vector<HashEntry>   _listHash;    ///< 틱 오름차순
+        vector<float32>     _listDelta;   ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
+        uint32              _firstTick;   ///< dt 가 있는 첫 틱(기록을 시작한 틱)
         uint32              _endTick;
         uint32              _ticksPerFrame;
         uint32              _maxSeekTicksPerFrame;

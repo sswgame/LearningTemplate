@@ -52,14 +52,19 @@ namespace sw
         unique_ptr<ReplayRecorder> _pRecorder;       ///< 세계 주소를 빌린다(이 묶음이 힙에 있어 흔들리지 않는다)
         uint64                     _streamingSerial; ///< 도착을 마지막으로 거둔 스트리밍 번호(`SceneStreamingSubsystem::getChangeSerial`)
         vector<uint64>             _listArrival;     ///< 거둔 셀 키(프레임마다 다시 쓴다)
+        vector<uint8>              _killcamKey;      ///< 킬캠이 돌아올 죽은 자리의 키(킬캠 중이 아니면 비었다)
+        uint64                     _killcamHash;     ///< 죽은 자리의 상태 해시(복귀한 자리와 견준다)
 
         // 세계의 고정 dt 는 되감기 세션(`stepTick`)만 쓴다. 기록 · 재생은 틱마다 기록한 dt 로 돈다.
+        // 이 세계는 틀 트랙을 읽지 않아(`loadRecording` 을 부르지 않는다) 킬캠 복귀의 키 복원이 폰을 의도 재생에 넘기지 않는다.
         Recording( GameInstance& instance, GameObjectManager& manager )
             : _manager{ manager }
             , _world{ instance, manager, constant::time::kDefaultFixedStepSeconds }
             , _pRecorder{}
             , _streamingSerial{ 0 }
             , _listArrival{}
+            , _killcamKey{}
+            , _killcamHash{ 0 }
         {
         }
     };
@@ -142,6 +147,8 @@ namespace sw
     {
         if ( _pRecording == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no replay is being recorded" } );
+        if ( isKillcam() )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a killcam is playing - the recording resumes when it returns" } );
         ReplayFile file = _pRecording->_pRecorder->getFile();
         stopRecording();
         return file;
@@ -154,16 +161,88 @@ namespace sw
         GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
         if ( pManager == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "there is no active scene to play into" } );
+        stopPlayback();
+        return openPlayback( *pManager, std::move( file ) );
+    }
+
+    expected<void> ReplaySubsystem::openPlayback( GameObjectManager& manager, ReplayFile file )
+    {
         GameTimeScaleSubsystem* const pTimeScale = game::findSubsystem<GameTimeScaleSubsystem>();
         if ( pTimeScale == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "there is no game time service to hold the host's scene tick" } );
-        stopPlayback();
-        unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, *pManager, std::move( file ) );
+        unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, manager, std::move( file ) );
         if ( pPlayback->_player.open( pPlayback->_file, &pPlayback->_world, ReplaySubsystemInternal::kSeekTicksPerFrame ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not be opened (see the error above)" } );
         pPlayback->_pauseRequest = pTimeScale->addPauseRequest( GamePauseReason::Host );
         _pPlayback               = std::move( pPlayback );
         return {};
+    }
+
+    expected<void> ReplaySubsystem::startKillcam( Duration length )
+    {
+        if ( _pRecording == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "no replay is being recorded - the killcam replays the recording" } );
+        if ( _pPlayback != nullptr )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a killcam is already playing" } );
+        Recording& recording = *_pRecording;
+        if ( recording._pRecorder->isAttached() == false || ReplaySubsystemInternal::findActiveManager() != &recording._manager )
+            return unexpected( Error{ ErrorKind::NotFound, "the recorded scene went away (the recording stops this frame)" } );
+
+        // 죽은 자리를 키로 찍고 표시한다. 재생기도 이 틱에서 같은 키로 돌아가므로 기록은 복귀 뒤로 그대로 이어진다.
+        recording._killcamHash = ControlSystem::computeStateHash( recording._manager );
+        if ( recording._pRecorder->captureRestorePoint( recording._killcamKey ) == false )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the key of the death tick could not be captured" } );
+        // 킬캠은 지난 틱을 다시 돈다. 그 틱들이 기록에 다시 들지 않게 기록기를 먼저 뗀다(뗀 틱에 다시 붙는다, `ReplayRecorder::getAttachTick`).
+        ControlSystem::getOrCreate( recording._manager ).detachReplayRecorder();
+        expected<void> opened = openPlayback( recording._manager, recording._pRecorder->getFile() );
+        if ( opened.has_value() )
+        {
+            ReplayPlayer& player = _pPlayback->_player;
+            if ( player.seek( player.findTickBeforeEnd( length ) ) == false )
+                opened = unexpected( Error{ ErrorKind::InvalidArgument, "the killcam could not seek into the recording (see the error above)" } );
+        }
+        if ( opened.has_value() == false )
+        {
+            // 열다 만 재생도 장면을 지난 키로 되돌렸을 수 있다. 죽은 자리로 돌아가 기록을 잇는다.
+            if ( _pPlayback != nullptr )
+                stopPlayback();
+            else
+                returnFromKillcam();
+        }
+        return opened;
+    }
+
+    void ReplaySubsystem::returnFromKillcam()
+    {
+        Recording& recording = *_pRecording;
+        if ( ReplaySubsystemInternal::findActiveManager() != &recording._manager )
+        {
+            SW_LOG_WARNING_ID( "ReplaySubsystem.SceneChanged", "Replay recording stopped: the active scene changed during the killcam (a replay covers one scene)" );
+            stopRecording();
+            return;
+        }
+        const uint32  deathTick = recording._pRecorder->getAttachTick();
+        vector<uint8> key       = std::move( recording._killcamKey );
+        recording._killcamKey.clear();
+        if ( recording._world.restoreKey( deathTick, key ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamKeyNotRestored", "Replay killcam: the key of death tick %# could not be restored - the recording stops", deathTick );
+            stopRecording();
+            return;
+        }
+        // 재생기는 이 틱에서 같은 키로 돌아가므로 해시가 달라도 기록은 맞다. 다르면 키 복원이 상태를 잃는 것이라 플레이어가 본 게임이 바뀐다.
+        const uint64 restoredHash = ControlSystem::computeStateHash( recording._manager );
+        if ( restoredHash != recording._killcamHash )
+            SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam - the key snapshot loses state", deathTick, restoredHash,
+                             recording._killcamHash );
+        if ( ControlSystem::getOrCreate( recording._manager ).attachReplayRecorder( *recording._pRecorder ) == false )
+        {
+            stopRecording(); // 조종 시스템이 까닭을 남겼다
+            return;
+        }
+        // 킬캠 동안 오른 조각은 지난 틱을 돈 장면의 것이다. 도착은 복귀한 뒤에 오른 것만 적는다.
+        recording._streamingSerial = recording._manager.getSubsystem<SceneStreamingSubsystem>().getChangeSerial();
+        SW_LOG_INFO_ID( "ReplaySubsystem.KillcamReturned", "Replay killcam: returned to death tick %# (state hash %#), recording resumes", deathTick, restoredHash );
     }
 
     expected<void> ReplaySubsystem::seekPlayback( uint32 tick )
@@ -271,9 +350,12 @@ namespace sw
 
     void ReplaySubsystem::stopPlayback()
     {
-        if ( _pPlayback != nullptr )
-            destroyFreeCamera();
+        if ( _pPlayback == nullptr )
+            return;
+        destroyFreeCamera();
         _pPlayback.reset();
+        if ( _pRecording != nullptr )
+            returnFromKillcam(); // 기록 중의 재생은 킬캠뿐이다
     }
 
     const ReplayPlayer* ReplaySubsystem::findPlayer() const
@@ -314,7 +396,8 @@ namespace sw
         }
         if ( playback._player.isFinished() )
         {
-            SW_LOG_INFO_ID( "ReplaySubsystem.PlaybackFinished", "Replay playback finished at tick %#", playback._player.getEndTick() );
+            if ( isKillcam() == false ) // 킬캠은 복귀가 `ReplaySubsystem.KillcamReturned` 를 남긴다
+                SW_LOG_INFO_ID( "ReplaySubsystem.PlaybackFinished", "Replay playback finished at tick %#", playback._player.getEndTick() );
             stopPlayback();
         }
     }
@@ -331,7 +414,8 @@ namespace sw
 
     void ReplaySubsystem::recordSeed( uint32 seed )
     {
-        if ( _pRecording != nullptr )
+        // 킬캠이 지난 틱을 다시 돌며 뽑은 씨앗은 이미 그 틱에 적혀 있다.
+        if ( _pRecording != nullptr && _pPlayback == nullptr )
             _pRecording->_pRecorder->recordSeed( seed );
     }
 
@@ -339,7 +423,8 @@ namespace sw
     {
         if ( _pPlayback != nullptr )
             updatePlayback();
-        if ( _pRecording == nullptr )
+        // 킬캠 중에는 기록기가 떨어져 있고 장면이 지난 틱을 돈다. 끊김 검사 · 도착 · 키 찍기는 복귀한 뒤에 한다.
+        if ( _pRecording == nullptr || _pPlayback != nullptr )
             return;
         Recording& recording = *_pRecording;
         // 먼저 본다: 붙어 있으면 조종 시스템이 살아 있으니 그 장면(관리자)도 살아 있다.
