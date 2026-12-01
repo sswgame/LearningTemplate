@@ -3,7 +3,6 @@
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -18,12 +17,10 @@
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/CharacterDataReader.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
@@ -476,40 +473,6 @@ namespace sw::editor
 
             /** @brief 텍스처 임포트 규칙을 읽습니다. 없거나 깨졌으면 로드가 오류를 남기고 false 다 — 기본 규칙으로 굽지 않는다(결과가 말없이 바뀐다). */
             [[nodiscard]] static bool loadTextureConfig( TextureImportConfig& outConfig ) { return outConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ); }
-
-            /** @brief 에디터 명령의 얇은 진입입니다 — 정의 하나를 임포트 틀(`importSources`)로 대조하고 어긋났으면 굽는다. 스탬프 · DDC 는 `--import-models` 와 같은 한 길이다. */
-            static bool runBake( const vector<string>& listArgument, string& outReply )
-            {
-                if ( listArgument.size() != 1 )
-                    return false;
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                TextureImportConfig                      textureConfig{};
-                vector<TextureFormatFamily>              listCookFamily;
-                if ( loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
-                {
-                    outReply = "TextureImportConfig or the texture format table could not be read (see the log)";
-                    return false;
-                }
-                const AssetPaths&                assetPaths = editor::getSubsystem<AssetPaths>();
-                const OutfitAtlasRawImporter     importer{ assetPaths, textureConfig, listCookFamily };
-                const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-                if ( derivedDataCache.has_value() == false )
-                {
-                    replyBuilder.appendFormat( "DDC config: %# (%#)", derivedDataCache.error().message(), derivedDataCache.error().detail() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
-                }
-                AssetImportSummary summary = AssetImportDigestUtil::importSources( assetPaths.getRootFolderPath(), importer, listArgument, nullptr, *derivedDataCache );
-                summary.writePendingMeta( editor::getSubsystem<CommandLine>() );
-                for ( const string& problem : summary._listProblem )
-                {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.ImportProblem", "%#", problem.c_str() );
-                }
-                replyBuilder.appendFormat( "outfit atlas '%#': %# imported, %# problem(s)", listArgument[0], summary._importedCount,
-                                           static_cast<uint32>( summary._listProblem.size() ) );
-                outReply = string( replyBuilder.view() );
-                return summary._listProblem.empty();
-            }
         };
     } // namespace
 
@@ -643,8 +606,4 @@ namespace sw::editor
                         static_cast<uint32>( outResult._listTexturePath.size() ), atlasSize, atlasSize, meshFile.c_str() );
         return true;
     }
-
-    SW_DEV_COMMAND( AppearanceBakeAtlas, "appearance.bakeatlas", "appearance.bakeatlas <def.outfitatlas.xml>",
-                    "Import an outfit atlas def: merge its part meshes into one with atlas UVs and compose the atlas image(s) when the import stamp is stale (then run --import-textures)",
-                    &OutfitAtlasBakerInternal::runBake );
 } // namespace sw::editor
