@@ -151,6 +151,7 @@ namespace sw
 
     Material::Material( const CreateKey& )
         : _assetPath{}
+        , _assetIDHash{ 0 }
         , _desc{}
         , _data{}
         , _renderProxy{ MaterialRenderProxy::create() }
@@ -210,8 +211,9 @@ namespace sw
             ~InitStateFinish() { _material.setInitState( _bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); }
         } finishInitState{ *this };
 
-        _pRHIDevice = pRHI;
-        _assetPath  = assetRelativePath;
+        _pRHIDevice  = pRHI;
+        _assetPath   = assetRelativePath;
+        _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
         AssetLoadScope loadScope( "Material", assetRelativePath );
