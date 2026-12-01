@@ -60,8 +60,8 @@ namespace sw
         , _pActiveScene{ nullptr }
         , _listPreviewScene{}
         , _pFocusedScene{ nullptr }
-        , _previewKeyAllocator{}
         , _sceneSerialAllocator{}
+        , _previewKeyAllocator{}
         , _bWorldPlaying{ SW_FALSE }
         , _bShutDown{ SW_FALSE }
         , _bRestartLoad{ SW_FALSE }

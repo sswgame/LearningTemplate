@@ -28,11 +28,11 @@ namespace sw
         , _listHallPosition{}
         , _listBossMonster{}
         , _listBossPosition{}
+        , _roomSettings{}
         , _playerMaxHP{ 100 }
         , _playerSpeed{ 4.0f }
         , _bossDelaySeconds{ 1.0f }
         , _victoryHeal{ 25 }
-        , _roomSettings{}
         , _room{}
         , _bossDelay{}
         , _playerPosition{ 0.0f, 0.0f }

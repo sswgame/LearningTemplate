@@ -837,7 +837,7 @@ namespace sw
              * @brief 모은 항목을 경로 해시 순으로 세워 하나씩 읽고 @p outputPath 에 스트림으로 씁니다. 항목은 하나씩(창 크기까지)만 들고 내용 해시를 함께 센다.
              * @return 같은 경로가 두 번이거나 읽기 · 쓰기가 실패하면 이유를 오류로 남기고 false 입니다.
              */
-            [[nodiscard]] static bool writePackItems( const PackConfig& config, const PackWriterDesc& writerDesc, const AbsolutePath& outputPath, const PackCookParams& params, const PackSelection& selection,
+            [[nodiscard]] static bool writePackItems( const PackWriterDesc& writerDesc, const AbsolutePath& outputPath, const PackCookParams& params, const PackSelection& selection,
                                                       const DataCatalogReferenceRules& references, vector<PackItem>& inoutListItem, PackCookTiming& ioTiming, PackWriteResult& outResult )
             {
                 VectorUtil::sort( inoutListItem, []( const PackItem& left, const PackItem& right )
@@ -1272,7 +1272,7 @@ namespace sw
                 }
 
                 PackWriteResult writeResult;
-                if ( writePackItems( config, writerDesc, outputPath, params, selection, references, listItem, ioTiming, writeResult ) == false )
+                if ( writePackItems( writerDesc, outputPath, params, selection, references, listItem, ioTiming, writeResult ) == false )
                     return kFailed;
                 // 나누기의 어림은 압축 전 · 펼치기 전 크기다 — 데이터 상속을 펼친 글이 커져 한도를 넘었으면 오류로 멈춘다(한도는 FAT32 같은 바깥 상한이라 넘긴 팩은 못 싣는다).
                 if ( writeResult._fileSize > config._split._maxPackBytes )

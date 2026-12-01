@@ -75,7 +75,7 @@ namespace sw
          *          셋업에 없는 포맷의 대상은 등록(`prepareFrame`)이 이미 거절하고 알렸으므로 여기서는 그리지 않는다(다른 포맷의 PSO 로 대신 그리지 않는다).
          *          그린 텍스처는 셰이더가 읽으므로(머티리얼, 에디터 이미지) 읽기 상태로 둔다.
          */
-        void drawTargets( IRHICommandList& cmd, IRHIDevice& device, const CanvasFrameData& frame, const RenderPSOCache& psoCache );
+        void drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache );
         /**
          * @brief 화면 마커 투영 컴퓨트(`canvas_marker.hlsl`)를 기록합니다. 마커 입력(`CanvasFrameData::_listMarker`)이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
          *        `prepareFrame` 이 사각형 버퍼에 올린 앵커 원소 중 켜진 마커의 것을 화면 좌표 · 배율로 덮어쓰고, 캔버스 그리기(셰이더 읽기)를 위해 읽기 상태로 돌려놓는다.

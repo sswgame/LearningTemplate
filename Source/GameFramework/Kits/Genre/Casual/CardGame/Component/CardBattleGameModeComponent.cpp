@@ -155,7 +155,6 @@ namespace sw
 
     void CardBattleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
         if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
         {
             stepAutoPlay();

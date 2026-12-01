@@ -29,7 +29,6 @@ namespace sw
         struct LoginStoreLogicInternal
         {
             static constexpr int32 kMaxLinkCount       = 16;
-            static constexpr int32 kDigestHexSize      = LoginConstant::kDigestSize * 2;
             static constexpr utf8  kDigestLabel[]      = "sw-login-token-digest-v1";
             static constexpr utf8  kGuestLabel[]       = "sw-guest-v1";
             static constexpr utf8  kSubjectLabel[]     = "sw-platform-subject-v1:";

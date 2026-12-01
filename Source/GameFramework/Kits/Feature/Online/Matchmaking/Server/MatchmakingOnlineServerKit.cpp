@@ -42,11 +42,11 @@ namespace sw
                 , _server{}
                 , _agent{}
                 , _backfill{}
-                , _partyLobbyPolicy{}
-                , _queuePolicy{}
                 , _maxPartySize{ 0 }
                 , _reconnectGraceMs{ 0 }
                 , _cancelConfirmWaitMs{ 0 }
+                , _partyLobbyPolicy{}
+                , _queuePolicy{}
                 , _bGameServer{ SW_FALSE }
             {
             }

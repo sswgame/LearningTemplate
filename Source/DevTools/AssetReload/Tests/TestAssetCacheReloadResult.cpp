@@ -35,11 +35,11 @@ namespace
     /** @brief 코드로 짓는 값 표의 정책입니다(리로드 함수가 없는 쪽). */
     struct BuiltValueCachePolicy
     {
-        using KeyType                                    = int32;
-        using ValueType                                  = float32;
-        using KeyHash                                    = std::hash<int32>;
-        static constexpr const utf8*      kAssetKindName = "TestBuiltValue";
-        static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+        using KeyType                                                = int32;
+        using ValueType                                              = float32;
+        using KeyHash                                                = std::hash<int32>;
+        [[maybe_unused]] static constexpr const utf8* kAssetKindName = "TestBuiltValue"; // 정책의 필수 칸이지만 이 테스트는 형식 이름으로만 부른다
+        static constexpr AssetCacheSource             kSource        = AssetCacheSource::Built;
     };
 
     /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReloadSubsystem` 의 길과 같다). */

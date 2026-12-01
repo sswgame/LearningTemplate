@@ -450,7 +450,6 @@ namespace sw
             context.addError( "BehaviorTreeAsset.BehaviorTreeMoreOne", "the behavior tree has more than one root node - wrap them in a <Selector> or <Sequence>" );
             bValid = false;
         }
-        bValid = bValid;
         // 쓰는 쪽이 글을 직접 넘기는 길이 없도록 공개 읽기가 모두 `_pSource` 를 채운다.
         BehaviorTreeReader reader( _tree, context, *_pSource );
         bValid = reader.readNode( first, nullopt, 0 ) && bValid;

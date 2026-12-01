@@ -484,7 +484,7 @@ namespace sw
              * @brief 캐시를 보지 않고 @p assetID(접은 글 @p lowerFile)를 디스크에서 풉니다. @p bCookedOverlay 면 콘텐츠 루트 자리마다 쿠킹 폴더를 먼저 본다.
              * @return 찾은 경로입니다. 없으면 빈 경로입니다.
              */
-            static AbsolutePath resolveLoose( State& state, string_view assetID, const string& lowerFile, bool bCookedOverlay )
+            static AbsolutePath resolveLoose( State& state, [[maybe_unused]] string_view assetID, const string& lowerFile, bool bCookedOverlay )
             {
                 const AssetPathTable& table = getTable( state ); // 표 하나를 잡아 그 안에서 읽는다
                 AbsolutePath          found;

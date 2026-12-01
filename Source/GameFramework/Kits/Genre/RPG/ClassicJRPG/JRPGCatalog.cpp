@@ -97,7 +97,6 @@ namespace sw
         bValid = Internal::readStats( node, Internal::kArrStatName, context, def._arrBase ) && bValid;
         bValid = Internal::readStats( node, Internal::kArrGrowthName, context, def._arrGrowth ) && bValid;
         bValid = Internal::validateMaxHP( def._arrBase, node, context ) && bValid;
-        bValid = bValid;
         bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._listLearn ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _classCatalog );
     }
@@ -130,7 +129,6 @@ namespace sw
         bool         bValid = XMLFields::readProperties( node, def, context, { "hp", "mp", "str", "agi", "vit", "intellect", "luck" } );
         bValid              = Internal::readStats( node, Internal::kArrStatName, context, def._arrStat ) && bValid;
         bValid              = Internal::validateMaxHP( def._arrStat, node, context ) && bValid;
-        bValid              = bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 

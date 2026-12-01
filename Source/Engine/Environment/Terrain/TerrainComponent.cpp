@@ -492,7 +492,6 @@ namespace sw
 
     void TerrainComponent::markChunksEdited( const TerrainSampleRect& generationChunks, const TerrainSampleRect& meshChunks, const TerrainSampleRect& sampleRect )
     {
-        using Internal = TerrainComponentInternal;
         ++_heightfieldGeneration;
         for ( uint32 chunkZ = generationChunks._minZ; chunkZ <= generationChunks._maxZ; ++chunkZ )
         {

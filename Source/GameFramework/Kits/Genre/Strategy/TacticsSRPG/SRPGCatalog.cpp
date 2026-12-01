@@ -228,7 +228,6 @@ namespace sw
                                                            "growAwaken", "growDefense" } );
         bValid              = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
         bValid              = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
-        bValid              = bValid;
         if ( bValid )
             (void)_pilotCatalog.add( def );
         return bValid;

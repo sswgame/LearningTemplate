@@ -789,7 +789,7 @@ namespace sw
         const uint64 maxFileBytes = job._settings._maxFileBytes;
         string       chunk;
         // 덧붙이는 JSONL 이라 슬롯 단위 통째 쓰기(로컬 저장 슬롯, GameFramework)에 맞지 않고 Engine 이 볼 수도 없다.
-        const auto appendChunk = [this, &chunk]()
+        const auto appendChunk = [this, &chunk]() SW_REQUIRES_LOCK( _spoolMutex )
         {
             if ( chunk.empty() )
                 return;

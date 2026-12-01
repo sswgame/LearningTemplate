@@ -38,10 +38,10 @@ namespace
 SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
 {
     const AutomationWatchRegistration arrWatch[] = {
-        {     "WatchGroupTest.A", "", &readOne,    nullptr, false, false, false, nullptr},
-        {     "WatchGroupTest.B", "",  nullptr, &readQuery, false, false, false, nullptr},
-        {     "WatchGroupTest.C", "", &readOne,    nullptr, false, false,  true, nullptr},
-        {"WatchGroupTestOther.D", "", &readOne,    nullptr, false, false, false, nullptr},
+        {     "WatchGroupTest.A", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
+        {     "WatchGroupTest.B", "",  nullptr, &readQuery, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
+        {     "WatchGroupTest.C", "", &readOne,    nullptr, false, false,  true, nullptr, nullptr, false, AutomationReadSource::Simulation},
+        {"WatchGroupTestOther.D", "", &readOne,    nullptr, false, false, false, nullptr, nullptr, false, AutomationReadSource::Simulation},
     };
     for ( const AutomationWatchRegistration& watch : arrWatch )
     {

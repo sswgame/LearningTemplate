@@ -214,7 +214,6 @@ namespace sw
 
     void KartGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
         (void)_race.update( frameTime ); // 걸음 수는 쓰지 않는다
         reportEvents();
         if ( _race.getPhase() != MatchPhase::Ended )

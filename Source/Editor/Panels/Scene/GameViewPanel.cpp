@@ -29,19 +29,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief 런타임 UI 가 고른 OS 커서 모양을 ImGui 커서 모양으로 바꿉니다(에디터에서는 ImGui 가 OS 커서를 쥔다). */
-        constexpr auto kArrImGuiCursor = makeKeyedEnumTable<CursorShape, ImGuiMouseCursor>( {
-            {           CursorShape::Arrow,      ImGuiMouseCursor_Arrow},
-            {            CursorShape::Hand,       ImGuiMouseCursor_Hand},
-            {        CursorShape::TextBeam,  ImGuiMouseCursor_TextInput},
-            {CursorShape::ResizeHorizontal,   ImGuiMouseCursor_ResizeEW},
-            {  CursorShape::ResizeVertical,   ImGuiMouseCursor_ResizeNS},
-            {      CursorShape::NotAllowed, ImGuiMouseCursor_NotAllowed},
-        } );
-    } // namespace
-
     SW_EDITOR_PANEL( GameViewPanel, GameViewPanel::kPanelID, EditorPanelCategory::Core, 350 );
 
     GameViewPanel::GameViewPanel()

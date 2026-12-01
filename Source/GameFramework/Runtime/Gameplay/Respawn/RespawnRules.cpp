@@ -74,7 +74,6 @@ namespace sw
         RespawnRules rules;
         bool         bValid = XMLFields::readProperties( node, rules, context );
         bValid              = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && bValid;
-        bValid              = bValid;
         bValid              = GameDataXML::readChildrenInto( node, "Policy", context, rules._listPolicy ) && bValid;
         if ( bValid == false )
             return false;
