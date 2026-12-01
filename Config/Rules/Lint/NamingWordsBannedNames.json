@@ -1,7 +1,13 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
-    "ScenarioAsset": "없음 — 시퀀서 Scenario 항목과 함께 지웠다. 시나리오 안 기록 · 재생은 <ReplayRecord> · <ReplayPlay> 단계다(2026-12-02)",
+    "ScenarioPlayback": "없음 — 시나리오 재생 창구를 지웠다. 플레이 재생은 리플레이(ReplaySubsystem), 시나리오 안 기록 · 재생은 <ReplayRecord> · <ReplayPlay> 단계다(2026-12-02)",
+    "IScenarioPlayer": "없음 — ScenarioPlayback 과 함께 지웠다(2026-12-02)",
+    "ScenarioPlayer": "없음 — ScenarioPlayback 과 함께 지웠다. 시나리오 실행은 AutomationSessionSubsystem 하나다(2026-12-02)",
+    "ScenarioPlayOptions": "없음 — ScenarioPlayback 과 함께 지웠다(2026-12-02)",
+    "ScenarioPlayEnd": "ReplayPlaybackEnd — 재생이 멈춘 까닭은 리플레이 세션이 낸다(ReplaySubsystem::getLastPlaybackEnd, 2026-12-02)",
+    "ScenarioPlayFinishedDelegate": "없음 — ScenarioPlayback 과 함께 지웠다(2026-12-02)",
+    "ScenarioAsset":"없음 — 시퀀서 Scenario 항목과 함께 지웠다. 시나리오 안 기록 · 재생은 <ReplayRecord> · <ReplayPlay> 단계다(2026-12-02)",
     "_bPlaysScenario": "없음 — 시퀀서 Scenario 항목을 지웠다(2026-12-02)",
     "ShaderTargetFormat": "RHIBackend — 셰이더 컴파일 대상은 백엔드와 1:1 이라 하나로 합쳤다(ShaderTargetFormatTable 은 RHIBackend 로 찾는다, 2026-12-01)",
     "getShaderTargetFormat": "getBackendType — 셰이더 컴파일 대상은 백엔드 그대로다(IRHIDevice::getBackendType, 2026-12-01)",

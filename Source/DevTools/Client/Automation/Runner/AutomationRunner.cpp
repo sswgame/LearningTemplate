@@ -948,14 +948,6 @@ namespace sw
         return getResult();
     }
 
-    void AutomationRunner::stop( string_view reason )
-    {
-        if ( isActive() == false )
-            return;
-        finish( AutomationRunResult::skipped( reason, false ) );
-        endRun();
-    }
-
     void AutomationRunner::recordFailure( const AutomationStep& step, string_view message )
     {
         _evaluator.addFailure( step, message );
