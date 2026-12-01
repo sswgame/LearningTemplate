@@ -140,7 +140,7 @@ namespace sw
                 if ( StringUtil::startsWith( rest, bound ) )
                 {
                     token      = bound;
-                    bInRawText = !bInRawText;
+                    bInRawText = bInRawText == false;
                 }
                 else if ( bInRawText == false && StringUtil::startsWith( rest, kCommentBegin ) )
                 {
@@ -177,7 +177,7 @@ namespace sw
             for ( size_t charIndex = from; charIndex < line.size(); ++charIndex )
             {
                 if ( line[charIndex] == '"' )
-                    bInQuotes = !bInQuotes;
+                    bInQuotes = bInQuotes == false;
                 else if ( line[charIndex] == '>' && bInQuotes == false )
                     return charIndex;
             }
@@ -198,7 +198,7 @@ namespace sw
             {
                 if ( line[charIndex] != '"' )
                     continue;
-                bInQuotes = !bInQuotes;
+                bInQuotes = bInQuotes == false;
                 if ( bInQuotes == false )
                     outListEnd.push_back( charIndex + 1 );
             }
@@ -249,7 +249,7 @@ namespace sw
                 while ( boundPosition != string_view::npos ) // 나눠 담은 글은 한 줄에 CDATA 가 여럿이다
                 {
                     boundPosition += bInRawText ? kRawTextEnd.size() : kRawTextBegin.size();
-                    bInRawText    = !bInRawText;
+                    bInRawText    = bInRawText == false;
                     boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin, boundPosition );
                 }
                 const size_t firstSpace = line.find( ' ', indentLen );
