@@ -30,9 +30,10 @@
         #include "Engine/Config/ConfigSubsystem.h"
         #include "Engine/Config/EngineConfig.h"
         #include "Engine/Config/PlatformConfigOverride.h"
-        #include "Engine/Network/Dev/PlainHTTPClient.h"
         #include "Engine/Network/FileServe/FileServeContentSource.h"
         #include "Engine/Serialization/JSON/JSONDocument.h"
+
+        #include "EngineDev/Network/PlainHTTPClient.h"
     #endif
 
     #include <android_native_app_glue.h>

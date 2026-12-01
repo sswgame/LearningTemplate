@@ -6,7 +6,6 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
-#include "Engine/Environment/Water/Dev/WaterSurfaceBuilder.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -14,6 +13,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/Tests/SceneSettingsFixture.h"
+
+#include "EngineDev/Environment/Water/WaterSurfaceBuilder.h"
 
 // 물 수면 쿠킹: 구운 수면 구간 = 미리보기 수면(같은 원점 · 지형), 쿠킹 변환이 물마다 구운 수면과 구간을 적는다.
 

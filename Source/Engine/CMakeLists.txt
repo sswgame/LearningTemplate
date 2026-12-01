@@ -124,6 +124,8 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.inl"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.xxx"
+	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.h" # 쿠킹 변환 표 · 수면 굽기는 EngineDev 에 있다
+	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
 	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.cpp"
 )

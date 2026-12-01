@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Environment/Water/Dev/WaterSurfaceBuilder.h"
+#include "EngineDev/Environment/Water/WaterSurfaceBuilder.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -17,7 +17,7 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
-// 개발 구성에만 있다(DevFolders 표가 배포에서 뺀다). 배포의 물은 쿠킹이 구운 수면만 읽는다.
+// 개발 구성에만 있다(배포 구성은 EngineDev 를 짓지 않는다). 배포의 물은 쿠킹이 구운 수면만 읽는다.
 namespace sw
 {
     namespace
