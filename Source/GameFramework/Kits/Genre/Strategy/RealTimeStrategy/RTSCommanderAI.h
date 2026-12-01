@@ -3,6 +3,7 @@
  * @brief 컴퓨터 상대를 구현합니다. 행동 트리로 일꾼, 보급, 생산 건물, 병력을 늘리고, 공격받으면 막고, 병력이 차면 쳐들어갑니다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -29,8 +30,8 @@ namespace sw
     struct SW_KIT_API RTSCommanderAISettings
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Seconds between two decisions" )
-        float32 _thinkInterval{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Time between two decisions" )
+        Duration _thinkIntervalSeconds{};
         PROPERTY( Min = 0.0, Units = m, Tooltip = "The army answers attacks only within this distance of the main base" )
         float32 _defendRadius{ 0.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Workers are sent to minerals within this distance of the main base" )
@@ -51,7 +52,7 @@ namespace sw
         bool isSet() const
         {
             const bool bTargets = _workerTarget >= 1 && _productionTarget >= 1 && _attackArmySize >= 1;
-            const bool bRanges  = _thinkInterval > 0.0f && _defendRadius > 0.0f && _resourceSearchRadius > 0.0f;
+            const bool bRanges  = _thinkIntervalSeconds > Duration::zero() && _defendRadius > 0.0f && _resourceSearchRadius > 0.0f;
             return bTargets && bRanges && _buildSiteMinRadius >= 1 && _buildSiteMaxRadius >= _buildSiteMinRadius;
         }
     };
@@ -109,7 +110,7 @@ namespace sw
          * @param tree 지휘관 트리입니다. 잎의 `task` 는 이 클래스가 등록한 `rts.*` 이름이어야 한다.
          */
         void initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAISettings& settings, const RTSCommanderUnits& units, const BehaviorTree& tree );
-        /** @brief `_thinkInterval` 마다 행동 트리를 한 번 실행합니다. */
+        /** @brief `_thinkIntervalSeconds` 마다 행동 트리를 한 번 실행합니다. */
         void update( GameSeconds frameTime );
         /** @brief 월드의 알림(공격받음)을 받습니다. */
         void notify( const RTSEvent& event );

@@ -55,11 +55,11 @@ namespace sw
         RegenGaugeSettings healthSettings;
         healthSettings._max        = _pDef->_health;
         healthSettings._regenRate  = _pDef->_health * _pDef->_healthRegenRatio;
-        healthSettings._regenDelay = _pDef->_healthRegenDelay;
+        healthSettings._regenDelay = static_cast<float32>( _pDef->_healthRegenDelaySeconds.toSeconds() );
         RegenGaugeSettings staminaSettings;
         staminaSettings._max              = _pDef->_stamina;
         staminaSettings._regenRate        = _pDef->_stamina * _pDef->_staminaRegenRatio;
-        staminaSettings._regenDelay       = _pDef->_staminaRegenDelay;
+        staminaSettings._regenDelay       = static_cast<float32>( _pDef->_staminaRegenDelaySeconds.toSeconds() );
         staminaSettings._drainPerSecond   = _pDef->_gallopDrain;
         staminaSettings._exhaustThreshold = _pDef->_stamina * _pDef->_exhaustRatio; // 바닥나면 이 비율까지 쉬어야 다시 달릴 수 있다
         if ( _health.initialize( healthSettings ) == false || _stamina.initialize( staminaSettings ) == false )

@@ -106,9 +106,9 @@
 					                                   _bAutoPlay="false">
 						<_matchSettings _huntIntervalSeconds="4" _arrivedRadius="10" _statusIntervalSeconds="30">
 							<_units _workerID="worker" _depotID="command_center" _supplyID="supply_depot" _productionID="barracks" _armyUnitID="marine" />
-							<_rushAI _workerTarget="12" _productionTarget="2" _attackArmySize="6" _supplyMargin="3" _thinkInterval="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
-							<_macroAI _workerTarget="18" _productionTarget="3" _attackArmySize="14" _supplyMargin="4" _thinkInterval="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
-							<_opponentAI _workerTarget="16" _productionTarget="2" _attackArmySize="10" _supplyMargin="3" _thinkInterval="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
+							<_rushAI _workerTarget="12" _productionTarget="2" _attackArmySize="6" _supplyMargin="3" _thinkIntervalSeconds="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
+							<_macroAI _workerTarget="18" _productionTarget="3" _attackArmySize="14" _supplyMargin="4" _thinkIntervalSeconds="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
+							<_opponentAI _workerTarget="16" _productionTarget="2" _attackArmySize="10" _supplyMargin="3" _thinkIntervalSeconds="0.5" _defendRadius="14" _resourceSearchRadius="16" _buildSiteMinRadius="3" _buildSiteMaxRadius="12" />
 						</_matchSettings>
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_map _tileMapPath="guid:98c1076f7b3a88ee29dc8e392a310086">
