@@ -450,9 +450,9 @@ namespace sw::editor
                     return false;
                 const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
                 if constexpr ( kField == PanelTimeField::DrawMicroseconds )
-                    outValue = static_cast<float64>( drawNanos / nanosPerMicro );
+                    outValue = static_cast<float64>( drawNanos ) / static_cast<float64>( nanosPerMicro );
                 else if constexpr ( kField == PanelTimeField::GatherMicroseconds )
-                    outValue = static_cast<float64>( gatherNanos / nanosPerMicro );
+                    outValue = static_cast<float64>( gatherNanos ) / static_cast<float64>( nanosPerMicro );
                 else
                     outValue = static_cast<float64>( skippedCount );
                 return true;

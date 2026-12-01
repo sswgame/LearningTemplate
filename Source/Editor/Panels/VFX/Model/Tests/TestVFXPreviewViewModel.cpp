@@ -67,9 +67,10 @@ SW_TEST_CASE( VFXPreviewViewModelTest, TargetOrbitStaysOnTheCircle )
     const float3 quarter = VFXPreviewViewModel::computeOrbitPosition( MathUtil::kHalfPi );
     SW_EXPECT_NEAR( 0.0f, quarter._x, 1e-4f );
     SW_EXPECT_NEAR( VFXPreviewViewModel::kTargetOrbitRadius, quarter._z, 1e-4f );
-    for ( float32 angle = 0.0f; angle < MathUtil::kTwoPi; angle += 0.7f )
+    for ( int32 angleIndex = 0; static_cast<float32>( angleIndex ) * 0.7f < MathUtil::kTwoPi; ++angleIndex )
     {
-        const float3 point = VFXPreviewViewModel::computeOrbitPosition( angle );
+        const float32 angle = static_cast<float32>( angleIndex ) * 0.7f;
+        const float3  point = VFXPreviewViewModel::computeOrbitPosition( angle );
         SW_EXPECT_NEAR( 0.0f, point._y, 1e-6f );
         SW_EXPECT_NEAR( VFXPreviewViewModel::kTargetOrbitRadius, MathUtil::sqrt( point._x * point._x + point._z * point._z ), 1e-4f );
     }

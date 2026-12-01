@@ -57,8 +57,9 @@ namespace
             }
             vector<vector<uint8>> listReceived;
             const float64         step = 1.0 / 60.0;
-            for ( float64 elapsed = step; elapsed <= maxDuration.toSeconds(); elapsed += step )
+            for ( int32 frameIndex = 1; static_cast<float64>( frameIndex ) * step <= maxDuration.toSeconds(); ++frameIndex )
             {
+                const float64 elapsed = static_cast<float64>( frameIndex ) * step;
                 cluster.step( step );
                 NetTestUtil::pollServerMessages( cluster, listReceived );
                 if ( static_cast<int32>( listReceived.size() ) >= count )
@@ -267,7 +268,7 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     MonotonicNanoseconds time   = kStart;
     const auto           runAll = [&]( float64 seconds, bool bServer, bool bFirst )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
         {
             time += kFrame;
             if ( bServer )
@@ -342,7 +343,7 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
     MonotonicNanoseconds time   = kStart;
     const auto           runAll = [&]( float64 seconds )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
         {
             time += kFrame;
             server.update( time );
@@ -395,7 +396,7 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     MonotonicNanoseconds time          = kStart;
     const auto           runForSeconds = [&]( float64 seconds, bool bServer, bool bClient )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
         {
             time += kFrame;
             if ( bServer )
@@ -513,7 +514,7 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
     MonotonicNanoseconds time   = kStart;
     const auto           runAll = [&]( float64 seconds )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
         {
             time += kFrame;
             server.update( time );
@@ -695,7 +696,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
     MonotonicNanoseconds time   = kStart;
     const auto           runAll = [&]( float64 seconds )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
         {
             time += kFrame;
             server.update( time );

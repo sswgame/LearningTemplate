@@ -280,8 +280,9 @@ SW_TEST_CASE( ShadingMathTest, ThinFilmReducesToBaseFresnelAndIridesces )
 {
     const float32 baseIor = 1.68f; // 진주층(아라고나이트)
     SW_EXPECT_NEAR( ShadingMath::computeDielectricF0( baseIor ), ShadingMath::computeThinFilmReflectance( 1.0f, 0.0f, 1.33f, baseIor, 550.0f ), 1e-4 );
-    for ( float32 thickness = 0.0f; thickness <= 1000.0f; thickness += 50.0f )
+    for ( int32 thicknessIndex = 0; static_cast<float32>( thicknessIndex ) * 50.0f <= 1000.0f; ++thicknessIndex )
     {
+        const float32 thickness = static_cast<float32>( thicknessIndex ) * 50.0f;
         for ( const float32 cosine : { 1.0f, 0.5f, 0.1f } )
         {
             const float32 reflectance = ShadingMath::computeThinFilmReflectance( cosine, thickness, 1.33f, baseIor, 532.0f );
@@ -330,8 +331,9 @@ SW_TEST_CASE( ShadingMathTest, PupilShapesAndDilation )
     SW_EXPECT_NEAR( 0.0, ShadingMath::computeDilationFromLuminance( 5000.0f, 0.01f, 1000.0f ), 1e-6 );
     SW_EXPECT_TRUE( ShadingMath::computeDilationFromLuminance( 1.0f, 0.01f, 1000.0f ) > ShadingMath::computeDilationFromLuminance( 100.0f, 0.01f, 1000.0f ) );
 
-    for ( float32 shape = 0.0f; shape < shadermath::kPupilShapeCount; shape += 1.0f )
+    for ( int32 shapeIndex = 0; static_cast<float32>( shapeIndex ) < shadermath::kPupilShapeCount; ++shapeIndex )
     {
+        const float32 shape = static_cast<float32>( shapeIndex );
         // 반지름 0.95 의 열린 동공: 홍채 가장자리 근처는 밖이다
         SW_EXPECT_TRUE( ShadingMath::computePupilDistance( shape, 0.95f, 0.0f, 0.2f, 0.6f, 0.5f ) > 0.0f );
         SW_EXPECT_TRUE( ShadingMath::computePupilDistance( shape, 0.0f, 0.95f, 0.2f, 0.6f, 0.5f ) > 0.0f );

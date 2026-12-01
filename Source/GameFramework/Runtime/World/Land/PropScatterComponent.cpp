@@ -104,10 +104,12 @@ namespace sw
         const float3 regionMax = params._regionMax;
         if ( params._mode == PropScatterMode::Fill )
         {
-            for ( float32 z = regionMin._z; z <= regionMax._z; z += params._spacing )
+            for ( int32 zIndex = 0; regionMin._z + static_cast<float32>( zIndex ) * params._spacing <= regionMax._z; ++zIndex )
             {
-                for ( float32 x = regionMin._x; x <= regionMax._x; x += params._spacing )
+                const float32 z = regionMin._z + static_cast<float32>( zIndex ) * params._spacing;
+                for ( int32 xIndex = 0; regionMin._x + static_cast<float32>( xIndex ) * params._spacing <= regionMax._x; ++xIndex )
                 {
+                    const float32 x       = regionMin._x + static_cast<float32>( xIndex ) * params._spacing;
                     const float32 offsetX = random.nextFloat() * params._inwardJitter;
                     const float32 offsetZ = random.nextFloat() * params._inwardJitter;
                     plant( params, float3{ x + offsetX, regionMin._y, z + offsetZ }, random, outListPlacement );
@@ -116,8 +118,9 @@ namespace sw
             return;
         }
         // 가장자리 — 아래 · 위 변을 x 로 걷고, 왼쪽 · 오른쪽 변을 z 로 걷는다(모서리는 아래 · 위 변이 맡는다). 안쪽으로만 흔든다.
-        for ( float32 x = regionMin._x; x <= regionMax._x; x += params._spacing )
+        for ( int32 xIndex = 0; regionMin._x + static_cast<float32>( xIndex ) * params._spacing <= regionMax._x; ++xIndex )
         {
+            const float32 x       = regionMin._x + static_cast<float32>( xIndex ) * params._spacing;
             const float32 bottomX = x + random.nextFloat() * params._alongJitter;
             const float32 bottomZ = regionMin._z + random.nextFloat() * params._inwardJitter;
             plant( params, float3{ bottomX, regionMin._y, bottomZ }, random, outListPlacement );
@@ -125,8 +128,9 @@ namespace sw
             const float32 topZ = regionMax._z - random.nextFloat() * params._inwardJitter;
             plant( params, float3{ topX, regionMin._y, topZ }, random, outListPlacement );
         }
-        for ( float32 z = regionMin._z + params._spacing; z < regionMax._z; z += params._spacing )
+        for ( int32 zIndex = 0; ( regionMin._z + params._spacing ) + static_cast<float32>( zIndex ) * params._spacing < regionMax._z; ++zIndex )
         {
+            const float32 z     = ( regionMin._z + params._spacing ) + static_cast<float32>( zIndex ) * params._spacing;
             const float32 leftX = regionMin._x + random.nextFloat() * params._inwardJitter;
             const float32 leftZ = z + random.nextFloat() * params._alongJitter;
             plant( params, float3{ leftX, regionMin._y, leftZ }, random, outListPlacement );

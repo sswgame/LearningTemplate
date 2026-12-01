@@ -169,7 +169,7 @@ namespace sw
 
     void WorldClock::advanceMinutes( float32 gameMinutes )
     {
-        constexpr float32 kGameMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
+        constexpr float32 kGameMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay ) / static_cast<float32>( constant::time::kSecondsPerMinute );
         if ( gameMinutes > 0.0f )
             advanceGameSeconds( gameMinutes / kGameMinutesPerDay * _settings._dayLengthSeconds.toSecondsFloat32() );
     }

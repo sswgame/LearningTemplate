@@ -377,17 +377,20 @@ namespace sw::test
             const uint32  rowCount = static_cast<uint32>( last._y - first._y ) + 1u;
             const float32 rowFirst = first._y + static_cast<float32>( rowCount * slice / job._sliceCount );
             const float32 rowEnd   = first._y + static_cast<float32>( rowCount * ( slice + 1u ) / job._sliceCount ); // 끝 제외
-            for ( float32 columnV = rowFirst; columnV < rowEnd; columnV += 1.0f )
+            for ( int32 columnVIndex = 0; rowFirst + static_cast<float32>( columnVIndex ) < rowEnd; ++columnVIndex )
             {
-                for ( float32 columnU = first._x; columnU <= last._x; columnU += 1.0f )
+                const float32 columnV = rowFirst + static_cast<float32>( columnVIndex );
+                for ( int32 columnUIndex = 0; first._x + static_cast<float32>( columnUIndex ) <= last._x; ++columnUIndex )
                 {
+                    const float32 columnU    = first._x + static_cast<float32>( columnUIndex );
                     const float32 centerU    = ( columnU + 0.5f ) * cellSize;
                     const float32 centerV    = ( columnV + 0.5f ) * cellSize;
                     const float32 planeDepth = a._z - ( slopeU * ( centerU - a._x ) + slopeV * ( centerV - a._y ) );
                     const float32 layerFirst = MathUtil::clamp( MathUtil::floor( ( planeDepth - spread ) / cellSize ), first._z, last._z + 1.0f );
                     const float32 layerLast  = MathUtil::clamp( MathUtil::floor( ( planeDepth + spread ) / cellSize ), first._z - 1.0f, last._z );
-                    for ( float32 layer = layerFirst; layer <= layerLast; layer += 1.0f )
+                    for ( int32 layerIndex = 0; layerFirst + static_cast<float32>( layerIndex ) <= layerLast; ++layerIndex )
                     {
+                        const float32 layer = layerFirst + static_cast<float32>( layerIndex );
                         if ( overlapsTriangleBox( float3{ centerU, centerV, ( layer + 0.5f ) * cellSize }, half, a, b, c ) == false )
                             continue;
                         // 투영의 역(scene_voxelize.hlsl fromProjectedCell) — 두 번 더 돌리면 제자리다.

@@ -387,7 +387,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     MonotonicNanoseconds time   = MonotonicNanoseconds{};
     const auto           runAll = [&]( float64 seconds )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
         {
             time += Duration::fromSeconds( 1 ) / 60;
             server.update( time );

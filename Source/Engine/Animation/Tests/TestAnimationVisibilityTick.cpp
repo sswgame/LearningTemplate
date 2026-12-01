@@ -65,8 +65,9 @@ namespace AnimationVisibilityTickTestInternal
                 for ( const auto& event : arrEvent )
                 {
                     const float32 loopStart = MathUtil::floor( previous );
-                    for ( float32 loop = loopStart; loop <= _time; loop += 1.0f )
+                    for ( int32 loopIndex = 0; loopStart + static_cast<float32>( loopIndex ) <= _time; ++loopIndex )
                     {
+                        const float32 loop      = loopStart + static_cast<float32>( loopIndex );
                         const float32 eventTime = loop + event._time;
                         if ( previous < eventTime && eventTime <= _time )
                             _listPendingNotify.push_back( hashed_string( event._pName ) );

@@ -59,7 +59,7 @@ namespace
             const vector<uint8>   payload = NetTestUtil::makePatternMessage( 7u, kMessageSize );
             RunResult             result;
             vector<vector<uint8>> listReceived;
-            for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += kStep )
+            for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) * kStep < seconds; ++frameIndex )
             {
                 int32 queuedCount = 0;
                 while ( queuedCount < 8 && cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableUnordered, payload, NetSendMode::failOnFull() ) )

@@ -359,8 +359,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
     pose.resize( 1u );
 
     // 플레이어가 프레임마다 시각을 늘려 준다 — 섹션 위치는 노드 인스턴스가 든다.
-    for ( float32 time = 0.1f; time < 1.3f; time += 0.1f )
+    for ( int32 timeIndex = 0; 0.1f + static_cast<float32>( timeIndex ) * 0.1f < 1.3f; ++timeIndex )
     {
+        const float32 time = 0.1f + static_cast<float32>( timeIndex ) * 0.1f;
         SW_REQUIRE_TRUE( pNode->evaluatePose( params, time, pose ) );
     }
     SW_EXPECT_EQUAL( 1u, MontagePoseNodeTestAccess::getCurrentSection( montage ) ); // Loop 을 돈다
