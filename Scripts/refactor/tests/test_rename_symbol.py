@@ -68,6 +68,27 @@ class RenameRuleTest(unittest.TestCase):
         assert rewritten == '#include "A/FooPanel/FooPanelView.h"\nFooPanelView* p; x = a / FooPanelView::k;\n', rewritten
         assert rename_symbol.is_cmake_file(Path("cmake/A.cmake")) and rename_symbol.is_cmake_file(Path("Source/CMakeLists.txt")) and not rename_symbol.is_cmake_file(Path("Source/A.cpp"))
 
+    def test_external_index_keeps_declarations_only(self) -> None:
+        """바깥 헤더 색인은 선언 이름만 담는다. 매개변수 이름(pSrc · val · argIndex)까지 담으면 우리 이름의 개명이 거짓으로 거절된다."""
+        header = ("#define IM_MAX(A, B) (((A) >= (B)) ? (A) : (B))\n"
+                  "struct ImGuiIO { ImVec2 MousePos; void (*SetClipboardFn)(void* userData, const char* text); };\n"
+                  "struct alignas(16) Packed { int packedField; };\n"
+                  "enum Blend { SrcAlpha = 1 };\n"
+                  "void Copy(const float* pSrc, int val, unsigned argIndex[2], std::vector<int> items = {});\n"
+                  "DECLARE_HANDLE(HWND);\n"
+                  "inline int Twice(int count) const { int localValue = count * 2; return localValue; }\n"
+                  "int afterBody;\n"
+                  "struct Json { Json(size_t cnt, const Json& value) : m_data{ cnt, value }, m_next(cnt) { int localInit = 0; } Json* m_next; };\n"
+                  "auto Distance(const_iterator other) const -> difference_type { size_type position = 0; return position; }\n"
+                  "BOOL CharToOemA(_In_ LPCSTR pSource, _Out_writes_(strlen(pSource)) LPSTR pDestination);\n"
+                  "int afterTrailing;\n")
+        names = rename_symbol.collect_external_declaration_names(header)
+        assert {"IM_MAX", "ImGuiIO", "ImVec2", "MousePos", "SetClipboardFn", "Packed", "packedField", "Blend", "SrcAlpha", "Copy", "HWND", "Twice",
+                "afterBody", "Json", "m_next", "Distance", "CharToOemA", "afterTrailing"} <= names, names
+        parameters_and_locals = {"pSrc", "val", "argIndex", "items", "count", "localValue", "userData", "text", "A", "B", "cnt", "value", "localInit",
+                                 "other", "position", "pSource", "pDestination"}
+        assert not names & parameters_and_locals, names & parameters_and_locals
+
     def test_marked_lines_stay(self) -> None:
         """표지 줄은 지키고 나머지 줄은 바꾸는지 본다."""
         rename = lambda part: part.replace("OldName", "NewName")  # noqa: E731
