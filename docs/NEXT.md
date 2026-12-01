@@ -23,7 +23,6 @@
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
 - 상태 해시 남은 틈: 실수 성분 구조체(float3 · quaternion · `PlacementInstance` · `RenderState`)의 주소는 바이트열 `Hash::compute` 를 지난다. 형식으로 가려낼 표지(벡터 형식의 성분 형식 별칭)를 세우거나 쓰는 곳(Foliage · RenderState)을 칸마다 섞는다.
 - 등록 겹침 남은 틈: `CharacterAppearanceCatalog::loadPresetFromNode` 는 같은 id 를 말없이 바꾼다(다시 내보낸 같은 파일과 다른 파일의 같은 id 를 가리려면 프리셋에 출처를 둔다).
-- 부모 머티리얼 늦은 알림 경로(matrt2)에 테스트가 없다.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
