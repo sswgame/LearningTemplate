@@ -112,7 +112,7 @@ namespace sw::editor
         return false;
     }
 
-    void ProjectSettingsPage::collectPages( CommandStack& stack, vector<unique_ptr<ProjectSettingsPage>>& outListPage )
+    void ProjectSettingsPage::collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outListPage )
     {
         outListPage.clear();
         const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
@@ -126,7 +126,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the active pack folder '%#' was not found - its <Engine> settings page is not listed", packRoot.get().c_str() );
         if ( packFolder.empty() == false )
         {
-            unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack );
+            unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );
             pPackPage->_entry._typeName               = pPackPage->_entry._page;
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
@@ -151,7 +151,7 @@ namespace sw::editor
             listEntry.push_back( std::move( table ) );
         for ( ProjectSettingsEntry& entry : listEntry )
         {
-            unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack );
+            unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPage->_entry                         = std::move( entry );
             pPage->_absolutePath                  = pPage->_entry._absolutePath;
             pPage->_bTypeFound                    = pPage->_entry.isTable() || registry.findType( hashed_string( pPage->_entry._typeName.c_str() ) ) != nullptr;

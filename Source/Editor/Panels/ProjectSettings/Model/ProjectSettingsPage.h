@@ -38,10 +38,13 @@ namespace sw::editor
         uint8                       _bOpened    : 1;
         uint8                       _bTypeFound : 1;
 
-        /** @brief 두 문서의 되돌리기를 @p stack(창 문서의 스택)에 올립니다. 창의 페이지는 모두 이 스택 하나를 쓰고, 미저장은 문서마다 편집 단계 번호로 가른다. */
-        explicit ProjectSettingsPage( CommandStack& stack )
+        /**
+         * @brief 두 문서의 되돌리기를 @p stack(창 문서의 스택)에 올립니다. 창의 페이지는 모두 이 스택 하나를 쓰고, 미저장은 문서마다 편집 단계 번호로 가른다.
+         * @param readInteraction 반사 형식 문서의 편집 구간이 읽는 위젯 상호작용입니다(`ProjectSettingsDocument::InteractionDelegate`).
+         */
+        ProjectSettingsPage( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction )
             : _entry{}
-            , _document{ stack }
+            , _document{ stack, readInteraction }
             , _tableDocument{ stack }
             , _absolutePath{}
             , _bOpened{ SW_FALSE }
@@ -74,7 +77,7 @@ namespace sw::editor
          *        끝은 형식 페이지가 들지 않은 `Config/` 의 나머지 JSON 표입니다(`ProjectSettingsEntry::collectTables`).
          * @details 팩 폴더를 찾지 못했거나 설정 관리자가 없으면 그 페이지를 만들지 않고 오류를 남긴다(빈 루트에 이어 붙이면 작업 폴더의 파일을 열고 쓴다).
          */
-        static void collectPages( CommandStack& stack, vector<unique_ptr<ProjectSettingsPage>>& outListPage );
+        static void collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outListPage );
         /** @brief 에디터 범위의 감시 값 칸입니다. 창이 그리기마다 채운다. */
         static ProjectSettingsWatchValues& getWatchValues();
     };

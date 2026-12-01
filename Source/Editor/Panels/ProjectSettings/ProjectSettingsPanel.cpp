@@ -163,9 +163,11 @@ namespace sw::editor
 
     void ProjectSettingsPanel::reloadCatalog()
     {
-        _bCatalogLoaded = SW_TRUE;
-        _pSelected      = nullptr;
-        ProjectSettingsPage::collectPages( getDocumentCommandStack(), _listPage ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
+        _bCatalogLoaded                                                    = SW_TRUE;
+        _pSelected                                                         = nullptr;
+        const ProjectSettingsDocument::InteractionDelegate readInteraction = SW_DELEGATE_LAMBDA( ProjectSettingsDocument::InteractionDelegate, []()
+        { return EditorWidgets::getEditInteraction(); } );
+        ProjectSettingsPage::collectPages( getDocumentCommandStack(), readInteraction, _listPage ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
             pPage->_tableDocument.bindUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
@@ -185,7 +187,7 @@ namespace sw::editor
             return;
         StringBuilder<constant::buffer::kMax256> label;
         label.appendFormat( "Edit %#", prop._name.c_str() );
-        _pSelected->_document.notifyEdited( label.view(), EditorWidgets::getEditInteraction() );
+        _pSelected->_document.recordEdited( label.view() );
         refreshDirtyState();
     }
 
@@ -423,11 +425,10 @@ namespace sw::editor
             reloadCatalog();
         ProjectSettingsWatchValues& probe = ProjectSettingsPage::getWatchValues();
         probe._pageCount                  = static_cast<uint32>( _listPage.size() );
-        uint32                dirtyCount{ 0 };
-        const EditInteraction interaction = EditorWidgets::getEditInteraction();
+        uint32 dirtyCount{ 0 };
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            pPage->_document.flushEdit( interaction ); // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
+            pPage->_document.flushEdit(); // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
             dirtyCount += pPage->isUnsaved() ? 1u : 0u;
         }
         probe._dirtyPageCount   = dirtyCount;
