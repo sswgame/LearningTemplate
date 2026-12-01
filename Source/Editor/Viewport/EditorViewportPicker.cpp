@@ -108,13 +108,13 @@ namespace sw::editor
         if ( _lastHoverPickSeconds > EditorViewportPickerInternal::kSlowHoverPickSeconds && now - _lastHoverPickTime < EditorViewportPickerInternal::kSlowHoverPickInterval )
             return;
         _hoverMousePos                   = mouse;
-        const int64           startNanos = MonotonicClock::nowNanoseconds();
-        EditorViewportPickHit hit{};
+        const MonotonicNanoseconds start = MonotonicClock::now();
+        EditorViewportPickHit      hit{};
         _hoveredObjectID = findObjectUnderMouse( input, hit ) ? hit._objectID : 0;
         // 이미 선택한 오브젝트는 호버로 취급하지 않는다. 선택 상자와 기즈모가 이미 있다. 그 위의 기즈모 핸들과 겹치는 판정도 여기서 없어진다.
         if ( _hoveredObjectID != 0 && EditorViewportPickViewModel::isSelected( _hoveredObjectID ) )
             _hoveredObjectID = 0;
-        _lastHoverPickSeconds = Duration::fromNanoseconds( MonotonicClock::nowNanoseconds() - startNanos ).toSeconds();
+        _lastHoverPickSeconds = ( MonotonicClock::now() - start ).toSeconds();
         _lastHoverPickTime    = now;
     }
 

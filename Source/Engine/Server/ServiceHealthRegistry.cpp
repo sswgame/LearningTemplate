@@ -18,11 +18,11 @@ namespace sw
         return "unknown";
     }
 
-    ServiceHealthRegistry::ServiceHealthRegistry( const int64 livenessTimeoutMs )
+    ServiceHealthRegistry::ServiceHealthRegistry( const Duration livenessTimeout )
         : _listCheck{}
         , _mutex{}
-        , _lastTickMs{ 0 }
-        , _livenessTimeoutMs{ livenessTimeoutMs }
+        , _lastTick{}
+        , _livenessTimeout{ livenessTimeout }
         , _bTicked{ SW_FALSE }
         , _bDraining{ SW_FALSE }
     {
@@ -58,11 +58,11 @@ namespace sw
         check._detail = string( detail );
     }
 
-    void ServiceHealthRegistry::markTick( int64 monotonicMs )
+    void ServiceHealthRegistry::markTick( MonotonicNanoseconds now )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _lastTickMs = monotonicMs;
-        _bTicked    = SW_TRUE;
+        _lastTick = now;
+        _bTicked  = SW_TRUE;
     }
 
     void ServiceHealthRegistry::setDraining( bool bDraining )
@@ -71,22 +71,22 @@ namespace sw
         _bDraining = bDraining ? SW_TRUE : SW_FALSE;
     }
 
-    void ServiceHealthRegistry::setLivenessTimeoutMs( int64 timeoutMs )
+    void ServiceHealthRegistry::setLivenessTimeout( Duration timeout )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _livenessTimeoutMs = timeoutMs;
+        _livenessTimeout = timeout;
     }
 
-    bool ServiceHealthRegistry::isLive( int64 monotonicMs ) const
+    bool ServiceHealthRegistry::isLive( MonotonicNanoseconds now ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return isLiveLocked( monotonicMs );
+        return isLiveLocked( now );
     }
 
-    bool ServiceHealthRegistry::isReady( int64 monotonicMs ) const
+    bool ServiceHealthRegistry::isReady( MonotonicNanoseconds now ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return isReadyLocked( monotonicMs );
+        return isReadyLocked( now );
     }
 
     bool ServiceHealthRegistry::isDraining() const
@@ -95,11 +95,11 @@ namespace sw
         return _bDraining == SW_TRUE;
     }
 
-    void ServiceHealthRegistry::writeReport( string& outText, int64 monotonicMs ) const
+    void ServiceHealthRegistry::writeReport( string& outText, MonotonicNanoseconds now ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outText += isLiveLocked( monotonicMs ) ? "live 1\n" : "live 0\n";
-        outText += isReadyLocked( monotonicMs ) ? "ready 1\n" : "ready 0\n";
+        outText += isLiveLocked( now ) ? "live 1\n" : "live 0\n";
+        outText += isReadyLocked( now ) ? "ready 1\n" : "ready 0\n";
         outText += _bDraining == SW_TRUE ? "draining 1\n" : "draining 0\n";
         for ( const Check& check : _listCheck )
         {
@@ -116,14 +116,14 @@ namespace sw
         }
     }
 
-    bool ServiceHealthRegistry::isLiveLocked( int64 monotonicMs ) const
+    bool ServiceHealthRegistry::isLiveLocked( MonotonicNanoseconds now ) const
     {
-        return _bTicked == SW_TRUE && monotonicMs - _lastTickMs <= _livenessTimeoutMs;
+        return _bTicked == SW_TRUE && now - _lastTick <= _livenessTimeout;
     }
 
-    bool ServiceHealthRegistry::isReadyLocked( int64 monotonicMs ) const
+    bool ServiceHealthRegistry::isReadyLocked( MonotonicNanoseconds now ) const
     {
-        if ( isLiveLocked( monotonicMs ) == false || _bDraining == SW_TRUE )
+        if ( isLiveLocked( now ) == false || _bDraining == SW_TRUE )
             return false;
         for ( const Check& check : _listCheck )
         {

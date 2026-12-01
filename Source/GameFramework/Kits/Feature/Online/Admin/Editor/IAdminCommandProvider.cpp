@@ -83,11 +83,11 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    FakeAdminProvider::FakeAdminProvider( int64 nowMs )
+    FakeAdminProvider::FakeAdminProvider( UnixMilliseconds now )
         : _listAccount{}
         , _listAudit{}
         , _listRecorded{}
-        , _nowMs{ nowMs }
+        , _now{ now }
         , _actingRole{ AdminRole::Operator }
     {
         FakeAdminAccount playerOne;
@@ -281,7 +281,7 @@ namespace sw::editor
         entry._before  = string( before );
         entry._after   = string( after );
         entry._memo    = request._memo;
-        entry._timeMs  = getNowMs();
+        entry._timeMs  = _now.count();
         _listAudit.push_back( std::move( entry ) );
     }
 } // namespace sw::editor

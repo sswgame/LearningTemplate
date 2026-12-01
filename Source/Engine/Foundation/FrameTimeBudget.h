@@ -12,6 +12,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -45,10 +46,10 @@ namespace sw
         explicit FrameTimeBudget( int64 budgetNanoseconds ) noexcept;
 
     private:
-        int64 _budgetNanoseconds;   ///< 0 이하면 무제한
-        int64 _usedNanoseconds;     ///< 끝난 구간의 합
-        int64 _runStartNanoseconds; ///< 재는 구간의 시작(`MonotonicClock`). `_bRunning` 일 때만 뜻이 있다
-        uint8 _bRunning : 1;
+        int64                _budgetNanoseconds; ///< 0 이하면 무제한
+        int64                _usedNanoseconds;   ///< 끝난 구간의 합
+        MonotonicNanoseconds _runStart;          ///< 재는 구간의 시작(`MonotonicClock`). `_bRunning` 일 때만 뜻이 있다
+        uint8                _bRunning : 1;
     };
 
     /**

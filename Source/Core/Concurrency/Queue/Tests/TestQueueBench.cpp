@@ -82,7 +82,7 @@ namespace sw
                 }
                 const uint64     expectedSum = static_cast<uint64>( kItemsPerProducer ) * ( kItemsPerProducer - 1 ) / 2 * producerCount;
                 QueueBenchResult result;
-                result._nanosPerItem      = watch.getElapsedNanoseconds() / static_cast<int64>( totalCount );
+                result._nanosPerItem      = watch.getElapsed().toNanoseconds() / static_cast<int64>( totalCount );
                 result._bEveryItemArrived = checksum.load() == expectedSum;
                 return result;
             }

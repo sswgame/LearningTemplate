@@ -14,9 +14,9 @@
  */
 SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
 {
-    const int64 first  = sw::MonotonicClock::nowNanoseconds();
-    const int64 second = sw::MonotonicClock::nowNanoseconds();
-    SW_EXPECT_TRUE( first > 0 );
+    const sw::MonotonicNanoseconds first  = sw::MonotonicClock::now();
+    const sw::MonotonicNanoseconds second = sw::MonotonicClock::now();
+    SW_EXPECT_TRUE( first.count() > 0 );
     SW_EXPECT_TRUE( second >= first );
     SW_EXPECT_TRUE( sw::MonotonicClock::getCountsPerSecond() > 0 );
 
@@ -29,8 +29,8 @@ SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
     const sw::Stopwatch stopwatch;
     const sw::Deadline  deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 20 ) );
     sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 30 ) );
-    const int64 elapsedMilli = stopwatch.getElapsedMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
-    const int64 elapsedMicro = stopwatch.getElapsedMicroseconds();
+    const int64 elapsedMilli = stopwatch.getElapsed().toMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
+    const int64 elapsedMicro = stopwatch.getElapsed().toMicroseconds();
     SW_EXPECT_TRUE( elapsedMilli >= 25 );
     SW_EXPECT_TRUE( elapsedMicro >= elapsedMilli * 1000 );
     SW_EXPECT_TRUE( deadline.isExpired() );
@@ -77,12 +77,11 @@ SW_TEST_CASE( MonotonicClockTest, CountConversionDoesNotOverflowAfterLongUptime 
  */
 SW_TEST_CASE( MonotonicClockTest, SleepUntilDoesNotWakeBeforeTheDeadline )
 {
-    const int64 start    = sw::MonotonicClock::nowNanoseconds();
-    const int64 deadline = start + 20 * 1000000;
-    sw::MonotonicClock::sleepUntilNanoseconds( deadline );
-    SW_EXPECT_TRUE( sw::MonotonicClock::nowNanoseconds() >= deadline );
-    const int64 pastStart = sw::MonotonicClock::nowNanoseconds();
-    sw::MonotonicClock::sleepUntilNanoseconds( pastStart - 1000000 );
+    const sw::MonotonicNanoseconds deadline = sw::MonotonicClock::now() + sw::Duration::fromMilliseconds( 20 );
+    sw::MonotonicClock::sleepUntil( deadline );
+    SW_EXPECT_TRUE( sw::MonotonicClock::now() >= deadline );
+    const sw::MonotonicNanoseconds pastStart = sw::MonotonicClock::now();
+    sw::MonotonicClock::sleepUntil( pastStart - sw::Duration::fromMilliseconds( 1 ) );
     // 지난 마감에 잠들지 않았다 — 상한은 멈춤(음수 길이를 큰 수로 읽어 영영 잔다)을 가르는 그물이라 부하의 선점(수십 ms)보다 넉넉히 둔다.
-    SW_EXPECT_TRUE( sw::MonotonicClock::nowNanoseconds() - pastStart < 5 * sw::constant::time::kNanosecondsPerSecond );
+    SW_EXPECT_TRUE( sw::MonotonicClock::now() - pastStart < sw::Duration::fromSeconds( 5 ) );
 }

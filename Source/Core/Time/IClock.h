@@ -30,11 +30,11 @@ namespace sw
         IClock( const IClock& )            = default;
         IClock& operator=( const IClock& ) = default;
 
-        /** @brief 지금 시각(나노초)입니다. 여러 스레드에서 같이 불러도 됩니다. */
-        virtual int64 nowNanoseconds() const noexcept = 0;
+        /** @brief 지금 시각입니다. 여러 스레드에서 같이 불러도 됩니다. 두 시각의 차이는 `Duration` 이다. */
+        virtual MonotonicNanoseconds now() const noexcept = 0;
 
         /** @brief 지금 시각(밀리초)입니다. 단조 시각 형식이라 유닉스 시각을 받는 자리(`UnixMilliseconds`)에 넣으면 컴파일이 안 됩니다. */
-        MonotonicMilliseconds nowMilliseconds() const noexcept { return MonotonicMilliseconds{ nowNanoseconds() / constant::time::kNanosecondsPerMillisecond }; }
+        MonotonicMilliseconds nowMilliseconds() const noexcept { return MonotonicMilliseconds{ now().count() / constant::time::kNanosecondsPerMillisecond }; }
     };
 } // namespace sw
 
@@ -44,7 +44,7 @@ namespace sw
     class SW_API SystemMonotonicClock final : public IClock
     {
     public:
-        int64 nowNanoseconds() const noexcept override;
+        MonotonicNanoseconds now() const noexcept override;
 
         /**
          * @brief 상태 없는 운영 시계 하나입니다. 시계를 받지 않고 만드는 프레임 시계(`FrameClock()`)와 실제 스레드 · 장치를 기다리는 시한이 빌린다.
@@ -53,7 +53,7 @@ namespace sw
         static const SystemMonotonicClock& get() noexcept;
 
         /**
-         * @brief 이 스레드를 실제 시간으로 @p duration 만큼 재웁니다(`MonotonicClock::sleepUntilNanoseconds`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
+         * @brief 이 스레드를 실제 시간으로 @p duration 만큼 재웁니다(`MonotonicClock::sleepUntil`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
          * @details 게임 코드는 OS 시계 헤더를 볼 수 없어 이 이름으로 잔다. `ThreadUtil::sleep`(`std::this_thread::sleep_for`)는 Windows 에서 타이머 해상도(15.6 ms)에 걸려 1 ms 폴링이 느려진다.
          */
         static void sleep( Duration duration ) noexcept;
@@ -72,7 +72,7 @@ namespace sw
         {
         }
 
-        int64 nowNanoseconds() const noexcept override { return _nowNanoseconds.load(); }
+        MonotonicNanoseconds now() const noexcept override { return MonotonicNanoseconds{ _nowNanoseconds.load() }; }
 
         /** @brief 시각을 @p now 로 옮깁니다. 테스트가 가짜 경과 시간을 정할 때 씁니다. */
         void setMilliseconds( MonotonicMilliseconds now ) noexcept { _nowNanoseconds.store( now.count() * constant::time::kNanosecondsPerMillisecond ); }
@@ -96,26 +96,26 @@ namespace sw
     {
     public:
         /** @brief @p clock 의 지금부터 @p duration 뒤가 기한입니다. */
-        static Deadline after( const IClock& clock, Duration duration ) noexcept { return Deadline{ clock, clock.nowNanoseconds() + duration.toNanoseconds() }; }
+        static Deadline after( const IClock& clock, Duration duration ) noexcept { return Deadline{ clock, clock.now() + duration }; }
 
         /** @brief 기한이 지났으면 true 입니다. */
-        bool isExpired() const noexcept { return _pClock->nowNanoseconds() >= _deadlineNanoseconds; }
+        bool isExpired() const noexcept { return _pClock->now() >= _deadline; }
         /** @brief 기한까지 남은 시간(지났으면 0)입니다. */
         Duration getRemaining() const noexcept
         {
-            const int64 remaining = _deadlineNanoseconds - _pClock->nowNanoseconds();
-            return Duration::fromNanoseconds( remaining > 0 ? remaining : 0 );
+            const Duration remaining = _deadline - _pClock->now();
+            return remaining > Duration::zero() ? remaining : Duration::zero();
         }
 
     private:
-        Deadline( const IClock& clock, int64 deadlineNanoseconds ) noexcept
+        Deadline( const IClock& clock, MonotonicNanoseconds deadline ) noexcept
             : _pClock{ &clock }
-            , _deadlineNanoseconds{ deadlineNanoseconds }
+            , _deadline{ deadline }
         {
         }
 
     private:
-        const IClock* _pClock; ///< 기한을 재는 시계(빌려 쓴다)
-        int64         _deadlineNanoseconds;
+        const IClock*        _pClock; ///< 기한을 재는 시계(빌려 쓴다)
+        MonotonicNanoseconds _deadline;
     };
 } // namespace sw

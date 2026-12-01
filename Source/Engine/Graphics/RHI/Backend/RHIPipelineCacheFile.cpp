@@ -25,8 +25,8 @@ namespace sw
     RHIPipelineCacheFile::RHIPipelineCacheFile()
         : _path{}
         , _serialize{}
-        , _saveIntervalNanoseconds{ 0 }
-        , _lastSaveNanoseconds{ 0 }
+        , _saveInterval{}
+        , _lastSave{}
         , _lastSavedBytes{ 0 }
         , _saveStage{}
     {
@@ -35,27 +35,27 @@ namespace sw
     void RHIPipelineCacheFile::open( const AbsolutePath& path, Duration saveInterval, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes )
     {
         SW_ASSERT( saveInterval > Duration::zero() && serialize.isBound() );
-        _path                    = path;
-        _serialize               = std::move( serialize );
-        _saveIntervalNanoseconds = saveInterval.toNanoseconds();
+        _path         = path;
+        _serialize    = std::move( serialize );
+        _saveInterval = saveInterval;
         outBytes.clear();
         if ( FileUtil::exists( _path ) && FileUtil::readFile( _path, outBytes ).has_value() == false )
             outBytes.clear(); // 못 읽으면 빈 캐시로 시작한다(이유는 readFile 이 남겼다)
-        _lastSaveNanoseconds = MonotonicClock::nowNanoseconds();
-        _lastSavedBytes      = static_cast<uint64>( outBytes.size() );
+        _lastSave       = MonotonicClock::now();
+        _lastSavedBytes = static_cast<uint64>( outBytes.size() );
     }
 
     bool RHIPipelineCacheFile::isIntervalPassed() const
     {
-        return isOpen() && engine::areEngineSubsystemsBound() && MonotonicClock::nowNanoseconds() - _lastSaveNanoseconds >= _saveIntervalNanoseconds;
+        return isOpen() && engine::areEngineSubsystemsBound() && MonotonicClock::now() - _lastSave >= _saveInterval;
     }
 
     void RHIPipelineCacheFile::saveIfDue( uint64 cacheBytes )
     {
         if ( isIntervalPassed() == false )
             return;
-        const int64 nowNanoseconds = MonotonicClock::nowNanoseconds();
-        if ( isPeriodicSaveDue( nowNanoseconds, _lastSaveNanoseconds, _saveIntervalNanoseconds, cacheBytes, _lastSavedBytes ) )
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        if ( isPeriodicSaveDue( now, _lastSave, _saveInterval, cacheBytes, _lastSavedBytes ) )
         {
             TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
             if ( taskManager.isStageComplete( _saveStage ) == false )
@@ -65,7 +65,7 @@ namespace sw
             saveTask.submit();
             _lastSavedBytes = cacheBytes;
         }
-        _lastSaveNanoseconds = nowNanoseconds;
+        _lastSave = now;
     }
 
     void RHIPipelineCacheFile::saveAndClose()

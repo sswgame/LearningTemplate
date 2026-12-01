@@ -340,10 +340,10 @@ namespace sw
     {
     }
 
-    bool AssetDigestComparer::addPeerLine( int32 peer, const AssetDigestEntry& entry, int64 nowNanoseconds )
+    bool AssetDigestComparer::addPeerLine( int32 peer, const AssetDigestEntry& entry, MonotonicNanoseconds now )
     {
-        const optional<int64> suspectStartTime = _composition.isDigestMismatch( entry ) ? optional<int64>{ nowNanoseconds } : nullopt;
-        uint32                lineCount        = 0;
+        const optional<MonotonicNanoseconds> suspectStartTime = _composition.isDigestMismatch( entry ) ? optional<MonotonicNanoseconds>{ now } : nullopt;
+        uint32                               lineCount        = 0;
         for ( PeerLine& line : _listLine )
         {
             if ( line._peer != peer )
@@ -371,7 +371,7 @@ namespace sw
         { return line._peer == peer; } );
     }
 
-    void AssetDigestComparer::update( int64 nowNanoseconds, int64 graceNanoseconds, vector<AssetDigestMismatch>& outListMismatch )
+    void AssetDigestComparer::update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outListMismatch )
     {
         vector<AssetDigestEntry> listChanged;
         _composition.collectAllChanges( _revision, listChanged );
@@ -387,8 +387,8 @@ namespace sw
                 continue;
             }
             if ( line._suspectStartTime.has_value() == false )
-                line._suspectStartTime = nowNanoseconds;
-            if ( nowNanoseconds - *line._suspectStartTime >= graceNanoseconds )
+                line._suspectStartTime = now;
+            if ( now - *line._suspectStartTime >= grace )
             {
                 AssetDigestMismatch& mismatch = outListMismatch.emplace_back();
                 mismatch._peer                = line._peer;

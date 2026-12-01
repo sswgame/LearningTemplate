@@ -4,7 +4,7 @@
  * @details 언리얼 `FTimespan`(int64 100 ns 틱)과 `std::chrono::nanoseconds`(int64 ns)를 따랐다. 크기는 int64 하나이고 모든 연산이 인라인 constexpr 이다.
  *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
  *          바깥 글(Config JSON)의 숫자는 키 이름의 단위 접미로 `parseKeyUnit` 한 곳에서 바꾼다.
- *          시각(시계의 한 점)은 `TimePoint` · `IClock::nowNanoseconds` 이고 이 형식은 둘의 차이 · 시한 길이다.
+ *          시각(시계의 한 점)은 `TimePoint`(`IClock::now` 가 돌려준다)이고 이 형식은 둘의 차이 · 시한 길이다.
  *          스레드 잠들기(`ThreadUtil::sleep`, Concurrency 층)도 받으므로 시계 폴더(Core/Time)가 아니라 바닥 층에 둔다.
  */
 #pragma once

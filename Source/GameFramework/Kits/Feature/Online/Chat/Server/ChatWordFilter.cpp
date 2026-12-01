@@ -280,18 +280,19 @@ namespace sw
     {
         _settings   = settings;
         _normalizer = normalizer;
-        _bucketMap.initialize( settings._burstCount, settings._refillIntervalMs, static_cast<size_t>( settings._maxTrackedAccount ) );
+        _bucketMap.initialize( settings._burstCount, Duration::fromMilliseconds( settings._refillIntervalMs ), static_cast<size_t>( settings._maxTrackedAccount ) );
         _mapAccountToHistory.clear();
     }
 
-    ChatSpamResult ChatSpamGuard::check( AccountID accountID, string_view text, int64 nowMs, int64& outRetryAfterMs )
+    ChatSpamResult ChatSpamGuard::check( AccountID accountID, string_view text, UnixMilliseconds now, int64& outRetryAfterMs )
     {
-        const uint64 hash        = _normalizer.computeTextHash( text );
-        History&     history     = _mapAccountToHistory[accountID];
-        int32        repeatCount = 0;
+        const uint64   hash         = _normalizer.computeTextHash( text );
+        History&       history      = _mapAccountToHistory[accountID];
+        int32          repeatCount  = 0;
+        const Duration repeatWindow = Duration::fromMilliseconds( _settings._repeatWindowMs );
         for ( const SentText& sent : history )
         {
-            const bool bRecent = nowMs - sent._timeMs < _settings._repeatWindowMs;
+            const bool bRecent = now - sent._time < repeatWindow;
             repeatCount += ( bRecent && sent._hash == hash ) ? 1 : 0;
         }
         if ( repeatCount >= _settings._maxRepeatCount )
@@ -299,11 +300,11 @@ namespace sw
             outRetryAfterMs = _settings._repeatWindowMs;
             return ChatSpamResult::Repeated;
         }
-        if ( _bucketMap.tryConsume( accountID, nowMs, outRetryAfterMs ) == false )
+        if ( _bucketMap.tryConsume( accountID, now, outRetryAfterMs ) == false )
             return ChatSpamResult::RateLimited;
         SentText sent;
-        sent._hash   = hash;
-        sent._timeMs = nowMs;
+        sent._hash = hash;
+        sent._time = now;
         history.push( sent );
         outRetryAfterMs = 0;
         return ChatSpamResult::Allowed;

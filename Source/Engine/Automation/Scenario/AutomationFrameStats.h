@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -46,8 +47,8 @@ namespace sw
         static string toJSON( const FrameStatsSummary& summary, string_view scenarioName );
 
     private:
-        vector<float64> _listFrameMilliseconds;
-        int64           _lastFrameEndNanoseconds;
-        uint8           _bRecording : 1;
+        vector<float64>      _listFrameMilliseconds;
+        MonotonicNanoseconds _lastFrameEnd;
+        uint8                _bRecording : 1;
     };
 } // namespace sw

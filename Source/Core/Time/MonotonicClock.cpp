@@ -14,9 +14,9 @@
 
 namespace sw
 {
-    int64 SystemMonotonicClock::nowNanoseconds() const noexcept
+    MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
     {
-        return MonotonicClock::nowNanoseconds();
+        return MonotonicClock::now();
     }
 
     const SystemMonotonicClock& SystemMonotonicClock::get() noexcept
@@ -27,7 +27,7 @@ namespace sw
 
     void SystemMonotonicClock::sleep( Duration duration ) noexcept
     {
-        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + duration.toNanoseconds() );
+        MonotonicClock::sleepUntil( MonotonicClock::now() + duration );
     }
 
     int64 MonotonicClock::readCounter() noexcept
@@ -62,16 +62,16 @@ namespace sw
 #endif
     }
 
-    int64 MonotonicClock::nowNanoseconds() noexcept
+    MonotonicNanoseconds MonotonicClock::now() noexcept
     {
-        return countsToNanoseconds( readCounter(), getCountsPerSecond() );
+        return MonotonicNanoseconds{ countsToNanoseconds( readCounter(), getCountsPerSecond() ) };
     }
 
-    void MonotonicClock::sleepUntilNanoseconds( int64 deadlineNanoseconds ) noexcept
+    void MonotonicClock::sleepUntil( MonotonicNanoseconds deadline ) noexcept
     {
         for ( ;; )
         {
-            const int64 remaining = deadlineNanoseconds - nowNanoseconds();
+            const int64 remaining = ( deadline - now() ).toNanoseconds();
             if ( remaining <= 0 )
                 return;
 #if defined( SW_PLATFORM_WINDOWS )

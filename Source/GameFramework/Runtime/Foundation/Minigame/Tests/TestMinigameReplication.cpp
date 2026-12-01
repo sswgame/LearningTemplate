@@ -15,7 +15,8 @@ namespace
 {
     struct MinigameReplicationTestUtil
     {
-        static constexpr int64 kDeadline = 1000;
+        static constexpr MonotonicNanoseconds kStart{};
+        static constexpr MonotonicNanoseconds kDeadline{ 1000 };
 
         /** @brief 손으로 쓴 본문 앞에 종류 · 월드 세대를 붙입니다. */
         static vector<uint8> makeMessage( uint8 kind, const BitWriter& body )
@@ -120,22 +121,22 @@ SW_TEST_CASE( MinigameReplicationTest, ServerWaitsForEveryPeerWithinTheLimit )
     }
     SW_REQUIRE_TRUE( server.addEntry( "cardtable", SubLevelPlacement{}, false, Util::kDeadline ) );
     const uint32 entryID = server.getEntries()[0]._entryID;
-    SW_EXPECT_FALSE( server.isReady( "cardtable", 0 ) );
+    SW_EXPECT_FALSE( server.isReady( "cardtable", Util::kStart ) );
     SW_EXPECT_TRUE( Util::sendReady( server, 0, entryID, true ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( Util::sendReady( server, 0, entryID, true ) == NetHandleResult::Handled ); // 두 번째 답
     SW_EXPECT_TRUE( Util::sendReady( server, 1, entryID + 7u, true ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( Util::sendReady( server, 9, entryID, true ) == NetHandleResult::Handled );
-    SW_EXPECT_FALSE( server.isReady( "cardtable", 0 ) );
+    SW_EXPECT_FALSE( server.isReady( "cardtable", Util::kStart ) );
     SW_EXPECT_TRUE( Util::sendReady( server, 1, entryID, false ) == NetHandleResult::Handled ); // 읽지 못했다 — 기다리지 않는다
-    SW_EXPECT_FALSE( server.isReady( "cardtable", 0 ) );
+    SW_EXPECT_FALSE( server.isReady( "cardtable", Util::kStart ) );
     server.onPeerLeftWorld( 2 );
-    SW_EXPECT_TRUE( server.isReady( "cardtable", 0 ) );
+    SW_EXPECT_TRUE( server.isReady( "cardtable", Util::kStart ) );
     server.releaseEntry( "cardtable" );
     SW_EXPECT_TRUE( server.getEntries()[0]._bReleased == SW_TRUE );
 
     // 답하지 않는 연결 하나가 서버를 붙잡지 못한다.
     SW_REQUIRE_TRUE( server.addEntry( "themepark", SubLevelPlacement{}, false, Util::kDeadline ) );
-    SW_EXPECT_FALSE( server.isReady( "themepark", Util::kDeadline - 1 ) );
+    SW_EXPECT_FALSE( server.isReady( "themepark", Util::kDeadline - Duration::fromNanoseconds( 1 ) ) );
     SW_EXPECT_TRUE( server.isReady( "themepark", Util::kDeadline ) );
     server.releaseEntry( "themepark" );
     SW_EXPECT_TRUE( server.getEntries()[1]._bReleased == SW_TRUE );
@@ -148,12 +149,12 @@ SW_TEST_CASE( MinigameReplicationTest, PeerJoiningDuringTheWaitIsAwaited )
     MinigameReplicationServer server;
     server.initialize( &peers );
     SW_REQUIRE_TRUE( server.addEntry( "cardtable", SubLevelPlacement{}, false, Util::kDeadline ) );
-    SW_EXPECT_TRUE( server.isReady( "cardtable", 0 ) ); // 아무도 없다
+    SW_EXPECT_TRUE( server.isReady( "cardtable", Util::kStart ) ); // 아무도 없다
     peers.connectInWorld( 0 );
     server.onPeerEnteredWorld( 0 );
-    SW_EXPECT_FALSE( server.isReady( "cardtable", 0 ) );
+    SW_EXPECT_FALSE( server.isReady( "cardtable", Util::kStart ) );
     SW_EXPECT_TRUE( Util::sendReady( server, 0, server.getEntries()[0]._entryID, true ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( server.isReady( "cardtable", 0 ) );
+    SW_EXPECT_TRUE( server.isReady( "cardtable", Util::kStart ) );
 }
 
 /** @brief [MinigameReplicationTest] 클라이언트는 경로가 될 수 있는 이름 · 유한하지 않은 자리 · 번호 없는 항목을 받지 않고, 받아 둔 목록은 그대로다. 서버도 그런 이름을 싣지 않는다 */

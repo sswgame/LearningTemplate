@@ -16,6 +16,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -135,14 +136,14 @@ namespace sw
          * @brief 상대가 보낸 줄을 받아 둡니다. 같은 id 는 새 값으로 바꿉니다.
          * @return 상대의 줄이 상한을 넘으면 받지 않고 false 입니다(부르는 쪽이 끊는다).
          */
-        [[nodiscard]] bool addPeerLine( int32 peer, const AssetDigestEntry& entry, int64 nowNanoseconds );
+        [[nodiscard]] bool addPeerLine( int32 peer, const AssetDigestEntry& entry, MonotonicNanoseconds now );
         /** @brief 연결이 닫혔습니다. 그 상대의 줄을 버립니다. */
         void removePeer( int32 peer );
         /**
-         * @brief 자기 합성의 변화를 받아 맞대고, 어긋난 지 @p graceNanoseconds 가 지나도 어긋난 줄을 @p outListMismatch 에 더합니다.
+         * @brief 자기 합성의 변화를 받아 맞대고, 어긋난 지 @p grace 가 지나도 어긋난 줄을 @p outListMismatch 에 더합니다.
          * @details 내보낸 줄은 지웁니다 — 부르는 쪽이 끊고 `removePeer` 합니다.
          */
-        void update( int64 nowNanoseconds, int64 graceNanoseconds, vector<AssetDigestMismatch>& outListMismatch );
+        void update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outListMismatch );
         /** @brief 모두 비웁니다(세션 종료). */
         void clear();
 
@@ -150,9 +151,9 @@ namespace sw
         /** @brief 받아 둔 한 줄입니다. */
         struct PeerLine
         {
-            int32            _peer{ 0 };
-            AssetDigestEntry _entry{};
-            optional<int64>  _suspectStartTime; ///< 어긋남을 처음 본 때. 비어 있으면 맞다
+            int32                          _peer{ 0 };
+            AssetDigestEntry               _entry{};
+            optional<MonotonicNanoseconds> _suspectStartTime; ///< 어긋남을 처음 본 때. 비어 있으면 맞다
         };
 
         const AssetComposition& _composition;

@@ -20,10 +20,10 @@ namespace sw
         constexpr uint64 kMicrosPerMilli = static_cast<uint64>( constant::time::kMicrosecondsPerMillisecond );
         const Stopwatch  swapWatch;
         _suspendModules();
-        const uint64 suspendMicroseconds = swapWatch.getElapsedMicroseconds();
+        const uint64 suspendMicroseconds = swapWatch.getElapsed().toMicroseconds();
 
         const BackendChangeResult result             = renderDriver.applyPendingBackendChange();
-        const uint64              engineMicroseconds = swapWatch.getElapsedMicroseconds();
+        const uint64              engineMicroseconds = swapWatch.getElapsed().toMicroseconds();
         if ( result == BackendChangeResult::Failed )
         {
             SW_LOG_ERROR_ID( "DeviceChangeSequence.NoUsableDevice", "The device change left no usable device - the modules are not recreated; quitting with exit code %#",
@@ -33,7 +33,7 @@ namespace sw
         }
 
         const bool   bModulesRecreated = _recreateModules();
-        const uint64 totalMicroseconds = swapWatch.getElapsedMicroseconds();
+        const uint64 totalMicroseconds = swapWatch.getElapsed().toMicroseconds();
         SW_LOG_INFO_ID( "DeviceChangeSequence.Took", "Backend swap with modules took %#ms (suspend modules %#ms, engine %#ms, recreate modules %#ms)", totalMicroseconds / kMicrosPerMilli,
                         suspendMicroseconds / kMicrosPerMilli, ( engineMicroseconds - suspendMicroseconds ) / kMicrosPerMilli, ( totalMicroseconds - engineMicroseconds ) / kMicrosPerMilli );
         if ( bModulesRecreated == false )

@@ -393,7 +393,7 @@ SW_TEST_CASE_F( TurnRelayTest, FullWindowResumesInUpdate )
     SW_EXPECT_EQUAL( _server.findRoom( 7 )->_listAction.size(), size_t{ 2 } );
 
     _serverPeers._heldFragmentCount = 0;
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     poll();
     SW_EXPECT_EQUAL( relay( 0 ).getActions().size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( relay( 1 ).getActions().size(), size_t{ 2 } );
@@ -421,7 +421,7 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsWaitBehindQueuedNotifications )
     SW_EXPECT_TRUE( _server.handleMessage( 0, listSubmit[0]._bytes.data(), static_cast<int32>( listSubmit[0]._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( _serverPeers._listSent.empty() );
 
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     vector<uint8> arrListKind[2];
     for ( const FakeNetPeers::Sent& sent : _serverPeers._listSent )
     {
@@ -452,7 +452,7 @@ SW_TEST_CASE_F( TurnRelayTest, ConnectionThatNeverDrainsIsDropped )
 
     _server.onConnectionClosed( 0, NetDisconnectReason::Remote );
     _serverPeers._heldFragmentCount = 0;
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     SW_EXPECT_TRUE( _serverPeers._listSent.empty() );
 }
 
@@ -524,7 +524,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
     TurnRelayConfig config;
     config._seatCount = 0;
     SW_EXPECT_FALSE( server.initialize( &peers, config ) );
-    server.update( 0 );
+    server.update( MonotonicNanoseconds{} );
 
     TurnJoinBody join;
     join._roomID = 7;
@@ -655,7 +655,7 @@ namespace
     /** @brief 방 하나뿐인 서버입니다 — 되돌리지 않으면 다음 판을 열 수 없습니다. */
     struct TurnRelayReleaseTest : TurnRelayTest
     {
-        static constexpr int64 kSecond = constant::time::kNanosecondsPerSecond;
+        static constexpr Duration kSecond = Duration::fromSeconds( 1 );
 
         OneActionPolicy _policy;
 
@@ -700,10 +700,10 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, FinishedRoomIsReusedAfterBothLeave )
     relay( 0 ).leave();
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), -1 );
     poll();
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr ); // 한 사람이 남아 결과를 보고 있다
     _server.onConnectionClosed( 1, NetDisconnectReason::Remote );
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 
     relay( 0 ).join( 7 );
@@ -724,7 +724,7 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LateMessagesOfThePreviousRoomAreIgnored )
     relay( 0 ).leave();
     poll();
     _server.onConnectionClosed( 1, NetDisconnectReason::Remote ); // 클라이언트 1 은 토큰을 쥐고 있다
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     relay( 0 ).join( 7 );
     addClient()._relay.join( 7 );
     poll();
@@ -778,21 +778,21 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, IdleRoomsAreReleasedAfterTheirTime )
     startRoom();
     _server.onConnectionClosed( 0, NetDisconnectReason::Remote );
     _server.onConnectionClosed( 1, NetDisconnectReason::Remote );
-    _server.update( 0 );
-    _server.update( 19 * kSecond );
+    _server.update( MonotonicNanoseconds{} );
+    _server.update( MonotonicNanoseconds{} + 19 * kSecond );
     SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr );
     relay( 0 ).join( 7 );
     poll();
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), 0 );
-    _server.update( 30 * kSecond ); // 돌아왔으니 시간을 다시 센다
+    _server.update( MonotonicNanoseconds{} + 30 * kSecond ); // 돌아왔으니 시간을 다시 센다
     (void)relay( 0 ).submitAction( makeAction( 1 ) );
     poll();
     SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr && _server.findRoom( 7 )->_bFinished == SW_TRUE );
-    _server.update( 31 * kSecond );
-    _server.update( 40 * kSecond );
+    _server.update( MonotonicNanoseconds{} + 31 * kSecond );
+    _server.update( MonotonicNanoseconds{} + 40 * kSecond );
     SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr );
     (void)pollAll( relay( 0 ) );
-    _server.update( 41 * kSecond );
+    _server.update( MonotonicNanoseconds{} + 41 * kSecond );
     poll();
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
     const vector<TurnRelayEvent> listEvent = pollAll( relay( 0 ) );
@@ -806,7 +806,7 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, IdleRoomsAreReleasedAfterTheirTime )
     poll();
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), 0 );
     _server.onConnectionClosed( 0, NetDisconnectReason::Remote );
-    _server.update( 41 * kSecond );
+    _server.update( MonotonicNanoseconds{} + 41 * kSecond );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 
     // 아무도 돌아오지 않은 판
@@ -819,9 +819,9 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, IdleRoomsAreReleasedAfterTheirTime )
     SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr && _server.findRoom( 7 )->_bStarted == SW_TRUE );
     _server.onConnectionClosed( 0, NetDisconnectReason::Remote );
     _server.onConnectionClosed( 1, NetDisconnectReason::Remote );
-    _server.update( 50 * kSecond );
+    _server.update( MonotonicNanoseconds{} + 50 * kSecond );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) != nullptr );
-    _server.update( 70 * kSecond );
+    _server.update( MonotonicNanoseconds{} + 70 * kSecond );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 }
 
@@ -831,14 +831,14 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, RoomEveryoneLeftIsReleasedAtOnce )
     startRoom();
     relay( 0 ).leave();
     poll();
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) != nullptr );
     addClient()._relay.join( 7 ); // 떠난 사람의 자리는 두던 판이라 남이 앉지 못한다
     poll();
     SW_EXPECT_TRUE( takeLastReason( relay( 2 ) ) == TurnRejectReason::RoomFull );
     relay( 1 ).leave();
     poll();
-    _server.update( 0 );
+    _server.update( MonotonicNanoseconds{} );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 }
 

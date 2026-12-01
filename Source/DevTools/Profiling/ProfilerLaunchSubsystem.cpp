@@ -66,14 +66,14 @@ namespace sw
 
     void ProfilerLaunchSubsystem::onFrameBegin()
     {
-        _frameBeginNanos = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+        _frameBeginNanos = static_cast<uint64>( MonotonicClock::now().count() );
     }
 
     void ProfilerLaunchSubsystem::onFrameEnd() const
     {
         if ( _frameBeginNanos == 0 )
             return;
-        ProfilerTraceExport::updateSlowFrameCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::nowNanoseconds() ),
+        ProfilerTraceExport::updateSlowFrameCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::now().count() ),
                                                      getProcessName() );
     }
 

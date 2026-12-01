@@ -383,7 +383,7 @@ namespace sw
 
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
-        const int64       remainingMs = MathUtil::max<int64>( 1, call._deadlineMs - _nowMs );
+        const int64       remainingMs = MathUtil::max<int64>( 1, ( call._deadlineMs - _nowMs ).toMilliseconds() );
         NetRequestOptions options     = call._options;
         options._timeoutSeconds       = static_cast<float64>( remainingMs ) / constant::time::kMillisecondsPerSecond;
         _pSendingCall                 = &call;

@@ -46,11 +46,11 @@ namespace sw
         , _pTickUtilizationGauge{ nullptr }
         , _frameHistory{ nullptr }
         , _crashExtraTextSubscription{}
-        , _lastFrameDumpMs{ 0 }
-        , _loadWindowStartMs{ 0 }
+        , _lastFrameDump{}
+        , _loadWindowStart{}
         , _loadWindowBusyNanoseconds{ 0 }
-        , _lastLoadWarningMs{ 0 }
-        , _nextProcessSampleMs{ 0 }
+        , _lastLoadWarning{}
+        , _nextProcessSample{}
     {
     }
 
@@ -65,11 +65,11 @@ namespace sw
         return pSelf->_frameHistory->writeCrashTail( pOutText, capacity, static_cast<uint32>( pSelf->_pServerConfig->_ops._crashTailTicks ) );
     }
 
-    bool ServerObservability::initialize( const ServerConfig& config, int64 processStartNanoseconds )
+    bool ServerObservability::initialize( const ServerConfig& config, MonotonicNanoseconds processStart )
     {
         _pServerConfig       = &config;
         _metricRegistry      = make_unique<MetricRegistry>();
-        _healthRegistry      = make_unique<ServiceHealthRegistry>( config._ops._livenessTimeoutMs.toMilliseconds() );
+        _healthRegistry      = make_unique<ServiceHealthRegistry>( config._ops._livenessTimeoutMs );
         _pTickHistogram      = _metricRegistry->registerHistogram( "server_tick_seconds", "Dedicated server tick body duration", MetricRegistry::makeLatencyBounds() );
         _pDroppedTickCounter = _metricRegistry->registerCounter( "server_dropped_ticks_total", "Ticks dropped because the server fell too far behind" );
         _pServiceConnectionGauge =
@@ -81,7 +81,7 @@ namespace sw
         if ( _frameHistory->getCapacity() > 0 )
             _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().bindExtraTextWriter( &ServerObservability::writeFrameCrashTail, this );
         _processMetrics = make_unique<ProcessMetrics>();
-        _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds().count() - ( MonotonicClock::nowNanoseconds() - processStartNanoseconds ) / constant::time::kNanosecondsPerMillisecond );
+        _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds().count() - ( MonotonicClock::now() - processStart ).toMilliseconds() );
         if ( config._opsPort == 0 )
             return true;
         OpsHTTPEndpointConfig opsSettings;
@@ -130,16 +130,16 @@ namespace sw
         _pServerConfig = nullptr;
     }
 
-    void ServerObservability::beginLoadWindow( int64 monotonicMs )
+    void ServerObservability::beginLoadWindow( MonotonicNanoseconds now )
     {
-        _loadWindowStartMs         = monotonicMs;
+        _loadWindowStart           = now;
         _loadWindowBusyNanoseconds = 0;
     }
 
-    void ServerObservability::recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, int64 monotonicMs )
+    void ServerObservability::recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
     {
         _pTickHistogram->observe( Duration::fromNanoseconds( tickNanoseconds ).toSeconds() );
-        _healthRegistry->markTick( monotonicMs );
+        _healthRegistry->markTick( now );
         _loadWindowBusyNanoseconds += tickNanoseconds;
         if ( _frameHistory == nullptr )
             return;
@@ -151,10 +151,10 @@ namespace sw
         _frameHistory->record( sample );
         const int64 slowNanoseconds = _pServerConfig->_slowTickDumpMs.toNanoseconds();
         const bool  bSlowTick       = slowNanoseconds > 0 && tickNanoseconds >= slowNanoseconds;
-        const bool  bDumpDue        = monotonicMs - _lastFrameDumpMs >= _pServerConfig->_ops._minFrameDumpIntervalMs.toMilliseconds();
+        const bool  bDumpDue        = now - _lastFrameDump >= _pServerConfig->_ops._minFrameDumpIntervalMs;
         if ( bSlowTick && bDumpDue )
         {
-            _lastFrameDumpMs = monotonicMs;
+            _lastFrameDump = now;
             dumpFrameHistory( "slow_tick", tickCount );
         }
     }
@@ -164,9 +164,9 @@ namespace sw
         _pDroppedTickCounter->add( dropped );
     }
 
-    void ServerObservability::markAlive( int64 monotonicMs )
+    void ServerObservability::markAlive( MonotonicNanoseconds now )
     {
-        _healthRegistry->markTick( monotonicMs );
+        _healthRegistry->markTick( now );
     }
 
     void ServerObservability::dumpFrameHistory( const utf8* pReason, uint64 tickCount )
@@ -194,33 +194,33 @@ namespace sw
         SW_LOG_INFO_ID( "Server.FrameHistoryWrittenTicks", "Frame history (%#) written to '%#' (%# ticks)", pReason, path.c_str(), _frameHistory->getCount() );
     }
 
-    void ServerObservability::updateLoad( int64 monotonicMs )
+    void ServerObservability::updateLoad( MonotonicNanoseconds now )
     {
-        const int64 windowMs = monotonicMs - _loadWindowStartMs;
-        if ( windowMs <= 0 )
+        const Duration window = now - _loadWindowStart;
+        if ( window <= Duration::zero() )
             return;
-        const float64 utilization  = static_cast<float64>( _loadWindowBusyNanoseconds ) / ( static_cast<float64>( windowMs ) * static_cast<float64>( constant::time::kNanosecondsPerMillisecond ) );
-        _loadWindowStartMs         = monotonicMs;
+        const float64 utilization  = static_cast<float64>( _loadWindowBusyNanoseconds ) / static_cast<float64>( window.toNanoseconds() );
+        _loadWindowStart           = now;
         _loadWindowBusyNanoseconds = 0;
         if ( _pTickUtilizationGauge != nullptr )
             _pTickUtilizationGauge->set( utilization );
         const float64 warnRatio   = static_cast<float64>( _pServerConfig->_tickLoadWarnPercent ) * 0.01;
         const bool    bOverloaded = warnRatio > 0.0 && utilization > warnRatio;
-        const bool    bWarnDue    = monotonicMs - _lastLoadWarningMs >= _pServerConfig->_ops._loadWarningIntervalMs.toMilliseconds();
+        const bool    bWarnDue    = now - _lastLoadWarning >= _pServerConfig->_ops._loadWarningIntervalMs;
         if ( bOverloaded && bWarnDue )
         {
-            _lastLoadWarningMs = monotonicMs;
+            _lastLoadWarning = now;
             SW_LOG_WARNING_ID( "Server.ServerTickLoadPercent", "Server tick load is %# percent of the tick budget (warn above %# percent) - the server is close to falling behind", static_cast<int32>( utilization * 100.0 ),
                                _pServerConfig->_tickLoadWarnPercent );
         }
     }
 
-    void ServerObservability::updateEverySecond( int64 monotonicMs, int32 connectionCount )
+    void ServerObservability::updateEverySecond( MonotonicNanoseconds now, int32 connectionCount )
     {
-        if ( monotonicMs < _nextProcessSampleMs )
+        if ( now < _nextProcessSample )
             return;
-        _nextProcessSampleMs = monotonicMs + _pServerConfig->_ops._processSampleIntervalMs.toMilliseconds();
-        updateLoad( monotonicMs );
+        _nextProcessSample = now + _pServerConfig->_ops._processSampleIntervalMs;
+        updateLoad( now );
         if ( _opsEndpoint != nullptr )
             _opsEndpoint->update(); // 요청 마감을 본다. 마감 단위가 초라 이 간격이면 된다
         if ( _processMetrics != nullptr )

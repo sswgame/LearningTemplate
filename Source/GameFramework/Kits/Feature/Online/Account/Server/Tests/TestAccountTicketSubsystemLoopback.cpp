@@ -211,7 +211,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, NoServerTimesOutConnectingAtTh
     const MonotonicMilliseconds       started = rig._now;
     const expected<AccountTicketStep> result  = rig.runUntilSettled( 10000 );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out connecting to the login server" ) );
-    const int64 elapsedMs = rig._now - started;
+    const int64 elapsedMs = ( rig._now - started ).toMilliseconds();
     SW_EXPECT_TRUE( elapsedMs >= 2000 );
     SW_EXPECT_TRUE( elapsedMs <= 2000 + kStepMs );
     SW_EXPECT_EQUAL( 0, rig._service._loginCount );
@@ -274,7 +274,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( 60000 ).has_value() );
     const MonotonicMilliseconds started = rig._now;
-    while ( rig._service._ticketCount == 0 && rig._now - started < 5000 )
+    while ( rig._service._ticketCount == 0 && rig._now - started < Duration::fromMilliseconds( 5000 ) )
     {
         const expected<AccountTicketStep> waiting = rig.step();
         SW_REQUIRE_TRUE( waiting.has_value() );
@@ -284,6 +284,6 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
     const MonotonicMilliseconds       droppedAt = rig._now;
     const expected<AccountTicketStep> result    = rig.runUntilSettled( 5000 );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "game ticket refused" ) );
-    SW_EXPECT_TRUE( rig._now - droppedAt < 1000 );
+    SW_EXPECT_TRUE( rig._now - droppedAt < Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( 0, rig._credentials._tokenSize );
 }

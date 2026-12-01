@@ -83,7 +83,7 @@ namespace sw
                 inoutSlot._listPayload.resize( bCompressed ? compressedSize : 0 );
             }
             inoutSlot._storedHash = Hash::compute( inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
-            inoutSlot._nanos      = stopwatch.getElapsedNanoseconds();
+            inoutSlot._nanos      = stopwatch.getElapsed().toNanoseconds();
         }
     };
 } // namespace sw
@@ -109,7 +109,7 @@ namespace sw
         , _lastPathHash{ 0 }
         , _entryCount{ 0 }
         , _stats{}
-        , _openNanoseconds{ MonotonicClock::nowNanoseconds() }
+        , _openTime{ MonotonicClock::now() }
         , _state{ State::Closed }
     {
     }
@@ -149,7 +149,7 @@ namespace sw
         _desc                           = desc;
         _packPath                       = packPath;
         _pCodec                         = pCodec;
-        _openNanoseconds                = MonotonicClock::nowNanoseconds();
+        _openTime                       = MonotonicClock::now();
         _state                          = State::Open;
         const AbsolutePath packDiskPath = packPath;
         // 앞 빌드 팩은 바꿔 끼우기 전까지 그대로라(임시 파일에 쓴다) 열기 뒤에 읽어도 된다.
@@ -284,7 +284,7 @@ namespace sw
         const uint32    threshold = _pendingBytes >= PackWriterInternal::kMinParallelBytes ? PackWriterInternal::kMinParallelBlockCount : slotCount + 1;
         const Stopwatch compressWatch;
         engine::parallelFor( span<BlockSlot>( listSlot ), ParallelSchedule::serialBelow( threshold ), job );
-        _stats._compressWallNanos += compressWatch.getElapsedNanoseconds();
+        _stats._compressWallNanos += compressWatch.getElapsed().toNanoseconds();
 
         // 3. 받은 순서(경로 해시 순)로 쓴다. 블록 칸은 항목 순서 그대로 이어져 있다.
         size_t slotIndex = 0;
@@ -399,7 +399,7 @@ namespace sw
         }
         else
             written = _file.writeAt( offset, pData, size );
-        _stats._writeNanos += writeWatch.getElapsedNanoseconds();
+        _stats._writeNanos += writeWatch.getElapsed().toNanoseconds();
         return written;
     }
 
@@ -446,7 +446,7 @@ namespace sw
             return fail( written.error() );
         _state              = State::Closed;
         _stats._entryCount  = _entryCount;
-        const int64 total   = MonotonicClock::nowNanoseconds() - _openNanoseconds;
+        const int64 total   = ( MonotonicClock::now() - _openTime ).toNanoseconds();
         const int64 counted = _stats._compressWallNanos + _stats._writeNanos;
         _stats._layoutNanos = total > counted ? total - counted : 0;
         written->_stats     = _stats;
@@ -511,7 +511,7 @@ namespace sw
         result._contentHash = _contentHash; // 덧붙이기만 했을 때의 값 — 앞 자리를 덮어쓴 슬롯 배치는 `close` 가 다시 센다
         const Stopwatch      commitWatch;
         const expected<void> committed = _file.commit();
-        _stats._writeNanos += commitWatch.getElapsedNanoseconds();
+        _stats._writeNanos += commitWatch.getElapsed().toNanoseconds();
         if ( committed.has_value() == false )
             return unexpected( committed.error() );
         return result;

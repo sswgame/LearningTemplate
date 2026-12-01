@@ -14,6 +14,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestReportWriter.h"
 #include "Core/Time/BusyTimeAccumulator.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
@@ -79,7 +80,7 @@ namespace sw
                     outReply = string( replyBuilder.view() );
                     return true;
                 }
-                MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + static_cast<int64>( seconds ) * constant::time::kNanosecondsPerSecond );
+                SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
                 outReply = string( replyBuilder.view() );
@@ -241,7 +242,7 @@ namespace sw
         {
             float64 elapsedSeconds = MonotonicClock::nowSeconds() - _settings._startSeconds;
             if ( _settings._pExcludedBusy != nullptr ) // 시계는 스스로 잠근다 — 컴파일 워커가 쥔 다른 잠금과 얽히지 않는다
-                elapsedSeconds -= _settings._pExcludedBusy->getBusySecondsSince( _settings._excludedBusyAtStartNanoseconds, MonotonicClock::nowNanoseconds() );
+                elapsedSeconds -= ( _settings._pExcludedBusy->getBusy( SystemMonotonicClock::get().now() ) - _settings._excludedBusyAtStart ).toSeconds();
             if ( AutomationHangPayload::isDeadlineExceeded( elapsedSeconds, _settings._limitSeconds, _settings._graceSeconds ) )
             {
                 uint32 expected = static_cast<uint32>( State::Running );
@@ -249,7 +250,7 @@ namespace sw
                     handleHang( static_cast<uint32>( elapsedSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
                 return;
             }
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + Internal::kPollNanoseconds );
+            SystemMonotonicClock::sleep( Duration::fromNanoseconds( Internal::kPollNanoseconds ) );
         }
     }
 

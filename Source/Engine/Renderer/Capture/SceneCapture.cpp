@@ -87,15 +87,15 @@ namespace sw
         outResult = SceneCaptureResult{};
         if ( _pRenderThread == nullptr )
             return false;
-        _job._request           = request;
-        _job._bSucceeded        = true;
-        _job._bRead             = false;
-        _job._pendingPSOBatches = 0;
-        _job._pResult           = &outResult;
-        int64 deadlineMicro     = MonotonicClock::nowMicroseconds() + SceneCaptureInternal::kReadyWaitSeconds * constant::time::kMicrosecondsPerSecond;
+        _job._request                 = request;
+        _job._bSucceeded              = true;
+        _job._bRead                   = false;
+        _job._pendingPSOBatches       = 0;
+        _job._pResult                 = &outResult;
+        MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromSeconds( SceneCaptureInternal::kReadyWaitSeconds );
         while ( _job._bSucceeded && _job._bRead == false )
         {
-            if ( MonotonicClock::nowMicroseconds() > deadlineMicro )
+            if ( MonotonicClock::now() > deadline )
             {
                 SW_LOG_ERROR_ID( "SceneCapture.CaptureNeverDrewComplete", "The capture never drew a complete frame within %# s (scene work %#, or batches waiting for their material PSO) - nothing was read ('%#')",
                                  SceneCaptureInternal::kReadyWaitSeconds, CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ), _pipeline._path.c_str() );
@@ -112,7 +112,7 @@ namespace sw
             const bool bRan                   = _pRenderThread->executeAndWait( SW_DELEGATE_METHOD( RenderCommandDelegate, &SceneCapture::renderFrameOnRenderThread, this ) );
             _job._bSucceeded                  = bRan && _job._bSucceeded;
             if ( _job._pendingPSOBatches > 0 ) // 셰이더를 컴파일하는 중이다 — 진척이 있으니 시한을 다시 센다
-                deadlineMicro = MonotonicClock::nowMicroseconds() + SceneCaptureInternal::kReadyWaitSeconds * constant::time::kMicrosecondsPerSecond;
+                deadline = MonotonicClock::now() + Duration::fromSeconds( SceneCaptureInternal::kReadyWaitSeconds );
         }
         _job._pResult = nullptr;
         _scene.shutdown(); // 씬의 소유(메시 · 머티리얼)를 여기서 놓는다 — 씬보다 먼저 사라지는 쪽이 놓아야 한다

@@ -42,16 +42,16 @@ namespace sw
         return inputs._bFocused ? FramePacingState::Foreground : FramePacingState::Background;
     }
 
-    int64 FramePacer::computeBackgroundDeadlineNanoseconds( int64 frameStartNanoseconds, int32 frameRateLimit )
+    MonotonicNanoseconds FramePacer::computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit )
     {
         if ( frameRateLimit <= 0 )
-            return frameStartNanoseconds;
-        return frameStartNanoseconds + constant::time::kNanosecondsPerSecond / frameRateLimit;
+            return frameStart;
+        return frameStart + Duration::fromSeconds( 1 ) / frameRateLimit;
     }
 
     void FramePacer::markFrameStart()
     {
-        _frameStartNanoseconds = MonotonicClock::nowNanoseconds();
+        _frameStart = MonotonicClock::now();
     }
 
     void FramePacer::beginFrame( const FramePacingInputs& inputs )
@@ -72,6 +72,6 @@ namespace sw
         else if ( _state == FramePacingState::EditorIdle )
             window.waitForMessages( kEditorIdleWakeMilliseconds );
         else // 기다리는 방법은 창이 정한다 — 전속 상태도 마감(= 시작)을 알려 웹이 미뤄 둔 프레임 콜백을 되돌린다
-            window.waitForNextFrame( _frameStartNanoseconds, computeBackgroundDeadlineNanoseconds( _frameStartNanoseconds, _frameRateLimit ) );
+            window.waitForNextFrame( _frameStart, computeBackgroundDeadline( _frameStart, _frameRateLimit ) );
     }
 } // namespace sw

@@ -38,6 +38,7 @@
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -158,11 +159,11 @@ namespace sw
          */
         [[nodiscard]] bool collectPreviousCrashes();
         /** @brief 종료 요청이 처음 보였을 때 드레인(서버 운영 O3)을 시작합니다. `/readyz` 를 503 으로 바꾸고 접속이 빌 때까지의 기한을 정합니다. */
-        void beginDrain( ShutdownCause cause, int64 monotonicMs );
+        void beginDrain( ShutdownCause cause, MonotonicNanoseconds now );
         /** @brief 드레인이 기다리는 것의 수입니다 — 서비스 연결 + 게임 UDP 접속(O3) + 키트의 진행 중인 일(`IServerService::getOpenJobCount`). 0 이면 조용히 내려갈 수 있다. */
         [[nodiscard]] int32 countDrainBlockers() const;
         /** @brief 드레인이 끝났는지입니다 — 기다릴 이유가 없거나(접속 0 · 기다림 0 초) 기한이 지났으면 true. */
-        [[nodiscard]] bool isDrainFinished( int64 monotonicMs ) const;
+        [[nodiscard]] bool isDrainFinished( MonotonicNanoseconds now ) const;
         void               updateOnce( float32 deltaSeconds );
         /** @brief 콘솔 명령 한 줄(종료 낱말은 `StandardInputCommands` 가 먼저 거른다)을 이 스레드(게임 스레드)에서 처리합니다. */
         void executeCommand( string_view command );
@@ -190,9 +191,9 @@ namespace sw
         ServerKitDirectory     _kitDirectory;         ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
         ServerKitLocator       _kitLocator;           ///< `_kitDirectory` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
         const ServerConfig*    _pServerConfig;        // ConfigSubsystem 가 소유한다
-        int64                  _drainDeadlineMs;      ///< 드레인 기한(단조 밀리초)
+        MonotonicNanoseconds   _drainDeadline;        ///< 드레인 기한
         uint64                 _tickCount;
-        int64                  _startNanoseconds;
+        MonotonicNanoseconds   _startTime;
         int64                  _tickNanoseconds;          ///< 한 틱 주기
         int64                  _statusTickSumNanoseconds; ///< 틱 본문 시간 합
         int64                  _statusTickMaxNanoseconds; ///< 틱 본문 시간 최대
@@ -217,8 +218,6 @@ namespace sw
             static constexpr utf8 kArrServerImageMarker[] = "sw-server-only-module:Server";
             /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
             static bool shouldDrainFor( ShutdownCause cause ) { return cause == ShutdownCause::Terminate || cause == ShutdownCause::ServiceStop; }
-
-            static int64 nowMonotonicMs() { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; }
         };
 
         /** @brief 링커가 표식 문자열을 버리지 못하게 정적 초기화에서 한 번 읽습니다(서버 전용 모듈의 생성 표식과 같은 방식입니다). */
@@ -263,7 +262,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            return ( _server._observability.initialize( *_server._pServerConfig, _server._startNanoseconds ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+            return ( _server._observability.initialize( *_server._pServerConfig, _server._startTime ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
         }
         void shutdownSubsystem() override
         {
@@ -458,9 +457,9 @@ namespace sw
         , _kitDirectory{}
         , _kitLocator{ _kitDirectory }
         , _pServerConfig{ nullptr }
-        , _drainDeadlineMs{ 0 }
+        , _drainDeadline{}
         , _tickCount{ 0 }
-        , _startNanoseconds{ 0 }
+        , _startTime{}
         , _tickNanoseconds{ 0 }
         , _statusTickSumNanoseconds{ 0 }
         , _statusTickMaxNanoseconds{ 0 }
@@ -496,7 +495,7 @@ namespace sw
 
     bool ServerApp::initialize( int32 argc, utf8* pArgv[] )
     {
-        _startNanoseconds = MonotonicClock::nowNanoseconds();
+        _startTime = MonotonicClock::now();
         // 호스트 범위를 먼저 세운다 — 엔진 범위의 부모다. 엔진의 `ModuleLoadStage` 단계가 여기서 모듈 라이브러리 창구를 찾아 서버 대상 모듈을 올린다(`loadModuleLibraries`).
         // 종료 신호 처리기도 이 범위에 둔다 — 엔진 종료가 끝날 때까지 걸려 있어야 하고, 기동 중에 온 신호는 깃발로 남아 루프 첫 바퀴가 정상 종료한다.
         _launch.getHostScope().emplaceSubsystem<ShutdownSignalSubsystem>();
@@ -545,11 +544,11 @@ namespace sw
             return false;
 
         _bReady = SW_TRUE;
-        _observability.beginLoadWindow( ServerAppInternal::nowMonotonicMs() );
+        _observability.beginLoadWindow( MonotonicClock::now() );
         // 여기부터 모든 줄에 `[tick=N]`이 붙는다. N 은 끝낸 틱 수이며, 지금 도는 틱의 0 기준 번호다. 멀티 프로세스 재생의 Output Log 가 서버 줄을 틱 기준으로 맞춰 본다.
         Logger::setClockNumber( LogClock::Tick, _tickCount );
         SW_LOG_INFO_ID( "Server.DedicatedServerReadyTarget", "Dedicated server ready - target %#, %# Hz, game port %#, service port %#, startup %# ms", build::kTargetName, _pServerConfig->_tickRateHz,
-                        _pServerConfig->_gamePort, _pServerConfig->_servicePort, ( MonotonicClock::nowNanoseconds() - _startNanoseconds ) / constant::time::kNanosecondsPerMillisecond );
+                        _pServerConfig->_gamePort, _pServerConfig->_servicePort, ( MonotonicClock::now() - _startTime ).toMilliseconds() );
         return true;
     }
 
@@ -710,13 +709,13 @@ namespace sw
         return serviceConnections + gameConnections + openJob;
     }
 
-    void ServerApp::beginDrain( ShutdownCause cause, int64 monotonicMs )
+    void ServerApp::beginDrain( ShutdownCause cause, MonotonicNanoseconds now )
     {
         _bDraining = SW_TRUE;
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
         const bool  bWait  = ServerAppInternal::shouldDrainFor( cause );
         const int64 waitMs = bWait ? _pServerConfig->_drainWaitSeconds.toMilliseconds() : 0;
-        _drainDeadlineMs   = monotonicMs + waitMs;
+        _drainDeadline     = now + Duration::fromMilliseconds( waitMs );
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotice notification;
         notification._cause        = cause;
@@ -731,9 +730,9 @@ namespace sw
                             ShutdownSignal::getCauseName( cause ) );
     }
 
-    bool ServerApp::isDrainFinished( int64 monotonicMs ) const
+    bool ServerApp::isDrainFinished( MonotonicNanoseconds now ) const
     {
-        if ( monotonicMs >= _drainDeadlineMs )
+        if ( now >= _drainDeadline )
             return true;
         return countDrainBlockers() == 0;
     }
@@ -742,9 +741,9 @@ namespace sw
     {
         if ( _bReady == SW_FALSE )
             return;
-        const float32 deltaSeconds = 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz );
-        const int64   maxBehind    = _tickNanoseconds * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
-        int64         deadline     = MonotonicClock::nowNanoseconds();
+        const float32        deltaSeconds = 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz );
+        const int64          maxBehind    = _tickNanoseconds * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
+        MonotonicNanoseconds deadline     = MonotonicClock::now();
         while ( true )
         {
             if ( _console.poll( SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
@@ -756,10 +755,10 @@ namespace sw
             const ShutdownCause cause = ShutdownSignal::getRequestedCause();
             if ( cause != ShutdownCause::None || _launch.getEngine().isQuitRequested() )
             {
-                const int64 nowMs = ServerAppInternal::nowMonotonicMs();
+                const MonotonicNanoseconds now = MonotonicClock::now();
                 if ( _bDraining == SW_FALSE )
-                    beginDrain( cause, nowMs ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
-                if ( isDrainFinished( nowMs ) )
+                    beginDrain( cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
+                if ( isDrainFinished( now ) )
                 {
                     SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", ShutdownSignal::getCauseName( cause ), _tickCount );
                     break;
@@ -770,21 +769,21 @@ namespace sw
             // 서버 서비스는 게임 틱과 따로 돈다. 일시정지(Dev `pause`) 중에도 로그인이나 채팅 요청은 처리한다. 모듈 리로드 뒤 다시 세우는 것도 이 갱신이 한다.
             if ( _pServerService != nullptr )
                 _pServerService->update( WallClock::nowUnixMilliseconds() );
-            _observability.updateEverySecond( ServerAppInternal::nowMonotonicMs(), getServiceConnectionCount() );
+            _observability.updateEverySecond( MonotonicClock::now(), getServiceConnectionCount() );
 
             if ( _pDebugControl != nullptr && _pDebugControl->isHoldingTick() )
             {
                 // 일시정지에서는 게임 틱만 멈춘다. 서버는 살아 있으므로 상태 확인 박동은 계속 보내(감시자가 재시작하지 않게 한다). 재개할 때 밀린 틱을 몰아서 돌지 않게 마감을 지금으로 바꾼다.
-                _observability.markAlive( ServerAppInternal::nowMonotonicMs() );
-                MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + _tickNanoseconds );
-                deadline = MonotonicClock::nowNanoseconds();
+                _observability.markAlive( MonotonicClock::now() );
+                SystemMonotonicClock::sleep( Duration::fromNanoseconds( _tickNanoseconds ) );
+                deadline = MonotonicClock::now();
                 continue;
             }
 
-            const Scene* const pSceneBefore = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-            const int64        tickStart    = MonotonicClock::nowNanoseconds();
+            const Scene* const         pSceneBefore = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+            const MonotonicNanoseconds tickStart    = MonotonicClock::now();
             updateOnce( deltaSeconds );
-            const int64 tickTime     = MonotonicClock::nowNanoseconds() - tickStart;
+            const int64 tickTime     = ( MonotonicClock::now() - tickStart ).toNanoseconds();
             const bool  bSceneOpened = engine::getSubsystem<SceneSubsystem>().getActiveScene() != pSceneBefore;
             _statusTickSumNanoseconds += tickTime;
             _statusTickMaxNanoseconds = tickTime > _statusTickMaxNanoseconds ? tickTime : _statusTickMaxNanoseconds;
@@ -792,24 +791,24 @@ namespace sw
             ++_tickCount;
             Logger::setClockNumber( LogClock::Tick, _tickCount );
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
-            _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, ServerAppInternal::nowMonotonicMs() );
+            _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
             // 상태 해시 이력(`-gv_stateHashHistory=N` 이 켤 때만, 배포에는 그 인자가 없다)과 클라이언트에 보내는 틱 번호가 세션의 한 값에서 나온다.
             engine::getSubsystem<GameNetSessionSubsystem>().finishServerTick( _tickCount );
             if ( _pDebugControl != nullptr )
                 _pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
 
-            deadline += _tickNanoseconds;
-            const int64 now = MonotonicClock::nowNanoseconds();
+            deadline += Duration::fromNanoseconds( _tickNanoseconds );
+            const MonotonicNanoseconds now = MonotonicClock::now();
             if ( bSceneOpened )
             {
                 // 씬을 연 틱은 월드를 세운 시간(오브젝트 시작 · 내비메시)을 안는다 — 게임이 밀린 것이 아니라 그 월드의 시계가 지금 시작한 것이다(언리얼은 `LoadMap` 뒤 첫 델타를 버린다). 첫 씬과 씬 이동이 같은 길이다.
                 SW_LOG_INFO_ID( "Server.SceneOpened", "Scene opened in %# us - ticks count from here", tickTime / constant::time::kNanosecondsPerMicrosecond );
                 deadline = now;
             }
-            else if ( now - deadline > maxBehind )
+            else if ( ( now - deadline ).toNanoseconds() > maxBehind )
             {
                 // 따라잡을 수 없을 만큼 밀렸다. 밀린 시간을 버리고 지금부터 다시 센다(몰아서 돌다가 다음 틱을 또 밀지 않게 한다).
-                const uint32 dropped = static_cast<uint32>( ( now - deadline ) / _tickNanoseconds );
+                const uint32 dropped = static_cast<uint32>( ( now - deadline ).toNanoseconds() / _tickNanoseconds );
                 if ( _droppedTickCount == 0 ||
                      _droppedTickCount / ServerAppInternal::kDroppedTickWarningInterval != ( _droppedTickCount + dropped ) / ServerAppInternal::kDroppedTickWarningInterval )
                     SW_LOG_WARNING_ID( "Server.ServerBehindDroppedTicks", "Server is behind: dropped %# ticks (total %#), last tick %# us", dropped, _droppedTickCount + dropped, tickTime / constant::time::kNanosecondsPerMicrosecond );
@@ -819,7 +818,7 @@ namespace sw
             }
             else if ( deadline > now )
             {
-                MonotonicClock::sleepUntilNanoseconds( deadline );
+                MonotonicClock::sleepUntil( deadline );
             }
         }
     }
@@ -856,7 +855,7 @@ namespace sw
 
     void ServerApp::logStatus() const
     {
-        const int64 uptimeSeconds   = ( MonotonicClock::nowNanoseconds() - _startNanoseconds ) / constant::time::kNanosecondsPerSecond;
+        const int64 uptimeSeconds   = ( MonotonicClock::now() - _startTime ).toMilliseconds() / constant::time::kMillisecondsPerSecond;
         const int64 averageMicro    = _statusTickSampleCount > 0 ? _statusTickSumNanoseconds / _statusTickSampleCount / constant::time::kNanosecondsPerMicrosecond : 0;
         const int32 serviceCount    = _pServerService != nullptr && _pServerService->isServiceRunning() ? 1 : 0;
         const int32 connectionCount = getServiceConnectionCount();

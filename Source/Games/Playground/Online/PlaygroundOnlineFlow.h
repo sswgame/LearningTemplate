@@ -19,6 +19,7 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -176,7 +177,7 @@ namespace sw
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
         hashed_string                           _matchMinigame;       ///< 줄에 선 매치형 미니게임
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
-        int64                                   _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(단조 시계 ns). 다시 붙는 중이 아니면 0
+        MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;

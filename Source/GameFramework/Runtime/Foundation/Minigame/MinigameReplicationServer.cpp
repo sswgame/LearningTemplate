@@ -51,7 +51,7 @@ namespace sw
         _bChanged = SW_FALSE;
     }
 
-    bool MinigameReplicationServer::addEntry( string_view name, const SubLevelPlacement& placement, bool bReleased, int64 deadlineNanoseconds )
+    bool MinigameReplicationServer::addEntry( string_view name, const SubLevelPlacement& placement, bool bReleased, MonotonicNanoseconds deadline )
     {
         const bool bRefused = MinigameNetMessage::isValidName( name ) == false || _listEntry.size() >= MinigameNetMessage::kMaxEntry || _pPeers == nullptr ||
                               VectorUtil::findBy<&MinigameNetEntry::_name>( _listEntry, string( name ) ) != nullptr;
@@ -67,7 +67,7 @@ namespace sw
         entry._entryID   = _entryIDAllocator.allocate();
         entry._bReleased = bReleased ? SW_TRUE : SW_FALSE;
         Pending pending;
-        pending._deadlineNanoseconds = deadlineNanoseconds;
+        pending._deadline = deadline;
         if ( bReleased == false )
             _pPeers->collectInWorld( pending._listConnection );
         _listEntry.push_back( std::move( entry ) );
@@ -89,12 +89,12 @@ namespace sw
         }
     }
 
-    bool MinigameReplicationServer::isReady( string_view name, int64 nowNanoseconds ) const
+    bool MinigameReplicationServer::isReady( string_view name, MonotonicNanoseconds now ) const
     {
         for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
             if ( _listEntry[index]._name == name )
-                return _listPending[index]._listConnection.empty() || nowNanoseconds >= _listPending[index]._deadlineNanoseconds;
+                return _listPending[index]._listConnection.empty() || now >= _listPending[index]._deadline;
         }
         return false;
     }

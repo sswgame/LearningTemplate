@@ -60,7 +60,7 @@ namespace sw::editor
             if ( status._stateHashReportCount == _arrPendingReportCount[sourceIndex] )
             {
                 // 클라이언트는 잘못된 질문에 오류 줄로 답하고 그 답은 이력 답 수를 늘리지 않는다 - 상한 없이 기다리면 영원히 대기 상태로 남는다.
-                if ( _arrPendingWatch[sourceIndex].getElapsedMilliseconds() >= timeoutMilliseconds )
+                if ( _arrPendingWatch[sourceIndex].getElapsed().toMilliseconds() >= timeoutMilliseconds )
                 {
                     _arrPendingProcess[sourceIndex] = -1;
                     StringBuilder<constant::buffer::kMax256> errorTextBuilder;
@@ -145,7 +145,7 @@ namespace sw::editor
         }
         if ( bAllIn == false )
         {
-            if ( _objectWatch.getElapsedMilliseconds() >= timeoutMilliseconds )
+            if ( _objectWatch.getElapsed().toMilliseconds() >= timeoutMilliseconds )
             {
                 _bObjectRequest = SW_FALSE;
                 StringBuilder<constant::buffer::kMax256> errorTextBuilder;

@@ -140,13 +140,13 @@ SW_TEST_CASE( ReplicatedLayoutTest, EncodeCost, ._tags = "bench" )
     source._health   = 77;
     source._speed    = 3.5f;
     source._position = float3{ 10.0f, 0.5f, -4.0f };
-    BitWriter   writer;
-    const int64 startNanoseconds = MonotonicClock::nowNanoseconds();
+    BitWriter                  writer;
+    const MonotonicNanoseconds start = MonotonicClock::now();
     for ( int32 repeat = 0; repeat < kRepeatCount; ++repeat )
     {
         writer.clear();
         SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( source, writer ) );
     }
-    const int64 elapsedNanoseconds = MonotonicClock::nowNanoseconds() - startNanoseconds;
+    const int64 elapsedNanoseconds = ( MonotonicClock::now() - start ).toNanoseconds();
     SW_LOG_INFO_ID( "ReplicatedLayoutTest.EncodeCost", "Replicated state write: %# ns per entity", elapsedNanoseconds / kRepeatCount );
 }

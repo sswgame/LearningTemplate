@@ -25,6 +25,7 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -276,7 +277,7 @@ namespace sw
                 {
                     localServer.update( WallClock::nowUnixMilliseconds() );
                     bRunning = runner.update();
-                    MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + kIdleSleepNs );
+                    SystemMonotonicClock::sleep( Duration::fromNanoseconds( kIdleSleepNs ) );
                 }
 
                 const int64 elapsedMs = runner.getElapsedMs();

@@ -81,7 +81,7 @@ namespace sw
          */
         [[nodiscard]] bool beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, int64 maxBackoffMs );
         /** @brief 닫혀 있고 물러섬이 지났으면 true 입니다. */
-        [[nodiscard]] bool canConnect() const { return _state == RESPConnectionState::Closed && _clock.nowNanoseconds() >= _nextConnectNanoseconds; }
+        [[nodiscard]] bool canConnect() const { return _state == RESPConnectionState::Closed && _clock.now() >= _nextConnectTime; }
         /** @brief 명령 하나를 보내고 답 태그를 큐에 넣습니다. 열리기 전이면 모아 둡니다. 닫힌 연결이면 false 를 반환합니다. */
         bool sendCommand( IStreamTransport& transport, const RESPCommand& command, const RESPCommandTag& tag );
         /** @brief 바로 끊고(RST) 기다리던 태그를 모두 실패로 처리합니다. 이 핸들의 늦은 콜백은 버립니다. */
@@ -122,7 +122,7 @@ namespace sw
         SecretBuffer                 _receivedPlainBytes; ///< 피어가 푼 답(`StreamPeer::readReceived` 는 지우는 버퍼에만 꺼낸다)
         unique_ptr<StreamPeer>       _peer;               ///< 연결을 건 자리에서 연다(`beginConnect`). 닫힌 연결이면 비어 있고, 연결 핸들은 피어만 든다
         ExponentialBackoff           _backoff;
-        int64                        _nextConnectNanoseconds;
+        MonotonicNanoseconds         _nextConnectTime;
         int64                        _maxBackoffMs;
         RESPConnectionState          _state;
         uint8                        _bAnswered; ///< 이 연결에서 보낸 명령의 답(오류가 아닌 것)이나 메시지를 온전히 받았다. 다시 잇기의 물러섬을 푼다

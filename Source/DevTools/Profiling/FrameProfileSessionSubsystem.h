@@ -10,6 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Profiling/FrameProfileReport.h"
@@ -131,13 +132,13 @@ namespace sw
         /** @brief 측정 구간이 시작될 때의 할당 횟수 누계입니다. 프레임당 할당 수는 보고 시점 값과의 차이로 구합니다. */
         uint64 _allocationCountAtStart;
         /**
-         * @brief 측정 구간이 시작된 벽시계 시각(마이크로초, steady_clock)입니다.
+         * @brief 측정 구간이 시작된 단조 시각입니다.
          * @details 구간 표는 스레드마다 일한 시간이라 "프레임이 실제로 몇 us 마다 나오나" 를 답하지 못합니다. 게임 스레드가
          *          빨라져 렌더 스레드의 구간이 늘어 보일 때(경합인지 회귀인지) 가르려면 측정 구간 전체의 벽시계가 필요합니다.
          */
-        int64 _measureStartMicro;
-        /** @brief 앞 프레임이 끝난 벽시계 시각(마이크로초)입니다. 측정 창 안에서만 씁니다. */
-        int64 _lastFrameEndMicro;
+        MonotonicNanoseconds _measureStart;
+        /** @brief 앞 프레임이 끝난 단조 시각입니다. 측정 창 안에서만 씁니다. */
+        MonotonicNanoseconds _lastFrameEnd;
         /** @brief 측정 창의 가장 긴 프레임 간격들(마이크로초, 큰 순)입니다. */
         int64 _arrWorstFrameMicro[kWorstFrameCount];
         /** @brief `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수입니다. */

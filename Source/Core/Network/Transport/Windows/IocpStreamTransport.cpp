@@ -270,7 +270,7 @@ namespace sw
              * @brief 받기 완료를 반영합니다(잠금 안). 받은 바이트를 넘길 차례면 true 다 — 부르는 쪽이 잠금 밖에서 `getReceiveData` 를 넘긴 뒤 받기를 다시 건다.
              * @details 0 바이트는 상대의 FIN 이다(`markRemoteFinishedLocked`).
              */
-            bool completeReceiveLocked( bool bSucceeded, DWORD transferred, int64 closeLingerNanoseconds, HANDLE completionPort )
+            bool completeReceiveLocked( bool bSucceeded, DWORD transferred, Duration closeLinger, HANDLE completionPort )
             {
                 _bReceivePosted = SW_FALSE;
                 if ( bSucceeded == false )
@@ -280,7 +280,7 @@ namespace sw
                 }
                 if ( transferred == 0 )
                 {
-                    markRemoteFinishedLocked( closeLingerNanoseconds );
+                    markRemoteFinishedLocked( closeLinger );
                     if ( _bSendPosted == SW_FALSE )
                         postSendLocked( completionPort ); // 큐가 비었으면 FIN 을 보내고 닫는다.
                     return false;
@@ -319,9 +319,9 @@ namespace sw
             }
 
             /** @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫습니다(잠금 안, 주기 점검). */
-            void closeIfExpiredLocked( int64 now, int64 idleNanoseconds, HANDLE completionPort )
+            void closeIfExpiredLocked( MonotonicNanoseconds now, Duration idleTimeout, HANDLE completionPort )
             {
-                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleNanoseconds ); reason.has_value() )
+                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout ); reason.has_value() )
                     closeSocketLocked( *reason, true, completionPort );
             }
 
@@ -337,9 +337,9 @@ namespace sw
             }
 
             /** @brief 닫기를 요청합니다(잠금 안). 끊기 · 연결 중이면 바로 닫고, 열려 있으면 큐를 비운 뒤 FIN 을 주고받는 우아한 종료로 간다. */
-            void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, int64 closeLingerNanoseconds, HANDLE completionPort )
+            void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger, HANDLE completionPort )
             {
-                switch ( StreamConnectionState::requestCloseLocked( handle, mode, closeLingerNanoseconds ) )
+                switch ( StreamConnectionState::requestCloseLocked( handle, mode, closeLinger ) )
                 {
                     case CloseRequest::Abort:
                     {
@@ -419,7 +419,7 @@ namespace sw
         atomic<SOCKET>                                     _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_arrAcceptSlot` 도 보인다(`listen` 이 칸을 먼저 만든다)
         LPFN_ACCEPTEX                                      _pAcceptEx{ nullptr };
         atomic<LPFN_CONNECTEX>                             _pConnectEx{ nullptr };
-        atomic<int64>                                      _nextSweepNanoseconds{ 0 };
+        atomic<int64>                                      _nextSweepNanoseconds{ 0 }; // 원자 칸이라 정수 틱(MonotonicNanoseconds::count)으로 든다
         atomic<int32>                                      _pendingAcceptCount{ 0 };
         atomic<int32>                                      _openCount{ 0 };
         atomic<uint64>                                     _acceptedCount{ 0 };
@@ -509,7 +509,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 handle   = connection.makeHandle( index );
-                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, _settings->_closeLingerSeconds.toNanoseconds(), _completionPort );
+                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, _settings->_closeLingerSeconds, _completionPort );
             }
             if ( bDeliver )
             {
@@ -671,9 +671,9 @@ namespace sw
 
         void sweepIfDue()
         {
-            const int64 now      = MonotonicClock::nowNanoseconds();
-            int64       expected = _nextSweepNanoseconds.load( std::memory_order_relaxed );
-            if ( now < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, now + StreamConnectionState::kSweepIntervalNanoseconds ) == false )
+            const MonotonicNanoseconds now      = MonotonicClock::now();
+            int64                      expected = _nextSweepNanoseconds.load( std::memory_order_relaxed );
+            if ( now.count() < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, ( now + StreamConnectionState::kSweepInterval ).count() ) == false )
                 return;
             retryFailedAccepts();
             vector<IocpConnection*> listConnection;
@@ -685,11 +685,11 @@ namespace sw
                     listConnection.push_back( connection.get() );
                 }
             }
-            const int64 idleNanoseconds = _settings->_idleTimeoutSeconds.toNanoseconds();
+            const Duration idleTimeout = _settings->_idleTimeoutSeconds;
             for ( IocpConnection* pConnection : listConnection )
             {
                 ScopedLock<mutex> lock{ pConnection->getMutex() };
-                pConnection->closeIfExpiredLocked( now, idleNanoseconds, _completionPort );
+                pConnection->closeIfExpiredLocked( now, idleTimeout, _completionPort );
             }
         }
 
@@ -1021,7 +1021,7 @@ namespace sw
         if ( pConnection == nullptr )
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
-        pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds.toNanoseconds(), _state->_completionPort );
+        pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds, _state->_completionPort );
     }
 
     void IocpStreamTransport::setReceivePaused( StreamConnectionHandle handle, bool bPaused )

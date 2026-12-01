@@ -128,12 +128,12 @@ namespace sw
                                           Delegate<void( const NetResponse& )> onResponse )
     {
         Pending pending;
-        pending._onResponse          = std::move( onResponse );
-        pending._handle              = handle;
-        pending._method              = method;
-        pending._deadlineNanoseconds = _pClock->nowNanoseconds() + Duration::fromSeconds( options._timeoutSeconds ).toNanoseconds();
-        NetRequestStatus failure     = NetRequestStatus::Ok;
-        uint64           requestID   = 0;
+        pending._onResponse        = std::move( onResponse );
+        pending._handle            = handle;
+        pending._method            = method;
+        pending._deadline          = _pClock->now() + Duration::fromSeconds( options._timeoutSeconds );
+        NetRequestStatus failure   = NetRequestStatus::Ok;
+        uint64           requestID = 0;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
@@ -247,13 +247,13 @@ namespace sw
 
     void NetRequestClient::update()
     {
-        const int64                   now = _pClock->nowNanoseconds();
+        const MonotonicNanoseconds    now = _pClock->now();
         vector<pair<uint64, Pending>> listExpired;
         {
             ScopedLock<mutex> lock{ _mutex };
             for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
             {
-                if ( iterator->second._deadlineNanoseconds <= now )
+                if ( iterator->second._deadline <= now )
                 {
                     listExpired.emplace_back( iterator->first, std::move( iterator->second ) );
                     iterator = _mapPending.erase( iterator );
@@ -466,7 +466,7 @@ namespace sw
         context._idempotencyKey                                               = header._key;
         context._traceID                                                      = header._traceID;
         context._principalID                                                  = principalID;
-        context._deadlineSeconds                                              = MonotonicClock::nowSeconds() + static_cast<float64>( header._timeoutMilli ) * 1.0e-3;
+        context._deadline                                                     = MonotonicClock::now() + Duration::fromMilliseconds( header._timeoutMilli );
         context._pBody                                                        = header._pPayload;
         context._bodySize                                                     = header._payloadSize;
         _mapInFlight.emplace( inFlight._token._serial, inFlight );
@@ -542,12 +542,12 @@ namespace sw
                 _idempotencyBodyBytes -= static_cast<int64>( entry._body.size() );
                 entry._body.assign( pBody, static_cast<size_t>( bodySize ) );
                 _idempotencyBodyBytes += static_cast<int64>( entry._body.size() );
-                entry._bInProgress       = SW_FALSE;
-                entry._bDone             = SW_TRUE;
-                entry._expireNanoseconds = MonotonicClock::nowNanoseconds() + Duration::fromSeconds( _settings->_idempotencyTTLSeconds ).toNanoseconds();
+                entry._bInProgress = SW_FALSE;
+                entry._bDone       = SW_TRUE;
+                entry._expireTime  = MonotonicClock::now() + Duration::fromSeconds( _settings->_idempotencyTTLSeconds );
                 listWaiter.swap( entry._listWaiter );
-                _listExpiry.emplace_back( inFlight._scope, entry._expireNanoseconds );
-                purgeIdempotencyLocked( MonotonicClock::nowNanoseconds() );
+                _listExpiry.emplace_back( inFlight._scope, entry._expireTime );
+                purgeIdempotencyLocked( MonotonicClock::now() );
             }
         }
         sendResponse( token._handle, token._requestID, status, pBody, bodySize ); // 연결이 닫혔으면 엔드포인트가 Closed 로 버린다 — 기억은 이미 했다
@@ -576,17 +576,17 @@ namespace sw
     void NetRequestServer::update()
     {
         ScopedLock<mutex> lock{ _mutex };
-        purgeIdempotencyLocked( MonotonicClock::nowNanoseconds() );
+        purgeIdempotencyLocked( MonotonicClock::now() );
     }
 
-    void NetRequestServer::purgeIdempotencyLocked( int64 now )
+    void NetRequestServer::purgeIdempotencyLocked( MonotonicNanoseconds now )
     {
         const auto isOverCapacity = [this]() SW_REQUIRES_LOCK( _mutex )
         { return static_cast<int32>( _mapIdempotency.size() ) > _settings->_maxIdempotencyEntries || _idempotencyBodyBytes > _settings->_maxIdempotencyBytes; };
         while ( _listExpiry.empty() == false && ( _listExpiry.front().second <= now || isOverCapacity() ) )
         {
             const auto found                  = _mapIdempotency.find( _listExpiry.front().first );
-            const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireNanoseconds == _listExpiry.front().second;
+            const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireTime == _listExpiry.front().second;
             if ( bExpiredEntryCompleted )
             {
                 _idempotencyBodyBytes -= static_cast<int64>( found->second._body.size() );

@@ -210,7 +210,7 @@ namespace sw::editor
             }
             const Stopwatch         createStopwatch; // 패널 지연 생성의 판정 근거 — 닫힌 패널까지 모두 만드는 비용(감시 값 `Editor.PanelCreateMs`)
             unique_ptr<EditorPanel> pPanel = registration._pCreate();
-            createNanos += static_cast<uint64>( createStopwatch.getElapsedNanoseconds() );
+            createNanos += static_cast<uint64>( createStopwatch.getElapsed().toNanoseconds() );
             if ( pPanel == nullptr )
                 continue;
             ++createdCount;
@@ -300,7 +300,7 @@ namespace sw::editor
             entry._pInstance->setGatherTimed( true );
             const Stopwatch stopwatch;
             entry._pInstance->draw();
-            const uint64 elapsedNanos = static_cast<uint64>( stopwatch.getElapsedNanoseconds() );
+            const uint64 elapsedNanos = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
             entry._pInstance->setGatherTimed( false );
             entry._lastDrawNanos   = elapsedNanos;
             entry._lastGatherNanos = entry._pInstance->takeGatherNanoseconds();
@@ -544,7 +544,7 @@ namespace sw::editor
         if ( poll == EditorJobPoll::Ready )
             state._writtenCount += writtenCount;
         const float64 intervalMilli = static_cast<float64>( getEditorToolDefaults()._documentAutosaveSeconds ) * Internal::kMillisecondsPerSecond;
-        if ( state._bForceNext == false && static_cast<float64>( state._sinceCopy.getElapsedMilliseconds() ) < intervalMilli )
+        if ( state._bForceNext == false && static_cast<float64>( state._sinceCopy.getElapsed().toMilliseconds() ) < intervalMilli )
             return;
         if ( poll == EditorJobPoll::Running )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다

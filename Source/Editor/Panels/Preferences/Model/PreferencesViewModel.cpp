@@ -45,7 +45,7 @@ namespace sw::editor
         , _bSectionListBuilt{ SW_FALSE }
         , _bModifiedOnly{ false }
         , _pSelected{ nullptr }
-        , _pendingSaveNanoseconds{ 0 }
+        , _pendingSaveTime{}
     {
     }
 
@@ -162,17 +162,17 @@ namespace sw::editor
 
     void PreferencesViewModel::savePendingChanges( bool bForce )
     {
-        if ( _pendingSaveNanoseconds == 0 )
+        if ( _pendingSaveTime.has_value() == false )
             return;
-        if ( bForce == false && MonotonicClock::nowNanoseconds() - _pendingSaveNanoseconds < kSaveDelayNanoseconds )
+        if ( bForce == false && MonotonicClock::now() - *_pendingSaveTime < kSaveDelay )
             return;
-        _pendingSaveNanoseconds = 0;
+        _pendingSaveTime.reset();
         (void)EditorPreferencesStore::saveOpened(); // 실패는 saveAll 이 경고로 알린다
     }
 
     void PreferencesViewModel::requestSave()
     {
-        if ( _pendingSaveNanoseconds == 0 )
-            _pendingSaveNanoseconds = MonotonicClock::nowNanoseconds();
+        if ( _pendingSaveTime.has_value() == false )
+            _pendingSaveTime = MonotonicClock::now();
     }
 } // namespace sw::editor

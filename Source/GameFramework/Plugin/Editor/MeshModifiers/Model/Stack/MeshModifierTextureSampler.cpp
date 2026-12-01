@@ -16,7 +16,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 
@@ -30,13 +30,13 @@ namespace sw::editor
         /** @brief 디코드한 이미지 한 장입니다. 픽셀은 만든 뒤 바뀌지 않고, 다시 읽으면 새 항목으로 바꿔 끼웁니다. */
         struct DecodedTexture
         {
-            DiskPath       _resolvedPath;               ///< 실제로 읽은 파일 경로(못 찾았으면 빈 문자열)
-            uint64         _contentHash = 0;            ///< 디코드한 바이트의 내용 해시(`ContentHash`) — 다시 읽기는 쓰기 시각이 아니라 내용으로 판정한다
-            int32          _width       = 0;            ///< 가로 텍셀 수
-            int32          _height      = 0;            ///< 세로 텍셀 수
-            vector<float4> _listTexel;                  ///< 행 우선, 첫 행이 v = 0 쪽입니다
-            atomic<int64>  _lastCheckMilliseconds{ 0 }; ///< 마지막으로 파일 내용을 본 단조 시계(ms)
-            atomic<int64>  _lastUseMilliseconds{ 0 };   ///< 마지막으로 표본한 단조 시계(ms) - 캐시 상한을 넘으면 오래된 것부터 내린다
+            DiskPath                      _resolvedPath;    ///< 실제로 읽은 파일 경로(못 찾았으면 빈 문자열)
+            uint64                        _contentHash = 0; ///< 디코드한 바이트의 내용 해시(`ContentHash`) — 다시 읽기는 쓰기 시각이 아니라 내용으로 판정한다
+            int32                         _width       = 0; ///< 가로 텍셀 수
+            int32                         _height      = 0; ///< 세로 텍셀 수
+            vector<float4>                _listTexel;       ///< 행 우선, 첫 행이 v = 0 쪽입니다
+            atomic<MonotonicMilliseconds> _lastCheck{};     ///< 마지막으로 파일 내용을 본 시각
+            atomic<MonotonicMilliseconds> _lastUse{};       ///< 마지막으로 표본한 시각 - 캐시 상한을 넘으면 오래된 것부터 내린다
 
             bool   isValid() const { return _width > 0 && _height > 0 && _listTexel.empty() == false; }
             size_t getByteSize() const { return _listTexel.size() * sizeof( float4 ); }
@@ -45,14 +45,15 @@ namespace sw::editor
         struct MeshModifierTextureSamplerInternal
         {
             /** @brief 파일 내용을 다시 보는 최소 간격입니다. 정점마다 파일 시스템을 묻지 않으려는 것입니다(판정이 아니라 묻는 빈도 — 바뀐 파일은 다음 확인에서 잡힌다). */
-            static constexpr int64 kRecheckIntervalMilliseconds = 1000;
+            static constexpr Duration kRecheckInterval = Duration::fromSeconds( 1 );
             /** @brief 디코드한 텍셀 캐시의 상한(바이트)입니다. 넘으면 가장 오래 안 쓴 이미지부터 내린다(방금 읽은 것은 남긴다). 4096² 두 장이 들어간다. */
             static constexpr size_t kMaxCacheBytes = constant::memory::kBytesPerGigabyte / 2;
 
             /** @brief 경로 키로 디코드한 이미지를 담는 캐시입니다. 표본기 인스턴스가 잠금과 함께 소유한다(`MeshModifierTextureSampler::State`). */
             using TextureCache = unordered_map<string, shared_ptr<DecodedTexture>>;
 
-            static int64 getNowMilliseconds() { return MonotonicClock::nowMicroseconds() / constant::time::kMicrosecondsPerMillisecond; }
+            /** @brief 지금 시각입니다. 밀리초 틱이라 `touch` 가 같은 밀리초 안의 표본끼리 쓰기를 다투지 않는다. */
+            static MonotonicMilliseconds getNow() { return SystemMonotonicClock::get().nowMilliseconds(); }
 
             /**
              * @brief 텍스처 에셋 id 를 디스크의 낱개 파일로 풉니다(다시 읽기가 파일 내용을 본다 - 원본 트리에서 도는 에디터 도구다). 못 찾으면 빈 문자열입니다.
@@ -69,7 +70,7 @@ namespace sw::editor
             {
                 shared_ptr<DecodedTexture> pTexture = make_shared<DecodedTexture>();
                 pTexture->_resolvedPath             = resolvePath( assetPaths, assetPath );
-                pTexture->_lastCheckMilliseconds.store( getNowMilliseconds(), std::memory_order_relaxed );
+                pTexture->_lastCheck.store( getNow(), std::memory_order_relaxed );
 
                 vector<uint8> bytes;
                 const bool    bLoaded = pTexture->_resolvedPath.empty() == false && FileUtil::readFile( pTexture->_resolvedPath, bytes ).has_value();
@@ -94,10 +95,10 @@ namespace sw::editor
              */
             static bool isStale( DecodedTexture& texture )
             {
-                bool        bStale    = false;
-                const int64 now       = getNowMilliseconds();
-                int64       lastCheck = texture._lastCheckMilliseconds.load( std::memory_order_relaxed );
-                if ( now - lastCheck >= kRecheckIntervalMilliseconds && texture._lastCheckMilliseconds.compare_exchange_strong( lastCheck, now, std::memory_order_relaxed ) )
+                bool                        bStale    = false;
+                const MonotonicMilliseconds now       = getNow();
+                MonotonicMilliseconds       lastCheck = texture._lastCheck.load( std::memory_order_relaxed );
+                if ( now - lastCheck >= kRecheckInterval && texture._lastCheck.compare_exchange_strong( lastCheck, now, std::memory_order_relaxed ) )
                 {
                     if ( texture._resolvedPath.empty() )
                         bStale = true; // 못 찾았던 파일이 생겼을 수 있다
@@ -146,13 +147,13 @@ namespace sw::editor
             /** @brief 마지막 사용 시각을 적습니다. 같은 밀리초 안에서는 쓰지 않아 여러 작업 스레드가 한 줄을 두고 다투지 않습니다. */
             static void touch( DecodedTexture& texture )
             {
-                const int64 now = getNowMilliseconds();
-                if ( texture._lastUseMilliseconds.load( std::memory_order_relaxed ) != now )
-                    texture._lastUseMilliseconds.store( now, std::memory_order_relaxed );
+                const MonotonicMilliseconds now = getNow();
+                if ( texture._lastUse.load( std::memory_order_relaxed ) != now )
+                    texture._lastUse.store( now, std::memory_order_relaxed );
             }
 
             /**
-             * @brief 캐시 합이 상한을 넘으면 최근 1 간격(`kRecheckIntervalMilliseconds`) 동안 안 쓴 이미지를 오래된 것부터 내립니다. 쓰기 잠금 안에서 부릅니다.
+             * @brief 캐시 합이 상한을 넘으면 최근 1 간격(`kRecheckInterval`) 동안 안 쓴 이미지를 오래된 것부터 내립니다. 쓰기 잠금 안에서 부릅니다.
              * @details 지금 적용이 번갈아 쓰는 이미지는 내리지 않는다 — 내리면 정점마다 다시 디코드한다. 그래서 한 적용이 상한보다 많이 쓰면 그 동안은 상한을 넘는다.
              *          표본 중인 쪽은 shared_ptr 로 들고 있어 내려도 안전하다.
              */
@@ -163,15 +164,15 @@ namespace sw::editor
                 {
                     total += pTexture->getByteSize();
                 }
-                const int64 idleBefore = getNowMilliseconds() - kRecheckIntervalMilliseconds;
+                const MonotonicMilliseconds idleBefore = getNow() - kRecheckInterval;
                 while ( total > kMaxCacheBytes )
                 {
-                    auto  oldest        = cache.end();
-                    int64 oldestLastUse = idleBefore;
+                    auto                  oldest        = cache.end();
+                    MonotonicMilliseconds oldestLastUse = idleBefore;
                     for ( auto iter = cache.begin(); iter != cache.end(); ++iter )
                     {
-                        const int64 lastUse    = iter->second->_lastUseMilliseconds.load( std::memory_order_relaxed );
-                        const bool  bCandidate = iter->second.get() != &keep && lastUse < oldestLastUse;
+                        const MonotonicMilliseconds lastUse    = iter->second->_lastUse.load( std::memory_order_relaxed );
+                        const bool                  bCandidate = iter->second.get() != &keep && lastUse < oldestLastUse;
                         if ( bCandidate )
                         {
                             oldest        = iter;

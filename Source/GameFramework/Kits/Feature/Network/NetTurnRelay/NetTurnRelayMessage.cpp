@@ -76,8 +76,8 @@ namespace sw
         , _pPolicy{ nullptr }
         , _tokenKey{}
         , _tokenCount{ 0 }
-        , _finishedRoomNanoseconds{ 0 }
-        , _abandonedRoomNanoseconds{ 0 }
+        , _finishedRoom{}
+        , _abandonedRoom{}
         , _lastGeneration{ 0 }
         , _seatCount{ 2 }
         , _maxRoomCount{ 0 }
@@ -105,8 +105,8 @@ namespace sw
         _tokenCount        = 0;
         _lastGeneration    = 0;
 
-        _finishedRoomNanoseconds  = Duration::fromSeconds( static_cast<float64>( settings._finishedRoomSeconds ) ).toNanoseconds();
-        _abandonedRoomNanoseconds = Duration::fromSeconds( static_cast<float64>( settings._abandonedRoomSeconds ) ).toNanoseconds();
+        _finishedRoom  = Duration::fromSeconds( static_cast<float64>( settings._finishedRoomSeconds ) );
+        _abandonedRoom = Duration::fromSeconds( static_cast<float64>( settings._abandonedRoomSeconds ) );
         _listRoom.clear();
         _listPending.clear();
         _eventBuffer.clear();
@@ -244,11 +244,11 @@ namespace sw
             seat._sentViewActionCount = actionCount; // 창이 찼으면 `update` 가 그때의 가장 새 모습을 보낸다
     }
 
-    void TurnRelayServer::update( int64 nowNanoseconds )
+    void TurnRelayServer::update( MonotonicNanoseconds now )
     {
         if ( _pHost == nullptr )
             return;
-        releaseIdleRooms( nowNanoseconds );
+        releaseIdleRooms( now );
         flushPending();
         for ( TurnRoom& room : _listRoom )
         {
@@ -259,7 +259,7 @@ namespace sw
         }
     }
 
-    void TurnRelayServer::releaseIdleRooms( int64 nowNanoseconds )
+    void TurnRelayServer::releaseIdleRooms( MonotonicNanoseconds now )
     {
         size_t keepCount = 0;
         for ( size_t index = 0; index < _listRoom.size(); ++index )
@@ -275,11 +275,11 @@ namespace sw
             const bool bFinished = room._bFinished != SW_FALSE;
             const bool bUnused   = bConnected == false && ( bFinished || room._bStarted == SW_FALSE || bHeld == false ); // 돌아올 판이 없다
             if ( bConnected && bFinished == false )
-                room._idleSinceNanoseconds.reset();
-            else if ( room._idleSinceNanoseconds.has_value() == false )
-                room._idleSinceNanoseconds = nowNanoseconds;
-            const int64 limit    = bFinished ? _finishedRoomNanoseconds : _abandonedRoomNanoseconds;
-            const bool  bExpired = room._idleSinceNanoseconds.has_value() && nowNanoseconds - *room._idleSinceNanoseconds >= limit;
+                room._idleSince.reset();
+            else if ( room._idleSince.has_value() == false )
+                room._idleSince = now;
+            const Duration limit    = bFinished ? _finishedRoom : _abandonedRoom;
+            const bool     bExpired = room._idleSince.has_value() && now - *room._idleSince >= limit;
             if ( bExpired == false && bUnused == false )
             {
                 if ( keepCount != index )

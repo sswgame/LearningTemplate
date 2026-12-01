@@ -22,7 +22,7 @@ namespace sw
         , _receivedPlainBytes{}
         , _peer{}
         , _backoff{ ExponentialBackoff::createWithRandomSeed( kRESPFirstBackoff ) }
-        , _nextConnectNanoseconds{ 0 }
+        , _nextConnectTime{ 0 }
         , _maxBackoffMs{ 0 }
         , _state{ RESPConnectionState::Closed }
         , _bAnswered{ SW_FALSE }
@@ -211,7 +211,7 @@ namespace sw
     {
         if ( _bAnswered == SW_TRUE )
             _backoff.reset();
-        _nextConnectNanoseconds = _clock.nowNanoseconds() + _backoff.takeDelay( Duration::fromMilliseconds( _maxBackoffMs ) ).toNanoseconds();
+        _nextConnectTime = _clock.now() + _backoff.takeDelay( Duration::fromMilliseconds( _maxBackoffMs ) );
     }
 
     void RESPConnection::failAwaitingTags()

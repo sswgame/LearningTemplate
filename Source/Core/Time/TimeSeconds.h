@@ -6,6 +6,7 @@
  *          받는 자리가 형식을 정하면 틀린 시계는 컴파일되지 않는다. 언리얼은 `FApp::GetDeltaTime` 과 `FPlatformTime::Seconds` · 유니티는 `Time.deltaTime` 과
  *          `Time.unscaledDeltaTime` · `fixedDeltaTime` 을 이름으로만 가른다 — 여기서는 형식으로 가른다(`std::chrono::duration` 의 시계 꼬리표와 같은 생각).
  *          길이를 풀어 수식에 쓸 때는 `count()` 를 눈에 보이게 적는다. 같은 형식끼리만 더하고 빼고 견주며, 배율(float)을 곱할 수 있다.
+ *          `Duration`(정수 나노초, 벽시계 경과 · 시한)과 합치지 않는다. 게임 시간은 배율을 곱한 float 이고, 시뮬레이션 상태 바이트와 되감기가 그 float 를 그대로 적는다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

@@ -214,9 +214,9 @@ namespace sw::editor
                 return;
             }
             // 운영 시계는 PCH 의 IClock.h 에 있다. OS 시계 헤더(MonotonicClock.h)를 이 헤더의 include 상한 밖에서 더 끌어오지 않는다.
-            const int64 startNanoseconds = SystemMonotonicClock::get().nowNanoseconds();
+            const MonotonicNanoseconds start = SystemMonotonicClock::get().now();
             viewModel.gather( std::forward<TArgs>( args )... );
-            _gatherNanoseconds += static_cast<uint64>( SystemMonotonicClock::get().nowNanoseconds() - startNanoseconds );
+            _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock::get().now() - start ).toNanoseconds() );
         }
 
         /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */

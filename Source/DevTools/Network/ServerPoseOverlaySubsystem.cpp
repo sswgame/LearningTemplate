@@ -128,7 +128,7 @@ namespace sw
         , _listLocalPose{}
         , _localStructureGeneration{ 0 }
         , _listDelta{}
-        , _nextPollNanoseconds{ 0 }
+        , _nextPollTime{}
         , _pClient{}
         , _pollStage{}
         , _bStarted{ SW_FALSE }
@@ -281,7 +281,7 @@ namespace sw
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( MonotonicClock::nowNanoseconds() < _nextPollNanoseconds )
+            if ( MonotonicClock::now() < _nextPollTime )
                 return;
         }
         TaskHandle handle = taskManager.emplaceTask( "ServerPosePoll", SW_DELEGATE_METHOD( TaskDelegate, &ServerPoseOverlaySubsystem::pollOnce, this ) );
@@ -308,7 +308,7 @@ namespace sw
             _latestText = std::move( body );
             _bReceived  = SW_TRUE;
         }
-        _nextPollNanoseconds = MonotonicClock::nowNanoseconds() + delayNanoseconds;
+        _nextPollTime = MonotonicClock::now() + Duration::fromNanoseconds( delayNanoseconds );
     }
 
     void ServerPoseOverlaySubsystem::shutdown()

@@ -130,7 +130,7 @@ SW_TEST_CASE( TerrainLODTest, CrossingBench, ._tags = "bench", ._disabledReason 
     }
     changed += pTerrain->updateLODs( float3{ 0.0f, 10.0f, 1024.0f } ); // 컷
     changed += pTerrain->updateLODs( float3{ 2048.0f, 10.0f, 1024.0f } );
-    const int64  nanos = watch.getElapsedNanoseconds();
+    const int64  nanos = watch.getElapsed().toNanoseconds();
     const uint64 built = pTerrain->getChunkMeshBuildCount().get() - builtStart;
     SW_EXPECT_TRUE( built <= changed );
     SW_LOG_INFO_ID( "TerrainLODTest.CrossingBench", "terrain crossing: %# chunk mesh changes, %# built (rest reused), updateLODs total %# ns", changed, built, nanos );

@@ -15,14 +15,14 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     deterministicRun.setPolicy( policy );
 
     deterministicRun.advanceFrameClock();
-    const int64 start = deterministicRun.getClock().nowNanoseconds();
+    const MonotonicNanoseconds start = deterministicRun.getClock().now();
     SW_EXPECT_TRUE( &deterministicRun.getClock() != &SystemMonotonicClock::get() );
 
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
         deterministicRun.advanceFrameClock();
     const int64 frameNanoseconds = FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta().toNanoseconds();
-    SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, deterministicRun.getClock().nowNanoseconds() - start );
+    SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
 
     // 고정 시간을 끄면 운영 시계로 돌아간다
     policy = deterministicRun.getPolicy();

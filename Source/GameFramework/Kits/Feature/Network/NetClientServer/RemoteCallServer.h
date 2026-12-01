@@ -194,8 +194,8 @@ namespace sw
     class SW_KIT_API RemoteCallServer : public NetTableHandler<RemoteCallServer, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>
     {
     public:
-        /** @brief 호출률 버킷이 읽는 단조 시계(밀리초)입니다. */
-        using ClockFunction = int64 ( * )();
+        /** @brief 호출률 버킷이 읽는 단조 시계입니다. */
+        using ClockFunction = MonotonicNanoseconds ( * )();
 
         RemoteCallServer();
 
@@ -247,19 +247,21 @@ namespace sw
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */
         void disconnectViolator( int32 connectionID, uint32 functionID, const utf8* pWhy );
         /** @brief 연결의 호출 버킷에서 하나를 씁니다. 비었으면 false 입니다. */
-        [[nodiscard]] bool tryConsumeCall( int32 connectionID, int64 nowMs );
+        [[nodiscard]] bool tryConsumeCall( int32 connectionID, MonotonicNanoseconds now );
         /** @brief 함수에 `MaxCallsPerSecond` 가 있으면 그 연결 · 그 함수의 버킷에서 하나를 씁니다. 없으면 늘 true(연결 상한만 받는다), 비었으면 false 입니다. */
-        [[nodiscard]] bool tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, int64 nowMs );
+        [[nodiscard]] bool tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now );
         /** @brief 대상의 구독이 풀렸습니다(번호는 대상 id + 1 — 0 은 빈 구독이다). */
         void releaseTarget( uint64 registrationID );
         /** @brief 세션 대상의 구독이 풀렸습니다(번호는 연결 + 1). */
         void releaseSessionTarget( uint64 registrationID );
 
     private:
+        using CallBucket = TokenBucket<MonotonicNanoseconds>;
+
         RemoteCallTargets                               _targets;
         unordered_map<int32, RemoteCallTargets::Target> _mapSession;            ///< 연결마다 세션 대상(id 0)
-        unordered_map<int32, TokenBucket>               _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
-        unordered_map<uint64, TokenBucket>              _mapFunctionCallBucket; ///< (연결 << 32 | 함수 번호)마다 함수 호출률 버킷. 연결이 닫히면 지운다
+        unordered_map<int32, CallBucket>                _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
+        unordered_map<uint64, CallBucket>               _mapFunctionCallBucket; ///< (연결 << 32 | 함수 번호)마다 함수 호출률 버킷. 연결이 닫히면 지운다
         RemoteCallServerConfig                          _config;
         RemoteCallStats                                 _stats;
         NetMessageWriter                                _messageWriter;

@@ -111,8 +111,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, OutputBytesMatchTheConcatenatedFormat )
     meta._hostName             = "PC\t1";
     meta._bTruncated           = true;
     meta._listMarker.push_back( { "Slow \"tick\"", 2000 } );
-    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, false } );
-    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, true } );
+    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
+    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
     const sw::string json = sw::ProfilerTraceExport::makeTraceJSON( makeThreads(), { 1000 }, { "GT.Frame", "GT.Scene.tick" }, meta );
 
     const sw::string expected =
@@ -415,8 +415,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, MarkersAndHostNameAreWritten )
 SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
 {
     sw::ProfilerTraceMeta meta = makeMeta();
-    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, false } );
-    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, true } );
+    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
+    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
     const sw::string json = sw::ProfilerTraceExport::makeTraceJSON( makeThreads(), {}, { "a", "b" }, meta );
 
     sw::JSONDocument document;
@@ -466,7 +466,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
     const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
     const sw::AbsolutePath                           path      = sw::test::makeScratchPath( "exit.trace.json" );
     sw::ProfilerTraceExport::startExitCapture( *pProfiler, path );
-    const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::nowNanoseconds() );
+    const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     pProfiler->getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 ); // 기동 중 사건 하나 — beginFrame 은 부르지 않는다
     sw::ProfilerTraceExport::finishExitCapture( *pProfiler, path, "Client1" );
     pProfiler->getTimeline().setRecording( false ); // 네트워크 흐름 기록자를 돌려 놓는다

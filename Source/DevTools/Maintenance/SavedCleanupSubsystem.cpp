@@ -101,7 +101,7 @@ namespace sw
         const AbsolutePath                     saved     = ProcessRoots::get()._saved;
         const AbsolutePath                     trashRoot = saved.join( settings._trashFolder );
         fixed_string<constant::buffer::kMax64> trashName;
-        formatstring( trashName.data(), trashName.capacity(), "%#-%#", Process::getCurrentProcessID(), MonotonicClock::nowNanoseconds() );
+        formatstring( trashName.data(), trashName.capacity(), "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
         const AbsolutePath trash       = trashRoot.join( trashName.view() );
         const int64        nowTicks    = FileUtil::getCurrentFileWriteTime();
         const int64        minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
@@ -128,7 +128,7 @@ namespace sw
         // 나란히 뜬 다른 프로세스(넷 플레이의 서버 · 클라이언트, ctest 의 백엔드 넷)도 같은 자리를 비운다 — 둘이 한 더미를 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다.
         // 그래서 이름을 바꿔 차지한 더미만 지운다(같은 더미를 두 프로세스가 바꾸면 하나만 이긴다). 남이 차지한 더미는 오래된 것(그 프로세스가 지우다 죽었다)만 다시 차지한다.
         fixed_string<constant::buffer::kMax64> claimPrefix;
-        formatstring( claimPrefix.data(), claimPrefix.capacity(), "%#%#-%#-", SavedCleanupSubsystemInternal::kClaimPrefix, Process::getCurrentProcessID(), MonotonicClock::nowNanoseconds() );
+        formatstring( claimPrefix.data(), claimPrefix.capacity(), "%#%#-%#-", SavedCleanupSubsystemInternal::kClaimPrefix, Process::getCurrentProcessID(), MonotonicClock::now().count() );
         uint32 claimCount = 0;
         for ( const SavedCleanupSubsystemInternal::Entry& pile : SavedCleanupSubsystemInternal::listNewestFirst( trashRoot ) )
         {

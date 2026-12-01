@@ -225,7 +225,7 @@ namespace sw
             uint32 remainingMs{ 0 }; // 0 은 끝없이
             if ( timeoutMs != 0 )
             {
-                const int64 elapsedMs = stopwatch.getElapsedMilliseconds();
+                const int64 elapsedMs = stopwatch.getElapsed().toMilliseconds();
                 if ( elapsedMs >= static_cast<int64>( timeoutMs ) )
                     return false;
                 remainingMs = static_cast<uint32>( static_cast<int64>( timeoutMs ) - elapsedMs );

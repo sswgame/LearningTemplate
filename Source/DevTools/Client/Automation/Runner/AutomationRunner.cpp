@@ -65,7 +65,7 @@ namespace sw
         , _expectedExitCode{ 0 }
         , _wallStartSeconds{ 0.0 }
         , _pCompileBusy{ nullptr }
-        , _compileBusyAtStartNanoseconds{ 0 }
+        , _compileBusyAtStart{}
         , _wallEndSeconds{ 0.0 }
         , _lastFrameEndSeconds{ 0.0 }
         , _clockHoldStartSeconds{ 0.0 }
@@ -664,7 +664,7 @@ namespace sw
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
         const ShaderCacheSubsystem* const pShaderCache = engine::findSubsystem<ShaderCacheSubsystem>();
         _run._pCompileBusy                             = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
-        _run._compileBusyAtStartNanoseconds            = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusyNanoseconds( MonotonicClock::nowNanoseconds() ) : 0;
+        _run._compileBusyAtStart                       = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ) : Duration::zero();
         _startedUnixMs                                 = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / 1000, calendar ) == false )
@@ -795,7 +795,7 @@ namespace sw
         const float64 nowSeconds = MonotonicClock::nowSeconds();
         if ( _run._pCompileBusy == nullptr )
             return nowSeconds;
-        return nowSeconds - _run._pCompileBusy->getBusySecondsSince( 0, MonotonicClock::nowNanoseconds() );
+        return nowSeconds - _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ).toSeconds();
     }
 
     float64 AutomationRunner::readElapsedSecondsWithoutCompile() const
@@ -803,7 +803,7 @@ namespace sw
         const float64 elapsedSeconds = MonotonicClock::nowSeconds() - _run._wallStartSeconds;
         if ( _run._pCompileBusy == nullptr )
             return elapsedSeconds;
-        return elapsedSeconds - _run._pCompileBusy->getBusySecondsSince( _run._compileBusyAtStartNanoseconds, MonotonicClock::nowNanoseconds() );
+        return elapsedSeconds - ( _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ) - _run._compileBusyAtStart ).toSeconds();
     }
 
     void AutomationRunner::finishIfWallClockExceeded()
@@ -900,13 +900,13 @@ namespace sw
             (void)FileUtil::ensureDirectoryExists( reportDirectory ); // 못 만들면 행 보고만 못 쓴다 — 정상 종료의 보고는 자기 쓰기가 알린다
         _hangWatchdog.publish( _hangPayload );                        // 감시가 뜨기 전에 한 번 채운다
         AutomationHangWatchdog::Settings settings;
-        settings._startSeconds                   = _run._wallStartSeconds;
-        settings._pExcludedBusy                  = _run._pCompileBusy;
-        settings._excludedBusyAtStartNanoseconds = _run._compileBusyAtStartNanoseconds;
-        settings._limitSeconds                   = _wallLimitSeconds;
-        settings._graceSeconds                   = AutomationTimeLimits::kHangGraceSeconds;
-        settings._exitCode                       = getAutomationExitStatus( AutomationResult::TimedOut );
-        settings._pCrashHandler                  = &engine::getSubsystem<CrashHandler>();
+        settings._startSeconds        = _run._wallStartSeconds;
+        settings._pExcludedBusy       = _run._pCompileBusy;
+        settings._excludedBusyAtStart = _run._compileBusyAtStart;
+        settings._limitSeconds        = _wallLimitSeconds;
+        settings._graceSeconds        = AutomationTimeLimits::kHangGraceSeconds;
+        settings._exitCode            = getAutomationExitStatus( AutomationResult::TimedOut );
+        settings._pCrashHandler       = &engine::getSubsystem<CrashHandler>();
         _hangWatchdog.start( settings );
     }
 

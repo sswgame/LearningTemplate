@@ -81,9 +81,9 @@ namespace sw
         FrameTime advance( float32 timeScale = 1.0f, float32 overrideFrameSeconds = 0.0f );
 
     private:
-        const IClock*    _pClock;          ///< 실제 시간을 읽는 시계(빌려 쓴다)
-        int64            _prevNanoseconds; ///< 직전 `start` · `advance` 의 시각
-        FrameClockParams _params;
+        const IClock*        _pClock;   ///< 실제 시간을 읽는 시계(빌려 쓴다)
+        MonotonicNanoseconds _prevTime; ///< 직전 `start` · `advance` 의 시각
+        FrameClockParams     _params;
         /** @brief 고정 스텝 누적기입니다. 한 프레임에 받는 시간 상한은 스텝 길이 × 프레임당 스텝 상한이다. */
         FixedStepTimer _stepTimer;
     };

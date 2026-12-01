@@ -154,7 +154,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
         PackReader      reader;
         const Stopwatch watch;
         SW_REQUIRE_TRUE( reader.open( packPath ) );
-        listMountNanos.push_back( watch.getElapsedNanoseconds() );
+        listMountNanos.push_back( watch.getElapsed().toNanoseconds() );
     }
     VectorUtil::sort( listMountNanos );
     const int64 mountMedianNanos = listMountNanos[listMountNanos.size() / 2];
@@ -180,7 +180,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
     {
         hitCount += reader.hasFile( hash ) ? 1u : 0u;
     }
-    const int64 lookupNanos = lookupWatch.getElapsedNanoseconds();
+    const int64 lookupNanos = lookupWatch.getElapsed().toNanoseconds();
     SW_EXPECT_TRUE( hitCount >= Internal::kLookupCount / 2 );
 
     const uint64 indexBytesPerEntry = liveAfter > liveBefore ? ( liveAfter - liveBefore ) / Internal::kIndexEntryCount : 0;
@@ -218,7 +218,7 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     {
         SW_REQUIRE_TRUE( reader.open( packPath ) );
     }
-    const int64 verifyNanos = watch.getElapsedNanoseconds();
+    const int64 verifyNanos = watch.getElapsed().toNanoseconds();
 
     SW_EXPECT_TRUE( written->_fileSize > static_cast<uint64>( Internal::kPatchEntryCount ) * Internal::kPatchEntryBytes );
     SW_LOG_INFO_ID( "Pack.Scale.patchVerifyMs", "Pack.Scale.patchVerifyMs %# (%# B pack, index %# B%#)", verifyNanos / 1000000, written->_fileSize, written->_fileSize - written->_indexOffset,

@@ -31,6 +31,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Profiling/FrameProfileReport.h"
 #include "Engine/Profiling/ProfileScopeID.h"
@@ -95,17 +96,17 @@ namespace sw
     struct ProfilerTraceSession
     {
         // 긴 캡처(`profile.trace record` · `-gv_profileTracePath`)
-        atomic<bool> _bLongRecordingActive{ false };
-        int64        _longRecordingEndNanos{ 0 }; ///< 0 이면 시간 제한 없음(`finishRecording` 이 끝낸다)
-        AbsolutePath _longRecordingPath;
-        string       _longRecordingProcessName;
+        atomic<bool>                   _bLongRecordingActive{ false };
+        optional<MonotonicNanoseconds> _longRecordingEnd{}; ///< 비었으면 시간 제한 없음(`finishRecording` 이 끝낸다)
+        AbsolutePath                   _longRecordingPath;
+        string                         _longRecordingProcessName;
         // 느린 틱 자동 캡처(`-gv_traceSlowTickMs`)
-        int64  _slowCooldownEndNanos{ 0 };
-        uint64 _slowBeginNanos{ 0 };
-        uint64 _slowEndNanos{ 0 };
-        uint32 _slowFramesUntilSave{ 0 }; ///< 0 이면 저장 대기 없음
-        uint32 _slowSavedFileCount{ 0 };
-        bool   _bSlowRecordingByCapture{ false }; ///< 느린 틱 캡처가 링 버퍼 기록을 켰다 — 끌 때 되돌린다
+        MonotonicNanoseconds _slowCooldownEnd{};
+        uint64               _slowBeginNanos{ 0 };
+        uint64               _slowEndNanos{ 0 };
+        uint32               _slowFramesUntilSave{ 0 }; ///< 0 이면 저장 대기 없음
+        uint32               _slowSavedFileCount{ 0 };
+        bool                 _bSlowRecordingByCapture{ false }; ///< 느린 틱 캡처가 링 버퍼 기록을 켰다 — 끌 때 되돌린다
     };
 } // namespace sw
 

@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
 
@@ -52,10 +53,10 @@ namespace sw
             _errorResultBase = errorBase;
         }
 
-        /** @brief 끝난 요청 하나를 셉니다. 요청 수에 더하고 @p receivedNanoseconds(`MonotonicClock`)부터 지금까지를 지연 히스토그램에 넣습니다. 범위 밖 번호는 무시합니다. */
-        void observeRequest( int32 methodIndex, int32 resultIndex, int64 receivedNanoseconds );
+        /** @brief 끝난 요청 하나를 셉니다. 요청 수에 더하고 @p received(`MonotonicClock`)부터 지금까지를 지연 히스토그램에 넣습니다. 범위 밖 번호는 무시합니다. */
+        void observeRequest( int32 methodIndex, int32 resultIndex, MonotonicNanoseconds received );
         /** @brief 공통 범주 @p errorCode 로 끝난 요청 하나를 셉니다. 표에 없는 코드는 `internal` 로 셉니다. */
-        void observeError( int32 methodIndex, uint16 errorCode, int64 receivedNanoseconds );
+        void observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received );
         /** @brief 기다리는 호출 수를 씁니다. 실행 중 최대치도 `service_store_pending_peak` 에 남깁니다 — 호출 표의 저장 모양(선형 · 색인)을 고를 근거가 이 값이다. */
         void setPendingCallCount( int32 pendingCount );
 

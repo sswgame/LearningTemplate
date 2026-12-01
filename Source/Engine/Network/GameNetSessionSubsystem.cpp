@@ -958,9 +958,8 @@ namespace sw
             return;
         }
         vector<AssetDigestMismatch> listMismatch;
-        const float32               graceSeconds     = gv_netAssetDigestGraceSeconds;
-        const int64                 graceNanoseconds = Duration::fromSeconds( static_cast<float64>( graceSeconds ) ).toNanoseconds();
-        _digestComparer.update( MonotonicClock::nowNanoseconds(), graceNanoseconds, listMismatch );
+        const float32               graceSeconds = gv_netAssetDigestGraceSeconds;
+        _digestComparer.update( MonotonicClock::now(), Duration::fromSeconds( static_cast<float64>( graceSeconds ) ), listMismatch );
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {
             // 게임플레이 값이 클라이언트마다 다르면 판정이 어긋난다 — 받지 않는다(`docs/agents/DataInheritance.md` 조건 절의 네트워크).
@@ -1001,7 +1000,7 @@ namespace sw
         AssetDigestEntry entry;
         entry._assetID = body._assetID;
         entry._hash    = body._hash;
-        if ( _digestComparer.addPeerLine( context._connectionID, entry, MonotonicClock::nowNanoseconds() ) == false )
+        if ( _digestComparer.addPeerLine( context._connectionID, entry, MonotonicClock::now() ) == false )
         {
             SW_LOG_ERROR_ID( "Net.AssetDigestFlood", "Net session client %# sent more than %# asset composition lines - disconnecting it", context._connectionID, AssetDigestComparer::kMaxLinesPerPeer );
             _peers.disconnect( context._connectionID, NetLinger::none() );

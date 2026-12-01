@@ -159,9 +159,9 @@ namespace sw
             const uint32 seenWake = _wakeWord.load( std::memory_order_acquire );
             if ( tryRunOne( workerIndex ) )
                 continue;
-            const int64 spinEnd = MonotonicClock::nowNanoseconds() + Box2DWorkerPoolInternal::kSpinNanoseconds;
-            bool        bRan    = false;
-            while ( MonotonicClock::nowNanoseconds() < spinEnd && stopToken.isStopRequested() == false )
+            const MonotonicNanoseconds spinEnd = MonotonicClock::now() + Duration::fromNanoseconds( Box2DWorkerPoolInternal::kSpinNanoseconds );
+            bool                       bRan    = false;
+            while ( MonotonicClock::now() < spinEnd && stopToken.isStopRequested() == false )
             {
                 if ( tryRunOne( workerIndex ) )
                 {

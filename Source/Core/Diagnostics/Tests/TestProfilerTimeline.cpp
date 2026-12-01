@@ -222,7 +222,7 @@ SW_TEST_CASE( ProfilerTimelineTest, NetFlowsAreKeptOnlyWhileATimelineRecords )
     }
 
     // 링은 프로세스에 하나라 앞 회차(`--test-repeat`)의 흐름도 남아 있다 — 이 회차가 쓴 구간만 모은다
-    const uint64         beginNanos = static_cast<uint64>( sw::MonotonicClock::nowNanoseconds() );
+    const uint64         beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     sw::ProfilerTimeline timeline;
     timeline.setRecording( true );
     sw::NetFlowLog::record( 0xBBBBull, 0x81, sw::NetFlowDirection::Send );

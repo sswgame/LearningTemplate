@@ -160,7 +160,7 @@ SW_TEST_CASE( ProcessTest, TerminateEndsGrandchildren )
     {
     }
     (void)proc.waitForExit();
-    SW_EXPECT_TRUE( watch.getElapsedMicroseconds() < 5'000'000 ); // 손자가 남으면 20 초 가까이 막힌다
+    SW_EXPECT_TRUE( watch.getElapsed().toMicroseconds() < 5'000'000 ); // 손자가 남으면 20 초 가까이 막힌다
 }
 
 /**
@@ -520,9 +520,9 @@ SW_TEST_CASE( ProcessTest, ReleasingARunningChildWaitsAndReapsIt )
 SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 {
     sw::ProcessOptions options;
-    options._releaseMode  = sw::ProcessReleaseMode::Terminate;
-    pid_t       childPid  = 0;
-    const int64 startNano = sw::MonotonicClock::nowNanoseconds();
+    options._releaseMode                    = sw::ProcessReleaseMode::Terminate;
+    pid_t                          childPid = 0;
+    const sw::MonotonicNanoseconds start    = sw::MonotonicClock::now();
     {
         sw::Process process;
         SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "sleep", { "30" } ), options ) );
@@ -530,7 +530,7 @@ SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
         SW_REQUIRE_TRUE( childPid > 0 );
     }
     SW_EXPECT_TRUE( isChildReaped( childPid ) );
-    SW_EXPECT_TRUE( sw::MonotonicClock::nowNanoseconds() - startNano < 10 * sw::constant::time::kNanosecondsPerSecond ); // 30 초를 기다리지 않았다
+    SW_EXPECT_TRUE( sw::MonotonicClock::now() - start < sw::Duration::fromSeconds( 10 ) ); // 30 초를 기다리지 않았다
 }
 #endif
 

@@ -187,8 +187,8 @@ namespace sw
         , _frameTarget{ 0 }
         , _secondsTarget{ 0 }
         , _allocationCountAtStart{ 0 }
-        , _measureStartMicro{ 0 }
-        , _lastFrameEndMicro{ 0 }
+        , _measureStart{}
+        , _lastFrameEnd{}
         , _arrWorstFrameMicro{}
         , _arrHitchCount{}
         , _arrPacingBin{}
@@ -255,9 +255,9 @@ namespace sw
 
             // reset() 은 프레임 카운터도 0 으로 되돌린다. 플래그가 없으면 이 조건이 60
             // 프레임마다 다시 참이 되어 영원히 워밍업만 한다.
-            _bWarmedUp         = SW_TRUE;
-            _measureStartMicro = MonotonicClock::nowMicroseconds();
-            _lastFrameEndMicro = _measureStartMicro;
+            _bWarmedUp    = SW_TRUE;
+            _measureStart = MonotonicClock::now();
+            _lastFrameEnd = _measureStart;
             profiler.reset();
             CacheStats::markWindowStart(); // 캐시 적중 · 실패는 워밍업(첫 로드가 모두 실패)을 빼고 센다
             SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.DiscardedWarmupFramesMeasuring", "[Profile] Discarded %# warmup frames. Measuring %# frames from now.", kWarmupFrames,
@@ -281,16 +281,16 @@ namespace sw
             return false;
         }
 
-        const int64 frameEndMicro = MonotonicClock::nowMicroseconds();
-        recordFrameInterval( frameEndMicro - _lastFrameEndMicro );
-        _lastFrameEndMicro = frameEndMicro;
-        if ( isMeasureWindowDone( frames, _frameTarget, frameEndMicro - _measureStartMicro, _secondsTarget ) == false )
+        const MonotonicNanoseconds frameEnd = MonotonicClock::now();
+        recordFrameInterval( ( frameEnd - _lastFrameEnd ).toMicroseconds() );
+        _lastFrameEnd = frameEnd;
+        if ( isMeasureWindowDone( frames, _frameTarget, ( frameEnd - _measureStart ).toMicroseconds(), _secondsTarget ) == false )
             return false;
 
         _bReported = SW_TRUE;
         profiler.report( "frame breakdown" );
         // 측정 구간의 벽시계 시간이다. 프레임이 실제로 몇 us 마다 나왔는지(처리량)를 본다. 구간 표만으로는 병목이 어디서 기다리는지 알 수 없다.
-        [[maybe_unused]] const int64 elapsedMicro = frameEndMicro - _measureStartMicro;
+        [[maybe_unused]] const int64 elapsedMicro = ( frameEnd - _measureStart ).toMicroseconds();
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, elapsedMicro / constant::time::kMicrosecondsPerMillisecond, elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames ) );
         reportHitches();
         fillReport( profiler, frames, elapsedMicro );

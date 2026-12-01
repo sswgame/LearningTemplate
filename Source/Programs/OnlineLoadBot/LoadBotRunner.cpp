@@ -24,7 +24,7 @@ namespace sw
         , _endpoint{}
         , _requestClient{}
         , _pTransport{ nullptr }
-        , _startUs{ 0 }
+        , _start{}
         , _runID{ 0 }
         , _manualNowMs{ 0 }
         , _manualStartMs{ 0 }
@@ -102,8 +102,8 @@ namespace sw
     int64 LoadBotRunner::getNowUs() const
     {
         if ( _bManualClock == SW_TRUE )
-            return ( _manualNowMs - _manualStartMs ) * constant::time::kMicrosecondsPerMillisecond;
-        return _startUs > 0 ? MonotonicClock::nowMicroseconds() - _startUs : 0;
+            return ( _manualNowMs - _manualStartMs ).toMicroseconds();
+        return _start.has_value() ? ( MonotonicClock::now() - *_start ).toMicroseconds() : 0;
     }
 
     MonotonicMilliseconds LoadBotRunner::getNowMs() const
@@ -120,8 +120,8 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return false;
-        if ( _bManualClock == SW_FALSE && _startUs == 0 )
-            _startUs = MonotonicClock::nowMicroseconds();
+        if ( _bManualClock == SW_FALSE && _start.has_value() == false )
+            _start = MonotonicClock::now();
         const MonotonicMilliseconds nowMs = getNowMs();
         (void)_pTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );

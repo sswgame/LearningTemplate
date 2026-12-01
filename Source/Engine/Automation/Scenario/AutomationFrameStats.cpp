@@ -14,7 +14,7 @@ namespace sw
 {
     AutomationFrameStats::AutomationFrameStats()
         : _listFrameMilliseconds{}
-        , _lastFrameEndNanoseconds{ 0 }
+        , _lastFrameEnd{}
         , _bRecording{ SW_FALSE }
     {
     }
@@ -22,8 +22,8 @@ namespace sw
     void AutomationFrameStats::begin()
     {
         _listFrameMilliseconds.clear();
-        _lastFrameEndNanoseconds = MonotonicClock::nowNanoseconds();
-        _bRecording              = SW_TRUE;
+        _lastFrameEnd = MonotonicClock::now();
+        _bRecording   = SW_TRUE;
     }
 
     bool AutomationFrameStats::end( FrameStatsSummary& outSummary )
@@ -40,9 +40,9 @@ namespace sw
     {
         if ( _bRecording == false )
             return;
-        const int64 now = MonotonicClock::nowNanoseconds();
-        _listFrameMilliseconds.push_back( static_cast<float64>( now - _lastFrameEndNanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond ) );
-        _lastFrameEndNanoseconds = now;
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        _listFrameMilliseconds.push_back( ( now - _lastFrameEnd ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        _lastFrameEnd = now;
     }
 
     FrameStatsSummary AutomationFrameStats::summarize( vector<float64> listMilliseconds )

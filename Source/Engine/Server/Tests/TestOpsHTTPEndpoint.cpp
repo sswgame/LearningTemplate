@@ -80,7 +80,7 @@ namespace
         unique_ptr<IStreamTransport> _clientTransport{ _network.createTransport() };
         IStreamTransport*            _pServerTransport{ _serverTransport.get() }; ///< 엔드포인트가 넘겨받은 뒤에도 이 픽스처가 돌린다(I/O 스레드 없음)
         MetricRegistry               _metrics{};
-        ServiceHealthRegistry        _health{ 10000 };
+        ServiceHealthRegistry        _health{ Duration::fromSeconds( 10 ) };
         ManualClock                  _clock{ MonotonicMilliseconds{ 0 } }; ///< 요청 마감은 이 시계를 밀어 넘긴다
         OpsHTTPEndpoint              _endpoint{ _clock };
         OpsHTTPProbe                 _probe{};
@@ -128,30 +128,30 @@ namespace
 SW_TEST_CASE( OpsHTTPEndpointTest, RoutesAndStatusCodes )
 {
     MetricRegistry        metrics;
-    ServiceHealthRegistry health{ 10000 };
+    ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     metrics.registerCounter( "probe_total", "Probe" )->add( 2 );
     string response;
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: x", &metrics, &health, 0, {}, response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: x", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
     SW_EXPECT_TRUE( StringUtil::startsWith( response, "HTTP/1.1 200 OK\r\n" ) );
     SW_EXPECT_TRUE( response.find( "Content-Type: text/plain; version=0.0.4" ) != string::npos );
     SW_EXPECT_TRUE( response.find( "probe_total 2\n" ) != string::npos );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", &metrics, &health, 0, {}, response ), 503 ); // 틱 없음
-    health.markTick( 0 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz?verbose=1 HTTP/1.1", &metrics, &health, 0, {}, response ), 200 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "POST /metrics HTTP/1.1", &metrics, &health, 0, {}, response ), 405 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /nothing HTTP/1.1", &metrics, &health, 0, {}, response ), 404 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "garbage", &metrics, &health, 0, {}, response ), 400 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nContent-Length: 1\r\nTransfer-Encoding: chunked", &metrics, &health, 0, {}, response ), 400 ); // 밀반입 꼴
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\n Authorization: Bearer x", &metrics, &health, 0, {}, response ), 400 );                        // 접힌 줄
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", nullptr, &health, 0, {}, response ), 404 );                                                     // 레지스트리 없는 경로
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 ); // 틱 없음
+    health.markTick( MonotonicNanoseconds{} );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz?verbose=1 HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "POST /metrics HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 405 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /nothing HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 404 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "garbage", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nContent-Length: 1\r\nTransfer-Encoding: chunked", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 ); // 밀반입 꼴
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\n Authorization: Bearer x", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 400 );                        // 접힌 줄
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", nullptr, &health, MonotonicNanoseconds{}, {}, response ), 404 );                                                     // 레지스트리 없는 경로
     const int32 store = health.registerCheck( "service_store", true );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, 0, {}, response ), 503 ); // 필수 검사 미확인
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 ); // 필수 검사 미확인
     health.setCheck( store, HealthState::Ok, "" );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, 0, {}, response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 );
     SW_EXPECT_TRUE( response.find( "check service_store ok\n" ) != string::npos );
     health.setDraining( true );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, 0, {}, response ), 503 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", &metrics, &health, 0, {}, response ), 200 ); // 비우는 중에도 살아 있다
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 503 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, {}, response ), 200 ); // 비우는 중에도 살아 있다
 }
 
 /**
@@ -160,16 +160,16 @@ SW_TEST_CASE( OpsHTTPEndpointTest, RoutesAndStatusCodes )
 SW_TEST_CASE( OpsHTTPEndpointTest, BearerTokenGuardsMetricsAndPublicBinds )
 {
     MetricRegistry        metrics;
-    ServiceHealthRegistry health{ 10000 };
-    health.markTick( 0 );
+    ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
+    health.markTick( MonotonicNanoseconds{} );
     const int32 store = health.registerCheck( "service_store", true );
     health.setCheck( store, HealthState::Ok, "" );
     string response;
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: x", &metrics, &health, 0, "s3cret", response ), 401 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nAuthorization: Bearer wrong", &metrics, &health, 0, "s3cret", response ), 401 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nauthorization: Bearer s3cret", &metrics, &health, 0, "s3cret", response ), 200 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", &metrics, &health, 0, "s3cret", response ), 200 );
-    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, 0, "s3cret", response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: x", &metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 401 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nAuthorization: Bearer wrong", &metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 401 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nauthorization: Bearer s3cret", &metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /healthz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
+    SW_EXPECT_EQUAL( OpsHTTPEndpoint::makeResponse( "GET /readyz HTTP/1.1", &metrics, &health, MonotonicNanoseconds{}, "s3cret", response ), 200 );
     SW_EXPECT_TRUE( response.find( "service_store" ) == string::npos ); // 서비스별 보고는 토큰이 있어야 보인다
 
     SW_EXPECT_TRUE( OpsHTTPEndpoint::isBindAllowedWithoutToken( NetAddress::makeLoopback( 9100 ) ) );
@@ -186,7 +186,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ContentLengthMatchesTheBody )
     MetricRegistry metrics;
     metrics.registerGauge( "g", "G" )->set( 1.5 );
     string response;
-    (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", &metrics, nullptr, 0, {}, response );
+    (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", &metrics, nullptr, MonotonicNanoseconds{}, {}, response );
     const size_t headEnd = response.find( "\r\n\r\n" );
     SW_REQUIRE_TRUE( headEnd != string::npos );
     const string                           body = response.substr( headEnd + 4 );
@@ -268,7 +268,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     unique_ptr<IStreamTransport> clientTransport = StreamTransportFactory::createPlatformTransport();
     SW_REQUIRE_TRUE( serverTransport != nullptr && clientTransport != nullptr );
     MetricRegistry        metrics;
-    ServiceHealthRegistry health{ 10000 };
+    ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     OpsHTTPEndpoint       endpoint{ SystemMonotonicClock::get() }; // 실제 소켓을 기다린다
     OpsHTTPProbe          probe;
     OpsHTTPEndpointConfig opsSettings;
@@ -277,7 +277,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeout;
     StreamTransportConfig transportSettings;
     transportSettings._maxConnections = 8;
-    health.markTick( MonotonicClock::nowNanoseconds() / 1000000 );
+    health.markTick( MonotonicClock::now() );
     SW_REQUIRE_TRUE( endpoint.initialize( std::move( serverTransport ), transportSettings, opsSettings, &metrics, &health ) );
     SW_REQUIRE_TRUE( clientTransport->initialize( &probe, transportSettings ) );
     SW_REQUIRE_TRUE( clientTransport->connect( NetAddress::makeLoopback( endpoint.getListenPort() ) ).isValid() );
@@ -317,7 +317,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, GameNetSessionMetricsReachTheMetricsPath )
     const bool bRejectedSeen = test::waitUntil( [&session, &metrics, &response]()
     {
         session.update(); // 네트워크 스레드가 센 것을 게임 스레드가 지표로 옮긴다
-        (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", &metrics, nullptr, 0, {}, response );
+        (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1", &metrics, nullptr, MonotonicNanoseconds{}, {}, response );
         return response.find( "net_rejected_packets_total{shard=\"0\"} 1\n" ) != string::npos;
     } );
     SW_EXPECT_TRUE_MSG( bRejectedSeen, response.c_str() );

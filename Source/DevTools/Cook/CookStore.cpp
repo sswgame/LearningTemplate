@@ -107,7 +107,7 @@ namespace sw
     {
         const Stopwatch watch;
         const uint64    hash = ContentHash::computeFile( outputPath );
-        _outputHashNanos += watch.getElapsedNanoseconds();
+        _outputHashNanos += watch.getElapsed().toNanoseconds();
         return hash;
     }
 

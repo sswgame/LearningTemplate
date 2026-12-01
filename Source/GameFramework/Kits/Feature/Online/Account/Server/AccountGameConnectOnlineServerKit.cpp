@@ -71,7 +71,7 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect _serverName of a matchmaking game server must be its _serverID as 16 hex digits", _serverName } );
                 }
                 _pAuthenticator = make_unique<AccountConnectAuthenticator>( &_ticketAuthority, hashed_string( _serverName.c_str() ), listAdmission );
-                _pAuthenticator->setNowMs( context._nowMs );
+                _pAuthenticator->setNow( context._nowMs );
                 // 접속 보안 자리는 엔진의 네트워크 세션이 들고 있다(서비스).
                 GameNetSessionSubsystem* pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
                 if ( pNetSession == nullptr )
@@ -92,7 +92,7 @@ namespace sw
             void update( UnixMilliseconds nowMs ) override
             {
                 if ( _pAuthenticator != nullptr )
-                    _pAuthenticator->setNowMs( nowMs );
+                    _pAuthenticator->setNow( nowMs );
             }
 
             /** @brief 게임 접속 인증은 영속 표가 없다(티켓만 확인한다). */

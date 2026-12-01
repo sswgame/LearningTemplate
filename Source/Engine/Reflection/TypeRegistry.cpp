@@ -505,7 +505,7 @@ namespace sw
         rebuildAffected( listAffected );
         if ( classCount + enumCount > 0 )
             SW_LOG_INFO_ID( "Reflection.RegisterBatchTime", "Registered %# type(s) and %# enum(s) in %# ms (relinked %#).", classCount, enumCount,
-                            batchTimer.getElapsedSeconds() * constant::time::kMillisecondsPerSecond, static_cast<uint32>( listAffected.size() ) );
+                            batchTimer.getElapsed().toSeconds() * constant::time::kMillisecondsPerSecond, static_cast<uint32>( listAffected.size() ) );
     }
 
     TypeInfo* TypeRegistry::findTypeLocked( const hashed_string& nameOrFqn, const bool bIncludeDead ) const

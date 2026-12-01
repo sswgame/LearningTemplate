@@ -217,7 +217,7 @@ namespace sw
                 registry.registerPendingTypes( pTypeHead, pEnumHead );
                 const uint64 bytesAfter = pProfiler != nullptr ? pProfiler->getStats( MemoryTag::Reflection )._currentAllocatedBytes : 0;
                 SW_LOG_INFO_ID( "ModuleTypeRegistry.RegisterModuleTypes", "Registered reflection types of '%#' in %# us (+%# Reflection bytes, %# inherited-cache invalidations)", moduleName,
-                                watch.getElapsedMicroseconds(), static_cast<int64>( bytesAfter ) - static_cast<int64>( bytesBefore ),
+                                watch.getElapsed().toMicroseconds(), static_cast<int64>( bytesAfter ) - static_cast<int64>( bytesBefore ),
                                 registry.getInheritedCacheInvalidations() - invalidatesBefore );
             }
 

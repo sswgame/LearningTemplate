@@ -153,14 +153,14 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
         { return shared_ptr<FakeValue>{}; } )
                         ->_value;
     }
-    const int64 cacheNanos = cacheWatch.getElapsedNanoseconds();
+    const int64 cacheNanos = cacheWatch.getElapsed().toNanoseconds();
 
     const Stopwatch tableWatch;
     for ( uint32 iteration = 0; iteration < kIterations; ++iteration )
     {
         checksum -= baseline.findLive( static_cast<int32>( iteration % kKeyCount ) )->_value;
     }
-    const int64 tableNanos = tableWatch.getElapsedNanoseconds();
+    const int64 tableNanos = tableWatch.getElapsed().toNanoseconds();
 
     SW_LOG_INFO_ID( "AssetCacheTest.HitCost", "AssetCache::acquire hit %# ns, WeakInternTable::findLive %# ns (per lookup, %# keys)",
                     static_cast<float64>( cacheNanos ) / kIterations, static_cast<float64>( tableNanos ) / kIterations, kKeyCount );

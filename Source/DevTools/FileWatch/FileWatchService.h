@@ -20,6 +20,7 @@
 #include "Core/Path/PathKey.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/TimePoint.h"
 
 #include "DevTools/DevToolsAPI.h"
 #include "DevTools/FileWatch/FileWatcher.h"
@@ -84,9 +85,9 @@ namespace sw
          * @brief 프레임에 한 번. 감시자의 변경을 루트마다 모으고, 잠잠해진 루트의 묶음을 워커에 넘기고, 워커가 끝낸 묶음을 나눠 줍니다.
          * @details 디스크 훑기 · 파일 조회는 모두 워커에서 돈다. 이 함수는 큐를 비우고 끝난 결과를 나눠 줄 뿐이다. 같은 파일에 같은 동작이 이어지면(사이에 다른 파일이 끼어도) 한 번만 알린다.
          *          콜백 안에서 `watch` 와 구독 해제를 해도 된다.
-         * @param nowNanoseconds 지금 시각(`MonotonicClock::nowNanoseconds`). 조용함 시간을 이 시각으로 잰다.
+         * @param now 지금 시각(`MonotonicClock::now`). 조용함 시간을 이 시각으로 잰다.
          */
-        void update( int64 nowNanoseconds );
+        void update( MonotonicNanoseconds now );
 
         /** @brief 워커에서 도는 훑기가 모두 끝날 때까지 기다립니다. 결과는 다음 `update` 가 나눠 준다. */
         void waitForScan();
@@ -110,14 +111,14 @@ namespace sw
             string                  _path;
             ComparableDiskPath      _comparablePath;
             ScanDepth               _depth{ ScanDepth::Recursive };
-            unique_ptr<FileWatcher> _pWatcher;                     ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
-            shared_ptr<RootScan>    _pScan;                        ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
-            vector<FileChangeEvent> _listPending;                  ///< 조용해지기를 기다리는 사건
-            int64                   _firstPendingNanoseconds{ 0 }; ///< 모으기 시작한 시각
-            int64                   _lastEventNanoseconds{ 0 };    ///< 마지막으로 사건을 받은 시각
-            bool                    _bRescanPending{ false };      ///< NOLINT(sw-bool-flag): 집합체다 — 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
-            bool                    _bScanRunning{ false };        ///< NOLINT(sw-bool-flag): 집합체다 — 워커가 `_pScan` 을 들고 있다
-            bool                    _bBuildPending{ false };       ///< NOLINT(sw-bool-flag): 집합체다 — 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)
+            unique_ptr<FileWatcher> _pWatcher;                ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
+            shared_ptr<RootScan>    _pScan;                   ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
+            vector<FileChangeEvent> _listPending;             ///< 조용해지기를 기다리는 사건
+            MonotonicNanoseconds    _firstPending{};          ///< 모으기 시작한 시각
+            MonotonicNanoseconds    _lastEvent{};             ///< 마지막으로 사건을 받은 시각
+            bool                    _bRescanPending{ false }; ///< NOLINT(sw-bool-flag): 집합체다 — 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
+            bool                    _bScanRunning{ false };   ///< NOLINT(sw-bool-flag): 집합체다 — 워커가 `_pScan` 을 들고 있다
+            bool                    _bBuildPending{ false };  ///< NOLINT(sw-bool-flag): 집합체다 — 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)
         };
         /** @brief 감시 하나입니다. */
         struct WatchEntry
@@ -136,9 +137,9 @@ namespace sw
         /** @brief 정책을 처음 한 번 읽습니다. 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool ensurePolicy();
         /** @brief 루트 감시자의 큐를 비워 `_listPending` 에 더합니다. */
-        void collectEvents( Root& root, int64 nowNanoseconds );
+        void collectEvents( Root& root, MonotonicNanoseconds now );
         /** @brief 모은 사건이 잠잠해졌거나 오래 묵었으면 true 입니다. */
-        [[nodiscard]] bool isReadyToScan( const Root& root, int64 nowNanoseconds ) const;
+        [[nodiscard]] bool isReadyToScan( const Root& root, MonotonicNanoseconds now ) const;
         /** @brief 모은 사건을 워커에 넘깁니다(@p bBuildOnly 면 첫 스냅숏만 짓는다). */
         void        startScan( Root& root, bool bBuildOnly );
         void        dispatch( uint64 rootID, const vector<FileChangeEvent>& listEvent );

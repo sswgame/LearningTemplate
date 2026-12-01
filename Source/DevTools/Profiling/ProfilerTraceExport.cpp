@@ -91,7 +91,7 @@ namespace sw
             meta._hostName             = Process::getHostName();
             meta._processID            = Process::getCurrentProcessID();
             meta._wallUnixMilliseconds = WallClock::nowUnixMilliseconds().count();
-            meta._monotonicNanoseconds = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+            meta._monotonicNanoseconds = static_cast<uint64>( MonotonicClock::now().count() );
             return meta;
         }
 
@@ -901,7 +901,7 @@ namespace sw
         }
         profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
         profiler.getTimeline().beginLongCapture( budget == 0 ? kDefaultEventBudgetPerThread : budget );
-        session._longRecordingEndNanos    = seconds > 0.0 ? MonotonicClock::nowNanoseconds() + Duration::fromSeconds( seconds ).toNanoseconds() : 0;
+        session._longRecordingEnd         = seconds > 0.0 ? optional<MonotonicNanoseconds>{ MonotonicClock::now() + Duration::fromSeconds( seconds ) } : nullopt;
         session._longRecordingPath        = path;
         session._longRecordingProcessName = string( processName );
         session._bLongRecordingActive.store( true, std::memory_order_release );
@@ -924,7 +924,7 @@ namespace sw
         const ProfilerTraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
             return;
-        if ( session._longRecordingEndNanos == 0 || MonotonicClock::nowNanoseconds() < session._longRecordingEndNanos )
+        if ( session._longRecordingEnd.has_value() == false || MonotonicClock::now() < *session._longRecordingEnd )
             return;
         (void)finishRecording( profiler ); // 결과는 finishRecording 이 로그로 남긴다
     }
@@ -1006,14 +1006,14 @@ namespace sw
                 SW_LOG_WARNING_ID( "ProfilerTraceExport.SlowTickUsTrace", "Slow tick %# us - trace not saved: %#", tickMicro, reply );
             }
             // 저장 자체가 이 틱을 늦췄다 — 쿨다운은 저장이 끝난 뒤부터 센다.
-            capture._slowCooldownEndNanos = MonotonicClock::nowNanoseconds() + Duration::fromSeconds( kSlowFrameCooldownSeconds ).toNanoseconds();
+            capture._slowCooldownEnd = MonotonicClock::now() + Duration::fromSeconds( kSlowFrameCooldownSeconds );
             return;
         }
 
         const uint64 budgetNanos = static_cast<uint64>( budgetMilliseconds ) * 1000000ull;
         if ( frameEndNanos <= frameBeginNanos || frameEndNanos - frameBeginNanos <= budgetNanos )
             return;
-        if ( capture._slowSavedFileCount >= kSlowFrameMaxFileCount || MonotonicClock::nowNanoseconds() < capture._slowCooldownEndNanos )
+        if ( capture._slowSavedFileCount >= kSlowFrameMaxFileCount || MonotonicClock::now() < capture._slowCooldownEnd )
             return;
         capture._slowBeginNanos      = frameBeginNanos;
         capture._slowEndNanos        = frameEndNanos;
@@ -1033,7 +1033,7 @@ namespace sw
         profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
         profiler.getTimeline().setRecording( true );
         // 기동 자체를 첫 구간으로 연다 — 프레임을 몇 번 돌았는지와 상관없이 종료 저장에 구간이 생긴다(finishExitCapture 가 닫는다)
-        profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::nowNanoseconds() ) );
+        profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::now().count() ) );
         SW_LOG_INFO_ID( "ProfilerTraceExport.TimelineRecordingTraceSaved", "Timeline recording on - the trace is saved to %# on exit", path.str() );
     }
 
@@ -1041,7 +1041,7 @@ namespace sw
     {
         // 마지막 프레임부터 종료까지를 닫는다 — 구간의 끝은 마지막 프레임 시작이라, 닫지 않으면 마지막 프레임과 종료 사건이 빠지고
         // 접속 직후 멈춘 프로세스(멀티 프로세스 재생의 클라이언트)는 프레임 표시가 둘이 안 돼 저장하지 못했다
-        profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::nowNanoseconds() ) );
+        profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::now().count() ) );
         AbsolutePath savedPath;
         string       reply;
         if ( saveRecentFrames( profiler, ProfilerTimeline::kFrameCapacity - 1, path, processName, savedPath, reply ) )

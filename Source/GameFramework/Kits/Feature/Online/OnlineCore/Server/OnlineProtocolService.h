@@ -54,9 +54,9 @@ namespace sw
     protected:
         OnlineServerCallTableBase();
 
-        uint64       allocateCallID() { return _callIDAllocator.allocate(); }
-        void         reportAbandoned( size_t callCount ) const;
-        static int64 nowNanoseconds();
+        uint64                      allocateCallID() { return _callIDAllocator.allocate(); }
+        void                        reportAbandoned( size_t callCount ) const;
+        static MonotonicNanoseconds now();
 
     protected:
         ServiceMetrics      _metrics;
@@ -94,7 +94,7 @@ namespace sw
         uint64 open( OnlineServiceHost& host, const NetRequestToken& token, int32 methodIndex )
         {
             const uint64 callID = allocateCallID();
-            _mapCall.emplace( callID, Call{ token, &host, callID, nowNanoseconds(), methodIndex } );
+            _mapCall.emplace( callID, Call{ token, &host, callID, now(), methodIndex } );
             return callID;
         }
 
@@ -109,7 +109,7 @@ namespace sw
                 (void)call._pHost->template respondReply<TMessages>( call._token, message );
             else
                 (void)call._pHost->template respondMessage<TMessages>( call._token, message );
-            _metrics.observeRequest( call._methodIndex, resultIndex, call._receivedNanoseconds );
+            _metrics.observeRequest( call._methodIndex, resultIndex, call._received );
             return true;
         }
 
@@ -123,7 +123,7 @@ namespace sw
             if ( take( callID, call ) == false )
                 return false;
             (void)call._pHost->respondOk( call._token, body, retention );
-            _metrics.observeRequest( call._methodIndex, resultIndex, call._receivedNanoseconds );
+            _metrics.observeRequest( call._methodIndex, resultIndex, call._received );
             return true;
         }
 
@@ -137,7 +137,7 @@ namespace sw
             if ( take( callID, call ) == false )
                 return false;
             (void)call._pHost->respondError( call._token, errorCode, pDetail );
-            _metrics.observeError( call._methodIndex, errorCode, call._receivedNanoseconds );
+            _metrics.observeError( call._methodIndex, errorCode, call._received );
             return true;
         }
 
@@ -176,11 +176,11 @@ namespace sw
     private:
         struct Call
         {
-            NetRequestToken    _token{};
-            OnlineServiceHost* _pHost{ nullptr };
-            uint64             _callID{ 0 };
-            int64              _receivedNanoseconds{ 0 };
-            int32              _methodIndex{ 0 };
+            NetRequestToken      _token{};
+            OnlineServiceHost*   _pHost{ nullptr };
+            uint64               _callID{ 0 };
+            MonotonicNanoseconds _received{};
+            int32                _methodIndex{ 0 };
         };
 
         [[nodiscard]] bool take( uint64 callID, Call& outCall )

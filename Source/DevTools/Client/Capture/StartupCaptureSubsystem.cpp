@@ -31,7 +31,7 @@ namespace sw
             /** @brief 자리 잡음을 기다리는 벽시계 시한(초, `Config/Dev/TimeLimits.json`)입니다. Debug 빌드가 큰 씬을 읽고 셰이더를 처음 만드는 시간보다 넉넉하다. */
             static constexpr uint32 kStabilityTimeoutSeconds = TimeLimitConfig::kStartupCaptureStabilitySeconds;
             /** @brief 같은 시한(마이크로초)입니다 — 단조 시계와 견준다. */
-            static constexpr int64 kStabilityTimeoutMicroseconds = static_cast<int64>( kStabilityTimeoutSeconds ) * constant::time::kMicrosecondsPerSecond;
+            static constexpr Duration kStabilityTimeout = Duration::fromSeconds( kStabilityTimeoutSeconds );
 
             /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
             static bool findAttachment( string_view name, RenderTargetInfo& outInfo )
@@ -99,7 +99,7 @@ namespace sw
         , _pendingTicket{ 0 }
         , _frameCounter{ 0 }
         , _shotCount{ 0 }
-        , _waitStartMicroseconds{ 0 }
+        , _waitStart{}
         , _bGameViewStarted{ SW_FALSE }
         , _bGameViewFinished{ SW_FALSE }
         , _bGameViewFailed{ SW_FALSE }
@@ -144,8 +144,8 @@ namespace sw
             return;
         if ( _bGameViewStarted == SW_FALSE )
         {
-            _bGameViewStarted      = SW_TRUE;
-            _waitStartMicroseconds = MonotonicClock::nowMicroseconds();
+            _bGameViewStarted = SW_TRUE;
+            _waitStart        = MonotonicClock::now();
             expectCapture( StartupCaptureKind::GameView ); // 에디터 사진의 알림과 어느 쪽이 먼저든, 첫 사진(10 프레임 뒤)보다 앞선다
         }
         const uint32 shotTotal = gv_screenshotCount > 1 ? static_cast<uint32>( gv_screenshotCount ) : 1u;
@@ -168,7 +168,7 @@ namespace sw
         if ( bCountFromStable && _shotCount == 0u && _frameCounter < firstFrame && isScreenStable() == false )
         {
             _frameCounter = 0;
-            if ( MonotonicClock::nowMicroseconds() - _waitStartMicroseconds > StartupCaptureInternal::kStabilityTimeoutMicroseconds )
+            if ( MonotonicClock::now() - _waitStart > StartupCaptureInternal::kStabilityTimeout )
             {
                 SW_LOG_ERROR_ID( "StartupCapture.ScreenNotStable", "Screenshot was not taken: the screen did not settle within %# s (loading screen, screen fade or asset loads never finished) - %#",
                                  StartupCaptureInternal::kStabilityTimeoutSeconds, gv_screenshot.get().c_str() );

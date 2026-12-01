@@ -15,6 +15,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include <condition_variable>
 
@@ -44,7 +45,7 @@ namespace sw
 
     private:
         string                      _what;
-        int64                       _startNanos{ 0 };
+        MonotonicNanoseconds        _start{};
         mutex                       _mutex;
         std::condition_variable_any _cv;
         bool _bDone                 SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 조건 변수가 잠금 아래 읽는 값 하나다 — 비트필드는 잠금 계약 주석을 달 수 없다

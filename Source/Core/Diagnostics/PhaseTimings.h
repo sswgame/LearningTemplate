@@ -8,12 +8,13 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
     /**
      * @class PhaseTimings
-     * @brief 단계 이름 → 걸린 마이크로초입니다. `begin` 이 시작을 찍고, `describe` 가 지금을 끝으로 한 줄을 만듭니다.
+     * @brief 단계 이름 → 걸린 시간입니다. `begin` 이 시작을 찍고, `describe` 가 지금을 끝으로 한 줄을 만듭니다.
      */
     class SW_API PhaseTimings
     {
@@ -25,19 +26,19 @@ namespace sw
         void begin();
         /** @brief 앞 `mark`(또는 `begin`) 뒤부터 지금까지를 @p pPhaseName 단계로 더합니다. @p pPhaseName 은 프로그램 내내 사는 글이어야 합니다. */
         void mark( const utf8* pPhaseName );
-        /** @brief @p pPhaseName 단계에 @p microseconds 를 더합니다(같은 이름이 있으면 합친다 — 겹쳐 잰 스코프 · 되풀이한 단계). */
-        void add( const utf8* pPhaseName, int64 microseconds );
+        /** @brief @p pPhaseName 단계에 @p elapsed 를 더합니다(같은 이름이 있으면 합친다 — 겹쳐 잰 스코프 · 되풀이한 단계). */
+        void add( const utf8* pPhaseName, Duration elapsed );
         /** @brief "instance 120 ms, device 30 ms, rest 5 ms (total 155 ms)" 꼴로 돌려줍니다. rest 는 마지막 `mark` 뒤부터 지금까지입니다. */
         [[nodiscard]] string describe() const;
-        /** @brief @p pPhaseName 단계의 시간(마이크로초)입니다. 없으면 0 입니다. */
-        [[nodiscard]] int64 findMicroseconds( const utf8* pPhaseName ) const;
+        /** @brief @p pPhaseName 단계의 시간입니다. 없으면 0 입니다. */
+        [[nodiscard]] Duration findDuration( const utf8* pPhaseName ) const;
 
     private:
-        const utf8* _arrPhaseName[kMaxPhaseCount]{};
-        int64       _arrPhaseMicro[kMaxPhaseCount]{};
-        uint32      _phaseCount{ 0 };
-        int64       _startMicro{ 0 };
-        int64       _lastMarkMicro{ 0 };
+        const utf8*          _arrPhaseName[kMaxPhaseCount]{};
+        Duration             _arrPhaseDuration[kMaxPhaseCount]{};
+        uint32               _phaseCount{ 0 };
+        MonotonicNanoseconds _start{};
+        MonotonicNanoseconds _lastMark{};
     };
 
     /** @brief 스코프 동안을 @p table 의 한 단계로 잽니다. 소멸할 때 더한다. */
@@ -50,8 +51,8 @@ namespace sw
         ScopedPhaseTiming& operator=( const ScopedPhaseTiming& ) = delete;
 
     private:
-        PhaseTimings& _table;
-        const utf8*   _pPhaseName;
-        int64         _startMicro;
+        PhaseTimings&        _table;
+        const utf8*          _pPhaseName;
+        MonotonicNanoseconds _start;
     };
 } // namespace sw

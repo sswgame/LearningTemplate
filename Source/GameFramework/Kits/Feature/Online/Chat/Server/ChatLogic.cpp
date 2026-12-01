@@ -350,7 +350,7 @@ namespace sw
         if ( normalizer.loadFromFile( settings._ignoredCharactersPath ) == false )
             return false;
         _spamGuard.initialize( settings._spam, normalizer );
-        _reportGuard.initialize( settings._reportBurst, settings._reportRefillIntervalMs, static_cast<size_t>( settings._spam._maxTrackedAccount ) );
+        _reportGuard.initialize( settings._reportBurst, Duration::fromMilliseconds( settings._reportRefillIntervalMs ), static_cast<size_t>( settings._spam._maxTrackedAccount ) );
         // 금칙어 파일을 고른 서버가 그것을 못 읽으면 서지 않는다 - 예전에는 경고만 남기고 거르지 않은 채 열렸다(fail-open). 거르지 않으려면 옵션을 'none' 으로 밝힌다.
         if ( settings._bannedWordsPath.empty() == false && _wordFilter.loadFromFile( settings._bannedWordsPath, settings._filterMode, normalizer ) == false )
         {
@@ -631,7 +631,7 @@ namespace sw
             outRetryAfterMs = member._muteUntilMs - nowMs.count();
             return ChatResult::Muted;
         }
-        const ChatSpamResult spam = _spamGuard.check( accountID, text, nowMs.count(), outRetryAfterMs );
+        const ChatSpamResult spam = _spamGuard.check( accountID, text, nowMs, outRetryAfterMs );
         if ( spam == ChatSpamResult::RateLimited )
             return ChatResult::RateLimited;
         if ( spam == ChatSpamResult::Repeated )
@@ -1022,7 +1022,7 @@ namespace sw
             return;
         }
         int64 retryAfterMs = 0;
-        if ( _reportGuard.tryConsume( accountID, nowMs.count(), retryAfterMs ) == false )
+        if ( _reportGuard.tryConsume( accountID, nowMs, retryAfterMs ) == false )
         {
             completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::RateLimited, retryAfterMs );
             return;

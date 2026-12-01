@@ -187,7 +187,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
     };
 
     // 흐름 링은 프로세스에 하나라 앞 케이스 · 앞 회차의 흐름이 남아 있다 — 이 케이스가 기록한 구간만 읽는다.
-    const uint64     beginNanos = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+    const uint64     beginNanos = static_cast<uint64>( MonotonicClock::now().count() );
     ProfilerTimeline timeline; // 기록 중인 타임라인이 있어야 흐름이 남는다
     timeline.setRecording( true );
     size_t serverExpected = 0;
@@ -219,7 +219,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         }
     }
     timeline.setRecording( false );
-    const uint64 endNanos = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+    const uint64 endNanos = static_cast<uint64>( MonotonicClock::now().count() );
     SW_REQUIRE_EQUAL( serverExpected, listServerReceived.size() );
     SW_REQUIRE_EQUAL( clientExpected, clientReceived );
 

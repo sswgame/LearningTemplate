@@ -303,7 +303,7 @@ namespace sw
             listTarget.push_back( PendingInput{ &record, std::move( content ), inputWriteTime } );
         }
 
-        addPhaseTime( ParsePhase::Check, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Check, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         SW_LOG_INFO_ID( "ReflectionPipeline.ParsingInputUpDate", "Parsing %# of %# input(s) (%# up to date, %# without annotations).", listPending.size() + listPendingSource.size(),
                         _pOptions->_listInputFile.size(), upToDate, noReflect );
         // .cpp 는 첫 줄이 `pch.h` 라 번역 단위 비용이 거의 그 공통 앞부분이다. 묶음 TU 도 같은 앞부분을 다시 읽는다.
@@ -312,7 +312,7 @@ namespace sw
         ModulePch    pch;
         const bool   bWantPch  = listPendingSource.empty() == false && translationUnitCount >= static_cast<size_t>( _pSession->_config._minTranslationUnitsForPch );
         const bool   bPchBaked = bWantPch && bakeModulePch( pch );
-        addPhaseTime( ParsePhase::Pch, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Pch, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         if ( bWantPch && bPchBaked == false )
         {
             ++errorCount; // 까닭은 bakeModulePch 가 남겼다. .cpp 입력도 같은 `pch.h` 로 시작하므로 PCH 없이 다시 하지 않는다
@@ -328,7 +328,7 @@ namespace sw
         if ( bPchBaked && FileUtil::removeFile( pch._pchPath ).has_value() == false )
             SW_LOG_WARNING_ID( "ReflectionPipeline.ModulePchNotRemoved", "Could not remove the module PCH %#.", pch._pchPath.str() );
         logEmitBytes();
-        static_cast<void>( phaseTimer.lapSeconds() ); // 파싱 · 방문 · 쓰기는 입력마다 더했다
+        static_cast<void>( phaseTimer.lap().toSeconds() ); // 파싱 · 방문 · 쓰기는 입력마다 더했다
 
         if ( writeFlagOpsUmbrella( listInput ) == false )
             ++errorCount;
@@ -340,8 +340,8 @@ namespace sw
             ++errorCount;
         if ( writeDepfile( listInput ) == false )
             ++errorCount;
-        addPhaseTime( ParsePhase::Lists, static_cast<float32>( phaseTimer.lapSeconds() ) );
-        logPhaseTimes( listPending.size() + listPendingSource.size(), static_cast<float64>( setupSeconds ) + runTimer.getElapsedSeconds() );
+        addPhaseTime( ParsePhase::Lists, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
+        logPhaseTimes( listPending.size() + listPendingSource.size(), static_cast<float64>( setupSeconds ) + runTimer.getElapsed().toSeconds() );
         return errorCount;
     }
 
@@ -421,13 +421,13 @@ namespace sw
         ParserContext context( _pSession->_config );
         Stopwatch     phaseTimer;
         const bool    bParsed = context.parse( batchPath, _listIncludePath, listUnsaved, false, ReflectionPipelineInternal::makePchArgs( pPch != nullptr ? &pPch->_pchPath : nullptr ) );
-        addPhaseTime( ParsePhase::Parse, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Parse, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         if ( bParsed == false )
             return false;
 
         AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTargetFile );
         visitor.visit();
-        addPhaseTime( ParsePhase::Visit, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Visit, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
         // 묶음의 의존은 묶음 전체로 적는다. `#pragma once` 로 두 번째 include 는 새 파일 항목이 생기지 않아, 헤더별로 가르면 먼저 include 한
         // 헤더에만 붙는다 — 그러면 그 헤더만 다시 파싱되고 나머지는 옛 것을 든다.
@@ -446,7 +446,7 @@ namespace sw
             if ( writeOutputs( *listPending[index]._pRecord, listHeader[index], listPending[index]._inputWriteTime, listDependency ) == false )
                 ++outErrorCount;
         }
-        addPhaseTime( ParsePhase::Emit, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Emit, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         return true;
     }
 
@@ -462,7 +462,7 @@ namespace sw
         };
         Stopwatch  phaseTimer;
         const bool bParsed = context.parse( inputFile.str(), _listIncludePath, listUnsaved, true, ReflectionPipelineInternal::makePchArgs( pPch != nullptr ? &pPch->_pchPath : nullptr ) );
-        addPhaseTime( ParsePhase::Parse, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Parse, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         if ( bParsed == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ParseFailed", "Parse failed: %#", inputFile.str() );
@@ -471,7 +471,7 @@ namespace sw
 
         AstVisitor visitor( context.getTranslationUnit(), *_pSession );
         const bool bVisited = visitor.visit() && visitor.hasError() == false;
-        addPhaseTime( ParsePhase::Visit, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Visit, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         if ( bVisited == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ASTAnalysisFailed", "AST analysis failed: %#", inputFile.str() );
@@ -494,7 +494,7 @@ namespace sw
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listDependency );
-        addPhaseTime( ParsePhase::Emit, static_cast<float32>( phaseTimer.lapSeconds() ) );
+        addPhaseTime( ParsePhase::Emit, static_cast<float32>( phaseTimer.lap().toSeconds() ) );
         return bWritten;
     }
 

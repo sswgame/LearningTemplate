@@ -818,12 +818,12 @@ namespace
     /** @brief 테스트가 정하는 시계입니다 — 보류 시한이 실행 속도와 무관하다. */
     struct HoldTestClock
     {
-        static int64& getNow()
+        static MonotonicNanoseconds& getNow()
         {
-            static int64 s_now = 0; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
+            static MonotonicNanoseconds s_now{}; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
             return s_now;
         }
-        static int64 readNow() { return getNow(); }
+        static MonotonicNanoseconds readNow() { return getNow(); }
     };
 
     /** @brief 서버 · 클라이언트 라우터 짝입니다. */
@@ -835,7 +835,7 @@ namespace
 
         HoldTestRig()
         {
-            HoldTestClock::getNow() = 0;
+            HoldTestClock::getNow() = MonotonicNanoseconds{};
             NetTestUtil::addServerAndClient( _pair, NetEndpointConfig{} );
             SW_REQUIRE_TRUE( _pair.getServer().listen() );
             SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
@@ -903,7 +903,7 @@ SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
     rig.send( 7, 1 );
     rig.pollAll();
     SW_EXPECT_EQUAL( 1, rig._clientRouter.getHeldMessageCount() );
-    HoldTestClock::getNow() = 1001;
+    HoldTestClock::getNow() = MonotonicNanoseconds{} + Duration::fromMilliseconds( 1001 );
     SW_EXPECT_LOG( "Net.RouterDeliveryFailed" );
     rig.pollAll();
     SW_EXPECT_EQUAL( 0, rig._clientRouter.getHeldMessageCount() );

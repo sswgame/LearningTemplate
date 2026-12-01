@@ -117,7 +117,7 @@ namespace sw
                     }
                 }
                 // 스레드를 세우는 시간이 들어가지만 몫(10 만 쌍)에 비해 작다.
-                return watch.getElapsedNanoseconds() / static_cast<int64>( kOpsPerThread );
+                return watch.getElapsed().toNanoseconds() / static_cast<int64>( kOpsPerThread );
             }
         };
     } // namespace

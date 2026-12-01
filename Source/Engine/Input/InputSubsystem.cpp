@@ -69,6 +69,9 @@ namespace sw
                     mask |= kRightTriggerBit;
                 return mask;
             }
+
+            /** @brief 시각을 이벤트 시각(`RawInputEvent::_timeMicroseconds`)으로 바꿉니다. 녹화 파일에 저장되는 칸이라 정수 마이크로초다. */
+            static int64 toEventMicroseconds( MonotonicNanoseconds time ) { return time.count() / constant::time::kNanosecondsPerMicrosecond; }
         };
     } // namespace
 
@@ -96,7 +99,7 @@ namespace sw
         , _frameLookDelta{}
         , _lastPlatformPointer{ 0, 0 }
         , _lastRawMouseAbsolute{ nullopt }
-        , _pfnNowMicroseconds{ &MonotonicClock::nowMicroseconds }
+        , _pfnNow{ &MonotonicClock::now }
         , _frameEndMicroseconds{ 0 }
         , _listVirtualInput{}
         , _lastVirtualInputID{ 0 }
@@ -243,17 +246,17 @@ namespace sw
     bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame )
     {
         QueuedRawEvent queued{ rawEvent, inputFrame };
-        queued._event._timeMicroseconds = _pfnNowMicroseconds();
+        queued._event._timeMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
         const bool bPushed              = _queueRawEvent.enqueue( queued );
         if ( bPushed == false )
             _droppedRawEventCount.fetch_add( 1, std::memory_order_relaxed );
         return bPushed;
     }
 
-    void InputSubsystem::setClock( ClockFunction pfnNowMicroseconds )
+    void InputSubsystem::setClock( ClockFunction pfnNow )
     {
-        SW_ASSERT( pfnNowMicroseconds != nullptr );
-        _pfnNowMicroseconds = pfnNowMicroseconds;
+        SW_ASSERT( pfnNow != nullptr );
+        _pfnNow = pfnNow;
     }
 
     void InputSubsystem::assignFrameFractions( size_t osEventCount, float32 deltaSeconds )
@@ -448,7 +451,7 @@ namespace sw
             { return event._bEditorUI == SW_FALSE; } ); // 지운 수는 쓰지 않는다
         }
         // OS 이벤트에 프레임 안 자리를 채운다(서브틱 입력). 가상 이벤트는 녹화된 자리를 그대로 쓴다 — 재생이 녹화와 같은 순간을 본다.
-        _frameEndMicroseconds = _pfnNowMicroseconds();
+        _frameEndMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
         assignFrameFractions( _listPolledEvent.size(), unscaledDeltaSeconds );
         // 2-1) 맨 위 가상 입력 원천의 이번 프레임 이벤트를 OS 이벤트 뒤에 붙인다. 같은 재생 경로(3)를 탄다. 멈춘 아래 원천도 프레임은 센다.
         if ( isVirtualInputAttached() )

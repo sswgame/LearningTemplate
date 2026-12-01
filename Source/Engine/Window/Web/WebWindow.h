@@ -39,7 +39,7 @@ namespace sw
          * @brief 메인 스레드를 재우지 않고 다음 프레임을 마감 간격 뒤로 미룹니다(`WebFrame.js` — 간격이 있으면 setTimeout, 없으면 requestAnimationFrame). 기다림은 루프(`AppEntry`)가 한다.
          * @details Emscripten 의 메인 스레드 잠은 바쁜 대기라 배경 상한이 브라우저 메인 스레드를 막았다(감사 P-5). 간격은 프레임 시작부터 잰다.
          */
-        void waitForNextFrame( int64 frameStartNanoseconds, int64 deadlineNanoseconds ) override;
+        void waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline ) override;
         /** @brief 캔버스 CSS `cursor` 로 모양을 바꾼다(`toCursorCSSName`). */
         [[nodiscard]] bool supportsCursorShape() const override { return true; }
         /** @brief 모양을 적고 캔버스에 겁니다. 숨긴 동안은 적기만 하고 보일 때 건다. */

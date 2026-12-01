@@ -167,7 +167,7 @@ namespace sw
         void initialize( const ChatSpamConfig& settings, const ChatTextNormalizer& normalizer );
 
         /** @brief 말하기 하나를 판정합니다. 허락하면 버킷에서 토큰을 꺼내고 반복 기록에 넣습니다. 거절하면 @p outRetryAfterMs 가 기다릴 시간입니다. */
-        ChatSpamResult check( AccountID accountID, string_view text, int64 nowMs, int64& outRetryAfterMs );
+        ChatSpamResult check( AccountID accountID, string_view text, UnixMilliseconds now, int64& outRetryAfterMs );
         /** @brief 계정이 떠났을 때 반복 기록을 지웁니다. 버킷은 상한에서 저절로 정리됩니다. */
         void remove( AccountID accountID ) { _mapAccountToHistory.erase( accountID ); }
 
@@ -177,8 +177,8 @@ namespace sw
         /** @brief 보낸 글 하나의 해시와 시각입니다. */
         struct SentText
         {
-            uint64 _hash{ 0 };
-            int64  _timeMs{ 0 };
+            uint64           _hash{ 0 };
+            UnixMilliseconds _time{};
         };
 
         /** @brief 계정 하나의 최근 글 링 버퍼입니다. 가득 차면 가장 오래된 글을 덮습니다. */

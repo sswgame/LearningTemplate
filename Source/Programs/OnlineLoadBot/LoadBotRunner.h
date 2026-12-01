@@ -78,7 +78,7 @@ namespace sw
         /** @brief 실행 하나를 가르는 값(시작한 벽시계 밀리초)입니다 — 영수증 거래 id 처럼 저장소가 남는 실행 사이에서 겹치면 안 되는 글에 붙인다. */
         int64 getRunID() const { return _runID; }
         /** @brief 시작(첫 틱)부터 지난 밀리초입니다. */
-        int64 getElapsedMs() const { return getNowMs() - kRunStart; }
+        int64 getElapsedMs() const { return ( getNowMs() - kRunStart ).toMilliseconds(); }
 
         // 봇이 부른다
         LoadBotMetrics& getMutableMetrics() { return _metrics; }
@@ -101,22 +101,22 @@ namespace sw
         bool launchDueBots( MonotonicMilliseconds nowMs );
 
     private:
-        vector<unique_ptr<LoadBot>>  _listBot;
-        unordered_map<uint64, int32> _mapConnectionToBot; ///< 연결(packed) → 봇 번호
-        LoadBotScenario              _scenario;
-        LoadBotRunnerSettings        _settings;
-        LoadBotMetrics               _metrics;
-        LoadBotArrivalSchedule       _arrivalSchedule; ///< 도착률 실행기의 시각표(그 밖에는 쓰지 않는다)
-        StreamMessageEndpoint        _endpoint;
-        NetRequestClient             _requestClient;
-        IStreamTransport*            _pTransport;
-        int64                        _startUs;
-        int64                        _runID;
-        MonotonicMilliseconds        _manualNowMs;
-        MonotonicMilliseconds        _manualStartMs;
-        int64                        _arrivedCount; ///< 도착률 실행기 — 지금까지 도착한 수(띄운 수 + 버린 수)
-        int32                        _launchedCount;
-        uint8                        _bManualClock;
-        uint8                        _bInitialized;
+        vector<unique_ptr<LoadBot>>    _listBot;
+        unordered_map<uint64, int32>   _mapConnectionToBot; ///< 연결(packed) → 봇 번호
+        LoadBotScenario                _scenario;
+        LoadBotRunnerSettings          _settings;
+        LoadBotMetrics                 _metrics;
+        LoadBotArrivalSchedule         _arrivalSchedule; ///< 도착률 실행기의 시각표(그 밖에는 쓰지 않는다)
+        StreamMessageEndpoint          _endpoint;
+        NetRequestClient               _requestClient;
+        IStreamTransport*              _pTransport;
+        optional<MonotonicNanoseconds> _start; ///< 벽시계 실행의 첫 갱신 시각(가짜 시계 실행은 비어 있다)
+        int64                          _runID;
+        MonotonicMilliseconds          _manualNowMs;
+        MonotonicMilliseconds          _manualStartMs;
+        int64                          _arrivedCount; ///< 도착률 실행기 — 지금까지 도착한 수(띄운 수 + 버린 수)
+        int32                          _launchedCount;
+        uint8                          _bManualClock;
+        uint8                          _bInitialized;
     };
 } // namespace sw

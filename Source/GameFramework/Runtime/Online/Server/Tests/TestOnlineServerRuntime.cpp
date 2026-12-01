@@ -398,7 +398,7 @@ namespace
 /** @brief [OnlineServerRuntimeTest] 설정에 거꾸로 적고 이름 순으로도 소비자가 앞이지만 필수 의존이 내놓는 키트를 먼저 세우고, 내릴 때는 반대 순서다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopInReverse )
 {
-    ServiceHealthRegistry     health{ 10000 };
+    ServiceHealthRegistry     health{ Duration::fromSeconds( 10 ) };
     OnlineServerRuntimeConfig settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
     settings._pHealthRegistry          = &health;
     settings._listenAddress            = NetAddress::makeLoopback( 7451 );
@@ -414,11 +414,11 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
         SW_REQUIRE_EQUAL( listKitName.size(), size_t( 2 ) );
         SW_EXPECT_EQUAL( listKitName[0], string( ProviderTestKit::kName ) );
         SW_EXPECT_TRUE( runtime.getContext()._pBus != nullptr && runtime.getContext()._pRouter != nullptr );
-        health.markTick( 10 );
-        SW_EXPECT_TRUE( health.isReady( 10 ) ); // 조립이 끝나면 online_services 검사가 Ok
+        health.markTick( MonotonicNanoseconds{} + Duration::fromMilliseconds( 10 ) );
+        SW_EXPECT_TRUE( health.isReady( MonotonicNanoseconds{} + Duration::fromMilliseconds( 10 ) ) ); // 조립이 끝나면 online_services 검사가 Ok
         runtime.update( UnixMilliseconds{ 1100 } );
         runtime.shutdown();
-        SW_EXPECT_FALSE( health.isReady( 10 ) ); // 내리면 다시 Failing
+        SW_EXPECT_FALSE( health.isReady( MonotonicNanoseconds{} + Duration::fromMilliseconds( 10 ) ) ); // 내리면 다시 Failing
     }
     const vector<string>& listLine = getKitEventLog();
     SW_REQUIRE_EQUAL( listLine.size(), size_t( 8 ) );

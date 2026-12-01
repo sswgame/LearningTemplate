@@ -146,8 +146,8 @@ namespace sw
         , _messageWriter{}
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
-        , _pClock{ []() -> int64
-    { return SystemMonotonicClock::get().nowMilliseconds().count(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
+        , _pClock{ []() -> MonotonicNanoseconds
+    { return SystemMonotonicClock::get().now(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
         , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {
@@ -175,7 +175,7 @@ namespace sw
         return true;
     }
 
-    bool RemoteCallServer::tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, int64 nowMs )
+    bool RemoteCallServer::tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now )
     {
         const uint32 callsPerSecond = function._metadata->_maxCallsPerSecond;
         if ( callsPerSecond == 0 )
@@ -184,25 +184,25 @@ namespace sw
         auto         bucketIt = _mapFunctionCallBucket.find( key );
         if ( bucketIt == _mapFunctionCallBucket.end() )
         {
-            // 한꺼번에 N 번, 그 뒤로 1 초에 N 번 — 다시 차는 간격은 1000 / N 밀리초(적어도 1)다.
-            const int64 refillIntervalMs = MathUtil::max( int64{ 1 }, constant::time::kMillisecondsPerSecond / static_cast<int64>( callsPerSecond ) );
-            TokenBucket bucket;
-            bucket.initialize( static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) ), refillIntervalMs, nowMs );
+            // 한꺼번에 N 번, 그 뒤로 1 초에 N 번이다. 간격을 나노초로 나눠 밀리초로 버릴 때 상한이 N 보다 커지지 않게 한다.
+            const Duration refillInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( callsPerSecond );
+            CallBucket     bucket;
+            bucket.initialize( static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) ), refillInterval, now );
             bucketIt = _mapFunctionCallBucket.emplace( key, bucket ).first;
         }
-        return bucketIt->second.tryConsume( nowMs );
+        return bucketIt->second.tryConsume( now );
     }
 
-    bool RemoteCallServer::tryConsumeCall( int32 connectionID, int64 nowMs )
+    bool RemoteCallServer::tryConsumeCall( int32 connectionID, MonotonicNanoseconds now )
     {
         auto bucketIt = _mapCallBucket.find( connectionID );
         if ( bucketIt == _mapCallBucket.end() )
         {
-            TokenBucket bucket;
-            bucket.initialize( _config._callBurstCount, _config._callRefillIntervalMs, nowMs );
+            CallBucket bucket;
+            bucket.initialize( _config._callBurstCount, Duration::fromMilliseconds( _config._callRefillIntervalMs ), now );
             bucketIt = _mapCallBucket.emplace( connectionID, bucket ).first;
         }
-        return bucketIt->second.tryConsume( nowMs );
+        return bucketIt->second.tryConsume( now );
     }
 
     Subscription RemoteCallServer::registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance, int32 ownerConnectionID )
@@ -302,8 +302,8 @@ namespace sw
         if ( RemoteCallWire::readHead( body, call ) == false )
             return NetHandleResult::Malformed;
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
-        const int64 nowMs = _pClock();
-        if ( tryConsumeCall( context._connectionID, nowMs ) == false )
+        const MonotonicNanoseconds now = _pClock();
+        if ( tryConsumeCall( context._connectionID, now ) == false )
         {
             ++_stats._rateLimitedCount;
             sendRejected( context._connectionID, call._sequence, RemoteCallError::RateLimited );
@@ -339,7 +339,7 @@ namespace sw
             disconnectViolator( context._connectionID, call._functionID, "a Reliable function arrived on an unreliable channel" );
             return NetHandleResult::Handled;
         }
-        if ( tryConsumeFunctionCall( context._connectionID, *pFunction, nowMs ) == false )
+        if ( tryConsumeFunctionCall( context._connectionID, *pFunction, now ) == false )
         {
             ++_stats._rateLimitedCount;
             sendRejected( context._connectionID, call._sequence, RemoteCallError::RateLimited );

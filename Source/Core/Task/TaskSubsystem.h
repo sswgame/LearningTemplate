@@ -21,6 +21,7 @@
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -40,8 +41,8 @@ namespace sw
      */
     struct ParallelSchedule
     {
-        /** @brief 지금 시각을 ns 로 돌려주는 시계입니다. 단조 증가해야 하고 절대 값은 뜻이 없습니다(차이만 쓴다). 청크마다 한 번(로그 번)만 불려 함수 포인터로 충분하다. */
-        using NanosecondClock = int64 ( * )() noexcept;
+        /** @brief 지금 시각을 돌려주는 시계입니다. 단조 증가해야 하고 절대 값은 뜻이 없습니다(차이만 쓴다). 청크마다 한 번(로그 번)만 불려 함수 포인터로 충분하다. */
+        using NanosecondClock = MonotonicNanoseconds ( * )() noexcept;
 
         /** @brief 나눌지 정하는 기준입니다. */
         enum class Split : uint8
@@ -52,7 +53,7 @@ namespace sw
 
         Split           _split;
         uint32          _serialThreshold; ///< `BelowCount` 의 경계
-        NanosecondClock _pClock;          ///< `ByCost` 의 시계. nullptr 은 단조 시계(`MonotonicClock::nowNanoseconds`)이고, 이 헤더가 시계 헤더를 끌어오지 않게 .cpp 에서 고른다
+        NanosecondClock _pClock;          ///< `ByCost` 의 시계. nullptr 은 단조 시계(`MonotonicClock::now`)이고, 이 헤더가 시계 헤더를 끌어오지 않게 .cpp 에서 고른다(시각 형식 헤더만 본다)
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
         static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, nullptr }; }
@@ -178,7 +179,7 @@ namespace sw
          *          @p pTasks 가 nullptr(서비스가 없는 테스트 · 도구 · 작은 서버)이면 현재 스레드가 한 번에 돈다. 워커가 없거나 `serialBelow` 경계보다 일이 적어도 그렇다.
          *          나누면 풀에서 꺼낸 그룹 하나와 티켓 몇 장만 큐에 넣는다(노드도 스테이지도 쓰지 않는다). 호출 스레드는 워커가 깨어나기를 기다리지 않고 바로 첫 청크를
          *          가져가고, 합류는 남이 돌고 있는 청크만 기다린다(아무도 집지 않은 티켓은 기다리지 않는다). 티켓은 지금 실행 중인 태스크의 우선순위 줄에 선다(태스크 밖이면 Normal).
-         *          `byCost` 는 경과가 `kCostProbeNanos` 를 넘으면 남은 일의 예상 직렬 시간을 `kSerialBudgetNanos`(디스패치 손익분기)와 견줘, 짧으면 이어서 직렬로 돌고
+         *          `byCost` 는 경과가 `kCostProbe` 를 넘으면 남은 일의 예상 직렬 시간을 `kSerialBudget`(디스패치 손익분기)와 견줘, 짧으면 이어서 직렬로 돌고
          *          아니면 남은 구간만 나눈다. 앞에서 직접 돈 일은 버리지 않는 실제 일이고, 저장하는 추정이 없어 낡을 일도 없다. 본문은 임의 구간 순서로 불려도 되어야 한다.
          *          엔진 코드는 엔진의 풀을 넣어 주는 `engine::parallelFor` 를 쓰십시오.
          */

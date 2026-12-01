@@ -253,7 +253,7 @@ namespace sw
         }
         _settings = settings;
         _store.bindStore( pStore );
-        _accountBucketMap.initialize( settings._pushAccountBurst, settings._pushAccountRefillIntervalMs, static_cast<size_t>( settings._pushMaxTrackedAccountCount ) );
+        _accountBucketMap.initialize( settings._pushAccountBurst, Duration::fromMilliseconds( settings._pushAccountRefillIntervalMs ), static_cast<size_t>( settings._pushMaxTrackedAccountCount ) );
         return true;
     }
 
@@ -337,7 +337,7 @@ namespace sw
     bool PushNotificationDispatcher::notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds nowMs )
     {
         int64 retryAfterMs = 0;
-        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, nowMs.count(), retryAfterMs ) == false )
+        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, nowMs, retryAfterMs ) == false )
         {
             ++_stats._rateLimitedCount;
             return false;

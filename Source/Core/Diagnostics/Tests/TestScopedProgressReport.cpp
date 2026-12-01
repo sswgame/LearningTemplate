@@ -12,11 +12,11 @@ using namespace sw;
  */
 SW_TEST_CASE( ScopedProgressReportTest, ShortScopeEndsWithoutWaitingForTheInterval )
 {
-    const int64 startNanos = MonotonicClock::nowNanoseconds();
+    const MonotonicNanoseconds start = MonotonicClock::now();
     for ( uint32 index = 0; index < 8u; ++index )
     {
         const ScopedProgressReport progress{ string( "test work" ) };
     }
-    const int64 elapsedNanos = MonotonicClock::nowNanoseconds() - startNanos;
+    const int64 elapsedNanos = ( MonotonicClock::now() - start ).toNanoseconds();
     SW_EXPECT_TRUE( elapsedNanos < static_cast<int64>( ScopedProgressReport::kIntervalSeconds ) * constant::time::kNanosecondsPerSecond / 10 );
 }

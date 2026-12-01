@@ -55,8 +55,8 @@ namespace sw::editor
     private:
         float32                 _arrFrameTimeHistory[kHistoryCount];
         uint32                  _historyOffset;
-        const IClock*           _pClock;                ///< 프레임 비용을 재는 시계. 빌려 쓴다
-        int64                   _lastSampleNanoseconds; ///< 성능 탭을 마지막으로 그린 시각(`_pClock` 의 나노초)
+        const IClock*           _pClock;         ///< 프레임 비용을 재는 시계. 빌려 쓴다
+        MonotonicNanoseconds    _lastSampleTime; ///< 성능 탭을 마지막으로 그린 시각(`_pClock`)
         EditorAssetKindCountJob _kindCountJob;
         EditorAssetKindCounts   _kindCounts;
         uint8                   _bCatalogDirty : 1;

@@ -15,6 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -171,7 +172,7 @@ namespace sw
     private:
         AssetLoadProfilerSubsystem* _pProfiler; ///< 서비스가 없으면(엔진 범위를 세우지 않는 호스트) nullptr — 이 범위는 아무것도 재지 않는다
         AssetLoadRecord             _record;
-        int64                       _phaseStartNanos;
+        MonotonicNanoseconds        _phaseStart;
         AssetLoadPhase              _phase;
         uint8                       _bActive;
     };

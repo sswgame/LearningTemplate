@@ -29,7 +29,7 @@ namespace sw
     FrameTimeBudget::FrameTimeBudget( const int64 budgetNanoseconds ) noexcept
         : _budgetNanoseconds{ budgetNanoseconds }
         , _usedNanoseconds{ 0 }
-        , _runStartNanoseconds{ 0 }
+        , _runStart{}
         , _bRunning{ SW_FALSE }
     {
     }
@@ -50,7 +50,7 @@ namespace sw
     {
         if ( isUnlimited() )
             return false;
-        const int64 running = _bRunning == SW_TRUE ? MonotonicClock::nowNanoseconds() - _runStartNanoseconds : 0;
+        const int64 running = _bRunning == SW_TRUE ? ( MonotonicClock::now() - _runStart ).toNanoseconds() : 0;
         return _usedNanoseconds + running >= _budgetNanoseconds;
     }
 
@@ -58,15 +58,15 @@ namespace sw
     {
         if ( isUnlimited() || _bRunning == SW_TRUE )
             return;
-        _runStartNanoseconds = MonotonicClock::nowNanoseconds();
-        _bRunning            = SW_TRUE;
+        _runStart = MonotonicClock::now();
+        _bRunning = SW_TRUE;
     }
 
     void FrameTimeBudget::stop() noexcept
     {
         if ( _bRunning == SW_FALSE )
             return;
-        const int64 elapsed = MonotonicClock::nowNanoseconds() - _runStartNanoseconds;
+        const int64 elapsed = ( MonotonicClock::now() - _runStart ).toNanoseconds();
         _usedNanoseconds += elapsed > 0 ? elapsed : 1;
         _bRunning = SW_FALSE;
     }

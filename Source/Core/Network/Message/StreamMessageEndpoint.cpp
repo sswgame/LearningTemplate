@@ -74,8 +74,8 @@ namespace sw
         atomic<int32>           _pendingBytes{ 0 };                      ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
         StreamCloseReason       _errorReason{ StreamCloseReason::None }; ///< 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         StreamOpenOrigin        _origin{ StreamOpenOrigin::Connected };
-        atomic<bool>            _bOpenAnnounced{ false };      ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
-        int64                   _streamOpenedNanoseconds{ 0 }; ///< 전송이 연 시각 — 이때부터 `_handshakeTimeoutSeconds` 안에 열림이 알려져야 한다
+        atomic<bool>            _bOpenAnnounced{ false }; ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
+        MonotonicNanoseconds    _streamOpenedTime{};      ///< 전송이 연 시각 — 이때부터 `_handshakeTimeoutSeconds` 안에 열림이 알려져야 한다
         uint8                   _bReceivePaused{ SW_FALSE };
         /** @brief 잠금 안에서 모은 로그(사건, 글)입니다. `_mutex` 가 지키고 잠금을 놓은 뒤 `flushDeferredLog` 가 쓴다 — 잠금은 잎이라 쥔 채 로그를 쓰지 않는다. */
         vector<pair<DeferredLogKind, string>> _listDeferredLog{};
@@ -204,11 +204,11 @@ namespace sw
 
     void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        shared_ptr<Connection> connection    = make_shared<Connection>( _settings->_maxFrameBodySize );
-        connection->_streamOpenedNanoseconds = MonotonicClock::nowNanoseconds();
-        connection->_handle                  = handle;
-        connection->_remote                  = remote;
-        connection->_origin                  = origin;
+        shared_ptr<Connection> connection = make_shared<Connection>( _settings->_maxFrameBodySize );
+        connection->_streamOpenedTime     = MonotonicClock::now();
+        connection->_handle               = handle;
+        connection->_remote               = remote;
+        connection->_origin               = origin;
         // 세션은 테이블에 넣기 전에 만든다. 테이블에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보내지 않게 하기 위해서다.
         if ( _settings->_security._pTLSContext != nullptr )
             connection->_tlsSession = _settings->_security._pTLSContext->createSession();
@@ -326,7 +326,7 @@ namespace sw
                 case StreamFrameKind::Pong:
                 {
                     if ( frame._bodySize == StreamMessageEndpointInternal::kPingBodySize )
-                        connection._roundTripNanoseconds.store( MonotonicClock::nowNanoseconds() - ByteReader( frame._pBody, static_cast<size_t>( frame._bodySize ) ).readInt64(), std::memory_order_relaxed );
+                        connection._roundTripNanoseconds.store( ( MonotonicClock::now() - MonotonicNanoseconds{ ByteReader( frame._pBody, static_cast<size_t>( frame._bodySize ) ).readInt64() } ).toNanoseconds(), std::memory_order_relaxed );
                     break;
                 }
                 case StreamFrameKind::Message:
@@ -498,7 +498,7 @@ namespace sw
             {
                 case EndpointEventKind::Opened:
                 {
-                    _mapLastPingTime[event._handle.packed()] = MonotonicClock::nowNanoseconds();
+                    _mapLastPingTime[event._handle.packed()] = MonotonicClock::now();
                     listener.onEndpointOpened( event._handle, event._remote, event._origin );
                     break;
                 }
@@ -534,14 +534,14 @@ namespace sw
         // 여기가 막아야 한다(nginx client_header_timeout · 언리얼 Stateless 핸드셰이크 자리, 감사 N-10).
         if ( _settings->_handshakeTimeoutSeconds > 0.0 )
         {
-            const int64                    now   = MonotonicClock::nowNanoseconds();
-            const int64                    limit = Duration::fromSeconds( _settings->_handshakeTimeoutSeconds ).toNanoseconds();
+            const MonotonicNanoseconds     now   = MonotonicClock::now();
+            const Duration                 limit = Duration::fromSeconds( _settings->_handshakeTimeoutSeconds );
             vector<shared_ptr<Connection>> listConnection;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
                 for ( const auto& [packed, connection] : _mapConnection )
                 {
-                    if ( connection->_bOpenAnnounced.load( std::memory_order_acquire ) == false && now - connection->_streamOpenedNanoseconds > limit )
+                    if ( connection->_bOpenAnnounced.load( std::memory_order_acquire ) == false && now - connection->_streamOpenedTime > limit )
                         listConnection.push_back( connection ); // 열리지 않고 오래된 것만 — 닫기 전에 연결 잠금 안에서 한 번 더 본다
                 }
             }
@@ -557,15 +557,15 @@ namespace sw
         // 핑은 열린 연결마다 간격이 지났을 때 보낸다(전송의 유휴 시한을 넘지 않게 하고 RTT 를 측정한다).
         if ( _settings->_pingIntervalSeconds > 0.0 )
         {
-            const int64 now      = MonotonicClock::nowNanoseconds();
-            const int64 interval = Duration::fromSeconds( _settings->_pingIntervalSeconds ).toNanoseconds();
-            uint8       arrBody[StreamMessageEndpointInternal::kPingBodySize];
+            const MonotonicNanoseconds now      = MonotonicClock::now();
+            const Duration             interval = Duration::fromSeconds( _settings->_pingIntervalSeconds );
+            uint8                      arrBody[StreamMessageEndpointInternal::kPingBodySize];
             for ( auto& [packed, lastPingNanoseconds] : _mapLastPingTime )
             {
                 if ( now - lastPingNanoseconds < interval )
                     continue;
                 lastPingNanoseconds = now;
-                ByteOrderCodec::writeInt64( arrBody, now );
+                ByteOrderCodec::writeInt64( arrBody, now.count() ); // 핑 본문은 보낸 시각이다(퐁이 그대로 돌려준다)
                 (void)sendFrame( StreamConnectionHandle::fromPacked( packed ), StreamFrameKind::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
             }
         }

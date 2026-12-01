@@ -119,9 +119,9 @@ namespace sw
         swWebTextInputSetArea( kCanvasSelector, area._position._x / ratio, area._position._y / ratio, area._lineHeight / ratio );
     }
 
-    void WebWindow::waitForNextFrame( int64 frameStartNanoseconds, int64 deadlineNanoseconds )
+    void WebWindow::waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline )
     {
-        const int64 intervalNanoseconds = deadlineNanoseconds - frameStartNanoseconds;
+        const int64 intervalNanoseconds = ( deadline - frameStart ).toNanoseconds();
         const int32 intervalMilliseconds =
             intervalNanoseconds > 0 ? static_cast<int32>( ( intervalNanoseconds + constant::time::kNanosecondsPerMillisecond - 1 ) / constant::time::kNanosecondsPerMillisecond ) : 0;
         swWebFrameSetInterval( intervalMilliseconds );

@@ -108,7 +108,7 @@ SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
 
     uint32              hiddenCount = 0;
     const sw::Stopwatch stopwatch;
-    while ( stopwatch.getElapsedMilliseconds() < ShardedCounterTestInternal::kChurnMilli )
+    while ( stopwatch.getElapsed().toMilliseconds() < ShardedCounterTestInternal::kChurnMilli )
     {
         if ( counter.sum( std::memory_order_seq_cst ) < 1 )
             ++hiddenCount;
