@@ -239,7 +239,7 @@ namespace sw
 
     int32 AsymmetricHorrorGameModeComponent::countRemainingGenerators() const
     {
-        if ( _pCatalog == nullptr || _match.areGatesPowered() )
+        if ( _pCatalog == nullptr || _match.isEveryGatePowered() )
             return 0;
         return _pCatalog->getRules()._generatorsRequired - _match.getCompletedGeneratorCount();
     }

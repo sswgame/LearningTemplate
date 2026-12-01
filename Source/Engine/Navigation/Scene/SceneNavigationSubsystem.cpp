@@ -836,7 +836,7 @@ namespace sw
     void SceneNavigationSubsystem::launchPathRequests()
     {
         // 한 갱신의 경로 일은 설정의 상한까지다 — 몰린 요청이 한 프레임을 붙들지 않고 다음 갱신으로 넘어간다(요청 순서는 그대로).
-        _pathQueue.launch( "NavPathQuery", engine::areEngineSubsystemsBound() ? &engine::getSubsystem<TaskSubsystem>() : nullptr, getSettings()._maxPathRequestsPerUpdate );
+        _pathQueue.launch( "NavPathQuery", engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<TaskSubsystem>() : nullptr, getSettings()._maxPathRequestsPerUpdate );
     }
 
     NavMeshWriteAccess SceneNavigationSubsystem::completeNavMeshReads()
@@ -1091,7 +1091,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Navigation.launchCrowd" );
         _crowdDeltaTime       = deltaTime;
         _bCrowdUpdateLaunched = SW_TRUE;
-        const bool bWorkers   = engine::areEngineSubsystemsBound();
+        const bool bWorkers   = engine::isEveryEngineSubsystemBound();
         // 종류 하나의 군중은 일 하나가 통째로 진행한다(Detour 군중은 안에서 나누지 않는다) — 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
         for ( const unique_ptr<NavMeshRuntime>& pRuntime : _listRuntime )
         {

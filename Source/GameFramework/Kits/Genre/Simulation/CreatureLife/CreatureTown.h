@@ -107,7 +107,7 @@ namespace sw
         PROPERTY()
         uint32 _habitat{ HabitatInstance::kNoHabitat }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 `kNoHabitat`)
         PROPERTY()
-        int32 _house{ constant::invalid_index::kInt32 }; ///< 사는 집의 index 이다(없으면 -1 — 집과의 짝은 마을의 `areLinksValid` 가 본다)
+        int32 _house{ constant::invalid_index::kInt32 }; ///< 사는 집의 index 이다(없으면 -1 — 집과의 짝은 마을의 `isEveryLinkValid` 가 본다)
         PROPERTY( Min = -1 )
         int32 _lastTalkDay{ constant::invalid_index::kInt32 };
         PROPERTY( Min = -1 )
@@ -278,7 +278,7 @@ namespace sw
         int2 computeCreatureAnchor( const TownCreature& creature ) const;
         bool isBlockingObject( const hashed_string& object ) const;
         /** @brief 읽은 서식지, 생물, 집, 부탁이 서로와 카탈로그에 맞는지 반환합니다. `readState` 가 사본에 부릅니다. */
-        [[nodiscard]] bool areLinksValid() const;
+        [[nodiscard]] bool isEveryLinkValid() const;
 
     private:
         SW_CODEC_STATE vector<hashed_string> _listObject; ///< 셀마다의 오브젝트 id 이다(`_topology` 의 타일 번호). 빈 id 는 빈 셀이다

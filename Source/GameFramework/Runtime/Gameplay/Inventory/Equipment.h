@@ -109,7 +109,7 @@ namespace sw
 
     private:
         [[nodiscard]] optional<int32> findSlotIndex( const hashed_string& slot ) const;
-        bool                          areConditionsMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
+        bool                          isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
         /**
          * @brief @p inoutListSlot 의 깨진 조건을 정책대로 정리합니다. @p bAllowRefuse 가 true 이면 거부 정책이 결과를 `RefusedByDependent` 로 만듭니다.
          * @details 조건이 다시 맞으면 숨김을 해제하는 것도 여기서 한다.

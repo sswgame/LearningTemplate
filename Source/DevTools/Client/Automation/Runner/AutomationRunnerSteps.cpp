@@ -97,7 +97,7 @@ namespace sw
             /** @brief `name` 이 등록된 전역 변수인지 봅니다. 아니면 그 이름이 대상인 오류입니다. */
             static expected<GlobalVariableInfo*> findRegisteredVariable( const string& name )
             {
-                GlobalVariableInfo* pInfo = engine::areEngineSubsystemsBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( name ) : nullptr;
+                GlobalVariableInfo* pInfo = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( name ) : nullptr;
                 if ( pInfo == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown global variable", name } );
                 return pInfo;
@@ -121,7 +121,7 @@ namespace sw
              */
             [[nodiscard]] static bool readGlobalVariable( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const GlobalVariableInfo* pInfo = engine::areEngineSubsystemsBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( query._key ) : nullptr;
+                const GlobalVariableInfo* pInfo = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( query._key ) : nullptr;
                 if ( pInfo == nullptr )
                 {
                     outValue.setText( "unknown global variable" );

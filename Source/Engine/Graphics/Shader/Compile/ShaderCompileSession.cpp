@@ -55,10 +55,10 @@ namespace sw
 
     bool ShaderCompileSession::isRecordFresh( const CookRecord& record, const CookJobDesc& desc )
     {
-        return areInputsFresh( record._listInput ) && CookJob::computeKey( desc, record._listInput ) == record._key;
+        return isEveryInputFresh( record._listInput ) && CookJob::computeKey( desc, record._listInput ) == record._key;
     }
 
-    bool ShaderCompileSession::areInputsFresh( const vector<CookInput>& listInput )
+    bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& listInput )
     {
         const CookInput* const pChanged = VectorUtil::findIf( listInput, [this]( const CookInput& input )
         { return computeInputHash( input ) != input._contentHash; } );

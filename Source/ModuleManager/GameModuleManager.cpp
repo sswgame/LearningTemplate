@@ -78,7 +78,7 @@ namespace sw
         _pRenderDriver = pRenderDriver;
 
         // 프레임 경로가 매 프레임 전역 조회를 하지 않도록 여기서 한 번 읽는다. 서비스 테이블이 비어 있으면 그 일을 건너뛴다.
-        const bool bServicesBound = engine::areEngineSubsystemsBound();
+        const bool bServicesBound = engine::isEveryEngineSubsystemBound();
         _pSceneManager            = bServicesBound ? engine::findSubsystem<SceneSubsystem>() : nullptr;
         _pUIDriver                = bServicesBound ? engine::findSubsystem<IEngineUIDriver>() : nullptr;
 
@@ -216,7 +216,7 @@ namespace sw
         // 컴포넌트·델리게이트를 불러 모듈 라이브러리에 들어가고, 델리게이트는 어디서나 만들어져 어디로나 넘어간다. 낸 쪽 · 델리게이트 주소로 가르면 옛 라이브러리에
         // 들어가는 태스크를 놓쳐 언로드 뒤 해제된 코드를 실행한다. 그래서 영구 태스크는 두지 않는 것이 계약이다(엔진 소스에는 없다). 있으면 대기의
         // 주기 진단이 도는 태스크 이름과 함께 드러낸다.
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             engine::getSubsystem<TaskSubsystem>().waitAll( "GameModuleManager::flushRenderWorkers" );
         }
@@ -258,7 +258,7 @@ namespace sw
 
     void GameModuleManager::unregisterModuleTypes( string_view moduleName )
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             engine::unregisterModuleTypes( moduleName );
     }
 
@@ -287,7 +287,7 @@ namespace sw
             suspendHostModule( bReleaseAPITable );
             // 세션을 잇지 않는 내리기(종료)는 월드가 플레이 중으로 남지 않게 한다. 호스트 모듈 없이 다시 돌면 beginFrame 이 다시 켠다.
             // 잇는 내리기(PIE 중 리로드)는 월드를 그대로 둔다 — 끄면 endPlay 가 돌아 게임 상태가 바뀐다(언리얼 Live Coding 이 PIE 를 잇는 것과 같다).
-            if ( bKeepWorldPlaying == false && engine::areEngineSubsystemsBound() && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
+            if ( bKeepWorldPlaying == false && engine::isEveryEngineSubsystemBound() && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
                 engine::getSubsystem<SceneSubsystem>().setWorldPlaying( false );
         }
         if ( bSuspendGame )
@@ -365,7 +365,7 @@ namespace sw
                                     pStateStore->take( GameModuleManagerInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
         if ( bHasSavedState == false )
         {
-            if ( engine::areEngineSubsystemsBound() )
+            if ( engine::isEveryEngineSubsystemBound() )
                 engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
             return;
         }
@@ -373,7 +373,7 @@ namespace sw
         if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) )
         {
             SW_LOG_INFO_ID( "GameModuleManager.SceneObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
-            if ( engine::areEngineSubsystemsBound() )
+            if ( engine::isEveryEngineSubsystemBound() )
                 engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
         }
         else
@@ -469,7 +469,7 @@ namespace sw
         { unregisterModuleTypes( sw::config::kTargetGameModule ); } );
         // 게임 컴포넌트를 모든 씬에서 제거했다. 복원할 때까지(`restoreGameState`) 씬을 저장하면 그것들이 빠진 채 저장된다. 리로드가 실패하거나
         // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 정적 링크(배포 · 웹 · Android 개발)는 다시 올 리로드도 없다.
-        const bool bBlockSave = bReleaseAPITable && build::kStaticModules == false && engine::areEngineSubsystemsBound();
+        const bool bBlockSave = bReleaseAPITable && build::kStaticModules == false && engine::isEveryEngineSubsystemBound();
         if ( bBlockSave )
             engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
     }

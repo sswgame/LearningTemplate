@@ -158,7 +158,7 @@ namespace sw
         friend struct ConditionExprInternal;
 
         /** @brief 컴파일한 뒤 등록 줄이 빠졌으면 이 식이 부르는 줄이 모두 살아 있는지 봅니다. 하나라도 없으면 false 입니다(감사 S-14). */
-        bool areCallsRegistered() const;
+        bool isEveryCallRegistered() const;
 
     private:
         vector<ConditionInstruction> _listInstruction;

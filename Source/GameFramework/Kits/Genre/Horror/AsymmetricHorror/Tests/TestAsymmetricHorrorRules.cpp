@@ -176,7 +176,7 @@ namespace
                 SW_EXPECT_TRUE( _match.startRepair( index, generator ) );
                 advance( 1.2f );
             }
-            SW_EXPECT_TRUE( _match.areGatesPowered() );
+            SW_EXPECT_TRUE( _match.isEveryGatePowered() );
         }
 
         /** @brief 왕복한 판이 같은 바이트이고, 같은 시간을 흘려도 같은 판인지 봅니다. */
@@ -748,7 +748,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RepairingGenerator )
     SW_EXPECT_EQUAL( 1, _match.getCompletedGeneratorCount() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GeneratorCompleted ) );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
-    SW_EXPECT_FALSE( _match.areGatesPowered() );
+    SW_EXPECT_FALSE( _match.isEveryGatePowered() );
     SW_EXPECT_FALSE( _match.startRepair( 0, 0 ) );
     SW_EXPECT_NEAR( 100.0f, survivor( 0 )._score.getValue( "Objectives" ), kAsymmetricTolerance ); // 몫 250 이 상한에서 멈춘다
 }
@@ -771,7 +771,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GatesPowerBlocksRest )
     SW_REQUIRE_TRUE( _match.startRepair( 1, 2 ) );
     advance( 0.7f );
 
-    SW_EXPECT_TRUE( _match.areGatesPowered() );
+    SW_EXPECT_TRUE( _match.isEveryGatePowered() );
     SW_EXPECT_EQUAL( 2, _match.getCompletedGeneratorCount() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GatesPowered ) );
     SW_EXPECT_EQUAL( SW_TRUE, _match.findGenerator( 2 )->_bBlocked );
@@ -1193,7 +1193,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ClosingHatchStartsCollapse )
 
     SW_EXPECT_TRUE( _match.closeHatch() );
     SW_EXPECT_FALSE( _match.isHatchOpen() );
-    SW_EXPECT_TRUE( _match.areGatesPowered() );
+    SW_EXPECT_TRUE( _match.isEveryGatePowered() );
     SW_EXPECT_TRUE( _match.isCollapseStarted() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::HatchClosed ) );
     advance( 0.5f );

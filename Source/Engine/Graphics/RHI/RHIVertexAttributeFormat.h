@@ -139,7 +139,7 @@ namespace sw
         {
             return slot == kMeshPositionSlot ? kMeshPositionStride : ( slot == kInstanceSlotStreamSlot ? kInstanceSlotStreamStride : getMeshAttributeStride( format ) );
         }
-        constexpr bool areMeshVertexTablesAligned()
+        constexpr bool isMeshVertexTableAligned()
         {
             for ( uint32 index = 0; index < kVertexAttributeCount; ++index )
             {
@@ -150,6 +150,6 @@ namespace sw
             }
             return true;
         }
-        static_assert( areMeshVertexTablesAligned(), "the mesh vertex tables must agree on location (= row) and slot, and differ only in format and offset" );
+        static_assert( isMeshVertexTableAligned(), "the mesh vertex tables must agree on location (= row) and slot, and differ only in format and offset" );
     } // namespace constant::render
 } // namespace sw

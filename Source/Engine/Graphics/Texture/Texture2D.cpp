@@ -30,7 +30,7 @@ namespace sw
             /** @brief 텍스처 캐시가 장치에 맞춰 고른 형식 변형 접미사입니다. 엔진 서비스가 없는 도구 · 테스트는 빈 글(원본 그대로)입니다. */
             static string findFormatVariantSuffix()
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return {};
                 const AssetManager* const pAssets = engine::findSubsystem<AssetManager>();
                 return pAssets != nullptr ? pAssets->getAssetCache<TextureCache>().getFormatVariantSuffix() : string{};

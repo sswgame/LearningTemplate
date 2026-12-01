@@ -595,7 +595,7 @@ namespace sw
 
     FramePacingInputs App::makeFramePacingInputs() const
     {
-        const GameNetSessionSubsystem* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
+        const GameNetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
         FramePacingInputs              inputs;
         const IHostDevLayer* const     pDevLayer = _launch.getDevLayer();
         inputs._bAutomationRun                   = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
@@ -773,7 +773,7 @@ namespace sw
     bool App::onWindowMessage( const NativeWindowEvent& event )
     {
         // 사람 입력은 버리기 전에 센다(데모 재생의 "손대면 멈춤"). 무인 자동화는 사람의 마우스와 키보드 입력을 여기서 버린다. 에디터(ImGui)와 게임 입력 둘 다에 닿지 않는다.
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             InputSubsystem& inputManager = engine::getSubsystem<InputSubsystem>();
             inputManager.recordNativeEvent( event );
@@ -786,7 +786,7 @@ namespace sw
         const bool               bConsumedByEditor = ( pModuleManager != nullptr && pModuleManager->processHostModuleEvent( event ) );
 
         // 에디터가 가로채지 않았을 때만 게임 InputSubsystem 로 전달한다.
-        if ( bConsumedByEditor == false && engine::areEngineSubsystemsBound() )
+        if ( bConsumedByEditor == false && engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<InputSubsystem>().processNativeEvent( event );
 
         // Win32 OS 수준의 포커스와 활성화(DefWindowProc)가 정상적으로 동작하도록 false 를 반환한다.

@@ -30,7 +30,7 @@ namespace sw
             if ( prop._bIsBitField == SW_FALSE && ( pCdoPtr == nullptr || pModifiedValue == nullptr ) )
                 return ReflectVisitFlow::Continue;
 
-            if ( PropertySerializer::arePropertyValuesEqual( prop, ObjectAddress{ pCdoInstance }, ObjectAddress{ pModifiedInstance }, context ) )
+            if ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pCdoInstance }, ObjectAddress{ pModifiedInstance }, context ) )
                 return ReflectVisitFlow::Continue;
 
             modifiedBytes.clear();

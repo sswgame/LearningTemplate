@@ -55,7 +55,7 @@ namespace sw::generated
 
     /** @brief 타입 하나의 칸 전부입니다 — 생성 코드는 칸마다 줄을 내지 않고 타입마다 한 줄로 부른다. */
     template <typename... TDecl>
-    constexpr bool arePropertyValuesAllowed()
+    constexpr bool isEveryPropertyValueAllowed()
     {
         return ( isPropertyValueAllowed<TDecl>() && ... );
     }

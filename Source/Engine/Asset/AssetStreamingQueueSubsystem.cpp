@@ -46,7 +46,7 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::waitForOwnTasks( const string_view owner )
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return; // 태스크는 엔진 서비스가 묶여 있을 때만 낸다
         TaskStageHandle stage;
         {
@@ -58,7 +58,7 @@ namespace sw
 
     uint32 AssetStreamingQueueSubsystem::getOwnTaskPendingCount() const
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return 0;
         TaskStageHandle stage;
         {

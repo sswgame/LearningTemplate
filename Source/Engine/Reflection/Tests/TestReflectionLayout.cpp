@@ -937,7 +937,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
 
 /**
  * @brief [ReflectionContainersTest] 차이 저장이 견주는 값 비교는 optional 의 빈 값과 0 을 다르게 본다
- * @details 프리팹 덮어쓰기 · 기본값 생략이 이 비교 하나를 쓴다(`PropertySerializer::arePropertyValuesEqual`). 빈 값과 0 이 같다고 보면 적은 0 이 저장에서 빠진다.
+ * @details 프리팹 덮어쓰기 · 기본값 생략이 이 비교 하나를 쓴다(`PropertySerializer::isPropertyValueEqual`). 빈 값과 0 이 같다고 보면 적은 0 이 저장에서 빠진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDifferent )
 {
@@ -955,9 +955,9 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDiffe
     sw::OptionalFieldSubject quarter;
     quarter._delaySeconds = sw::Duration::fromMilliseconds( 250 );
 
-    SW_EXPECT_FALSE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &empty }, sw::ObjectAddress{ &zero }, context ) );
-    SW_EXPECT_TRUE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &zeroAgain }, context ) );
-    SW_EXPECT_FALSE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &quarter }, context ) );
+    SW_EXPECT_FALSE( sw::PropertySerializer::isPropertyValueEqual( *pDelay, sw::ObjectAddress{ &empty }, sw::ObjectAddress{ &zero }, context ) );
+    SW_EXPECT_TRUE( sw::PropertySerializer::isPropertyValueEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &zeroAgain }, context ) );
+    SW_EXPECT_FALSE( sw::PropertySerializer::isPropertyValueEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &quarter }, context ) );
 
     // 값 옮기기도 빈 값을 옮긴다(덮어쓰기를 지우는 길).
     sw::OptionalFieldSubject target = quarter;

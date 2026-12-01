@@ -646,7 +646,7 @@ namespace sw
         /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
         bool runTrace( const vector<string>& listArgument, string& outReply )
         {
-            if ( engine::areEngineSubsystemsBound() == false )
+            if ( engine::isEveryEngineSubsystemBound() == false )
                 return false;
             bool       bOn{ false };
             const auto word = listArgument.empty() ? ProfilerTraceExport::CommandWord::Unknown : ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );

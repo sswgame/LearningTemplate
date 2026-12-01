@@ -90,7 +90,7 @@ namespace sw
             }
 
             /** @brief 읽은 타일과 건물이 서로 맞는지 봅니다. 타일의 번호는 건물 목록을 바로 찌르고, 살아 있는 건물의 발밑은 모두 그 건물을 가리킵니다. */
-            [[nodiscard]] static bool areTilesValid( const vector<CityTile>& listTile, const vector<CityBuilding>& listBuilding, const GridTopology& topology )
+            [[nodiscard]] static bool isEveryTileValid( const vector<CityTile>& listTile, const vector<CityBuilding>& listBuilding, const GridTopology& topology )
             {
                 const int32 buildingCount = static_cast<int32>( listBuilding.size() );
                 for ( const CityTile& tile : listTile )
@@ -1194,7 +1194,7 @@ namespace sw
         } );
         if ( io.isReading() && io.isOk() )
         {
-            io.check( CitySimulationInternal::areTilesValid( _listTile, _listBuilding, _topology ) );
+            io.check( CitySimulationInternal::isEveryTileValid( _listTile, _listBuilding, _topology ) );
         }
         const int32 buildingCount = static_cast<int32>( _listBuilding.size() );
         const auto  serializeTile = [&]( int2& tile )

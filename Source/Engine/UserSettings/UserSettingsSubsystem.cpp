@@ -314,7 +314,7 @@ namespace sw
         // 교체 재시도 sleep 이 이 안에 있다(`FileUtil::writeAtomically`, Core 라 프로파일러를 못 쓴다). 서비스가 묶이기 전 호출은 계측 없이 쓴다.
         const bool bWritten = [&]()
         {
-            if ( engine::areEngineSubsystemsBound() == false )
+            if ( engine::isEveryEngineSubsystemBound() == false )
                 return FileUtil::writeFile( filePath, *text, FileWriteOptions{ FileSyncMode::Durable } ).has_value();
             SW_PROFILE_SCOPE( "GT.Settings.save" );
             return FileUtil::writeFile( filePath, *text, FileWriteOptions{ FileSyncMode::Durable } ).has_value();

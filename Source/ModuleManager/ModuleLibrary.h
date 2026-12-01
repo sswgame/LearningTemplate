@@ -70,7 +70,7 @@ namespace sw
         /** @brief 라이브러리를 쥐고 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const noexcept { return _library.isValid(); }
         /** @brief 타입을 올려 두었으면 true 입니다. */
-        [[nodiscard]] bool areTypesRegistered() const noexcept { return _bTypesRegistered == SW_TRUE; }
+        [[nodiscard]] bool isEveryTypeRegistered() const noexcept { return _bTypesRegistered == SW_TRUE; }
         /** @brief 모듈 이름입니다(빈 값이면 빈 글). */
         [[nodiscard]] const string& getName() const noexcept { return _name; }
         /** @brief 빌려 줄 비소유 뷰입니다. 이 객체가 내리면 뷰도 낡는다. */

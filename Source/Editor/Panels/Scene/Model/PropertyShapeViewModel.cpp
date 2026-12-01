@@ -95,7 +95,7 @@ namespace sw::editor
              * @brief 모양 목록 @p listKind 의 모양마다 같은 이름의 열거자가 열거 @p info 에 있으면 true 입니다. 고를 수 없는 모양을 막는다.
              * @details 적지 않은 열거자는 된다. 그 값을 고르면 이 프로퍼티를 그리지 않는다(강체 셰이프의 볼록 껍질 · 삼각 메시는 크기 손잡이가 없다).
              */
-            static bool areKindsEnumerators( const EnumInfo& info, const vector<PropertyShapeKind>& listKind )
+            static bool isEveryKindEnumerator( const EnumInfo& info, const vector<PropertyShapeKind>& listKind )
             {
                 return VectorUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
                 {
@@ -494,7 +494,7 @@ namespace sw::editor
             {
                 const PropertyInfo* pSelectorProp = type.findPropertyInHierarchy( hashed_string{ pSelector->c_str() } );
                 const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
-                if ( pEnum == nullptr || Internal::areKindsEnumerators( *pEnum, listKind ) == false )
+                if ( pEnum == nullptr || Internal::isEveryKindEnumerator( *pEnum, listKind ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeSelector needs an enum property with an enumerator named after each listed shape", prop._name.view() } );
                 decl._pSelectorProperty = pSelectorProp;
                 decl._pSelectorEnum     = pEnum;
@@ -666,7 +666,7 @@ namespace sw::editor
             pObject = editor::findGameObject( dragged );
         else if ( editor::getMainSceneSelection().getSelectedObjectCount() == 1 )
             pObject = editor::getMainSceneSelection().getPrimaryObject();
-        if ( pObject == nullptr || pObject->isPendingDestroy() || EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
+        if ( pObject == nullptr || pObject->isPendingDestroy() || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
         PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
@@ -821,7 +821,7 @@ namespace sw::editor
     void PropertyShapeHandleEdit::end( bool bCommit )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        const bool        bCommitDrag = bCommit && _bChanged != 0 && _pBefore != nullptr && _pBefore->_xml.empty() == false && EditorPlaySessionSubsystem::areSceneEditsAllowed();
+        const bool        bCommitDrag = bCommit && _bChanged != 0 && _pBefore != nullptr && _pBefore->_xml.empty() == false && EditorPlaySessionSubsystem::allowsSceneEdits();
         if ( bCommitDrag )
         {
             GameObject* pObject = editor::findGameObject( _object );

@@ -36,7 +36,7 @@ namespace sw
 
     void UserSettingsHost::update( float32 deltaSeconds )
     {
-        if ( _bInitialized == SW_FALSE || engine::areEngineSubsystemsBound() == false )
+        if ( _bInitialized == SW_FALSE || engine::isEveryEngineSubsystemBound() == false )
             return;
         UserSettingsSubsystem& settings = engine::getSubsystem<UserSettingsSubsystem>();
         settings.update( deltaSeconds );

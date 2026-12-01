@@ -32,7 +32,7 @@ namespace sw
              * @brief 의존 스키마가 모두 적격인지 따라 내려가 봅니다. 아니면 그 이유(대상은 `필드 (타입): 깊은 쪽 까닭` 경로)입니다.
              * @param listVisited 지금 확인 중인 스키마들입니다. 서로를 담는 타입이 다시 나오면 이미 확인 중이므로 통과합니다.
              */
-            static expected<void> areDependenciesValid( const LayoutSchema& schema, vector<const LayoutSchema*>& listVisited )
+            static expected<void> isEveryDependencyValid( const LayoutSchema& schema, vector<const LayoutSchema*>& listVisited )
             {
                 if ( schema._dependencyState.load( std::memory_order_acquire ) == LayoutSchemaDependencyState::Valid )
                     return {};
@@ -56,7 +56,7 @@ namespace sw
                         nestedReason = "type has no generated layout schema";
                     else if ( pNested->isEligible() == false )
                         nestedReason = pNested->_pIneligibleReason;
-                    else if ( ( nested = areDependenciesValid( *pNested, listVisited ) ).has_value() )
+                    else if ( ( nested = isEveryDependencyValid( *pNested, listVisited ) ).has_value() )
                         continue;
 
                     listVisited.pop_back();
@@ -803,7 +803,7 @@ namespace sw
             return {};
 
         vector<const LayoutSchema*> listVisited;
-        if ( expected<void> dependencies = LayoutSerializerInternal::areDependenciesValid( schema, listVisited ); dependencies.has_value() == false )
+        if ( expected<void> dependencies = LayoutSerializerInternal::isEveryDependencyValid( schema, listVisited ); dependencies.has_value() == false )
             return unexpected( dependencies.error() );
         schema._dependencyState.store( LayoutSchemaDependencyState::Valid, std::memory_order_release );
         return {};

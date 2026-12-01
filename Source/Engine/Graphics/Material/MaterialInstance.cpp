@@ -342,7 +342,7 @@ namespace sw
 
     bool MaterialInstance::syncTextureOverrides( IRHIDevice* pRHI )
     {
-        if ( _listTextureOverride.empty() || engine::areEngineSubsystemsBound() == false )
+        if ( _listTextureOverride.empty() || engine::isEveryEngineSubsystemBound() == false )
             return false;
         TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         bool          bChanged{ false };

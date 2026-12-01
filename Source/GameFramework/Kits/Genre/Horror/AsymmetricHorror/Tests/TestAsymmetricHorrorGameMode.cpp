@@ -136,7 +136,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscape
     SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pDirector->getPlayerActivity() );
     AsymmetricGameModeBench::advance( manager, 1.5f );
     SW_EXPECT_EQUAL( 1, pDirector->getCompletedGenerators() );
-    SW_EXPECT_TRUE( pDirector->areGatesPowered() );
+    SW_EXPECT_TRUE( pDirector->isEveryGatePowered() );
 
     SW_EXPECT_TRUE( AsymmetricGameModeBench::pressUse( manager, *pDirector ) );
     SW_EXPECT_EQUAL( SurvivorActivity::OpeningGate, pDirector->getPlayerActivity() );

@@ -85,7 +85,7 @@ namespace sw::editor
             /** @brief 편집 상태에서만 켠다 — 플레이 중 다시 베이크하면 군중이 내비메시를 잃는다. */
             static bool isEnabled()
             {
-                return EditorPlaySessionSubsystem::areSceneEditsAllowed() && editor::getActiveObjectManager() != nullptr;
+                return EditorPlaySessionSubsystem::allowsSceneEdits() && editor::getActiveObjectManager() != nullptr;
             }
 
             [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )

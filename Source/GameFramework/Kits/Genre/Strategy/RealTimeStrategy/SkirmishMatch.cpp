@@ -250,7 +250,7 @@ namespace sw
                     continue;
                 for ( int32 enemy = 0; enemy < getPlayerCount(); ++enemy )
                 {
-                    if ( _world.areEnemies( player, enemy ) )
+                    if ( _world.isEnemy( player, enemy ) )
                         huntRemaining( player, enemy );
                 }
             }

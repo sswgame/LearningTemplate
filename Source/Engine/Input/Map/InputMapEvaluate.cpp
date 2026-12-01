@@ -555,7 +555,7 @@ namespace sw
         if ( bCtrlHeld || bAltHeld )
             return true;
         if ( ( bShiftHeld == false && bSuperHeld == false ) || binding._modifierMask != 0 )
-            return false; // 조합 바인딩 자신은 정확 일치(`areShortcutModifiersExact`)가 맡는다
+            return false; // 조합 바인딩 자신은 정확 일치(`isShortcutModifierSetExact`)가 맡는다
         // Shift · Super 는 혼자서는 맨 키를 막지 않는다(Shift 달리기 + WASD). 다만 같은 키에 지금 눌린 수정 키와 꼭 맞는 조합 바인딩이 있으면 그것이 이긴다 —
         // 맨 Z 와 Shift+Z 가 함께 발화해 서로 지웠다(배치 회전). 언리얼 Enhanced Input 의 코드 막기(Chord Blocker)와 같은 자리다.
         const uint8 heldMask = static_cast<uint8>( ( bShiftHeld ? ModifierKey::Shift : 0 ) | ( bSuperHeld ? ModifierKey::Super : 0 ) );
@@ -658,7 +658,7 @@ namespace sw
         return ( outValue._x != 0.0f || outValue._y != 0.0f );
     }
 
-    bool InputMap::areShortcutModifiersExact( const ActionBinding& binding, SlotRead read ) const
+    bool InputMap::isShortcutModifierSetExact( const ActionBinding& binding, SlotRead read ) const
     {
         struct ModifierFamily
         {
@@ -777,7 +777,7 @@ namespace sw
                 // 포커스를 무시하는 맵에서 게임 눈과 장치 눈의 차이는 도구 포커스 가림뿐이다. Ctrl · Alt 조합은 글자가 아니라 그 가림을 걷는다(`setToolShortcutReader`).
                 const bool     bNonTextChord = ( binding._modifierMask & ( ModifierKey::Ctrl | ModifierKey::Alt ) ) != 0;
                 const SlotRead chordRead     = read == SlotRead::Game && _bReadsToolShortcut == SW_TRUE && _bKeyboardFocusIgnored == SW_TRUE && bNonTextChord ? SlotRead::Device : read;
-                if ( areShortcutModifiersExact( binding, chordRead ) == false )
+                if ( isShortcutModifierSetExact( binding, chordRead ) == false )
                     return false;
 
                 if ( isSlotHeldThisFrame( binding._arrSlot[0], chordRead ) )

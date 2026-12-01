@@ -254,7 +254,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         cluster.getClient( 0 ).pollEvents( listEvent );
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
         cluster.run( 0.3 );
-        SW_REQUIRE_TRUE( cluster.areClientsConnected() );
+        SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
     }
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getAuthenticationFailureCount() );
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getClient( 0 ).getAuthenticationFailureCount() );

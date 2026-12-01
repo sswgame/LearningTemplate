@@ -161,7 +161,7 @@ namespace sw
     {
         if ( _pVariables != nullptr )
             return _pVariables;
-        return engine::areEngineSubsystemsBound() ? &engine::getSubsystem<GlobalVariableManager>() : nullptr;
+        return engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<GlobalVariableManager>() : nullptr;
     }
 
     DevConsoleResult DevConsole::execute( string_view line, string& outReply ) const

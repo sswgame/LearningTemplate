@@ -804,7 +804,7 @@ namespace sw
     {
         if ( pGameObject == nullptr )
             return nullptr;
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
         {
             if ( bLogWarning )
                 SW_LOG_WARNING_ID( "GameObjectManager.CannotCreateComponentName", "Cannot create component '%#' by name - engine services (TypeRegistry) are not bound", typeName.c_str() );
@@ -830,7 +830,7 @@ namespace sw
     vector<hashed_string> GameObjectManager::getRegisteredComponentTypeNames()
     {
         vector<hashed_string> listName;
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return listName;
         engine::getSubsystem<TypeRegistry>().forEachType( [&listName]( const TypeInfo& info )
         {
@@ -894,7 +894,7 @@ namespace sw
 
     void GameObjectManager::runFrameStepMainThreadTasks( float32 /*deltaTime*/ )
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().dispatchMainThreadTasks();
     }
 

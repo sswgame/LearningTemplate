@@ -255,7 +255,7 @@ namespace sw
         _reproduceInput._backendName      = AutomationRunner::findBackendName();
         _reproduceInput._scenarioArgument = string( scenarioArgument );
         _reproduceInput._failurePolicy    = failurePolicy;
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
             (void)commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, _reproduceInput._bEditor ); // 적지 않았으면 false 그대로

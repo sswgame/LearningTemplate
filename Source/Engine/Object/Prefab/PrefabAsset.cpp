@@ -168,7 +168,7 @@ namespace sw
              * @brief 노드 목록이 규칙(부모가 자기보다 앞, 원본 경로나 펼친 상태가 있음, 펼친 노드는 부품 경로가 있고 저작본 노드는 없음)을 지키면 true 입니다.
              *        어긴 노드를 오류로 알립니다.
              */
-            static bool areNodesWellFormed( const vector<PrefabInstanceNode>& listNode, string_view sourceName )
+            static bool isEveryNodeWellFormed( const vector<PrefabInstanceNode>& listNode, string_view sourceName )
             {
                 for ( size_t index = 0; index < listNode.size(); ++index )
                 {
@@ -630,7 +630,7 @@ namespace sw
         vector<PrefabInstanceNode> listNode;
         const bool                 bRootRead  = XMLFields::readProperties( root, rootParams, context, { "formatVersion", DataInheritance::kBaseAttribute } );
         const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, -1, listNode, context ) &&
-                                PrefabAssetInternal::areNodesWellFormed( listNode, sourceName );
+                                PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )
             return false;
@@ -691,7 +691,7 @@ namespace sw
         _name = root.get( "_name" ).asString();
 
         vector<PrefabInstanceNode> listNode;
-        if ( PrefabAssetInternal::readNodesFromJSON( root, -1, listNode, sourceName ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, sourceName ) == false )
+        if ( PrefabAssetInternal::readNodesFromJSON( root, -1, listNode, sourceName ) == false || PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName ) == false )
             return false;
 
         // 변형은 XML 과 같다 — 부모 경로와 다른 점(글 하나)만 적고, 읽으면 상태는 XML 이다(`makeInstanceState`).
@@ -892,7 +892,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabAsset.BinaryPrefabStreamCorrupted", "Binary prefab stream corrupted in %#", absPath );
             return false;
         }
-        if ( PrefabAssetInternal::areNodesWellFormed( listNode, absPath ) == false )
+        if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, absPath ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
 
@@ -1164,7 +1164,7 @@ namespace sw
         _bValid      = state.has_value() ? SW_TRUE : SW_FALSE;
 
         PrefabCache* pPrefabs = pNestedPrefabs;
-        if ( pPrefabs == nullptr && engine::areEngineSubsystemsBound() )
+        if ( pPrefabs == nullptr && engine::isEveryEngineSubsystemBound() )
             pPrefabs = &engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
         PrefabAssetInternal::captureNestedParts( *pGameObject, pPrefabs, _listNestedInstance );
     }
@@ -1316,7 +1316,7 @@ namespace sw
 
     bool PrefabAsset::setNestedInstances( vector<PrefabInstanceNode> listNode )
     {
-        if ( PrefabAssetInternal::areNodesWellFormed( listNode, _name ) == false )
+        if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, _name ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
         discardSpawnTemplate();

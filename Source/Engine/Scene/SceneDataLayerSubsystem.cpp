@@ -135,7 +135,7 @@ namespace sw
         return _uniqueActiveLayer.find( string{ name } ) != _uniqueActiveLayer.end();
     }
 
-    bool SceneDataLayerSubsystem::areLayersActive( const vector<string>& listLayer ) const
+    bool SceneDataLayerSubsystem::isEveryLayerActive( const vector<string>& listLayer ) const
     {
         for ( const string& layer : listLayer )
         {
@@ -349,7 +349,7 @@ namespace sw
         for ( size_t index = _listGroup.size(); index > 0; --index )
         {
             Group& group = _listGroup[index - 1];
-            if ( group._bBuilt == SW_FALSE || areLayersActive( group._listLayer ) )
+            if ( group._bBuilt == SW_FALSE || isEveryLayerActive( group._listLayer ) )
                 continue;
             // 다시 켤 때 이 상태로 짓는다 — 내리기 전에 뜬다(런타임 칸까지, 스트리밍 셀과 같다). 문서(`_listNode`)는 저장이 다시 쓰도록 그대로 둔다.
             _pScene->captureNodesForUnload( group._listObjectID, group._listHeldNode );
@@ -364,7 +364,7 @@ namespace sw
         }
         for ( Group& group : _listGroup )
         {
-            const bool bStable = group._bBuilt || group._bFailed || areLayersActive( group._listLayer ) == false;
+            const bool bStable = group._bBuilt || group._bFailed || isEveryLayerActive( group._listLayer ) == false;
             if ( bStable )
                 continue;
             group._listObjectID.clear();

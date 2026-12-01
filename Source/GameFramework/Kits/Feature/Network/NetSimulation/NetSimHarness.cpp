@@ -416,7 +416,7 @@ namespace sw
         }
     }
 
-    bool NetSimHarness::areAllClientsConnected() const
+    bool NetSimHarness::isEveryClientConnected() const
     {
         for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
         {

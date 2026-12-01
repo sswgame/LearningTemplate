@@ -27,13 +27,13 @@ namespace sw
             static bool isWildValue( uint8 rank ) { return rank == static_cast<uint8>( SheddingCardValue::Wild ) || rank == static_cast<uint8>( SheddingCardValue::WildDrawFour ); }
 
             /** @brief 읽은 더미들의 카드가 모두 덱(`makeDeck`)의 카드이고 겹치지 않는지 반환합니다. 색이 범위 밖이면 그 카드를 낼 때 지금 색이 범위 밖이 됩니다. */
-            [[nodiscard]] static bool arePilesFromDeck( const vector<const CardPile*>& listPile )
+            [[nodiscard]] static bool isPileSetFromDeck( const vector<const CardPile*>& listPile )
             {
                 CardPile deck;
                 SheddingCardGame::makeDeck( deck );
                 const auto isDeckCard = [&deck]( const Card& card )
                 { return card._id < deck.getCount() && deck.getAt( card._id ) == card; };
-                return CardPile::arePilesValid( listPile, isDeckCard );
+                return CardPile::isPileSetValid( listPile, isDeckCard );
             }
 
             /**
@@ -430,7 +430,7 @@ namespace sw
         {
             listPile.push_back( &hand );
         }
-        io.check( SheddingCardGameInternal::arePilesFromDeck( listPile ) );
+        io.check( SheddingCardGameInternal::isPileSetFromDeck( listPile ) );
         _eventBuffer.clear();
     }
 

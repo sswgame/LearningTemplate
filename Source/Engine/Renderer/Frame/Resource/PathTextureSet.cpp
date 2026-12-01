@@ -18,14 +18,14 @@ namespace sw
 
     void PathTextureSet::request( const hashed_string& path )
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         (void)getOrCreateEntry( path );
     }
 
     const Texture2D* PathTextureSet::requestReady( const DataPath& path, const utf8* pKind )
     {
-        if ( path.isSet() == false || engine::areEngineSubsystemsBound() == false )
+        if ( path.isSet() == false || engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         const hashed_string key( path.get().c_str() );
         Entry&              entry = getOrCreateEntry( key );

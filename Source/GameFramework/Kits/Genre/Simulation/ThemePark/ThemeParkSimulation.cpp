@@ -53,7 +53,7 @@ namespace sw
             /**
              * @brief 읽은 놀이기구와 손님이 서로 맞는지 봅니다. 줄 선 손님은 놀이기구를 직접 찌른다(`updateGuests`) — 목표 없이 줄 선 손님은 범위 밖을 읽는다.
              */
-            [[nodiscard]] static bool areLinksValid( const vector<ParkRide>& listRide, const vector<ParkGuest>& listGuest, uint32 nextGuestID )
+            [[nodiscard]] static bool isEveryLinkValid( const vector<ParkRide>& listRide, const vector<ParkGuest>& listGuest, uint32 nextGuestID )
             {
                 uint32 previousID = 0;
                 for ( const ParkGuest& guest : listGuest )
@@ -714,7 +714,7 @@ namespace sw
         // 운영비는 정수 부분을 걸음마다 빼 가 1 아래이다. 도착 누적은 공원이 차면 1 위로 쌓일 수 있다(`admitGuest` 가 정원에서 멈춘다).
         io.check( 0.0f <= _arrival._fraction && 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
         io.check( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
-        io.check( ThemeParkInternal::areLinksValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
+        io.check( ThemeParkInternal::isEveryLinkValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
     }
 
 } // namespace sw

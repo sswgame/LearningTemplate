@@ -400,7 +400,7 @@ namespace sw
         // 쿠킹(씬 · 팩)은 배포 구성에서도 소스를 읽는다 — 팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다.
         // 개발 구성도 `-cooked-content` 면 배포와 같은 길(쿠킹한 팩만)을 읽는다 — 배포 읽기 경로를 배포 빌드 없이 돌려 본다.
         ContentSource source = kBuildContentSource;
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
             const auto         isGiven     = [&commandLine]( CommandLineArgument argument )

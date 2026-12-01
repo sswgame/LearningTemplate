@@ -423,7 +423,7 @@ namespace sw
     void TextureCache::refreshQualitySettings()
     {
         // 로드 워커 · 렌더 스레드는 변수를 직접 읽지 않는다 — 게임 스레드가 여기서 뜬 사본만 본다(언리얼 콘솔 변수의 렌더 스레드 사본과 같은 생각).
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().ensureMainThread();
         _impl->_qualityMipDrop.store( gv_textureMipDrop, std::memory_order_relaxed );
     }
@@ -453,7 +453,7 @@ namespace sw
 
     void TextureCache::releaseStandInTextures()
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         const ScopedLock<mutex>    lock{ _impl->_standInMutex };
         const EngineDefaultAssets& defaults       = engine::getSubsystem<EngineDefaultAssets>();
@@ -468,7 +468,7 @@ namespace sw
 
     void TextureCache::ensureStandInTextures()
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return; // 도구 · 테스트 — 자리 텍스처가 없으면 번호를 예약하지 않는다(업로드가 끝날 때 등록한다)
         const auto isResident = []( const Texture2D* pTexture )
         { return pTexture != nullptr && pTexture->isRHIValid(); };

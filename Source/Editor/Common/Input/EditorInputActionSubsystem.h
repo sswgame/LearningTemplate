@@ -108,7 +108,7 @@ namespace sw::editor
         /** @brief 넣은 눌린 키를 모두 놓습니다. 큐가 차서 못 넣은 키는 다음에 다시 시도합니다. */
         void releaseForwardedKeys( InputSubsystem& input );
         /** @brief 글을 치는 중이거나 재배치 창이 키를 받는 중이면 true 입니다 — 명령 · 패널 액션이 모두 멈춘다. */
-        bool areActionsBlocked() const;
+        bool isEveryActionBlocked() const;
 
     private:
         /** @brief 메뉴에서 고른, 다음 프레임 첫머리에 실행할 명령입니다. */

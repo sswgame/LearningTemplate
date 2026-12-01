@@ -37,7 +37,7 @@ namespace sw
          * @details 값 비교는 이 함수 하나다(diff · 프리팹 덮어쓰기 · 인스펙터의 기본값 · 혼합 값 표시) — 형식이 정한 길로 값을 바로 견주고, 처리기만 아는 값만 바이트로 옮겨 견준다.
          *          구조체 안의 칸은 @p context 의 저장 목적이 다루는 것만 본다. 옮길 수 없는 값(`canCarryProperty` 가 거짓)은 같은지 알 수 없어 다르다고 답한다.
          */
-        SW_API static bool arePropertyValuesEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context );
+        SW_API static bool isPropertyValueEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context );
         /**
          * @brief 칸 하나를 @p defaults 의 값으로 되돌립니다. 값이 이미 같거나 옮길 수 없는 칸(`canCarryProperty` 가 거짓)은 그대로 둡니다.
          * @details `XMLFields` · `JSONFields` 의 `readProperties` 가 적지 않은 칸을 형식의 기본값으로 되돌릴 때 쓴다. 새 인스턴스면 비교 한 번으로 끝난다.

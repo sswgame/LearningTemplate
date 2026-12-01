@@ -31,7 +31,7 @@ namespace sw
 
         // 워커에서 버퍼를 만들어도 되는지는 백엔드가 알려 준다(`_bThreadSafeBufferCreation`. OpenGL 은 생성을 컨텍스트를 쥔 스레드로 미뤄 참이다).
         // 거짓인 백엔드(WebGPU)에서 워커가 여기 들어왔다면 부른 쪽이 틀린 것이다. GPUUploadQueue 는 그 백엔드에서 요청을 받지 않고 렌더 스레드가 만든다.
-        if ( engine::areEngineSubsystemsBound() && pDevice->getCapabilities()._bThreadSafeBufferCreation == SW_FALSE )
+        if ( engine::isEveryEngineSubsystemBound() && pDevice->getCapabilities()._bThreadSafeBufferCreation == SW_FALSE )
             SW_ASSERT( engine::getSubsystem<TaskSubsystem>().isWorkerThread() == false );
         // 이미 GPU 에 있으면 그대로 둔다. 이전 디바이스가 죽었다면 통보(`releaseRHI`, `clearRHI`)가 먼저 와서
         // 여기를 비워 놓았으므로, 값이 남아 있다는 것은 곧 살아 있는 디바이스의 것이라는 뜻이다.

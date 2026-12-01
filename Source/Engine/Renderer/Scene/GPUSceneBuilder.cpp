@@ -1662,7 +1662,7 @@ namespace sw
 
     void GPUSceneBuilder::updateTextureArrivals()
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return; // 도구 · 테스트 — 텍스처 캐시가 없다
         const uint64 arrivalCount = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().getArrivalCount();
         if ( arrivalCount == _textureArrivalCount )

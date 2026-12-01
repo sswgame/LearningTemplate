@@ -204,7 +204,7 @@ namespace sw
         pManager->executeOrDeferPostTickOnComponent( *this, []( PropScatterComponent& scatter )
         {
             // 핫 리로드가 복원한 것이 있으면 그대로 쓴다.
-            if ( scatter.areSpawnedPropsAlive() == false )
+            if ( scatter.isEverySpawnedPropAlive() == false )
                 scatter.spawnProps();
         } );
     }
@@ -328,7 +328,7 @@ namespace sw
         }
     }
 
-    bool PropScatterComponent::areSpawnedPropsAlive() const
+    bool PropScatterComponent::isEverySpawnedPropAlive() const
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;

@@ -68,7 +68,7 @@ namespace sw::test
         int32              getEndpointCount() const { return static_cast<int32>( _listEndpoint.size() ); }
         int32              getClientCount() const { return _listEndpoint.empty() ? 0 : getEndpointCount() - 1; }
         /** @brief 클라이언트가 모두 서버(연결 0)에 연결됐으면 true 입니다. */
-        bool areClientsConnected() const;
+        bool isEveryLoopbackClientConnected() const;
 
     private:
         LoopbackNetwork                                       _network;

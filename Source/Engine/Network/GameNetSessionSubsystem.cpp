@@ -248,7 +248,7 @@ namespace sw
         const bool          bConnect   = gv_netConnectAddress.get().empty() == false;
         const GameNetLaunch overridden = _launchOverride.isBound() ? _launchOverride( outParams ) : GameNetLaunch::None;
         // 공유 형식(`ServerConfig`)만 찾는다 — 서버 서비스 문맥(`Engine/Server/`)은 클라이언트 구성에 없다. 걸려 있으면 전용 서버다.
-        const ServerConfig* pServerConfig = engine::areEngineSubsystemsBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
+        const ServerConfig* pServerConfig = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
         if ( overridden != GameNetLaunch::None )
         {
             // 두 역할을 함께 주면 어느 쪽을 바랐는지 모른다 — 한쪽을 골라 띄우지 않는다.
@@ -902,7 +902,7 @@ namespace sw
 
     bool GameNetSessionSubsystem::recordStateHashAtServerTick() const
     {
-        StateHashHistorySubsystem* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
+        StateHashHistorySubsystem* pStateHashHistory = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
         uint64                     serverTick        = 0;
         if ( pStateHashHistory == nullptr || pStateHashHistory->isRecording() == false || tryGetServerTick( serverTick ) == false )
             return false;

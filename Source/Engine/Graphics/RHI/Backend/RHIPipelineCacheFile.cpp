@@ -47,7 +47,7 @@ namespace sw
 
     bool RHIPipelineCacheFile::isIntervalPassed() const
     {
-        return isOpen() && engine::areEngineSubsystemsBound() && MonotonicClock::now() - _lastSave >= _saveInterval;
+        return isOpen() && engine::isEveryEngineSubsystemBound() && MonotonicClock::now() - _lastSave >= _saveInterval;
     }
 
     void RHIPipelineCacheFile::saveIfDue( uint64 cacheBytes )
@@ -72,7 +72,7 @@ namespace sw
     {
         if ( isOpen() == false )
             return;
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().waitStage( _saveStage, "RHIPipelineCacheFile::saveAndClose" );
         write();
         _serialize = RHIPipelineCacheSerializeDelegate{};

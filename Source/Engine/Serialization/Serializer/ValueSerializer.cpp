@@ -72,7 +72,7 @@ namespace sw
             /**
              * @brief enum 값 하나를 열거자 정체성으로 적습니다(`ValueSerializer::serializeValueBinary` 설명의 형식).
              * @details 비트플래그의 이름은 텍스트(`toStringFlags`)와 같은 규칙으로 모으고(`EnumInfo::collectFlagNames`) 해시 오름차순으로 적는다. 같은 값은
-             *          같은 바이트라 바이트 비교(`arePropertyValuesEqual`, diff)가 맞는다. 이름의 해시가 0 이면(사실상 없다) 값 전체를 값으로 싣는다.
+             *          같은 바이트라 바이트 비교(`isPropertyValueEqual`, diff)가 맞는다. 이름의 해시가 0 이면(사실상 없다) 값 전체를 값으로 싣는다.
              */
             static void writeEnumBinary( const EnumInfo& enumInfo, const ValueAddress address, vector<uint8>& buffer )
             {

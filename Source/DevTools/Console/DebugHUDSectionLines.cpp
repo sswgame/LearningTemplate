@@ -45,7 +45,7 @@ namespace sw
              */
             static bool runPrint( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
             {
-                if ( listArgument.size() != 1 || engine::areEngineSubsystemsBound() == false )
+                if ( listArgument.size() != 1 || engine::isEveryEngineSubsystemBound() == false )
                     return false;
                 const DebugHUDSectionRegistration* const pSection = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
                 if ( pSection == nullptr )

@@ -78,7 +78,7 @@ namespace sw
         /**
          * @brief 로그 없이 범위만 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용. 거절은 읽기 실패로만 알린다(손 `io.check` 와 같은 계약, 깨진 바이트로 오류 로그를 쏟게 하지 않는다).
          */
-        [[nodiscard]] SW_API static bool areValuesWithinDeclaredRanges( const TypeInfo& typeInfo, ObjectAddress instance );
+        [[nodiscard]] SW_API static bool isEveryValueWithinDeclaredRange( const TypeInfo& typeInfo, ObjectAddress instance );
         /**
          * @brief 위와 같되 소프트 읽기가 읽기 전 값으로 되돌린 칸(@p listRestored — 어느 깊이든)은 보지 않습니다. 세 형식(JSON · XML · 바이너리)의 소프트 읽기 끝이 모두 이것을 지난다.
          * @details 되돌린 칸은 파일 값이 아니라 읽기 전 값이고(바탕 층 형식의 새 객체면 0 — 범위 밖), 그 칸의 잘못은 orphan 이 이미 알렸다.
@@ -95,7 +95,7 @@ namespace sw
         [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
         /** @brief 위와 같되 소프트 읽기가 되돌린 칸(@p listRestored)의 범위는 보지 않습니다(`isWithinDeclaredRanges` 의 되돌린 칸 판). */
         [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored );
-        /** @brief 로그 없이 범위와 읽기 검사를 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용입니다(`areValuesWithinDeclaredRanges` 의 짝). */
-        [[nodiscard]] SW_API static bool areValuesReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
+        /** @brief 로그 없이 범위와 읽기 검사를 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용입니다(`isEveryValueWithinDeclaredRange` 의 짝). */
+        [[nodiscard]] SW_API static bool isEveryReadValueAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
     };
 } // namespace sw

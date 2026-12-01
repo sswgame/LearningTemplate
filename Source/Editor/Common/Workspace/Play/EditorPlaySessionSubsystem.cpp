@@ -308,9 +308,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    bool EditorPlayStateSnapshot::areSceneEditsAllowed() const
+    bool EditorPlayStateSnapshot::allowsSceneEdits() const
     {
-        return EditorSessionPolicy::areSceneEditsAllowed( isStopped(), _bSceneEditsHeld == SW_TRUE );
+        return EditorSessionPolicy::allowsSceneEdits( isStopped(), _bSceneEditsHeld == SW_TRUE );
     }
 
     EditorPlayStateSnapshot EditorPlaySessionSubsystem::getUIState()
@@ -371,15 +371,15 @@ namespace sw::editor
         return getState() == PlaySessionState::Stopped;
     }
 
-    bool EditorPlaySessionSubsystem::areSceneEditsAllowed()
+    bool EditorPlaySessionSubsystem::allowsSceneEdits()
     {
-        return EditorSessionPolicy::areSceneEditsAllowed( isStopped(), areSceneEditsHeld() );
+        return EditorSessionPolicy::allowsSceneEdits( isStopped(), isSceneEditHeld() );
     }
 
     bool EditorPlaySessionSubsystem::refuseSceneEdit( const utf8* pAction )
     {
         PlaySessionData* pData = findDataInternal();
-        if ( areSceneEditsAllowed() )
+        if ( allowsSceneEdits() )
         {
             if ( pData != nullptr )
                 pData->_lastRefusedAction.clear(); // 다시 허용되면 다음 거절은 새로 남긴다
@@ -389,7 +389,7 @@ namespace sw::editor
         SW_ASSERT( pData != nullptr );
         if ( pData == nullptr )
             return true;
-        const bool bHeld = areSceneEditsHeld();
+        const bool bHeld = isSceneEditHeld();
         // 매 프레임 부르는 경로(기즈모 드래그 등)가 줄마다 경고를 쏟지 않게, 같은 편집이 같은 이유로 연속 거절되면 첫 한 번만 남긴다.
         const bool bSameAsLast = pData->_lastRefusedAction == pAction && ( pData->_bLastRefusedByHold == SW_TRUE ) == bHeld;
         if ( bSameAsLast )
@@ -426,7 +426,7 @@ namespace sw::editor
             --pData->_sceneEditHoldCount;
     }
 
-    bool EditorPlaySessionSubsystem::areSceneEditsHeld()
+    bool EditorPlaySessionSubsystem::isSceneEditHeld()
     {
         const PlaySessionData* pData = findDataInternal();
         return pData != nullptr && pData->_sceneEditHoldCount > 0;

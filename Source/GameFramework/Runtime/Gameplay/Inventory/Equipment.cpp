@@ -63,7 +63,7 @@ namespace sw
         return VectorUtil::findIndexBy<&EquipmentSlot::_name, int32>( _listSlot, slot );
     }
 
-    bool Equipment::areConditionsMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const
+    bool Equipment::isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const
     {
         const EquipmentCharacterContext  noCharacter;
         const EquipmentCharacterContext& character = _pCharacter != nullptr ? *_pCharacter : noCharacter;
@@ -94,7 +94,7 @@ namespace sw
                 const ItemDef* pDef = _pCatalog->find( slot._item._itemID );
                 if ( pDef == nullptr || pDef->hasEquipConditions() == false )
                     continue;
-                const bool bMet = areConditionsMet( *pDef, inoutListSlot, static_cast<int32>( slotIndex ) );
+                const bool bMet = isEveryConditionMet( *pDef, inoutListSlot, static_cast<int32>( slotIndex ) );
                 if ( bMet )
                 {
                     if ( slot._bSuppressed == SW_TRUE )
@@ -143,7 +143,7 @@ namespace sw
         target._item        = item;
         target._item._count = 1;
         target._bSuppressed = SW_FALSE;
-        if ( areConditionsMet( *pDef, outListSlot, slotIndex ) == false )
+        if ( isEveryConditionMet( *pDef, outListSlot, slotIndex ) == false )
             return EquipResult::ConditionNotMet;
         return settleConditions( outListSlot, true, outListRemoved );
     }

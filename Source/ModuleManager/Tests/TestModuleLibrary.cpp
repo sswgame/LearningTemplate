@@ -17,7 +17,7 @@ SW_TEST_CASE( ModuleLibraryTest, MissingModuleLoadsNothing )
 {
     ModuleLibrary module = ModuleLibrary::load( "sw_no_such_module_for_test" );
     SW_EXPECT_FALSE( module.isValid() );
-    SW_EXPECT_FALSE( module.areTypesRegistered() );
+    SW_EXPECT_FALSE( module.isEveryTypeRegistered() );
     SW_EXPECT_FALSE( ModuleLibrary::open( "sw_no_such_module_for_test", AbsolutePath{} ).isValid() );
 }
 
@@ -26,7 +26,7 @@ SW_TEST_CASE( ModuleLibraryTest, EmptyValueDoesNothing )
 {
     ModuleLibrary module;
     module.registerTypes();
-    SW_EXPECT_FALSE( module.areTypesRegistered() );
+    SW_EXPECT_FALSE( module.isEveryTypeRegistered() );
     module.unregisterTypes();
     module.unload();
     SW_EXPECT_FALSE( module.releaseLibrary().isValid() );

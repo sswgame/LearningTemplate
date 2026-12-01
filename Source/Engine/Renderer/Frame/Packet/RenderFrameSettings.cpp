@@ -81,7 +81,7 @@ namespace sw
     {
         using Internal = RenderFrameSettingsInternal;
         // 엔진 서비스가 묶이기 전(렌더러 기동)은 게임 스레드 하나뿐이라 확인할 주인이 아직 없다.
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().ensureMainThread();
         RenderDiagnostics::publish(); // 패킷 밖 소비자(bindless 검사 · 셰이더 컴파일)의 원자 사본도 같은 자리에서 내보낸다
         RenderFrameSettings settings;
@@ -102,7 +102,7 @@ namespace sw
         settings._bCloudShadows                   = Internal::toFlag( gv_cloudShadows );
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             const RenderConfig& renderConfig = engine::getSubsystem<EngineConfig>()._render;
             settings._bDepthOfField          = Internal::toFlag( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false );

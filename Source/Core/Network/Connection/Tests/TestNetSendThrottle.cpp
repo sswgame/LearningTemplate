@@ -225,7 +225,7 @@ SW_TEST_CASE( NetSendThrottleTest, LossyLineResendsLessThanTheFixedBucketAndReco
     fixedCluster.setConditions( Internal::makeLossyLine( 0.2f ) );
     const Internal::RunResult fixedRun    = Internal::runSaturated( fixedCluster, kLossyTime );
     const uint64              fixedResent = Internal::getClientResentCount( fixedCluster );
-    SW_REQUIRE_TRUE( fixedCluster.areClientsConnected() );
+    SW_REQUIRE_TRUE( fixedCluster.isEveryLoopbackClientConnected() );
     SW_EXPECT_NEAR( static_cast<float32>( Internal::kMaxBytesPerSecond ), fixedRun._lowestSendRate, 1.0f ); // 고정 버킷은 손실에도 상한 그대로다
 
     test::LoopbackCluster adaptiveCluster{ kSeed };
@@ -234,7 +234,7 @@ SW_TEST_CASE( NetSendThrottleTest, LossyLineResendsLessThanTheFixedBucketAndReco
     adaptiveCluster.setConditions( Internal::makeLossyLine( 0.2f ) );
     const Internal::RunResult lossyRun       = Internal::runSaturated( adaptiveCluster, kLossyTime );
     const uint64              adaptiveResent = Internal::getClientResentCount( adaptiveCluster );
-    SW_REQUIRE_TRUE( adaptiveCluster.areClientsConnected() );
+    SW_REQUIRE_TRUE( adaptiveCluster.isEveryLoopbackClientConnected() );
 
     SW_EXPECT_TRUE( fixedResent > 0 );
     SW_EXPECT_TRUE_MSG( adaptiveResent * 4 < fixedResent * 3, "the throttled connection resends clearly less than the fixed bucket on the same lossy line" );

@@ -144,7 +144,7 @@ namespace sw
         return set._listHandle.front().getOperation()->getResidentIdentity(); // 올라간 텍스처의 번호 — 게임은 RHI · Texture2D 를 모르고 같은지만 본다
     }
 
-    bool SkinLayerBakeBinding::areInputsReady( const BakeSet& set )
+    bool SkinLayerBakeBinding::isEveryInputReady( const BakeSet& set )
     {
         bool bReady = true;
         for ( const TextureHandle& handle : set._listHandle )
@@ -235,7 +235,7 @@ namespace sw
             _pending = std::move( set );
         }
         // 4) 입력이 모두 준비되면 맡긴다(렌더 스레드는 `find` 로만 읽는다).
-        if ( _pending._key != 0 && _pending._bSubmitted == SW_FALSE && areInputsReady( _pending ) )
+        if ( _pending._key != 0 && _pending._bSubmitted == SW_FALSE && isEveryInputReady( _pending ) )
         {
             _pending._submitSerial = pCache->getLayerBakeSerial();
             _pending._bakedHandle  = findResultHandle( _pending ); // 맡길 때의 타깃 — 그 사이 장치가 바뀌면 아래에서 머티리얼을 바꾼 뒤 2) 가 다시 굽는다

@@ -142,7 +142,7 @@ namespace sw
             Internal::approach( command, position, stage._hatch, range, bIdle );
             return command;
         }
-        if ( match.areGatesPowered() )
+        if ( match.isEveryGatePowered() )
         {
             // 열린 탈출구를 먼저, 없으면 가장 가까운 탈출구를 연다.
             optional<int32> gate = Internal::findNearest( stage._listGate, position );

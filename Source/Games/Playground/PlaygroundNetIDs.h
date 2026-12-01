@@ -55,6 +55,6 @@ namespace sw
                                                   PlaygroundNetObjectKind::HubGimmick, PlaygroundNetObjectKind::ShooterPawn, PlaygroundNetObjectKind::ShooterEnemy,
                                                   PlaygroundNetObjectKind::ShooterOwnerSchema, PlaygroundNetObjectKind::ShooterGimmick>;
 
-    static_assert( NetObjectIDRange::areDisjoint( PlaygroundNetIDs::kListHubRange ), "허브 복제 오브젝트 id 범위가 겹친다" );
-    static_assert( NetObjectIDRange::areDisjoint( PlaygroundNetIDs::kListShooterRange ), "사격장 복제 오브젝트 id 범위가 겹친다" );
+    static_assert( NetObjectIDRange::isDisjoint( PlaygroundNetIDs::kListHubRange ), "허브 복제 오브젝트 id 범위가 겹친다" );
+    static_assert( NetObjectIDRange::isDisjoint( PlaygroundNetIDs::kListShooterRange ), "사격장 복제 오브젝트 id 범위가 겹친다" );
 } // namespace sw

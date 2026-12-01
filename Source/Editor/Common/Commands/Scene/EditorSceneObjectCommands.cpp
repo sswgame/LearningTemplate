@@ -219,7 +219,7 @@ namespace sw::editor
                 if ( pComponent == nullptr )
                     return;
                 // 인스펙터 편집과 같은 규칙(`PropertyGridObjectEdit`) — 정지 상태면 되돌리기 기록과 dirty, 플레이 중이면 사본을 바로 바꾼다.
-                const bool           bRecord        = EditorPlaySessionSubsystem::areSceneEditsAllowed();
+                const bool           bRecord        = EditorPlaySessionSubsystem::allowsSceneEdits();
                 const ObjectSnapshot beforeSnapshot = bRecord ? EditorTransaction::captureSnapshot( pOwner ) : ObjectSnapshot{};
                 (void)pOwner->moveComponent( pComponent, direction ); // 끝 · 주 씬 컴포넌트면 그대로 — 켜짐 조건이 이미 막는다
                 if ( bRecord )
@@ -311,7 +311,7 @@ namespace sw::editor
         GameObjectManager* pManager = pOwner->getMutableManager();
         if ( pManager == nullptr )
             (void)pOwner->removeComponent( pComponent ); // 실패는 removeComponent 가 알리고 카드가 남는다
-        else if ( EditorPlaySessionSubsystem::areSceneEditsAllowed() )
+        else if ( EditorPlaySessionSubsystem::allowsSceneEdits() )
             (void)EditorSceneCommands::destroyComponent( transaction, pManager, pOwner, pComponent ); // 기록과 dirty 를 남긴다. 지울 수 없으면 그대로다
         else
             pManager->destroyComponent( pComponent ); // 플레이 사본이므로 Stop 이 되돌린다

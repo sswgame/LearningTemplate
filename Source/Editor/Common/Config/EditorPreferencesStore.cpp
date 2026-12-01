@@ -233,7 +233,7 @@ namespace sw::editor
     bool EditorPreferencesStore::isPropertyModified( const PropertyInfo& prop, const ObjectAddress current, const ObjectAddress defaultInstance )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        return PropertySerializer::canCarryProperty( prop, context ) && PropertySerializer::arePropertyValuesEqual( prop, current, defaultInstance, context ) == false;
+        return PropertySerializer::canCarryProperty( prop, context ) && PropertySerializer::isPropertyValueEqual( prop, current, defaultInstance, context ) == false;
     }
 
     void EditorPreferencesStore::resetSection( const EditorPreferencesRegistration& registration )

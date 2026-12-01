@@ -41,10 +41,10 @@ namespace
 
     struct SequenceNetSimTestUtil
     {
-        static bool areClientsConnected( const NetSimHarness& harness, void* pContext )
+        static bool isEveryLoopbackClientConnected( const NetSimHarness& harness, void* pContext )
         {
             (void)pContext;
-            return harness.areAllClientsConnected();
+            return harness.isEveryClientConnected();
         }
 
         static bool isPlaying( NetSimWorld& world, const utf8* pDirector )
@@ -108,7 +108,7 @@ namespace
             SW_EXPECT_TRUE( firstClient.has_value() && secondClient.has_value() );
             _firstClient  = firstClient.value_or( 0 );
             _secondClient = secondClient.value_or( 0 );
-            SW_EXPECT_TRUE( _harness.stepUntil( &SequenceNetSimTestUtil::areClientsConnected, nullptr, kConnectTickLimit ).has_value() );
+            SW_EXPECT_TRUE( _harness.stepUntil( &SequenceNetSimTestUtil::isEveryLoopbackClientConnected, nullptr, kConnectTickLimit ).has_value() );
             _harness.stepTicks( 10 );
         }
 

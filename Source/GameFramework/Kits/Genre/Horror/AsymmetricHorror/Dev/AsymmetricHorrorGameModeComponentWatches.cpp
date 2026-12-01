@@ -21,7 +21,7 @@ namespace sw
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorGenerators, "AsymmetricHorror.Generators", "Generators repaired", AsymmetricHorrorGameModeComponent,
                                 &AsymmetricHorrorGameModeComponent::getCompletedGenerators, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorPowered, "AsymmetricHorror.GatesPowered", "1 when the exit gates have power", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::areGatesPowered, Simulation );
+                                &AsymmetricHorrorGameModeComponent::isEveryGatePowered, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorOpenGates, "AsymmetricHorror.OpenGates", "Exit gates that stand open", AsymmetricHorrorGameModeComponent,
                                 &AsymmetricHorrorGameModeComponent::countOpenGates, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorEscaped, "AsymmetricHorror.Escaped", "Survivors who escaped", AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::countEscaped, Simulation );

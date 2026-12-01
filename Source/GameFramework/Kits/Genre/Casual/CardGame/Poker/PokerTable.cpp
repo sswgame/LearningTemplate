@@ -33,7 +33,7 @@ namespace sw
             }
 
             /** @brief 읽은 더미와 홀 카드가 트럼프 52장 안에서 겹치지 않는지 봅니다. 진행 중인 판의 자리는 홀 카드 두 장을 다 가집니다. */
-            [[nodiscard]] static bool areCardsValid( const vector<PokerSeat>& listSeat, const CardPile& deck, const CardPile& board, bool bHandRunning )
+            [[nodiscard]] static bool isEveryCardValid( const vector<PokerSeat>& listSeat, const CardPile& deck, const CardPile& board, bool bHandRunning )
             {
                 CardPile holes;
                 for ( const PokerSeat& seat : listSeat )
@@ -46,7 +46,7 @@ namespace sw
                             return false;
                     }
                 }
-                return CardPile::arePilesValid( { &holes, &deck, &board }, &CardPile::isStandardCard );
+                return CardPile::isPileSetValid( { &holes, &deck, &board }, &CardPile::isStandardCard );
             }
 
             static bool isSameSeatList( const vector<int32>& listLhsSeat, const vector<int32>& listRhsSeat )
@@ -582,7 +582,7 @@ namespace sw
         // 진행 중인 판은 차례인 자리가 있어야 이어진다. 끝난 판에는 차례가 없다.
         const bool bHandRunning = _street != PokerStreet::HandOver;
         io.check( bHandRunning ? _currentSeat >= 0 && canAct( _currentSeat ) : _currentSeat < 0 );
-        io.check( PokerTableInternal::areCardsValid( _listSeat, _deck, _board, bHandRunning ) );
+        io.check( PokerTableInternal::isEveryCardValid( _listSeat, _deck, _board, bHandRunning ) );
         _eventBuffer.clear();
     }
 

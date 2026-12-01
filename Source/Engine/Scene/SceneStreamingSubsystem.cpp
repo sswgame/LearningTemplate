@@ -290,7 +290,7 @@ namespace sw
                     return slotIndex;
             }
         }
-        // 좌표의 끝 조각이다 — 같은 좌표의 문서 조각이 먼저 지어진다(`areEarlierSlotsBuilt`). 떠 둔 상태가 빈 목록이라 오를 때 읽지 않는다.
+        // 좌표의 끝 조각이다 — 같은 좌표의 문서 조각이 먼저 지어진다(`isEveryEarlierSlotBuilt`). 떠 둔 상태가 빈 목록이라 오를 때 읽지 않는다.
         CellSlot& slot     = addSlot( cell, listDataLayer );
         slot._bContentHeld = SW_TRUE;
         return slot._slotIndex;
@@ -404,7 +404,7 @@ namespace sw
     {
         // 문서(쿠킹본)의 조각만 기다린다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각(런타임 스폰 · 걸어 온 NPC)은 바닥이 아니다.
         const bool bPending = slot._state != CellState::Loaded && slot._state != CellState::Failed;
-        return slot._bFromDocument && bPending && areSlotLayersActive( slot );
+        return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
     void SceneStreamingSubsystem::update( float32 deltaTime )
@@ -419,7 +419,7 @@ namespace sw
         for ( const uint32 slotIndex : _listActive )
         {
             const CellSlot& slot = getSlot( slotIndex );
-            if ( isWithinSources( slot._bounds, _settings._unloadMargin ) == false || areSlotLayersActive( slot ) == false )
+            if ( isWithinSources( slot._bounds, _settings._unloadMargin ) == false || isEverySlotLayerActive( slot ) == false )
                 _listScratchUnload.push_back( slotIndex );
         }
         if ( _listScratchUnload.empty() == false )
@@ -438,7 +438,7 @@ namespace sw
         const auto collectSlot = [this]( uint32 slotIndex )
         {
             const CellSlot& slot    = getSlot( slotIndex );
-            const bool      bStable = slot._state == CellState::Loaded || slot._state == CellState::Failed || areSlotLayersActive( slot ) == false; // 이미 올라 있거나 짓지 못한 셀이거나 레이어가 꺼졌다
+            const bool      bStable = slot._state == CellState::Loaded || slot._state == CellState::Failed || isEverySlotLayerActive( slot ) == false; // 이미 올라 있거나 짓지 못한 셀이거나 레이어가 꺼졌다
             if ( bStable == false )
                 _listScratchLoad.push_back( slotIndex ); // 원점 반경이 겹치면 같은 셀이 여럿 들어온다 — 아래에서 한 번에 거른다
         };
@@ -544,7 +544,7 @@ namespace sw
             for ( const uint32 slotIndex : _listScratchLoad )
             {
                 const CellSlot& slot = getSlot( slotIndex );
-                if ( slot._state != pass || ( pass == CellState::Ready && areEarlierSlotsBuilt( slotIndex ) == false ) )
+                if ( slot._state != pass || ( pass == CellState::Ready && isEveryEarlierSlotBuilt( slotIndex ) == false ) )
                     continue;
                 if ( bProgressed && budget.isExhausted() )
                     return; // 남은 셀은 다음 프레임에 잇는다
@@ -593,7 +593,7 @@ namespace sw
             slot._hlodObjectID = 0; // 사라졌다(레이어를 껐거나 매니저를 비웠다) — 다시 서면 아래에서 다시 푼다
         }
         // 대리는 조각의 레이어를 따른다 — 레이어가 꺼져 있으면 대리가 없으니 파일 id 를 찾지 않는다(프레임마다 헛찾기 없이).
-        if ( areSlotLayersActive( slot ) == false )
+        if ( isEverySlotLayerActive( slot ) == false )
             return nullptr;
         slot._hlodObjectID = _pScene->findObjectIDByFileID( slot._hlodFileID );
         return slot._hlodObjectID != 0 ? objects.findGameObjectByID( slot._hlodObjectID ) : nullptr;
@@ -677,12 +677,12 @@ namespace sw
         return false;
     }
 
-    bool SceneStreamingSubsystem::areSlotLayersActive( const CellSlot& slot ) const
+    bool SceneStreamingSubsystem::isEverySlotLayerActive( const CellSlot& slot ) const
     {
-        return slot._listDataLayer.empty() || _pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().areLayersActive( slot._listDataLayer );
+        return slot._listDataLayer.empty() || _pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().isEveryLayerActive( slot._listDataLayer );
     }
 
-    bool SceneStreamingSubsystem::areEarlierSlotsBuilt( const uint32 slotIndex ) const
+    bool SceneStreamingSubsystem::isEveryEarlierSlotBuilt( const uint32 slotIndex ) const
     {
         const auto indexIt = _mapCellIndex.find( makeCellKey( getSlot( slotIndex )._cell ) );
         if ( indexIt == _mapCellIndex.end() )
@@ -692,7 +692,7 @@ namespace sw
             if ( earlierIndex == slotIndex )
                 return true; // 조각은 문서 순서다 — 여기까지가 앞 조각이다
             const CellSlot& earlier   = getSlot( earlierIndex );
-            const bool      bComplete = earlier._state == CellState::Loaded || earlier._state == CellState::Failed || areSlotLayersActive( earlier ) == false;
+            const bool      bComplete = earlier._state == CellState::Loaded || earlier._state == CellState::Failed || isEverySlotLayerActive( earlier ) == false;
             if ( bComplete == false )
                 return false;
         }
@@ -786,7 +786,7 @@ namespace sw
 
         const uint32 toIndex  = findOrAddSlot( cell, listDataLayer );
         CellSlot&    to       = getSlot( toIndex );
-        const bool   bInRange = isWithinSources( to._bounds, _settings._unloadMargin ) && areSlotLayersActive( to );
+        const bool   bInRange = isWithinSources( to._bounds, _settings._unloadMargin ) && isEverySlotLayerActive( to );
         // 반경 안의 빈 조각(옮겨 온 것을 받으려 만든 것) — 올라 있는 조각으로 두고 오브젝트를 살려 받는다(사라졌다 나타나지 않게).
         const bool bEmptyAddedSlot = to._bFromDocument == false && to._state == CellState::Unloaded && to._listNode.empty() && to._listArrivedNode.empty() && to._listObjectID.empty();
         if ( bEmptyAddedSlot && bInRange )

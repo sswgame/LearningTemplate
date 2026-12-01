@@ -67,7 +67,7 @@ namespace sw
 
     expected<test::BaselineWriteMode> AutomationGoldenUtil::readWriteMode()
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return test::BaselineWriteMode::Off;
         bool               bUpdate        = false;
         bool               bRecordMissing = false;

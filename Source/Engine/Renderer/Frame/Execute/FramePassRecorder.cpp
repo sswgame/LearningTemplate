@@ -696,7 +696,7 @@ namespace sw
         // 뷰마다 한 번씩 돈다. 컬링 결과는 절두체에 종속이라, 메인 카메라로 거른 목록을 그림자 패스가
         // 쓰면 화면 밖에서 화면 안으로 그림자를 드리우는 물체가 사라진다. 언리얼이 뷰마다
         // FInstanceCullingContext 를 두는 것과 같은 이유다. 이번 프레임에 그리는 추가 뷰(CCTV, PiP)도 자기 슬롯을 돈다.
-        if ( _state._gpuScene.isUploaded() == false || _state._gpuScene.areIndirectCountsGPUFilled() == false )
+        if ( _state._gpuScene.isUploaded() == false || _state._gpuScene.isIndirectCountGPUFilled() == false )
             return;
         // 컬링이 읽는 버퍼(인스턴스 · 배치 표 · 차례 목록 · 슬롯 구간)는 GPU 개수 길을 정할 때 이미 보았다(`GPUScene::hasAllCullViewBuffers`).
         const bool bCullingUnavailable = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) == nullptr || _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) == nullptr;

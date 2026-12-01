@@ -371,7 +371,7 @@ namespace sw
     {
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
-        if ( engine::areEngineSubsystemsBound() && engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::DDC_DIR, overrideRoot ) )
+        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::DDC_DIR, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } } };
         const expected<DerivedDataConfig> config = ConfigSubsystem::readConfig( DerivedDataConfig::kConfigFile );
         if ( config.has_value() == false )

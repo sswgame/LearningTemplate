@@ -171,7 +171,7 @@ namespace sw
 
         if ( pTaskManager != nullptr )
             bindSubsystemSlots( pTaskManager );
-        else if ( engine::areEngineSubsystemsBound() )
+        else if ( engine::isEveryEngineSubsystemBound() )
             bindSubsystemSlots( &engine::getSubsystem<TaskSubsystem>() );
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
         _state._gpuPassTimeline.bindProfiler( _host._pProfiler );
@@ -528,7 +528,7 @@ namespace sw
     void FrameRenderer::uploadGPUScene( const RHIUploadPhase& phase )
     {
         // 컬링 컴퓨트가 개수를 만들지 업로드 전에 알려야 한다. 간접 인자의 초기값이 달라지기 때문이다.
-        // 실제로 그렇게 되었는지는 upload 뒤에 areIndirectCountsGPUFilled() 가 알려 준다.
+        // 실제로 그렇게 되었는지는 upload 뒤에 isIndirectCountGPUFilled() 가 알려 준다.
         _state._gpuScene.setIndirectCountsFilledByGPU( _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands() );
         // 모프 풀 오프셋은 배치 테이블에 실려 업로드 시점에 완성되어 있어야 한다.
         _passExecutor.getFramePassRecorder().prepareMeshMorphPool( phase );
@@ -541,7 +541,7 @@ namespace sw
         // 게임 스레드가 맡긴 텍스처 구간(지형 스플랫 칠하기)을 기록 전에 올린다. 전송은 이번 프레임이 기록한 것보다 먼저 실행되므로(전송 계약 3) 아무것도 기록하기 전에 한 번 부른다.
         // 렌더러마다 부르면 미리보기가 주 화면을 기록한 뒤에 전송을 내고(주 화면이 전이를 기록한 텍스처의 앞 상태가 어긋나고 백엔드마다 보는 내용이 다르다), 프레임당 상한 · 프레임 수를 여러 번 센다.
         // 그리지 않는 프레임도 같은 길이다 — 결정적 실행은 상한 없이 끝내므로 그리는 프레임이 따라잡을 몫이 남지 않는다.
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         // 결정적 실행(`FrameJobCompletion`)은 업로드 끝남을 이 자리에서 기다린다. 프레임당 개수 상한은 `FrameCountLimit` 이 스스로 푼다.
         // 새 머티리얼의 초기화는 여기서 하지 않는다 — 머티리얼은 게임 스레드 객체다(`Engine::submitRenderPacket`). 상수 버퍼는 `GPUScene::upload` 의 프록시가 만든다.
@@ -809,7 +809,7 @@ namespace sw
     {
         const bool bPipelineReady = _psoManager.getEnginePSO( RenderPassKind::ProbeUpdate ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::SceneVoxelize ) != nullptr;
         _state._probeUpdater.prepare( phase, _state._listFrameRealtimeProbe, _state._lightBuffer, _state._frameSkySource, _state._bHasFrameSky == SW_TRUE, bPipelineReady,
-                                      _state._gpuScene.areMeshesCreatedBeforeHandoff() == false, RenderConvergenceSample::readMaxGIError() );
+                                      _state._gpuScene.isEveryMeshCreatedBeforeHandoff() == false, RenderConvergenceSample::readMaxGIError() );
     }
 
     namespace
@@ -834,8 +834,8 @@ namespace sw
         if ( hdriPath != _state._skyHdriPath )
         {
             _state._skyHdriPath = hdriPath;
-            _state._skyHdriLoad = hdriPath.empty() || engine::areEngineSubsystemsBound() == false ? TextureHandle{}
-                                                                                                  : engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+            _state._skyHdriLoad = hdriPath.empty() || engine::isEveryEngineSubsystemBound() == false ? TextureHandle{}
+                                                                                                     : engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
         }
         if ( bHasSky == false )
         {
@@ -1556,7 +1556,7 @@ namespace sw
 
         // 렌더 텍스처는 캐시에서 빌린다 — 머티리얼이 같은 경로로 읽는다. 크기는 텍스처의 실제 크기다(먼저 만든 쪽이 정했다).
         const bool bRenderTexture       = view._outputKind == RenderViewOutputKind::RenderTexture;
-        const bool bBorrowRenderTexture = bRenderTexture && ( view._outputPath == request._renderTexture ) == false && engine::areEngineSubsystemsBound();
+        const bool bBorrowRenderTexture = bRenderTexture && ( view._outputPath == request._renderTexture ) == false && engine::isEveryEngineSubsystemBound();
         if ( bBorrowRenderTexture )
         {
             TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
@@ -1682,7 +1682,7 @@ namespace sw
         view._listTransparentBatchOrder = pOrder->_listBatchOrder;
         view._transparentTailBase       = pOrder->_tailBase;
         const uint32 tailCount          = static_cast<uint32>( pOrder->_pListRank->size() );
-        if ( _state._gpuScene.areIndirectCountsGPUFilled() )
+        if ( _state._gpuScene.isIndirectCountGPUFilled() )
         {
             // GPU 정렬이 순번으로 되돌린다(instance_sort.hlsl). 표는 뷰마다 자기 것 — 나눠 쓰면 뒤 업로드가 앞 디스패치를 덮는다(정렬 CB 와 같은 함정).
             if ( view._transparentRank.ensureCapacity( _pDevice, sizeof( uint32 ), tailCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )

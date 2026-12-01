@@ -734,7 +734,7 @@ namespace sw::editor
         if ( pContainer == nullptr )
             return;
         // 원소 위젯도 같은 규칙을 받아야 한다. `ReadOnly` 가 단추만 가리면 `ReadOnly` 컨테이너의 원소가 그대로 편집된다.
-        const bool bElementDisabled = bDisabled || EditorSessionPolicy::areContainerElementEditsAllowed( bReadOnly, true ) == false;
+        const bool bElementDisabled = bDisabled || EditorSessionPolicy::allowsContainerElementEdits( bReadOnly, true ) == false;
 
         const ISequenceContainerWrapper* pSeq = prop._containerWrapper->asSequence();
         if ( pSeq == nullptr )
@@ -1291,7 +1291,7 @@ namespace sw::editor
 
     void PropertyGridViewModel::ensureEditSpan( const RowBinding& binding, string_view label )
     {
-        if ( _pObject == nullptr || EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
+        if ( _pObject == nullptr || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             return;
         // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입힌다(`notifyRowEdited`).
         const RowBinding* pRoot = findValueBinding( binding._rootRowID );
@@ -1317,7 +1317,7 @@ namespace sw::editor
 
     void PropertyGridViewModel::trackComponentRegion( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, bool bActive, string_view label )
     {
-        if ( bActive == false || EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
+        if ( bActive == false || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             return;
         // 행 키(`_key`)와 겹치지 않게 영역 씨앗을 섞는다.
         static constexpr uint64 kRegionSeed = 0x5245474E494F4E00ull;

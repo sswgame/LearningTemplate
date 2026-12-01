@@ -527,7 +527,7 @@ namespace sw
                     source._record = ShaderSourceRecord{};
                 for ( const vector<CookInput>& listInput : source._record.getInputLists() )
                 {
-                    source._listFresh.push_back( session.areInputsFresh( listInput ) ? 1 : 0 );
+                    source._listFresh.push_back( session.isEveryInputFresh( listInput ) ? 1 : 0 );
                 }
                 return source;
             }

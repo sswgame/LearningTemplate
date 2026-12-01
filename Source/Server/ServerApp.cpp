@@ -667,7 +667,7 @@ namespace sw
     bool ServerApp::collectPreviousCrashes()
     {
         const AbsolutePath crashFolder = engine::getSubsystem<CrashHandler>().getReportFolder();
-        if ( crashFolder.empty() || engine::areEngineSubsystemsBound() == false )
+        if ( crashFolder.empty() || engine::isEveryEngineSubsystemBound() == false )
             return true;
         CrashReportSubsystem& crashReports  = engine::getSubsystem<CrashReportSubsystem>();
         const AbsolutePath    reportsFolder = crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName );
@@ -704,7 +704,7 @@ namespace sw
         // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
         const int32                    serviceConnections = getServiceConnectionCount();
         const int32                    openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
-        const GameNetSessionSubsystem* pNetSession        = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
+        const GameNetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
         const int32                    gameConnections    = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server ? pNetSession->getConnectedCount() : 0;
         return serviceConnections + gameConnections + openJob;
     }
@@ -722,7 +722,7 @@ namespace sw
         notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
-        GameNetSessionSubsystem* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
+        GameNetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )

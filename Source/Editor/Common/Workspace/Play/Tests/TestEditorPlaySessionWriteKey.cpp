@@ -52,14 +52,14 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
 {
     EditorPlayStateSnapshot state;
     SW_EXPECT_TRUE( state.isStopped() );
-    SW_EXPECT_TRUE( state.areSceneEditsAllowed() );
+    SW_EXPECT_TRUE( state.allowsSceneEdits() );
     SW_EXPECT_FALSE( EditorPlaySessionSubsystem::getUIState().isPlaying() ); // 에디터 범위가 없으면 "정지"
 
     state._state        = PlaySessionState::Paused;
     state._bPendingStep = SW_TRUE;
     SW_EXPECT_TRUE( state.isPlaying() );
     SW_EXPECT_TRUE( state.isPlayerActive() );
-    SW_EXPECT_FALSE( state.areSceneEditsAllowed() );
+    SW_EXPECT_FALSE( state.allowsSceneEdits() );
 
     state._bSimulate = SW_TRUE;
     SW_EXPECT_TRUE( state.isSimulating() );
@@ -67,5 +67,5 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
 
     EditorPlayStateSnapshot held;
     held._bSceneEditsHeld = SW_TRUE;
-    SW_EXPECT_FALSE( held.areSceneEditsAllowed() );
+    SW_EXPECT_FALSE( held.allowsSceneEdits() );
 }

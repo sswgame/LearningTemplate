@@ -117,7 +117,7 @@ namespace sw
         const bool    bNeedsVariable = step._kind == "Variable";
         const string* pVariable      = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
         const bool    bUnknownVariable =
-            pVariable != nullptr && ( engine::areEngineSubsystemsBound() == false || engine::getSubsystem<GlobalVariableManager>().findVariable( *pVariable ) == nullptr );
+            pVariable != nullptr && ( engine::isEveryEngineSubsystemBound() == false || engine::getSubsystem<GlobalVariableManager>().findVariable( *pVariable ) == nullptr );
         if ( bUnknownVariable )
         {
             outName = *pVariable;
@@ -126,7 +126,7 @@ namespace sw
 
         // 입력 단계(`Tap` · `Press` · `Release`)의 검사 함수가 `slot` 의 키 · 버튼 이름을 리플렉션 enum 표(`findKeyByName` — 엔진 서비스의 TypeRegistry)에 묻는다.
         const string* pSlot = step.findAttribute( "slot" );
-        if ( pSlot != nullptr && engine::areEngineSubsystemsBound() == false )
+        if ( pSlot != nullptr && engine::isEveryEngineSubsystemBound() == false )
         {
             outName = *pSlot;
             return AutomationStepDependency::InputSlot;

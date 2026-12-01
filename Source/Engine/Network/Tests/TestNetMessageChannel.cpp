@@ -54,9 +54,9 @@ namespace
     constexpr NetObjectIDRange kArrEmptyRange[] = {
         { 5, 5 }
     };
-    static_assert( NetObjectIDRange::areDisjoint( kArrDisjointRange ) );
-    static_assert( NetObjectIDRange::areDisjoint( kArrOverlapRange ) == false );
-    static_assert( NetObjectIDRange::areDisjoint( kArrEmptyRange ) == false );
+    static_assert( NetObjectIDRange::isDisjoint( kArrDisjointRange ) );
+    static_assert( NetObjectIDRange::isDisjoint( kArrOverlapRange ) == false );
+    static_assert( NetObjectIDRange::isDisjoint( kArrEmptyRange ) == false );
     static_assert( kArrDisjointRange[0].contains( 9 ) && kArrDisjointRange[0].contains( 10 ) == false && kArrDisjointRange[1].getCount() == 10 );
 
     // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xC0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:

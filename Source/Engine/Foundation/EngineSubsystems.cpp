@@ -17,7 +17,7 @@ namespace sw
         /** @brief 바인딩한 범위입니다(칸이 없는 타입의 조회 창구). */
         const ISubsystemLocator* s_pSubsystems{ nullptr };
         /**
-         * @brief `areEngineSubsystemsBound()` 의 답입니다. bind/unbind 때만 바뀝니다.
+         * @brief `isEveryEngineSubsystemBound()` 의 답입니다. bind/unbind 때만 바뀝니다.
          * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 필수 칸을 훑으면 캐스트 비용의 절반이 됩니다.
          */
         atomic<bool> s_bServicesBound{ false };
@@ -49,7 +49,7 @@ namespace sw
             return s_pSubsystems;
         }
 
-        bool areEngineSubsystemsBound()
+        bool isEveryEngineSubsystemBound()
         {
             return s_bServicesBound.load( std::memory_order_acquire );
         }

@@ -809,7 +809,7 @@ SW_TEST_CASE( NetEndpointTest, DisconnectMidMessageLeavesNoFragmentsBehind )
     SW_REQUIRE_EQUAL( 0, cluster.getServer().getConnectedCount() );
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     cluster.run( 0.5 );
-    SW_REQUIRE_TRUE( cluster.areClientsConnected() );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
     const vector<uint8> smallMessage = NetTestUtil::makePatternMessage( 9u, 16 );
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, smallMessage ) );
@@ -841,7 +841,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
         const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, Duration::fromSeconds( 20 ) );
         SW_EXPECT_TRUE_MSG( seconds > 9.0 && seconds < 12.5, "a 20 KB/s cap paces 192 KB to about ten seconds" );
-        SW_EXPECT_TRUE( cluster.areClientsConnected() );
+        SW_EXPECT_TRUE( cluster.isEveryLoopbackClientConnected() );
         SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
         const NetConnection* pClientSide = cluster.getClient( 0 ).findConnection( 0 );
         SW_REQUIRE_TRUE( pClientSide != nullptr );
@@ -877,7 +877,7 @@ SW_TEST_CASE( NetEndpointTest, SaturatedConnectionIsReportedUntilTheQueueDrains 
     NetConnectionStats stats;
     SW_REQUIRE_TRUE( client.getConnectionStats( 0, stats ) );
     SW_EXPECT_TRUE( stats._expiredUnreliableCount > 0 ); // 다 싣지 못한 것은 기다리다 버렸다
-    SW_EXPECT_TRUE( cluster.areClientsConnected() );
+    SW_EXPECT_TRUE( cluster.isEveryLoopbackClientConnected() );
 }
 
 /**
@@ -1055,7 +1055,7 @@ SW_TEST_CASE( NetEndpointTest, LostDisconnectIsSentAgainToAPeerStillTalking )
     cluster.setConditions( conditions );
     cluster.getServer().disconnect( 0, NetLinger::none() ); // 알림 셋을 모두 잃는다
     cluster.run( 0.1 );
-    SW_EXPECT_TRUE( cluster.areClientsConnected() );
+    SW_EXPECT_TRUE( cluster.isEveryLoopbackClientConnected() );
     cluster.setConditions( NetEmulationConditions{} );
     cluster.run( 2.0 );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Disconnected );

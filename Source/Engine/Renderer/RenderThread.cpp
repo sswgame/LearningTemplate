@@ -410,7 +410,7 @@ namespace sw
             if ( _stop.isStopRequested() && currentTail == _head.load( std::memory_order_acquire ) )
             {
                 // 이 스레드가 태스크를 기다리며 받은 도우미 슬롯을 반환한다. 렌더 스레드는 백엔드 교체와 토글마다 새로 만들어진다.
-                if ( engine::areEngineSubsystemsBound() )
+                if ( engine::isEveryEngineSubsystemBound() )
                     engine::getSubsystem<TaskSubsystem>().releaseCurrentThreadHelperSlot();
                 break;
             }

@@ -352,7 +352,7 @@ namespace sw
         /** @brief 생존자 팀 번호(`getMatch().getWinningTeam()` 과 견준다)를 반환합니다. `start` 전이면 -1 입니다. */
         int32             getSurvivorTeam() const { return _survivorTeam; }
         int32             getCompletedGeneratorCount() const { return _completedGeneratorCount; }
-        bool              areGatesPowered() const { return _bGatesPowered == SW_TRUE; }
+        bool              isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
         bool              isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
         bool              isCollapseStarted() const { return _bCollapseStarted == SW_TRUE; }
         float32           getCollapseRemaining() const { return _collapseRemaining.getRemaining(); }

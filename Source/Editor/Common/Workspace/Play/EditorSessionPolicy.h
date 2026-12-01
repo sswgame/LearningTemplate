@@ -57,7 +57,7 @@ namespace sw::editor
             return choice == EditorUnsavedChoice::Discard;
         }
         /** @brief Stopped 이고 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`)이 없을 때만 씬 오브젝트 편집을 허용합니다. */
-        static bool areSceneEditsAllowed( bool bPlayStopped, bool bEditsHeld ) { return bPlayStopped == true && bEditsHeld == false; }
+        static bool allowsSceneEdits( bool bPlayStopped, bool bEditsHeld ) { return bPlayStopped == true && bEditsHeld == false; }
         /**
          * @brief 컨테이너 원소를 제자리에서 편집해도 되는지 판단합니다. 두 조건이 모두 허락해야 합니다.
          * @param bReadOnly                 프로퍼티가 `ReadOnly` 로 표시되어 있으면 true 입니다.
@@ -67,7 +67,7 @@ namespace sw::editor
          *          연관 컨테이너에서는 더 나쁘다. 원소가 곧 정렬 키이므로 제자리 편집이 트리를 깨뜨린다. 두 조건을 여기
          *          한곳에 모아 테스트가 지키게 한다.
          */
-        static bool areContainerElementEditsAllowed( bool bReadOnly, bool bAllowsInPlaceElementWrite )
+        static bool allowsContainerElementEdits( bool bReadOnly, bool bAllowsInPlaceElementWrite )
         {
             return bReadOnly == false && bAllowsInPlaceElementWrite == true;
         }

@@ -240,7 +240,7 @@ namespace sw::editor
         // 상단 툴바에는 생성 버튼과 검색창이 있다
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
         {
-            const bool bEditsAllowed = areSceneEditsAllowed();
+            const bool bEditsAllowed = allowsSceneEdits();
             if ( bEditsAllowed == false )
             {
                 EditorWidgets::drawChip( SW_LOCKEY( "EdWidget", "PlayMode" ), SW_THEME_COLOR( "Signal", "Warning" ) );
@@ -448,7 +448,7 @@ namespace sw::editor
 
     void HierarchyPanel::drawInlineRename( const HierarchyRowEntry& entry )
     {
-        if ( entry._bRenaming == 0 || areSceneEditsAllowed() == false )
+        if ( entry._bRenaming == 0 || allowsSceneEdits() == false )
             return;
 
         HierarchyViewModel& viewModel = HierarchyViewModel::get();

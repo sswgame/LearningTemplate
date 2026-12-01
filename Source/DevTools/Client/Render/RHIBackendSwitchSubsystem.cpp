@@ -42,7 +42,7 @@ namespace sw
             /** @brief gv_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
             static GlobalVariableInfo* findBackendVariable()
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return nullptr;
                 return engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
             }

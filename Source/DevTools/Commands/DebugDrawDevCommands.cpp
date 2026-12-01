@@ -22,7 +22,7 @@ namespace sw
         {
             static bool runDebugDrawCategory( const vector<string>& listArgument, string& outReply )
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return false;
                 DebugDrawQueueSubsystem& queue = engine::getSubsystem<DebugDrawQueueSubsystem>();
                 if ( listArgument.empty() )
@@ -53,7 +53,7 @@ namespace sw
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 답을 적고 nullptr 입니다. */
             static VisualLoggerSubsystem* findLogger( string& outReply )
             {
-                VisualLoggerSubsystem* pLogger = engine::areEngineSubsystemsBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr;
+                VisualLoggerSubsystem* pLogger = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr;
                 if ( pLogger == nullptr )
                     outReply = "vlog: the visual logger is not available";
                 return pLogger;
@@ -137,7 +137,7 @@ namespace sw
                 if ( StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), frame ) == false || frame < 0 )
                     return false;
                 VisualLoggerSubsystem*   pLogger = findLogger( outReply );
-                DebugDrawQueueSubsystem* pQueue  = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
+                DebugDrawQueueSubsystem* pQueue  = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
                 if ( pLogger == nullptr )
                     return true;
                 if ( pQueue == nullptr )

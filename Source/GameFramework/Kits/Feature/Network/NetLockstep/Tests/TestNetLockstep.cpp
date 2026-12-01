@@ -156,7 +156,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     conditions._lossRate = 0.05f;
     test::LoopbackCluster cluster( 31u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 2, conditions );
-    SW_REQUIRE_TRUE( cluster.areClientsConnected() );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
     vector<LockstepSession>     listSession( 3 );
     vector<uint32>              listHash( 3, Hash::kSeed32 );
@@ -247,7 +247,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     conditions._lossRate = 0.05f;
     test::LoopbackCluster cluster( 31u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, conditions );
-    SW_REQUIRE_TRUE( cluster.areClientsConnected() );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
     NetLockstepTestInternal::TrackedDuel arrGame[2];
     RollbackSession                      arrSession[2];
@@ -390,7 +390,7 @@ SW_TEST_CASE( NetLockstepTest, RematchFollowsTheServerWorldAndResendsLostInputs 
 {
     test::LoopbackCluster cluster( 33u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
-    SW_REQUIRE_TRUE( cluster.areClientsConnected() );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
     NetMessageRouter serverRouter;
     NetMessageRouter clientRouter;
     LockstepConfig   settings;

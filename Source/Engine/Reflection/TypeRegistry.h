@@ -84,7 +84,7 @@ namespace sw
          */
         void markAllModuleTypesRegistered();
         /** @brief `markAllModuleTypesRegistered` 가 불렸으면 true 입니다. 씬을 읽어도 되는지 나타냅니다. */
-        bool areAllModuleTypesRegistered() const;
+        bool isEveryModuleTypeRegistered() const;
 
         // ------------------------------------------------------------------------------
         // 3) 단건 등록과 별칭: REFLECT(Alias=…), ReflectBuiltins 코드젠

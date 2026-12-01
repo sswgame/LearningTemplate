@@ -162,7 +162,7 @@ namespace sw
             }
 
             /** @brief 시즌 보드의 시즌 목록 규칙을 검사합니다. id 는 1 이상이고 유일해야 하며, 시작이 끝보다 앞서야 합니다. 보상 구간은 1 ≤ from ≤ to 이고 자산, 수량, 우편 제목이 있어야 합니다. */
-            static bool areSeasonsValid( const LeaderboardDef& definition )
+            static bool isEverySeasonValid( const LeaderboardDef& definition )
             {
                 if ( definition._reset != LeaderboardReset::Season )
                     return definition._listSeason.empty();
@@ -911,7 +911,7 @@ namespace sw
         {
             bRewardOk = bRewardOk && ( definition._bClientSubmit == false || season._listRewardTier.empty() );
         }
-        if ( bValid == false || bSourceOk == false || bRewardOk == false || LeaderboardLogicInternal::areSeasonsValid( definition ) == false )
+        if ( bValid == false || bSourceOk == false || bRewardOk == false || LeaderboardLogicInternal::isEverySeasonValid( definition ) == false )
         {
             if ( bRewardOk == false )
                 SW_LOG_ERROR_ID( "LeaderboardLogic.ClientSubmitBoardHasReward", "Leaderboard '%#' takes client-submitted scores and cannot pay season rewards - remove ClientSubmit or the Reward tiers",

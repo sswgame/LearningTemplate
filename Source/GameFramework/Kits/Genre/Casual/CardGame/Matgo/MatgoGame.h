@@ -304,7 +304,7 @@ namespace sw
         void stealPi( int32 player );
         void finishTurn( int32 player );
         void finishGame( int32 winner );
-        bool areHandsEmpty() const;
+        bool isEveryHandEmpty() const;
 
     private:
         SW_CODEC_STATE vector<MatgoPlayer> _listPlayer;

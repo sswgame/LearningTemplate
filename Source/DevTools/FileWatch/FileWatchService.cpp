@@ -267,7 +267,7 @@ namespace sw
             /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
             static AutomationReadiness readPendingChanges()
             {
-                const FileWatchService* pFileWatch = engine::areEngineSubsystemsBound() ? engine::findSubsystem<FileWatchService>() : nullptr;
+                const FileWatchService* pFileWatch = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<FileWatchService>() : nullptr;
                 if ( pFileWatch == nullptr )
                     return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
                 const uint32 pendingRootCount = pFileWatch->getPendingRootCount();

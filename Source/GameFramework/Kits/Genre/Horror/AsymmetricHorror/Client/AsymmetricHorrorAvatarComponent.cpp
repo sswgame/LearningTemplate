@@ -185,7 +185,7 @@ namespace sw
         for ( int32 index = 0; index < match.getGateCount(); ++index )
         {
             const AsymmetricHorrorGate& gate   = *match.findGate( index );
-            const SRGBColor&            closed = match.areGatesPowered() ? _poweredGateColor : _closedGateColor;
+            const SRGBColor&            closed = match.isEveryGatePowered() ? _poweredGateColor : _closedGateColor;
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( gate._position ), Internal::kGateSize, gate._progress.isCompleted() ? _openGateColor : closed );
         }
         for ( const float3& hook : stage._listHook )

@@ -36,7 +36,7 @@ namespace sw
 
             static TextureCache* findTextureCache()
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return nullptr;
                 return &engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             }

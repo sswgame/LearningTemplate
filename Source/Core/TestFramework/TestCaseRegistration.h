@@ -171,7 +171,7 @@ namespace sw::test
      */
     SW_API bool checkSnapshot( string_view name, string_view actual, const utf8* pFile, int32 line );
 
-    /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndex`)는 그 정수다 — 부호가 다른 정수 규칙(`areValuesEqual`)이 표지에도 선다. */
+    /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndex`)는 그 정수다 — 부호가 다른 정수 규칙(`isValueEqual`)이 표지에도 선다. */
     template <typename T>
     constexpr const T& toComparable( const T& value )
     {
@@ -213,7 +213,7 @@ namespace sw::test
      *        `==` 의 부호 변환(-1 == 0xFFFFFFFF)으로 잘못 통과하지 않고 경고도 내지 않는다.
      */
     template <typename TExpected, typename TActual>
-    constexpr bool areValuesEqual( const TExpected& expected, const TActual& actual )
+    constexpr bool isValueEqual( const TExpected& expected, const TActual& actual )
     {
         using TLhs = std::decay_t<TExpected>;
         using TRhs = std::decay_t<TActual>;
@@ -236,7 +236,7 @@ namespace sw::test
     bool checkEqual( const TExpected& expected, const TActual& actual, const utf8* pExpression, const utf8* pFile, int32 line )
     {
         countAssertion();
-        if ( areValuesEqual( toComparable( expected ), toComparable( actual ) ) )
+        if ( isValueEqual( toComparable( expected ), toComparable( actual ) ) )
             return true;
         const string expectedText = describeValue( toComparable( expected ) );
         const string actualText   = describeValue( toComparable( actual ) );

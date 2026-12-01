@@ -11,7 +11,7 @@ namespace sw::editor
 {
     /**
      * @struct EditorUndoCommands
-     * @brief 되돌리기 · 다시 하기 · 그 시점으로 가기 · 기록 지우기의 입구입니다. 편집 잠금(플레이 · 베이크 중 — `EditorPlaySessionSubsystem::areSceneEditsAllowed`)이면 거절하고,
+     * @brief 되돌리기 · 다시 하기 · 그 시점으로 가기 · 기록 지우기의 입구입니다. 편집 잠금(플레이 · 베이크 중 — `EditorPlaySessionSubsystem::allowsSceneEdits`)이면 거절하고,
      *        열린 편집(거래 · 상호작용)은 스택이 거절한다(`CommandStack::isEditOpen`).
      * @details 예전에는 History 창이 그리는 도중 스택을 바로 불러 편집 잠금을 건너뛰었다 — 베이크 중에도 기록 줄을 누르면 씬이 되돌아갔다(감사 E-2).
      *          언리얼 `UTransBuffer::CanUndo`(열린 트랜잭션 · PIE 면 거절)를 메뉴 · 단축키 · Undo History 창이 함께 묻는 것과 같은 자리다.

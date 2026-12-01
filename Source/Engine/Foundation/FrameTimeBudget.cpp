@@ -11,7 +11,7 @@ namespace sw
 {
     FrameJobCompletion FrameJobCompletion::current() noexcept
     {
-        return engine::areEngineSubsystemsBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : FrameJobCompletion{};
+        return engine::isEveryEngineSubsystemBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : FrameJobCompletion{};
     }
 
     FrameJobCompletion FrameJobCompletion::fromPolicy( const DeterministicRunPolicy& policy ) noexcept

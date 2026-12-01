@@ -192,7 +192,7 @@ namespace sw
     template <typename TEnum, TEnum... kValues>
     using NetMessageKindTable = NetIDTable<NetMessageKindPolicy, TEnum, kValues...>;
 
-    /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 `areDisjoint` 를 static_assert 로 건다. */
+    /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 `isDisjoint` 를 static_assert 로 건다. */
     struct NetObjectIDRange
     {
         uint32 _first;
@@ -204,7 +204,7 @@ namespace sw
 
         /** @brief 구간마다 비지 않았고 서로 겹치지 않으면 true 입니다. */
         template <size_t N>
-        static constexpr bool areDisjoint( const NetObjectIDRange ( &arrRange )[N] )
+        static constexpr bool isDisjoint( const NetObjectIDRange ( &arrRange )[N] )
         {
             for ( size_t left = 0; left < N; ++left )
             {

@@ -31,7 +31,7 @@ namespace sw
             /** @brief 런타임이 쓰는 물리 표입니다. 초기화된 `PhysicsSubsystem` 이 있으면 그것, 없으면 파일을 한 번(스레드 안전하게) 읽은 것이다. */
             static const PhysicsSettings& getSettings()
             {
-                const PhysicsSubsystem* pSystem = engine::areEngineSubsystemsBound() ? engine::findSubsystem<PhysicsSubsystem>() : nullptr;
+                const PhysicsSubsystem* pSystem = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<PhysicsSubsystem>() : nullptr;
                 if ( pSystem != nullptr && pSystem->isInitialized() )
                     return pSystem->getSettings();
                 static const PhysicsSettings s_settingsFromFile = loadSettingsFromFile();

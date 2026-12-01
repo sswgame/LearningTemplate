@@ -222,11 +222,11 @@ namespace sw
             return;
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위(코어, 공포, 솔질, 깃발)는 `PROPERTY( Min · Max )` 가 지킨다. 유대는 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다.
         io.check( _bondXPCarry < 1.0f && _bond.getXP() <= _bond.getTotalXP() && _bond.getLevel() <= MathUtil::max( 1, _pCatalog->getBondCurve().getMaxLevel() ) );
-        io.check( areAbilitiesUnlocked() );
+        io.check( hasUnlockedAbilities() );
         _eventBuffer.clear();
     }
 
-    bool WesternHorse::areAbilitiesUnlocked() const
+    bool WesternHorse::hasUnlockedAbilities() const
     {
         if ( VectorUtil::findDuplicate( _listAbility ) != nullptr )
             return false;

@@ -461,7 +461,7 @@ namespace sw
             return 0;
         }
         const TypeRegistry& registry = *services._pTypeRegistry;
-        if ( registry.areAllModuleTypesRegistered() == false )
+        if ( registry.isEveryModuleTypeRegistered() == false )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookRanBefore", "Scene cook ran before every module registered its types - nothing is cooked (cook after the ModuleLoadStage startup step)" );
             ++outFailedCount;

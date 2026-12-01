@@ -168,7 +168,7 @@ namespace sw
 
     void DynamicGameModuleManager::onAfterKitReload()
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         vector<Scene*> listScene;
         engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );

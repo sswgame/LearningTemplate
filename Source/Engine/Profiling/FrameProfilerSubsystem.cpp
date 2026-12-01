@@ -132,7 +132,7 @@ namespace sw
 
     ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
         fixed_string<constant::buffer::kMax128> scopeName;
         scopeName.append( pPrefix );

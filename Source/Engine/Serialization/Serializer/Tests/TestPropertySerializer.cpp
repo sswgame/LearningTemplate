@@ -165,7 +165,7 @@ SW_TEST_CASE( PropertySerializerTest, ReflectionReadsCaseVariantKeysIntoTheField
 SW_TEST_CASE( PropertySerializerTest, PropertyValuesCompareByType )
 {
     const auto isEqualField = []( const utf8* pName, const SerializerSample& a, const SerializerSample& b )
-    { return PropertySerializer::arePropertyValuesEqual( getSampleProperty( pName ), ObjectAddress{ &a }, ObjectAddress{ &b }, getContext() ); };
+    { return PropertySerializer::isPropertyValueEqual( getSampleProperty( pName ), ObjectAddress{ &a }, ObjectAddress{ &b }, getContext() ); };
     const SerializerSample base;
     SerializerSample       changed;
     for ( const utf8* pName : { "_count", "_ratio", "_name", "_small", "_mode", "_bFirst", "_path" } )
@@ -195,14 +195,14 @@ SW_TEST_CASE( PropertySerializerTest, PropertyValuesCompareByType )
     SerializerSampleGroup left;
     left._listText = { "a", "b" };
     SerializerSampleGroup right{ left };
-    SW_EXPECT_TRUE( PropertySerializer::arePropertyValuesEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
-    SW_EXPECT_TRUE( PropertySerializer::arePropertyValuesEqual( *pPart, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
+    SW_EXPECT_TRUE( PropertySerializer::isPropertyValueEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
+    SW_EXPECT_TRUE( PropertySerializer::isPropertyValueEqual( *pPart, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
     right._listText[1] = "c"; // 개수는 같다
     right._part._extra = 2.0f;
-    SW_EXPECT_FALSE( PropertySerializer::arePropertyValuesEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
-    SW_EXPECT_FALSE( PropertySerializer::arePropertyValuesEqual( *pPart, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
+    SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
+    SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( *pPart, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
     right._listText = { "a" };
-    SW_EXPECT_FALSE( PropertySerializer::arePropertyValuesEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
+    SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
 }
 
 /** @brief [PropertySerializerTest] 비트필드 하나를 글로 쓰거나 옮겨도 같은 바이트의 이웃 비트는 그대로이고, 불리언이 아닌 글은 거절한다 */
@@ -221,9 +221,9 @@ SW_TEST_CASE( PropertySerializerTest, BitFieldHelpersTouchOnlyTheirOwnBit )
 
     SerializerSample target;
     target._bSecond = 1;
-    SW_EXPECT_FALSE( PropertySerializer::arePropertyValuesEqual( first, ObjectAddress{ &sample }, ObjectAddress{ &target }, getContext() ) );
+    SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( first, ObjectAddress{ &sample }, ObjectAddress{ &target }, getContext() ) );
     SW_REQUIRE_TRUE( PropertySerializer::copyPropertyValue( first, ObjectAddress{ &sample }, MutableObjectAddress{ &target }, getContext() ) );
-    SW_EXPECT_TRUE( PropertySerializer::arePropertyValuesEqual( first, ObjectAddress{ &sample }, ObjectAddress{ &target }, getContext() ) );
+    SW_EXPECT_TRUE( PropertySerializer::isPropertyValueEqual( first, ObjectAddress{ &sample }, ObjectAddress{ &target }, getContext() ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( target._bFirst ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( target._bSecond ) ); // 이웃 비트는 옮기지 않았다
 
@@ -1141,7 +1141,7 @@ SW_TEST_CASE( ValueSerializerTest, MaxCountRejectsLongerValuesOnRead )
     SW_EXPECT_TRUE( listError[0].find( "_listValue has 3 entries" ) != string::npos );
 
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_FALSE( PropertyConstraints::areValuesWithinDeclaredRanges( countedType, ObjectAddress{ &longList } ) );
+    SW_EXPECT_FALSE( PropertyConstraints::isEveryValueWithinDeclaredRange( countedType, ObjectAddress{ &longList } ) );
     SerializerSampleCounted fromLongName;
     SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongName, countedType, R"({"_name":"abcde"})" ).isRead() );
     SerializerSampleCounted fromLongList;

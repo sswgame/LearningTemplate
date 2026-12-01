@@ -59,7 +59,7 @@ namespace sw
             }
 
             /** @brief 더미 넷이 덱(@p cardCount 장)을 빠짐없이 한 장씩 나눠 가지는지 반환합니다. 전투 중에 카드는 더미 사이를 옮겨 다닐 뿐 늘거나 줄지 않습니다. */
-            [[nodiscard]] static bool arePilesExactlyDeck( const vector<const CardPile*>& listPile, size_t cardCount )
+            [[nodiscard]] static bool isPileSetExactlyDeck( const vector<const CardPile*>& listPile, size_t cardCount )
             {
                 size_t heldCount = 0;
                 for ( const CardPile* pPile : listPile )
@@ -69,7 +69,7 @@ namespace sw
                 // 카드 번호는 `getCardDef` 가 찾는 덱 index 이고 무늬와 숫자는 쓰지 않는다(`initialize` 가 0 으로 둔다).
                 const auto isDeckCard = [cardCount]( const Card& card )
                 { return card._id < cardCount && card._suit == 0 && card._rank == 0; };
-                return heldCount == cardCount && CardPile::arePilesValid( listPile, isDeckCard );
+                return heldCount == cardCount && CardPile::isPileSetValid( listPile, isDeckCard );
             }
         };
     } // namespace
@@ -310,7 +310,7 @@ namespace sw
         io.check( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
         // 끝난 판은 끝난 이유가 값에 남는다(이긴 적 없는데 이겼다고 적은 바이트를 받지 않는다).
         io.check( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
-        io.check( _hand.getCount() <= _settings._handLimit && CardBattleInternal::arePilesExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
+        io.check( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
     }
 
 } // namespace sw

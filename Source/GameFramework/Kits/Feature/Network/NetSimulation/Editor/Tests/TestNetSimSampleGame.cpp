@@ -28,10 +28,10 @@ namespace
             return float2{ 1.0f, 0.0f };
         }
 
-        static bool areClientsConnected( const NetSimHarness& harness, void* pContext )
+        static bool isEveryLoopbackClientConnected( const NetSimHarness& harness, void* pContext )
         {
             (void)pContext;
-            return harness.areAllClientsConnected();
+            return harness.isEveryClientConnected();
         }
 
         [[nodiscard]] static bool findAvatarX( NetSimWorld& world, uint32 netObjectID, float32& outX )
@@ -65,7 +65,7 @@ namespace
             SW_EXPECT_TRUE( firstClient.has_value() && secondClient.has_value() );
             _firstClient  = firstClient.value_or( 0 );
             _secondClient = secondClient.value_or( 0 );
-            SW_EXPECT_TRUE( _harness.stepUntil( &NetSimSampleGameTestUtil::areClientsConnected, nullptr, kConnectTickLimit ).has_value() );
+            SW_EXPECT_TRUE( _harness.stepUntil( &NetSimSampleGameTestUtil::isEveryLoopbackClientConnected, nullptr, kConnectTickLimit ).has_value() );
             _harness.stepTicks( 10 );
         }
     };

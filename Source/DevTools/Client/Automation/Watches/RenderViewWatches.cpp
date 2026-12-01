@@ -99,7 +99,7 @@ namespace sw
             /** @brief 감시 값 `Display.SDRFallback` 입니다 — 마지막 화면 출력 요청이 HDR 인데 백엔드 · 모니터가 받지 않아 SDR 로 떨어졌으면 1 입니다. */
             [[nodiscard]] static bool readDisplaySDRFallback( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EngineRenderDriverSubsystem* const pSubsystem = engine::areEngineSubsystemsBound() ? engine::findSubsystem<EngineRenderDriverSubsystem>() : nullptr;
+                EngineRenderDriverSubsystem* const pSubsystem = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<EngineRenderDriverSubsystem>() : nullptr;
                 if ( pSubsystem == nullptr )
                     return false;
                 outValue = pSubsystem->getRenderDriver().isDisplayOutputFallenBackToSDR() ? 1.0 : 0.0;
@@ -133,7 +133,7 @@ namespace sw
             /** @brief 감시 값 `Texture.FormatVariantActive` 입니다. 이 장치가 임포트한 DDS 가 아닌 쿠킹 변형을 읽으면 1 입니다(데스크톱 대상은 0 — 그림이 바뀌지 않는다는 뜻이다). */
             [[nodiscard]] static bool readFormatVariantActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return false;
                 outValue = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().getFormatVariantSuffix().empty() ? 0.0 : 1.0;
                 return true;
