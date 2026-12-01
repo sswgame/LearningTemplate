@@ -41,7 +41,7 @@
 - GameObjectRegistry 에서 컴포넌트 풀(ComponentPoolEntry 맵 · 목록)과 id 표(ObjectSlotTable · 넘침 맵 → SlotHandleTable)를 뗀다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
 - 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680).
-- 개발 명령 결과 형식(`DevCommandResult`) 남은 몫: 시나리오 20 개 파일의 `DevCommand.Reply` 대조 약 50 곳(킬캠 `cheat.shooter.down` 포함)을 감시 값 · `<DevCommand expect="Failed">` 로 옮기고, 성공 답에 까닭을 싣는 남은 명령(`face.expression` 꼴의 빌더 답, `netplay.wait` 시한 초과, `asset.*` 사본 거절)을 찾아 실패로 낸다. 답 글 칸과 bool 을 함께 돌리는 기능 도우미(`readDiskPathArgument` · `BugReport::goTo` · `ProfilerTraceExport::*` · `ExecFunctionCommand::run`)도 결과 형식으로 바꿔 `makeResult` 를 지운다.
+- 개발 명령 결과 형식(`DevCommandResult`) 남은 몫: 답 글 칸과 bool 을 함께 돌리는 기능 API(`ProfilerTraceExport::startRecording` · `saveRecentFrames` · `mergeTraceFiles` · `mergeTraceJSON`, `BugReport::goTo`, `ExecFunctionCommand::run`)와 파일 안 `find*( …, string& outReply )` 도우미(`ReplayDevCommands` 의 `findReplay` · `readReplay`, `PlayerStateDevCommands::findInActiveScene`, `GameStateComponentDevCommands::findGameState`, `GrabberDevCommands::findGrabber`, `AppearanceDevCommands::findAppearance`, `CharacterEquipmentComponentDevCommands::findEquipment`)를 결과 형식으로 바꾼다.
 
 ## 4. 리플레이
 

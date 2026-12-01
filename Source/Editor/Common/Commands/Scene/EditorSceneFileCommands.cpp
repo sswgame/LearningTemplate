@@ -325,10 +325,12 @@ namespace sw::editor
         {
             static DevCommandResult runSaveSceneAs( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath absolutePath;
-                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], absolutePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 1 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -342,10 +344,12 @@ namespace sw::editor
 
             static DevCommandResult runOpenScene( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath absolutePath;
-                if ( listArgument.size() != 1 || EditorAssetFileCommands::readSourceFileArgument( listArgument[0], absolutePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 1 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
                 // 씬은 에셋 id 로 연다 - 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없다.
                 const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( sceneID.empty() )

@@ -17,14 +17,18 @@ namespace sw
             /** @brief `screenshot [file]`: 다음 프레임의 화면을 PNG 로 저장합니다(파일을 주지 않으면 `Saved/Screenshots/<시각>.png`). */
             static DevCommandResult runScreenshot( const vector<string>& listArgument )
             {
-                string replyText;
                 if ( listArgument.size() > 1 )
                     return DevCommandFailure::invalidArguments();
                 AbsolutePath path;
                 if ( listArgument.empty() )
                     path = ScreenshotLocalTime::makeDefaultPathNow();
-                else if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, replyText ) == false )
-                    return DevCommandFailure::make( replyText );
+                else
+                {
+                    const expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                    if ( read.has_value() == false )
+                        return DevCommandFailure::make( read.error()._reason );
+                    path = *read;
+                }
                 if ( path.empty() )
                     return DevCommandFailure::make( "screenshot: could not reserve a file name (see the log)" );
                 RenderThread::requestScreenshot( path );

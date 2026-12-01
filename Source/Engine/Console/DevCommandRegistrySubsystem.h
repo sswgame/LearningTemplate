@@ -93,16 +93,9 @@ namespace sw
 
         /**
          * @brief 쓸 자리 · 읽을 디스크 파일 인자를 읽습니다 - 절대 경로(시나리오의 `{out}/…`)만 받는다. 작업 폴더 상대 경로는 받지 않는다(R5 - 작업 폴더를 바꾸면 다른 곳을 썼다).
-         * @return 절대 경로면 구분자를 `/` 로 맞춰 @p outAbsolutePath 에 담고 true, 아니면 이유를 @p outReply 에 담고 false 입니다. 명령이 모두 같은 입구로 읽는다.
+         * @return 절대 경로면 구분자를 `/` 로 맞춘 경로, 아니면 까닭을 담은 실패입니다. 명령이 모두 같은 입구로 읽는다.
          */
-        [[nodiscard]] static bool readDiskPathArgument( string_view argument, AbsolutePath& outAbsolutePath, string& outReply );
-        /** @brief bool 과 답 글을 함께 돌려주는 기능 API(`BugReport::goTo` 류)의 결과를 명령 결과로 옮깁니다. 실패면 @p reply 가 까닭입니다. */
-        [[nodiscard]] static DevCommandResult makeResult( bool bSucceeded, string reply )
-        {
-            if ( bSucceeded == false )
-                return DevCommandFailure::make( reply );
-            return reply;
-        }
+        [[nodiscard]] static expected<AbsolutePath, DevCommandFailure> readDiskPathArgument( string_view argument );
         /** @brief 개수 인자(프레임 수 · 초)를 읽습니다. 숫자만으로 된 1000000 이하의 값이면 true 입니다(부호 · 공백 · 소수는 받지 않는다). */
         [[nodiscard]] static bool readCountArgument( string_view argument, uint32& outValue );
 

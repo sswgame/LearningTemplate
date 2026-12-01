@@ -664,19 +664,20 @@ namespace sw
                     return DevCommandFailure::make( "usage: profile.trace merge <out> <in1> <in2> [...]" );
                 }
                 // 파일 인자는 모두 절대 경로다(`DevCommandRegistrySubsystem::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
+                const expected<AbsolutePath, DevCommandFailure> outputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( outputPath.has_value() == false )
+                    return DevCommandFailure::make( outputPath.error()._reason );
                 vector<AbsolutePath> listInputPath;
-                AbsolutePath         outputPath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], outputPath, reply ) == false )
-                    return DevCommandFailure::make( reply );
                 for ( size_t index = 2; index < listArgument.size(); ++index )
                 {
-                    AbsolutePath inputPath;
-                    if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[index], inputPath, reply ) == false )
-                        return DevCommandFailure::make( reply );
-                    listInputPath.push_back( std::move( inputPath ) );
+                    expected<AbsolutePath, DevCommandFailure> inputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[index] );
+                    if ( inputPath.has_value() == false )
+                        return DevCommandFailure::make( inputPath.error()._reason );
+                    listInputPath.push_back( std::move( *inputPath ) );
                 }
-                const bool bDone = ProfilerTraceExport::mergeTraceFiles( listInputPath, outputPath, reply );
-                return DevCommandRegistrySubsystem::makeResult( bDone, std::move( reply ) );
+                if ( ProfilerTraceExport::mergeTraceFiles( listInputPath, *outputPath, reply ) == false )
+                    return DevCommandFailure::make( reply );
+                return reply;
             }
             if ( word == ProfilerTraceExport::CommandWord::Switch )
             {
@@ -704,8 +705,10 @@ namespace sw
                     int32         number{ 0 };
                     if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
                         budget = static_cast<uint32>( number );
-                    else if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, recordPath, reply ) == false )
-                        return DevCommandFailure::make( reply );
+                    else if ( expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument ); read.has_value() )
+                        recordPath = std::move( *read );
+                    else
+                        return DevCommandFailure::make( read.error()._reason );
                 }
                 float64  seconds{ 0.0 };
                 Duration length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
@@ -713,8 +716,9 @@ namespace sw
                 {
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
                 }
-                const bool bDone = ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget, reply );
-                return DevCommandRegistrySubsystem::makeResult( bDone, std::move( reply ) );
+                if ( ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget, reply ) == false )
+                    return DevCommandFailure::make( reply );
+                return reply;
             }
             AbsolutePath path;
             uint32       frameCount = ProfilerTimeline::kFrameCapacity - 1;
@@ -724,12 +728,15 @@ namespace sw
                 int32         number{ 0 };
                 if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
                     frameCount = static_cast<uint32>( number );
-                else if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                else if ( expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument ); read.has_value() )
+                    path = std::move( *read );
+                else
+                    return DevCommandFailure::make( read.error()._reason );
             }
             AbsolutePath savedPath;
-            const bool   bSaved = ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, "Game", savedPath, reply );
-            return DevCommandRegistrySubsystem::makeResult( bSaved, std::move( reply ) );
+            if ( ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, "Game", savedPath, reply ) == false )
+                return DevCommandFailure::make( reply );
+            return reply;
         }
     } // namespace
 

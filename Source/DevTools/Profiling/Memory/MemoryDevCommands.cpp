@@ -29,50 +29,54 @@ namespace sw
     {
         struct MemoryDevCommandsInternal
         {
-            /** @brief 정책을 읽어 이 프로세스의 스냅숏을 찍습니다. 정책이 없으면 이유를 @p outReply 에 담고 false 입니다. */
-            [[nodiscard]] static bool captureLocal( MemorySnapshotPolicy& outPolicy, MemorySnapshot& outSnapshot, string& outReply )
+            /** @brief 스냅숏 정책을 읽습니다. 없으면 그 까닭으로 실패합니다. */
+            [[nodiscard]] static expected<MemorySnapshotPolicy, DevCommandFailure> readPolicy()
             {
                 expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
                 {
-                    outReply = "memory: ";
-                    outReply += policy.error().message();
-                    outReply += " - ";
-                    outReply += policy.error().detail();
-                    return false;
+                    StringBuilder<constant::buffer::kMax512> reason;
+                    reason.appendFormat( "memory: %# - %#", policy.error().message(), policy.error().detail() );
+                    return DevCommandFailure::make( reason.view() );
                 }
-                outPolicy   = *policy;
-                outSnapshot = MemorySnapshotSources::makeEngine( outPolicy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
-                return true;
+                return std::move( *policy );
+            }
+
+            /** @brief 이 프로세스의 스냅숏을 찍습니다. */
+            static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy )
+            {
+                return MemorySnapshotSources::makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
             }
 
             /** @brief `memory.snapshot`: 이 프로세스의 스냅숏을 전송 글로 답합니다 — 에디터의 원격 메모리 창이 디버그 채널로 부른다. */
             static DevCommandResult runSnapshot( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
-                MemorySnapshotPolicy policy;
-                MemorySnapshot       snapshot;
-                if ( captureLocal( policy, snapshot, reply ) == false )
-                    return DevCommandFailure::make( reply ); // 답이 이유다
-                return snapshot.writeText();
+                const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
+                if ( policy.has_value() == false )
+                    return DevCommandFailure::make( policy.error()._reason );
+                return captureLocal( *policy ).writeText();
             }
 
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
             static DevCommandResult runExport( const vector<string>& listArgument )
             {
-                string replyText;
                 if ( listArgument.size() > 1 )
                     return DevCommandFailure::invalidArguments();
-                MemorySnapshotPolicy policy;
-                MemorySnapshot       snapshot;
-                if ( captureLocal( policy, snapshot, replyText ) == false )
-                    return DevCommandFailure::make( replyText );
-                AbsolutePath root = MemorySnapshotExport::getDefaultRoot( policy );
-                if ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], root, replyText ) == false )
-                    return DevCommandFailure::make( replyText ); // 답이 이유다(절대 경로만 받는다)
-                const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
+                const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
+                if ( policy.has_value() == false )
+                    return DevCommandFailure::make( policy.error()._reason );
+                AbsolutePath root = MemorySnapshotExport::getDefaultRoot( *policy );
+                if ( listArgument.size() == 1 )
+                {
+                    const expected<AbsolutePath, DevCommandFailure> argumentRoot = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] ); // 절대 경로만 받는다
+                    if ( argumentRoot.has_value() == false )
+                        return DevCommandFailure::make( argumentRoot.error()._reason );
+                    root = *argumentRoot;
+                }
+                MemorySnapshot     snapshot = captureLocal( *policy );
+                const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;

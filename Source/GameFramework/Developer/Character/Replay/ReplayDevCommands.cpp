@@ -46,10 +46,13 @@ namespace sw
             /** @brief 디스크 경로 인자 하나를 이 빌드의 리플레이로 읽습니다(`ReplaySubsystem::readFile`). 못 읽으면 까닭을 답에 두고 false 입니다. */
             static bool readReplay( const string& argument, ReplayFile& outFile, string& outReply )
             {
-                AbsolutePath path;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, path, outReply ) == false )
+                const expected<AbsolutePath, DevCommandFailure> path = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
+                if ( path.has_value() == false )
+                {
+                    outReply = path.error()._reason;
                     return false;
-                expected<ReplayFile> read = ReplaySubsystem::readFile( path );
+                }
+                expected<ReplayFile> read = ReplaySubsystem::readFile( *path );
                 if ( read.has_value() == false )
                 {
                     replyError( "read", read.error(), outReply );
@@ -147,9 +150,10 @@ namespace sw
                 ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
                     return DevCommandFailure::make( reply );
-                AbsolutePath path;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                if ( readPath.has_value() == false )
+                    return DevCommandFailure::make( readPath.error()._reason );
+                const AbsolutePath&        path     = *readPath;
                 const expected<ReplayFile> finished = pReplay->finishRecording();
                 if ( finished.has_value() == false )
                 {

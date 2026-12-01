@@ -29,6 +29,7 @@
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -383,9 +384,8 @@ namespace sw::editor
                 splitOptions._bDropEmpty = true;
                 for ( const string_view token : StringUtil::split( params._files, ";", splitOptions ) )
                 {
-                    AbsolutePath absolutePath;
-                    string       reply;
-                    listPath.push_back( EditorAssetFileCommands::readSourceFileArgument( string( token ), absolutePath, reply ) ? absolutePath.str() : string( token ) );
+                    const expected<AbsolutePath, DevCommandFailure> absolutePath = EditorAssetFileCommands::readSourceFileArgument( string( token ) );
+                    listPath.push_back( absolutePath.has_value() ? absolutePath->str() : string( token ) );
                 }
                 const float2 center{ ( found._min._x + found._max._x ) * 0.5f, ( found._min._y + found._max._y ) * 0.5f };
                 EditorAutomationInput::dropFiles( listPath, center );

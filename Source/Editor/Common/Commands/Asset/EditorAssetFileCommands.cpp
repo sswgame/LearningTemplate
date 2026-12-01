@@ -903,20 +903,18 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorAssetFileCommands::readSourceFileArgument( const string& argument, AbsolutePath& outAbsolutePath, string& outReply )
+    expected<AbsolutePath, DevCommandFailure> EditorAssetFileCommands::readSourceFileArgument( const string& argument )
     {
         if ( AbsolutePath::isStrictAbsolute( argument ) )
-            return DevCommandRegistrySubsystem::readDiskPathArgument( argument, outAbsolutePath, outReply );
+            return DevCommandRegistrySubsystem::readDiskPathArgument( argument );
         const optional<AbsolutePath> diskPath = findOperationPath( argument );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> replyBuilder;
-            replyBuilder.appendFormat( "no resource '%#'", argument );
-            outReply = string( replyBuilder.view() );
-            return false;
+            StringBuilder<constant::buffer::kMax256> reasonBuilder;
+            reasonBuilder.appendFormat( "no resource '%#'", argument );
+            return DevCommandFailure::make( reasonBuilder.view() );
         }
-        outAbsolutePath = *diskPath;
-        return true;
+        return *diskPath;
     }
 
     uint32 EditorAssetFileCommands::importFiles( const AbsolutePath& destFolderAbs, const vector<AbsolutePath>& listSourcePath )

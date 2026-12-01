@@ -179,11 +179,11 @@ namespace sw::editor
                 const bool bCompare = listArgument.size() == 2 && listArgument[0] == "compare";
                 if ( bSave == false && bCompare == false )
                     return DevCommandFailure::invalidArguments();
-                string       reply;
-                AbsolutePath filePath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], filePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
-                EditorStateHashCompare& compare = getCompare();
+                const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readFilePath.has_value() == false )
+                    return DevCommandFailure::make( readFilePath.error()._reason );
+                const AbsolutePath&     filePath = *readFilePath;
+                EditorStateHashCompare& compare  = getCompare();
                 if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
                     return DevCommandFailure::make( makeReply( loaded.error() ) );
                 if ( bSave )

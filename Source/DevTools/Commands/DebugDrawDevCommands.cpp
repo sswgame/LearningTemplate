@@ -105,16 +105,15 @@ namespace sw
 
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                AbsolutePath filePath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], filePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                const expected<AbsolutePath, DevCommandFailure> filePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                if ( filePath.has_value() == false )
+                    return DevCommandFailure::make( filePath.error()._reason );
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
-                if ( pLogger->saveToFile( filePath ) == false )
+                if ( pLogger->saveToFile( *filePath ) == false )
                     return DevCommandFailure::make( "vlog: could not write the file" );
                 return "vlog: saved";
             }

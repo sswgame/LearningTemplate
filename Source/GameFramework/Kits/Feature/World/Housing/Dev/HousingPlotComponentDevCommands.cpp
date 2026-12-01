@@ -218,10 +218,12 @@ namespace sw
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readPath.has_value() == false )
+                    return DevCommandFailure::make( readPath.error()._reason );
+                const AbsolutePath&   path  = *readPath;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
@@ -237,10 +239,12 @@ namespace sw
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
             static DevCommandResult runLoad( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readPath.has_value() == false )
+                    return DevCommandFailure::make( readPath.error()._reason );
+                const AbsolutePath&   path  = *readPath;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
