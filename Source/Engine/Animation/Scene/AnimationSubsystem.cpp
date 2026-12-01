@@ -65,9 +65,9 @@ namespace sw
              */
             struct PoseJob
             {
-                const AnimationComponentSet* _pComponent{ nullptr };
-                const uint32*                _pCounterSlot{ nullptr }; ///< `kArrPosePhase` 와 같은 순서의 프로파일 카운터 칸이다(`_bTiming` 일 때만 쓴다)
-                bool                         _bTiming{ false };
+                const AnimationComponentPartition* _pComponent{ nullptr };
+                const uint32*                      _pCounterSlot{ nullptr }; ///< `kArrPosePhase` 와 같은 순서의 프로파일 카운터 칸이다(`_bTiming` 일 때만 쓴다)
+                bool                               _bTiming{ false };
 
                 void runRange( uint32 start, uint32 end ) const
                 {

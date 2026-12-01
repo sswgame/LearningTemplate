@@ -35,7 +35,7 @@
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
-#include "Engine/Renderer/Frame/Resource/MaterialPSOVariantSet.h"
+#include "Engine/Renderer/Frame/Resource/MaterialPSOVariantManager.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -180,7 +180,7 @@ namespace sw
         /// @brief 파이프라인 패스(`getGraphPass` 차례)마다 그 PSO 를 가진 패스의 이름입니다 — 자기 이름이거나, 서술 · 머티리얼 필터가 같은 앞 패스의 이름이다. 비면 PSO 가 없다(`createPassPSOs` 가 정한다).
         vector<hashed_string> _listPassPSOOwner;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
-        MaterialPSOVariantSet _variants;
+        MaterialPSOVariantManager _variants;
         Impl( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
             : _pDevice{ pDevice }
             , _pipeline{ pipeline }

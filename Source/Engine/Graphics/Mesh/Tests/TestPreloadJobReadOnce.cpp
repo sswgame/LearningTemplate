@@ -8,14 +8,14 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
-#include "Engine/Asset/PreloadSet.h"
+#include "Engine/Asset/PreloadJob.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
 using namespace sw;
 
-// PreloadSetTest — (메시 층에 둔다: 메시 파일을 지어야 한다) 프리로드 세트: 고정하는 종류(메시)는 캐시의 로드가 곧 읽기라 파일을 한 번만 읽는다(감사 A-19). 읽기는 지금 콘텐츠 소스를 감싼 가짜가 센다(nogpu).
+// PreloadJobTest — (메시 층에 둔다: 메시 파일을 지어야 한다) 프리로드 세트: 고정하는 종류(메시)는 캐시의 로드가 곧 읽기라 파일을 한 번만 읽는다(감사 A-19). 읽기는 지금 콘텐츠 소스를 감싼 가짜가 센다(nogpu).
 
 namespace
 {
@@ -104,10 +104,10 @@ namespace
 } // namespace
 
 /**
- * @brief [PreloadSetTest] 고정을 켠 프리로드는 메시 파일을 한 번만 읽고 그 메시를 붙든다
+ * @brief [PreloadJobTest] 고정을 켠 프리로드는 메시 파일을 한 번만 읽고 그 메시를 붙든다
  * @details 예전에는 큐가 바이트를 읽어 버린 뒤 고정(`pinAsset`)의 로드가 같은 파일을 다시 읽었다(읽기 2).
  */
-SW_TEST_CASE( PreloadSetTest, PinnedAssetIsReadOnce )
+SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
 {
     constexpr const utf8*           kFileName = "preloadreadonce.mesh";
     const test::ScopedScratchDomain domain;
@@ -122,7 +122,7 @@ SW_TEST_CASE( PreloadSetTest, PinnedAssetIsReadOnce )
     AssetStreamingQueueSubsystem queue;
     queue.initialize();
     {
-        PreloadSet preload{ vector<string>{ path }, Priority::Normal, 4 };
+        PreloadJob preload{ vector<string>{ path }, Priority::Normal, 4 };
         preload.enablePinning( engine::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
         SW_REQUIRE_TRUE( test::waitUntil( [&]()
         {

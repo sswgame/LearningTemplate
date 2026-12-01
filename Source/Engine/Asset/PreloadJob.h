@@ -1,5 +1,5 @@
 /**
- * @file PreloadSet.h
+ * @file PreloadJob.h
  * @brief 미리 올릴 에셋 세트입니다 — 컷 · 레벨 전환 앞에 파일을 백그라운드로 읽어 두고(스트리밍 큐), 고정을 켰으면 읽은 에셋을 캐시에 붙들어 둡니다.
  */
 #pragma once
@@ -77,7 +77,7 @@ namespace sw
     class AssetManager;
 
     /**
-     * @class PreloadSet
+     * @class PreloadJob
      * @brief 에셋 경로 세트를 프레임 예산(동시에 걸어 둘 요청 수) 안에서 스트리밍 큐에 겁니다(언리얼 AssetManager 의 번들 프리로드 · 유니티 Addressables 의 의존 다운로드 자리).
      * @details `update` 가 빈 자리만큼 다음 경로를 요청하고, 완료 콜백(큐의 `update` 를 부른 스레드)이 끝남 · 실패를 센다. 실패한 경로는 `getFailedAssets` 에 남고
      *          세트는 실패를 건너뛰고 끝까지 간다(무엇이 빠졌는지 부르는 쪽이 알린다). 세트가 먼저 사라져도 늦게 온 콜백은 공유 상태만 고친다.
@@ -86,17 +86,17 @@ namespace sw
      *          언리얼 `FStreamableHandle` 이 로드한 객체를 핸들이 쥔다). 고정의 비용은 파일 바이트 수(`AssetIO::findAssetSize`)이고,
      *          예산을 넘으면 오래 안 쓴 것부터 놓는다(`AssetPinSet`). 고정하는 캐시가 없는 종류(텍스처 · 오디오)는 큐로 읽기만 한다 — 텍스처는 그것을 쓰는 머티리얼의 고정이 붙든다.
      */
-    class SW_API PreloadSet
+    class SW_API PreloadJob
     {
     public:
         /**
          * @param maxInFlight 한 번에 걸어 둘 요청의 상한(1 이상)입니다 — 한 프레임에 IO 를 몰지 않는 예산이다.
          */
-        PreloadSet( vector<string> listAssetPath, Priority priority, uint32 maxInFlight );
+        PreloadJob( vector<string> listAssetPath, Priority priority, uint32 maxInFlight );
         /** @brief 붙든 에셋을 놓습니다. 늦게 온 콜백은 더 붙들지 않습니다. */
-        ~PreloadSet();
-        PreloadSet( const PreloadSet& )            = delete;
-        PreloadSet& operator=( const PreloadSet& ) = delete;
+        ~PreloadJob();
+        PreloadJob( const PreloadJob& )            = delete;
+        PreloadJob& operator=( const PreloadJob& ) = delete;
 
         /**
          * @brief 읽은 경로를 @p manager 의 캐시에 붙듭니다(고정). 첫 `update` 전에 한 번 부릅니다.

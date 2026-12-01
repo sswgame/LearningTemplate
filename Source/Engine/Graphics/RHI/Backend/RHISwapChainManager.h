@@ -1,5 +1,5 @@
 /**
- * @file RHISwapChainSet.h
+ * @file RHISwapChainManager.h
  * @brief 메인 창 밖의 창 스왑체인 묶음입니다 — 가진 창 · 이번 프레임에 그린 창 · 다음 프레임에 다시 만들 창을 한 곳에서 지킵니다.
  * @details 다섯 백엔드가 같은 목록 둘(가진 창 + 이 프레임 창)을 따로 들었다. 창을 부술 때 가진 목록에서만 빼면 이 프레임 목록에 매달린 포인터가 남는다 —
  *          `remove` 가 세 목록에서 함께 뺀다. 표시 · 신호 · 다시 만들기 같은 네이티브 일은 백엔드 몫이다.
@@ -14,11 +14,11 @@
 namespace sw
 {
     /**
-     * @class RHISwapChainSet
+     * @class RHISwapChainManager
      * @brief 백엔드 창 스왑체인(`TSwapChain`) 묶음입니다. 렌더 스레드(와 렌더 스레드를 세운 뒤의 생성 · 파괴)만 쓴다.
      */
     template <typename TSwapChain>
-    class RHISwapChainSet
+    class RHISwapChainManager
     {
     public:
         // ------------------------------------------------------------------------------

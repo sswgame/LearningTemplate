@@ -1,5 +1,5 @@
 /**
- * @file JoltSoftBodySet.h
+ * @file JoltSoftBodyManager.h
  * @brief Jolt 씬의 소프트 바디(천 · 헤어 카드) 묶음입니다. `SoftBodySharedSettings` 에 정점 · 면을 넣고 늘어남 · 비틀림 · 굽힘 구속을 만듭니다.
  * @details 정점은 씬 스텝(`PhysicsSystem::Update`)이 강체와 함께 푼다. 고정 정점은 역질량 0 이라 구속이 움직이지 않고, `setPinnedTransform`
  *          이 위치를 직접 쓴다(Jolt 의 키네마틱 정점 방식). 몸 자리는 만든 때 그대로 둔다(`mUpdatePosition` 끔) — 정점이 질량 중심 기준이라
@@ -27,20 +27,20 @@ namespace sw
     class IPhysicsDebugRenderer;
 
     /**
-     * @class JoltSoftBodySet
+     * @class JoltSoftBodyManager
      * @brief 한 Jolt 씬의 소프트 바디들입니다. 파일 머리말 참고. 게임 스레드에서만 쓴다.
      */
-    class JoltSoftBodySet
+    class JoltSoftBodyManager
     {
     public:
-        JoltSoftBodySet( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator )
+        JoltSoftBodyManager( JPH::PhysicsSystem& system, JPH::TempAllocator& tempAllocator )
             : _system{ system }
             , _tempAllocator{ tempAllocator }
         {
         }
-        ~JoltSoftBodySet() { clear(); }
-        JoltSoftBodySet( const JoltSoftBodySet& )            = delete;
-        JoltSoftBodySet& operator=( const JoltSoftBodySet& ) = delete;
+        ~JoltSoftBodyManager() { clear(); }
+        JoltSoftBodyManager( const JoltSoftBodyManager& )            = delete;
+        JoltSoftBodyManager& operator=( const JoltSoftBodyManager& ) = delete;
 
         /** @brief `PhysicsSoftBodyDesc::validate` 를 통과한 서술로 소프트 바디를 만들어 시스템에 넣습니다. 바디 수 상한에 닿으면 오류를 남기고 무효 핸들입니다. */
         [[nodiscard]] PhysicsSoftBodyHandle create( const PhysicsSoftBodyDesc& desc );

@@ -1,5 +1,5 @@
 /**
- * @file NetEndpointShardSet.h
+ * @file ShardedNetPeers.h
  * @brief 포트 샤드마다 하나씩 있는 `NetEndpoint` 여럿을 키트에게 연결 하나의 목록(`INetPeers`)으로 보이게 묶습니다.
  * @details 전용 서버는 받기 스레드 하나가 차면 포트를 나눈다(포트 샤딩 — 샤드마다 소켓 · `NetEndpoint` · `NetEndpointThread` 하나).
  *          키트 · 라우터는 엔드포인트가 몇 개인지 모르고 연결 ID 만 다룬다. 이 묶음이 연결 ID 에 샤드 번호를 접어 넣는다:
@@ -21,20 +21,20 @@
 namespace sw
 {
     /**
-     * @class NetEndpointShardSet
+     * @class ShardedNetPeers
      * @brief 빌려 쓰는 `NetEndpoint` 여럿을 `INetPeers` 하나로 보입니다. 엔드포인트는 이 묶음보다 오래 살아야 합니다.
      * @code
      *     vector<NetEndpoint*> listShard = { &first, &second };
-     *     if ( shardSet.initialize( listShard, settings._maxConnections ) == false ) return false;
-     *     router.poll( shardSet );                          // 두 샤드의 사건 · 메시지 — 연결 ID 는 접어 넣은 값
-     *     (void)shardSet.send( NetSendTarget::connection( connectionID ), ... ); // ID 가 샤드를 고른다
+     *     if ( shardedPeers.initialize( listShard, settings._maxConnections ) == false ) return false;
+     *     router.poll( shardedPeers );                          // 두 샤드의 사건 · 메시지 — 연결 ID 는 접어 넣은 값
+     *     (void)shardedPeers.send( NetSendTarget::connection( connectionID ), ... ); // ID 가 샤드를 고른다
      * @endcode
      */
-    class SW_API NetEndpointShardSet final : public INetPeers
+    class SW_API ShardedNetPeers final : public INetPeers
     {
     public:
-        NetEndpointShardSet();
-        ~NetEndpointShardSet() override;
+        ShardedNetPeers();
+        ~ShardedNetPeers() override;
 
         /**
          * @brief 샤드를 정합니다. @p connectionStride 는 샤드 하나의 연결 상한이며 모든 샤드가 같은 엔드포인트 설정을 쓴다는 약속입니다.

@@ -21,10 +21,10 @@
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
+#include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
-#include "Engine/Graphics/RHI/Backend/RHISwapChainSet.h"
+#include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
@@ -1028,7 +1028,7 @@ namespace sw
         vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _cmdListPoolMutex );
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
-        RHILiveCommandListSet<D3D12RHICommandContext> _liveCommandLists;
+        RHILiveCommandListTracker<D3D12RHICommandContext> _liveCommandLists;
         /// @brief 온라인 힙 블록 프리리스트입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다.
         mutex                                                     _onlineBlockMutex;
         IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock     SW_GUARDED_BY( _onlineBlockMutex );
@@ -1092,7 +1092,7 @@ namespace sw
         /// @brief 메인 창의 백버퍼 묶음입니다. 백버퍼, 인덱스, 리소스 상태, Present 가 모두 여기 모여 있습니다.
         D3D12RHISwapChain _swapChain;
         /// @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다).
-        RHISwapChainSet<D3D12RHISwapChain> _windowSwapChains;
+        RHISwapChainManager<D3D12RHISwapChain> _windowSwapChains;
 
         uint8                  _bBindlessRootSignature : 1; ///< 루트 시그니처(텍스처 배열 테이블 포함)를 만드는 데 성공했다. 네이티브 bindless 텍스처 샘플링이 가능하다.
         uint8                  _bValidationLayer       : 1; ///< 디버그 레이어를 켰다(`RHIDeviceDesc::_bValidationLayer`, 배포가 아닌 구성). 장치를 만들 때 한 번 정한다

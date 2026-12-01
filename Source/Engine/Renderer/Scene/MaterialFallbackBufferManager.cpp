@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
+#include "Engine/Renderer/Scene/MaterialFallbackBufferManager.h"
 
 #include "Core/Log/Logger.h"
 
@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    void MaterialFallbackBufferSet::ensure( IRHIDevice* pDevice, const RenderPSOCache& cache )
+    void MaterialFallbackBufferManager::ensure( IRHIDevice* pDevice, const RenderPSOCache& cache )
     {
         if ( pDevice == nullptr )
             return;
@@ -67,12 +67,12 @@ namespace sw
         }
     }
 
-    bool MaterialFallbackBufferSet::isStale( const RenderPSOCache& cache ) const
+    bool MaterialFallbackBufferManager::isStale( const RenderPSOCache& cache ) const
     {
         return _layoutSerial != cache.getLayoutSerial();
     }
 
-    const RHIStructuredBuffer* MaterialFallbackBufferSet::find( const ShaderBindingLayout* pLayout ) const
+    const RHIStructuredBuffer* MaterialFallbackBufferManager::find( const ShaderBindingLayout* pLayout ) const
     {
         if ( pLayout == nullptr )
             return nullptr;
@@ -80,7 +80,7 @@ namespace sw
         return ( it != _mapLayoutFallback.end() ) ? &_listFallback[it->second]._buffer : nullptr;
     }
 
-    void MaterialFallbackBufferSet::release( IRHIDevice* pDevice )
+    void MaterialFallbackBufferManager::release( IRHIDevice* pDevice )
     {
         for ( MaterialFallback& fallback : _listFallback )
         {

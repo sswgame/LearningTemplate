@@ -262,7 +262,7 @@ namespace sw
         /**
          * @brief 백엔드 @p backend 가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
          * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::buildGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
-         *          `MaterialPSOVariantSet` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 셰이더 쪽에 따로 적지 않는다. 열거 범위 밖 값이면 false 입니다.
+         *          `MaterialPSOVariantManager` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 셰이더 쪽에 따로 적지 않는다. 열거 범위 밖 값이면 false 입니다.
          */
         static constexpr bool canCreatePipeline( RHIBackend backend, ShaderStageFlag stages, bool bMaterialTessellation )
         {

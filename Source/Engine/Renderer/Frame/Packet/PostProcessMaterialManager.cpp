@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Frame/Packet/PostProcessMaterialSet.h"
+#include "Engine/Renderer/Frame/Packet/PostProcessMaterialManager.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -16,18 +16,18 @@
 
 namespace sw
 {
-    PostProcessMaterialSet::PostProcessMaterialSet()
+    PostProcessMaterialManager::PostProcessMaterialManager()
         : _listEntry{}
         , _frame{ 1 }
     {
     }
 
-    PostProcessMaterialSet::~PostProcessMaterialSet()
+    PostProcessMaterialManager::~PostProcessMaterialManager()
     {
         releaseAll();
     }
 
-    PostProcessMaterialSet::Entry* PostProcessMaterialSet::getOrCreateEntry( const hashed_string& path )
+    PostProcessMaterialManager::Entry* PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
     {
         for ( Entry& entry : _listEntry )
         {
@@ -40,7 +40,7 @@ namespace sw
         Material*      pMaterial = cache.acquire( path.view() );
         if ( pMaterial == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "PostProcessMaterialSet.CouldNotAcquire", "Post process material '%#' could not be acquired - the blendable is not drawn", path.c_str() );
+            SW_LOG_ERROR_ONCE_ID( "PostProcessMaterialManager.CouldNotAcquire", "Post process material '%#' could not be acquired - the blendable is not drawn", path.c_str() );
             return nullptr;
         }
         cache.requestInitialize( path.view() );
@@ -48,7 +48,7 @@ namespace sw
         return &_listEntry.back();
     }
 
-    void PostProcessMaterialSet::resolve( RenderViewSettings& inoutSettings )
+    void PostProcessMaterialManager::resolve( RenderViewSettings& inoutSettings )
     {
         inoutSettings._listPostProcessMaterial.clear();
         const MaterialRenderInputs inputs = MaterialRenderInputs::capture(); // 사본을 맞출 머티리얼 밖 입력 — 이번 해석의 모든 머티리얼이 같은 값을 본다
@@ -67,7 +67,7 @@ namespace sw
             if ( VectorUtil::contains( material.getPermutations()._listAlwaysDefine, string( kMaterialDomainPostProcessDefine ) ) == false )
             {
                 if ( pEntry->_bDomainReported == SW_FALSE )
-                    SW_LOG_ERROR_ID( "PostProcessMaterialSet.NotPostProcessDomain", "Blendable material '%#' is not a PostProcess domain material (no %# in _alwaysDefines) - it is not drawn", pEntry->_path.c_str(),
+                    SW_LOG_ERROR_ID( "PostProcessMaterialManager.NotPostProcessDomain", "Blendable material '%#' is not a PostProcess domain material (no %# in _alwaysDefines) - it is not drawn", pEntry->_path.c_str(),
                                      kMaterialDomainPostProcessDefine );
                 pEntry->_bDomainReported = SW_TRUE;
                 continue;
@@ -84,7 +84,7 @@ namespace sw
         }
     }
 
-    void PostProcessMaterialSet::endFrame()
+    void PostProcessMaterialManager::endFrame()
     {
         // 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼은 놓는다 — 볼륨을 나간 뒤에도 참조를 쥐면 머티리얼이 캐시에 남는다.
         const uint64 frame = _frame;
@@ -100,7 +100,7 @@ namespace sw
         ++_frame;
     }
 
-    void PostProcessMaterialSet::releaseAll()
+    void PostProcessMaterialManager::releaseAll()
     {
         if ( engine::areEngineSubsystemsBound() )
         {

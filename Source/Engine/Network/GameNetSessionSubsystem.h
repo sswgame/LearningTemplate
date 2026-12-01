@@ -11,7 +11,7 @@
  *            게임 인스턴스가 설 때는 소켓만 묶고, 전용 서버가 온라인 키트(인증기 · 점검 표)를 세운 뒤 `startListening` 으로 접속을 받는다.
  *          - 포트 샤딩(`ServerConfig::_gamePortShardCount` N): 샤드마다 소켓 · `NetEndpoint` · 네트워크 스레드가 하나씩 선다 — `_gamePort` 부터 N 개의 연이은 포트,
  *            리눅스에서 `_bGamePortReuse` 면 한 포트에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눈다). 키트는 샤드를 모른다 — `getPeers()` 가 연결 ID 에
- *            샤드 번호를 접어 넣은 묶음(`NetEndpointShardSet`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
+ *            샤드 번호를 접어 넣은 묶음(`ShardedNetPeers`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
  *            샤드 여럿에 포트 0 은 받지 않는다(연이은 포트가 배정의 계약이다).
  *          - 서버(개발 덮어쓰기): 개발 도구가 건 기동 덮어쓰기(`setLaunchOverride` — `DevTools/Network/NetListenLaunch` 의 `-gv_netListenPort`)로 연다. 리슨 호스트(`App`)는
  *            이 길뿐이고, 전용 서버에서는 설정보다 우선한다. 배포에는 개발 도구가 없어 이 길도 없다 — 평문 리슨은 루프백 · 개발 빌드로만 남긴다(U4).
@@ -56,7 +56,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Connection/NetEndpointShardSet.h"
+#include "Core/Network/Connection/ShardedNetPeers.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageTable.h"
@@ -572,7 +572,7 @@ namespace sw
         MulticastDelegate<void()>         _onClientOpening;    ///< 클라이언트 세션을 여는 앞머리의 알림(`onClientOpening`)
         GameNetTransportDecoratorDelegate _transportDecorator; ///< `setTransportDecorator` 가 건 것(없으면 비었다)
         GameNetLaunchOverrideDelegate     _launchOverride;     ///< `setLaunchOverride` 가 건 것(없으면 비었다)
-        NetEndpointShardSet               _peers;              ///< `_listShard` 의 호스트를 키트에 하나로 보이는 묶음
+        ShardedNetPeers                   _peers;              ///< `_listShard` 의 호스트를 키트에 하나로 보이는 묶음
         NetMessageRouter                  _router;
         EngineMessageHandler              _engineMessageHandler; ///< 클라이언트가 `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
         Subscription                      _routerSubscription;   ///< 클라이언트 — `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록

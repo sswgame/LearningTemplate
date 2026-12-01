@@ -1,41 +1,41 @@
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpointShardSet.h"
+#include "Core/Network/Connection/ShardedNetPeers.h"
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
 {
-    NetEndpointShardSet::NetEndpointShardSet()
+    ShardedNetPeers::ShardedNetPeers()
         : _listShard{}
         , _shardInbound{}
         , _connectionStride{ 0 }
     {
     }
 
-    NetEndpointShardSet::~NetEndpointShardSet() = default;
+    ShardedNetPeers::~ShardedNetPeers() = default;
 
-    bool NetEndpointShardSet::initialize( const vector<NetEndpoint*>& listShard, int32 connectionStride )
+    bool ShardedNetPeers::initialize( const vector<NetEndpoint*>& listShard, int32 connectionStride )
     {
         shutdown();
         if ( listShard.empty() || connectionStride < 1 )
         {
-            SW_LOG_ERROR_ID( "NetEndpointShardSet.NetEndpointShardSetShardConnectionStride", "NetEndpointShardSet: %# shard(s) with connection stride %# - a shard set needs at least one shard and a stride of 1 or more",
+            SW_LOG_ERROR_ID( "ShardedNetPeers.ShardConnectionStride", "ShardedNetPeers: %# shard(s) with connection stride %# - sharded peers need at least one shard and a stride of 1 or more",
                              static_cast<int32>( listShard.size() ), connectionStride );
             return false;
         }
         const int64 foldedLimit = static_cast<int64>( listShard.size() ) * static_cast<int64>( connectionStride );
         if ( foldedLimit > static_cast<int64>( MathUtil::kMaxInt32 ) )
         {
-            SW_LOG_ERROR_ID( "NetEndpointShardSet.NetEndpointShardSetShardXStride", "NetEndpointShardSet: %# shard(s) x stride %# does not fit a connection ID", static_cast<int32>( listShard.size() ), connectionStride );
+            SW_LOG_ERROR_ID( "ShardedNetPeers.ShardXStride", "ShardedNetPeers:%# shard(s) x stride %# does not fit a connection ID", static_cast<int32>( listShard.size() ), connectionStride );
             return false;
         }
         for ( const NetEndpoint* pShard : listShard )
         {
             if ( pShard == nullptr )
             {
-                SW_LOG_ERROR_ID( "NetEndpointShardSet.NetEndpointShardSetShardHostMissing", "NetEndpointShardSet: a shard host is missing" );
+                SW_LOG_ERROR_ID( "ShardedNetPeers.ShardHostMissing", "ShardedNetPeers:a shard host is missing" );
                 return false;
             }
         }
@@ -44,14 +44,14 @@ namespace sw
         return true;
     }
 
-    void NetEndpointShardSet::shutdown()
+    void ShardedNetPeers::shutdown()
     {
         _listShard.clear();
         _shardInbound.clear();
         _connectionStride = 0;
     }
 
-    optional<int32> NetEndpointShardSet::findShardIndex( int32 connectionID ) const
+    optional<int32> ShardedNetPeers::findShardIndex( int32 connectionID ) const
     {
         if ( connectionID < 0 || _connectionStride < 1 )
             return nullopt;
@@ -61,7 +61,7 @@ namespace sw
         return shardIndex;
     }
 
-    NetEndpoint* NetEndpointShardSet::findShard( int32 connectionID, int32& outLocalConnectionID ) const
+    NetEndpoint* ShardedNetPeers::findShard( int32 connectionID, int32& outLocalConnectionID ) const
     {
         outLocalConnectionID             = constant::invalid_index::kInt32;
         const optional<int32> shardIndex = findShardIndex( connectionID );
@@ -71,7 +71,7 @@ namespace sw
         return _listShard[static_cast<size_t>( *shardIndex )];
     }
 
-    int32 NetEndpointShardSet::sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
+    int32 ShardedNetPeers::sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         int32        localConnectionID = constant::invalid_index::kInt32;
         NetEndpoint* pTargetShard      = findShard( target._connectionID, localConnectionID );
@@ -85,7 +85,7 @@ namespace sw
         return sentCount;
     }
 
-    void NetEndpointShardSet::disconnect( int32 connectionID, NetLinger linger )
+    void ShardedNetPeers::disconnect( int32 connectionID, NetLinger linger )
     {
         int32        localConnectionID = constant::invalid_index::kInt32;
         NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
@@ -93,7 +93,7 @@ namespace sw
             pShard->disconnect( localConnectionID, linger );
     }
 
-    void NetEndpointShardSet::pollInbound( NetInbound& outInbound )
+    void ShardedNetPeers::pollInbound( NetInbound& outInbound )
     {
         outInbound.clear();
         for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
@@ -121,40 +121,40 @@ namespace sw
         }
     }
 
-    bool NetEndpointShardSet::isServer() const
+    bool ShardedNetPeers::isServer() const
     {
         return _listShard.empty() == false && _listShard.front()->isServer();
     }
 
-    NetConnectionState NetEndpointShardSet::getConnectionState( int32 connectionID ) const
+    NetConnectionState ShardedNetPeers::getConnectionState( int32 connectionID ) const
     {
         int32              localConnectionID = constant::invalid_index::kInt32;
         const NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         return pShard != nullptr ? pShard->getConnectionState( localConnectionID ) : NetConnectionState::Disconnected;
     }
 
-    bool NetEndpointShardSet::getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
+    bool ShardedNetPeers::getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
     {
         int32              localConnectionID = constant::invalid_index::kInt32;
         const NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         return pShard != nullptr && pShard->getConnectionStats( localConnectionID, outStats );
     }
 
-    NetAddress NetEndpointShardSet::getConnectionAddress( int32 connectionID ) const
+    NetAddress ShardedNetPeers::getConnectionAddress( int32 connectionID ) const
     {
         int32              localConnectionID = constant::invalid_index::kInt32;
         const NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         return pShard != nullptr ? pShard->getConnectionAddress( localConnectionID ) : NetAddress{};
     }
 
-    uint64 NetEndpointShardSet::getConnectionPrincipal( int32 connectionID ) const
+    uint64 ShardedNetPeers::getConnectionPrincipal( int32 connectionID ) const
     {
         int32              localConnectionID = constant::invalid_index::kInt32;
         const NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         return pShard != nullptr ? pShard->getConnectionPrincipal( localConnectionID ) : 0;
     }
 
-    int32 NetEndpointShardSet::getConnectedCount() const
+    int32 ShardedNetPeers::getConnectedCount() const
     {
         int32 connectedCount = 0;
         for ( const NetEndpoint* pShard : _listShard )
@@ -164,14 +164,14 @@ namespace sw
         return connectedCount;
     }
 
-    optional<int32> NetEndpointShardSet::getClientIndex() const
+    optional<int32> ShardedNetPeers::getClientIndex() const
     {
         if ( getShardCount() != 1 )
             return nullopt;
         return _listShard.front()->getClientIndex();
     }
 
-    void NetEndpointShardSet::collectConnected( vector<int32>& outListConnection ) const
+    void ShardedNetPeers::collectConnected( vector<int32>& outListConnection ) const
     {
         outListConnection.clear();
         vector<int32> listShardConnection;
@@ -185,14 +185,14 @@ namespace sw
         }
     }
 
-    bool NetEndpointShardSet::isConnectionSaturated( int32 connectionID ) const
+    bool ShardedNetPeers::isConnectionSaturated( int32 connectionID ) const
     {
         int32              localConnectionID = constant::invalid_index::kInt32;
         const NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
         return pShard != nullptr && pShard->isConnectionSaturated( localConnectionID );
     }
 
-    void NetEndpointShardSet::addSentKindStats( NetMessageKindStatsTable& outTable ) const
+    void ShardedNetPeers::addSentKindStats( NetMessageKindStatsTable& outTable ) const
     {
         for ( const NetEndpoint* pShard : _listShard )
         {

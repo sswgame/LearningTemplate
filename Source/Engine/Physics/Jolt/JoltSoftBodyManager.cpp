@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Physics/Jolt/JoltSoftBodySet.h"
+#include "Engine/Physics/Jolt/JoltSoftBodyManager.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -19,7 +19,7 @@ namespace sw
     {
         static_assert( PhysicsSoftBodySkinnedVertex::kMaxWeightCount == JPH::SoftBodySharedSettings::Skinned::cMaxSkinWeights, "skin weight count follows Jolt" );
 
-        struct JoltSoftBodySetInternal
+        struct JoltSoftBodyManagerInternal
         {
             /** @brief 면의 값을 세 정점에 고르게 나누는 몫입니다. */
             static constexpr float32 kFaceVertexShare = 1.0f / 3.0f;
@@ -94,9 +94,9 @@ namespace sw
         };
     } // namespace
 
-    PhysicsSoftBodyHandle JoltSoftBodySet::create( const PhysicsSoftBodyDesc& desc )
+    PhysicsSoftBodyHandle JoltSoftBodyManager::create( const PhysicsSoftBodyDesc& desc )
     {
-        JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltSoftBodySetInternal::makeSharedSettings( desc );
+        JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltSoftBodyManagerInternal::makeSharedSettings( desc );
 
         JPH::SoftBodyCreationSettings settings{ pShared, JoltUtil::toJolt( desc._position ), JoltUtil::toJolt( desc._rotation ), JoltLayerUtil::makeObjectLayer( desc._layer, true ) };
         settings.mNumIterations  = desc._iterationCount;
@@ -126,14 +126,14 @@ namespace sw
         return PhysicsSoftBodyHandle::fromSlot( _softBodies.insert( std::move( record ) ) );
     }
 
-    void JoltSoftBodySet::remove( const Record& record )
+    void JoltSoftBodyManager::remove( const Record& record )
     {
         JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
         bodyInterface.RemoveBody( record._bodyID );
         bodyInterface.DestroyBody( record._bodyID );
     }
 
-    void JoltSoftBodySet::destroy( PhysicsSoftBodyHandle softBody )
+    void JoltSoftBodyManager::destroy( PhysicsSoftBodyHandle softBody )
     {
         Record record;
         if ( _softBodies.take( softBody.getSlot(), record ) == false )
@@ -142,12 +142,12 @@ namespace sw
         remove( record );
     }
 
-    bool JoltSoftBodySet::isValid( PhysicsSoftBodyHandle softBody ) const
+    bool JoltSoftBodyManager::isValid( PhysicsSoftBodyHandle softBody ) const
     {
         return _softBodies.get( softBody.getSlot() ) != nullptr;
     }
 
-    bool JoltSoftBodySet::getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
+    bool JoltSoftBodyManager::getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
     {
         outListPosition.clear();
         const Record* pRecord = _softBodies.get( softBody.getSlot() );
@@ -167,7 +167,7 @@ namespace sw
         return true;
     }
 
-    void JoltSoftBodySet::setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
+    void JoltSoftBodyManager::setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
     {
         const Record* pRecord = _softBodies.get( softBody.getSlot() );
         if ( pRecord == nullptr || pRecord->_listPinnedVertex.empty() )
@@ -192,7 +192,7 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodySet::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll )
+    void JoltSoftBodyManager::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll )
     {
         const Record* pRecord = _softBodies.get( softBody.getSlot() );
         if ( pRecord == nullptr )
@@ -215,14 +215,14 @@ namespace sw
             listJoint.reserve( listJointWorld.size() );
             for ( const float4x4& jointWorld : listJointWorld )
             {
-                listJoint.push_back( worldToBody * JoltSoftBodySetInternal::toJoltMatrix( jointWorld ) );
+                listJoint.push_back( worldToBody * JoltSoftBodyManagerInternal::toJoltMatrix( jointWorld ) );
             }
             pMotion->SkinVertices( centerOfMass, listJoint.data(), static_cast<JPH::uint>( listJoint.size() ), bHardSkinAll, _tempAllocator );
         }
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodySet::setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount )
+    void JoltSoftBodyManager::setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount )
     {
         const Record* pRecord = _softBodies.get( softBody.getSlot() );
         if ( pRecord == nullptr || iterationCount == 0 )
@@ -236,7 +236,7 @@ namespace sw
         static_cast<JPH::SoftBodyMotionProperties*>( lock.GetBody().GetMotionProperties() )->SetNumIterations( iterationCount ); // 다음 스텝부터다
     }
 
-    void JoltSoftBodySet::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
+    void JoltSoftBodyManager::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
     {
         const Record* pRecord = _softBodies.get( softBody.getSlot() );
         if ( pRecord == nullptr )
@@ -260,9 +260,9 @@ namespace sw
                 if ( area <= MathUtil::kEpsilon )
                     continue; // 접혀 넓이가 없는 면
                 const JPH::Vec3 normal      = areaNormal / area;
-                const JPH::Vec3 relative    = wind - ( vertexA.mVelocity + vertexB.mVelocity + vertexC.mVelocity ) * JoltSoftBodySetInternal::kFaceVertexShare;
+                const JPH::Vec3 relative    = wind - ( vertexA.mVelocity + vertexB.mVelocity + vertexC.mVelocity ) * JoltSoftBodyManagerInternal::kFaceVertexShare;
                 const float32   normalSpeed = relative.Dot( normal );
-                const float3    force       = JoltUtil::toEngine( normal * ( 0.5f * dragDensity * area * MathUtil::abs( normalSpeed ) * normalSpeed * JoltSoftBodySetInternal::kFaceVertexShare ) );
+                const float3    force       = JoltUtil::toEngine( normal * ( 0.5f * dragDensity * area * MathUtil::abs( normalSpeed ) * normalSpeed * JoltSoftBodyManagerInternal::kFaceVertexShare ) );
                 for ( const JPH::uint32 vertexIndex : face.mVertex )
                     _listWindForce[vertexIndex] += force;
             }
@@ -280,7 +280,7 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodySet::drawDebug( IPhysicsDebugRenderer& renderer ) const
+    void JoltSoftBodyManager::drawDebug( IPhysicsDebugRenderer& renderer ) const
     {
         const float4 color{ 0.3f, 0.9f, 0.9f, 1.0f };
         _softBodies.forEachHandle( [&]( SlotHandle, const Record& record )
@@ -300,14 +300,14 @@ namespace sw
         } );
     }
 
-    void JoltSoftBodySet::shiftOrigin( const JPH::Vec3& delta )
+    void JoltSoftBodyManager::shiftOrigin( const JPH::Vec3& delta )
     {
         JPH::BodyInterface& bodies = _system.GetBodyInterface();
         _softBodies.forEach( [&bodies, &delta]( Record& record )
         { bodies.SetPosition( record._bodyID, bodies.GetPosition( record._bodyID ) + delta, JPH::EActivation::DontActivate ); } );
     }
 
-    void JoltSoftBodySet::clear()
+    void JoltSoftBodyManager::clear()
     {
         _softBodies.forEach( [this]( Record& record )
         { remove( record ); } );

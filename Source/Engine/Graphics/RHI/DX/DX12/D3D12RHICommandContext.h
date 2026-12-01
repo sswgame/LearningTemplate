@@ -54,7 +54,7 @@ namespace sw
         void endCommandListNative() override;
         void writeTimestamp( uint32 slotIndex ) override;
         /**
-         * @brief 디바이스와의 연결을 끊습니다. 디바이스가 종료될 때 부릅니다(`RHILiveCommandListSet::detachAll`).
+         * @brief 디바이스와의 연결을 끊습니다. 디바이스가 종료될 때 부릅니다(`RHILiveCommandListTracker::detachAll`).
          * @details 리스트는 디바이스보다 오래 살 수 있다. 그러면 소멸자가 파괴된 디바이스에 반납을 시도한다(`releaseOnlineBlocksDeferred`, `recycleCommandListEntryDeferred`).
          *          여기서는 디바이스를 다시 부르지 않고 자기 것만 놓는다.
          */

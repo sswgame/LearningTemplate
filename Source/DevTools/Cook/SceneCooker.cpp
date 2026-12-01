@@ -526,7 +526,7 @@ namespace sw
                 slowestScene       = relativeScene;
             }
 
-            // 쿠킹한 씬마다 프리로드 목록을 옆에 굽는다(레벨 전환이 `PreloadSet` 으로 연다). 씬 쿠킹이 실패했거나 건너뛴 씬은 목록도 없다.
+            // 쿠킹한 씬마다 프리로드 목록을 옆에 굽는다(레벨 전환이 `PreloadJob` 으로 연다). 씬 쿠킹이 실패했거나 건너뛴 씬은 목록도 없다.
             const bool bSceneWritten = result == CookResult::Cooked || result == CookResult::Reused;
             if ( bSceneWritten == false )
                 return;

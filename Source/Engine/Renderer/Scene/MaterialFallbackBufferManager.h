@@ -1,5 +1,5 @@
 /**
- * @file MaterialFallbackBufferSet.h
+ * @file MaterialFallbackBufferManager.h
  * @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼입니다(바인딩 레이아웃마다 원소 하나 — 내용이 같은 원소는 버퍼 하나를 함께 쓴다).
  * @details DX12 에서 아무것도 바인딩하지 않은 t5 를 읽으면 GPU 폴트(디바이스 제거)가 난다. 어떤 드로우도 빈 슬롯으로 나가지 않도록 늘 유효한 버퍼를 건다
  *          (언리얼의 기본 머티리얼 · RDG 더미 버퍼 `CreateStructuredDesc( sizeof( FElement ), 1 )`). 원소를 레이아웃마다 두는 것은 셰이더의 `MaterialData` stride 와 맞추려는 것이다.
@@ -20,10 +20,10 @@ namespace sw
     class ShaderBindingLayout;
 
     /**
-     * @class MaterialFallbackBufferSet
+     * @class MaterialFallbackBufferManager
      * @brief 레이아웃 정체성마다의 폴백 머티리얼 버퍼입니다. 렌더 스레드에서만 부른다.
      */
-    class MaterialFallbackBufferSet
+    class MaterialFallbackBufferManager
     {
     public:
         /** @brief 저장소 @p cache 에 등록된 레이아웃마다 폴백 원소를 만듭니다. 이미 있는 레이아웃은 건너뛴다. */

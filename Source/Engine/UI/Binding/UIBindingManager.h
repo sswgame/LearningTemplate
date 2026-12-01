@@ -1,5 +1,5 @@
 /**
- * @file UIBindingSet.h
+ * @file UIBindingManager.h
  * @brief 화면 하나의 바인딩 집합입니다. 문서의 바인딩 식을 해석해 위젯 필드와 소스(뷰모델 필드)를 연결하고, 바뀐 것만 씁니다.
  */
 #pragma once
@@ -85,7 +85,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @class UIBindingSet
+     * @class UIBindingManager
      * @brief 화면(`UIScreen`) 하나의 바인딩입니다(UE5 MVVM 의 바인딩 목록, 유니티 런타임 바인딩에 해당).
      * @details 문서의 식(`UIBindingDef`)을 해석해 연결하고(`bind`), 바인딩 단계(`update`)마다 바뀐 소스에 묶인 위젯 필드만 리플렉션으로 쓴다.
      *
@@ -101,13 +101,13 @@ namespace sw
      *          거절된 값은 위젯이 설정 값으로 돌아간다). 다른 곳의 변경(되돌리기, 기본값, 확인 카운트다운의 자동 되돌림)은 변경 통보로 받고, 리스너는
      *          이 집합(곧 화면)이 지워질 때 해제한다. 게임 스레드에서만 쓴다.
      */
-    class SW_API UIBindingSet final : public IUIViewModelObserver
+    class SW_API UIBindingManager final : public IUIViewModelObserver
     {
     public:
-        explicit UIBindingSet( UIScreen& screen );
-        ~UIBindingSet() override;
-        UIBindingSet( const UIBindingSet& )            = delete;
-        UIBindingSet& operator=( const UIBindingSet& ) = delete;
+        explicit UIBindingManager( UIScreen& screen );
+        ~UIBindingManager() override;
+        UIBindingManager( const UIBindingManager& )            = delete;
+        UIBindingManager& operator=( const UIBindingManager& ) = delete;
 
         /** @brief 뷰모델을 바꿉니다(nullptr 이면 해제). 다음 `update` 가 다시 연결하고 모든 필드를 처음부터 씁니다. */
         void         setViewModel( UIViewModel* pViewModel );
