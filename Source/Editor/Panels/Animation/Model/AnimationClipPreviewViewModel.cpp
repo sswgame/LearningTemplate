@@ -151,12 +151,12 @@ namespace sw::editor
         const AnimationClip* const             pClip     = pAnimator != nullptr ? findOpenClip( *pAnimator, clipPath ) : nullptr;
         if ( pClip == nullptr )
             return false;
-        outInfo._durationSeconds   = pClip->getDuration();
-        outInfo._trackCount        = static_cast<uint32>( pClip->getTrackCount() );
-        outInfo._curveCount        = static_cast<uint32>( pClip->getCurves().size() );
-        outInfo._bLoopingByDefault = pClip->getDefaultLoopMode() == LoopMode::Loop ? SW_TRUE : SW_FALSE;
-        outInfo._bHasRootMotion    = pClip->getRootMotionTrack() >= 0 ? SW_TRUE : SW_FALSE;
-        outInfo._bHasNotifyTrack   = pClip->findNotifyTrack() != nullptr ? SW_TRUE : SW_FALSE;
+        outInfo._durationSeconds = pClip->getDuration();
+        outInfo._trackCount      = static_cast<uint32>( pClip->getTrackCount() );
+        outInfo._curveCount      = static_cast<uint32>( pClip->getCurves().size() );
+        outInfo._defaultLoopMode = pClip->getDefaultLoopMode();
+        outInfo._bHasRootMotion  = pClip->getRootMotionTrack() >= 0 ? SW_TRUE : SW_FALSE;
+        outInfo._bHasNotifyTrack = pClip->findNotifyTrack() != nullptr ? SW_TRUE : SW_FALSE;
         return true;
     }
 

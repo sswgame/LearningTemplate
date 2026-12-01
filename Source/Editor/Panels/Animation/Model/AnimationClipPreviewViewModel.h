@@ -26,12 +26,12 @@ namespace sw::editor
     /** @brief 몸이 읽은 클립의 요약입니다(값만 — 창은 이 값만 그린다, MVVM 계약). */
     struct AnimationClipPreviewInfo
     {
-        float32 _durationSeconds{ 0.0f };
-        uint32  _trackCount{ 0 };
-        uint32  _curveCount{ 0 };
-        uint8   _bLoopingByDefault{ SW_FALSE };
-        uint8   _bHasRootMotion{ SW_FALSE };
-        uint8   _bHasNotifyTrack{ SW_FALSE };
+        float32  _durationSeconds{ 0.0f };
+        uint32   _trackCount{ 0 };
+        uint32   _curveCount{ 0 };
+        LoopMode _defaultLoopMode{ LoopMode::Once };
+        uint8    _bHasRootMotion{ SW_FALSE };
+        uint8    _bHasNotifyTrack{ SW_FALSE };
     };
 
     /**
