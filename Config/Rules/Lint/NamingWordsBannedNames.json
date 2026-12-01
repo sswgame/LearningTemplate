@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "ShaderTargetFormat": "RHIBackend — 셰이더 컴파일 대상은 백엔드와 1:1 이라 하나로 합쳤다(ShaderTargetFormatTable 은 RHIBackend 로 찾는다, 2026-12-01)",
+    "getShaderTargetFormat": "getBackendType — 셰이더 컴파일 대상은 백엔드 그대로다(IRHIDevice::getBackendType, 2026-12-01)",
     "DisplayOutputKind": "RHIColorSpace — 화면 출력 종류는 스왑체인 색 공간과 1:1 이라 하나로 합쳤다(DisplayOutputDesc::_colorSpace, 2026-12-01)",
     "kDefaultBufferSeconds": "InputActionBuffer::kDefaultBuffer. 길이 상수는 Duration 이다(2026-12-01)",
     "kDefaultSequenceWindowSeconds": "InputActionBuffer::kDefaultSequenceWindow. 길이 상수는 Duration 이다(2026-12-01)",

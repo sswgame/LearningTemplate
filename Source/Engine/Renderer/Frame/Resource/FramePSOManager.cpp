@@ -335,9 +335,9 @@ namespace sw
             vector<ShaderCompileDesc> listShader;
             for ( const PassPSOJob& job : listJob )
             {
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), job._desc, listShader );
+                RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), job._desc, listShader );
             }
-            const ShaderTargetFormat targetFormat = _pDevice->getShaderTargetFormat();
+            const RHIBackend targetFormat = _pDevice->getBackendType();
             for ( const ComputePSOJob& computeJob : listComputeJob )
             {
                 listShader.push_back( RHIShaderRequest::resolveCompute( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._listDefine, targetFormat ) );
@@ -502,7 +502,7 @@ namespace sw
                 return;
             // gv_rhiBackend(전역) 대신 이 관리자가 실제로 물려 있는 디바이스의 백엔드를 넘긴다.
             // 한 프로세스에 여러 IRHIDevice 가 동시에 있으면 전역값이 어긋날 수 있다.
-            _pCache->registerLayout( pso, desc, _pDevice->getShaderTargetFormat() );
+            _pCache->registerLayout( pso, desc, _pDevice->getBackendType() );
         }
 
         void warmShaders( const vector<ShaderCompileDesc>& listShader ) const
@@ -590,7 +590,7 @@ namespace sw
                 RHIPipelineStateHandle existing{ 0 };
                 if ( _pCache->findGlobalPSO( desc.computeHash(), existing ) )
                     continue; // 이미 PSO 가 있다 — 셰이더도 데워져 있다
-                RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), desc, listShader );
+                RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), desc, listShader );
             }
             warmShaders( listShader );
         }

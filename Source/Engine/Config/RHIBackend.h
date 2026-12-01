@@ -20,7 +20,7 @@ namespace sw
 {
     /**
      * @enum RHIBackend
-     * @brief 엔진이 지원하는 그래픽 API 입니다.
+     * @brief 엔진이 지원하는 그래픽 API 입니다. 셰이더 컴파일 대상도 이 값이다(백엔드마다 바이트코드 하나 — `ShaderTargetFormatTable`).
      */
     ENUM()
     enum class RHIBackend : uint32
@@ -30,5 +30,6 @@ namespace sw
         Vulkan    = 2, ///< Vulkan 1.2 (Bindless)
         OpenGL    = 3, ///< OpenGL 4.5+
         WebGPU    = 4, ///< WebGPU(브라우저 · Dawn) — bindless 없이 고정 슬롯(docs/agents/Platform.md)
+        Count,         ///< 백엔드 수 — 백엔드마다 한 줄인 표(`RHIBackendInfoTable` · `ShaderTargetFormatTable`)의 크기
     };
 } // namespace sw

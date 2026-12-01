@@ -565,7 +565,7 @@ namespace sw
         IRHIDeviceResourcesInternal::reportIndexNotOwned( unregisterBindlessUAVNative( index ), "unregisterBindlessUAV", index.getValue() );
     }
 
-    void IRHIDevice::bindResourceFront( ShaderTargetFormat shaderTargetFormat, const RHICapabilities& startupCapabilities )
+    void IRHIDevice::bindResourceFront( RHIBackend shaderTargetFormat, const RHICapabilities& startupCapabilities )
     {
         _shaderTargetFormat  = shaderTargetFormat;
         _startupCapabilities = startupCapabilities;

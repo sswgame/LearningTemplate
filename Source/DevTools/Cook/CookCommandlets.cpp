@@ -112,31 +112,31 @@ namespace sw
                 return removeFailedCount == 0;
             }
 
-            /** @brief 팩에 담을 셰이더 바이너리 포맷입니다 — 명령줄 백엔드(`-dx12` …), 없으면 엔진 설정의 `_defaultRHI` 입니다. */
-            static ShaderTargetFormat resolveShaderTarget( const CommandLine& commandLine )
+            /** @brief 팩에 담을 셰이더 바이너리의 백엔드입니다 — 명령줄 백엔드(`-dx12` …), 없으면 엔진 설정의 `_defaultRHI` 입니다. */
+            static RHIBackend resolveShaderTarget( const CommandLine& commandLine )
             {
                 RHIBackend backend = engine::getSubsystem<EngineConfig>()._window._defaultRHI;
                 RHIBackend commandLineBackend{};
                 if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
                     backend = commandLineBackend;
-                return RHI::getShaderTargetFormat( backend );
+                return backend;
             }
 
             /**
              * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outListFormat 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나, 그것도 없으면 false 입니다.
              * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookService::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
              */
-            static bool collectShaderTargets( const CommandLine& commandLine, vector<ShaderTargetFormat>& outListFormat )
+            static bool collectShaderTargets( const CommandLine& commandLine, vector<RHIBackend>& outListFormat )
             {
                 outListFormat.clear();
-#define SW_COOK_SHADER_TARGET_ROW( Backend, ShaderFolder, ShaderTarget, Argument, ... ) \
-    if ( isFlagGiven( commandLine, CommandLineArgument::Argument ) )                    \
-        outListFormat.push_back( ShaderTargetFormat::ShaderTarget );
+#define SW_COOK_SHADER_TARGET_ROW( Backend, ShaderFolder, Argument, ... ) \
+    if ( isFlagGiven( commandLine, CommandLineArgument::Argument ) )      \
+        outListFormat.push_back( RHIBackend::Backend );
                 SW_RHI_BACKEND_TABLE( SW_COOK_SHADER_TARGET_ROW )
 #undef SW_COOK_SHADER_TARGET_ROW
                 RHIBackend commandLineBackend{};
                 if ( outListFormat.empty() && RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
-                    outListFormat.push_back( RHI::getShaderTargetFormat( commandLineBackend ) );
+                    outListFormat.push_back( commandLineBackend );
                 return outListFormat.empty() == false;
             }
 
@@ -272,9 +272,9 @@ namespace sw
                 }
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCookShaders", "Starting Headless (CookShaders) -> '%#'...", cookedDir.str() );
                 // 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 네 형식(DXBC · DXIL · Vulkan · GL SPIR-V)을 굽는다.
-                vector<ShaderTargetFormat> listFormat;
+                vector<RHIBackend> listFormat;
                 if ( collectShaderTargets( commandLine, listFormat ) == false )
-                    listFormat = { ShaderTargetFormat::DXBC_D3D11, ShaderTargetFormat::DXIL_D3D12, ShaderTargetFormat::SPIRV_Vulkan, ShaderTargetFormat::SPIRV_OpenGL };
+                    listFormat = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan, RHIBackend::OpenGL };
                 // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
                 bool bSample = false;
                 (void)commandLine.getArgument( CommandLineArgument::COOK_SHADERS_SAMPLE, bSample );
@@ -303,12 +303,12 @@ namespace sw
                 AbsolutePath       cookedDir;
                 commandLine.getArgument( CommandLineArgument::COOKED_DIR, cookedDir );
                 // 굽기와 같은 규칙 — 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 모든 백엔드를 본다(그 형식만 구운 폴더를 다른 형식으로 판정하지 않는다).
-                vector<ShaderTargetFormat> listFormat;
-                const bool                 bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
+                vector<RHIBackend> listFormat;
+                const bool         bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
                 if ( bCommandLineBackend == false )
                 {
                     for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
-                        listFormat.push_back( info._shaderTarget );
+                        listFormat.push_back( info._backend );
                 }
                 IShaderCookService* const pService    = requireShaderCookService( "--verify-shaders" );
                 const bool                bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat );

@@ -101,10 +101,10 @@ namespace sw
          *              채워진 스테이징이면 실패다(쿠킹본을 표본으로 덮지 않는다)
          * @return 쿠킹된 수, 실패 수, 계약 위반 수, 지운 옛 바이너리 수. 요청이 하나도 없어도 실패다
          */
-        static ShaderCookSummary cookAllShaders( const AbsolutePath&               cookedDir,
-                                                 const AbsolutePath&               contentRoot,
-                                                 const vector<ShaderTargetFormat>& listTargetFormat,
-                                                 ShaderCookScope                   scope );
+        static ShaderCookSummary cookAllShaders( const AbsolutePath&       cookedDir,
+                                                 const AbsolutePath&       contentRoot,
+                                                 const vector<RHIBackend>& listTargetFormat,
+                                                 ShaderCookScope           scope );
         /**
          * @brief 팩 쿠킹의 셰이더 일입니다. 요청을 한 번 모아 @p targetFormat 으로 굽고(`cookAllShaders`) 판정하며(`verifyCookedShaders`), 요청이 만드는 바이너리의 스테이징 기준 id
          *        (`engine/shaders/bin/dx12/<파일>`, `PathText::normalizePath`)와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`PackCookParams::_mapRequestedShaderBinary`).
@@ -113,7 +113,7 @@ namespace sw
          *          굽기 · 판정 · 표가 따로 모으면 요청 열거(전체 콘텐츠 51 초)를 세 번 한다.
          * @return 요청을 모으지 못했거나 굽기가 깨끗하지 않거나 판정 문제(@p outListProblem 에 적힌다)가 있으면 false 입니다.
          */
-        [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>& setReachedAsset,
+        [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
                                                       unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem );
 
         /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game/<팩>`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
@@ -123,7 +123,7 @@ namespace sw
          * @details 굽는 것(`collectAllRequests`)과 판정하는 것이 같은 목록을 본다 — 설정의 도메인을 따로 훑으면 굽지 않는 폴더(에디터가 실행 때 컴파일하는 `editor/shaders`)를 "쿠킹되지 않음" 으로 잡는다.
          *          요청은 한 번 모아 모든 포맷이 함께 쓴다(`cookAllShaders` 와 같은 까닭). 팩의 판정은 닿은 요청만 보는 `cookShadersForPack` 이 한다.
          */
-        static void verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listTargetFormat, vector<string>& outListProblem );
+        static void verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem );
         /**
          * @brief 쿠커가 컴파일할 것(요청 · 엔진 define · include 루트 · 형식마다의 명령줄 인자 · Tint 인자)을 JSON 으로 @p planFile 에 씁니다. 컴파일하지 않습니다. 못 쓰면 false 입니다.
          * @details 엔진을 짓지 않은 워크트리가 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 보는 도구(`py -3 -m Scripts shader-syntax`)가 읽는다. 값을 도구가 다시 적으면
@@ -142,8 +142,8 @@ namespace sw
          *          같은 바이너리 파일을 만드는 요청이 여럿이면 그 요청들은 한 작업 사슬로 순서대로 돈다(두 스레드가 같은 파일을 쓰지 않는다).
          *          엔진 서비스가 묶이지 않았거나 워커가 없으면 이 스레드가 요청 순서대로 모두 돈다.
          */
-        static ShaderCookSummary cookRequests( const AbsolutePath&               cookedDir,
-                                               const vector<ShaderCookRequest>&  listRequest,
-                                               const vector<ShaderTargetFormat>& listTargetFormat );
+        static ShaderCookSummary cookRequests( const AbsolutePath&              cookedDir,
+                                               const vector<ShaderCookRequest>& listRequest,
+                                               const vector<RHIBackend>&        listTargetFormat );
     };
 } // namespace sw

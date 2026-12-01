@@ -557,7 +557,7 @@ namespace sw
         _shaderLayoutCacheGeneration = inputs._shaderReflectionGeneration;
 
         ShaderReflectionData reflection{};
-        if ( reflectMaterialSchema( _desc._shaderPath, RHI::getShaderTargetFormat( backend ), reflection ) == false )
+        if ( reflectMaterialSchema( _desc._shaderPath, backend, reflection ) == false )
         {
             SW_LOG_ERROR_ID( "Material.ShaderReflectionMaterialNot", "Shader reflection for material '%#' not found ('%#') - clearing the bytes and not uploading.", _desc._name.c_str(), _desc._shaderPath.c_str() );
             discardBytesAfterLayoutError();
@@ -567,7 +567,7 @@ namespace sw
         return bAllPacked && _elementStride != 0;
     }
 
-    bool Material::reflectMaterialSchema( const string& shaderPath, ShaderTargetFormat targetFormat, ShaderReflectionData& outReflection )
+    bool Material::reflectMaterialSchema( const string& shaderPath, RHIBackend targetFormat, ShaderReflectionData& outReflection )
     {
         ShaderCompileDesc desc{};
         desc._source                      = ShaderSourceID{ shaderPath };

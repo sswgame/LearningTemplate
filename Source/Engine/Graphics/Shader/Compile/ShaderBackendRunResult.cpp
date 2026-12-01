@@ -476,7 +476,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 대상 형식 하나의 DXC 쪽 일입니다. 행 순서는 `ShaderTargetFormat` 과 같습니다. 새 대상은 이 표와 `ShaderTargetFormatInfo` 에 한 줄씩이고, 후처리(GL 패치 · 앞으로의 Tint)도 여기에 적습니다. */
+            /** @brief 백엔드 하나의 DXC 쪽 일입니다. 행 순서는 `RHIBackend` 와 같습니다. 새 백엔드는 이 표와 `ShaderTargetFormatInfo` 에 한 줄씩이고, 후처리(GL 패치 · 앞으로의 Tint)도 여기에 적습니다. */
             struct DxcTargetRow
             {
                 LPCWSTR _pBackendDefine;                                                                        ///< 셰이더가 백엔드를 가르는 매크로
@@ -486,16 +486,16 @@ namespace sw
                 uint8       _bNativeBindless : 1;                                                               ///< 네이티브 bindless 텍스처 배열을 쓴다(common.hlsli SW_NATIVE_BINDLESS). DX12 는 t0 space1 무제한 배열(버퍼는 space0 슬롯), Vulkan 은 세트 1 배열(버퍼는 세트 0 의 시프트된 binding)
             };
 
-            static const DxcTargetRow& getDxcTargetRow( ShaderTargetFormat format )
+            static const DxcTargetRow& getDxcTargetRow( RHIBackend format )
             {
-                static const auto kArrDxcTargetRow = makeKeyedEnumTable<ShaderTargetFormat, DxcTargetRow>( {
-                    {  ShaderTargetFormat::DXBC_D3D11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
-                    {  ShaderTargetFormat::DXIL_D3D12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
-                    {ShaderTargetFormat::SPIRV_Vulkan,        { L"VULKAN=1", &appendSpirvVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
-                    {ShaderTargetFormat::SPIRV_OpenGL,       { L"OPENGL=1", &appendSpirvOpenGLArguments, &applyOpenGLPatch, "OpenGL (SPIR-V vulkan1.1)", 0 }},
-                    { ShaderTargetFormat::WGSL_WebGPU, { L"WEBGPU=1", &appendSpirvWebGPUArguments, &convertSpirvToWgsl, "WebGPU (SPIR-V -> WGSL, Tint)", 0 }},
+                static const auto kArrDxcTargetRow = makeKeyedEnumTable<RHIBackend, DxcTargetRow>( {
+                    {RHIBackend::DirectX11,                                                    { L"DX11=1", nullptr, nullptr, "D3D11 (DXBC)", 0 }},
+                    {RHIBackend::DirectX12,                                          { L"DX12=1", nullptr, nullptr, "D3D12 (DXIL Row-Major)", 1 }},
+                    {   RHIBackend::Vulkan,        { L"VULKAN=1", &appendSpirvVulkanArguments, nullptr, "Vulkan (SPIR-V, Vulkan API target)", 1 }},
+                    {   RHIBackend::OpenGL,       { L"OPENGL=1", &appendSpirvOpenGLArguments, &applyOpenGLPatch, "OpenGL (SPIR-V vulkan1.1)", 0 }},
+                    {   RHIBackend::WebGPU, { L"WEBGPU=1", &appendSpirvWebGPUArguments, &convertSpirvToWgsl, "WebGPU (SPIR-V -> WGSL, Tint)", 0 }},
                 } );
-                SW_ASSERT( format < ShaderTargetFormat::Count );
+                SW_ASSERT( format < RHIBackend::Count );
                 return kArrDxcTargetRow[format];
             }
 
@@ -682,7 +682,7 @@ namespace sw
 
 namespace sw
 {
-    const utf8* ShaderBackendCall::getTargetProfile( ShaderStage stage, ShaderTargetFormat targetFormat )
+    const utf8* ShaderBackendCall::getTargetProfile( ShaderStage stage, RHIBackend targetFormat )
     {
         const ShaderStageInfo&              info    = ShaderStageInfo::find( stage );
         const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
@@ -691,7 +691,7 @@ namespace sw
         return info._pProfileSm6;
     }
 
-    vector<string> ShaderBackendCall::makeCommandLineArguments( ShaderStage stage, ShaderTargetFormat targetFormat )
+    vector<string> ShaderBackendCall::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
     {
         using Internal = ShaderCompilerBackendInternal;
         vector<string>                      listArgument;

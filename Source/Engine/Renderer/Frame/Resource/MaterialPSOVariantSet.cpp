@@ -171,7 +171,7 @@ namespace sw
             if ( engine::areEngineSubsystemsBound() == false )
                 return;
             vector<ShaderCompileDesc> listShader;
-            RHIShaderRequest::appendGraphicsStages( _pDevice->getShaderTargetFormat(), desc, listShader );
+            RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), desc, listShader );
             ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
             for ( const ShaderCompileDesc& shader : listShader )
             {
@@ -311,7 +311,7 @@ namespace sw
                                  RenderViewModeInfo::find( viewMode )._pName );
                 return RenderPSOCache::MaterialPSOEntry::failed();
             }
-            _pCache->registerLayout( pso._handle, desc, _pDevice->getShaderTargetFormat() );
+            _pCache->registerLayout( pso._handle, desc, _pDevice->getBackendType() );
             return RenderPSOCache::MaterialPSOEntry::ready( std::move( pso ) );
         }
 
