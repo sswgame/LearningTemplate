@@ -345,6 +345,39 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
     SW_EXPECT_EQUAL( 100.0f, Util::worldPosition( objects, "Shop/Box" )._x );
 }
 
+/**
+ * @brief [SceneSubLevelTest] 복원 자리에서 짓기(`buildRestoredSubLevels`)는 읽는 중에 찍힌 하위 레벨도 그 읽기를 기다려 갱신 없이 세운다 — 앵커를 파일 id 로 찾는다
+ * @details 결정적 실행 정책을 걸지 않는다. 기다림은 정책이 아니라 복원 자리가 정한다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    vector<uint8> bytes;
+    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    SW_EXPECT_FALSE( state._listSubLevel[0]._bRead );
+
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    subLevels.applySaveState( scene, std::move( state ) );
+    subLevels.buildRestoredSubLevels();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_TRUE( scene.findObjectIDByFileID( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ) ) != 0 );
+    objects.mergePendingAdds();
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+}
+
 /** @brief [SceneSubLevelTest] 읽는 중에 빼면 결과를 버리고 남은 것이 없다 */
 SW_TEST_CASE( SceneSubLevelTest, RemoveWhileReadingLeavesNothing )
 {

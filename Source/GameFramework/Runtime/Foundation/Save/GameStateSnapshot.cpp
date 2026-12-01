@@ -233,16 +233,17 @@ namespace sw
             }
 
             /**
-             * @brief 찍을 때 올라 있던 레이어 묶음 · 스트리밍 셀을 지금 짓고, 그 오브젝트의 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다.
-             * @details 다음 갱신에 맡기면 셀이 프레임 끝(`DestroyPost`)에 서서, 그 앞의 물리 스텝이 셀 바디 없이 돌고 리플레이 키의 물리 상태도 셀 바디를 짝짓지 못한다.
+             * @brief 찍을 때 올라 있던 레이어 묶음 · 스트리밍 셀 · 하위 레벨을 지금 짓고, 그 오브젝트의 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다.
+             * @details 다음 갱신에 맡기면 셀 · 하위 레벨이 프레임 끝(`DestroyPost`)에 서서, 그 앞의 물리 스텝이 그 바디 없이 돌고 리플레이 키의 물리 상태도 그 바디를 짝짓지 못한다.
              *          짝 열쇠는 파일 id 하나다. 씬의 파일 id 표가 셀 · 레이어 · 하위 레벨을 통틀어 오브젝트마다 하나라 셀 좌표를 함께 들 까닭이 없다.
-             *          하위 레벨은 문서를 비동기로 읽어 여기서 세우지 않는다(그 오브젝트는 짝이 없어 물리 상태가 거절한다).
+             *          읽는 중에 찍힌 하위 레벨은 문서 읽기를 여기서 기다린다(복원은 이미 멈춤 자리라 한 번 기다리는 편이 짝 없는 바디보다 낫다).
              */
             static void buildHeld( Scene& scene, const vector<Scene::SavedFileID>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
                 GameObjectManager& manager = *scene.getObjectManager();
                 manager.getSubsystem<SceneDataLayerSubsystem>().update( 0.0f ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
                 manager.getSubsystem<SceneStreamingSubsystem>().buildRestoredCells();
+                manager.getSubsystem<SceneSubLevelSubsystem>().buildRestoredSubLevels();
                 for ( const Scene::SavedFileID& entry : listSavedFileID )
                 {
                     if ( inoutMapObjectID.find( entry._objectID ) != inoutMapObjectID.end() )
@@ -496,7 +497,7 @@ namespace sw
             if ( pObject != nullptr )
                 ComponentStateCodec::restoreObject( *pObject, state._bytes );
         }
-        // 셀 · 레이어 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
+        // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
         if ( pPartScene != nullptr )
             ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
         if ( pOutMapObjectID != nullptr )
