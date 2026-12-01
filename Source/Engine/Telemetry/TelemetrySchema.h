@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -92,8 +93,8 @@ namespace sw
 
         PROPERTY( Min = 1024 )
         uint64 _maxTotalBytes{ 2 * constant::memory::kBytesPerMegabyte }; ///< 보내지 못한 스풀 전체 상한 — 넘으면 가장 오래된 닫힌 파일부터 지운다
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _flushSeconds{ 30.0f }; ///< 이만큼 지나면 모인 사건을 쓴다
+        PROPERTY( Min = 0.0 )
+        Duration _flushSeconds{ Duration::fromSeconds( 30 ) }; ///< 이만큼 지나면 모인 사건을 쓴다
         PROPERTY( Name = "sessionSample", Min = 0.0, Max = 1.0 )
         float32 _sessionSampleRate{ 1.0f }; ///< 이 비율의 세션만 무엇이든 남긴다(세션 id 해시로 정한다)
         PROPERTY( Min = 1 )
@@ -104,10 +105,10 @@ namespace sw
         uint32 _maxFiles{ 16 }; ///< 스풀 파일 수 상한
         PROPERTY( Name = "breadcrumbs", Max = 256 )
         uint32 _breadcrumbCount{ 32 }; ///< 크래시 보고에 붙일 최근 사건 수
-        PROPERTY( Min = 1.0, Units = s )
-        float32 _uploadRetrySeconds{ 30.0f }; ///< 올리기가 실패하면 처음 기다릴 세션 시간(지터 — 첫 실패는 0 ~ 이 값, 그다음부터 두 배씩)
-        PROPERTY( Min = 1.0, Units = s )
-        float32 _uploadRetryMaxSeconds{ 1800.0f }; ///< 실패가 이어질 때 기다림의 위 끝
+        PROPERTY( Min = 1.0 )
+        Duration _uploadRetrySeconds{ Duration::fromSeconds( 30 ) }; ///< 올리기가 실패하면 처음 기다릴 세션 시간(지터 — 첫 실패는 0 ~ 이 값, 그다음부터 두 배씩)
+        PROPERTY( Min = 1.0 )
+        Duration _uploadRetryMaxSeconds{ Duration::fromSeconds( 1800 ) }; ///< 실패가 이어질 때 기다림의 위 끝
     };
 } // namespace sw
 

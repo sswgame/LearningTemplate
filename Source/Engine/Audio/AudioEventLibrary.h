@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -164,12 +165,12 @@ namespace sw
         float32 _pitchMin{ 0.0f };
         PROPERTY( Tooltip = "Random pitch range high end", Meta = "Units=semitones" )
         float32 _pitchMax{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Posts closer together than this are dropped", Units = s )
-        float32 _cooldownSeconds{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Fade in on start", Units = s )
-        float32 _fadeInSeconds{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Fade out on stop and steal", Units = s )
-        float32 _fadeOutSeconds{ 0.05f };
+        PROPERTY( Min = 0.0, Tooltip = "Posts closer together than this are dropped" )
+        Duration _cooldownSeconds{};
+        PROPERTY( Min = 0.0, Tooltip = "Fade in on start" )
+        Duration _fadeInSeconds{};
+        PROPERTY( Min = 0.0, Tooltip = "Fade out on stop and steal" )
+        Duration _fadeOutSeconds{ Duration::fromMilliseconds( 50 ) };
         PROPERTY( Tooltip = "Most instances alive at once; 0 is unlimited" )
         uint32 _maxInstances{ 0 };
         PROPERTY( Min = 0, Max = 100, Tooltip = "Higher keeps a real voice when voices run out" )

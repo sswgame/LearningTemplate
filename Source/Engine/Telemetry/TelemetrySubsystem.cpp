@@ -647,7 +647,7 @@ namespace sw
         if ( _bConsent == SW_FALSE )
             return;
         _flushTimer += deltaSeconds;
-        if ( _flushTimer < _schema.getSettings()._flushSeconds )
+        if ( _flushTimer < static_cast<float32>( _schema.getSettings()._flushSeconds.toSeconds() ) )
             return;
         _flushTimer = 0.0f;
         (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
@@ -911,8 +911,8 @@ namespace sw
                 {
                     // 실패가 이어지는 동안 두 배씩 물러선다(지터) — 끝점이 죽었을 때 flush 마다 시한만큼 매달리지 않고, 복구 직후 클라이언트가 한꺼번에 몰리지 않는다.
                     if ( _uploadBackoff.getNextDelay() == Duration::zero() )
-                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( Duration::fromSeconds( job._settings._uploadRetrySeconds ) );
-                    _uploadRetryAtSeconds = job._nowSeconds + _uploadBackoff.takeDelay( Duration::fromSeconds( job._settings._uploadRetryMaxSeconds ) ).toSeconds();
+                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( job._settings._uploadRetrySeconds );
+                    _uploadRetryAtSeconds = job._nowSeconds + _uploadBackoff.takeDelay( job._settings._uploadRetryMaxSeconds ).toSeconds();
                 }
                 // Kept(기본 업로더) — 보내지 않고 둔다. 순서를 지켜 다음 일에 이 파일부터.
             }

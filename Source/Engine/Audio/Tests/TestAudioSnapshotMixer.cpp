@@ -20,8 +20,8 @@ namespace
         {
             AudioSnapshotDef snapshot{};
             snapshot._name           = hashed_string( pName );
-            snapshot._fadeInSeconds  = kFadeSeconds;
-            snapshot._fadeOutSeconds = kFadeSeconds;
+            snapshot._fadeInSeconds  = Duration::fromSeconds( kFadeSeconds );
+            snapshot._fadeOutSeconds = Duration::fromSeconds( kFadeSeconds );
             AudioSnapshotBusDef busVolume{};
             busVolume._bus      = hashed_string( "music" );
             busVolume._volumeDb = musicDb;
@@ -82,7 +82,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, FadesInAndOut )
 SW_TEST_CASE( AudioSnapshotMixerTest, ZeroFadeIsInstant )
 {
     AudioMixerDef desc                   = Util::makeDesc();
-    desc._listSnapshot[0]._fadeInSeconds = 0.0f;
+    desc._listSnapshot[0]._fadeInSeconds = Duration::zero();
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
     AudioSnapshotMixer snapshots;

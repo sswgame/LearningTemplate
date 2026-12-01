@@ -105,7 +105,7 @@ namespace sw
 
         const hashed_string            currentName = _playback._segment.has_value() ? _playback._pDesc->_listSegment[static_cast<size_t>( *_playback._segment )]._name : hashed_string{};
         const AudioMusicTransitionDef* pRule       = _playback._pDesc->findTransition( currentName, segment );
-        const float32                  fadeIn      = pRule != nullptr ? pRule->_fadeInSeconds : 0.0f;
+        const float32                  fadeIn      = pRule != nullptr ? static_cast<float32>( pRule->_fadeInSeconds.toSeconds() ) : 0.0f;
 
         // 이미 전환을 기다리는 중이면 목적지만 바꾼다. 경계와 이전 구간의 페이드는 그대로다.
         if ( _playback._pendingSegment.has_value() )
@@ -124,7 +124,7 @@ namespace sw
         const AudioMusicSync sync     = bAtSegmentEnd ? AudioMusicSync::SegmentEnd : ( pRule != nullptr ? pRule->_sync : _playback._pDesc->_defaultSync );
         const uint64         boundary = computeSyncFrame( now, sync );
         const uint32         delay    = static_cast<uint32>( boundary - now );
-        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOutSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
+        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( static_cast<float32>( pRule->_fadeOutSeconds.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
 
         // 옛 구간은 경계에서(샘플 단위) 빠지기 시작한다.
         if ( _playback._segment.has_value() ) // 구간이 끝나 멈춘 음악은 뺄 옛 구간이 없다
@@ -210,7 +210,7 @@ namespace sw
         }
 
         // 세로 레이어: 파라미터 곡선의 게인으로 `_layerFadeSeconds` 동안 옮긴다.
-        const float32 fadeSeconds = _playback._pDesc->_layerFadeSeconds;
+        const float32 fadeSeconds = static_cast<float32>( _playback._pDesc->_layerFadeSeconds.toSeconds() );
         const float32 maxStep     = fadeSeconds <= 0.0f ? MathUtil::kMaxFloat : AudioBlockView::kBlockSeconds / fadeSeconds;
         voices.stepMusicLayerGains( _playback._playingID, maxStep, *this );
     }
