@@ -59,7 +59,7 @@ namespace sw
 namespace sw
 {
     /** @brief 엔티티 하나의 상태입니다. 바이트의 뜻은 게임이 정하며, 위치와 체력 같은 값을 `BitWriter` 로 양자화해 넣습니다. */
-    struct NetEntityState
+    struct NetObjectState
     {
         vector<uint8> _buffer{};
         uint32        _entityID{ 0 };
@@ -87,7 +87,7 @@ namespace sw
     };
 
     /** @brief 연결에 보낸 엔티티 하나의 기록입니다 — 바이트 없이 판만 듭니다(퀘이크 3 · 소스 엔진의 클라이언트 프레임이 엔티티 번호만 들듯). */
-    struct NetSentEntity
+    struct NetSentObject
     {
         uint64 _revision{ 0 };
         uint32 _entityID{ 0 };
@@ -95,14 +95,14 @@ namespace sw
 
     /**
      * @brief 서버가 연결 하나에 보낸 스냅샷의 기록입니다. 받는 쪽이 복원한 스냅샷과 같은 엔티티를 같은 판으로 듭니다. 받는 쪽이 확인하면 다음 델타의 기준입니다.
-     * @details 연결당 기록 메모리는 엔티티 바이트 합이 아니라 엔티티 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetEntityState::_listChunkRevision`)으로 고른다.
+     * @details 연결당 기록 메모리는 엔티티 바이트 합이 아니라 엔티티 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_listChunkRevision`)으로 고른다.
      */
     struct SW_KIT_API NetSentSnapshot
     {
-        vector<NetSentEntity> _listEntity{}; ///< 엔티티 id 오름차순
+        vector<NetSentObject> _listEntity{}; ///< 엔티티 id 오름차순
         uint32                _tick{ 0 };
 
-        const NetSentEntity* findEntity( uint32 entityID ) const;
+        const NetSentObject* findNetObject( uint32 entityID ) const;
     };
 
     struct NetOwnerState; // 아래 정의 — NetDeltaSource 는 참조만 든다
@@ -113,7 +113,7 @@ namespace sw
      */
     struct NetDeltaSource
     {
-        const vector<NetEntityState>& _listWorld;    ///< 이번 틱 월드(id 오름차순, `ReplicationServer::endTick`)
+        const vector<NetObjectState>& _listWorld;    ///< 이번 틱 월드(id 오름차순, `ReplicationServer::endTick`)
         const vector<uint32>&         _listRelevant; ///< 받는 쪽이 가져야 할 엔티티의 `_listWorld` 번호(오름차순). 기준에 있고 여기 없으면 사라진 엔티티로 싣는다
         const vector<int32>&          _listOrder;    ///< 이번에 실을 후보 — `_listRelevant` 의 인덱스이며 우선도가 높은 것이 먼저다. 없는 항목은 기준 값 그대로다
         const NetOwnerState&          _ownerState;   ///< 받는 클라이언트가 조종하는 엔티티의 상태와 그 입력 틱
@@ -128,7 +128,7 @@ namespace sw
      * @brief 받는 클라이언트가 조종하는 엔티티의 예측용 상태와, 그 상태를 만든 마지막 입력 틱입니다. 클라이언트 예측이 이 둘을 한 쌍으로 맞춥니다.
      * @details 틱과 상태를 한 칸에 묶는다. 예전에는 틱만 스냅샷 머리에 싣고 상태는 엔티티 목록에서 찾았는데,
      *          엔티티는 예산 · 우선도 · 관련 정책으로 빠지거나 지난 기준 값으로 남을 수 있어 "새 틱 + 옛 상태" 를 비교하는 헛된 재조정이 났다.
-     *          이 칸은 예산 순서 밖에서 스냅샷마다 통째로 싣는다(델타 없음, `NetSnapshot::kMaxEntityBytes` 이하). 언리얼의 자율 프록시 보정(ClientAdjustPosition)과 같은 자리이다.
+     *          이 칸은 예산 순서 밖에서 스냅샷마다 통째로 싣는다(델타 없음, `NetSnapshot::kMaxNetObjectBytes` 이하). 언리얼의 자율 프록시 보정(ClientAdjustPosition)과 같은 자리이다.
      */
     struct NetOwnerState
     {
@@ -144,37 +144,37 @@ namespace sw
     struct SW_KIT_API NetSnapshot
     {
         /** @brief 엔티티 하나의 상태 바이트 상한입니다. 넘는 엔티티는 싣지 않으며, 복원한 스냅샷에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다. */
-        static constexpr int32 kMaxEntityBytes = 255;
+        static constexpr int32 kMaxNetObjectBytes = 255;
         /** @brief 칸 델타의 조각 크기입니다. 조각마다 마스크 1 비트라 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다. */
         static constexpr size_t kDeltaChunkBytes = 4;
         /** @brief `writeDelta` 의 엔티티별 결과입니다. `outListCurrent` 에 들어가는 값입니다. */
-        static constexpr uint8 kEntityNotSent        = 0; ///< 예산에 들어가지 못했다. 받는 쪽은 기준 값을 그대로 쓴다
-        static constexpr uint8 kEntityAlreadyCurrent = 1; ///< 받는 쪽 기준이 이미 지금 상태이다(확인된 것)
-        static constexpr uint8 kEntityWritten        = 2; ///< 이번 메시지에 실었다. 받았는지는 확인을 봐야 안다
+        static constexpr uint8 kNetObjectNotSent        = 0; ///< 예산에 들어가지 못했다. 받는 쪽은 기준 값을 그대로 쓴다
+        static constexpr uint8 kNetObjectAlreadyCurrent = 1; ///< 받는 쪽 기준이 이미 지금 상태이다(확인된 것)
+        static constexpr uint8 kNetObjectWritten        = 2; ///< 이번 메시지에 실었다. 받았는지는 확인을 봐야 안다
 
-        vector<NetEntityState> _listEntity{};
+        vector<NetObjectState> _listEntity{};
         uint32                 _tick{ 0 };
         NetOwnerState          _ownerState{};               ///< 받는 클라이언트가 조종하는 엔티티의 상태와 그 입력 틱. 클라이언트 예측을 맞추는 데 쓴다
         uint32                 _firstMissingInputTick{ 0 }; ///< 서버가 받는 클라이언트의 입력을 빈틈없이 받았거나 이미 꺼낸 마지막 틱의 다음 틱이다. 클라이언트는 여기서부터 다시 보낸다
 
-        const NetEntityState* findEntity( uint32 entityID ) const;
-        void                  sortEntities();
+        const NetObjectState* findNetObject( uint32 entityID ) const;
+        void                  sortNetObjects();
         /** @brief 바이트 @p byteCount 의 조각 수입니다(마지막 조각은 짧을 수 있다). */
         static size_t computeChunkCount( size_t byteCount ) { return ( byteCount + kDeltaChunkBytes - 1 ) / kDeltaChunkBytes; }
         /**
          * @brief @p entity 의 조각 판을 지난 틱의 같은 엔티티 @p pPrevious(없으면 nullptr)에서 이어받고, 바이트가 바뀐 조각에 @p entity 의 판을 적습니다(`ReplicationServer::endTick`).
          * @details 조각 판 목록은 @p pPrevious 에서 옮겨 온다 — 지난 틱 목록은 다음 틱의 빈 자리라 틱마다 할당하지 않는다.
          */
-        static void updateChunkRevision( NetEntityState& inoutEntity, NetEntityState* pPrevious );
+        static void updateChunkRevision( NetObjectState& inoutEntity, NetObjectState* pPrevious );
         /**
          * @brief 서버가 @p pBaseline 대비 판이 바뀐 엔티티와 사라진 엔티티를 씁니다. @p pBaseline 이 없으면 모두 씁니다.
          * @param writer 메시지를 쓰는 라이터입니다. 이미 쓴 비트(종류 바이트)도 예산에 포함합니다.
          * @param maxBytes 메시지 전체의 상한입니다. 이미 쓴 것, 헤더, 사라진 목록, 끝 표시를 포함하며 `NetConnection::kMaxSingleMessageSize` 로 잘립니다.
          *        넘치는 엔티티와 사라진 엔티티는 싣지 않고 @p outWritten 에 실은 것만 반영합니다.
          *        받는 쪽이 복원한 스냅샷은 기준에 실은 것을 더한 것이므로, 못 실은 것은 다음 델타가 다시 고릅니다.
-         *        `kMaxEntityBytes` 를 넘는 엔티티도 싣지 않습니다.
+         *        `kMaxNetObjectBytes` 를 넘는 엔티티도 싣지 않습니다.
          * @param outWritten 받는 쪽이 복원할 스냅샷의 기록(엔티티 · 판)입니다. 항목을 덮어써 용량을 재사용하므로 서버는 보낸 링 버퍼의 슬롯을 넘깁니다.
-         * @param outListCurrent `_listRelevant` 의 항목마다 `kEntityNotSent`, `kEntityAlreadyCurrent`, `kEntityWritten` 중 하나를 채웁니다.
+         * @param outListCurrent `_listRelevant` 의 항목마다 `kNetObjectNotSent`, `kNetObjectAlreadyCurrent`, `kNetObjectWritten` 중 하나를 채웁니다.
          */
         static void writeDelta( BitWriter& writer, const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSentSnapshot& outWritten,
                                 vector<uint8>& outListCurrent );

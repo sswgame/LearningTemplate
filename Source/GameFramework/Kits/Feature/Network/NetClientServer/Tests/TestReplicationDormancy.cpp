@@ -20,7 +20,7 @@ namespace
     public:
         mutable size_t _evaluateCount{ 0 }; // 테스트 계측 — 한 스레드에서만 부른다
 
-        bool evaluateEntity( int32 connectionID, const NetEntityState& entity, float32& outPriority ) const override
+        bool evaluateNetObject( int32 connectionID, const NetObjectState& entity, float32& outPriority ) const override
         {
             (void)connectionID;
             (void)entity;
@@ -82,7 +82,7 @@ namespace
             {
                 const bool  bChanged = entityID <= kChangedCount || entityID == wokenEntityID;
                 const uint8 value    = static_cast<uint8>( bChanged ? tick : entityID );
-                _server.setEntity( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::First>(), vector<uint8>{ value, static_cast<uint8>( entityID ) } );
+                _server.setNetObject( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::First>(), vector<uint8>{ value, static_cast<uint8>( entityID ) } );
             }
             _server.endTick();
             const size_t before = _policy._evaluateCount;
@@ -111,7 +111,7 @@ SW_TEST_CASE( ReplicationDormancyTest, QuietEntitiesLeaveEvaluationButStayOnClie
     SW_EXPECT_EQUAL( size_t{ Rig::kEntityCount }, pLatest->_listEntity.size() ); // 휴면 엔티티는 받는 쪽 기준에 그대로 있다
 }
 
-/** @brief [ReplicationDormancyTest] 휴면 엔티티는 상태를 쓰는 창구(`setEntity` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
+/** @brief [ReplicationDormancyTest] 휴면 엔티티는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
 SW_TEST_CASE( ReplicationDormancyTest, ChangedEntityWakesAndIsSentNextSnapshot )
 {
     ReplicationDormancyTestRig rig;
@@ -125,7 +125,7 @@ SW_TEST_CASE( ReplicationDormancyTest, ChangedEntityWakesAndIsSentNextSnapshot )
     const NetSnapshot* pLatest = rig._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     SW_EXPECT_EQUAL( uint32{ 11 }, pLatest->_tick );
-    const NetEntityState* pWoken = pLatest->findEntity( 50 );
+    const NetObjectState* pWoken = pLatest->findNetObject( 50 );
     SW_REQUIRE_NOT_NULL( pWoken );
     SW_REQUIRE_EQUAL( size_t{ 2 }, pWoken->_buffer.size() );
     SW_EXPECT_EQUAL( uint8{ 11 }, pWoken->_buffer[0] );

@@ -113,14 +113,14 @@ namespace sw
     /** @brief 복제 엔티티의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
     struct HubEntityType
     {
-        // MMO 엔티티 칸(`MMOEntity::_typeID`)과 상태 칸이 와이어 값으로 들므로 수로 둔다. 값은 표에서만 나온다.
+        // MMO 엔티티 칸(`MMONetObject::_typeID`)과 상태 칸이 와이어 값으로 들므로 수로 둔다. 값은 표에서만 나온다.
         static constexpr uint32 kAvatar   = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubAvatar>().getValue();
         static constexpr uint32 kCreature = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubCreature>().getValue();
         static constexpr uint32 kHerb     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubHerb>().getValue();
     };
 
     /**
-     * @brief 복제 엔티티 하나의 상태 바이트입니다 — 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 위치는 MMO 엔티티 칸(`MMOEntity::_position`)이 싣는다.
+     * @brief 복제 엔티티 하나의 상태 바이트입니다 — 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 위치는 MMO 엔티티 칸(`MMONetObject::_position`)이 싣는다.
      * @details 예전에는 서버 링크가 갈래 · 값을 손으로 쓰고 클라이언트가 같은 차례로 손으로 읽었다(차례가 어긋나도 컴파일됐다).
      *          갈래는 범위 비트(2 비트), 값은 가변 길이다. 칸을 바꾸면 와이어 버전이 바뀐다(`PlaygroundGame::onRegisterReplicatedTypes`).
      */

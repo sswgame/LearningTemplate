@@ -1,7 +1,7 @@
 /**
  * @file GimmickSnapshotCodec.h
  * @brief 기믹 상태 묶음(`GimmickStateSnapshot`)을 네트워크 스냅샷(`NetSnapshot`)의 조각 엔티티로 부호화하고(`encode`) 푸는(`decode`) 코덱입니다.
- * @details 스냅샷은 엔티티 하나의 상태가 `NetSnapshot::kMaxEntityBytes`(255) 바이트까지라서, 회로 하나의 상태가 그보다 크면 조각으로 나눠 연속한 엔티티 여럿에 싣는다.
+ * @details 스냅샷은 엔티티 하나의 상태가 `NetSnapshot::kMaxNetObjectBytes`(255) 바이트까지라서, 회로 하나의 상태가 그보다 크면 조각으로 나눠 연속한 엔티티 여럿에 싣는다.
  *          회로 `n`(키 순 번호)의 조각 `c` 는 엔티티 id `firstEntityID + n * kMaxChunksPerCircuit + c` 에 들어가고, 바이트는
  *          `u64 ownerKey  u8 chunkIndex  u8 chunkCount  payload[...]` 이다. 조각을 이은 바이트는 그 회로의 `GimmickState` 를 스키마 결합형(`LayoutSerializer::write`,
  *          스키마 해시 64 비트 머리 포함)으로 쓴 것이다. 넷 채널이 핸드셰이크에서 해시를 섞기 전에는 이 머리가 다른 빌드의 바이트를 거절하는 유일한 장치다.
@@ -32,12 +32,12 @@ namespace sw
     {
         static constexpr uint32 kMaxChunksPerCircuit = 16;
         static constexpr uint32 kChunkHeaderBytes    = 10; ///< ownerKey(8) + chunkIndex(1) + chunkCount(1)
-        static constexpr uint32 kChunkPayloadBytes   = static_cast<uint32>( NetSnapshot::kMaxEntityBytes ) - kChunkHeaderBytes;
+        static constexpr uint32 kChunkPayloadBytes   = static_cast<uint32>( NetSnapshot::kMaxNetObjectBytes ) - kChunkHeaderBytes;
         static constexpr uint32 kMaxCircuitBytes     = kMaxChunksPerCircuit * kChunkPayloadBytes;
         static constexpr uint32 kMaxCircuitCount     = 4096; ///< 엔티티 id 범위 `[firstEntityID, firstEntityID + kMaxCircuitCount * kMaxChunksPerCircuit)`
 
         /**
-         * @brief 묶음의 회로마다 조각 엔티티를 이번 틱 엔티티로 냅니다(`ReplicationServer::setEntity`, `beginTick` 과 `endTick` 사이). 싣지 못한 회로가 있으면 한 번 오류를 남깁니다.
+         * @brief 묶음의 회로마다 조각 엔티티를 이번 틱 엔티티로 냅니다(`ReplicationServer::setNetObject`, `beginTick` 과 `endTick` 사이). 싣지 못한 회로가 있으면 한 번 오류를 남깁니다.
          * @param firstEntityID 이 묶음에 할당한 엔티티 id 범위의 시작입니다(게임의 다른 엔티티와 겹치지 않게 정한다).
          * @param typeID 엔티티의 종류 번호입니다(클라이언트가 이 엔티티를 회로 상태로 알아보는 표시).
          * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `kMaxCircuitBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.

@@ -1,4 +1,4 @@
-// MMOEntityHeaderTest — MMO 엔티티 머리(`MMOEntityEnterHeader` · `MMOEntityUpdateHeader`)는 칸 선언이 바이트를 정한다.
+// MMOEntityHeaderTest — MMO 엔티티 머리(`MMONetObjectEnterHeader` · `MMONetObjectUpdateHeader`)는 칸 선언이 바이트를 정한다.
 // 왕복하면 비트 그대로 같고, 자리가 NaN · 선언 범위 밖이면 쓰기 · 읽기가 거절하며 서버는 그런 엔티티를 받지 않는다(nogpu, 에셋 없음).
 #include "pch.h"
 
@@ -16,7 +16,7 @@ using namespace sw;
 /** @brief [MMOEntityHeaderTest] 새로 보임 머리는 id · 자리 · 타입 · 정적 id 가 그대로 돌아오고, 선언 범위 밖 자리는 쓰지 않는다. */
 SW_TEST_CASE( MMOEntityHeaderTest, EnterHeaderRoundTripsAndRejectsOutOfRangePosition )
 {
-    MMOEntityEnterHeader sent;
+    MMONetObjectEnterHeader sent;
     sent._header._entityID = 70000;
     sent._header._position = float3{ -1234.5f, 8.25f, 99999.0f };
     sent._typeID           = 3;
@@ -24,19 +24,19 @@ SW_TEST_CASE( MMOEntityHeaderTest, EnterHeaderRoundTripsAndRejectsOutOfRangePosi
     BitWriter writer;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( sent, writer ) );
 
-    BitReader            reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
-    MMOEntityEnterHeader received;
+    BitReader               reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
+    MMONetObjectEnterHeader received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFull( reader, received, nullptr ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( sent._header._entityID, received._header._entityID );
     SW_EXPECT_TRUE( received._header._position == sent._header._position ); // 양자화하지 않는다 — 비트 그대로
     SW_EXPECT_EQUAL( sent._typeID, received._typeID );
     SW_EXPECT_EQUAL( sent._staticID, received._staticID );
 
-    MMOEntityUpdateHeader far;
+    MMONetObjectUpdateHeader far;
     far._position._x = 2000000.0f; // 선언 범위(±1,000,000 m) 밖
     BitWriter farWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( far, farWriter ) );
-    MMOEntityUpdateHeader notANumber;
+    MMONetObjectUpdateHeader notANumber;
     notANumber._position._y = std::numeric_limits<float32>::quiet_NaN();
     BitWriter nanWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( notANumber, nanWriter ) );
@@ -51,16 +51,16 @@ SW_TEST_CASE( MMOEntityHeaderTest, NonFinitePositionIsRejectedOnBothSides )
     corrupt.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
     corrupt.writeFloat( 0.0f );
     corrupt.writeFloat( 0.0f );
-    BitReader             reader( corrupt.getBytes().data(), static_cast<int32>( corrupt.getBytes().size() ) );
-    MMOEntityUpdateHeader received;
+    BitReader                reader( corrupt.getBytes().data(), static_cast<int32>( corrupt.getBytes().size() ) );
+    MMONetObjectUpdateHeader received;
     SW_EXPECT_TRUE( ReplicatedLayout::readFull( reader, received, nullptr ) != LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( uint32{ 0 }, received._entityID ); // `Ok` 가 아니면 바꾸지 않는다
 
     MMOReplicator replicator;
-    MMOEntity     entity;
+    MMONetObject  entity;
     entity._entityID           = 9;
     entity._position._value._z = std::numeric_limits<float32>::infinity();
     SW_EXPECT_LOG( "MMOReplicator.EntityHeaderOutOfRange" );
-    replicator.setEntity( entity );
-    SW_EXPECT_EQUAL( uint64{ 1 }, replicator.getOutOfRangeEntityCount() );
+    replicator.setNetObject( entity );
+    SW_EXPECT_EQUAL( uint64{ 1 }, replicator.getOutOfRangeNetObjectCount() );
 }

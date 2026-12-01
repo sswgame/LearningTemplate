@@ -19,11 +19,11 @@
  *             예산 안에서 우선도가 큰 순서로 보내고, 보낸 엔티티의 우선도는 0으로 되돌린 뒤 확인을 기다린다. 잃었으면 우선도를 되돌려 놓는다.
  *             멀거나 변하지 않는 엔티티도 언젠가는 차례가 오므로 굶지 않는다. 상태가 바뀐 엔티티는 우선도가 더 빨리 쌓인다.
  *
- *          엔티티 상태의 크기는 `NetMMOMessage::kMaxStateBytes` 까지 허용한다. 서버와 클라이언트가 같은 상한을 쓰며, 이를 넘는 `setEntity` 는 받지 않는다.
+ *          엔티티 상태의 크기는 `NetMMOMessage::kMaxStateBytes` 까지 허용한다. 서버와 클라이언트가 같은 상한을 쓰며, 이를 넘는 `setNetObject` 는 받지 않는다.
  *
  *          스트리밍 월드(docs/agents/Gameplay.md "스트리밍 · 네트워크")
  *          - 서버: 관찰자마다 스트리밍 소스 하나(위치 · 반경 · 우선순위 — `setObserverStreaming`)이고 서버가 올리는 셀은 그 반경의 합집합이다(`feedStreamingSources`).
- *          - 셀에 놓인 엔티티(`MMOEntity::_staticID` = 쿠킹된 씬의 파일 id)는 클라이언트가 스폰하지 않고 제 셀 오브젝트에 묶는다(`Bound` · `Unbound` — 언리얼 정적 액터 NetGUID).
+ *          - 셀에 놓인 엔티티(`MMONetObject::_staticID` = 쿠킹된 씬의 파일 id)는 클라이언트가 스폰하지 않고 제 셀 오브젝트에 묶는다(`Bound` · `Unbound` — 언리얼 정적 액터 NetGUID).
  *          - 클라이언트: 새로 보인 엔티티의 셀이 아직 오르지 않았으면 보류하고 오르면 놓는다(`MMOClientView::setWorld` · `update`). 클라이언트는 셀 상태를 서버에 알리지 않는다 —
  *            서버가 검증해야 할 입력을 만들지 않는다.
  */
@@ -66,9 +66,9 @@ namespace sw
     /** @brief MMO 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetMMOMessage
     {
-        using Enter  = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 엔티티 머리를 칸 선언(`MMOEntityEnterHeader`)으로 쓴다
+        using Enter  = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 엔티티 머리를 칸 선언(`MMONetObjectEnterHeader`)으로 쓴다
         using Leave  = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Update = NetMessageDesc<2, NetMessageDirection::ToClient, NetChannelKind::Unreliable>; ///< 서버 → 클라이언트(비신뢰, 전달 통지). 통지 값은 서버 틱이다. 엔티티 머리를 칸 선언(`MMOEntityUpdateHeader`)으로 쓴다
+        using Update = NetMessageDesc<2, NetMessageDirection::ToClient, NetChannelKind::Unreliable>; ///< 서버 → 클라이언트(비신뢰, 전달 통지). 통지 값은 서버 틱이다. 엔티티 머리를 칸 선언(`MMONetObjectUpdateHeader`)으로 쓴다
         using Table  = NetWorldMessageTable<NetKitMessageRange::kMMO, Enter, Leave, Update>;         ///< 엔티티 id · 서버 틱은 서버 월드의 것이다
 
         static constexpr uint8 kEnter  = Table::getKindOf<Enter>();
@@ -80,13 +80,13 @@ namespace sw
     };
 
     /**
-     * @brief 갱신 메시지(`NetMMOMessage::Update`)에 싣는 엔티티 머리입니다. 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 뒤에 상태 바이트(`MMOEntity::_listState`)가 덩어리로 붙는다.
+     * @brief 갱신 메시지(`NetMMOMessage::Update`)에 싣는 엔티티 머리입니다. 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 뒤에 상태 바이트(`MMONetObject::_listState`)가 덩어리로 붙는다.
      * @details 예전에는 쓰는 쪽 · 읽는 쪽 · 비트 수를 세는 쪽이 같은 차례를 손으로 맞췄다(어긋나도 컴파일됐다). 지금 비트 수는 써 본 길이다(`BitWriter::truncate`).
-     *          자리 범위는 NaN · 무한대를 거절하는 경계다 — 서버는 `MMOReplicator::setEntity` 에서 받지 않고, 클라이언트는 깨진 메시지로 본다.
+     *          자리 범위는 NaN · 무한대를 거절하는 경계다 — 서버는 `MMOReplicator::setNetObject` 에서 받지 않고, 클라이언트는 깨진 메시지로 본다.
      *          칸을 바꾸면 `Update`(와 이 머리를 품은 `Enter`)의 본문 판을 올린다 — 손 본문이라 판이 스키마 해시를 따라가지 않는다.
      */
     REFLECT()
-    struct MMOEntityUpdateHeader
+    struct MMONetObjectUpdateHeader
     {
         REFLECT_BODY();
 
@@ -94,37 +94,37 @@ namespace sw
         uint32 _entityID{ 0 };
 
         PROPERTY( Replicated, Min = -1000000, Max = 1000000 )
-        float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 절대 자리(m, 비트 그대로 — `MMOEntity::_position`)
+        float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 절대 자리(m, 비트 그대로 — `MMONetObject::_position`)
     };
 
     /** @brief 새로 보임 메시지(`NetMMOMessage::Enter`)에 싣는 엔티티 머리입니다 — 갱신 머리에 타입 · 정적 id 가 붙는다. 칸을 바꾸면 `Enter` 의 본문 판을 올린다. */
     REFLECT()
-    struct MMOEntityEnterHeader
+    struct MMONetObjectEnterHeader
     {
         REFLECT_BODY();
 
         PROPERTY( Replicated )
-        MMOEntityUpdateHeader _header{};
+        MMONetObjectUpdateHeader _header{};
 
         PROPERTY( Replicated )
         uint32 _typeID{ 0 };
 
         PROPERTY( Replicated )
-        uint64 _staticID{ 0 }; ///< `MMOEntity::_staticID`
+        uint64 _staticID{ 0 }; ///< `MMONetObject::_staticID`
     };
 } // namespace sw
 
 namespace sw
 {
     /** @brief 엔티티 하나입니다. */
-    struct MMOEntity
+    struct MMONetObject
     {
         vector<uint8>    _listState{};
         AbsolutePosition _position{}; ///< 절대 — 서버와 클라이언트의 월드 원점이 다르다. 씬에 놓을 때 `WorldOrigin::toLocal` 로 옮긴다
         uint32           _entityID{ 0 };
         uint32           _typeID{ 0 };
         float32          _importance{ 1.0f };          ///< 보스와 다른 플레이어는 크게 잡는다
-        uint8            _bAlwaysRelevant{ SW_FALSE }; ///< 반경 밖에서도 보일 후보. 서버 복제기가 `setEntity` 때 항상 보임 집합에 모으고 정책(`IInterestPolicy::isAlwaysRelevant`)이 관찰자마다 거른다. 와이어에는 싣지 않는다
+        uint8            _bAlwaysRelevant{ SW_FALSE }; ///< 반경 밖에서도 보일 후보. 서버 복제기가 `setNetObject` 때 항상 보임 집합에 모으고 정책(`IInterestPolicy::isAlwaysRelevant`)이 관찰자마다 거른다. 와이어에는 싣지 않는다
         uint64           _staticID{ 0 };               ///< (집합체 초기화 순서를 지키려 끝에 둔다) 셀에 놓인 엔티티면 쿠킹된 씬의 파일 id(서버 · 클라이언트가 같은 쿠킹본이라 같다). 0 이면 게임이 스폰하는 동적 엔티티다. 새로 보임에만 싣는다
     };
 } // namespace sw
@@ -147,19 +147,19 @@ namespace sw
         IInterestPolicy& operator=( const IInterestPolicy& ) = default;
 
         /**
-         * @brief 항상 보임 후보(`MMOEntity::_bAlwaysRelevant`)가 이 관찰자에게 반경과 상관없이 보여야 하면 true 를 반환합니다.
+         * @brief 항상 보임 후보(`MMONetObject::_bAlwaysRelevant`)가 이 관찰자에게 반경과 상관없이 보여야 하면 true 를 반환합니다.
          * @details 복제기는 후보만 모아 둔 집합(등록 · 해제 때 갱신)에 대해서만 부른다 — 관찰자마다 월드 전체를 훑지 않는다.
          *          기본값은 모든 관찰자에게 true 이다(언리얼 Replication Graph 의 AlwaysRelevant 노드처럼 전역 목록을 그대로 준다).
          *          파티원처럼 관찰자마다 다른 정책은 후보로 표시한 뒤 여기서 연결별로 거른다.
          */
-        virtual bool isAlwaysRelevant( int32 connectionID, const MMOEntity& entity ) const
+        virtual bool isAlwaysRelevant( int32 connectionID, const MMONetObject& entity ) const
         {
             (void)connectionID;
             (void)entity;
             return true;
         }
         /** @brief 한 틱에 쌓을 우선도를 반환합니다. 기본값은 중요도 / (1 + 거리 / 10) 입니다. */
-        virtual float32 computePriority( int32 connectionID, const MMOEntity& entity, float32 distance ) const
+        virtual float32 computePriority( int32 connectionID, const MMONetObject& entity, float32 distance ) const
         {
             (void)connectionID;
             return entity._importance / ( 1.0f + distance * 0.1f );
@@ -232,11 +232,11 @@ namespace sw
          */
         [[nodiscard]] bool initializeWithStreaming( INetPeers* pHost, const MMOReplicatorConfig& settings, const SceneStreamingSubsystem& streaming, const IInterestPolicy* pPolicy = nullptr );
         /**
-         * @brief 엔티티를 추가하거나 갱신합니다. 상태가 `NetMMOMessage::kMaxStateBytes` 를 넘거나 머리(`MMOEntityEnterHeader`)가 선언 범위 밖이면 받지 않고 그 엔티티는 지난 값을 유지합니다.
+         * @brief 엔티티를 추가하거나 갱신합니다. 상태가 `NetMMOMessage::kMaxStateBytes` 를 넘거나 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이면 받지 않고 그 엔티티는 지난 값을 유지합니다.
          *        갈래마다 처음 한 번만 오류를 남기고 그 뒤로는 횟수만 셉니다.
          */
-        void setEntity( const MMOEntity& entity );
-        void removeEntity( uint32 entityID );
+        void setNetObject( const MMONetObject& entity );
+        void removeNetObject( uint32 entityID );
         /** @brief 연결 @p connectionID 의 관찰자를 엔티티 @p entityID 로 정합니다. 처음 정한 관찰자의 스트리밍 소스는 격자 로딩 반경 · `Normal` 입니다. */
         void setObserver( int32 connectionID, uint32 entityID );
         /**
@@ -280,10 +280,10 @@ namespace sw
         /** @brief 그 관찰자에게 지금 보이는 엔티티 수를 반환합니다. */
         int32  getVisibleCount( int32 connectionID ) const;
         uint64 getSentUpdateCount() const { return _sentUpdateCount; }
-        /** @brief 상한을 넘어서 받지 않은 `setEntity` 호출 수를 반환합니다. */
-        uint64 getOversizedEntityCount() const { return _oversizedEntityCount; }
-        /** @brief 머리(`MMOEntityEnterHeader`)가 선언 범위 밖이라(자리 NaN · 무한대 · 범위 밖) 받지 않은 `setEntity` 호출 수를 반환합니다. */
-        uint64 getOutOfRangeEntityCount() const { return _outOfRangeEntityCount; }
+        /** @brief 상한을 넘어서 받지 않은 `setNetObject` 호출 수를 반환합니다. */
+        uint64 getOversizedNetObjectCount() const { return _oversizedEntityCount; }
+        /** @brief 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이라(자리 NaN · 무한대 · 범위 밖) 받지 않은 `setNetObject` 호출 수를 반환합니다. */
+        uint64 getOutOfRangeNetObjectCount() const { return _outOfRangeEntityCount; }
 
     private:
         struct VisibleEntry
@@ -333,12 +333,12 @@ namespace sw
         /** @brief 보이는 엔티티의 우선도를 쌓고 틱 예산 안에서 큰 것부터 비신뢰 갱신으로 보냅니다. `_listLeave` 의 @p pendingLeaveIndex 뒤(못 보낸 사라짐)는 건너뜁니다. */
         void sendUpdates( int32 connectionID, Observer& observer, const float3& center, size_t pendingLeaveIndex, float32 deltaTime, ObserverScratch& scratch );
         /** @brief 판정을 기다리는 갱신을 판정 테이블로 정리합니다. 전달됐으면 확인된 상태로 옮기고, 잃었으면 우선도를 되돌립니다(`NetPrioritizer::resolveSend`). */
-        void             resolveInFlightUpdates( Observer& observer ) const;
-        const MMOEntity& getEntity( uint32 entityID ) const;
+        void                resolveInFlightUpdates( Observer& observer ) const;
+        const MMONetObject& getEntity( uint32 entityID ) const;
 
     private:
-        unordered_map<uint32, MMOEntity>    _mapEntity;
-        unordered_set<uint32>               _setAlwaysRelevant; ///< `_bAlwaysRelevant` 인 엔티티 id. `setEntity` · `removeEntity` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
+        unordered_map<uint32, MMONetObject> _mapEntity;
+        unordered_set<uint32>               _setAlwaysRelevant; ///< `_bAlwaysRelevant` 인 엔티티 id. `setNetObject` · `removeNetObject` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
         NetConnectionTable<Observer>        _observerTable;
         NetInterestGrid                     _interest;          ///< 엔티티 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
         vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
@@ -349,7 +349,7 @@ namespace sw
         uint64                              _sentUpdateCount;
         uint64                              _oversizedEntityCount;
         uint64                              _outOfRangeEntityCount;
-        BitWriter                           _headerScratch; ///< `setEntity` 가 머리를 써 보는 자리(틱마다 다시 쓴다)
+        BitWriter                           _headerScratch; ///< `setNetObject` 가 머리를 써 보는 자리(틱마다 다시 쓴다)
         NetParallelFor                      _parallel;
         NetParallelScratch<ObserverScratch> _observerScratch;   ///< 스레드마다 하나씩 둔다
         float32                             _tickDeltaTime;     ///< 이번 update 의 시간. 나눠 실행하는 본문이 읽는다
@@ -469,10 +469,10 @@ namespace sw
          */
         void update( float32 deltaSeconds );
         /** @brief 셀을 기다리며 보류 중인 엔티티 수입니다. */
-        int32 getHeldEntityCount() const { return _heldCount; }
+        int32 getHeldNetObjectCount() const { return _heldCount; }
 
         /** @brief 보이는 엔티티를 찾습니다. 보류 중이면 nullptr 입니다. */
-        const MMOEntity* findEntity( uint32 entityID ) const;
+        const MMONetObject* findNetObject( uint32 entityID ) const;
         /** @brief 보이는 엔티티 수입니다(보류 제외). */
         int32 getEntityCount() const { return static_cast<int32>( _mapEntity.size() ) - _heldCount; }
         /** @brief 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수입니다. */
@@ -480,36 +480,36 @@ namespace sw
 
     private:
         /** @brief 클라이언트 엔티티의 단계 — 한 id 는 둘 중 하나다(한 표에 들어 두 단계에 동시에 있을 수 없다). */
-        enum class ClientEntityState : uint8
+        enum class ClientNetObjectState : uint8
         {
             Held,   ///< 셀 · 셀 오브젝트를 기다린다. 사건을 내지 않았다
             Visible ///< `Entered` · `Bound` 를 냈다
         };
 
-        struct ClientEntity
+        struct ClientNetObject
         {
-            MMOEntity         _entity{};
-            uint64            _staticObjectID{ 0 }; ///< 묶인 셀 오브젝트(정적 엔티티, `Visible` 일 때)
-            uint32            _tick{ 0 };           ///< 마지막으로 적용한 서버 틱
-            float32           _heldSeconds{ 0.0f }; ///< 보류한 시간(`Held` 일 때 쌓인다)
-            ClientEntityState _state{ ClientEntityState::Held };
+            MMONetObject         _entity{};
+            uint64               _staticObjectID{ 0 }; ///< 묶인 셀 오브젝트(정적 엔티티, `Visible` 일 때)
+            uint32               _tick{ 0 };           ///< 마지막으로 적용한 서버 틱
+            float32              _heldSeconds{ 0.0f }; ///< 보류한 시간(`Held` 일 때 쌓인다)
+            ClientNetObjectState _state{ ClientNetObjectState::Held };
         };
 
         /** @brief 엔티티가 보일 수 있으면 true 이고 정적 엔티티면 묶을 오브젝트를 @p outStaticObjectID 에 줍니다. 다른 엔티티가 이미 묶은 오브젝트는 묶지 않습니다. */
-        bool tryResolve( uint32 entityID, const MMOEntity& entity, uint64& outStaticObjectID ) const;
+        bool tryResolve( uint32 entityID, const MMONetObject& entity, uint64& outStaticObjectID ) const;
         /** @brief 보류한 엔티티를 보이게 하고 `Entered` · `Bound` 를 알립니다. */
-        void makeVisible( uint32 entityID, ClientEntity& entry, uint64 staticObjectID );
+        void makeVisible( uint32 entityID, ClientNetObject& entry, uint64 staticObjectID );
         /** @brief 보류한 엔티티 id 를 오름차순으로 `_listScratchHeld` 에 모읍니다. */
         void collectHeldIDs();
 
     private:
-        unordered_map<uint32, ClientEntity> _mapEntity{};       ///< 보류 · 보이는 엔티티를 함께 든다(단계는 `ClientEntity::_state`)
-        unordered_map<uint64, uint32>       _mapBoundObject{};  ///< 묶인 셀 오브젝트 → 엔티티 id. 한 오브젝트에 두 번째 묶기를 막는다
-        vector<uint32>                      _listScratchHeld{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
-        MMOClientViewConfig                 _settings{};
-        const INetClientWorld*              _pWorld{ nullptr };
-        int32                               _heldCount{ 0 }; ///< `_mapEntity` 가운데 `Held` 수
-        EventBuffer<MMOClientEvent>         _eventBuffer{};
-        DevCounter                          _staleUpdateCount;
+        unordered_map<uint32, ClientNetObject> _mapEntity{};       ///< 보류 · 보이는 엔티티를 함께 든다(단계는 `ClientNetObject::_state`)
+        unordered_map<uint64, uint32>          _mapBoundObject{};  ///< 묶인 셀 오브젝트 → 엔티티 id. 한 오브젝트에 두 번째 묶기를 막는다
+        vector<uint32>                         _listScratchHeld{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
+        MMOClientViewConfig                    _settings{};
+        const INetClientWorld*                 _pWorld{ nullptr };
+        int32                                  _heldCount{ 0 }; ///< `_mapEntity` 가운데 `Held` 수
+        EventBuffer<MMOClientEvent>            _eventBuffer{};
+        DevCounter                             _staleUpdateCount;
     };
 } // namespace sw

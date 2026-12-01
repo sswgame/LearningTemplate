@@ -67,7 +67,7 @@ namespace
             {
                 for ( uint32 index = 0; index < 600; ++index )
                 {
-                    server.setEntity( MMOEntity{
+                    server.setNetObject( MMONetObject{
                         vector<uint8>{ static_cast<uint8>( ( index + tick ) % 7u ) },
                         AbsolutePosition{ float3{ static_cast<float32>( index % 30 ) * 15.0f, 0.0f, static_cast<float32>( index / 30 ) * 15.0f } },
                         index, 1, 1.0f + static_cast<float32>( index % 3 ) } );
@@ -88,7 +88,7 @@ namespace
                     placeEntities( tick );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    server.setEntity( MMOEntity{
+                    server.setNetObject( MMONetObject{
                         vector<uint8>{},
                         AbsolutePosition{ float3{ static_cast<float32>( index % 6 ) * 70.0f + static_cast<float32>( tick ), 0.0f, static_cast<float32>( index / 6 ) * 70.0f } },
                         1000u + static_cast<uint32>( index ), 0, 2.0f } );

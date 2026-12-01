@@ -59,7 +59,7 @@ namespace
         {
             const uint32 begin = kFirstEntityID + circuitIndex * GimmickSnapshotCodec::kMaxChunksPerCircuit;
             size_t       count = 0;
-            for ( const NetEntityState& entity : snapshot._listEntity )
+            for ( const NetObjectState& entity : snapshot._listEntity )
             {
                 if ( begin <= entity._entityID && entity._entityID < begin + GimmickSnapshotCodec::kMaxChunksPerCircuit )
                     ++count;
@@ -118,7 +118,7 @@ namespace
             _server.beginTick( tick );
             SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( _server, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
             if ( pExtraChunk != nullptr )
-                _server.setEntity( Internal::kFirstEntityID + GimmickSnapshotCodec::kMaxChunksPerCircuit * 8u, Internal::kTypeID, *pExtraChunk );
+                _server.setNetObject( Internal::kFirstEntityID + GimmickSnapshotCodec::kMaxChunksPerCircuit * 8u, Internal::kTypeID, *pExtraChunk );
             _server.endTick();
             _server.sendSnapshots();
             vector<uint8>  buffer;
@@ -194,12 +194,12 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeEntitiesAreIgnored
     GimmickStateSnapshot bundle;
     bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     NetSnapshot    snapshot = Internal::encodeTick( bundle, Internal::kOtherTypeID );
-    NetEntityState outside;
+    NetObjectState outside;
     outside._entityID = Internal::kFirstEntityID - 1;
     outside._typeID   = Internal::kTypeID.getValue();
     outside._buffer.assign( GimmickSnapshotCodec::kChunkHeaderBytes + 4, 0 );
     snapshot._listEntity.push_back( outside );
-    snapshot.sortEntities();
+    snapshot.sortNetObjects();
 
     GimmickStateSnapshot received;
     SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );

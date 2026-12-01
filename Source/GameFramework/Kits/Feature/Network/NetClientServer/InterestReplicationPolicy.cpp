@@ -34,14 +34,14 @@ namespace sw
         return true;
     }
 
-    void InterestReplicationPolicy::setEntityPosition( uint32 entityID, const AbsolutePosition& position )
+    void InterestReplicationPolicy::setNetObjectPosition( uint32 entityID, const AbsolutePosition& position )
     {
         if ( _mapPosition.insert_or_assign( entityID, position._value ).second )
             _listRelevancyChanged.push_back( entityID ); // 모두에게 가던 자리 없는 엔티티가 공간 판단을 받기 시작한다
         _interest.setPoint( entityID, position._value );
     }
 
-    void InterestReplicationPolicy::removeEntity( uint32 entityID )
+    void InterestReplicationPolicy::removeNetObject( uint32 entityID )
     {
         if ( _mapPosition.erase( entityID ) > 0 )
             _listRelevancyChanged.push_back( entityID ); // 자리 없는 엔티티가 되어 모두에게 간다
@@ -100,7 +100,7 @@ namespace sw
         return _observerTable.find( connectionID );
     }
 
-    bool InterestReplicationPolicy::isRelevant( int32 connectionID, const NetEntityState& entity ) const
+    bool InterestReplicationPolicy::isRelevant( int32 connectionID, const NetObjectState& entity ) const
     {
         // 자리를 알리지 않은 엔티티는 공간 정책이 판단할 대상이 아니다 — 모두에게 보낸다(머리말).
         if ( _mapPosition.find( entity._entityID ) == _mapPosition.end() )
@@ -109,7 +109,7 @@ namespace sw
         return pObserver != nullptr && std::binary_search( pObserver->_listVisible.begin(), pObserver->_listVisible.end(), entity._entityID );
     }
 
-    float32 InterestReplicationPolicy::computePriority( int32 connectionID, const NetEntityState& entity ) const
+    float32 InterestReplicationPolicy::computePriority( int32 connectionID, const NetObjectState& entity ) const
     {
         const Observer* pObserver  = findObserver( connectionID );
         const auto      positionIt = _mapPosition.find( entity._entityID );
@@ -118,7 +118,7 @@ namespace sw
         return 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f );
     }
 
-    bool InterestReplicationPolicy::evaluateEntity( int32 connectionID, const NetEntityState& entity, float32& outPriority ) const
+    bool InterestReplicationPolicy::evaluateNetObject( int32 connectionID, const NetObjectState& entity, float32& outPriority ) const
     {
         // 자리 표를 한 번만 찾는다(두 질문을 따로 물으면 엔티티 × 연결마다 셋이다). 답은 `isRelevant` · `computePriority` 와 같다.
         const auto positionIt = _mapPosition.find( entity._entityID );
@@ -140,7 +140,7 @@ namespace sw
         return pObserver != nullptr ? static_cast<int32>( pObserver->_listVisible.size() ) : 0;
     }
 
-    void InterestReplicationPolicy::prepareSnapshots( const vector<NetEntityState>& listWorldEntity )
+    void InterestReplicationPolicy::prepareSnapshots( const vector<NetObjectState>& listWorldEntity )
     {
         _listUnpositionedIndex.clear();
         for ( size_t worldIndex = 0; worldIndex < listWorldEntity.size(); ++worldIndex )
@@ -151,14 +151,14 @@ namespace sw
         }
     }
 
-    void InterestReplicationPolicy::collectWokenEntities( vector<uint32>& outListEntityID )
+    void InterestReplicationPolicy::collectWokenNetObjects( vector<uint32>& outListEntityID )
     {
         outListEntityID.insert( outListEntityID.end(), _listRelevancyChanged.begin(), _listRelevancyChanged.end() );
         _listRelevancyChanged.clear();
     }
 
-    void InterestReplicationPolicy::collectRelevantEntities( int32 connectionID, const vector<NetEntityState>& listWorldEntity, const vector<uint32>& listCandidate,
-                                                             vector<NetRelevantEntity>& outList ) const
+    void InterestReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldEntity, const vector<uint32>& listCandidate,
+                                                               vector<NetRelevantObject>& outList ) const
     {
         outList.clear();
         const Observer* pObserver          = findObserver( connectionID );
@@ -171,13 +171,13 @@ namespace sw
                 ++candidateCursor;
             return candidateCursor < listCandidate.size() && listCandidate[candidateCursor] == worldIndex;
         };
-        // 자리 없는 엔티티를 @p worldIndex 앞까지 차례로 넣는다(우선도 1 — `evaluateEntity` 와 같다).
+        // 자리 없는 엔티티를 @p worldIndex 앞까지 차례로 넣는다(우선도 1 — `evaluateNetObject` 와 같다).
         auto flushUnpositionedBefore = [&]( uint32 worldIndex )
         {
             while ( unpositionedCursor < _listUnpositionedIndex.size() && _listUnpositionedIndex[unpositionedCursor] < worldIndex )
             {
                 if ( isCandidate( _listUnpositionedIndex[unpositionedCursor] ) )
-                    outList.push_back( NetRelevantEntity{ _listUnpositionedIndex[unpositionedCursor], 1.0f } );
+                    outList.push_back( NetRelevantObject{ _listUnpositionedIndex[unpositionedCursor], 1.0f } );
                 ++unpositionedCursor;
             }
         };
@@ -187,7 +187,7 @@ namespace sw
             auto worldIt = listWorldEntity.begin();
             for ( const uint32 entityID : pObserver->_listVisible )
             {
-                worldIt = std::lower_bound( worldIt, listWorldEntity.end(), entityID, []( const NetEntityState& entity, uint32 id )
+                worldIt = std::lower_bound( worldIt, listWorldEntity.end(), entityID, []( const NetObjectState& entity, uint32 id )
                 { return entity._entityID < id; } );
                 if ( worldIt == listWorldEntity.end() )
                     break;
@@ -199,7 +199,7 @@ namespace sw
                 const uint32 worldIndex = static_cast<uint32>( worldIt - listWorldEntity.begin() );
                 flushUnpositionedBefore( worldIndex );
                 if ( isCandidate( worldIndex ) )
-                    outList.push_back( NetRelevantEntity{ worldIndex, 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f ) } );
+                    outList.push_back( NetRelevantObject{ worldIndex, 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f ) } );
             }
         }
         flushUnpositionedBefore( static_cast<uint32>( listWorldEntity.size() ) );

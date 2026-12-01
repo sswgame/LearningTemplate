@@ -111,8 +111,8 @@ namespace sw
         template <typename TState>
         [[nodiscard]] optional<NetStateSample<TState>> sampleState( uint32 entityID, NetObjectTypeID typeID ) const
         {
-            const NetEntityState* pFrom = nullptr;
-            const NetEntityState* pTo   = nullptr;
+            const NetObjectState* pFrom = nullptr;
+            const NetObjectState* pTo   = nullptr;
             NetSampleRatio        ratio = NetSampleRatio::makeHeld();
             if ( findSample( entityID, typeID, pFrom, pTo, ratio ) == false )
                 return nullopt;
@@ -127,7 +127,7 @@ namespace sw
             return sample;
         }
         /** @brief 렌더 시각에 보이는 엔티티 id 를 모읍니다. 앞 스냅샷을 기준으로 합니다. */
-        void collectVisibleEntities( vector<uint32>& outListEntity ) const;
+        void collectVisibleNetObjects( vector<uint32>& outListEntity ) const;
 
         const NetSnapshot* getLatest() const;
         /** @brief 가장 새 스냅샷에 실린 내 엔티티의 상태와 그 입력 틱입니다. 클라이언트 예측의 `reconcile` 에 넘깁니다. 서버가 아직 정하지 않았으면 nullptr 입니다. */
@@ -145,7 +145,7 @@ namespace sw
         void resetHistory();
         void findBracket( const NetSnapshot*& pOutFrom, const NetSnapshot*& pOutTo, NetSampleRatio& outRatio ) const;
         /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 엔티티를 찾습니다. 그 시각에 없으면 false 입니다. */
-        [[nodiscard]] bool findSample( uint32 entityID, NetObjectTypeID typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const;
+        [[nodiscard]] bool findSample( uint32 entityID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
         KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다

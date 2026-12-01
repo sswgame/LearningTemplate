@@ -493,7 +493,7 @@ namespace sw
             const ShooterPlayerComponent*       pPlayer   = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
             if ( pMovement == nullptr || isPlaying( pawn ) == false )
             {
-                _interest.removeEntity( entityID );
+                _interest.removeNetObject( entityID );
                 continue;
             }
             const ShooterMoveState move = pMovement->getState();
@@ -521,10 +521,10 @@ namespace sw
                 state._floorNumber = floorNumber;
             }
             if ( ShooterNetPawnComponentInternal::writeState( state, _bytesScratch ) )
-                _server.setEntity( entityID, kPawnTypeID, _bytesScratch );
+                _server.setNetObject( entityID, kPawnTypeID, _bytesScratch );
             else
                 SW_LOG_ERROR_ID( "ShooterNetPawn.StateOutOfRange", "Pawn state is outside the replicated range (%#, %#, %#) - not replicated this tick", move._position._x, move._position._y, move._position._z );
-            _interest.setEntityPosition( entityID, AbsolutePosition{ move._position } );
+            _interest.setNetObjectPosition( entityID, AbsolutePosition{ move._position } );
             if ( pawn._connectionID >= 0 )
                 _interest.setObserver( pawn._connectionID, AbsolutePosition{ move._position } );
         }
@@ -644,7 +644,7 @@ namespace sw
             pawn.destroyObjects( manager );
             pawn._remoteController = GameObjectHandle{};
             pawn._object           = GameObjectHandle{};
-            _interest.removeEntity( makePawnEntityID( pawn ) );
+            _interest.removeNetObject( makePawnEntityID( pawn ) );
         }
         if ( isMatchServer() == false )
             return;
@@ -912,11 +912,11 @@ namespace sw
                 record._teleportCount                          = view._teleportCount;
                 collectBodyPoses( manager, *pObject, record._listBody );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, _bytesScratch ) )
-                    _server.setEntity( view._netEntityID, kEnemyTypeID, _bytesScratch );
+                    _server.setNetObject( view._netEntityID, kEnemyTypeID, _bytesScratch );
                 else
                     SW_LOG_ERROR_ID( "ShooterNetPawn.EnemyOutOfRange", "Enemy %# is outside the replicated range (%#, %#, %#) - not replicated this tick", view._netEntityID,
                                      view._position._value._x, view._position._value._y, view._position._value._z );
-                _interest.setEntityPosition( view._netEntityID, view._position );
+                _interest.setNetObjectPosition( view._netEntityID, view._position );
                 _listEntityScratch.push_back( view._netEntityID );
             }
         }
@@ -925,7 +925,7 @@ namespace sw
         for ( const uint32 entityID : _listEnemyEntityID )
         {
             if ( std::binary_search( _listEntityScratch.begin(), _listEntityScratch.end(), entityID ) == false )
-                _interest.removeEntity( entityID );
+                _interest.removeNetObject( entityID );
         }
         _listEnemyEntityID.swap( _listEntityScratch );
     }
@@ -1040,7 +1040,7 @@ namespace sw
     void ShooterNetPawnComponent::collectReplicatedEnemies( vector<ShooterReplicatedEnemy>& outListEnemy ) const
     {
         vector<uint32> listEntity;
-        _client.collectVisibleEntities( listEntity );
+        _client.collectVisibleNetObjects( listEntity );
         for ( const uint32 entityID : listEntity )
         {
             const optional<NetStateSample<ShooterEnemyNetState>> sample = _client.sampleState<ShooterEnemyNetState>( entityID, kEnemyTypeID );
@@ -1067,7 +1067,7 @@ namespace sw
         _remotePawnTable.beginFrame();
         _listEntityScratch.clear();
         if ( _pawnEntityID != 0 ) // 내 몸을 알기 전에는 남을 가리지 못한다
-            _client.collectVisibleEntities( _listEntityScratch );
+            _client.collectVisibleNetObjects( _listEntityScratch );
         for ( const uint32 entityID : _listEntityScratch )
         {
             const optional<NetStateSample<ShooterPawnNetState>> sample = entityID != _pawnEntityID ? _client.sampleState<ShooterPawnNetState>( entityID, kPawnTypeID ) : nullopt;

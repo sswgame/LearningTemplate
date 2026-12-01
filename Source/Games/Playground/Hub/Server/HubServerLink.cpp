@@ -389,13 +389,13 @@ namespace sw
             SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range (type %#) - not published", entityID, value._typeID );
             return;
         }
-        MMOEntity entity;
+        MMONetObject entity;
         entity._listState  = _listStateScratch;
         entity._position   = value._position;
         entity._entityID   = entityID;
         entity._typeID     = value._typeID;
         entity._importance = importance;
-        _replicator.setEntity( entity );
+        _replicator.setNetObject( entity );
         _mapPublished[entityID] = value;
         ++_stats._publishCount;
     }
@@ -403,7 +403,7 @@ namespace sw
     void HubServerLink::removePublishedEntity( uint32 entityID )
     {
         if ( _mapPublished.erase( entityID ) != 0 )
-            _replicator.removeEntity( entityID );
+            _replicator.removeNetObject( entityID );
     }
 
     // ------------------------------------------------------------------------------

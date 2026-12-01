@@ -21,7 +21,7 @@ namespace sw
         /** @brief 스냅샷에서 읽은 조각 하나입니다. */
         struct GimmickChunk
         {
-            const NetEntityState* _pEntity{ nullptr };
+            const NetObjectState* _pEntity{ nullptr };
             uint64                _ownerKey{ 0 };
             uint8                 _index{ 0 };
             uint8                 _count{ 0 };
@@ -61,7 +61,7 @@ namespace sw
                 chunk.push_back( static_cast<uint8>( chunkIndex ) );
                 chunk.push_back( static_cast<uint8>( chunkCount ) );
                 chunk.insert( chunk.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
-                server.setEntity( firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
+                server.setNetObject( firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
             }
         }
         if ( notSent > 0 )
@@ -76,7 +76,7 @@ namespace sw
         const uint64 rangeEnd = static_cast<uint64>( firstEntityID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
 
         vector<GimmickChunk> listChunk;
-        for ( const NetEntityState& entity : snapshot._listEntity )
+        for ( const NetObjectState& entity : snapshot._listEntity )
         {
             const bool bInRange    = firstEntityID <= entity._entityID && entity._entityID < rangeEnd;
             const bool bSkipEntity = bInRange == false || entity._typeID != typeID || entity._buffer.size() < kChunkHeaderBytes;

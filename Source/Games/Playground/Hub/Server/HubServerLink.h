@@ -33,7 +33,7 @@ namespace sw
         uint64 _refusedCount{ 0 };  ///< 주체가 없거나 진행을 읽지 못해 받지 않은 접속
         uint64 _replacedCount{ 0 }; ///< 같은 계정이 다시 붙어 끊은 앞 접속
         uint64 _actionCount{ 0 };   ///< 판정한 행동
-        uint64 _publishCount{ 0 };  ///< 복제기에 올린 엔티티 갱신(`setEntity`) — 바뀐 엔티티만 센다
+        uint64 _publishCount{ 0 };  ///< 복제기에 올린 엔티티 갱신(`setNetObject`) — 바뀐 엔티티만 센다
     };
 
     /** @brief 복제기에 마지막으로 올린 엔티티 값입니다. 같으면 다시 올리지 않습니다(언리얼 Push Model · Iris 의 더티 표시 자리). */

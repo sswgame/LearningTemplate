@@ -32,11 +32,11 @@ namespace
         class StripedPolicy final : public IReplicationPolicy
         {
         public:
-            bool isRelevant( int32 connectionID, const NetEntityState& entity ) const override
+            bool isRelevant( int32 connectionID, const NetObjectState& entity ) const override
             {
                 return ( entity._entityID + static_cast<uint32>( connectionID ) ) % 3 != 0;
             }
-            float32 computePriority( int32 connectionID, const NetEntityState& entity ) const override
+            float32 computePriority( int32 connectionID, const NetObjectState& entity ) const override
             {
                 return static_cast<float32>( ( entity._entityID * 7u + static_cast<uint32>( connectionID ) * 13u ) % 31u );
             }
@@ -89,7 +89,7 @@ namespace
                 {
                     BitWriter writer;
                     writer.writeVarUint( ( entityID * 31u + tick * ( entityID % 5u ) ) % 1000u );
-                    server.setEntity( entityID, test::kArrIndexedTestType[entityID % 4u], writer.getBytes() );
+                    server.setNetObject( entityID, test::kArrIndexedTestType[entityID % 4u], writer.getBytes() );
                 }
                 server.endTick();
                 server.sendSnapshots();

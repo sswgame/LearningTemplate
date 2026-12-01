@@ -19,7 +19,7 @@ namespace sw
     /**
      * @class NetObjectTypeID
      * @brief 복제 오브젝트 타입 번호 하나입니다. `NetObjectTypeTable::get` 만 만든다.
-     * @details 와이어에서 읽은 번호(`NetEntityState::_typeID` 같은 uint32)와는 `==` · `!=` 로 견준다. 받은 번호로 이 형식을 만드는 길은 두지 않는다.
+     * @details 와이어에서 읽은 번호(`NetObjectState::_typeID` 같은 uint32)와는 `==` · `!=` 로 견준다. 받은 번호로 이 형식을 만드는 길은 두지 않는다.
      */
     class NetObjectTypeID
     {
