@@ -72,6 +72,7 @@ namespace sw
                 settings._screenRect       = output._screenRect;
                 settings._postProcess      = resolvePostProcess( camera );
                 settings._depthOfField     = camera.getDepthOfField();
+                settings._occlusionHole    = camera.getOcclusionHole();
                 const bool bPerspective    = camera.isOrthographic() == false && camera.getFieldOfViewY() > 0.0f;
                 settings._projectionScaleY = bPerspective ? 1.0f / MathUtil::tan( camera.getFieldOfViewY() * 0.5f ) : 0.0f;
                 settings._upscaleZoom      = static_cast<uint8>( MathUtil::min( output._upscaleZoom, kMaxUpscaleZoom ) );

@@ -165,6 +165,17 @@ namespace sw
                             bValid = false;
                         }
                     }
+                    else if ( XMLNode::isSameName( pName, "Occlusion" ) )
+                    {
+                        // 섹션이 있으면 흐린다 — `mode` 를 적지 않으면 Fade 다. 레이어는 `<Collision>` 과 같은 까닭으로 반드시 적는다.
+                        inoutDef._occlusion._mode = CameraOcclusionMode::Fade;
+                        bValid                    = XMLFields::readProperties( child, inoutDef._occlusion, context ) && bValid;
+                        if ( inoutDef._occlusion._listLayer.empty() )
+                        {
+                            context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );
+                            bValid = false;
+                        }
+                    }
                     else if ( XMLNode::isSameName( pName, "Noise" ) )
                     {
                         bValid = XMLFields::readProperties( child, inoutDef._noise, context ) && bValid;

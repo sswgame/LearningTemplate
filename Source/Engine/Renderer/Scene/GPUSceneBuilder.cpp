@@ -160,6 +160,16 @@ namespace sw
     {
         struct GPUSceneBuilderInternal
         {
+            /** @brief 카메라 가림 값을 셰이더 칸(`GPUInstance::_cameraFade`, binding_slots.hlsli)으로 담습니다. 처리하지 않는 값(None · 불투명도 1)은 0 입니다. */
+            static uint32 packCameraFade( const InstanceCameraFade& fade )
+            {
+                if ( fade.isActive() == false )
+                    return 0u;
+                const float32 removed = 1.0f - MathUtil::saturate( fade._opacity );
+                const uint32  amount  = static_cast<uint32>( removed * static_cast<float32>( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) + 0.5f );
+                return amount | ( fade._mode == CameraOcclusionMode::Hole ? SW_INSTANCE_CAMERA_FADE_HOLE : 0u );
+            }
+
             /**
              * @brief 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)가 raw 와 비트 단위로 다른지 확인합니다.
              * @details 엡실론 비교는 매 프레임 엡실론 미만으로 움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에
@@ -170,7 +180,7 @@ namespace sw
                 return Memory::compare( &instance._world, &raw._world, sizeof( instance._world ) ) != 0 ||
                        Memory::compare( &instance._boundsCenter, &raw._boundsCenter, sizeof( instance._boundsCenter ) ) != 0 ||
                        Memory::compare( &instance._boundsRadius, &raw._boundsRadius, sizeof( instance._boundsRadius ) ) != 0 ||
-                       instance._blendMode != raw._blendMode || instance._spinSeed != raw._spinSeed ||
+                       instance._cameraFade != raw._cameraFade || instance._spinSeed != raw._spinSeed ||
                        Memory::compare( &instance._sprite, &raw._sprite, sizeof( instance._sprite ) ) != 0 ||
                        Memory::compare( &instance._customData0, &raw._customData0, sizeof( instance._customData0 ) ) != 0 ||
                        Memory::compare( &instance._customData1, &raw._customData1, sizeof( instance._customData1 ) ) != 0 || instance._highlight != raw._highlight ||
@@ -186,7 +196,7 @@ namespace sw
                 outInstance._world        = raw._world;
                 outInstance._boundsCenter = raw._boundsCenter;
                 outInstance._boundsRadius = raw._boundsRadius;
-                outInstance._blendMode    = raw._blendMode;
+                outInstance._cameraFade   = raw._cameraFade;
                 outInstance._spinSeed     = raw._spinSeed;
                 outInstance._sprite       = raw._sprite;
                 outInstance._customData0  = raw._customData0;
@@ -638,6 +648,7 @@ namespace sw
         candidate._motionKey            = pMeshComp->getMotionHistoryKey();
         candidate._vertexAnimationPhase = pMeshComp->getVertexAnimationPhase();
         candidate._appearance           = pMeshComp->getAppearance();
+        candidate._cameraFade           = GPUSceneBuilderInternal::packCameraFade( pMeshComp->getCameraFade() );
         candidate._sortKey              = pMeshComp->getSortKey();
         candidate._instanceFlags        = makeInstanceFlags( pMeshComp->getRenderFlags() );
         // 소유권을 싣는다. RT 가 upload() 에서 역참조한다. 스냅샷은 머티리얼과 인스턴스의 소유권도
@@ -705,6 +716,7 @@ namespace sw
         candidate._motionKey                 = 0;                                // 항목은 기록이 없다 — 정지 식생 · UI 라 속도는 카메라 움직임뿐(GPU 가 쓰는 메시 입자도 같다)
         candidate._vertexAnimationPhase      = 0.0f;
         candidate._appearance                = 1.0f; // 인스턴스 배치(식생 · UI)는 등장하지 않는다
+        candidate._cameraFade                = 0u;   // 카메라 가림은 오브젝트의 메시 컴포넌트에 준다(묶은 인스턴스 하나만 흐릴 수 없다)
         candidate._sortKey                   = pBatch->getSortKey();
         candidate._instanceFlags             = makeInstanceFlags( pBatch->getRenderFlags() ); // 든 컴포넌트(지형 · 식생 · 물 · 인스턴스 메시)의 값
         // 메시 컴포넌트 버전과 같은 규칙이다. 원시 포인터로 먼저 비교하고, 다르면 소유권을 싣는다.
@@ -813,7 +825,7 @@ namespace sw
         outInstance._world        = candidate._world;
         outInstance._boundsCenter = candidate._boundsCenter;
         outInstance._boundsRadius = candidate._boundsRadius;
-        outInstance._blendMode    = candidate._blendMode;
+        outInstance._cameraFade   = candidate._cameraFade;
         outInstance._spinSeed     = candidate._spinSeed;
         outInstance._sprite       = candidate._sprite; // 물려받은 칸만 옮긴다(GPUSpriteInstanceData 는 칸을 더하지 않는다)
         outInstance.setCustomData( candidate._customData );
@@ -1986,7 +1998,7 @@ namespace sw
             const GPUInstance*    _pPrevious{ nullptr };
             const GPUInstance*    _pRaw{ nullptr };
             uint32                _rawCount{ 0 };
-            bool                  _bSkipTransparent{ false };
+            uint32                _skipBatchFrom{ GPUSceneSlotBuffer::kHoleBatchIndex };
             InstanceRefreshChunk* _pChunk{ nullptr };
             /// @brief 청크가 시작하는 블록 번호입니다. 1이면 블록 0이 투명 꼬리입니다.
             uint32 _firstChunkBlock{ 0 };
@@ -2000,19 +2012,19 @@ namespace sw
                         _pBuilder->rebuildTransparentTail();
                         continue;
                     }
-                    refreshInstanceChunk( _pInstance, _pPrevious, _pRaw, _rawCount, _bSkipTransparent, _pChunk[blockIndex - _firstChunkBlock] );
+                    refreshInstanceChunk( _pInstance, _pPrevious, _pRaw, _rawCount, _skipBatchFrom, _pChunk[blockIndex - _firstChunkBlock] );
                 }
             }
         };
         RefreshJob job{};
-        job._pBuilder         = this;
-        job._pInstance        = pendingJob.data();
-        job._pPrevious        = listPublishedInstance.data();
-        job._pRaw             = _listScratchRaw.data();
-        job._rawCount         = static_cast<uint32>( _listScratchRaw.size() );
-        job._bSkipTransparent = bTransparentOrderChanged;
-        job._pChunk           = _listRefreshChunk.data();
-        job._firstChunkBlock  = bTransparentOrderChanged ? 1u : 0u;
+        job._pBuilder        = this;
+        job._pInstance       = pendingJob.data();
+        job._pPrevious       = listPublishedInstance.data();
+        job._pRaw            = _listScratchRaw.data();
+        job._rawCount        = static_cast<uint32>( _listScratchRaw.size() );
+        job._skipBatchFrom   = bTransparentOrderChanged ? _snapshot.getOpaqueBatchCount() : GPUSceneSlotBuffer::kHoleBatchIndex; // 투명 배치는 불투명 배치 뒤다
+        job._pChunk          = _listRefreshChunk.data();
+        job._firstChunkBlock = bTransparentOrderChanged ? 1u : 0u;
 
         // 블록 하나면 나눌 것이 없다. 그래서 임계값은 2다.
         engine::parallelFor( chunkCount + job._firstChunkBlock, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RefreshJob::refreshRange, &job ) );
@@ -2121,7 +2133,7 @@ namespace sw
         return true;
     }
 
-    void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, bool bSkipTransparent,
+    void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                                 InstanceRefreshChunk& chunk )
     {
         uint32 lastDirtySlot = 0xFFFFFFFFu;
@@ -2135,7 +2147,7 @@ namespace sw
                 instance = prev;
                 continue;
             }
-            if ( bSkipTransparent && static_cast<BlendMode>( prev._blendMode ) == BlendMode::Transparent )
+            if ( prev._meshBatchIndex >= skipBatchFrom )
                 continue;
             if ( slot >= rawCount )
             {

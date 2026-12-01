@@ -222,6 +222,7 @@ namespace sw
         CameraFrame,         ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
         DisplayOutput,       ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1, w 보기 모드가 고른 화면 버퍼(`RenderViewScreenBuffer`). display_encode.hlsli
         CameraLens,          ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
+        CameraOcclusionHole, ///< 카메라 가림 구멍: xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율), 반지름 0 이면 없음. `CameraComponent::getOcclusionHole`, binding.hlsli 8-1 절
         GradeWhiteBalance0,  ///< 컬러 그레이딩 화이트 밸런스 행 셋(`PostGradeConstants::_arrWhiteBalance`, post_grade.hlsli)
         GradeWhiteBalance1,
         GradeWhiteBalance2,
@@ -798,6 +799,7 @@ namespace sw
             {              PassConstant::CameraFrame,               "g_CameraFrame"},
             {            PassConstant::DisplayOutput,             "g_DisplayOutput"},
             {               PassConstant::CameraLens,                "g_CameraLens"},
+            {      PassConstant::CameraOcclusionHole,       "g_CameraOcclusionHole"},
             {       PassConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
             {       PassConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
             {       PassConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},

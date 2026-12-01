@@ -48,6 +48,7 @@ namespace sw
      *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.
      *          - `_highlight`: `GPUInstanceHighlight::pack`. `_appearance`: `MeshComponent::beginAppearance`. `_skinSlot`: `MeshComponent::getSkinSlot`.
      *          - `_customData0` · `_customData1`: `InstanceCustomData`(`setCustomData`). 스프라이트 칸처럼 내용이고 배치 키가 아니다.
+     *          - `_cameraFade`: `MeshComponent::setCameraFade`(`GPUSceneBuilder` 가 담는다). 블렌드 방식은 배치 키(`DrawCandidate::_blendMode`)라 인스턴스에 싣지 않는다.
      *          - `_motionKey`: `MeshComponent::getMotionHistoryKey`(`getMotionKey` · `setMotionKey`). 렌더 쪽(`GPUInstanceMotionHistory`)이 이 열쇠로 지난번 그린 월드 행렬을 찾는다
      *            (언리얼 프리미티브 프록시의 PreviousLocalToWorld 자리). 인스턴스 번호는 배치를 다시 나누면 바뀌므로 열쇠가 따로 있다.
      *          - `_slotSerial`: `PrimitiveRegistry::getPrimitiveSerials`. LOD 전환 상태(`gpu_cull.hlsl` 의 `g_LODState`)가 아래 8 비트를 적어 두고 다르면 전환을 처음부터 한다.

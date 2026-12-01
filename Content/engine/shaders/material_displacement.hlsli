@@ -55,7 +55,7 @@ struct MaterialControlPoint
     float2 _meanEdge : TEXCOORD9;  ///< 배치 메시의 평균 변 — x 월드 길이, y UV 길이(UV 가 없으면 0)
     uint   _materialIndex : TEXCOORD4;
     uint   _instanceSlot : TEXCOORD5;
-    float  _appearance : TEXCOORD15;
+    float2 _appearance : TEXCOORD15; ///< Appearance::makeVarying 의 (등장 비율, 카메라 가림)
 #if SW_WRITES_VELOCITY && !defined( SW_MATERIAL_DEPTH_ONLY )
     float3 _previousWorldPosition : TEXCOORD8; ///< 화면 속도의 지난 월드 위치(VertexContext::computePreviousWorldPosition — 지난 행렬 · 정점 · 시간으로 푼 오프셋 훅) — 도메인이 같은 변위를 더해 지난 클립 위치를 만든다
 #endif
@@ -231,7 +231,7 @@ MaterialControlPoint VSMain( MaterialVertexInput input, SW_INSTANCE_SLOT_INPUT( 
     output._seam          = Displacement::readSeamCode( context._input._tangent.w );
     output._materialIndex = context._instance._materialIndex;
     output._instanceSlot  = instanceSlot;
-    output._appearance    = context._instance._appearance;
+    output._appearance    = Appearance::makeVarying( context._instance._appearance, context._instance._cameraFade );
 #if SW_WRITES_VELOCITY && !defined( SW_MATERIAL_DEPTH_ONLY )
     output._previousWorldPosition = VertexContext::computePreviousWorldPosition( context, instanceSlot ).xyz; // storeVelocity 와 같은 지난 위치
 #endif
@@ -380,7 +380,7 @@ void storeDisplacedVaryings( inout MaterialInterpolants output, MaterialControlP
     output._velocityClip     = output._position;
     output._velocityPrevClip = Transform::computeClipPosition( float4( controlPoint._previousWorldPosition + meshNormal * offset, 1.0f ), g_PrevViewProj );
 #endif
-    SW_APPEARANCE_WRITE( output, controlPoint )
+    SW_APPEARANCE_WRITE( output, controlPoint._appearance )
     SW_LODDEBUG_WRITE( output, controlPoint._instanceSlot )
     return output;
 }

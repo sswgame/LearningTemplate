@@ -13,6 +13,8 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 
 namespace sw
@@ -37,6 +39,20 @@ namespace sw
          * @return 닿으면 true 이고 @p outDistance 는 @p from 에서 닿은 중심까지의 거리이다. 안 닿으면 false 이다.
          */
         virtual bool sweepSphere( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, float32& outDistance ) const = 0;
+
+        /**
+         * @brief 같은 구 쓸기에서 닿는 물체를 모두 찾아 오브젝트 id 를 @p inoutListObjectID 끝에 더합니다(가까운 순, 물체마다 한 번). 가림 처리(`<Occlusion>`)가 씁니다.
+         * @details 레이어 · 대상 빼기 규칙은 `sweepSphere` 와 같다. 물체를 모르는 질의(상자 목록)는 아무것도 더하지 않는다.
+         *          목록은 부르는 쪽이 쥐고 프레임마다 다시 쓴다(할당이 늘지 않는다).
+         */
+        virtual void collectOccluders( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, vector<uint64>& inoutListObjectID ) const
+        {
+            (void)from;
+            (void)to;
+            (void)radius;
+            (void)listLayer;
+            (void)inoutListObjectID;
+        }
     };
 } // namespace sw
 
@@ -75,10 +91,20 @@ namespace sw
     public:
         SceneCameraProbe( const GameObjectManager& manager, uint64 ignoredObjectID );
 
+        /** @brief 씬 · 뺄 대상을 다시 겁니다. 디렉터는 질의 하나를 쥐고 프레임마다 다시 걸어 닿음 버퍼를 다시 쓴다. */
+        void rebind( const GameObjectManager& manager, uint64 ignoredObjectID );
+
         bool sweepSphere( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, float32& outDistance ) const override;
+        void collectOccluders( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, vector<uint64>& inoutListObjectID ) const override;
 
     private:
-        const GameObjectManager& _manager;
-        uint64                   _ignoredObjectID;
+        /** @brief 프리셋 레이어 이름을 물리 레이어 마스크로 바꿉니다. 물리 설정이 없는 씬은 모든 레이어이고, 맞는 레이어가 하나도 없으면 0 입니다. */
+        uint32 computeLayerMask( const vector<hashed_string>& listLayer ) const;
+
+    private:
+        const GameObjectManager*         _pManager;
+        uint64                           _ignoredObjectID;
+        mutable vector<PhysicsCastHit3D> _listHit3D; ///< `collectOccluders` 가 다시 쓰는 닿음 버퍼
+        mutable vector<PhysicsCastHit2D> _listHit2D;
     };
 } // namespace sw

@@ -53,6 +53,8 @@ namespace sw
         vector<PostProcessMaterialDraw> _listPostProcessMaterial;
         /// @brief 이 뷰를 그리는 카메라의 피사계 심도 렌즈 값(초점 거리 · 조리개 · 센서 높이)입니다. 피사계 심도 패스가 `g_CameraLens` 로 읽습니다(`FrameRecorder::applyViewPassConstants`).
         CameraDepthOfFieldValues _depthOfField{};
+        /// @brief 카메라 가림 구멍(xy 중심 — 뷰 UV, z 반지름 · w 가장자리 폭 — 화면 높이 비율)입니다. 반지름 0 이면 없다. 패스 상수 `g_CameraOcclusionHole` 로 간다(`CameraComponent::setOcclusionHole`).
+        float4 _occlusionHole{ 0.0f, 0.0f, 0.0f, 0.0f };
         /**
          * @brief 원근 투영의 세로 배율 `1 / tan( fovY / 2 )` 입니다. 직교 카메라는 0 이며 피사계 심도가 없습니다.
          * @details 착란원의 화면 크기는 초점 길이에 달렸고, 초점 길이는 센서 높이와 시야각에서 나온다. 뷰-투영 행렬에서 되짚지 않고 카메라에서 받는다.
