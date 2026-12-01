@@ -22,7 +22,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationTimeline.h"
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/Scenario/AutomationFrameStats.h"
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
@@ -30,6 +29,8 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
+
+#include "EngineDev/Automation/AutomationResult.h"
 
 namespace sw
 {

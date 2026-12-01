@@ -75,6 +75,10 @@ namespace sw
 
     /** @brief 이동 타입의 개수입니다. */
     static constexpr int32 kSRPGMoveTypeCount = 4;
+
+    static constexpr int32 kSRPGPercentScale     = 100; ///< 백분율 100% 이다(명중 · 피해 · 적성 · 점수 비율의 분모)
+    static constexpr int32 kSRPGBlockedCost      = -1;  ///< 이동 비용이 이 값이면 들어갈 수 없는 셀이다(카탈로그의 `-` 토큰)
+    static constexpr int32 kSRPGDefaultPilotStat = 10;  ///< 파일럿 능력치의 기본값이다(운 칸 제외)
     /** @brief 파일럿 능력치의 개수입니다. */
     static constexpr int32 kSRPGPilotStatCount = static_cast<int32>( SRPGPilotStat::Count );
 
@@ -178,7 +182,7 @@ namespace sw
         int32 _mobility{ 0 }; ///< 운동성이다. 회피에 쓴다(명중률에서 빼는 %p)
         PROPERTY()
         SRPGUnitSize _size{ SRPGUnitSize::M };
-        int32        _arrAptitude[kSRPGMoveTypeCount]{ 100, 100, 100, 100 }; ///< 지형 적성(%)이다. 0 이면 그 영역에 들어갈 수 없다
+        int32        _arrAptitude[kSRPGMoveTypeCount]{ kSRPGPercentScale, kSRPGPercentScale, kSRPGPercentScale, kSRPGPercentScale }; ///< 지형 적성(%)이다. 0 이면 그 영역에 들어갈 수 없다
         PROPERTY()
         SRPGMoveKind _moveType{ SRPGMoveKind::Ground };
     };
@@ -196,7 +200,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        int32  _arrStat[kSRPGPilotStatCount]{ 10, 10, 10, 0, 10 };
+        int32  _arrStat[kSRPGPilotStatCount]{ kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, 0, kSRPGDefaultPilotStat };
         int32  _arrGrowth[kSRPGPilotStatCount]{ 1, 1, 1, 0, 1 };
 
         int32 computeStat( SRPGPilotStat stat, int32 level ) const;
@@ -299,7 +303,7 @@ namespace sw
         };
         /** @brief 이 에셋 종류입니다(등록은 `SRPGCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `data/srpg.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule{ "game/", {}, "/data/srpg.xml" } );
+            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule::game( "/data/srpg.xml" ) );
 
         SRPGCatalog();
 

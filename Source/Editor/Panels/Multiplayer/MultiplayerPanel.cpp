@@ -18,7 +18,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
@@ -137,7 +137,7 @@ namespace sw::editor
             for ( TabEntry& entry : _listTab )
             {
                 const EditorTabScope tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
-                EditorSelfTestMarks::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
+                EditorAutomationMarks::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
                 if ( tab )
                 {
                     entry._pTab->drawTab( context );

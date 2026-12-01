@@ -15,7 +15,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
@@ -260,7 +260,7 @@ namespace sw::editor
             resetDocumentHistory(); // 남은 단계는 버린 사본의 글이다
             return;
         }
-        EditorSelfTestMarks::record( "audioevents.stopEditing" );
+        EditorAutomationMarks::record( "audioevents.stopEditing" );
         if ( isDocumentDirty() )
         {
             ImGui::SameLine();
@@ -276,7 +276,7 @@ namespace sw::editor
                     _edit.selectEvent( candidate._name );
             }
         }
-        EditorSelfTestMarks::record( "audioevents.editedEvent" );
+        EditorAutomationMarks::record( "audioevents.editedEvent" );
         AudioEventDef* pEvent = _edit.findEvent();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pEvent == nullptr );
@@ -285,11 +285,11 @@ namespace sw::editor
                 _edit.duplicateEvent();
                 pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
             }
-            EditorSelfTestMarks::record( "audioevents.duplicate" );
+            EditorAutomationMarks::record( "audioevents.duplicate" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
                 pEvent = _edit.findEvent();
-            EditorSelfTestMarks::record( "audioevents.delete" );
+            EditorAutomationMarks::record( "audioevents.delete" );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "DeleteEventTip" ) );
 
@@ -313,7 +313,7 @@ namespace sw::editor
             const EditorIDScope idScope( "##AudioLibraryGrid" );
             _libraryGrid.drawProperties( target, nullptr, { hashed_string( "_listEvent" ) } );
         }
-        EditorSelfTestMarks::record( "audioevents.librarySettings" );
+        EditorAutomationMarks::record( "audioevents.librarySettings" );
     }
 
     void AudioEventBrowserPanel::drawEventList()
@@ -340,9 +340,9 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawSelectable( { name.c_str(), name == _selectedEvent } ) )
                 _selectedEvent = name;
-            EditorSelfTestMarks::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
+            EditorAutomationMarks::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
         }
-        EditorSelfTestMarks::record( "audioevents.list" );
+        EditorAutomationMarks::record( "audioevents.list" );
     }
 
     void AudioEventBrowserPanel::drawEventDetail()
@@ -367,7 +367,7 @@ namespace sw::editor
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
             AudioEventEditModel::postEvent( _selectedEvent );
-        EditorSelfTestMarks::record( "audioevents.postEvent" );
+        EditorAutomationMarks::record( "audioevents.postEvent" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
         {
@@ -375,7 +375,7 @@ namespace sw::editor
             if ( AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
                 ImGui::SetClipboardText( _selectedLibrary.c_str() );
         }
-        EditorSelfTestMarks::record( "audioevents.openDataFile" );
+        EditorAutomationMarks::record( "audioevents.openDataFile" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "OpenDataFileTip" ) );
 
         // 고치기 — 같은 파일의 사본이 있으면 그 사본을 고친다(고칠 이벤트는 사본에서 고른다).
@@ -396,7 +396,7 @@ namespace sw::editor
                     requestOpenDocument( _selectedLibrary.view() );
             }
         }
-        EditorSelfTestMarks::record( "audioevents.edit" );
+        EditorAutomationMarks::record( "audioevents.edit" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
         AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );

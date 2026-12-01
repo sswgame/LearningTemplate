@@ -315,8 +315,8 @@ namespace sw
 
     /**
      * @class INetPeers
-     * @brief 키트 · 라우터가 연결에 보내고 연결을 묻는 창구입니다. 엔드포인트 하나(`NetEndpoint`)도, 포트 샤드 여럿을 묶은 것(`NetEndpointShardSet`)도 이 모양입니다.
-     * @details 키트는 엔드포인트가 몇 개인지 모른다 — 연결 ID 만 다룬다. 샤드 묶음은 연결 ID 에 샤드 번호를 접어 넣으므로(`NetEndpointShardSet`) 같은 ID 가 두 샤드에서 겹치지 않는다.
+     * @brief 키트 · 라우터가 연결에 보내고 연결을 묻는 창구입니다. 엔드포인트 하나(`NetEndpoint`)도, 포트 샤드 여럿을 묶은 것(`ShardedNetPeers`)도 이 모양입니다.
+     * @details 키트는 엔드포인트가 몇 개인지 모른다 — 연결 ID 만 다룬다. 샤드 묶음은 연결 ID 에 샤드 번호를 접어 넣으므로(`ShardedNetPeers`) 같은 ID 가 두 샤드에서 겹치지 않는다.
      *          스레드: 구현은 모든 함수를 어느 스레드에서나 부를 수 있게 한다(`NetEndpoint` 의 잠금 약속과 같다). `pollInbound` 만 한 스레드(라우터를 poll 하는 게임 스레드)가 부른다.
      *          보내기 입구는 `send` 하나다. 대상(`NetSendTarget`)과 방식(`NetSendMode`)을 인자로 받는다(언리얼 `UNetConnection::SendRawBunch` 한 입구에 신뢰 여부가 깃발인 것과 같다).
      */
@@ -479,7 +479,7 @@ namespace sw
 
         /**
          * @brief 한 엔드포인트 잠금 안에서 대상의 연결마다 넣고, 깨우기는 잠금을 놓은 뒤 한 번 합니다. 키트는 `send` 를 부른다.
-         * @details 공개인 까닭: 감싸는 쪽(`NetEndpointShardSet`)이 자기 `send` 에서 이미 확인한 인자를 `final` 형식으로 바로 넘겨 가상 호출을 한 번 더 하지 않게 한다.
+         * @details 공개인 까닭: 감싸는 쪽(`ShardedNetPeers`)이 자기 `send` 에서 이미 확인한 인자를 `final` 형식으로 바로 넘겨 가상 호출을 한 번 더 하지 않게 한다.
          */
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
         /**

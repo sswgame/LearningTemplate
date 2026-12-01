@@ -576,7 +576,7 @@ namespace sw
         {
             unique_ptr<InputMap> pUserMap = make_unique<InputMap>();
             pUserMap->setInputManager( this );
-            if ( pUserMap->loadBundleTexts( listSource ) == false )
+            if ( pUserMap->loadSourceTexts( listSource ) == false )
                 return false;                                    // 까닭은 맵이 남겼다
             pUserMap->shareAccessibilitySettings( *_pInputMap ); // 베끼면 열린 동안 바꾼 설정이 주 사용자에게만 듣는다
             for ( const hashed_string& layer : _pInputMap->getLayerNames() )

@@ -16,14 +16,14 @@
 		<entity id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
-					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.75,-0.6,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.96,0.9" _intensity="1.2" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="false" />
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.75,-0.6,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.96,0.9,1" _intensity="1.2" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="3" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
 				<_listComponent>
-					<SkyComponent _localID="14376368575749838118" _zenithColor="0.3,0.45,0.75" _horizonColor="0.75,0.8,0.85" _groundColor="0.18,0.16,0.14" _intensity="1" _horizonExponent="3" _mode="Gradient" />
+					<SkyComponent _localID="14376368575749838118" _zenithColor="0.3,0.45,0.75,1" _horizonColor="0.75,0.8,0.85,1" _groundColor="0.18,0.16,0.14,1" _intensity="1" _horizonExponent="3" _mode="Gradient" />
 				</_listComponent>
 			</GameObject>
 		</entity>

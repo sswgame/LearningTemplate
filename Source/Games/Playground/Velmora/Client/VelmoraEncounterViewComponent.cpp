@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Invulnerable Height", Tooltip = "Height of that sphere's center above the floor", Units = m )
         float32 _invulnerableHeight;
         PROPERTY( Category = "View", DisplayName = "Invulnerable Color" )
-        float4 _invulnerableColor;
+        SRGBColor _invulnerableColor;
 
         SW_TRANSIENT PrefabViewBatch _sphereViews;
     };
@@ -106,7 +106,7 @@ namespace sw
         _sphereViews.begin();
         if ( encounter.isFighting() )
         {
-            _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const float4& color )
+            _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color )
             { (void)_sphereViews.show( manager, _spherePrefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
             const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? PlayerComponentUtil::findOnOwner<AdventureGameModeComponent>( *this ) : nullptr;
             if ( pDirector != nullptr )

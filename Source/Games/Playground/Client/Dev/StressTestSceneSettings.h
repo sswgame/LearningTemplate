@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
@@ -281,8 +282,8 @@ namespace sw
         float32 _rigLookBobRate{};
         PROPERTY( Category = "Rig", Tooltip = "Z of the look target while it moves", Units = m )
         float32 _rigLookDepth{};
-        PROPERTY( Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0, Units = s )
-        float32 _rigStillTime{};
+        PROPERTY( Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0 )
+        Duration _rigStillSeconds{};
         PROPERTY( Category = "Rig", Tooltip = "How far the knights turn left and right so the cape swings", Min = 0.0 )
         Radians _rigSwayAngle{};
         PROPERTY( Category = "Rig", Units = "rad/s" )
@@ -311,10 +312,10 @@ namespace sw
         float32 _nameplateSpacing{};
         PROPERTY( Category = "UI", Tooltip = "Height of the nameplate above a cube", Units = m )
         float32 _nameplateHeight{};
-        PROPERTY( Category = "UI", Meta = "Color" )
-        float4 _nameplateFillColor{};
-        PROPERTY( Category = "UI", Meta = "Color" )
-        float4 _nameplateBackgroundColor{};
+        PROPERTY( Category = "UI" )
+        SRGBColor _nameplateFillColor{ 0.0f, 0.0f, 0.0f, 0.0f };
+        PROPERTY( Category = "UI" )
+        SRGBColor _nameplateBackgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "UI", Tooltip = "Width of the Hangul probe text (its height follows the wrapped lines)", Min = 0.0 )
         float32 _hangulTextWidth{};
     };

@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
@@ -17,9 +18,6 @@
 
 namespace sw
 {
-    /** @brief 횟수 칸의 "적지 않음" 입니다. */
-    inline constexpr uint32 kAutomationNoCount = 0xFFFFFFFFu;
-
     /** @brief `Press` · `Release` · `Tap` 의 인자입니다. `hold` 는 `Tap` 에만 씁니다. */
     REFLECT()
     struct SW_API AutomationSlotStepParams
@@ -211,9 +209,9 @@ namespace sw
         PROPERTY()
         string _contains{};
         PROPERTY()
-        uint32 _count{ kAutomationNoCount };
+        optional<uint32> _count{};
         PROPERTY()
-        uint32 _atLeast{ kAutomationNoCount };
+        optional<uint32> _atLeast{};
         PROPERTY()
         uint32 _since{ 0 };
     };

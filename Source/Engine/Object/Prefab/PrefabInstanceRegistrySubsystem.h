@@ -111,7 +111,7 @@ namespace sw
         uint64                                  _nextRegistration; ///< 다음 기록에 줄 순서
         /// 마지막으로 표를 훑었을 때의 매니저 구조 세대. 기록하면 `kPruneNeeded` 로 되돌린다(없는 id 로 기록한 항목도 다음 프레임에 거둔다)
         uint64 _lastPruneStructureGeneration;
-        /** @brief 구조 세대가 갖지 않는 값입니다(세대는 오브젝트 id 를 위 비트에 둔 값에서 오르기만 한다 — `GameObjectStore::getStructureGeneration`). */
+        /** @brief 구조 세대가 갖지 않는 값입니다(세대는 오브젝트 id 를 위 비트에 둔 값에서 오르기만 한다 — `GameObjectRegistry::getStructureGeneration`). */
         static constexpr uint64 kPruneNeeded = ~uint64{ 0 };
     };
 } // namespace sw

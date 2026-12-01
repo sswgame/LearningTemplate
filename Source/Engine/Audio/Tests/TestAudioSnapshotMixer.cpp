@@ -14,14 +14,14 @@ namespace
 {
     struct AudioSnapshotTestUtil
     {
-        static constexpr float32 kFadeSeconds = AudioBlockView::kBlockSeconds * 2.0f; // 블록 둘에 끝나는 페이드
+        static constexpr Duration kFadeSeconds = Duration::fromSeconds( AudioBlockView::kBlockSeconds * 2.0f ); // 블록 둘에 끝나는 페이드
 
         static AudioSnapshotDef makeSnapshot( const utf8* pName, float32 musicDb )
         {
             AudioSnapshotDef snapshot{};
             snapshot._name           = hashed_string( pName );
-            snapshot._fadeInSeconds  = Duration::fromSeconds( kFadeSeconds );
-            snapshot._fadeOutSeconds = Duration::fromSeconds( kFadeSeconds );
+            snapshot._fadeInSeconds  = kFadeSeconds;
+            snapshot._fadeOutSeconds = kFadeSeconds;
             AudioSnapshotBusDef busVolume{};
             busVolume._bus      = hashed_string( "music" );
             busVolume._volumeDb = musicDb;

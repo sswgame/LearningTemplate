@@ -14,7 +14,7 @@
 namespace sw
 {
     struct ShaderReservedBinding;
-    enum class ShaderTargetFormat : uint8;
+    enum class RHIBackend : uint32;
 
     /// @brief 계약 위반 하나입니다. 어느 리소스가 어떻게 어긋났는지 담습니다.
     struct SW_API ShaderBindingValidatorIssue
@@ -33,16 +33,16 @@ namespace sw
          * @param pOutIssue 위반 목록을 받을 곳(선택)
          * @return 위반 수입니다. 0 이면 계약과 일치합니다. 위반은 SW_LOG_ERROR 로도 남깁니다.
          */
-        static uint32 validate( const ShaderReflectionData& reflection, ShaderTargetFormat targetFormat, string_view shaderSource, string_view shaderLabel,
+        static uint32 validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,
                                 vector<ShaderBindingValidatorIssue>* pOutIssue = nullptr );
 
         /**
          * @brief 형식 @p targetFormat 의 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`Config/Engine/CookContract.json` 의 stage_texture_unit_limit).
          * @return 텍스처가 고정 칸이 아닌 백엔드(bindless 배열 · 기기마다 다른 한도)면 없음입니다.
          */
-        static optional<uint32> findStageTextureUnitLimit( ShaderTargetFormat targetFormat );
+        static optional<uint32> findStageTextureUnitLimit( RHIBackend targetFormat );
         /** @brief 형식 @p targetFormat 의 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다(`stage_storage_buffer_limit`). 장치 하한이 넉넉한 백엔드면 없음입니다. */
-        static optional<uint32> findStageStorageBufferLimit( ShaderTargetFormat targetFormat );
+        static optional<uint32> findStageStorageBufferLimit( RHIBackend targetFormat );
 
         /// @brief 계약 테이블입니다. 예약 리소스 모두를 담습니다(테스트와 문서용).
         static const vector<ShaderReservedBinding>& getReservedBindings();

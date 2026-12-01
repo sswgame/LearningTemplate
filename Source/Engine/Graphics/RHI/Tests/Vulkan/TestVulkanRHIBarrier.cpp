@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
@@ -199,4 +200,79 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BatchSubresourceOverlapAndCapacity )
     SW_REQUIRE_EQUAL( listCall.size(), static_cast<size_t>( 2 ) );
     SW_EXPECT_EQUAL( listCall[0]._listBarrier.size(), static_cast<size_t>( Barrier::kBatchCapacity ) );
     SW_EXPECT_EQUAL( listCall[1]._listBarrier.size(), static_cast<size_t>( 1 ) );
+}
+
+namespace
+{
+    /** @brief 서로 가릴 수 있는 가짜 핸들입니다. 비디스패치 핸들은 32 비트 대상에서 uint64 라 포인터 캐스트 대신 바이트를 옮긴다. */
+    template <typename THandle>
+    THandle makeFakeHandle( uint64 value )
+    {
+        THandle handle{};
+        Memory::copy( &handle, &value, sizeof( handle ) < sizeof( value ) ? sizeof( handle ) : sizeof( value ) );
+        return handle;
+    }
+} // namespace
+
+/**
+ * @brief [VulkanRHIBarrierTest] 복사 큐 release 와 그래픽스 큐 acquire 는 레이아웃 · 패밀리 · 범위가 같고, 무시되는 쪽 접근은 0 이며, release 단계는 전송 전용 큐가 받는 것뿐이다
+ * @details 명세 "Queue Family Ownership Transfer". 변이: acquire 가 release 와 다른 새 레이아웃을 적으면 레이아웃 줄이, release 의 뒤 단계에 셰이더 단계를 넣으면 전송 큐 단계 줄이 진다.
+ */
+SW_TEST_CASE( VulkanRHIBarrierTest, QueueTransferReleaseAndAcquireMatch )
+{
+    constexpr uint32                    kCopyFamily     = 2;
+    constexpr uint32                    kGraphicsFamily = 0;
+    const VkImage                       image           = makeFakeHandle<VkImage>( 0x10 );
+    const Barrier::QueueTransferBarrier release         = Barrier::makeImageRelease( image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT,
+                                                                                     kCopyFamily, kGraphicsFamily );
+    const Barrier::QueueTransferBarrier acquire         = Barrier::makeImageAcquire( image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT,
+                                                                                     kCopyFamily, kGraphicsFamily );
+
+    for ( const Barrier::QueueTransferBarrier* pSide : { &release, &acquire } )
+    {
+        SW_EXPECT_EQUAL( pSide->_barrier.srcQueueFamilyIndex, kCopyFamily );
+        SW_EXPECT_EQUAL( pSide->_barrier.dstQueueFamilyIndex, kGraphicsFamily );
+        SW_EXPECT_TRUE( pSide->_barrier.oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL );
+        SW_EXPECT_TRUE( pSide->_barrier.newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL );
+        SW_EXPECT_TRUE( pSide->_barrier.image == image );
+        SW_EXPECT_EQUAL( pSide->_barrier.subresourceRange.levelCount, static_cast<uint32>( VK_REMAINING_MIP_LEVELS ) );
+        SW_EXPECT_EQUAL( pSide->_barrier.subresourceRange.layerCount, static_cast<uint32>( VK_REMAINING_ARRAY_LAYERS ) );
+    }
+    // release 는 복사의 쓰기를 넘기고 뒤 접근은 없다. acquire 는 앞 접근 없이 셰이더 읽기에 보인다.
+    SW_EXPECT_EQUAL( release._barrier.srcAccessMask, static_cast<VkAccessFlags>( VK_ACCESS_TRANSFER_WRITE_BIT ) );
+    SW_EXPECT_EQUAL( release._barrier.dstAccessMask, 0u );
+    SW_EXPECT_EQUAL( acquire._barrier.srcAccessMask, 0u );
+    SW_EXPECT_EQUAL( acquire._barrier.dstAccessMask, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_READ_BIT ) );
+    // 전송 전용 큐가 받는 단계만 release 에 적는다. acquire 의 뒤 범위는 한 큐 업로드가 복사 뒤에 내던 전이와 같다.
+    constexpr VkPipelineStageFlags kTransferQueueStages = VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT | VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
+    SW_EXPECT_EQUAL( ( release._srcStages | release._dstStages ) & ~kTransferQueueStages, 0u );
+    SW_EXPECT_EQUAL( acquire._dstStages, Barrier::requireImageUse( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL )._stages );
+}
+
+/**
+ * @brief [VulkanRHIBarrierTest] acquire 배치는 복사 타임라인을 ALL_COMMANDS 에서 기다리고, 쌓인 acquire 버퍼를 받은 차례로 내며, acquire 타임라인에 같은 값을 신호한다
+ * @details 값 수는 세마포어 수와 같다(VUID-VkSubmitInfo-pNext-03240 · 03241). 변이: 두 세마포어를 바꿔 적으면 대기 · 신호 줄이, 버퍼 수를 하나로 두면 개수 줄이 진다.
+ */
+SW_TEST_CASE( VulkanRHIBarrierTest, QueueAcquireSubmitWaitsCopyAndSignalsAcquire )
+{
+    const vector<VkCommandBuffer>     listAcquire{ makeFakeHandle<VkCommandBuffer>( 1 ), makeFakeHandle<VkCommandBuffer>( 2 ) };
+    const VkSemaphore                 copyTimeline    = makeFakeHandle<VkSemaphore>( 0x100 );
+    const VkSemaphore                 acquireTimeline = makeFakeHandle<VkSemaphore>( 0x200 );
+    const Barrier::QueueAcquireSubmit acquire{ listAcquire, copyTimeline, acquireTimeline, 7 };
+
+    const VkSubmitInfo& submit = acquire._submit;
+    SW_EXPECT_TRUE( submit.pNext == &acquire._timeline );
+    SW_REQUIRE_EQUAL( submit.waitSemaphoreCount, 1u );
+    SW_EXPECT_TRUE( submit.pWaitSemaphores[0] == copyTimeline );
+    SW_EXPECT_EQUAL( submit.pWaitDstStageMask[0], static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_ALL_COMMANDS_BIT ) );
+    SW_REQUIRE_EQUAL( submit.commandBufferCount, 2u );
+    SW_EXPECT_TRUE( submit.pCommandBuffers[0] == listAcquire[0] && submit.pCommandBuffers[1] == listAcquire[1] );
+    SW_REQUIRE_EQUAL( submit.signalSemaphoreCount, 1u );
+    SW_EXPECT_TRUE( submit.pSignalSemaphores[0] == acquireTimeline );
+
+    const VkTimelineSemaphoreSubmitInfo& timeline = acquire._timeline;
+    SW_EXPECT_EQUAL( timeline.waitSemaphoreValueCount, submit.waitSemaphoreCount );
+    SW_EXPECT_EQUAL( timeline.signalSemaphoreValueCount, submit.signalSemaphoreCount );
+    SW_EXPECT_TRUE( timeline.pWaitSemaphoreValues[0] == 7u );
+    SW_EXPECT_TRUE( timeline.pSignalSemaphoreValues[0] == 7u );
 }

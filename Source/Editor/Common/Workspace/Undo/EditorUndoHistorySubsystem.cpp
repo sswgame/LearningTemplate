@@ -13,7 +13,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {
@@ -80,7 +80,7 @@ namespace sw::editor
             return SubsystemInitResult::Succeeded;
         _sceneInvalidatedSubscription = pSceneManager->onSceneObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
 
-        IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
         if ( pStore == nullptr || pStore->take( EditorUndoHistorySubsystemInternal::kStoreKey, bytes ) == false )
             return SubsystemInitResult::Succeeded;
@@ -100,7 +100,7 @@ namespace sw::editor
     {
         _sceneInvalidatedSubscription.reset();
         // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 기록도 없다.
-        IModuleStateStore* const pStore        = editor::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStore        = editor::findSubsystem<IModuleStateTable>();
         SceneSubsystem* const    pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pStore == nullptr || pSceneManager == nullptr )
             return;

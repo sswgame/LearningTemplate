@@ -22,7 +22,7 @@
 #include "Engine/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
-#include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
+#include "Engine/Renderer/Scene/MaterialFallbackBufferManager.h"
 
 #include "batch_data.hlsli"
 #include "binding_slots.hlsli"
@@ -160,14 +160,14 @@ namespace sw
     inline constexpr uint32 kMaxCompactSegment = 64;
     inline constexpr uint32 kMinCompactSegment = 4;
 
-    /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 셰이더의 kSortStage* 와 같은 값이다. */
+    /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
     enum class GPUSortStageKind : uint32
     {
-        Block,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
-        Flip,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
-        Distance, ///< 블록 크기 이상의 거리 비교
-        Merge,    ///< 블록 절반부터 1 까지의 거리 비교를 블록 안에서
-        Resolve,  ///< 차례 → 칸
+        Block    = SW_SORT_STAGE_BLOCK,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
+        Flip     = SW_SORT_STAGE_FLIP,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
+        Distance = SW_SORT_STAGE_DISTANCE, ///< 블록 크기 이상의 거리 비교
+        Merge    = SW_SORT_STAGE_MERGE,    ///< 블록 절반부터 1 까지의 거리 비교를 블록 안에서
+        Resolve  = SW_SORT_STAGE_RESOLVE,  ///< 차례 → 칸
     };
 
     /** @brief 다단 정렬의 디스패치 하나입니다. */
@@ -195,7 +195,7 @@ namespace sw
         /** @brief 마지막으로 올린 바이트입니다(버퍼의 CPU 거울). 원소가 바뀌면 그 원소 칸만 고치고 그 구간만 올립니다. */
         vector<uint8> _lastBytes;
         /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
-        vector<shared_ptr<const MaterialRenderData>> _listUploadedData;
+        vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
     };
 } // namespace sw
 
@@ -595,10 +595,10 @@ namespace sw
         /// @brief 셰이더 경로에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
         unordered_map<string, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
         /// @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼와, 맞춘 PSO 저장소의 레이아웃 등록 번호입니다(`ensureMaterialFallbackBuffers`).
-        MaterialFallbackBufferSet   _materialFallback;
-        vector<uint8>               _listMaterialScratch;
-        vector<RHIBufferCopyRegion> _listMaterialRegionScratch;
-        vector<ResolvedGroup>       _listResolvedGroupScratch;
+        MaterialFallbackBufferManager _materialFallback;
+        vector<uint8>                 _listMaterialScratch;
+        vector<RHIBufferCopyRegion>   _listMaterialRegionScratch;
+        vector<ResolvedGroup>         _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
         shared_ptr<const vector<GPUMaterialGroup>> _pUploadedMaterialGroups;
         vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCmd;

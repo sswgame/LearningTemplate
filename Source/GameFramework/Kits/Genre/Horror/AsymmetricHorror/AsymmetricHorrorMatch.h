@@ -178,14 +178,14 @@ namespace sw
     ENUM()
     enum class AsymmetricHorrorEventKind : uint8
     {
-        Hit = 0, ///< `_actor` 는 맞은 생존자이다
+        Hit = 0, ///< `_subject` 는 맞은 생존자이다
         Missed,
         Downed,
         PickedUp,
         Hooked, ///< `_value` 는 단계이다
         HookStageAdvanced,
         Sacrificed, ///< `_value` 가 1 이면 출혈사이다
-        Rescued,    ///< `_actor` 는 구한 쪽, `_target` 은 구해진 쪽이다
+        Rescued,    ///< `_subject` 는 구한 쪽, `_target` 은 구해진 쪽이다
         WiggledFree,
         Healed,             ///< `_target` 은 나은 쪽, `_value` 는 새 상태(SurvivorState)이다
         SkillCheckStarted,  ///< `_value` 는 목표 시각이다(그 일의 시계이며 `findActivityProgress` 로 얻는다)
@@ -202,7 +202,7 @@ namespace sw
         PalletDropped,
         KillerStunned, ///< `_value` 는 시간이다
         PalletBroken,
-        Vaulted, ///< `_actor` 가 -1 이면 살인마이고, `_target` 은 창틀이며, `_value` 가 1 이면 빠른 넘기이다
+        Vaulted, ///< `_subject` 가 -1 이면 살인마이고, `_target` 은 창틀이며, `_value` 가 1 이면 빠른 넘기이다
         WindowBlocked,
         LockerGrab,
         KillerAbilityUsed, ///< `_value` 는 능력이 이어지는 시간이다
@@ -215,7 +215,7 @@ namespace sw
         using Kind = AsymmetricHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `AsymmetricHorrorEventKind` 이다
         float3          _position{};
         float32         _value{ 0.0f };
-        optional<int32> _actor{};
+        optional<int32> _subject{};
         optional<int32> _target{};
         Kind            _kind{ Kind::Hit };
     };
@@ -407,7 +407,7 @@ namespace sw
          */
         [[nodiscard]] bool isStateConsistent() const;
         void               makeNoise( int32 survivor, float32 radius, const float3& position );
-        void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> actor, optional<int32> target, float32 value, const float3& position );
+        void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
         SW_CODEC_STATE AsymmetricHorrorMatchSettings _settings;

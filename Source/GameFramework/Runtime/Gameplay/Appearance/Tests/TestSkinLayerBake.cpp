@@ -17,7 +17,7 @@ namespace
     {
         ResolvedSkinLayer lipstick{};
         lipstick._value._layer    = hashed_string( "lipstick" );
-        lipstick._value._color    = float4{ 0.8f, 0.05f, 0.1f, 1.0f };
+        lipstick._value._color    = SRGBColor{ 0.8f, 0.05f, 0.1f, 1.0f };
         lipstick._mask            = hashed_string( "lips.dds" );
         lipstick._roughness       = 0.15f;
         lipstick._roughnessWeight = 1.0f;
@@ -45,11 +45,11 @@ SW_TEST_CASE( SkinLayerBakeTest, KeyFollowsStackAndIgnoresSubQuantumNoise )
     SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( stack, noSmear, "body.dds", 512, 99 ) );
 
     vector<ResolvedSkinLayer> noisy = stack;
-    noisy[0]._value._color._x += 0.0005f; // 1/255 보다 작다
+    noisy[0]._value._color._r += 0.0005f; // 1/255 보다 작다
     SW_EXPECT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( noisy, noSmear, "body.dds", 512, 7 ) );
 
     vector<ResolvedSkinLayer> recolored = stack;
-    recolored[0]._value._color._x       = 0.5f;
+    recolored[0]._value._color._r       = 0.5f;
     SW_EXPECT_NOT_EQUAL( key, SkinLayerBakeBinding::computeStackKey( recolored, noSmear, "body.dds", 512, 7 ) );
     vector<ResolvedSkinLayer> moved = stack;
     moved[1]._value._offset._x      = 0.2f;

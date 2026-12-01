@@ -383,9 +383,9 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
 SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
 {
     GameObjectManager manager;
-    GameObject*       pActor = manager.createGameObject( hashed_string( "Actor" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
-    SkeletalMeshComponent* pMesh = pActor->addComponent<SkeletalMeshComponent>();
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Actor" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     pMesh->setSkeleton( make_shared<Skeleton>( Util::makeArmSkeleton() ) );
     SW_EXPECT_NULL( pMesh->findMirroredBones() ); // 표 없음

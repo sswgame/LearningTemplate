@@ -6,9 +6,10 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Duration.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/Time/TimePoint.h"
 
@@ -20,8 +21,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
@@ -165,7 +166,7 @@ namespace sw::editor
                         EditorInputGUI::openPopup( "AssetPicker" );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "PickAsset" ) );
-                    EditorSelfTestMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
+                    EditorAutomationMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
                     if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AssetPicker" ) )
                     {
                         AssetPickerState& picker = _assetPicker;
@@ -409,12 +410,7 @@ namespace sw::editor
         /** @brief 시간 길이 인자(칸 이름이 없다): 초로 드래그합니다. 바뀐 프레임에만 나노초로 다시 담습니다. 프로퍼티는 칸 단위로 그린다(`DurationProperty`). */
         bool drawDurationWidget( EditorWidgetID id, Duration& value )
         {
-            constexpr float32 kDragSpeedSeconds = 0.01f;
-            float64           seconds           = value.toSeconds();
-            if ( EditorWidgets::dragScalar( id, ImGuiDataType_Double, &seconds, kDragSpeedSeconds, nullptr, nullptr, "%.3f s" ) == false )
-                return false;
-            value = Duration::fromSeconds( seconds );
-            return true;
+            return EditorWidgets::dragDuration( id, value );
         }
 
         /** @brief 시각: 틱 수 정수로 드래그합니다. 단위는 형식이 든다(`UnixMilliseconds` 면 밀리초). */
@@ -746,7 +742,7 @@ namespace sw::editor
                 bool            bPicked = false;
                 if ( EditorWidgets::drawSelectable( { "(none)", current.isValid() == false } ) )
                     bPicked = true;
-                EditorSelfTestMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
+                EditorAutomationMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                 if ( inoutListChoice.empty() )
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoneInScene", TextArgumentList().addText( "type", targetTypeName.c_str() ) ).c_str() );
                 for ( const PropertyGridComponentChoice& choice : inoutListChoice )
@@ -756,7 +752,7 @@ namespace sw::editor
                         picked  = choice._handle;
                         bPicked = true;
                     }
-                    EditorSelfTestMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
+                    EditorAutomationMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
                 }
                 if ( bPicked == false || picked == current ) // 값만 고른다 — 콤보는 돌아갈 때 닫힌다
                     return false;
@@ -892,7 +888,7 @@ namespace sw::editor
                         {
                             if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
                                 model.setPropertyText( row._rowID, id, undoLabel.c_str() );
-                            EditorSelfTestMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
+                            EditorAutomationMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
                         }
                     }
                 }
@@ -984,6 +980,29 @@ namespace sw::editor
             }
         };
 
+        /** @brief 적는 색(`SRGBColor`)은 형식만 보고 색 선택기로 그린다. ImGui 색 선택기는 감마 공간이라 적은 sRGB 값을 그대로 편집한다. */
+        class SRGBColorProperty : public BuiltinPropertyBase
+        {
+        public:
+            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+            {
+                const SRGBColor* pValue = findRowValue<SRGBColor>( row );
+                if ( pValue == nullptr )
+                    return true;
+                if ( row._bReadOnly != SW_FALSE )
+                {
+                    drawReadOnlyText( row, row._valueText.c_str() );
+                    return true;
+                }
+                SRGBColor  edited   = *pValue;
+                const bool bChanged = EditorWidgets::colorEdit4( kValueWidgetID, &edited._r, ImGuiColorEditFlags_Float );
+                showTooltipIfHovered( row );
+                if ( bChanged )
+                    model.setRowValue( row._rowID, TaskValue{ edited } );
+                return true;
+            }
+        };
+
         /**
          * @brief 내장 타입 하나의 프로퍼티 위젯을 만듭니다. 분기는 `PropertyGridWidgetFor<T>` 가 정합니다.
          * @details 메타데이터(범위, 단위, 색, 애셋 경로)를 읽는 분기는 전용 클래스를 쓰고, 나머지는 `ValueProperty` 를 씁니다.
@@ -994,6 +1013,8 @@ namespace sw::editor
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( std::is_same_v<T, ComponentHandle> )
                 return make_unique<ComponentHandleProperty>();
+            else if constexpr ( std::is_same_v<T, SRGBColor> )
+                return make_unique<SRGBColorProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
                 return make_unique<DurationProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Number )

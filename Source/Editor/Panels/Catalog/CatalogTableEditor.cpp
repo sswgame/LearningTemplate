@@ -8,8 +8,8 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
@@ -169,7 +169,7 @@ namespace sw::editor
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddRow, nullopt, string(), group._name };
         }
         if ( bFirstGroup )
-            EditorSelfTestMarks::record( "catalog.addrow.first" );
+            EditorAutomationMarks::record( "catalog.addrow.first" );
     }
 
     void CatalogTableEditor::drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell,
@@ -181,12 +181,12 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
-            EditorSelfTestMarks::record( "catalog.row.duplicate.first" );
+            EditorAutomationMarks::record( "catalog.row.duplicate.first" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
-            EditorSelfTestMarks::record( "catalog.row.remove.first" );
+            EditorAutomationMarks::record( "catalog.row.remove.first" );
         if ( document.canCreateVariant( elementIndex ) )
         {
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) );
@@ -200,11 +200,11 @@ namespace sw::editor
                 _bOpenChildPopup = SW_TRUE;
             }
             if ( rowPosition == 0 && bFirstGroup )
-                EditorSelfTestMarks::record( "catalog.children.open" );
+                EditorAutomationMarks::record( "catalog.children.open" );
             // 시나리오가 "물려받는 첫 행" 을 고를 수 있게 한다.
             if ( inoutbFirstVariantButton && document.getParsed().getElement( elementIndex ).findAttribute( DataInheritance::kBaseAttribute ).has_value() )
             {
-                EditorSelfTestMarks::record( "catalog.children.open.variant" );
+                EditorAutomationMarks::record( "catalog.children.open.variant" );
                 inoutbFirstVariantButton = false;
             }
         }
@@ -235,7 +235,7 @@ namespace sw::editor
                     _bOpenCurvePopup = SW_TRUE;
                 }
                 if ( inoutbFirstCurveButton )
-                    EditorSelfTestMarks::record( "catalog.curves.open" );
+                    EditorAutomationMarks::record( "catalog.curves.open" );
                 inoutbFirstCurveButton = false;
             }
         }
@@ -266,15 +266,15 @@ namespace sw::editor
         bool              bHovered   = false;
         const bool        bReset     = resetGroup.finishResetToDefaultGroup( bCanRevert, bHovered );
         // 시나리오가 휠클릭할 칸 — `catalog.revert.<행 id>.<칸>`(되돌릴 수 있는 칸에만).
-        const string* pRowID = bCanRevert && EditorSelfTestMarks::isEnabled() ? document.findCellValue( elementIndex, "id" ) : nullptr;
+        const string* pRowID = bCanRevert && EditorAutomationMarks::isEnabled() ? document.findCellValue( elementIndex, "id" ) : nullptr;
         if ( pRowID != nullptr )
-            EditorSelfTestMarks::recordFormat( "catalog.revert.%#.%#", pRowID->c_str(), column.c_str() );
+            EditorAutomationMarks::recordFormat( "catalog.revert.%#.%#", pRowID->c_str(), column.c_str() );
         if ( bCommitted )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, elementIndex, column, committed };
         if ( bReset )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
         if ( bFirstCell )
-            EditorSelfTestMarks::record( "catalog.cell.first" );
+            EditorAutomationMarks::record( "catalog.cell.first" );
 
         if ( pValue != nullptr )
         {
@@ -303,7 +303,7 @@ namespace sw::editor
             bChanged = EditorWidgets::drawTextField( "##cell", display, width );
         }
         if ( bMarkFirst )
-            EditorSelfTestMarks::record( "catalog.children.cell" );
+            EditorAutomationMarks::record( "catalog.children.cell" );
         if ( bChanged )
         {
             _editID   = cellID;
@@ -360,7 +360,7 @@ namespace sw::editor
             }
         }
         const bool bCloseClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Close" ) } );
-        EditorSelfTestMarks::record( "catalog.children.close" );
+        EditorAutomationMarks::record( "catalog.children.close" );
         if ( bCloseClicked || bOpen == false )
         {
             _childOwner.reset();
@@ -378,7 +378,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "AddChild" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddChildNode, _childOwner.value(), section._name, section._keyAttribute, section._ownerPath };
         if ( inoutbFirstAdd )
-            EditorSelfTestMarks::record( "catalog.children.add" );
+            EditorAutomationMarks::record( "catalog.children.add" );
         inoutbFirstAdd = false;
         if ( section._kind != CatalogChildSectionKind::Whole || section._bHasParent == false )
             return;
@@ -400,7 +400,7 @@ namespace sw::editor
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "ClearInherited" ) } ) )
                 groupEdit( CatalogTableEditModel::Kind::ClearChildGroup );
-            EditorSelfTestMarks::record( "catalog.children.clear" );
+            EditorAutomationMarks::record( "catalog.children.clear" );
         }
     }
 
@@ -457,7 +457,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "RestoreChild" ) } ) )
                     nodeEdit( CatalogTableEditModel::Kind::RestoreChildNode );
-                EditorSelfTestMarks::record( "catalog.children.restore" );
+                EditorAutomationMarks::record( "catalog.children.restore" );
             }
             else if ( bLocked == false )
             {
@@ -479,7 +479,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     nodeEdit( CatalogTableEditModel::Kind::RemoveChildNode );
                 if ( inoutbFirstRemove )
-                    EditorSelfTestMarks::record( "catalog.children.remove" );
+                    EditorAutomationMarks::record( "catalog.children.remove" );
                 inoutbFirstRemove = false;
             }
         }
@@ -580,7 +580,7 @@ namespace sw::editor
                 _graphState._working     = preview;
                 _graphState._bFitPending = true;
             }
-            EditorSelfTestMarks::record( "catalog.curves.preview" );
+            EditorAutomationMarks::record( "catalog.curves.preview" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdText", "CurvePreviewOpensGraphTip" ) );
         }
         else
@@ -608,7 +608,7 @@ namespace sw::editor
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "AddKey" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddCurveKey, curve._elementIndex, string(), string() };
-        EditorSelfTestMarks::record( "catalog.curves.addkey" );
+        EditorAutomationMarks::record( "catalog.curves.addkey" );
         ImGui::Separator();
     }
 
@@ -676,7 +676,7 @@ namespace sw::editor
             }
         }
         const bool bClose = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Close" ) } );
-        EditorSelfTestMarks::record( "catalog.curves.close" );
+        EditorAutomationMarks::record( "catalog.curves.close" );
         if ( bClose || bOpen == false )
         {
             _curveOwner.reset();

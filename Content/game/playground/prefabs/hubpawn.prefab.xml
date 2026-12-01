@@ -89,6 +89,12 @@
 			<MountInteractionComponent _localID="2913885659885966394" _componentName="MountInteractionComponent"
 			                           _bActive="true"
 			                           _interactButton="Interact" />
+			<!-- 벽 · 기둥에 가린 몸만 반투명 단색으로 비친다(렌더러 실루엣 패스). 남의 폰(동료)도 같은 프리팹이라 함께 보인다. -->
+			<OcclusionSilhouetteComponent _localID="7301845190553412000" _componentName="OcclusionSilhouetteComponent"
+			                              _bActive="true"
+			                              _color="0.25,0.6,1,0.6"
+			                              _mode="Fill"
+			                              _bEnabled="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

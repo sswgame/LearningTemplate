@@ -5,17 +5,28 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Replay/ReplayFile.h"
+#include "Engine/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -24,11 +35,23 @@ namespace sw
     {
         struct ReplaySubsystemInternal
         {
+            // 탐색 중 프레임 하나에 다시 돌 틱 수의 상한. 되감기 막대(`IntentRewindConfig::_intervalTicks` 기본값)와 같은 60 틱이면 키 간격 하나를 한 프레임에 덮는다.
+            static constexpr uint32      kSeekTicksPerFrame = 60;
+            static constexpr const utf8* kFreeCameraName    = "ReplayFreeCamera";
+            // 명령줄 기록(`-replayRecord`)의 키 간격. 탐색 상한과 같은 60 틱이면 어느 틱이든 한 프레임 안에 닿는다.
+            static constexpr uint32 kLaunchKeyIntervalTicks = 60;
+
             static GameObjectManager* findActiveManager()
             {
                 SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 return pScene != nullptr ? pScene->getObjectManager() : nullptr;
+            }
+
+            static void requestQuit( ProcessExitCode exitCode )
+            {
+                if ( QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>() )
+                    pQuit->request( exitCode );
             }
         };
     } // namespace
@@ -52,19 +75,128 @@ namespace sw
         }
     };
 
+    struct ReplaySubsystem::Playback
+    {
+        GameObjectManager&      _manager;
+        ReplayFile              _file;
+        ControlSceneRewindWorld _world;
+        ReplayPlayer            _player;                ///< 파일 · 세계 주소를 빌린다(위 칸이 먼저 서고 늦게 사라진다)
+        GameObjectHandle        _freeCamera;            ///< 재생 카메라 오브젝트(자유 시점이 꺼져 있으면 빈 핸들)
+        Subscription            _freeCameraCut;         ///< 재생 카메라가 쥔 컷 자리
+        float3                  _freeCameraPosition;    ///< 재생 카메라의 씬 자리(키 복원 뒤 다시 세울 자리)
+        float3                  _freeCameraRotation;    ///< 재생 카메라의 회전(라디안)
+        float32                 _freeCameraFieldOfView; ///< 재생 카메라의 수직 시야각(라디안)
+        Subscription            _pauseRequest;          ///< 호스트의 씬 틱을 dt 0 으로 붙잡는다. 맨 먼저 풀린다
+        uint8                   _bFreeCamera : 1;
+
+        Playback( GameInstance& instance, GameObjectManager& manager, ReplayFile file )
+            : _manager{ manager }
+            , _file{ std::move( file ) }
+            , _world{ instance, manager, constant::time::kDefaultFixedStepSeconds }
+            , _player{}
+            , _freeCamera{}
+            , _freeCameraCut{}
+            , _freeCameraPosition{ 0.0f, 0.0f, 0.0f }
+            , _freeCameraRotation{ 0.0f, 0.0f, 0.0f }
+            , _freeCameraFieldOfView{ CameraComponent::kDefaultFOVY }
+            , _pauseRequest{}
+            , _bFreeCamera{ SW_FALSE }
+        {
+        }
+    };
+
     ReplaySubsystem::ReplaySubsystem( GameInstance& instance )
         : _instance{ instance }
         , _pRecording{}
+        , _pPlayback{}
         , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
+        , _launchRecordPath{}
+        , _bLaunchPending{ SW_TRUE }
+        , _bExitAfterPlay{ SW_FALSE }
     {
     }
 
     ReplaySubsystem::~ReplaySubsystem() = default;
 
+    void ReplaySubsystem::shutdownSubsystem()
+    {
+        if ( _launchRecordPath.empty() == false )
+        {
+            const expected<ReplayFile> finished = finishRecording();
+            expected<void>             written  = {};
+            if ( finished.has_value() )
+                written = finished->writeFile( _launchRecordPath );
+            else
+                written = unexpected( finished.error() ); // 기록이 중간에 끊겼다(씬이 바뀌거나 내려감) — 그 까닭은 앞서 남겼다
+            if ( written.has_value() )
+                SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordWritten", "Replay recording written to '%#' (%# chunks)", _launchRecordPath.c_str(), finished->getChunks().size() );
+            else
+            {
+                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %# (%#)", _launchRecordPath.c_str(), written.error().message(),
+                                 written.error().detail() );
+                ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
+            }
+            _launchRecordPath = AbsolutePath{};
+        }
+        stopRecording();
+        stopPlayback();
+    }
+
+    void ReplaySubsystem::startLaunchRequest()
+    {
+        // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
+        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _instance.getSubsystem<GameSceneSubsystem>().hasPendingSceneLoad() )
+            return;
+        _bLaunchPending                      = SW_FALSE;
+        const ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
+        if ( pLaunch == nullptr )
+            return;
+        if ( pLaunch->getRecordPath().empty() == false )
+        {
+            const expected<void> started = startRecording( ReplaySubsystemInternal::kLaunchKeyIntervalTicks );
+            if ( started.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotStarted", "-replayRecord could not start recording: %# (%#)", started.error().message(), started.error().detail() );
+                ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
+                return;
+            }
+            _launchRecordPath = pLaunch->getRecordPath();
+            return;
+        }
+        if ( pLaunch->getPlayPath().empty() )
+            return;
+        expected<ReplayFile> read = readFile( pLaunch->getPlayPath() );
+        if ( read.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayRefused", "-replay could not read '%#': %# - the game quits", pLaunch->getPlayPath().c_str(), read.error().message() );
+            ReplaySubsystemInternal::requestQuit( ProcessExitCode::LoadError );
+            return;
+        }
+        const expected<void> started = startPlayback( std::move( *read ) );
+        if ( started.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayNotStarted", "-replay could not start playing '%#': %# (%#) - the game quits", pLaunch->getPlayPath().c_str(), started.error().message(),
+                             started.error().detail() );
+            ReplaySubsystemInternal::requestQuit( ProcessExitCode::LoadError );
+            return;
+        }
+        _bExitAfterPlay = pLaunch->shouldExitAfterPlay() ? SW_TRUE : SW_FALSE;
+    }
+
+    void ReplaySubsystem::finishLaunchPlayback( bool bReachedEnd )
+    {
+        if ( _bExitAfterPlay == SW_FALSE )
+            return;
+        _bExitAfterPlay = SW_FALSE;
+        ReplaySubsystemInternal::requestQuit( bReachedEnd ? ProcessExitCode::Passed : ProcessExitCode::Failed );
+    }
+
     expected<void> ReplaySubsystem::startRecording( uint32 keyIntervalTicks )
     {
         if ( _pRecording != nullptr )
             return unexpected( Error{ ErrorKind::AlreadyExists, "a replay is already being recorded" } );
+        if ( _pPlayback != nullptr )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a replay is playing - the scene is driven by the player" } );
         GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
         if ( pManager == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "there is no active scene to record" } );
@@ -102,6 +234,178 @@ namespace sw
         return file;
     }
 
+    expected<void> ReplaySubsystem::startPlayback( ReplayFile file )
+    {
+        if ( _pRecording != nullptr )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a replay is being recorded - save it before playing one" } );
+        GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
+        if ( pManager == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "there is no active scene to play into" } );
+        GameTimeScaleSubsystem* const pTimeScale = game::findSubsystem<GameTimeScaleSubsystem>();
+        if ( pTimeScale == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "there is no game time service to hold the host's scene tick" } );
+        stopPlayback();
+        unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, *pManager, std::move( file ) );
+        if ( pPlayback->_player.open( pPlayback->_file, &pPlayback->_world, ReplaySubsystemInternal::kSeekTicksPerFrame ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not be opened (see the error above)" } );
+        pPlayback->_pauseRequest = pTimeScale->addPauseRequest( GamePauseReason::Host );
+        _pPlayback               = std::move( pPlayback );
+        return {};
+    }
+
+    expected<void> ReplaySubsystem::seekPlayback( uint32 tick )
+    {
+        if ( _pPlayback == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "no replay is playing" } );
+        if ( _pPlayback->_player.seek( tick ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not seek there (see the error above)" } );
+        return {};
+    }
+
+    expected<void> ReplaySubsystem::setPlaybackTicksPerFrame( uint32 ticksPerFrame )
+    {
+        if ( _pPlayback == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "no replay is playing" } );
+        _pPlayback->_player.setTicksPerFrame( ticksPerFrame );
+        return {};
+    }
+
+    expected<void> ReplaySubsystem::setFreeCamera( bool bFreeCamera )
+    {
+        if ( _pPlayback == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "no replay is playing" } );
+        Playback& playback = *_pPlayback;
+        if ( bFreeCamera == ( playback._bFreeCamera != SW_FALSE ) )
+            return {};
+        if ( bFreeCamera == false )
+        {
+            destroyFreeCamera();
+            playback._bFreeCamera = SW_FALSE;
+            return {};
+        }
+        const CameraRegistry&  cameras = playback._manager.getCameraRegistry();
+        const CameraComponent* pView   = cameras.getCutCamera();
+        if ( pView == nullptr )
+            pView = cameras.selectCamera( CameraRole::Game );
+        if ( pView == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "the scene has no game camera to start the free camera from" } );
+        // shortcut: 뷰 카메라가 부모에 붙어 있으면 로컬 회전이라 시선이 어긋난다. 붙은 카메라를 쓰는 게임이 생기면 월드 회전으로 바꾼다.
+        playback._freeCameraPosition    = pView->getWorldPosition();
+        playback._freeCameraRotation    = pView->getLocalRotation();
+        playback._freeCameraFieldOfView = pView->getFieldOfViewY();
+        playback._bFreeCamera           = SW_TRUE;
+        spawnFreeCamera();
+        if ( playback._bFreeCamera == SW_FALSE )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the free camera object could not be created (see the error above)" } );
+        return {};
+    }
+
+    expected<void> ReplaySubsystem::setFreeCameraPose( const float3& position, const float3& rotation )
+    {
+        if ( _pPlayback == nullptr || _pPlayback->_bFreeCamera == SW_FALSE )
+            return unexpected( Error{ ErrorKind::NotFound, "the free camera is off" } );
+        Playback& playback             = *_pPlayback;
+        playback._freeCameraPosition   = position;
+        playback._freeCameraRotation   = rotation;
+        GameObject* const      pObject = playback._manager.resolveGameObject( playback._freeCamera );
+        CameraComponent* const pCamera = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
+        if ( pCamera != nullptr )
+        {
+            pCamera->setWorldPosition( position );
+            pCamera->setLocalRotation( rotation );
+        }
+        return {};
+    }
+
+    bool ReplaySubsystem::isFreeCamera() const
+    {
+        return _pPlayback != nullptr && _pPlayback->_bFreeCamera != SW_FALSE;
+    }
+
+    void ReplaySubsystem::spawnFreeCamera()
+    {
+        Playback& playback = *_pPlayback;
+        if ( playback._bFreeCamera == SW_FALSE || playback._manager.resolveGameObject( playback._freeCamera ) != nullptr )
+            return;
+        GameObject* const      pObject = playback._manager.createGameObject( hashed_string( ReplaySubsystemInternal::kFreeCameraName ) );
+        CameraComponent* const pCamera = pObject != nullptr ? pObject->addComponent<CameraComponent>() : nullptr;
+        if ( pCamera == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.FreeCameraNotCreated", "Replay free camera: the camera object could not be created - the free camera is off" );
+            playback._manager.destroyGameObject( pObject );
+            playback._bFreeCamera = SW_FALSE;
+            return;
+        }
+        // 파생 오브젝트라 상태 해시 · 키 스냅샷 · 세이브가 건너뛴다. 재생 카메라가 기록과 견주는 상태에 끼면 재생이 거짓으로 갈라진다.
+        pObject->setTransient( true );
+        pCamera->setRole( CameraRole::Game );
+        pCamera->setWorldPosition( playback._freeCameraPosition );
+        pCamera->setLocalRotation( playback._freeCameraRotation );
+        pCamera->setFieldOfViewY( playback._freeCameraFieldOfView );
+        playback._manager.getCameraRegistry().setCutCamera( playback._freeCameraCut, pCamera );
+        playback._freeCamera = pObject->getHandle();
+    }
+
+    void ReplaySubsystem::destroyFreeCamera()
+    {
+        Playback& playback = *_pPlayback;
+        playback._freeCameraCut.reset();
+        // 장면이 바뀌었으면 그 장면의 오브젝트는 만지지 않는다(내려갔으면 함께 사라졌다).
+        if ( ReplaySubsystemInternal::findActiveManager() == &playback._manager )
+            playback._manager.destroyGameObject( playback._manager.resolveGameObject( playback._freeCamera ) );
+        playback._freeCamera = GameObjectHandle{};
+    }
+
+    void ReplaySubsystem::stopPlayback()
+    {
+        if ( _pPlayback != nullptr )
+            destroyFreeCamera();
+        _pPlayback.reset();
+    }
+
+    const ReplayPlayer* ReplaySubsystem::findPlayer() const
+    {
+        return _pPlayback != nullptr ? &_pPlayback->_player : nullptr;
+    }
+
+    expected<ReplayFile> ReplaySubsystem::readFile( const AbsolutePath& path )
+    {
+        // 파일은 바깥 입력이다. 크기 · 잘림 · 판 · 빌드는 읽는 경계(`ReplayFile::readFile`)가 보고 거절하면 까닭을 남긴다.
+        const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
+        if ( buildID.has_value() == false )
+            return unexpected( Error{ ErrorKind::Unsupported, "this build has no build id to check the replay against" } );
+        ReplayFile file;
+        if ( file.readFile( path, *buildID ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
+        return file;
+    }
+
+    void ReplaySubsystem::updatePlayback()
+    {
+        Playback& playback = *_pPlayback;
+        if ( ReplaySubsystemInternal::findActiveManager() != &playback._manager )
+        {
+            SW_LOG_WARNING_ID( "ReplaySubsystem.PlaybackSceneChanged", "Replay playback stopped: the active scene changed (a replay covers one scene)" );
+            stopPlayback();
+            finishLaunchPlayback( false );
+            return;
+        }
+        playback._player.update();
+        spawnFreeCamera(); // 탐색의 키 복원이 장면을 다시 지었으면 재생 카메라를 다시 세운다
+        if ( playback._player.hasDiverged() )
+        {
+            stopPlayback(); // 재생기가 `Replay.Diverged` 를 남겼다
+            finishLaunchPlayback( false );
+            return;
+        }
+        if ( playback._player.isFinished() )
+        {
+            SW_LOG_INFO_ID( "ReplaySubsystem.PlaybackFinished", "Replay playback finished at tick %#", playback._player.getEndTick() );
+            stopPlayback();
+            finishLaunchPlayback( true );
+        }
+    }
+
     uint32 ReplaySubsystem::getRecordingStartTick() const
     {
         return _pRecording != nullptr ? _pRecording->_pRecorder->getStartTick() : 0;
@@ -120,6 +424,10 @@ namespace sw
 
     void ReplaySubsystem::update( float32 deltaSeconds )
     {
+        if ( _bLaunchPending != SW_FALSE )
+            startLaunchRequest();
+        if ( _pPlayback != nullptr )
+            updatePlayback();
         if ( _pRecording == nullptr )
             return;
         Recording& recording = *_pRecording;

@@ -3,11 +3,14 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+
+#include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
 #include <algorithm>
 
@@ -18,7 +21,7 @@ namespace sw
         /** @brief 스냅샷에서 읽은 조각 하나입니다. */
         struct GimmickChunk
         {
-            const NetEntityState* _pEntity{ nullptr };
+            const NetObjectState* _pNetObject{ nullptr };
             uint64                _ownerKey{ 0 };
             uint8                 _index{ 0 };
             uint8                 _count{ 0 };
@@ -28,12 +31,13 @@ namespace sw
 
 namespace sw
 {
-    uint32 GimmickSnapshotCodec::encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID )
+    uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID )
     {
-        uint32 notSent = 0;
-        for ( size_t circuitIndex = 0; circuitIndex < bundle._listEntry.size(); ++circuitIndex )
+        uint32        notSent = 0;
+        vector<uint8> chunk;
+        for ( size_t circuitIndex = 0; circuitIndex < state._listEntry.size(); ++circuitIndex )
         {
-            const GimmickStateEntry& entry = bundle._listEntry[circuitIndex];
+            const GimmickStateEntry& entry = state._listEntry[circuitIndex];
             if ( circuitIndex >= kMaxCircuitCount )
             {
                 ++notSent;
@@ -50,39 +54,39 @@ namespace sw
             const uint32 chunkCount = MathUtil::max( 1u, static_cast<uint32>( ( bytes.size() + kChunkPayloadBytes - 1 ) / kChunkPayloadBytes ) );
             for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
             {
-                const size_t   offset  = static_cast<size_t>( chunkIndex ) * kChunkPayloadBytes;
-                const size_t   payload = MathUtil::min( static_cast<size_t>( kChunkPayloadBytes ), bytes.size() - offset );
-                NetEntityState state;
-                state._entityID = firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex;
-                state._typeID   = typeID;
-                ByteOrderCodec::appendUint64( state._buffer, entry._ownerKey );
-                state._buffer.push_back( static_cast<uint8>( chunkIndex ) );
-                state._buffer.push_back( static_cast<uint8>( chunkCount ) );
-                state._buffer.insert( state._buffer.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
-                inoutSnapshot._listEntity.push_back( std::move( state ) );
+                const size_t offset  = static_cast<size_t>( chunkIndex ) * kChunkPayloadBytes;
+                const size_t payload = MathUtil::min( static_cast<size_t>( kChunkPayloadBytes ), bytes.size() - offset );
+                chunk.clear();
+                ByteOrderCodec::appendUint64( chunk, entry._ownerKey );
+                chunk.push_back( static_cast<uint8>( chunkIndex ) );
+                chunk.push_back( static_cast<uint8>( chunkCount ) );
+                chunk.insert( chunk.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
+                server.setNetObject( firstNetObjectID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
             }
         }
-        inoutSnapshot.sortEntities();
+        if ( notSent > 0 )
+            SW_LOG_ERROR_ONCE_ID( "GimmickSnapshotCodec.CircuitNotReplicated", "GimmickSnapshotCodec: %# gimmick circuits are not replicated (state over %# bytes, a value outside its declared range, or more than %# circuits) - clients keep their own state for them",
+                                  notSent, kMaxCircuitBytes, kMaxCircuitCount );
         return notSent;
     }
 
-    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle )
+    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState )
     {
-        outBundle._listEntry.clear();
-        const uint64 rangeEnd = static_cast<uint64>( firstEntityID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
+        outState._listEntry.clear();
+        const uint64 rangeEnd = static_cast<uint64>( firstNetObjectID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
 
         vector<GimmickChunk> listChunk;
-        for ( const NetEntityState& entity : snapshot._listEntity )
+        for ( const NetObjectState& netObject : snapshot._listNetObject )
         {
-            const bool bInRange    = firstEntityID <= entity._entityID && entity._entityID < rangeEnd;
-            const bool bSkipEntity = bInRange == false || entity._typeID != typeID || entity._buffer.size() < kChunkHeaderBytes;
-            if ( bSkipEntity )
+            const bool bInRange       = firstNetObjectID <= netObject._netObjectID && netObject._netObjectID < rangeEnd;
+            const bool bSkipNetObject = bInRange == false || netObject._typeID != typeID || netObject._buffer.size() < kChunkHeaderBytes;
+            if ( bSkipNetObject )
                 continue;
             GimmickChunk chunk;
-            chunk._pEntity  = &entity;
-            chunk._ownerKey = ByteReader( entity._buffer.data(), entity._buffer.size() ).readUint64();
-            chunk._index    = entity._buffer[8];
-            chunk._count    = entity._buffer[9];
+            chunk._pNetObject = &netObject;
+            chunk._ownerKey   = ByteReader( netObject._buffer.data(), netObject._buffer.size() ).readUint64();
+            chunk._index      = netObject._buffer[8];
+            chunk._count      = netObject._buffer[9];
             listChunk.push_back( chunk );
         }
         VectorUtil::sort( listChunk, []( const GimmickChunk& lhs, const GimmickChunk& rhs )
@@ -109,19 +113,33 @@ namespace sw
                 vector<uint8> bytes;
                 for ( size_t index = begin; index < end; ++index )
                 {
-                    const vector<uint8>& buffer = listChunk[index]._pEntity->_buffer;
+                    const vector<uint8>& buffer = listChunk[index]._pNetObject->_buffer;
                     bytes.insert( bytes.end(), buffer.begin() + kChunkHeaderBytes, buffer.end() );
                 }
                 GimmickStateEntry entry;
                 entry._ownerKey = listChunk[begin]._ownerKey;
                 bRead           = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry._state ) == LayoutReadResult::Ok;
                 if ( bRead )
-                    outBundle._listEntry.push_back( std::move( entry ) );
+                    outState._listEntry.push_back( std::move( entry ) );
             }
             if ( bRead == false )
                 ++skipped;
             begin = end;
         }
         return skipped;
+    }
+
+    void GimmickSnapshotCodec::encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
+    {
+        GimmickStateSnapshot state;
+        state.collect( manager );
+        (void)encode( server, state, firstNetObjectID, typeID ); // 싣지 못한 회로는 encode 가 알렸다
+    }
+
+    uint32 GimmickSnapshotCodec::applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
+    {
+        GimmickStateSnapshot state;
+        (void)decode( snapshot, firstNetObjectID, typeID, state );
+        return state.apply( manager );
     }
 } // namespace sw

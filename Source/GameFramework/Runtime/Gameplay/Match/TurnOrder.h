@@ -42,7 +42,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _gauge{ 0.0f }; ///< 타임라인제에서 다음 차례까지 남은 양
         PROPERTY()
-        int32 _actorID{}; ///< 더할 때 채운다(`add`)
+        int32 _combatantID{}; ///< 더할 때 채운다(`add`)
         PROPERTY()
         int32 _priority{ 0 };
         PROPERTY()
@@ -51,8 +51,8 @@ namespace sw
 
     /**
      * @class TurnOrder
-     * @brief 게임이 정한 번호(`actorID`)로 행위자를 넣고 차례를 꺼냅니다.
-     * @details 행위자가 쓰러지면 `removeActor`, 속도가 바뀌면 `setSpeed` 를 부릅니다. 타임라인제에서는 남은 양을 새 속도의 비율로 옮깁니다.
+     * @brief 게임이 정한 번호(`combatantID`)로 행위자를 넣고 차례를 꺼냅니다.
+     * @details 행위자가 쓰러지면 `removeCombatant`, 속도가 바뀌면 `setSpeed` 를 부릅니다. 타임라인제에서는 남은 양을 새 속도의 비율로 옮깁니다.
      */
     REFLECT()
     class SW_GF_API TurnOrder
@@ -66,27 +66,27 @@ namespace sw
         TurnOrder();
 
         void initialize( TurnOrderMode mode, uint32 seed );
-        void addActor( int32 actorID, float32 speed );
-        void removeActor( int32 actorID );
-        void setSpeed( int32 actorID, float32 speed );
+        void addCombatant( int32 combatantID, float32 speed );
+        void removeCombatant( int32 combatantID );
+        void setSpeed( int32 combatantID, float32 speed );
         /** @brief 라운드제에서 이번 라운드에 고른 행동의 우선도를 정합니다. 높을수록 먼저 행동하며, 다음 라운드 순서를 정할 때 씁니다. */
-        void setPriority( int32 actorID, int32 priority );
+        void setPriority( int32 combatantID, int32 priority );
         /**
          * @brief 타임라인제에서 차례를 @p amount 만큼 늦춥니다. 지연 공격이나 기절에 씁니다.
          * @param amount 0..1 범위의 비율입니다. 1 은 한 차례 전체이고, 음수면 차례를 앞당깁니다.
          */
-        void delayActor( int32 actorID, float32 amount );
+        void delayCombatant( int32 combatantID, float32 amount );
         /** @brief 라운드제에서 지금 라운드의 순서를 버리고 다음 `next` 에서 다시 정합니다. 모두 행동을 고른 뒤 부릅니다. */
         void restartRound();
 
         /** @brief 다음 차례의 행위자입니다. 아무도 없으면 없음입니다. */
         optional<int32> next();
         /** @brief 앞으로 올 차례 @p count 개를 미리 봅니다. 상태는 바꾸지 않습니다. */
-        void  previewOrder( int32 count, vector<int32>& outListActor ) const;
+        void  previewOrder( int32 count, vector<int32>& outListCombatant ) const;
         int32 getRound() const { return _round; }
-        int32 getActorCount() const { return static_cast<int32>( _listCombatant.size() ); }
+        int32 getCombatantCount() const { return static_cast<int32>( _listCombatant.size() ); }
         /** @brief 이 번호의 행위자가 들어 있으면 true 입니다. 주인이 자기 명단과 맞는지 볼 때 씁니다. */
-        [[nodiscard]] bool hasActor( int32 actorID ) const;
+        [[nodiscard]] bool hasCombatant( int32 combatantID ) const;
 
         /**
          * @brief 행위자 목록, 라운드 대기열, 라운드 번호, 모드(리플렉션 상태 칸)와 난수(손 본문)를 씁니다. 행위자마다 속도, 게이지, id, 우선도, 동률 깨기 값을 씁니다.
@@ -97,9 +97,9 @@ namespace sw
     private:
         using Combatant = TurnOrderCombatant;
 
-        Combatant*   findCombatant( int32 actorID );
-        void         makeRoundQueue( vector<int32>& outListQueue, const vector<Combatant>& listActor, GameRandom& random ) const;
-        static int32 popTimeline( vector<Combatant>& listActor );
+        Combatant*   findCombatant( int32 combatantID );
+        void         makeRoundQueue( vector<int32>& outListQueue, const vector<Combatant>& listCombatant, GameRandom& random ) const;
+        static int32 popTimeline( vector<Combatant>& listCombatant );
 
     private:
         PROPERTY( RuntimeState )

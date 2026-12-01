@@ -26,6 +26,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+
     /** @brief 덩이 하나가 든 트랙의 종류입니다. 파일에 번호로 적히므로 순서를 바꾸면 판을 올린다. */
     enum class ReplayTrack : uint8
     {
@@ -60,6 +62,11 @@ namespace sw
         static constexpr FormatDesc kFormat{ "SWRP" };
         /** @brief 머리 바이트 수입니다(표 · 판 · 빌드 id · CRC). */
         static constexpr size_t kHeadBytes = FormatDesc::kHeadBytes + sizeof( uint64 ) + sizeof( uint32 );
+        /**
+         * @brief 디스크 파일 하나의 바이트 상한입니다. 파일은 바깥 입력이라 읽기 전에 크기로 거절한다(`Replay.TooLarge`) — 모바일 하한 기기에서도 통째로 올릴 수 있는 크기다.
+         * @details 쓰기도 같은 상한을 넘으면 거절한다. 쓴 파일을 다시 읽지 못하는 일이 없게 한다.
+         */
+        static constexpr uint64 kMaxFileBytes = uint64{ 256 } * 1024 * 1024;
 
         ReplayFile();
         /** @brief @p buildID 의 빌드가 기록하는 빈 파일입니다. 읽는 쪽은 같은 값을 넘겨야 받는다. */
@@ -83,6 +90,13 @@ namespace sw
          *          뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 같은 빌드에서만 맞아서 `read` 로 읽는다.
          */
         [[nodiscard]] bool readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName );
+        /**
+         * @brief 디스크 파일 @p path 를 읽어 `read` 합니다(명령줄 `-replay` 의 읽는 경계).
+         * @return 파일이 없거나 `kMaxFileBytes` 를 넘거나 읽지 못하거나 `read` 가 거절하면 까닭을 남기고 false 이며 이 파일은 그대로입니다.
+         */
+        [[nodiscard]] bool readFile( const AbsolutePath& path, uint64 expectedBuildID );
+        /** @brief `write` 한 바이트를 디스크 파일 @p path 에 씁니다. `kMaxFileBytes` 를 넘거나 쓰지 못하면 실패입니다. */
+        [[nodiscard]] expected<void> writeFile( const AbsolutePath& path ) const;
 
         uint64                     getBuildID() const { return _buildID; }
         const vector<ReplayChunk>& getChunks() const { return _listChunk; }

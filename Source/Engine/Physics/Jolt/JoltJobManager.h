@@ -43,7 +43,7 @@ namespace sw
         ~JoltJobManager() override;
 
         int32     GetMaxConcurrency() const override;
-        JobHandle CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount = 0 ) override;
+        JobHandle CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount ) override;
         /** @brief 장벽을 기다리고, 그때 잡을 실행 중이던 태스크가 모두 끝나기를 기다립니다(파일 머리말 주의). */
         void WaitForJobs( Barrier* pBarrier ) override;
 

@@ -61,7 +61,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     SW_REQUIRE_TRUE( pEnemy->launch( GameObjectHandle{
     },
                                      AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
-    pEnemy->setNetEntityID( 7 );
+    pEnemy->setNetObjectID( 7 );
     CharacterRayHit::deliverHit( *pObject, Util::makeFatalDamage() );    // 무기 판정이 보내는 자리(틱 밖)
     pAnimator->getParameters().setBool( hashed_string( "Dead" ), true ); // 적의 틱이 쓰는 값이다
     SW_REQUIRE_TRUE( pEnemy->isDead() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     SW_EXPECT_FALSE( pEnemy->isLaunched() );
     SW_EXPECT_FALSE( pEnemy->isDead() );
     SW_EXPECT_TRUE( pEnemy->getPhase() == ShooterEnemyPhase::Rising );
-    SW_EXPECT_EQUAL( 0u, pEnemy->getNetEntityID() );
+    SW_EXPECT_EQUAL( 0u, pEnemy->getNetObjectID() );
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Animated );
     SW_EXPECT_FALSE( pAnimator->getParameters().isTrue( hashed_string( "Dead" ) ) );
 

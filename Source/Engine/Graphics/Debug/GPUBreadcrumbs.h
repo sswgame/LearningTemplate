@@ -90,7 +90,7 @@ namespace sw
         [[nodiscard]] static uint32 getLastRecordedID();
 
         /**
-         * @brief 디바이스 소실을 보고합니다 — 오류 로그 한 줄, 크래시 문맥(`gpu_last_pass` · `gpu_lost_backend`), 크래시 빵부스러기(`CrashBreadcrumbStore`)에 마지막 패스 이름을 싣습니다.
+         * @brief 디바이스 소실을 보고합니다 — 오류 로그 한 줄, 크래시 문맥(`gpu_last_pass` · `gpu_lost_backend`), 크래시 빵부스러기(`CrashBreadcrumbRing`)에 마지막 패스 이름을 싣습니다.
          *        크래시 묶음(`crash_<세션>.txt` · `.breadcrumbs.txt`)이 이 값을 그대로 담는다.
          * @param pBackend  백엔드 이름입니다.
          * @param pGPUID    GPU 가 닿은 표지 id 목록입니다(없으면 nullptr · 0 — CPU 가 마지막으로 기록한 패스만 보고한다).

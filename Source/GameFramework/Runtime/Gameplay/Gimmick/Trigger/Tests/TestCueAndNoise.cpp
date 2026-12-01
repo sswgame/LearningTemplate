@@ -87,7 +87,7 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
     const AbilityPresentationDef* pCue = catalog.findCue( TagID::request( "Explosion" ) );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
-    SW_EXPECT_NEAR( 0.5f, pCue->_shakeSeconds, 1e-5f );
+    SW_EXPECT_TRUE( pCue->_shakeSeconds == Duration::fromSeconds( 0.5 ) );
     SW_EXPECT_NEAR( 20.0f, pCue->_shakeRadius, 1e-5f );
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );

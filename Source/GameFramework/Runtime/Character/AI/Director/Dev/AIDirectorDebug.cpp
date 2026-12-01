@@ -42,14 +42,14 @@ namespace sw
                 text.appendFormat( " [minTime %.2f]", exit._minTimeSeconds.toSecondsFloat32() );
                 bBlocked = true;
             }
-            if ( exit._intensityAbove >= 0.0f && _intensity < exit._intensityAbove )
+            if ( exit._intensityAbove.has_value() && _intensity < *exit._intensityAbove )
             {
-                text.appendFormat( " [intensityAbove %.2f]", exit._intensityAbove );
+                text.appendFormat( " [intensityAbove %.2f]", *exit._intensityAbove );
                 bBlocked = true;
             }
-            if ( exit._intensityBelow >= 0.0f && _intensity > exit._intensityBelow )
+            if ( exit._intensityBelow.has_value() && _intensity > *exit._intensityBelow )
             {
-                text.appendFormat( " [intensityBelow %.2f]", exit._intensityBelow );
+                text.appendFormat( " [intensityBelow %.2f]", *exit._intensityBelow );
                 bBlocked = true;
             }
             if ( calmSeconds < exit._calmForSeconds.toSecondsFloat32() )

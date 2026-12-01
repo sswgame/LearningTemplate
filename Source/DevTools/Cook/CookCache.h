@@ -1,0 +1,224 @@
+/**
+ * @file CookCache.h
+ * @brief 쿠킹 출력 하나를 기록(`.cookrec`)과 DDC 를 거쳐 만듭니다. 기록이 새것이면 DDC 의 출력을 다시 쓰고, 아니면 베이크하고 기록과 DDC 를 새로 씁니다.
+ * @details 쿠커(씬 · 프리팹 · 레지스트리 · VAT · 내비메시)는 출력 하나마다 `cookFile` 을 부르고, 베이크하는 일은 함수로 넘긴다. 그 함수는 작업 범위(`CookJob`) 안에서
+ *          돌므로 읽은 에셋이 모두 입력으로 기록된다.
+ *          - 작업은 빈 에셋 캐시로 시작한다(`AssetManager::clearAssetCaches`). 앞 작업이 읽어 캐시에 둔 프리팹 · 머티리얼을 쓰면 그 읽기가 이 작업의
+ *            입력에서 빠진다 — 캐시마다 기록을 다시 남기게 하는 대신, 캐시가 비어 있다는 것을 작업의 시작 조건으로 둔다.
+ *          - 기록은 쿠킹 폴더가 아니라 `<기록 루트>/<출력 id>.cookrec` 에 둔다. 쿠킹 폴더의 파일은 모두 팩에 들어간다(`PackCooker`).
+ *          - 요청에서 빠진 옛 출력은 쿠킹이 스스로 지운다(`removeUnrequestedOutputs`) — 쿠킹 폴더의 파일은 모두 팩에 들어가서, 사라진 소스의 옛 출력이 남으면 배포본에 실린다.
+ *          - 입력을 하나도 기록하지 않은 작업은 실패다. 그 기록은 무엇이 바뀌어도 늘 새것이 된다(쿠커가 `AssetIO` 를 거치지 않고 읽었다는 뜻이다).
+ *          - 쿠커 버전은 쿠커 소스 옆의 사람이 올리는 상수다. 출력 형식이나 출력을 바꾸는 코드(기본값, 알고리즘)를 바꾸면 올린다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
+#include "Core/Container/vector.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Content/CookJob.h"
+
+namespace sw
+{
+    /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
+    struct CookStreamedStep
+    {
+        CookOutputResult _step{ CookOutputResult::Failed };
+        uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytes` 값
+    };
+
+    /** @brief `cookFile` 의 결과입니다. */
+    enum class CookResult : uint8
+    {
+        Reused,  ///< 기록이 새것이라 DDC 의 출력을 다시 썼다
+        Cooked,  ///< 구웠고 기록과 DDC 를 새로 썼다
+        Skipped, ///< 베이크하는 함수가 건너뛰었다
+        Failed,  ///< 베이크하지 못했다
+    };
+
+    /** @struct CookStats @brief 쿠킹 결과 수입니다(로그 요약 · 테스트). */
+    struct CookStats
+    {
+        uint32 _reusedCount{ 0 };
+        uint32 _cookedCount{ 0 };
+        uint32 _failedCount{ 0 };
+
+        /** @brief 결과 하나를 셉니다. */
+        void add( CookResult result )
+        {
+            _reusedCount += result == CookResult::Reused ? 1u : 0u;
+            _cookedCount += result == CookResult::Cooked ? 1u : 0u;
+            _failedCount += result == CookResult::Failed ? 1u : 0u;
+        }
+        /** @brief 쓴 출력(다시 쓰기 · 베이크) 수입니다. */
+        uint32 getWrittenCount() const { return _reusedCount + _cookedCount; }
+    };
+
+    /** @struct CookPassDesc @brief 쿠커 한 바퀴(`CookCache::cookEachSource`)가 훑을 소스입니다. 쿠커마다 다른 것은 접미사와 소스 하나 굽기뿐이다. */
+    struct CookPassDesc
+    {
+        AbsolutePath        _sourceRoot; ///< 훑을 콘텐츠 루트
+        AbsolutePath        _cookedDir;  ///< 출력 루트(`--cooked-dir`)
+        vector<string_view> _listSuffix; ///< 구울 저작 소스의 접미사(정적 글자, 대소문자 무시)
+    };
+
+    /** @brief 쿠커 한 바퀴가 소스를 돌았는지입니다. 돌지 못한 까닭은 부른 쿠커가 제 로그 id 로 알린다(로그 id 는 글자 상수만 받는다 — `SW_LOG_ERROR_ID`). */
+    enum class CookPassStatus : uint8
+    {
+        Ran,          ///< 소스를 모두 돌았다
+        NoCookedDir,  ///< 출력 루트가 비었다
+        NoSourceRoot, ///< 소스 루트가 비었다
+        ListFailed,   ///< 소스 루트를 훑지 못했다
+    };
+
+    /** @struct CookPassResult @brief 쿠커 한 바퀴의 결과입니다. 돌지 못했으면 실패 하나로 센다. */
+    struct CookPassResult
+    {
+        CookStats      _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
+        uint32         _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
+        CookPassStatus _status{ CookPassStatus::Ran };
+
+        /** @brief 주 출력 하나의 결과를 셉니다. */
+        void addOutput( CookResult result )
+        {
+            _stats.add( result );
+            _failedCount += result == CookResult::Failed ? 1u : 0u;
+        }
+        /** @brief 곁 출력(쿠킹 변환 · 프리로드 목록 …) 하나의 결과를 셉니다. 실패만 센다. */
+        void addSideOutput( CookResult result ) { _failedCount += result == CookResult::Failed ? 1u : 0u; }
+        /** @brief 출력을 부르기 전의 실패(소스를 읽지 못함 · 겹치는 출력) 하나를 셉니다. */
+        void addFailure() { ++_failedCount; }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class CookCache
+     * @brief 기록 폴더와 DDC 한 쌍입니다. 파일 머리말 참고.
+     */
+    class CookCache
+    {
+    public:
+        CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
+
+        /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/Saved/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
+        [[nodiscard]] static expected<CookCache> makeLocal();
+
+        /**
+         * @brief 출력 파일 하나를 만듭니다.
+         * @param desc 작업 키의 쿠커 쪽 값입니다(출력 이름은 이 함수가 채운다).
+         * @param outputID 쿠킹 폴더 기준 출력 경로입니다(예: `game/playground/maps/x.scene.bin`). 기록 파일 이름이자 작업 키의 출력 이름입니다 — 같은 입력의 출력이 여럿이어도 열쇠가 갈린다.
+         * @param outputPath 출력 파일의 경로입니다.
+         * @param cook 출력 파일을 @p outputPath 에 쓰고 `CookOutputResult` 을 돌려주는 함수입니다. 빈 에셋 캐시와 작업 범위 안에서 부릅니다.
+         */
+        template <typename CookFunction>
+        [[nodiscard]] CookResult cookFile( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath, CookFunction&& cook ) const
+        {
+            const CookJobDesc jobDesc = makeJobDesc( desc, outputID );
+            if ( reuseFreshOutput( jobDesc, outputID, outputPath ) )
+                return record( outputID, CookResult::Reused );
+            clearAssetCachesForJob();
+            CookJob                job( jobDesc );
+            const CookOutputResult step = cook();
+            return record( outputID, finishCook( job, step, outputID, outputPath ) );
+        }
+
+        /**
+         * @brief `cookFile` 과 같되 베이크하는 함수가 쓰면서 센 출력 해시를 함께 돌려줍니다(`CookStreamedStep`). 출력을 메모리로 다시 읽지 않는다 — 기록은 그 해시로,
+         *        DDC 는 파일 복사로 남긴다(큰 팩, 감사 A-10).
+         * @param outputName 작업 키의 출력 이름입니다. 기록 자리(@p outputID)가 빌드 폴더마다 갈려도 같은 이름이면 DDC 를 함께 쓴다.
+         */
+        template <typename CookFunction>
+        [[nodiscard]] CookResult cookStreamedFile( const CookJobDesc& desc, string_view outputID, string_view outputName, const AbsolutePath& outputPath, CookFunction&& cook ) const
+        {
+            const CookJobDesc jobDesc = makeJobDesc( desc, outputName );
+            if ( reuseFreshOutput( jobDesc, outputID, outputPath ) )
+                return record( outputID, CookResult::Reused );
+            clearAssetCachesForJob();
+            CookJob                job( jobDesc );
+            const CookStreamedStep step = cook();
+            return record( outputID, finishStreamedCook( job, step, outputID, outputPath ) );
+        }
+
+        /**
+         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`, 활성 게임 팩만) 소스마다 @p cookSource 를 부릅니다.
+         * @param cookSource `( const CookSourceFile& source, CookPassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
+         * @return 돌지 못했으면(`CookPassStatus`) 실패 하나를 센 결과입니다. 로그는 쿠커가 남긴다(돌지 못한 까닭 · 요약).
+         * @details 언리얼 `UCookCommandlet` 이 패키지 루프 하나에 종류별 쿠킹을 맡기는 것과 같다. 쿠커는 무엇을 굽는지만 쓴다.
+         */
+        template <typename SourceFunction>
+        [[nodiscard]] CookPassResult cookEachSource( const CookPassDesc& pass, SourceFunction&& cookSource ) const
+        {
+            CookPassResult         result;
+            vector<CookSourceFile> listSource;
+            result._status = collectPassSources( pass, listSource );
+            if ( result._status != CookPassStatus::Ran )
+            {
+                result.addFailure();
+                return result;
+            }
+            for ( const CookSourceFile& source : listSource )
+            {
+                cookSource( source, result );
+            }
+            return result;
+        }
+
+        /**
+         * @brief 이번 저장소가 요청받지 않은 옛 출력(소스가 사라져 이번 쿠킹이 만들지 않는 것)을 @p cookedDir 에서 지웁니다.
+         * @param cookedDir 출력 루트(절대 경로). 출력 파일은 `<cookedDir>/<출력 id>` 입니다.
+         * @param outFailedCount 지우지 못한 파일 수입니다(0 으로 시작해 센다).
+         * @return 지운 파일 수입니다.
+         * @details 쿠킹 폴더의 파일은 모두 팩에 들어가므로(`PackCooker`) 사라진 씬의 낡은 `.scene.bin` 이 남으면 배포본에 실린다. **지우는 것은 기록(`.cookrec`)이 있는
+         *          출력뿐**이다 — 이 저장소가 한 번이라도 만든 파일이라, 기록이 없는 파일(소스 트리에 섞인 저작물)은 건드리지 않는다. 건너뛴 출력(`Skipped`)은 요청한
+         *          것으로 세지 않아 옛 파일이 지워진다. 실패한 출력은 요청한 것으로 세어 지우지 않는다.
+         *          모든 쿠커를 돌린 뒤, 실패가 없을 때만 부른다 — 돌지 않은 쿠커의 출력도 요청에 없는 것으로 보인다. 기록은 남긴다(소스가 돌아오면 DDC 로 다시 쓴다).
+         */
+        [[nodiscard]] uint32 removeUnrequestedOutputs( const AbsolutePath& cookedDir, uint32& outFailedCount ) const;
+
+        /** @brief 출력 @p outputID 의 기록 파일 경로입니다. */
+        AbsolutePath            makeRecordPath( string_view outputID ) const;
+        const DerivedDataCache& getDerivedDataCache() const { return _derivedDataCache; }
+        /** @brief 이 저장소로 만든 출력의 결과 수입니다(누적). */
+        const CookStats& getStats() const { return _stats; }
+        /** @brief 이 저장소가 출력 내용 해시(재사용 판정 · 기록 만들기)에 쓴 시간의 누적(ns)입니다. 쿠킹 요약이 전후 차로 읽는다. */
+        int64 getOutputHashNanos() const { return _outputHashNanos; }
+
+    private:
+        /**
+         * @brief 출력 @p output 을 만드는 작업의 값입니다 — 대상(`_target`)에 지금 켜진 쿠킹 축 태그(`platform.android,target.client`)를 더합니다.
+         * @details 쿠커가 읽는 글의 조건(`_when`)이 그 값으로 풀린다. 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 — 쿠커마다 적지 않고 모든 작업이 지나는 여기서 더한다.
+         */
+        static CookJobDesc makeJobDesc( const CookJobDesc& desc, string_view output );
+        /** @brief `cookEachSource` 의 루트 검사와 소스 훑기입니다(출력 루트 → 소스 루트 → 훑기 차례). */
+        [[nodiscard]] static CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource );
+        /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. */
+        uint64 hashOutputFile( const AbsolutePath& outputPath ) const;
+
+        /** @brief 기록이 새것이고 DDC 에 그 출력이 있으면 출력 파일에 쓰고 true 입니다. */
+        [[nodiscard]] bool reuseFreshOutput( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath ) const;
+        /** @brief 작업이 쓴 출력으로 기록과 DDC 를 씁니다. */
+        [[nodiscard]] CookResult finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const;
+        /** @brief 작업이 쓰면서 센 출력 해시로 기록을 쓰고 출력 파일을 DDC 로 복사합니다. */
+        [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const;
+        /** @brief 끝난 작업이 기록할 수 있는지 봅니다 — `Skipped` · `Failed` 는 그 결과를, 입력이 없는 작업은 `Failed` 를, 기록할 것이면 nullopt 입니다. */
+        [[nodiscard]] static optional<CookResult> validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID );
+        /** @brief 에셋 캐시를 모두 비웁니다(작업의 시작 조건 — 파일 머리말). */
+        static void clearAssetCachesForJob();
+        /** @brief 결과 하나를 세고, 요청받은 출력 id 로 적어 둡니다(`Skipped` 는 요청이 아니다). `cookFile` 의 모든 반환이 이것을 지난다 — 한 갈래가 빠지면 멀쩡한 출력이 지워진다. */
+        CookResult record( string_view outputID, CookResult result ) const;
+
+    private:
+        AbsolutePath                  _recordRootPath;
+        DerivedDataCache              _derivedDataCache;
+        mutable CookStats             _stats;           ///< 결과 수만 센다 — 출력을 만드는 일은 저장소의 상태를 바꾸지 않는다
+        mutable unordered_set<string> _setRequestedID;  ///< 이 저장소로 `cookFile` 한 출력 id(`removeUnrequestedOutputs` 의 기준)
+        mutable int64                 _outputHashNanos; ///< `hashOutputFile` 에 쓴 시간(ns) — `_tally` 처럼 `cookFile` 을 부르는 스레드에서만 바뀐다
+    };
+} // namespace sw

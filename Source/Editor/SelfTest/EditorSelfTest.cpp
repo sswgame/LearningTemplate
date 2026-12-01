@@ -9,13 +9,13 @@
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
 
+#include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
-#include "Editor/SelfTest/EditorStabilityWait.h"
 
 namespace sw::editor
 {
@@ -65,9 +65,9 @@ namespace sw::editor
                 _failedCount       = 0;
                 _skippedCount      = 0;
                 _bStableForPending = SW_FALSE;
-                // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorSelfTestMarks::note). 끝나면 시작 전 상태로 되돌린다.
-                _bMarksWereEnabled = EditorSelfTestMarks::isEnabled() ? SW_TRUE : SW_FALSE;
-                (void)EditorSelfTestMarks::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
+                // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorAutomationMarks::note). 끝나면 시작 전 상태로 되돌린다.
+                _bMarksWereEnabled = EditorAutomationMarks::isEnabled() ? SW_TRUE : SW_FALSE;
+                (void)EditorAutomationMarks::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
                 SW_LOG_INFO_ID( "EditorSelfTest.RunningEditorSelfTests", "Running editor self tests matching '%#'", _filter.c_str() );
 
                 test::TestRunOptions options;
@@ -104,7 +104,7 @@ namespace sw::editor
                 if ( _pRun == nullptr )
                     return;
 
-                // 정지를 기다리는 동안은 본문을 부르지 않는다. 진행 중인 일에는 시한이 없고(`EditorStabilityState`), 할 일 없이 화면이 계속 움직이면 맡긴 케이스의 실패다.
+                // 정지를 기다리는 동안은 본문을 부르지 않는다. 진행 중인 일에는 시한이 없고(`ScreenStabilityState`), 할 일 없이 화면이 계속 움직이면 맡긴 케이스의 실패다.
                 if ( _stabilityWait.has_value() )
                 {
                     const AutomationReadiness readiness = _stabilityWait->advance( editor::getActiveObjectManager() );
@@ -179,7 +179,7 @@ namespace sw::editor
             {
                 const bool bPassed = _pRun->hasPassed() && _failedCount == 0;
                 _pRun.reset();
-                (void)EditorSelfTestMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
+                (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 utf8 arrLine[constant::buffer::kMax256];
                 test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
                                               {

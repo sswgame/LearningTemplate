@@ -705,10 +705,10 @@ namespace sw::editor
         return true;
     }
 
-    string UIPreviewLogic::makeTimeLabel( float32 time, float32 duration )
+    string UIPreviewLogic::makeTimeLabel( float32 time, Duration duration )
     {
         fixed_string<constant::buffer::kMax64> label;
-        formatstring( label.data(), label.capacity(), "%.2f / %.2f s", static_cast<float64>( time ), static_cast<float64>( duration ) );
+        formatstring( label.data(), label.capacity(), "%.2f / %.2f s", static_cast<float64>( time ), duration.toSeconds() );
         return string( label.c_str() );
     }
 } // namespace sw::editor

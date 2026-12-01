@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -31,7 +32,7 @@ namespace sw::editor
     struct AnimationRewindViewState
     {
         AnimationRewindContent _content{ AnimationRewindContent::NoActiveScene };
-        float32                _requestedWindowSeconds{ 0.0f }; ///< 기록 창 길이(초)
+        Duration               _requestedWindowSeconds{}; ///< 기록 창 길이
         uint32                 _trackCount{ 0 };
         uint64                 _byteCount{ 0 };
         float64                _historySeconds{ 0.0 }; ///< 가장 이른 기록부터 가장 늦은 기록까지(초)
@@ -57,7 +58,7 @@ namespace sw::editor
         /** @brief 기록을 켜거나 끕니다. */
         void setRecordingRequested( bool bRecord );
         /** @brief 기록 창 길이(초)를 정합니다. */
-        void setRequestedWindowSeconds( float32 seconds );
+        void setRequestedWindowSeconds( Duration seconds );
         /** @brief 가장 늦은 기록에서 @p secondsAgo 초 전으로 훑습니다. 플레이 중이면 PIE 를 멈춘다(다음 틱이 새 기록을 쌓아 막대가 밀리지 않게). */
         void scrubTo( float32 secondsAgo );
         /** @brief 훑기를 풀고 멈춘 플레이를 잇습니다. */

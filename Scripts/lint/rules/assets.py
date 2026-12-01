@@ -3,9 +3,9 @@ Scripts/lint/rules/assets.py
 
 에셋(Content) 글의 결함 — 두 갈래는 같은 에셋 파일과 같은 정체성 표(`Config/Dev/AssetIdentity.json`)를 보고, 고치는 명령이 다르다.
 
-1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `lint/asset_guid.py`,
+1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
-2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도). 칸 읽기 · 풀기는 `lint/asset_reference_scan.py`,
+2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도). 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`.
 
   py -3 -m Scripts lint assets [--self-check]
@@ -15,12 +15,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from lint.asset_guid import (
+from assets.asset_guid import (
     FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_staged_asset_guid_problems, is_guid,
     iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, parse_meta, read_header, read_worktree_texts,
     write_header,
 )
-from lint.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
+from assets.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope

@@ -210,7 +210,7 @@ MaterialInterpolants VSMain( MaterialVertexInput input, SW_INSTANCE_SLOT_INPUT( 
     output._position          = clipPosition;
     output.storeVaryings( context, worldPosition, clipPosition );
     output.storeVelocity( context, instanceSlot, clipPosition );
-    SW_APPEARANCE_WRITE( output, context._instance )
+    SW_APPEARANCE_WRITE( output, Appearance::makeVarying( context._instance._appearance, context._instance._cameraFade ) )
     SW_LODDEBUG_WRITE( output, instanceSlot )
     return output;
 }

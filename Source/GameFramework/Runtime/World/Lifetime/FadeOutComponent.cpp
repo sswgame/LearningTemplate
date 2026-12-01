@@ -38,7 +38,7 @@ namespace sw
             if ( pOwner != nullptr )
             {
                 pOwner->forEachComponentOfType<SpriteComponent>( [this]( SpriteComponent* pSprite )
-                { _listBaseAlpha.push_back( pSprite->getTint()._w ); } );
+                { _listBaseAlpha.push_back( pSprite->getTint()._a ); } );
             }
         }
         applyAlphaToSprites();
@@ -48,10 +48,10 @@ namespace sw
     {
         Component::onTick( context );
 
-        const bool bExpired = LifeSpanUtil::advance( _currentTimer, _durationSeconds.toSecondsFloat32(), context.getDeltaTime().count() );
+        const bool bExpired = LifeSpanUtil::advance( _currentTimer, _durationSeconds, context.getDeltaTime().count() );
         if ( _durationSeconds <= Duration::zero() )
             return;
-        _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, _durationSeconds.toSecondsFloat32() );
+        _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, _durationSeconds );
         if ( bExpired )
         {
             // 표시만 해서는 사라지지 않는다. `markPendingDestroy()` 은 무덤 표시일 뿐이라 파괴 목록에 들어가지 않는다. 오브젝트는 틱 · 조회에서
@@ -96,8 +96,8 @@ namespace sw
         {
             const float32 baseAlpha = ( spriteIndex < _listBaseAlpha.size() ) ? _listBaseAlpha[spriteIndex] : 1.0f;
             ++spriteIndex;
-            float4 tint = pSprite->getTint();
-            tint._w     = baseAlpha * fade;
+            SRGBColor tint = pSprite->getTint();
+            tint._a        = baseAlpha * fade;
             pSprite->setTint( tint );
         } );
     }

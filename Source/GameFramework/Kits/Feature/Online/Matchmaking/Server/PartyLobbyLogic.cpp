@@ -81,7 +81,7 @@ namespace sw
                     return MatchmakingServiceResult::fail( OnlineError::kBusy ); // id 가 겹쳤다. 서버 id 와 순번으로 만들므로 생길 수 없는 경우이다
                 party._partyID        = _request._partyID;
                 party._maxMemberCount = _pService->getMaxPartySize();
-                party._listMemberID.push_back( _request._actorID );
+                party._listMemberID.push_back( _request._instigatorID );
                 _snapshot = party;
                 return CacheRecordTable<PartySnapshot>{}.makeValue( party, outNewValue ) ? MatchmakingResult::Ok : MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
             }
@@ -96,7 +96,7 @@ namespace sw
             {
                 case PartyLobbyOperation::PartyInvite:
                 {
-                    if ( party.getLeaderID() != _request._actorID )
+                    if ( party.getLeaderID() != _request._instigatorID )
                         return MatchmakingResult::NotPartyLeader;
                     if ( party.hasMember( _request._targetID ) )
                         return MatchmakingResult::AlreadyInParty;
@@ -107,23 +107,23 @@ namespace sw
                 }
                 case PartyLobbyOperation::PartyAccept:
                 {
-                    if ( party.hasMember( _request._actorID ) )
+                    if ( party.hasMember( _request._instigatorID ) )
                         return MatchmakingResult::AlreadyInParty;
                     if ( static_cast<int32>( party._listMemberID.size() ) >= party._maxMemberCount )
                         return MatchmakingResult::PartyFull;
                     if ( party._queuedTicketID != 0 )
                         return MatchmakingResult::AlreadyQueued; // 줄을 서 있는 동안은 들어올 수 없다
-                    party._listMemberID.push_back( _request._actorID );
+                    party._listMemberID.push_back( _request._instigatorID );
                     break;
                 }
                 case PartyLobbyOperation::PartyLeave:
                 case PartyLobbyOperation::PartyKick:
                 {
                     const bool      bKick   = _request._operation == PartyLobbyOperation::PartyKick;
-                    const AccountID leaving = bKick ? _request._targetID : _request._actorID;
-                    if ( bKick && party.getLeaderID() != _request._actorID )
+                    const AccountID leaving = bKick ? _request._targetID : _request._instigatorID;
+                    if ( bKick && party.getLeaderID() != _request._instigatorID )
                         return MatchmakingResult::NotPartyLeader;
-                    if ( bKick && leaving == _request._actorID )
+                    if ( bKick && leaving == _request._instigatorID )
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ); // 파티장은 자신을 내보낼 수 없다. 떠나기를 써야 한다
                     if ( party.hasMember( leaving ) == false )
                         return MatchmakingResult::NotInParty;
@@ -205,7 +205,7 @@ namespace sw
                 lobby._lobbyID = _request._lobbyID;
                 lobby._state   = LobbyState::Open;
                 lobby._listMember.clear();
-                lobby._listMember.push_back( LobbyMember{ _request._actorID, 0, SW_FALSE } );
+                lobby._listMember.push_back( LobbyMember{ _request._instigatorID, 0, SW_FALSE } );
                 _snapshot = lobby;
                 return CacheRecordTable<LobbySnapshot>{}.makeValue( lobby, outNewValue ) ? MatchmakingResult::Ok : MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
             }
@@ -220,7 +220,7 @@ namespace sw
             {
                 case PartyLobbyOperation::LobbyJoin:
                 {
-                    if ( lobby.hasMember( _request._actorID ) )
+                    if ( lobby.hasMember( _request._instigatorID ) )
                     {
                         outNewValue = oldValue; // 이미 들어 있으므로 같은 값으로 쓴다. 만료를 연장하는 효과가 있다
                         return MatchmakingResult::Ok;
@@ -229,7 +229,7 @@ namespace sw
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
                     if ( static_cast<int32>( lobby._listMember.size() ) >= lobby._maxMemberCount )
                         return MatchmakingResult::LobbyFull;
-                    lobby._listMember.push_back( LobbyMember{ _request._actorID, PartyLobbyLogicInternal::findSmallerTeam( lobby ), SW_FALSE } );
+                    lobby._listMember.push_back( LobbyMember{ _request._instigatorID, PartyLobbyLogicInternal::findSmallerTeam( lobby ), SW_FALSE } );
                     break;
                 }
                 case PartyLobbyOperation::LobbyLeave:
@@ -237,7 +237,7 @@ namespace sw
                     bool bRemoved = false;
                     for ( size_t index = 0; index < lobby._listMember.size(); ++index )
                     {
-                        if ( lobby._listMember[index]._accountID == _request._actorID )
+                        if ( lobby._listMember[index]._accountID == _request._instigatorID )
                         {
                             lobby._listMember.erase( lobby._listMember.begin() + static_cast<ptrdiff_t>( index ) ); // 방장이 나가면 다음 사람이 방장이 된다
                             bRemoved = true;
@@ -246,7 +246,7 @@ namespace sw
                     }
                     if ( bRemoved == false )
                         return MatchmakingResult::NotInLobby;
-                    _removedID = _request._actorID;
+                    _removedID = _request._instigatorID;
                     outbErase  = lobby._listMember.empty();
                     _bErased   = outbErase ? SW_TRUE : SW_FALSE;
                     break;
@@ -256,7 +256,7 @@ namespace sw
                     bool bFound = false;
                     for ( LobbyMember& member : lobby._listMember )
                     {
-                        if ( member._accountID == _request._actorID )
+                        if ( member._accountID == _request._instigatorID )
                         {
                             member._bReady = _request._bReady;
                             bFound         = true;
@@ -268,7 +268,7 @@ namespace sw
                 }
                 case PartyLobbyOperation::LobbyStart:
                 {
-                    if ( lobby.getOwnerID() != _request._actorID )
+                    if ( lobby.getOwnerID() != _request._instigatorID )
                         return MatchmakingResult::NotLobbyOwner;
                     if ( lobby._state != LobbyState::Open )
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
@@ -423,10 +423,10 @@ namespace sw
     void PartyLobbyLogic::createParty( AccountID accountID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::PartyCreate;
-        request._actorID    = accountID;
-        request._partyID    = allocateID();
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::PartyCreate;
+        request._instigatorID = accountID;
+        request._partyID      = allocateID();
+        request._requestTag   = requestTag;
         submitStep( CacheRequest::makeSet( makeAccountPartyKey( accountID ), CacheValue::makeID( request._partyID ), _policy._partyTTLMs,
                                            CacheCondition::IfAbsent ),
                     StepKind::IndexReserve, request );
@@ -435,10 +435,10 @@ namespace sw
     void PartyLobbyLogic::inviteToParty( AccountID leaderID, AccountID targetID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::PartyInvite;
-        request._actorID    = leaderID;
-        request._targetID   = targetID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::PartyInvite;
+        request._instigatorID = leaderID;
+        request._targetID     = targetID;
+        request._requestTag   = requestTag;
         if ( targetID == kInvalidAccountID || targetID == leaderID )
         {
             completeParty( request, MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ), PartySnapshot{} );
@@ -450,29 +450,29 @@ namespace sw
     void PartyLobbyLogic::acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::PartyAccept;
-        request._actorID    = accountID;
-        request._partyID    = partyID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::PartyAccept;
+        request._instigatorID = accountID;
+        request._partyID      = partyID;
+        request._requestTag   = requestTag;
         submitStep( CacheRequest::makeGet( makeInviteKey( accountID, partyID ) ), StepKind::InviteRead, request );
     }
 
     void PartyLobbyLogic::leaveParty( AccountID accountID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::PartyLeave;
-        request._actorID    = accountID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::PartyLeave;
+        request._instigatorID = accountID;
+        request._requestTag   = requestTag;
         submitStep( CacheRequest::makeGet( makeAccountPartyKey( accountID ) ), StepKind::IndexRead, request );
     }
 
     void PartyLobbyLogic::kickFromParty( AccountID leaderID, AccountID targetID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::PartyKick;
-        request._actorID    = leaderID;
-        request._targetID   = targetID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::PartyKick;
+        request._instigatorID = leaderID;
+        request._targetID     = targetID;
+        request._requestTag   = requestTag;
         submitStep( CacheRequest::makeGet( makeAccountPartyKey( leaderID ) ), StepKind::IndexRead, request );
     }
 
@@ -500,7 +500,7 @@ namespace sw
     {
         Request request;
         request._operation    = PartyLobbyOperation::PartyFind;
-        request._actorID      = accountID;
+        request._instigatorID = accountID;
         request._requestTag   = lookupTag;
         request._onPartyFound = onFound;
         if ( _pRouter == nullptr )
@@ -516,7 +516,7 @@ namespace sw
     {
         Request request;
         request._operation      = PartyLobbyOperation::LobbyCreate;
-        request._actorID        = accountID;
+        request._instigatorID   = accountID;
         request._lobby          = lobbyRequest;
         request._lobby._created = now;
         request._lobbyID        = allocateID();
@@ -547,41 +547,41 @@ namespace sw
     void PartyLobbyLogic::joinLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::LobbyJoin;
-        request._actorID    = accountID;
-        request._lobbyID    = lobbyID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::LobbyJoin;
+        request._instigatorID = accountID;
+        request._lobbyID      = lobbyID;
+        request._requestTag   = requestTag;
         startLobbyMutation( request );
     }
 
     void PartyLobbyLogic::leaveLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::LobbyLeave;
-        request._actorID    = accountID;
-        request._lobbyID    = lobbyID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::LobbyLeave;
+        request._instigatorID = accountID;
+        request._lobbyID      = lobbyID;
+        request._requestTag   = requestTag;
         startLobbyMutation( request );
     }
 
     void PartyLobbyLogic::setLobbyReady( AccountID accountID, uint64 lobbyID, bool bReady, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::LobbyReady;
-        request._actorID    = accountID;
-        request._lobbyID    = lobbyID;
-        request._bReady     = bReady ? SW_TRUE : SW_FALSE;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::LobbyReady;
+        request._instigatorID = accountID;
+        request._lobbyID      = lobbyID;
+        request._bReady       = bReady ? SW_TRUE : SW_FALSE;
+        request._requestTag   = requestTag;
         startLobbyMutation( request );
     }
 
     void PartyLobbyLogic::startLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag )
     {
         Request request;
-        request._operation  = PartyLobbyOperation::LobbyStart;
-        request._actorID    = accountID;
-        request._lobbyID    = lobbyID;
-        request._requestTag = requestTag;
+        request._operation    = PartyLobbyOperation::LobbyStart;
+        request._instigatorID = accountID;
+        request._lobbyID      = lobbyID;
+        request._requestTag   = requestTag;
         startLobbyMutation( request );
     }
 
@@ -643,7 +643,7 @@ namespace sw
                     completeParty( step._request, MatchmakingResult::InviteMissing, PartySnapshot{} );
                     break;
                 }
-                submitStep( CacheRequest::makeSet( makeAccountPartyKey( step._request._actorID ), CacheValue::makeID( step._request._partyID ),
+                submitStep( CacheRequest::makeSet( makeAccountPartyKey( step._request._instigatorID ), CacheValue::makeID( step._request._partyID ),
                                                    _policy._partyTTLMs, CacheCondition::IfAbsent ),
                             StepKind::IndexReserve, step._request );
                 break;
@@ -659,7 +659,7 @@ namespace sw
                 else
                 {
                     const bool bNotInParty = reply._result != CacheResult::Ok || CacheRecordTable<PartySnapshot>{}.decode( reply, party ) == false ||
-                                             party.hasMember( step._request._actorID ) == false;
+                                             party.hasMember( step._request._instigatorID ) == false;
                     if ( bNotInParty )
                         result = MatchmakingResult::NotInParty; // 인덱스만 남았다. 파티가 만료됐다
                 }
@@ -793,11 +793,11 @@ namespace sw
             {
                 if ( result != MatchmakingResult::Ok )
                 {
-                    submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( request._actorID ), indexValue ) ); // 잡아 둔 인덱스를 되돌린다
+                    submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( request._instigatorID ), indexValue ) ); // 잡아 둔 인덱스를 되돌린다
                     break;
                 }
                 if ( request._operation == PartyLobbyOperation::PartyAccept )
-                    submitFireAndForget( CacheRequest::makeErase( makeInviteKey( request._actorID, request._partyID ) ) );
+                    submitFireAndForget( CacheRequest::makeErase( makeInviteKey( request._instigatorID, request._partyID ) ) );
                 notifyParty( party, kInvalidAccountID ); // 만든 사람에게도 보낸다. 클라이언트의 "내 파티" 는 알림이 원본이기 때문이다
                 break;
             }
@@ -805,13 +805,13 @@ namespace sw
             {
                 if ( result != MatchmakingResult::Ok )
                     break;
-                submitFireAndForget( CacheRequest::makeSet( makeInviteKey( request._targetID, request._partyID ), CacheValue::makeID( request._actorID ),
+                submitFireAndForget( CacheRequest::makeSet( makeInviteKey( request._targetID, request._partyID ), CacheValue::makeID( request._instigatorID ),
                                                             _policy._inviteTTLMs ) );
                 PartyLobbyNotification notification;
                 notification._recipientID       = request._targetID;
                 notification._pushKind          = MatchmakingMethod::PartyInvited::kKind;
                 notification._invite._partyID   = request._partyID;
-                notification._invite._inviterID = request._actorID;
+                notification._invite._inviterID = request._instigatorID;
                 _notificationBuffer.push( std::move( notification ) );
                 break;
             }
@@ -822,7 +822,7 @@ namespace sw
                 if ( bStaleLeaveIndex )
                 {
                     // 인덱스만 남았다. 파티 기록이 만료된 것이며 인덱스를 지우면 떠난 것과 같다
-                    submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( request._actorID ), indexValue ) );
+                    submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( request._instigatorID ), indexValue ) );
                     result = MatchmakingResult::Ok;
                     break;
                 }
@@ -860,18 +860,18 @@ namespace sw
                 {
                     const string listKey = makeLobbyListKey( lobby._modeID );
                     submitFireAndForget( CacheRequest::makeScoreSet( listKey, ServiceKeyUtil::makeHex64( lobby._lobbyID ), lobby._created.count() ) );
-                    moveAccountToLobby( request._actorID, lobby._lobbyID );
+                    moveAccountToLobby( request._instigatorID, lobby._lobbyID );
                     break;
                 }
                 case PartyLobbyOperation::LobbyJoin:
                 {
-                    moveAccountToLobby( request._actorID, lobby._lobbyID );
+                    moveAccountToLobby( request._instigatorID, lobby._lobbyID );
                     notifyLobby( lobby, kInvalidAccountID );
                     break;
                 }
                 case PartyLobbyOperation::LobbyLeave:
                 {
-                    const auto lobbyIt = _mapAccountToLobby.find( request._actorID );
+                    const auto lobbyIt = _mapAccountToLobby.find( request._instigatorID );
                     if ( lobbyIt != _mapAccountToLobby.end() && lobbyIt->second == request._lobbyID )
                         _mapAccountToLobby.erase( lobbyIt );
                     if ( bErased )

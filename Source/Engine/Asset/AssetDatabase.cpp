@@ -12,8 +12,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
@@ -31,7 +31,7 @@ namespace sw
 
             /**
              * @brief @p guid 를 @p assetID 로 올립니다. GUID 가 이미 있으면 겹침을, 에셋 id 에 이미 다른 정체성이 있으면 @p pathTaken 을 결함으로 남기고 올리지 않습니다.
-             * @details 한 에셋 id 에 GUID 가 둘이면 색인 층에 같은 id 가 두 번 들어 엔진 기동이 멈춘다(`AssetRegistry::merge`). 먼저 오른 쪽이 이긴다.
+             * @details 한 에셋 id 에 GUID 가 둘이면 색인 층에 같은 id 가 두 번 들어 엔진 기동이 멈춘다(`AssetIndex::merge`). 먼저 오른 쪽이 이긴다.
              */
             static void registerGUID( unordered_map<AssetGUID, string>& inoutMapGUIDToPath, unordered_map<AssetIDKey, AssetGUID>& inoutMapPathToGUID, const AssetGUID& guid,
                                       string_view assetID, const AssetIdentityIssue& pathTaken, vector<AssetIdentityIssue>& outListIssue )
@@ -203,7 +203,7 @@ namespace sw
     expected<string> AssetIdentityRules::makeIdentityReference( string_view assetID, const optional<AssetGUID>& guid ) const
     {
         if ( guid.has_value() )
-            return AssetRegistry::makeReferenceText( *guid );
+            return AssetIndex::makeReferenceText( *guid );
         if ( isUnderDerivedFolder( assetID ) )
             return string{ assetID };
         return unexpected( Error{ ErrorKind::NotFound, "an asset has no identity (.meta or header GUID) and is not an import output", assetID } );
@@ -430,7 +430,7 @@ namespace sw
                 string             text;
                 if ( FileUtil::readTextFile( diskPath, text ).has_value() && FileUtil::writeFile( diskPath, AssetGUIDHeader::write( text, guid ) ).has_value() )
                 {
-                    AssetRegistry::record( guid, assetID ); // 실행 중 색인도 안다 — 이 에셋을 가리키는 참조가 다음 기동 전에도 GUID 로 쓰인다
+                    AssetIndex::record( guid, assetID ); // 실행 중 색인도 안다 — 이 에셋을 가리키는 참조가 다음 기동 전에도 GUID 로 쓰인다
                     return true;
                 }
                 break;
@@ -444,7 +444,7 @@ namespace sw
                 const bool         bCopied = FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() && copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ).has_value();
                 if ( AssetMeta::saveBeside( absPath, guid, bCopied ? copied._listImportOverride : vector<AssetImportOverride>{} ) )
                 {
-                    AssetRegistry::record( guid, assetID );
+                    AssetIndex::record( guid, assetID );
                     return true;
                 }
                 break;
@@ -494,7 +494,7 @@ namespace sw
             return false;
         }
         if ( newGUID.has_value() )
-            AssetRegistry::record( *newGUID, assetID ); // 실행 중 색인도 안다(`assignNewIdentity` 와 같다)
+            AssetIndex::record( *newGUID, assetID ); // 실행 중 색인도 안다(`assignNewIdentity` 와 같다)
         if ( pOutbWritten != nullptr )
             *pOutbWritten = true;
         return true;
@@ -850,13 +850,13 @@ namespace sw
         return found->second;
     }
 
-    AssetRegistryLayer AssetDatabase::makeRegistryLayer( string_view sourceName ) const
+    AssetIndexLayer AssetDatabase::makeIndexLayer( string_view sourceName ) const
     {
-        AssetRegistryLayer layer{ string( sourceName ), {}, _listRedirect };
+        AssetIndexLayer layer{ string( sourceName ), {}, _listRedirect };
         layer._listEntry.reserve( _mapGUIDToPath.size() );
         for ( const auto& [guid, assetID] : _mapGUIDToPath )
         {
-            layer._listEntry.push_back( AssetRegistryEntry{ guid, assetID } );
+            layer._listEntry.push_back( AssetIndexEntry{ guid, assetID } );
         }
         return layer;
     }

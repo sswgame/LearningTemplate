@@ -11,7 +11,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -54,7 +54,7 @@ namespace sw::editor
             if ( EditorWidgets::drawMenuItem( { pDisplayName } ) )
                 picked = typeName;
             // 자동화 시나리오가 타입 이름으로 누른다(EditorClick mark="<머리>.<타입>")
-            EditorSelfTestMarks::recordFormat( "%#.%#", markPrefix, typeName.c_str() );
+            EditorAutomationMarks::recordFormat( "%#.%#", markPrefix, typeName.c_str() );
             if ( pTypeInfo != nullptr )
                 EditorWidgets::drawTooltip( string{ pTypeInfo->getTooltip() }.c_str() );
         };

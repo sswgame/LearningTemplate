@@ -17,7 +17,8 @@
             "_name": "main",
             "_driver": "resp",
             "_endpoint": "127.0.0.1:6379?prefix=playground:",
-            "_secretEnvironment": "SW_PLAYGROUND_CACHE_PASSWORD"
+            "_secretEnvironment": "SW_PLAYGROUND_CACHE_PASSWORD",
+            "_linkDelayMs": 0
         }
     ],
     "_ops": {

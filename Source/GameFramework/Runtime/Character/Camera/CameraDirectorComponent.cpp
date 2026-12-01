@@ -26,6 +26,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
@@ -136,6 +137,9 @@ namespace sw
         , _shakeSubscription{}
         , _pendingStateBytes{}
         , _pExternalProbe{ nullptr }
+        , _pSceneProbe{}
+        , _occlusionFader{}
+        , _listOccluderID{}
         , _inputCheckedPresetID{}
         , _selectedPreset{}
         , _contextPreset{}
@@ -402,6 +406,7 @@ namespace sw
 
     void CameraDirectorComponent::onEndPlay()
     {
+        releaseOcclusion();
         _shakeSubscription.reset();
         _channelImpulse.clear();
         Component::onEndPlay();
@@ -656,20 +661,22 @@ namespace sw
         const CameraTarget target = computeTarget();
         _director.setUserSettings( CameraUserSettings::makeFromGlobalVariables() );
         consumeTargetTeleport();
-        if ( _pExternalProbe == nullptr && pManager != nullptr )
+        const ICameraCollisionProbe* pProbe = _pExternalProbe;
+        if ( pProbe == nullptr && pManager != nullptr )
         {
-            const GameObject*      pTarget = pManager->resolveGameObject( _target );
-            const SceneCameraProbe physicsProbe( *pManager, pTarget != nullptr ? pTarget->getObjectID() : 0 );
-            _director.setCollisionProbe( &physicsProbe );
-            (void)_director.step( deltaTime, target );
+            const GameObject* pTarget  = pManager->resolveGameObject( _target );
+            const uint64      targetID = pTarget != nullptr ? pTarget->getObjectID() : 0;
+            if ( _pSceneProbe == nullptr )
+                _pSceneProbe = make_unique<SceneCameraProbe>( *pManager, targetID );
+            else
+                _pSceneProbe->rebind( *pManager, targetID );
+            pProbe = _pSceneProbe.get();
         }
-        else
-        {
-            _director.setCollisionProbe( _pExternalProbe );
-            (void)_director.step( deltaTime, target );
-        }
+        _director.setCollisionProbe( pProbe );
+        (void)_director.step( deltaTime, target );
         _director.setCollisionProbe( nullptr );
         CameraPose pose = _director.getPose();
+        updateOcclusion( deltaTime, target, pose, pProbe, pManager, pCamera );
         _channelImpulse.step( deltaTime );
         const bool bManagerView = pManager != nullptr && CameraManagerComponent::isViewTarget( *pManager, pOwner->getHandle() );
         if ( _channelImpulse.isActive() && bManagerView == false )
@@ -690,6 +697,49 @@ namespace sw
         if ( bDirectorCut || _bPhotoModeCut )
             pCamera->markCut();
         _bPhotoModeCut = false;
+    }
+
+    void CameraDirectorComponent::updateOcclusion( float32 deltaTime, const CameraTarget& target, const CameraPose& pose, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager,
+                                                   CameraComponent* pCamera )
+    {
+        const CameraPresetDef&    preset = _director.getActivePreset();
+        const CameraOcclusionDef& def    = preset._occlusion;
+        // 시작점은 대상 초점을 피벗 높이로 올린 곳이다. 발끝에서 쏘면 바닥 턱 · 낮은 난간이 늘 가린 것으로 잡힌다.
+        const float3 pivot = target._focus + float3{ 0.0f, preset._view._offset._y, 0.0f };
+        if ( def._mode != CameraOcclusionMode::None || _occlusionFader.getOccluders().empty() == false )
+        {
+            _listOccluderID.clear();
+            if ( def._mode != CameraOcclusionMode::None && pProbe != nullptr && _photoMode.isActive() == false )
+                pProbe->collectOccluders( pivot, pose._position, def._radius, def._listLayer, _listOccluderID );
+            _occlusionFader.step( def, _listOccluderID, deltaTime );
+            for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+            {
+                const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( occluder._objectID ) : nullptr;
+                if ( pObject != nullptr )
+                    MeshComponent::setCameraFadeOnObject( *pObject, _occlusionFader.makeFade( occluder ) );
+            }
+        }
+        // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나 — 패스 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
+        if ( pCamera == nullptr )
+            return;
+        float4     hole{ 0.0f, 0.0f, 0.0f, 0.0f };
+        float2     screen{};
+        const bool bHole = _occlusionFader.getMode() == CameraOcclusionMode::Hole && _occlusionFader.getOccluders().empty() == false;
+        if ( bHole && CameraPose::computeScreenPoint( pose, target._aspectRatio, pivot, screen ) )
+            hole = float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
+        pCamera->setOcclusionHole( hole );
+    }
+
+    void CameraDirectorComponent::releaseOcclusion()
+    {
+        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        {
+            const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( occluder._objectID ) : nullptr;
+            if ( pObject != nullptr )
+                MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
+        }
+        _occlusionFader.clear();
     }
 
     void CameraDirectorComponent::onWorldOriginShifted( const float3& delta )

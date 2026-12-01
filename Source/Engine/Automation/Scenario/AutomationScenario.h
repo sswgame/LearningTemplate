@@ -94,7 +94,8 @@ namespace sw
         template <typename TParams>
         [[nodiscard]] expected<void> readProperties( TParams& outParams, std::initializer_list<string_view> listHandRead = {} ) const
         {
-            return readPropertiesOf( &outParams, *TParams::StaticType(), listHandRead );
+            const TParams defaults{};
+            return readPropertiesOf( &outParams, &defaults, *TParams::StaticType(), listHandRead );
         }
         /** @brief 스키마 구조체를 읽을 수 있는지만 보는 검사 함수입니다(`AutomationStepValidateFunction`). 의미 검사가 없는 단계의 등록이 이 함수를 가리킵니다. */
         template <typename TParams>
@@ -108,12 +109,12 @@ namespace sw
         [[nodiscard]] TParams readValidatedProperties( std::initializer_list<string_view> listHandRead = {} ) const
         {
             TParams              params{};
-            const expected<void> read = readPropertiesOf( &params, *TParams::StaticType(), listHandRead );
+            const expected<void> read = readProperties( params, listHandRead );
             SW_LOG_ASSERT( read.has_value(), "%#", read.has_value() ? string{} : describeError( read.error() ) );
             return params;
         }
         /** @brief `readProperties` 의 몸통입니다. */
-        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead ) const;
+        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead ) const;
         /** @brief 꼭 있어야 하는 속성입니다. 없으면 그 이름이 대상인 `NotFound` 오류입니다(값은 nullptr 이 아니다). */
         [[nodiscard]] expected<const string*> requireAttribute( string_view name ) const;
     };

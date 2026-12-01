@@ -9,7 +9,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphLayerEditModel.h"
 
@@ -130,7 +130,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedLayer.isSelected( static_cast<int32>( index ) ) } ) )
                 _selectedLayer.select( static_cast<int32>( index ) );
-            EditorSelfTestMarks::recordFormat( "animationGraph.layer.%#", static_cast<uint64>( index ) );
+            EditorAutomationMarks::recordFormat( "animationGraph.layer.%#", static_cast<uint64>( index ) );
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddLayer" ) } ) )
@@ -138,7 +138,7 @@ namespace sw::editor
             _selectedLayer.select( AnimationGraphLayerEditModel::addLayer( inoutGraph ) );
             pEdit = "Add Animation Layer";
         }
-        EditorSelfTestMarks::record( "animationGraph.layer.add" );
+        EditorAutomationMarks::record( "animationGraph.layer.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddLayerTip" ) );
         const int32 layerCount = static_cast<int32>( listLayer.size() );
         const bool  bSelected  = _selectedLayer.isIn( listLayer.size() );
@@ -151,7 +151,7 @@ namespace sw::editor
                 _selectedLayer.clear();
                 pEdit = "Remove Animation Layer";
             }
-            EditorSelfTestMarks::record( "animationGraph.layer.remove" );
+            EditorAutomationMarks::record( "animationGraph.layer.remove" );
             // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
@@ -274,9 +274,7 @@ namespace sw::editor
             pInoutEdit           = "Edit Animation Layer";
         }
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
-        float32 halfLifeSeconds = inoutLayer._halfLifeSeconds.toSecondsFloat32();
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##layerHalfLife" ), &halfLifeSeconds, 0.01f, 0.0f, 2.0f, halfLifeSeconds > 0.0f ? "%.2f s" : "(immediate)", ImGuiSliderFlags_AlwaysClamp ) )
-            inoutLayer._halfLifeSeconds = Duration::fromSeconds( halfLifeSeconds );
+        (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLifeSeconds, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLifeSeconds > Duration::zero() ? "%.2f s" : "(immediate)" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerHalfLifeTip" ) );
@@ -315,7 +313,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask.isSelected( static_cast<int32>( index ) ) } ) )
                 _selectedMask.select( static_cast<int32>( index ) );
-            EditorSelfTestMarks::recordFormat( "animationGraph.mask.%#", static_cast<uint64>( index ) );
+            EditorAutomationMarks::recordFormat( "animationGraph.mask.%#", static_cast<uint64>( index ) );
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddMask" ) } ) )
@@ -323,7 +321,7 @@ namespace sw::editor
             _selectedMask.select( AnimationGraphLayerEditModel::addMask( inoutGraph ) );
             pEdit = "Add Bone Mask";
         }
-        EditorSelfTestMarks::record( "animationGraph.mask.add" );
+        EditorAutomationMarks::record( "animationGraph.mask.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddBoneMaskTip" ) );
         const bool                    bSelected = _selectedMask.isIn( listMask.size() );
         const AnimationGraphLayerDef* pUser =
@@ -338,7 +336,7 @@ namespace sw::editor
                 pEdit = "Remove Bone Mask";
             }
         }
-        EditorSelfTestMarks::record( "animationGraph.mask.remove" );
+        EditorAutomationMarks::record( "animationGraph.mask.remove" );
         if ( pUser != nullptr )
             EditorWidgets::drawTooltip( SW_LOCKEYFORMAT( "EdFormat", "UsedByLayer", TextArgumentList().addText( "layer", pUser->_name.c_str() ) ).c_str() );
         return pEdit;
@@ -450,7 +448,7 @@ namespace sw::editor
                 inoutMask._listEntry.push_back( entry );
                 pInoutEdit = "Edit Bone Mask";
             }
-            EditorSelfTestMarks::record( "animationGraph.mask.addBone" );
+            EditorAutomationMarks::record( "animationGraph.mask.addBone" );
         }
     }
 
@@ -490,7 +488,7 @@ namespace sw::editor
                 _selectedBone = row._bone;
         }
         EditorWidgets::drawTooltip( LocalizedText::findEnum( row._source ) );
-        EditorSelfTestMarks::recordFormat( "animationGraph.mask.bone.%#", static_cast<uint64>( rowIndex ) );
+        EditorAutomationMarks::recordFormat( "animationGraph.mask.bone.%#", static_cast<uint64>( rowIndex ) );
     }
 
     void AnimationGraphLayerEditor::drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
@@ -551,15 +549,15 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( inoutMask._filePath.empty() == false );
             Internal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
             EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
-            EditorSelfTestMarks::record( "animationGraph.mask.paintWeight" );
+            EditorAutomationMarks::record( "animationGraph.mask.paintWeight" );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )
                 pInoutEdit = "Paint Bone Mask";
-            EditorSelfTestMarks::record( "animationGraph.mask.paintSubtree" );
+            EditorAutomationMarks::record( "animationGraph.mask.paintSubtree" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
                 pInoutEdit = "Paint Bone Mask";
-            EditorSelfTestMarks::record( "animationGraph.mask.paintBone" );
+            EditorAutomationMarks::record( "animationGraph.mask.paintBone" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );
             const bool bHasEntry = pSelected->_source == BoneMaskWeightSource::Subtree || pSelected->_source == BoneMaskWeightSource::Bone;
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
@@ -568,7 +566,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
                     pInoutEdit = "Reset Bone Mask Bone";
             }
-            EditorSelfTestMarks::record( "animationGraph.mask.resetBone" );
+            EditorAutomationMarks::record( "animationGraph.mask.resetBone" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ResetBoneTip" ) );
         }
     }

@@ -265,12 +265,12 @@ namespace sw
         void onPlayerDefeated();
         /** @brief 살아 있는 적마다 @p visit( 자리, 반경 ) 을 부릅니다 — 그리기는 클라이언트(`GF_Client_ActionCombat`)가 한다. */
         template <typename TVisit>
-        void forEachLiveActor( TVisit&& visit ) const
+        void forEachLiveCombatant( TVisit&& visit ) const
         {
-            for ( const Actor& actor : _listActor )
+            for ( const Combatant& combatant : _listCombatant )
             {
-                if ( actor._bAlive != SW_FALSE )
-                    visit( actor._position, _listMonsterDef[actor._defIndex]._stats._radius );
+                if ( combatant._bAlive != SW_FALSE )
+                    visit( combatant._position, _listMonsterDef[combatant._defIndex]._stats._radius );
             }
         }
         /** @brief 날고 있는 적 투사체입니다(그리기 · 감시용 읽기). */
@@ -287,7 +287,7 @@ namespace sw
 
     private:
         /** @brief 룸에 있는 적 하나입니다. 수치는 그 종의 정의(`_listMonsterDef[_defIndex]`)에서 읽습니다. */
-        struct Actor
+        struct Combatant
         {
             float2                 _position;
             float32                _hp;
@@ -297,7 +297,7 @@ namespace sw
             [[maybe_unused]] uint8 _reserved : 7;
 
             /** @brief 살아 있는 상태로 초기화합니다. */
-            Actor()
+            Combatant()
                 : _position{}
                 , _hp{ 1.0f }
                 , _attackTimer{}
@@ -325,7 +325,7 @@ namespace sw
         /** @brief 플레이어 공격을 시도합니다. */
         void tryPlayerAttack( const ActionCombatRoomFrameInput& input );
         /** @brief 액터를 갱신합니다. 적이 쏜 횟수를 @p outResult 에 더합니다. */
-        void updateActors( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
+        void updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
         /** @brief 투사체를 갱신합니다. */
         void updateProjectiles( float32 deltaTime );
         /** @brief 플레이어 피격을 처리합니다. */
@@ -337,7 +337,7 @@ namespace sw
         /** @brief 클리어 게이트가 바뀌었음을 알립니다(`ClearGateStateChangedEvent`). */
         void sendGateState( bool bLocked, bool bTriggered ) const;
         /** @brief 적의 맞음 상자를 반환합니다(그 종의 `_radius`). */
-        AABB computeActorBounds( const Actor& actor ) const;
+        AABB computeCombatantBounds( const Combatant& combatant ) const;
         /** @brief 적 탄의 맞음 상자를 반환합니다(탄의 `_radius`). 룸 평면 (x, y) 를 상자의 (x, z) 로 둔다. */
         static AABB computeProjectileBounds( const ProjectileState& projectile );
         /** @brief 플레이어 피격 박스를 반환합니다. */
@@ -352,9 +352,9 @@ namespace sw
         PROPERTY( RuntimeState )
         ActionCombatRoomKind         _kind;
         SW_TRANSIENT CollisionLayers _layers;
-        SW_CODEC_STATE vector<Actor>        _listActor;
+        SW_CODEC_STATE vector<Combatant>    _listCombatant;
         SW_CODEC_STATE ProjectileSimulation _projectiles;
-        SW_CODEC_STATE vector<MonsterDef> _listMonsterDef;          ///< 이번 싸움에 나온 종의 정의 복사본(`Actor::_defIndex` 가 가리킨다)
+        SW_CODEC_STATE vector<MonsterDef> _listMonsterDef;          ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다)
         SW_TRANSIENT vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
         SW_CODEC_STATE Countdown                  _attackCooldown;
         SW_CODEC_STATE Countdown                  _dashCooldown;

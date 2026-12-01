@@ -44,11 +44,11 @@ namespace sw
              * @brief 해당 모습의 모델에 곱할 색입니다. 키트의 흰색과 회색 몸체가 팀 색(파랑, 빨강)으로, 자원은 광물이 하늘색, 가스가 초록색으로 보입니다. 선택하면 흰색 쪽으로 절반 섞습니다.
              * @details 건물과 일꾼을 어둡게, 밝게 나누던 일은 모델이 대신하므로 팀 색을 그대로 곱한다(곱하면 이미 어두워진다).
              */
-            static float4 computeLookColor( const float4& categoryColor, bool bSelected )
+            static SRGBColor computeLookColor( const SRGBColor& categoryColor, bool bSelected )
             {
                 if ( bSelected == false )
                     return categoryColor;
-                return float4{ 0.5f + categoryColor._x * 0.5f, 0.5f + categoryColor._y * 0.5f, 0.5f + categoryColor._z * 0.5f, 1.0f };
+                return SRGBColor{ 0.5f + categoryColor._r * 0.5f, 0.5f + categoryColor._g * 0.5f, 0.5f + categoryColor._b * 0.5f, 1.0f };
             }
         };
     } // namespace
@@ -262,7 +262,7 @@ namespace sw
     {
         using Internal = RTSBattlefieldViewComponentInternal;
         _listUnitLook.assign( static_cast<size_t>( Internal::kUnitLookCategory * 2 ), nullptr );
-        const float4 arrCategoryColor[Internal::kUnitLookCategory] = { _playerZeroColor, _playerOneColor, _neutralColor, _mineralColor, _gasColor };
+        const SRGBColor arrCategoryColor[Internal::kUnitLookCategory] = { _playerZeroColor, _playerOneColor, _neutralColor, _mineralColor, _gasColor };
         for ( int32 category = 0; category < Internal::kUnitLookCategory; ++category )
         {
             for ( int32 selected = 0; selected < 2; ++selected )

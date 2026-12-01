@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -572,19 +572,19 @@ SW_TEST_CASE( DataInheritanceTest, RepeatedStructFieldIsAnError )
 /** @brief [DataInheritanceTest] `_base` 의 파일 부분은 GUID 로 적고 지금 경로로 읽는다 — 항목 id(`#…`)는 그대로이고, 색인에 없는 GUID 는 글 그대로 남아 "부모 없음" 이 된다 */
 SW_TEST_CASE( DataInheritanceTest, BaseFileIsWrittenAsAGUIDAndReadAsThePathItHasNow )
 {
-    const AssetGUID               guid     = *AssetGUID::tryParse( "0000000000000000000000000000ba5e" );
-    const expected<AssetRegistry> registry = AssetRegistry::merge( vector<AssetRegistryLayer>{
-        AssetRegistryLayer{ "one", { AssetRegistryEntry{ guid, "common/data/items.xml" } } }
+    const AssetGUID            guid     = *AssetGUID::tryParse( "0000000000000000000000000000ba5e" );
+    const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
+        AssetIndexLayer{ "one", { AssetIndexEntry{ guid, "common/data/items.xml" } } }
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetRegistry previous = AssetRegistry::install( *registry );
+    AssetIndex previous = AssetIndex::install( *registry );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e" ), DataInheritance::makeBaseText( "common/data/items.xml" ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000ba5e#helmet" ), DataInheritance::makeBaseText( "common/data/items.xml#helmet" ) );
     SW_EXPECT_EQUAL( string( "helmet" ), DataInheritance::makeBaseText( "helmet" ) );
     SW_EXPECT_EQUAL( string( "common/data/items.xml" ), DataInheritance::findBasePath( "<Doc _base=\"guid:0000000000000000000000000000ba5e\" />" ) );
     SW_EXPECT_EQUAL( string( "common/data/items.xml#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000ba5e#helmet" ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000dead#helmet" ) );
-    (void)AssetRegistry::install( std::move( previous ) );
+    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [DataInheritanceTest] 칸 규칙 · 메타 속성 · 조건 원소는 XML 이름 규칙(대소문자 무시, 철자가 갈리면 경고)으로 찾는다 */

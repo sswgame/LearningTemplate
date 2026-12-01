@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -20,29 +21,29 @@ namespace sw
     struct SW_KIT_API ActionCombatRoomLook
     {
         REFLECT_BODY();
-        PROPERTY( DisplayName = "Hall Actor Color", Meta = "Color" )
-        float4 _hallActorColor{ 1.0f, 0.55f, 0.2f, 1.0f };
-        PROPERTY( DisplayName = "Boss Actor Color", Meta = "Color" )
-        float4 _bossActorColor{ 1.0f, 0.25f, 0.2f, 1.0f };
-        PROPERTY( DisplayName = "Projectile Color", Meta = "Color" )
-        float4 _projectileColor{ 1.0f, 0.9f, 0.2f, 1.0f };
+        PROPERTY( DisplayName = "Hall Actor Color" )
+        SRGBColor _hallCombatantColor{ 1.0f, 0.55f, 0.2f, 1.0f };
+        PROPERTY( DisplayName = "Boss Actor Color" )
+        SRGBColor _bossCombatantColor{ 1.0f, 0.25f, 0.2f, 1.0f };
+        PROPERTY( DisplayName = "Projectile Color" )
+        SRGBColor _projectileColor{ 1.0f, 0.9f, 0.2f, 1.0f };
         PROPERTY( DisplayName = "Actor Height", Tooltip = "Height of an actor's center above the floor", Units = m )
-        float32 _actorHeight{ 0.5f };
+        float32 _combatantHeight{ 0.5f };
         PROPERTY( DisplayName = "Projectile Height", Tooltip = "Height of a projectile's center above the floor", Units = m )
         float32 _projectileHeight{ 0.4f };
 
         /** @brief 룸 평면 (x, y) 의 절대 자리를 땅 위 @p height 에 둡니다. */
         static AbsolutePosition makePosition( const float2& position, float32 height ) { return AbsolutePosition{ float3( position._x, height, position._y ) }; }
 
-        /** @brief 보일 공마다 @p show( const AbsolutePosition&, float32 radius, const float4& color ) 를 부릅니다. 싸움이 없는 룸(`ActionCombatRoom::isActive`)은 부르지 않습니다. */
+        /** @brief 보일 공마다 @p show( const AbsolutePosition&, float32 radius, const SRGBColor& color ) 를 부릅니다. 싸움이 없는 룸(`ActionCombatRoom::isActive`)은 부르지 않습니다. */
         template <typename FN>
         void forEachSphere( const ActionCombatRoom& room, const FN& show ) const
         {
             if ( room.isActive() == false )
                 return;
-            const float4& actorColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossActorColor : _hallActorColor;
-            room.forEachLiveActor( [this, &show, &actorColor]( const float2& position, float32 radius )
-            { show( makePosition( position, _actorHeight ), radius, actorColor ); } );
+            const SRGBColor& combatantColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossCombatantColor : _hallCombatantColor;
+            room.forEachLiveCombatant( [this, &show, &combatantColor]( const float2& position, float32 radius )
+            { show( makePosition( position, _combatantHeight ), radius, combatantColor ); } );
             for ( const ProjectileState& projectile : room.getProjectiles() )
             {
                 show( makePosition( float2{ projectile._position._x, projectile._position._y }, _projectileHeight ), projectile._radius, _projectileColor );

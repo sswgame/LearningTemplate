@@ -145,7 +145,7 @@ namespace sw
         return StringUtil::toLower( PathText::removeExtension( PathText::getFileNamePart( _id.view() ) ) );
     }
 
-    optional<ShaderBinaryLocation> ShaderBinaryLocation::make( const ShaderSourceID& source, ShaderTargetFormat format )
+    optional<ShaderBinaryLocation> ShaderBinaryLocation::make( const ShaderSourceID& source, RHIBackend format )
     {
         const optional<string_view> shadersFolder = source.getShadersFolder();
         if ( shadersFolder.has_value() == false )
@@ -153,12 +153,12 @@ namespace sw
         return makeUnderShadersFolder( *shadersFolder, format );
     }
 
-    ShaderBinaryLocation ShaderBinaryLocation::makeForDomain( string_view domain, ShaderTargetFormat format )
+    ShaderBinaryLocation ShaderBinaryLocation::makeForDomain( string_view domain, RHIBackend format )
     {
         return makeUnderShadersFolder( PathText::joinPath( domain, constant::path::kShaderFolder ), format );
     }
 
-    ShaderBinaryLocation ShaderBinaryLocation::makeUnderShadersFolder( string_view shadersFolder, ShaderTargetFormat format )
+    ShaderBinaryLocation ShaderBinaryLocation::makeUnderShadersFolder( string_view shadersFolder, RHIBackend format )
     {
         ShaderBinaryLocation location;
         location._binDirectory = string( shadersFolder );

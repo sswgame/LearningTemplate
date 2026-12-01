@@ -19,10 +19,10 @@ namespace
     ServiceAuditEntry makeAudit( int64 timeMs )
     {
         ServiceAuditEntry audit;
-        audit._actor   = "gm.0000000000000001";
-        audit._action  = "config.set";
-        audit._subject = "config";
-        audit._time    = UnixMilliseconds{ timeMs };
+        audit._instigator = "gm.0000000000000001";
+        audit._action     = "config.set";
+        audit._subject    = "config";
+        audit._time       = UnixMilliseconds{ timeMs };
         return audit;
     }
 

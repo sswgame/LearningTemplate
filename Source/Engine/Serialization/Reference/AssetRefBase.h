@@ -4,8 +4,8 @@
  * @details 직렬화는 이 형식 하나만 안다. `AssetRef<T>` 는 칸을 더하지 않으므로 어떤 `T` 든 처리기 "AssetRef" 하나가 읽고 쓴다(파서가 `TComponentHandle<T>` 를 `ComponentHandle`
  *          하나로 모으는 것과 같은 길이다). 대상 종류를 프로퍼티 메타가 아니라 값이 품는 까닭은 글 처리기가 값 주소만 받기 때문이다 — `vector<AssetRef<T>>` 의 원소, 중첩 구조체,
  *          덮어쓰기 패치, 인스펙터가 모두 같은 검사를 지난다.
- *          저장 꼴은 정체성이다 — `guid:<32자>`(`AssetRegistry::makeReferenceText`). 경로는 옮기면 바뀌어 리다이렉트 줄이 영구히 쌓이므로, 파일에는 GUID 를 적고 읽을 때
- *          런타임 색인(`AssetRegistry`)으로 지금 경로를 푼다(유니티 직렬화 참조의 guid, Godot 4 `uid://` 와 같다. 언리얼 `FSoftObjectPath` 의 경로 + 리다이렉터를 버린 자리다).
+ *          저장 꼴은 정체성이다 — `guid:<32자>`(`AssetIndex::makeReferenceText`). 경로는 옮기면 바뀌어 리다이렉트 줄이 영구히 쌓이므로, 파일에는 GUID 를 적고 읽을 때
+ *          런타임 색인(`AssetIndex`)으로 지금 경로를 푼다(유니티 직렬화 참조의 guid, Godot 4 `uid://` 와 같다. 언리얼 `FSoftObjectPath` 의 경로 + 리다이렉터를 버린 자리다).
  *          값은 경로와 GUID 를 함께 든다 — 경로를 받는 쓰는 쪽(`path` · `string_view`)은 그대로이고, 쓰기는 GUID 가 있으면 GUID 를 적는다.
  *          읽기는 경로 글도 받아 색인으로 GUID 를 찾아 둔다(코드의 대입 · 사람이 적은 값 · 시나리오 — Godot 의 ext_resource 도 path 와 uid 를 다 읽는다). 다시 저장하면 GUID 로 바뀐다.
  *          GUID 가 없는 값(내장 이름 `Cube`, 색인에 없는 경로)은 글 그대로 쓴다. 층이 직렬화라 캐시를 모른다. 캐시로 가는 길은 `Engine/Asset/AssetRef.h` 가 잇는다.
@@ -62,7 +62,7 @@ namespace sw
         [[nodiscard]] bool operator!=( const AssetRefBase& other ) const { return _path != other._path; }
 
         /**
-         * @brief 참조 글을 넣습니다 — GUID 참조(`guid:<32자>`)는 런타임 색인(`AssetRegistry::resolve`)으로 경로를 풀고, 경로 글은 색인에서 GUID 를 찾아 둔다(없으면 GUID 없이 경로만).
+         * @brief 참조 글을 넣습니다 — GUID 참조(`guid:<32자>`)는 런타임 색인(`AssetIndex::resolve`)으로 경로를 풀고, 경로 글은 색인에서 GUID 를 찾아 둔다(없으면 GUID 없이 경로만).
          * @details 앞뒤 공백은 뺀다. 빈 글은 칸을 비운다 — 쓰는 쪽의 `.empty()` 분기가 그대로 동작하도록 오류가 아니다(필수 칸은 `PROPERTY( Required )` 가 본다).
          *          GUID 글이 틀렸거나(`AssetRef.InvalidGUID`) 색인에 없거나(`AssetRef.UnknownGUID` — 지운 에셋 · 색인을 아직 걸지 않았다) 풀린 경로가 대상 종류의 것이
          *          아니면(`AssetRef.WrongType`) 오류를 남기고 false 이며 값은 그대로다(다른 에셋으로 대신하지 않는다).

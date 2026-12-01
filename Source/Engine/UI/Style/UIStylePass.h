@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    class UIStyleSet;
+    class UIStyleResolver;
     class Widget;
     class WidgetTree;
 
@@ -24,12 +24,12 @@ namespace sw
     {
     public:
         /** @brief 트리의 스타일 더러운 위젯을 다시 맞춥니다. 다시 계산한 위젯 수입니다. */
-        static uint32 update( WidgetTree& tree, UIStyleSet& styleSet, bool bNavigationMode );
+        static uint32 update( WidgetTree& tree, UIStyleResolver& styleResolver, bool bNavigationMode );
         /** @brief 바뀐 필드 비트 @p changedProperties 의 무효화 이유를 반환합니다(레이아웃 필드는 kLayout, 불투명도는 kTransform, 그 밖은 kPaint). 없으면 kNone 입니다. */
         static uint32 makeDirtyReason( uint32 changedProperties );
 
     private:
         /** @brief @p widget 을 다시 맞추고 필요한 자손으로 내려갑니다. */
-        static uint32 restyle( Widget& widget, UIStyleSet& styleSet, bool bNavigationMode );
+        static uint32 restyle( Widget& widget, UIStyleResolver& styleResolver, bool bNavigationMode );
     };
 } // namespace sw

@@ -18,7 +18,7 @@
 	<Expect watch="Hub.PartySize" equals="1"/>
 	<!-- MMO 복제: 나는 자리 둘레의 짐승 · 버섯 · 자기 아바타가 보인다 -->
 	<WaitUntil watch="Hub.FirstCreatureHealth" equals="30" timeoutSeconds="20"/>
-	<Expect watch="Hub.VisibleEntities" atLeast="4"/>
+	<Expect watch="Hub.VisibleNetObjects" atLeast="4"/>
 	<!-- 첫 짐승(100000) — 세 번째에 쓰러진다 -->
 	<WaitUntil watch="Hub.AttackReady" equals="1" timeoutSeconds="10"/>
 	<DevCommand line="hub.attack 100000"/>
@@ -85,7 +85,7 @@
 	<Expect watch="Hub.NetRole" is="Client"/>
 	<Expect watch="Hub.Level" equals="2"/>
 	<Expect watch="Hub.Experience" equals="135"/>
-	<Expect watch="Hub.VisibleEntities" atLeast="4"/>
+	<Expect watch="Hub.VisibleNetObjects" atLeast="4"/>
 	<DevCommand line="hub.leave"/>
 	<WaitUntil watch="Hub.ResultCount" equals="12" timeoutSeconds="10"/>
 	<Expect watch="Hub.LastResult" is="NotInParty"/>

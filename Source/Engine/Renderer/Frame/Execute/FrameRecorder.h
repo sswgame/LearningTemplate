@@ -130,6 +130,8 @@ namespace sw
          *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
          */
         [[nodiscard]] static optional<float4> computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height );
+        /** @brief 패스 종류 @p type 이 실행 함수 표에 칸을 가졌는지 반환합니다. 뷰 패스 종류(`RenderPassKindInfo::isViewPass`)만 칸이 있다(테스트가 불러 공개). */
+        [[nodiscard]] static bool hasPassExecutor( RenderPassKind type );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 패스 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
@@ -303,6 +305,17 @@ namespace sw
          *          컬러 타깃은 서술의 `_listResolvedColorOutput` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::kDrawsDeclaredColor`).
          */
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
+        /** @brief 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
+        using PassExecutor = void ( FrameRecorder::* )( const PassExecuteInput& );
+        struct PassExecutorTable; ///< FrameRecorderPasses.cpp — 뷰 패스 종류마다 칸 하나
+        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 뷰 패스 종류가 아니면 nullptr 입니다. */
+        static PassExecutor findPassExecutor( RenderPassKind type );
+        /** @brief 그림자 패스입니다. 깊이 첨부의 역할이 그릴 타일을 고른다(ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일). */
+        void executeShadowPass( const PassExecuteInput& input );
+        /** @brief 깊이 프리패스입니다. 그린 프레임은 뒤 불투명 패스가 깊이 쓰기 없는 슬롯으로 그린다(`_bHasExecutedDepthPrepass`). */
+        void executeDepthPrepass( const PassExecuteInput& input );
+        /** @brief 2 단계 가림의 뒤 단계입니다(`FramePassRecorder::recordLateOcclusion`). */
+        void executeLateOcclusionPass( const PassExecuteInput& input );
         /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
         RHIRenderPassLoadOp getColorLoadFor( const hashed_string& name );
         /**
@@ -345,7 +358,7 @@ namespace sw
         void executeSceneColorCopyPass( const PassExecuteInput& input );
         /** @brief 인버티드 헐 외곽선입니다. 와이어프레임 · 표면 값 보기에서는 빠집니다. */
         void executeMeshOutlinePass( const PassExecuteInput& input );
-        /** @brief 인스턴스 강조 외곽선 패스(HighlightOutline · HighlightSense)를 실행합니다 — 패스의 강조 방식인 인스턴스만 정점이 남습니다. */
+        /** @brief 인스턴스 강조 패스(HighlightOutline · HighlightSense · 실루엣 HighlightOccludedMask · HighlightOccluded)를 실행합니다. 패스의 강조 방식인 인스턴스만 정점이 남습니다. */
         void executeHighlightPass( const PassExecuteInput& input );
         /** @brief 하늘입니다. 씬에 하늘이 없거나 뎁스 · 컬러 출력이 없으면 그리지 않습니다. */
         void executeSkyPass( const PassExecuteInput& input );

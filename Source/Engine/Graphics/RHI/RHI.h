@@ -13,7 +13,6 @@
 
 namespace sw
 {
-    enum class ShaderTargetFormat : uint8;
 
     class CommandLine;
     class IRHIDevice;
@@ -112,7 +111,7 @@ namespace sw
         RHIBackend getCommittedBackend() const { return _committedRHIBackend; }
 
         // ------------------------------------------------------------------------------
-        // 2) 표시 이름, 플랫폼 기본, 셰이더 타깃 — 디바이스 생성은 서비스 `RHIBackendRegistrySubsystem::createDevice` 가 맡는다(정적 창구를 두지 않는다)
+        // 2) 표시 이름, 플랫폼 기본 — 디바이스 생성은 서비스 `RHIBackendRegistrySubsystem::createDevice` 가 맡는다(정적 창구를 두지 않는다)
         // ------------------------------------------------------------------------------
 
         /** @brief 백엔드 열거형의 표시용 이름을 반환합니다. */
@@ -120,9 +119,6 @@ namespace sw
 
         /** @brief 현재 OS 의 기본 RHI 백엔드를 반환합니다(Windows 는 DX12, Linux 는 Vulkan, 그 밖에는 OpenGL). */
         static RHIBackend getDefaultPlatformBackend();
-
-        /** @brief 해당 RHI 백엔드의 셰이더 타깃 포맷(DXIL, SPIR-V, DXBC 등)을 반환합니다. 열거 범위 밖 값이면 `reportFatalError` 로 멈춥니다(기본 타깃을 지어내지 않는다). */
-        static ShaderTargetFormat getShaderTargetFormat( RHIBackend backend );
 
         // ------------------------------------------------------------------------------
         // 3) 조회 — initialize 이후

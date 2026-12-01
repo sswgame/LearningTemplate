@@ -25,7 +25,6 @@
 namespace sw
 {
     enum class RHIBackend : uint32;
-    enum class ShaderTargetFormat : uint8;
 
     struct float4;
     struct AssetComposeContext;
@@ -42,7 +41,7 @@ namespace sw
     /// @brief 셰이더 퍼뮤테이션과 패킹한 머티리얼 바이트를 가진 머티리얼 에셋입니다. 게임 스레드 객체입니다.
     /*
      * 스레드 규칙(언리얼 `UMaterial` / `FMaterialRenderProxy` 분리): 이 객체는 게임 스레드만 고치고 읽는다. 렌더 스레드는 이 객체를 보지 않고,
-     * 값이 바뀔 때마다 만드는 불변 사본(`MaterialRenderData`)과 렌더 쪽 객체(`MaterialRenderProxy`)만 스냅샷으로 받는다(`getRenderBinding`).
+     * 값이 바뀔 때마다 만드는 불변 사본(`MaterialRenderSnapshot`)과 렌더 쪽 객체(`MaterialRenderProxy`)만 스냅샷으로 받는다(`getRenderBinding`).
      * 예전에는 한 객체가 속성 목록과 상수 버퍼를 함께 가져, 렌더 스레드의 초기화가 게임 스레드가 읽는 속성 목록을 고쳤다(데이터 경합).
      *
      * enable_shared_from_this 인 이유는 렌더 패킷(GPUScene 스냅샷)이 이 객체의 소유권을 함께 싣기 위해서다.
@@ -145,11 +144,11 @@ namespace sw
         /** @brief 리플렉션에 머티리얼 스키마(`g_SwMaterials` 원소 또는 MaterialCB)가 있으면 true 입니다. */
         static bool hasMaterialSchema( const ShaderReflectionData& reflectionData );
         /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 얻지 못하면 false 입니다. `ensureShaderLayout` 과 로드 검증이 함께 씁니다. */
-        [[nodiscard]] static bool reflectMaterialSchema( const string& shaderPath, ShaderTargetFormat targetFormat, ShaderReflectionData& outReflection );
+        [[nodiscard]] static bool reflectMaterialSchema( const string& shaderPath, RHIBackend targetFormat, ShaderReflectionData& outReflection );
         /**
          * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
          * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
-         *          (`getRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderData`)으로만 받는다.
+         *          (`getRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderSnapshot`)으로만 받는다.
          *          셰이더 리플렉션 세대는 @p inputs 에서 읽는다(`MaterialRenderInputs`).
          * @return 원소 stride 를 얻었고 동기화가 성공했으면(`syncPropertiesFromReflection`) true 입니다.
          */
@@ -336,6 +335,11 @@ namespace sw
         /** @brief 머티리얼 이름을 반환합니다. */
         const string& getName() const { return _desc._name; }
         /**
+         * @brief `initialize` 가 받은 에셋 id 의 해시(FNV1a64, 대소문자 무시)입니다. 에셋에서 읽지 않은 머티리얼은 0 입니다.
+         * @details 실행 · 주소 · 로드 차례와 무관한 값이라 불투명 배치 정렬이 머티리얼 사이 차례를 이것으로 정한다(`GPUSceneBuilder::SortKey::compareDrawOrder`).
+         */
+        uint64 getAssetIDHash() const { return _assetIDHash; }
+        /**
          * @brief GPUScene 머티리얼 데이터 버퍼(g_SwMaterials)의 원소 stride 입니다. 셰이더 리플렉션의 구조 버퍼 원소 크기입니다.
          * @details 0 이면 셰이더가 SW_MATERIAL_BEGIN/END 를 쓰지 않는다(레거시 MaterialCB). 백엔드마다 다를 수 있다.
          */
@@ -408,28 +412,29 @@ namespace sw
         };
 
         /** @brief initialize 가 받은 에셋 경로입니다. 디바이스가 바뀌면 이 경로만으로 스스로 복원합니다. */
-        string                               _assetPath;
-        MaterialDef                          _desc;
-        MaterialData                         _data;
-        atomic<uint8>                        _initState{ static_cast<uint8>( AsyncLoadState::Idle ) }; /**< `AsyncLoadState`. 캐시의 줄이 잠금 아래에서 읽는다. */
-        shared_ptr<MaterialRenderProxy>      _renderProxy;                                             /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
-        shared_ptr<const MaterialRenderData> _renderData;                                              /**< 마지막으로 만든 불변 사본(`getRenderBinding`). */
-        uint32                               _renderDataGeneration;                                    /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
-        uint32                               _elementStride;                                           /**< g_SwMaterials 원소 stride(리플렉션). 0이면 구조 버퍼 머티리얼이 아니다. */
-        MaterialRenderVersion                _bufferGeneration;                                        /**< 렌더 값(바이트, stride, 텍스처 슬롯)이 바뀔 때마다 오른다(`bump` — 전역 번호도 오른다, `MaterialRenderVersion`). 인스턴스 복사본과 렌더 사본이 낡았는지 확인한다. */
-        uint32                               _loadGeneration;                                          /**< `getLoadGeneration` */
-        uint32                               _layoutGeneration;                                        /**< `getLayoutGeneration` */
-        uint32                               _shaderLayoutCacheGeneration;                             /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
-        RHIBackend                           _shaderLayoutBackend;                                     /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
-        IRHIDevice*                          _pRHIDevice;
-        vector<string>                       _listAcquiredTexturePath; ///< resolveTextureAssets 가 해석한 요청 경로(프로퍼티의 assetPath)
-        vector<TextureHandle>                _listTextureLoad;         ///< 위와 같은 순서의 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
-        vector<string>                       _listBorrowedTexturePath; ///< 위와 같은 순서로 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
-        vector<uint32>                       _listTextureLoadOrdinal;  ///< 위와 같은 순서의 텍스처 칸 서수(`_listMaterialTextureSRV` · `_listMaterialTextureName` 의 자리)
-        vector<RHITextureSRVIndex>           _listMaterialTextureSRV;  ///< 위 경로와 같은 순서의 백엔드 SRV 인덱스(에뮬레이션 백엔드의 슬롯 바인딩용)
-        vector<hashed_string>                _listMaterialTextureName; ///< 위와 같은 순서의 프로퍼티 이름(인스턴스가 같은 슬롯을 덮어쓴다)
-        vector<CollectionBinding>            _listCollectionBinding;   ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
-        vector<hashed_string>                _listPropertyName;        ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
+        string                                   _assetPath;
+        uint64                                   _assetIDHash; /**< `getAssetIDHash` — `_assetPath` 와 함께 쓴다. */
+        MaterialDef                              _desc;
+        MaterialData                             _data;
+        atomic<uint8>                            _initState{ static_cast<uint8>( AsyncLoadState::Idle ) }; /**< `AsyncLoadState`. 캐시의 줄이 잠금 아래에서 읽는다. */
+        shared_ptr<MaterialRenderProxy>          _renderProxy;                                             /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
+        shared_ptr<const MaterialRenderSnapshot> _renderData;                                              /**< 마지막으로 만든 불변 사본(`getRenderBinding`). */
+        uint32                                   _renderDataGeneration;                                    /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
+        uint32                                   _elementStride;                                           /**< g_SwMaterials 원소 stride(리플렉션). 0이면 구조 버퍼 머티리얼이 아니다. */
+        MaterialRenderVersion                    _bufferGeneration;                                        /**< 렌더 값(바이트, stride, 텍스처 슬롯)이 바뀔 때마다 오른다(`bump` — 전역 번호도 오른다, `MaterialRenderVersion`). 인스턴스 복사본과 렌더 사본이 낡았는지 확인한다. */
+        uint32                                   _loadGeneration;                                          /**< `getLoadGeneration` */
+        uint32                                   _layoutGeneration;                                        /**< `getLayoutGeneration` */
+        uint32                                   _shaderLayoutCacheGeneration;                             /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
+        RHIBackend                               _shaderLayoutBackend;                                     /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
+        IRHIDevice*                              _pRHIDevice;
+        vector<string>                           _listAcquiredTexturePath; ///< resolveTextureAssets 가 해석한 요청 경로(프로퍼티의 assetPath)
+        vector<TextureHandle>                    _listTextureLoad;         ///< 위와 같은 순서의 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
+        vector<string>                           _listBorrowedTexturePath; ///< 위와 같은 순서로 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
+        vector<uint32>                           _listTextureLoadOrdinal;  ///< 위와 같은 순서의 텍스처 칸 서수(`_listMaterialTextureSRV` · `_listMaterialTextureName` 의 자리)
+        vector<RHITextureSRVIndex>               _listMaterialTextureSRV;  ///< 위 경로와 같은 순서의 백엔드 SRV 인덱스(에뮬레이션 백엔드의 슬롯 바인딩용)
+        vector<hashed_string>                    _listMaterialTextureName; ///< 위와 같은 순서의 프로퍼티 이름(인스턴스가 같은 슬롯을 덮어쓴다)
+        vector<CollectionBinding>                _listCollectionBinding;   ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
+        vector<hashed_string>                    _listPropertyName;        ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
         mutable vector<string> _listCachedDefine;
         mutable uint64         _cachedPermutationHash;

@@ -22,7 +22,7 @@
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -132,9 +132,9 @@ namespace sw::editor
                     const float3   forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
                     const float3   center  = pCamera->getWorldPosition() + forward * 5.0f;
                     const float4   color{ 1.0f, 0.3f, 0.1f, 1.0f };
-                    queue.drawBox( center, float3{ 0.5f, 0.5f, 0.5f }, color, 2.0f, "SelfTest" );
-                    queue.drawArrow( center, center + float3{ 1.0f, 0.0f, 0.0f }, color, 2.0f, "SelfTest" );
-                    queue.drawText( center, "self test", color, 2.0f, "SelfTest" );
+                    queue.drawBox( center, float3{ 0.5f, 0.5f, 0.5f }, color, Duration::fromSeconds( 2.0f ), "SelfTest" );
+                    queue.drawArrow( center, center + float3{ 1.0f, 0.0f, 0.0f }, color, Duration::fromSeconds( 2.0f ), "SelfTest" );
+                    queue.drawText( center, "self test", color, Duration::fromSeconds( 2.0f ), "SelfTest" );
                     return test::TestStep::Continue;
                 }
 
@@ -328,7 +328,7 @@ namespace sw::editor
 
                 void finishGizmo( GameObjectManager* pManager ) const
                 {
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObj = pManager != nullptr ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObj != nullptr )
@@ -374,7 +374,7 @@ namespace sw::editor
                     {
                         // 기즈모 가운데 사각형(화면 평면 이동)에 포인터를 둔다 — 시나리오 · 다른 자체 테스트와 같은 입구(`hoverMark`)라 툴바 오버레이가 덮으면 누르지 않고 실패한다.
                         string              coverName;
-                        const EditorMarkHit hit = EditorSelfTestInput::hoverMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, coverName );
+                        const EditorMarkHit hit = EditorAutomationInput::hoverMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, coverName );
                         if ( hit == EditorMarkHit::Pending && probe._hoverSteps < kMaxHoverSteps )
                         {
                             ++probe._hoverSteps; // 같은 단계에 머문다(단계 번호에서 뺀다)
@@ -396,9 +396,9 @@ namespace sw::editor
                     if ( stepIndex == 2 )
                     {
                         probe._bWasOver = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
-                        EditorSelfTestInput::releaseMouseHold(); // 아래 누름 · 끌기 이동이 포인터를 이어받는다
+                        EditorAutomationInput::releaseMouseHold(); // 아래 누름 · 끌기 이동이 포인터를 이어받는다
                         string coverName;
-                        if ( context.expect( EditorSelfTestInput::pressMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName ) == EditorMarkHit::Reachable,
+                        if ( context.expect( EditorAutomationInput::pressMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName ) == EditorMarkHit::Reachable,
                                              "the gizmo center stopped being pressable between hovering and pressing" ) == false )
                         {
                             probe.finishGizmo( pManager );
@@ -410,13 +410,13 @@ namespace sw::editor
                     if ( stepIndex < 3 + kDragStepCount )
                     {
                         const float32 offset = kDragPixel * static_cast<float32>( stepIndex - 2 ) / static_cast<float32>( kDragStepCount );
-                        (void)EditorSelfTestInput::moveByOffset( float2{ offset, 0.0f } ); // 위에서 누른 점(Reachable)에서 잰다
+                        (void)EditorAutomationInput::moveByOffset( float2{ offset, 0.0f } ); // 위에서 누른 점(Reachable)에서 잰다
                         return test::TestStep::Continue;
                     }
                     if ( stepIndex == 3 + kDragStepCount )
                     {
-                        (void)EditorSelfTestInput::moveByOffset( float2{ kDragPixel, 0.0f } );
-                        EditorSelfTestInput::setMouseButton( ImGuiMouseButton_Left, false );
+                        (void)EditorAutomationInput::moveByOffset( float2{ kDragPixel, 0.0f } );
+                        EditorAutomationInput::setMouseButton( ImGuiMouseButton_Left, false );
                         return test::TestStep::Continue;
                     }
                     pManager->flushSceneTransforms();

@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -37,7 +37,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##lightProbeBake" ) } ) )
                     EditorStatusViewModel::cancelLightProbeBake();
-                EditorSelfTestMarks::record( "statusBar.lightProbeBakeCancel" ); // 시나리오 lightprobebakecancel 이 누른다
+                EditorAutomationMarks::record( "statusBar.lightProbeBakeCancel" ); // 시나리오 lightprobebakecancel 이 누른다
             }
 
             /** @brief 반사 프로브를 베이크하는 동안 "Baking reflection probes 1/3" 과 Cancel 단추입니다(`EditorReflectionProbeBakeSubsystem`). */

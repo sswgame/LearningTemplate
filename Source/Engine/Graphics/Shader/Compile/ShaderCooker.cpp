@@ -37,17 +37,17 @@ namespace sw
             /** @brief 백엔드 하나의 셰이더 타깃과 바이너리 폴더입니다. 쿠킹 테이블(`SW_RHI_BACKEND_TABLE`)의 항목마다 하나입니다. */
             struct BackendFolder
             {
-                string_view        _folder;
-                ShaderTargetFormat _format;
+                string_view _folder;
+                RHIBackend  _format;
             };
 
             static constexpr BackendFolder kArrBackendFolder[] = {
-#define SW_SHADER_COOKER_BACKEND_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) { ShaderFolder, ShaderTargetFormat::ShaderTarget },
+#define SW_SHADER_COOKER_BACKEND_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) { ShaderFolder, RHIBackend::Backend },
                 SW_RHI_BACKEND_TABLE( SW_SHADER_COOKER_BACKEND_ROW )
 #undef SW_SHADER_COOKER_BACKEND_ROW
             };
-            static_assert( SW_COUNT_OF( kArrBackendFolder ) == static_cast<size_t>( ShaderTargetFormat::Count ),
-                           "Config/Engine/CookContract.json needs one rhi_backends row per ShaderTargetFormat" );
+            static_assert( SW_COUNT_OF( kArrBackendFolder ) == static_cast<size_t>( RHIBackend::Count ),
+                           "Config/Engine/CookContract.json needs one rhi_backends row per RHIBackend" );
 
             static string getStemLower( string_view filePath )
             {
@@ -195,9 +195,9 @@ namespace sw
         return listCollision;
     }
 
-    string_view ShaderCooker::getSubfolderForFormat( ShaderTargetFormat format )
+    string_view ShaderCooker::getSubfolderForFormat( RHIBackend format )
     {
-        static_assert( ShaderCookerInternal::isEveryFormatCovered(), "Config/Engine/CookContract.json needs exactly one rhi_backends row per ShaderTargetFormat" );
+        static_assert( ShaderCookerInternal::isEveryFormatCovered(), "Config/Engine/CookContract.json needs exactly one rhi_backends row per RHIBackend" );
         // 표는 모든 형식을 한 번씩 담는다(위 검사) — 못 찾는 값은 `Count` 이거나 범위 밖이라 기본 백엔드 폴더로 물러나지 않고 멈춘다.
         for ( const ShaderCookerInternal::BackendFolder& row : ShaderCookerInternal::kArrBackendFolder )
         {
@@ -207,7 +207,7 @@ namespace sw
         reportFatalError( "ShaderCooker::getSubfolderForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
     }
 
-    string_view ShaderCooker::getExtensionForFormat( ShaderTargetFormat format )
+    string_view ShaderCooker::getExtensionForFormat( RHIBackend format )
     {
         const ShaderTargetFormatInfo* const pInfo = ShaderTargetFormatTable::find( format );
         if ( pInfo != nullptr )
@@ -215,19 +215,19 @@ namespace sw
         reportFatalError( "ShaderCooker::getExtensionForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
     }
 
-    ShaderTargetFormat ShaderCooker::getFormatForSubfolder( string_view subfolder )
+    RHIBackend ShaderCooker::getFormatForSubfolder( string_view subfolder )
     {
         if ( subfolder.empty() )
-            return ShaderTargetFormat::Count;
+            return RHIBackend::Count;
         for ( const ShaderCookerInternal::BackendFolder& row : ShaderCookerInternal::kArrBackendFolder )
         {
             if ( row._folder == subfolder )
                 return row._format;
         }
-        return ShaderTargetFormat::Count;
+        return RHIBackend::Count;
     }
 
-    ShaderCompileDesc ShaderCooker::makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, ShaderTargetFormat targetFormat,
+    ShaderCompileDesc ShaderCooker::makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, RHIBackend targetFormat,
                                                      const ShaderEnginePolicy& enginePolicy, const vector<string>& listPermutation )
     {
         ShaderCompileDesc desc{};

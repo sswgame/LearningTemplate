@@ -131,8 +131,8 @@ namespace sw
         if ( offsetMinutes == 0 )
             return "UTC";
         const int32 magnitude = offsetMinutes < 0 ? -offsetMinutes : offsetMinutes;
-        const int32 hours     = magnitude / 60;
-        const int32 minutes   = magnitude % 60;
+        const int32 hours     = magnitude / constant::time::kMinutesPerHour;
+        const int32 minutes   = magnitude % constant::time::kMinutesPerHour;
         string      text      = offsetMinutes < 0 ? "UTC-" : "UTC+";
         if ( bPadded && hours < 10 )
             text.push_back( '0' );

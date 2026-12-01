@@ -123,7 +123,7 @@ namespace sw
             return false;
         for ( const ServiceMailAttachment& attachment : message._listAttachment )
         {
-            if ( LedgerAssetID::isValid( attachment._assetID ) == false || LedgerItemInstance::isValidAmount( attachment._assetID, attachment._amount ) == false )
+            if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;
         }
         return true;
@@ -135,13 +135,12 @@ namespace sw
         listPosting.reserve( listAttachment.size() );
         for ( const ServiceMailAttachment& attachment : listAttachment )
         {
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( attachment._assetID );
-            if ( assetID.has_value() == false )
+            if ( attachment._assetID.isEmpty() )
             {
-                SW_LOG_ERROR_ID( "ServiceMail.AttachmentAssetInvalid", "A mail attachment names the asset '%#' outside the ledger rule - the mail is not moved", attachment._assetID );
+                SW_LOG_ERROR_ID( "ServiceMail.AttachmentAssetInvalid", "A mail attachment has an empty asset id - the mail is not moved" );
                 return false;
             }
-            listPosting.push_back( LedgerPosting{ from, to, *assetID, attachment._amount } );
+            listPosting.push_back( LedgerPosting{ from, to, attachment._assetID, attachment._amount } );
         }
         for ( const LedgerPosting& posting : listPosting )
         {
@@ -180,8 +179,8 @@ namespace sw
                 return LedgerResult::Invalid;
             request._reason           = "mail.send";
             request._time             = message._created;
-            request._actorID          = message._actorID;
-            request._actorKind        = message._actorKind;
+            request._instigatorID     = message._instigatorID;
+            request._instigatorKind   = message._instigatorKind;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
             if ( addAttachmentLegs( message._listAttachment, message._fundingHolder, escrow, request ) == false )
                 return LedgerResult::Invalid;
@@ -288,7 +287,7 @@ namespace sw
             return false;
         const ServiceMailMessage& message  = stored._message;
         const bool                bStateOk = stored._state != ServiceMailState::Count && message._expiryAction != ServiceMailExpiryAction::Count &&
-                              message._actorKind != LedgerActorKind::Count && message._fundingHolder.isValid();
+                              message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
         if ( bStateOk == false )
             return false; // 누구도 가질 수 없는 값 · 규칙 밖 보유자다
         outRecord._message = std::move( stored._message );

@@ -15,8 +15,8 @@
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
@@ -234,7 +234,7 @@ namespace sw::editor
             // 노드 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 · 유니티 그래프는 오른쪽 클릭 검색과 추가 메뉴 하나다 — 캔버스 검색도 같은 목록).
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
                 EditorInputGUI::openPopup( "##dialogueAddNode" );
-            EditorSelfTestMarks::record( "dialogueGraph.addMenu" );
+            EditorAutomationMarks::record( "dialogueGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddNodeTip" ) );
             if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##dialogueAddNode" ) )
             {
@@ -247,7 +247,7 @@ namespace sw::editor
                         addNode( info._type );
                         DialogueGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
                     }
-                    EditorSelfTestMarks::recordFormat( "dialogueGraph.add.%#", info._pName );
+                    EditorAutomationMarks::recordFormat( "dialogueGraph.add.%#", info._pName );
                 }
             }
             ImGui::SameLine();

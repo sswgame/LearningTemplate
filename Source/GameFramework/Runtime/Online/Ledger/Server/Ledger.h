@@ -41,9 +41,9 @@ namespace sw
     /** @brief 자산 하나의 공급 합입니다. 분개 하나 이상 또는 이월 레코드에서 셉니다. */
     struct LedgerSupplyStats
     {
-        string _assetID{};
-        int64  _issued{ 0 }; ///< 발행에서 나간 양의 합
-        int64  _burned{ 0 }; ///< 소각으로 들어간 양의 합
+        LedgerAssetID _assetID{};
+        int64         _issued{ 0 }; ///< 발행에서 나간 양의 합
+        int64         _burned{ 0 }; ///< 소각으로 들어간 양의 합
     };
 } // namespace sw
 
@@ -67,8 +67,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         LedgerHolder _holder{};
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{};
         PROPERTY()
         int64 _amount{ 0 };
     };
@@ -93,11 +93,11 @@ namespace sw
         PROPERTY( Name = "_timeMs" )
         UnixMilliseconds _time{};
         PROPERTY()
-        uint64 _actorID{ 0 };
+        uint64 _instigatorID{ 0 };
         PROPERTY()
         uint64 _contentHash{ 0 };
         PROPERTY()
-        LedgerActorKind _actorKind{ LedgerActorKind::System };
+        LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -168,9 +168,9 @@ namespace sw
          * @brief 분개 @p entry 의 발행 · 소각 다리를 자산별로 @p inoutMapSupply 에 더합니다. 이월과 감사(`LedgerAuditReport`)가 같은 셈을 씁니다.
          * @details 자산 id 로 찾는 맵이다 — 감사는 분개 전부(보존 기간만큼)를 더하므로 목록을 훑으면 분개 수 × 자산 수였다.
          */
-        static void addSupply( const LedgerJournalEntry& entry, map<string, LedgerSupplyStats>& inoutMapSupply );
+        static void addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply );
         /** @brief 이월 레코드를 모두 읽어 @p inoutMapSupply 에 더합니다. 읽지 못한 레코드는 @p outUnreadableCount 에 셉니다. */
-        [[nodiscard]] static ServiceStoreResult addCarriedSupply( IServiceStoreConnection& connection, map<string, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount );
+        [[nodiscard]] static ServiceStoreResult addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount );
 
         /**
          * @brief 이동을 @p inoutTransaction 에 붙입니다. 커밋은 하지 않으며, 자기 레코드와 한 트랜잭션에 넣는 쪽(거래, 우편 수령, 구매 한도)이 씁니다.

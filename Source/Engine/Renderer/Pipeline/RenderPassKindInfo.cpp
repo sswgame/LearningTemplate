@@ -156,13 +156,7 @@ namespace sw
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         if ( info.isDiagnostic() == false )
             return false;
-        switch ( type )
-        {
-            case RenderPassKind::NanCheck:
-                return RenderDiagnostics::get()._bNanCheck != SW_FALSE; // 배포본은 정책 기본값(끔)이라 PSO 도 디스패치도 없다
-            default:
-                return false;
-        }
+        return RenderDiagnostics::get().*info._pDiagnosticRequest != SW_FALSE; // 배포본은 정책 기본값(끔)이라 PSO 도 디스패치도 없다
     }
 
     bool RenderGraphPassDesc::usesTonemap() const

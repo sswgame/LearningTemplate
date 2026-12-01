@@ -33,7 +33,7 @@ namespace
     }
 
     /** @brief 묶음 파일 하나에 파일들을 이어 둔 가짜 묶음 읽기입니다. 앞 · 사이에 다른 바이트를 끼워 구간 시작이 0 이 아니게 한다. */
-    class FakeBundleReader final : public IBundledFileReader
+    class FakeBundledReader final : public IBundledFileReader
     {
     public:
         struct Entry
@@ -43,8 +43,8 @@ namespace
             uint64 _size;
         };
 
-        explicit FakeBundleReader( const utf8* pScratchName )
-            : _bundlePath{ test::makeScratchPath( pScratchName ).str() }
+        explicit FakeBundledReader( const utf8* pScratchName )
+            : _bundledPath{ test::makeScratchPath( pScratchName ).str() }
             , _listEntry{}
         {
         }
@@ -59,7 +59,7 @@ namespace
                 bytes.insert( bytes.end(), content.begin(), content.end() );
                 bytes.push_back( '#' ); // 다음 파일 앞 구분 — 구간 끝을 넘어 읽으면 섞인다
             }
-            return FileUtil::writeFile( FileUtil::toDiskPath( _bundlePath ), bytes.data(), bytes.size() ).has_value();
+            return FileUtil::writeFile( FileUtil::toDiskPath( _bundledPath ), bytes.data(), bytes.size() ).has_value();
         }
 
         AsyncFileHandle open( string_view bundledName ) const override
@@ -67,7 +67,7 @@ namespace
             for ( const Entry& entry : _listEntry )
             {
                 if ( entry._name == bundledName )
-                    return AsyncFileHandle::openNativeRange( PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( _bundlePath ) ), entry._offset, entry._size, entry._name );
+                    return AsyncFileHandle::openNativeRange( PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( _bundledPath ) ), entry._offset, entry._size, entry._name );
             }
             return AsyncFileHandle{};
         }
@@ -87,7 +87,7 @@ namespace
         }
 
     private:
-        string        _bundlePath;
+        string        _bundledPath;
         vector<Entry> _listEntry;
     };
 
@@ -113,9 +113,9 @@ SW_TEST_CASE( BundledContentFileSourceTest, MapsOnlyPathsUnderTheMountRoot )
 }
 
 /** @brief [BundledContentFileSourceTest] 나열은 걸린 경로 아래 경로로 돌려주고, 묶음 안 파일은 구간만 읽힙니다(앞뒤 파일이 섞이지 않는다). */
-SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsFilesInsideTheBundle )
+SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsBundledFiles )
 {
-    FakeBundleReader reader( "BundledContentFileSourceTest.bundle" );
+    FakeBundledReader reader( "BundledContentFileSourceTest.bundle" );
     SW_REQUIRE_TRUE( reader.write( {
         {  "Packs/engine.pack",       "0123456789"},
         {    "Packs/game.pack", "\xEF\xBB\xBFgame"},
@@ -157,7 +157,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsFilesInsideTheBundle )
 /** @brief [BundledContentFileSourceTest] 묶음 안 구간 파일도 비동기 읽기가 파일 기준 위치 · 구간 끝으로 끝납니다(두 백엔드). */
 SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
 {
-    FakeBundleReader reader( "BundledContentFileSourceTest.async.bundle" );
+    FakeBundledReader reader( "BundledContentFileSourceTest.async.bundle" );
     SW_REQUIRE_TRUE( reader.write( {
         { "Packs/first.pack",        "abc"},
         {"Packs/second.pack", "0123456789"}
@@ -200,9 +200,9 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
 }
 
 /** @brief [ContentFileSourceTest] 묶음 소스의 구간 읽기가 통째 읽기의 같은 자리와 같다. 구간은 묶음 파일 안 위치가 아닌 파일 기준이다(밉 범위 읽기, MR-1). */
-SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeReadInBundle )
+SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeBundledRead )
 {
-    FakeBundleReader reader( "ContentFileSourceTest.range.bundle" );
+    FakeBundledReader reader( "ContentFileSourceTest.range.bundle" );
     SW_REQUIRE_TRUE( reader.write( {
         { "Packs/first.pack",        "abc"},
         {"Packs/second.pack", "0123456789"}

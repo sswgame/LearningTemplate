@@ -216,13 +216,13 @@ namespace
         }
 
         /** @brief 빠른 조사자 하나입니다. 먼저 움직입니다. */
-        static SurvivalHorrorInvestigator makeInvestigator( int32 actorID, int32 health = 5, int32 strength = 2 )
+        static SurvivalHorrorInvestigator makeInvestigator( int32 combatantID, int32 health = 5, int32 strength = 2 )
         {
             SurvivalHorrorInvestigator investigator;
-            investigator._speed    = 2.0f;
-            investigator._actorID  = actorID;
-            investigator._health   = health;
-            investigator._strength = strength;
+            investigator._speed       = 2.0f;
+            investigator._combatantID = combatantID;
+            investigator._health      = health;
+            investigator._strength    = strength;
             return investigator;
         }
 
@@ -235,7 +235,7 @@ namespace
             written.writeBytes( encounterBytes.getData(), StateIO::kReflectedHeaderBytes );
             written << static_cast<uint32>( 1 );
             written << investigator._speed;
-            written << investigator._actorID;
+            written << investigator._combatantID;
             written << investigator._health;
             written << investigator._sanity;
             written << investigator._will;
@@ -252,13 +252,13 @@ namespace
             return inoutEncounter.readState( reading );
         }
 
-        /** @brief 조사자 @p actorID 와 괴물이 든 차례입니다. */
-        static TurnOrder makeOrder( int32 actorID )
+        /** @brief 조사자 @p combatantID 와 괴물이 든 차례입니다. */
+        static TurnOrder makeOrder( int32 combatantID )
         {
             TurnOrder order;
             order.initialize( TurnOrderMode::Rounds, 7u );
-            order.addActor( actorID, 2.0f );
-            order.addActor( SurvivalHorrorEncounter::kMonsterActorID, 1.0f );
+            order.addCombatant( combatantID, 2.0f );
+            order.addCombatant( SurvivalHorrorEncounter::kMonsterCombatantID, 1.0f );
             return order;
         }
     };
@@ -1210,7 +1210,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterSurvivesSeedEqualToMixConstant )
 /**
  * @brief [SurvivalHorrorTest] 결함: 겹친 조사자 번호는 차례 하나를 나눠 쓰고 한쪽이 빠지면 다른 쪽의 차례도 사라졌다 — 거절한다
  */
-SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesRepeatedActorID )
+SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesRepeatedCombatantID )
 {
     SW_EXPECT_LOG( "SurvivalHorrorEncounter.RefusedActorID" );
     SurvivalHorrorEncounter encounter;
@@ -1220,17 +1220,17 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesRepeatedActorID )
 /**
  * @brief [SurvivalHorrorTest] 결함: 괴물 번호와 같은 조사자는 괴물과 차례를 나눠 썼다 — 거절한다
  */
-SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesMonsterActorID )
+SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesMonsterCombatantID )
 {
     SW_EXPECT_LOG( "SurvivalHorrorEncounter.RefusedActorID" );
     SurvivalHorrorEncounter encounter;
-    SW_EXPECT_FALSE( encounter.initialize( _monster, { makeInvestigator( SurvivalHorrorEncounter::kMonsterActorID ) }, 1u ) );
+    SW_EXPECT_FALSE( encounter.initialize( _monster, { makeInvestigator( SurvivalHorrorEncounter::kMonsterCombatantID ) }, 1u ) );
 }
 
 /**
  * @brief [SurvivalHorrorTest] 음수 번호도 거절한다(-1 은 "차례 없음" 의 표시이다)
  */
-SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesNegativeActorID )
+SW_TEST_CASE_F( SurvivalHorrorTest, EncounterRefusesNegativeCombatantID )
 {
     SW_EXPECT_LOG( "SurvivalHorrorEncounter.RefusedActorID" );
     SurvivalHorrorEncounter encounter;
@@ -1261,13 +1261,13 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterVictory )
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Ongoing );
 
     const SurvivalHorrorTurnResult first = encounter.playNextTurn();
-    SW_EXPECT_EQUAL( 1, first._actorID );
+    SW_EXPECT_EQUAL( 1, first._combatantID );
     SW_EXPECT_EQUAL( 2, first._horrorSuccesses );
     SW_EXPECT_EQUAL( 2, first._combatSuccesses );
     SW_EXPECT_EQUAL( 1, encounter.getMonsterToughness() );
 
     const SurvivalHorrorTurnResult second = encounter.playNextTurn();
-    SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterActorID, second._actorID );
+    SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterCombatantID, second._combatantID );
     SW_EXPECT_EQUAL( 1, second._targetID );
     SW_EXPECT_EQUAL( 1, second._healthLoss );
     SW_EXPECT_EQUAL( 4, encounter.getInvestigators().front()._health );
@@ -1277,7 +1277,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterVictory )
     SW_EXPECT_EQUAL( 0, encounter.getMonsterToughness() );
     SW_EXPECT_EQUAL( 3, encounter.getTurnCount() );
 
-    SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._actorID );
+    SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._combatantID );
     SW_EXPECT_EQUAL( 3, encounter.getTurnCount() );
 }
 
@@ -1295,7 +1295,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterMonsterTargetsWeakestUntilDefeat )
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { slowerA, slowerB }, 7u, 6 ) );
 
     const SurvivalHorrorTurnResult first = encounter.playNextTurn();
-    SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterActorID, first._actorID );
+    SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterCombatantID, first._combatantID );
     SW_EXPECT_EQUAL( 3, first._targetID ); // 체력이 같으면 번호가 작은 쪽이다
     SW_EXPECT_EQUAL( 2, first._healthLoss );
 
@@ -1342,7 +1342,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStartsWithBrokenInvestigators )
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { makeInvestigator( 1, 0 ) }, 7u ) );
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
     SW_EXPECT_EQUAL( SW_TRUE, encounter.getInvestigators().front()._bDefeated );
-    SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._actorID );
+    SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._combatantID );
 
     SW_REQUIRE_TRUE( encounter.initialize( _monster, {}, 7u ) );
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
@@ -1373,7 +1373,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStateRoundTrip )
     {
         const SurvivalHorrorTurnResult expected = encounter.playNextTurn();
         const SurvivalHorrorTurnResult actual   = restored.playNextTurn();
-        SW_EXPECT_EQUAL( expected._actorID, actual._actorID );
+        SW_EXPECT_EQUAL( expected._combatantID, actual._combatantID );
         SW_EXPECT_EQUAL( expected._combatSuccesses, actual._combatSuccesses );
     }
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( encounter, restored ) );
@@ -1429,20 +1429,20 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterReadRefusesCraftedBytes )
     fixture         = good;
     fixture._health = 0; // 체력이 없는데 남았다
     SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, order, 3, MatchResult::Ongoing ) );
-    fixture          = good;
-    fixture._actorID = SurvivalHorrorEncounter::kMonsterActorID;
-    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( fixture._actorID ), 3, MatchResult::Ongoing ) );
-    fixture          = good;
-    fixture._actorID = -1;
+    fixture              = good;
+    fixture._combatantID = SurvivalHorrorEncounter::kMonsterCombatantID;
+    SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( fixture._combatantID ), 3, MatchResult::Ongoing ) );
+    fixture              = good;
+    fixture._combatantID = -1;
     SW_EXPECT_FALSE( readFixture( encounter, "ghoul", fixture, makeOrder( -1 ), 3, MatchResult::Ongoing ) );
 
     SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, makeOrder( 2 ), 3, MatchResult::Ongoing ) ); // 차례의 사람이 다르다
     TurnOrder noMonster;
     noMonster.initialize( TurnOrderMode::Rounds, 7u );
-    noMonster.addActor( 1, 2.0f );
+    noMonster.addCombatant( 1, 2.0f );
     SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, noMonster, 3, MatchResult::Ongoing ) );
     TurnOrder extra = order;
-    extra.addActor( 2, 1.0f );
+    extra.addCombatant( 2, 1.0f );
     SW_EXPECT_FALSE( readFixture( encounter, "ghoul", good, extra, 3, MatchResult::Ongoing ) );
 }
 
@@ -1451,13 +1451,13 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterReadRefusesCraftedBytes )
  */
 SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
 {
-    struct FixtureActor
+    struct FixtureCombatant
     {
         float32 _speed{ 1.0f };
         float32 _gauge{ 0.0f };
-        int32   _actorID{ 1 };
+        int32   _combatantID{ 1 };
     };
-    const auto read = []( const vector<FixtureActor>& listActor, const vector<int32>& listQueue, int32 round )
+    const auto read = []( const vector<FixtureCombatant>& listCombatant, const vector<int32>& listQueue, int32 round )
     {
         Archive written;
         // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
@@ -1465,19 +1465,19 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
         Archive         blankBytes;
         blank.writeState( blankBytes );
         written.writeBytes( blankBytes.getData(), StateIO::kReflectedHeaderBytes );
-        written << static_cast<uint32>( listActor.size() );
-        for ( const FixtureActor& actor : listActor )
+        written << static_cast<uint32>( listCombatant.size() );
+        for ( const FixtureCombatant& combatant : listCombatant )
         {
-            written << actor._speed;
-            written << actor._gauge;
-            written << actor._actorID;
+            written << combatant._speed;
+            written << combatant._gauge;
+            written << combatant._combatantID;
             written << static_cast<int32>( 0 );
             written << static_cast<uint32>( 0 );
         }
         written << static_cast<uint32>( listQueue.size() );
-        for ( const int32 actorID : listQueue )
+        for ( const int32 combatantID : listQueue )
         {
-            written << actorID;
+            written << combatantID;
         }
         written << round;
         written << static_cast<int64>( TurnOrderMode::Rounds ); // 리플렉션 열거는 int64 로 놓인다
@@ -1487,25 +1487,25 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
         TurnOrder order;
         return order.readState( reading );
     };
-    const FixtureActor actor;
-    SW_EXPECT_TRUE( read( { actor }, { 1 }, 1 ) ); // 형식은 맞다
-    SW_EXPECT_FALSE( read( { actor, actor }, {}, 1 ) );
-    SW_EXPECT_FALSE( read( { actor }, { 2 }, 1 ) );
-    SW_EXPECT_FALSE( read( { actor }, {}, -1 ) );
-    FixtureActor fixture = actor;
-    fixture._speed       = 0.0f;
+    const FixtureCombatant combatant;
+    SW_EXPECT_TRUE( read( { combatant }, { 1 }, 1 ) ); // 형식은 맞다
+    SW_EXPECT_FALSE( read( { combatant, combatant }, {}, 1 ) );
+    SW_EXPECT_FALSE( read( { combatant }, { 2 }, 1 ) );
+    SW_EXPECT_FALSE( read( { combatant }, {}, -1 ) );
+    FixtureCombatant fixture = combatant;
+    fixture._speed           = 0.0f;
     SW_EXPECT_FALSE( read( { fixture }, {}, 1 ) );
-    fixture        = actor;
+    fixture        = combatant;
     fixture._gauge = -1.0f;
     SW_EXPECT_FALSE( read( { fixture }, {}, 1 ) );
 
     TurnOrder order;
     order.initialize( TurnOrderMode::Rounds, 7u );
-    order.addActor( 4, 1.0f );
-    SW_EXPECT_TRUE( order.hasActor( 4 ) );
-    SW_EXPECT_FALSE( order.hasActor( 5 ) );
-    order.removeActor( 4 );
-    SW_EXPECT_FALSE( order.hasActor( 4 ) );
+    order.addCombatant( 4, 1.0f );
+    SW_EXPECT_TRUE( order.hasCombatant( 4 ) );
+    SW_EXPECT_FALSE( order.hasCombatant( 5 ) );
+    order.removeCombatant( 4 );
+    SW_EXPECT_FALSE( order.hasCombatant( 4 ) );
 }
 
 /**

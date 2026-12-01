@@ -150,6 +150,19 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `RHI.CopyQueueSubmits` 입니다. 업로드를 복사 큐에 낸 누적 횟수다(`_bCopyQueue` 가 거짓인 장치는 늘 0). */
+            [[nodiscard]] static bool readCopyQueueSubmitCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHI* const          pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
+                if ( pRHI == nullptr || pRHI->hasDevice() == false )
+                    return false;
+                outValue = static_cast<float64>( pRHI->getDevice().getCopyQueueSubmitCount().get() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readCopyQueue( const GameObjectManager* /*pManager*/, float64& outValue ) { return readCapability( &RHICapabilities::_bCopyQueue, outValue ); }
+
             [[nodiscard]] static bool readGeometryStage( const GameObjectManager* /*pManager*/, float64& outValue ) { return readCapability( &RHICapabilities::_bGeometryStage, outValue ); }
 
             /** @brief 감시 값 `RHI.MaterialTessellation` 입니다. 변위 머티리얼을 그리는 장치면 1 입니다(`RHICapabilities::_bMaterialTessellation` — OpenGL · WebGPU 는 0). */
@@ -226,6 +239,10 @@ namespace sw
                          &RHISubsystemWatchesInternal::readMaterialTessellation, Render );
     SW_AUTOMATION_WATCH( rhiGeometryStage, "RHI.GeometryStage", "1 when pipeline passes can add a geometry stage - 0 on WebGPU and on Vulkan devices without geometryShader",
                          &RHISubsystemWatchesInternal::readGeometryStage, Render );
+    SW_AUTOMATION_WATCH( rhiCopyQueue, "RHI.CopyQueue", "1 when first texture uploads go to a dedicated copy queue - DX12, and Vulkan devices with a transfer-only queue family; 0 elsewhere",
+                         &RHISubsystemWatchesInternal::readCopyQueue, Render );
+    SW_AUTOMATION_WATCH( rhiCopyQueueSubmits, "RHI.CopyQueueSubmits", "Texture uploads sent to the copy queue (cumulative) - stays 0 when RHI.CopyQueue is 0",
+                         &RHISubsystemWatchesInternal::readCopyQueueSubmitCount, Render );
     SW_AUTOMATION_WATCH( rhiTessellationStages, "RHI.TessellationStages", "1 when pipeline passes can add hull and domain stages - 0 on WebGPU and on Vulkan devices without tessellationShader (dzn)",
                          &RHISubsystemWatchesInternal::readTessellationStages, Render );
     SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHISubsystemWatchesInternal::readFormatVariantActive, Render );

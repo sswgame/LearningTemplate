@@ -42,7 +42,7 @@ namespace sw
         PROPERTY()
         uint64 _campaignID{ 0 };
         PROPERTY()
-        uint64 _actorID{ 0 }; ///< 만든 GM
+        uint64 _instigatorID{ 0 }; ///< 만든 GM
         PROPERTY( Name = "_startMs" )
         UnixMilliseconds _start{};
         PROPERTY( Name = "_endMs" )

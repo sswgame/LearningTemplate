@@ -232,7 +232,7 @@ namespace sw
         _time += deltaTime;
         if ( _budgetScale <= 0.0f )
             return 0; // 쉬는 중 — 쌓지도 쓰지도 않는다
-        _budget = MathUtil::min( _pTable->getMaxBudget(), _budget + _pTable->getBudgetPerMinute() / 60.0f * midScale * deltaTime );
+        _budget = MathUtil::min( _pTable->getMaxBudget(), _budget + _pTable->getBudgetPerMinute() / static_cast<float32>( constant::time::kSecondsPerMinute ) * midScale * deltaTime );
 
         int32 spawnCount = 0;
         while ( spawnCount < kMaxSpawnsPerUpdate && preparePending() )

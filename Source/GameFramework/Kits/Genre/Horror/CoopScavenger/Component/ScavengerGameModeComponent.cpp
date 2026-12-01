@@ -104,11 +104,11 @@ namespace sw
             return false;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
         GameStateSettings      settings;
-        settings._clock._secondsPerDay = day._secondsPerDay;
-        settings._clock._startHour     = day._arrivalHour;
-        settings._clock._duskHour      = day._duskHour;
-        settings._pWeatherCatalog      = _pWeatherCatalog;
-        settings._weatherSeed          = _seed;
+        settings._clock._dayLengthSeconds = day._dayLengthSeconds;
+        settings._clock._startHour        = day._arrivalHour;
+        settings._clock._duskHour         = day._duskHour;
+        settings._pWeatherCatalog         = _pWeatherCatalog;
+        settings._weatherSeed             = _seed;
         if ( GameStateComponent::openOnOwner( *this, settings ) == nullptr )
             return false; // 까닭은 월드 상태가 남겼다
         if ( openExpedition() == false )

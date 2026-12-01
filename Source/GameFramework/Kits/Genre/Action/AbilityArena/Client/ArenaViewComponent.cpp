@@ -70,9 +70,9 @@ namespace sw
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Finished projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _projectilePoolSize;
         PROPERTY( Required, Category = "Look", DisplayName = "Unit Tints", Tooltip = "Multiplies the palette texture of each unit kind's model (every key must be written)" )
-        EnumArray<ArenaUnitKind, float4> _arrUnitTint;
-        PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Meta = "Color", Tooltip = "Colour of the projectile sphere" )
-        float4 _projectileTint;
+        EnumArray<ArenaUnitKind, SRGBColor> _arrUnitTint;
+        PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Tooltip = "Colour of the projectile sphere" )
+        SRGBColor _projectileTint;
 
         SW_TRANSIENT MaterialTintCache _tintCache;
         SW_TRANSIENT PrefabPool        _projectilePool;   ///< 투사체의 모습. 탄 자체는 디렉터의 시뮬레이션이다

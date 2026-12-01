@@ -9,7 +9,7 @@
  *          가리킨다 — 그래서 이 구조체들의 배치는 구성(개발 · 배포)마다 같다(언리얼 `WITH_METADATA` 는 같은 칸을 `#if` 로 가른다).
  */
 #pragma once
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Reflection/ReflectMetadataBox.h"
 

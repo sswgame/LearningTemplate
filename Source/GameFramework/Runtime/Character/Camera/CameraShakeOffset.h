@@ -47,7 +47,7 @@ namespace sw
 {
     /**
      * @brief 충격 하나의 모양입니다. 크기, 길이, 진동수, 감쇠 시간, 거리 감쇠 반지름을 담습니다.
-     * @details 크기는 `amplitude × 남은 비율 × e^(-t/decayTime)` 으로 줄어 길이 끝에서 정확히 0 이 된다. 그래서 툭 끊기지 않는다.
+     * @details 크기는 `amplitude × 남은 비율 × e^(-t/decaySeconds)` 으로 줄어 길이 끝에서 정확히 0 이 된다. 그래서 툭 끊기지 않는다.
      *          위상은 흐른 시간으로 간다. 남은 시간으로 가면 끝나기 직전이 가장 크게 튄다.
      *          듣는 쪽이 원점에서 `falloffRadius` 이상 멀면 0 이고, 그 안은 거리에 따라 선형으로 줄인다. 반지름이 0 이면 거리와 상관없다.
      */
@@ -56,7 +56,7 @@ namespace sw
         float32  _amplitude{ 1.0f };                               ///< 최대 흔들림(위치는 m, 회전은 그 `_rotationScale` 배 rad)
         Duration _durationSeconds{ Duration::fromSeconds( 0.5 ) }; ///< 길이
         float32  _frequency{ 30.0f };                              ///< 위상 속도(rad/s)
-        float32  _decayTime{ 0.0f };                               ///< 지수 감쇠 시간 상수(s). 0 이면 남은 비율로만 준다
+        Duration _decaySeconds{ Duration::zero() };                ///< 지수 감쇠 시간 상수. 0 이면 남은 비율로만 준다
         float32  _falloffRadius{ 0.0f };                           ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
         float32  _rotationScale{ 0.0f };                           ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
     };
@@ -113,15 +113,15 @@ namespace sw
     /**
      * @brief 시야각 킥 · 줌 펀치 하나의 모양입니다. 언리얼 Camera Modifier 의 FOV 효과, Cinemachine Impulse 의 렌즈 채널에 해당합니다.
      * @details 시야각(직교는 화면 높이)에 `1 + amount × 포락선` 을 곱한다. + 는 넓어지고(달리기나 부스트 킥), - 는 좁아진다(사격이나 착탄 줌 펀치).
-     *          포락선은 오르기(`_attackTime`), 버티기(`_holdTime`), 내리기(`_releaseTime`)이고, 오르내림은 블렌드 곡선과 같은 보간 함수
+     *          포락선은 오르기(`_attackSeconds`), 버티기(`_holdSeconds`), 내리기(`_releaseSeconds`)이고, 오르내림은 블렌드 곡선과 같은 보간 함수
      *          (`BlendCurveDef::evaluateWeight`, SmoothStep)를 쓴다. 그래서 끝에서 정확히 0 이고 툭 끊기지 않는다.
      */
     struct CameraFieldOfViewKickDef
     {
-        float32 _amount{ 0.1f };      ///< 최대 배율 변화(비율). + 는 넓게, - 는 좁게
-        float32 _attackTime{ 0.05f }; ///< 0 에서 최대까지(s)
-        float32 _holdTime{ 0.0f };    ///< 최대를 버티는 시간(s)
-        float32 _releaseTime{ 0.3f }; ///< 최대에서 0 까지(s)
+        float32  _amount{ 0.1f };                                 ///< 최대 배율 변화(비율). + 는 넓게, - 는 좁게
+        Duration _attackSeconds{ Duration::fromSeconds( 0.05 ) }; ///< 0 에서 최대까지
+        Duration _holdSeconds{ Duration::zero() };                ///< 최대를 버티는 시간
+        Duration _releaseSeconds{ Duration::fromSeconds( 0.3 ) }; ///< 최대에서 0 까지
     };
 } // namespace sw
 
@@ -133,7 +133,7 @@ namespace sw
         CameraFieldOfViewKickDef _def{};
         float32                  _elapsed{ 0.0f };
 
-        bool isFinished() const { return _elapsed >= _def._attackTime + _def._holdTime + _def._releaseTime; }
+        bool isFinished() const { return _elapsed >= ( _def._attackSeconds + _def._holdSeconds + _def._releaseSeconds ).toSecondsFloat32(); }
         /** @brief 지금의 포락선(0..1)입니다. 끝났으면 0 입니다. */
         float32 computeEnvelope() const;
     };

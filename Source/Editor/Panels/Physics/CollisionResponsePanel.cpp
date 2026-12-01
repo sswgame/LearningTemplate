@@ -13,8 +13,8 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -171,7 +171,7 @@ namespace sw::editor
                         }
                         bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
                         bHovered = ImGui::IsItemHovered();
-                        EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
+                        EditorAutomationMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
                     }
                     if ( bClicked )
                         (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다
@@ -187,7 +187,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorSelfTestMarks::record( "collisionResponses.grid" );
+        EditorAutomationMarks::record( "collisionResponses.grid" );
     }
 
     void CollisionResponsePanel::drawPairTable()

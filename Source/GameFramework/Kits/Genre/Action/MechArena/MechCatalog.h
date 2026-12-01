@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _knockback{ 0.0f }; ///< 맞은 쪽을 밀어내는 거리
         PROPERTY( Min = 0.0 )
-        float32 _range{ 0.0f }; ///< Melee 의 닿는 거리(Shot · Special 은 탄의 사거리를 쓴다)
+        optional<float32> _range{}; ///< Melee 의 닿는 거리(Melee 는 적어야 한다. Shot · Special 은 비어 탄의 사거리를 쓴다)
         PROPERTY( Min = 0.0 )
         float32 _homing{ 0.0f }; ///< 록온 대상 쪽으로 꺾는 최대 각속도(0이면 곧게 간다). Shot · Special 모두 이 값을 탄의 유도(`ProjectileDef::_homingRate`)에 더한다
         PROPERTY( Min = 0.0 )
@@ -249,7 +249,7 @@ namespace sw
         };
         /** @brief 이 에셋 종류입니다(등록은 `MechCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `data/mechs.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule{ "game/", {}, "/data/mechs.xml" } );
+            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule::game( "/data/mechs.xml" ) );
 
         MechCatalog();
 

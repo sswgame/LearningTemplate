@@ -20,8 +20,8 @@ namespace sw
         struct PointLightComponentInternal
         {
             /// @brief 기본 점광 값입니다. 주광(따뜻한 색)과 구분되도록 차가운 색에서 출발합니다.
-            static constexpr float3  kDefaultColor{ 0.55f, 0.75f, 1.0f };
-            static constexpr float32 kDefaultIntensity{ 2.0f };
+            static constexpr SRGBColor kDefaultColor{ 0.55f, 0.75f, 1.0f };
+            static constexpr float32   kDefaultIntensity{ 2.0f };
         };
     } // namespace
 

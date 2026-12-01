@@ -6,7 +6,7 @@
 
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -33,7 +33,7 @@ namespace sw
         return reason;
     }
 
-    uint32 UIStylePass::update( WidgetTree& tree, UIStyleSet& styleSet, bool bNavigationMode )
+    uint32 UIStylePass::update( WidgetTree& tree, UIStyleResolver& styleResolver, bool bNavigationMode )
     {
         if ( tree._listStyleDirty.empty() )
             return 0;
@@ -54,18 +54,18 @@ namespace sw
                 if ( ( pAncestor->_dirtyFlags & WidgetDirty::kStyle ) != 0 )
                     pStart = pAncestor;
             }
-            restyledCount += restyle( *pStart, styleSet, bNavigationMode );
+            restyledCount += restyle( *pStart, styleResolver, bNavigationMode );
         }
         return restyledCount;
     }
 
-    uint32 UIStylePass::restyle( Widget& widget, UIStyleSet& styleSet, bool bNavigationMode )
+    uint32 UIStylePass::restyle( Widget& widget, UIStyleResolver& styleResolver, bool bNavigationMode )
     {
         const bool bSelfDirty = ( widget._dirtyFlags & WidgetDirty::kStyle ) != 0;
         // 부모는 목표(공유하는) 스타일로 쓴다. 전환 중인 보간 값을 물려받으면 공유 키가 프레임마다 바뀐다.
         const UIComputedStyle*                  pParentStyle = widget.getParent() != nullptr ? widget.getParent()->_computedStyle.get() : nullptr;
         uint64                                  ancestorKey{ 0 };
-        const shared_ptr<const UIComputedStyle> style             = styleSet.computeStyle( widget, pParentStyle, bNavigationMode, ancestorKey );
+        const shared_ptr<const UIComputedStyle> style             = styleResolver.computeStyle( widget, pParentStyle, bNavigationMode, ancestorKey );
         const uint32                            changedProperties = UIComputedStyle::computeChangedProperties( widget._computedStyle.get(), style.get() );
         const bool                              bPropagate        = style != widget._computedStyle || ancestorKey != widget._styleAncestorKey;
         const uint32                            styleStates       = widget.computeStyleStates();
@@ -87,7 +87,7 @@ namespace sw
         {
             Widget& child = *pChild;
             if ( bPropagate || ( child._dirtyFlags & WidgetDirty::kStyle ) != 0 )
-                restyledCount += restyle( child, styleSet, bNavigationMode );
+                restyledCount += restyle( child, styleResolver, bNavigationMode );
         }
         return restyledCount;
     }

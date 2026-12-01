@@ -305,7 +305,7 @@ namespace sw
         return false;
     }
 
-    void LiveOpsLogic::putEvent( const LiveEventDef& definition, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void LiveOpsLogic::putEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveEventRules::isValid( definition ) == false )
         {
@@ -321,11 +321,11 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "liveops/%#", definition._eventID );
-        pendingJob.setOperatorAudit( actor, "liveops.event.put", subject.view(), now, memo );
+        pendingJob.setOperatorAudit( instigator, "liveops.event.put", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void LiveOpsLogic::putEventJSON( string_view definitionJSON, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void LiveOpsLogic::putEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         LiveEventDef definition;
         if ( LiveOpsProtocol::readEventJSON( definitionJSON, definition ) == false )
@@ -333,7 +333,7 @@ namespace sw
             _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // JSON 이 아니거나 모르는 필드가 있다
             return;
         }
-        putEvent( definition, actor, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
+        putEvent( definition, instigator, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
     }
 
     void LiveOpsLogic::collectEventJSON( vector<string>& outListJSON ) const
@@ -372,7 +372,7 @@ namespace sw
         }
     }
 
-    void LiveOpsLogic::removeEvent( string_view eventID, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void LiveOpsLogic::removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveOpsLimit::isValidKey( eventID, LiveOpsLimit::kMaxIDSize ) == false )
         {
@@ -383,7 +383,7 @@ namespace sw
         pendingJob._change.erase( LiveOpsLogicInternal::getEventTable(), eventID );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "liveops/%#", eventID );
-        pendingJob.setOperatorAudit( actor, "liveops.event.remove", subject.view(), now, memo );
+        pendingJob.setOperatorAudit( instigator, "liveops.event.remove", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 

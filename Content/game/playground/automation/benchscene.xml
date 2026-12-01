@@ -99,7 +99,7 @@
                     _rigLookBob="0.35"
                     _rigLookBobRate="1.7"
                     _rigLookDepth="-1.1"
-                    _rigStillTime="1"
+                    _rigStillSeconds="1"
                     _rigSwayAngle="25.7831"
                     _rigSwayRate="2.2"
                     _rigMinHalfExtent="2"

@@ -19,7 +19,7 @@ namespace sw
     class IHTTPClient;
 
     /** @brief 올릴 묶음 — 묶음 폴더의 매니페스트와 파일들입니다. */
-    struct CrashReportUploadBundle
+    struct CrashReportPayload
     {
         vector<AbsolutePath> _listFilePath{}; ///< 덤프 · 컨텍스트 · 스택 · 빵부스러기 · 로그(매니페스트 제외)
         string               _folder{};
@@ -42,7 +42,7 @@ namespace sw
         ICrashReportUploader& operator=( const ICrashReportUploader& ) = default;
         virtual ~ICrashReportUploader()                                = default;
 
-        virtual TelemetryUploadResult upload( const CrashReportUploadBundle& bundle ) = 0;
+        virtual TelemetryUploadResult upload( const CrashReportPayload& payload ) = 0;
     };
 } // namespace sw
 
@@ -55,7 +55,7 @@ namespace sw
     class SW_API NullCrashReportUploader final : public ICrashReportUploader
     {
     public:
-        TelemetryUploadResult upload( const CrashReportUploadBundle& bundle ) override;
+        TelemetryUploadResult upload( const CrashReportPayload& payload ) override;
     };
 } // namespace sw
 
@@ -75,7 +75,7 @@ namespace sw
         /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
         HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint );
 
-        TelemetryUploadResult upload( const CrashReportUploadBundle& bundle ) override;
+        TelemetryUploadResult upload( const CrashReportPayload& payload ) override;
 
     private:
         SecureURL    _endpoint;

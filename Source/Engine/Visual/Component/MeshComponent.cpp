@@ -45,6 +45,7 @@ namespace sw
         , _appearSeconds{ Duration::fromMilliseconds( 400 ) }
         , _appearance{ 1.0f }
         , _appearanceRate{ 0.0f }
+        , _cameraFade{}
         , _bTeleportAppearPending{ false }
         , _lodIndex{ 0 }
         , _pPrimitiveRegistry{ nullptr }
@@ -550,13 +551,27 @@ namespace sw
         markRenderStateDirty();
     }
 
-    void MeshComponent::setHighlight( InstanceHighlightStyle style, const float3& color )
+    void MeshComponent::setHighlight( InstanceHighlightStyle style, const float3& color, float32 opacity )
     {
-        const InstanceHighlight highlight{ style, color };
+        const InstanceHighlight highlight{ style, color, opacity };
         if ( _highlight == highlight )
             return;
         _highlight = highlight;
         markRenderStateDirty();
+    }
+
+    void MeshComponent::setCameraFade( const InstanceCameraFade& fade )
+    {
+        if ( _cameraFade == fade )
+            return;
+        _cameraFade = fade;
+        markRenderStateDirty();
+    }
+
+    void MeshComponent::setCameraFadeOnObject( const GameObject& owner, const InstanceCameraFade& fade )
+    {
+        owner.forEachComponentOfType<MeshComponent>( [&fade]( MeshComponent* pMesh )
+        { pMesh->setCameraFade( fade ); } );
     }
 
     void MeshComponent::setRenderFlags( const PrimitiveRenderFlags& renderFlags )

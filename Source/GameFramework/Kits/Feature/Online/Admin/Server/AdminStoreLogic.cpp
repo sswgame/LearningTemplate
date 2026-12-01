@@ -50,9 +50,9 @@ namespace sw
             static AdminServiceResult refuseForRole( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply )
             {
                 ServiceAuditEntry audit;
-                audit._actor   = ServiceAuditLog::makeOperatorActor( command._adminID );
-                audit._action  = "admin.command";
-                audit._subject = audit._actor;
+                audit._instigator = ServiceAuditLog::makeOperatorInstigator( command._adminID );
+                audit._action     = "admin.command";
+                audit._subject    = audit._instigator;
                 StringBuilder<constant::buffer::kMax32> after;
                 after.appendFormat( "method %#", static_cast<uint32>( command._method ) );
                 audit._after = string( after.view() );
@@ -88,8 +88,8 @@ namespace sw
                 message._senderName         = kGMSenderName;
                 message._bLiteralText       = SW_TRUE;
                 message._fundingHolder      = LedgerHolder::makeMint();
-                message._actorID            = command._adminID;
-                message._actorKind          = LedgerActorKind::Admin;
+                message._instigatorID       = command._adminID;
+                message._instigatorKind     = LedgerInstigatorKind::Admin;
                 message._created            = command._now;
                 message._expires            = command._now + ServiceMailConstant::kDefaultRetention;
                 message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
@@ -110,14 +110,14 @@ namespace sw
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 const bool            bRefund = bGrant == false && request._bRefund == SW_TRUE;
                 LedgerTransferRequest transfer;
-                transfer._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAdminScope( command._adminID ), command._keyHigh, command._keyLow );
-                transfer._reason     = bGrant ? "admin.grant" : ( bRefund ? "refund.revoke" : "admin.revoke" );
-                transfer._memo       = request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                transfer._pPolicy    = command._pPolicy;
-                transfer._time       = command._now;
-                transfer._actorID    = command._adminID;
-                transfer._actorKind  = LedgerActorKind::Admin;
-                transfer._bAllowDebt = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
+                transfer._journalKey     = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAdminScope( command._adminID ), command._keyHigh, command._keyLow );
+                transfer._reason         = bGrant ? "admin.grant" : ( bRefund ? "refund.revoke" : "admin.revoke" );
+                transfer._memo           = request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
+                transfer._pPolicy        = command._pPolicy;
+                transfer._time           = command._now;
+                transfer._instigatorID   = command._adminID;
+                transfer._instigatorKind = LedgerInstigatorKind::Admin;
+                transfer._bAllowDebt     = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
                 if ( bGrant )
                     transfer.addPosting( LedgerHolder::makeMint(), account, request._assetID, magnitude );
                 else
@@ -288,7 +288,7 @@ namespace sw
                 if ( const AdminServiceResult checked = validateTargets( connection, command ); checked != AdminResult::Ok )
                     return checked;
                 ServiceAuditEntry audit;
-                audit._actor              = ServiceAuditLog::makeOperatorActor( command._adminID );
+                audit._instigator         = ServiceAuditLog::makeOperatorInstigator( command._adminID );
                 audit._subject            = makeSubject( request._accountID );
                 audit._memo               = request._memo;
                 audit._time               = command._now;
@@ -334,7 +334,7 @@ namespace sw
                         campaign._bLiteralText   = SW_TRUE;
                         campaign._start          = request._start;
                         campaign._end            = request._end;
-                        campaign._actorID        = command._adminID;
+                        campaign._instigatorID   = command._adminID;
                         staged                   = ServiceMailCampaign::stageCreate( campaign, inoutTransaction ) ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kInvalidRequest );
                         audit._action            = "admin.campaign";
                         StringBuilder<constant::buffer::kMax32> subject;
@@ -448,13 +448,13 @@ namespace sw
                     line._reason           = entry._reason;
                     line._memo             = entry._memo;
                     line._time             = entry._time;
-                    line._actorID          = entry._actorID;
-                    line._actorKind        = entry._actorKind;
+                    line._instigatorID     = entry._instigatorID;
+                    line._instigatorKind   = entry._instigatorKind;
                     for ( const LedgerPosting& posting : entry._listPosting )
                     {
                         const int64 sign = posting._to == account ? 1 : ( posting._from == account ? -1 : 0 );
                         if ( sign != 0 )
-                            line._listChange.push_back( LedgerBalance{ posting._assetID.getText(), sign * posting._amount, 0 } );
+                            line._listChange.push_back( LedgerBalance{ posting._assetID, sign * posting._amount, 0 } );
                     }
                 }
                 StringBuilder<constant::buffer::kMax32> subject;
@@ -563,7 +563,7 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
-        const string scope = ServiceAuditLog::makeOperatorActor( command._adminID );
+        const string scope = ServiceAuditLog::makeOperatorInstigator( command._adminID );
         return AdminStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
         {
             // 시도마다 운영자 등급부터 다시 읽어 커밋 조건으로 건다 — 읽기와 커밋 사이에 강등된 운영자의 명령이 들어가지 않는다(읽은 대상 상태 · 등급도 같이 조건이 된다).
@@ -615,11 +615,11 @@ namespace sw
         ServiceTransaction transaction;
         transaction.put( getRoleTable(), ServiceKeyUtil::makeHex64( accountID ), AdminRoleRecord{ role, {} }, ServiceRecord::kAbsentVersion );
         ServiceAuditEntry audit;
-        audit._actor   = "system.bootstrap";
-        audit._action  = "admin.role";
-        audit._subject = AdminStoreLogicInternal::makeSubject( accountID );
-        audit._after   = toString( role );
-        audit._time    = now;
+        audit._instigator = "system.bootstrap";
+        audit._action     = "admin.role";
+        audit._subject    = AdminStoreLogicInternal::makeSubject( accountID );
+        audit._after      = toString( role );
+        audit._time       = now;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( now.count() ) );
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         return committed == ServiceStoreResult::Ok || committed == ServiceStoreResult::Conflict ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );

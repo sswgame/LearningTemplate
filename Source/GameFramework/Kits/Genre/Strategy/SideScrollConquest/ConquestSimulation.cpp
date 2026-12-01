@@ -481,7 +481,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return 0;
         const ConquestRules& rules       = _pCatalog->getRules();
-        const int32          byTime      = static_cast<int32>( _elapsed / 60.0f * rules._waveCountPerMinute );
+        const int32          byTime      = static_cast<int32>( _elapsed / static_cast<float32>( constant::time::kSecondsPerMinute ) * rules._waveCountPerMinute );
         const int32          byTerritory = MathUtil::max( 0, computeTerritory() - 1 ) * rules._waveCountPerSite;
         return rules._waveBaseCount + byTime + byTerritory;
     }

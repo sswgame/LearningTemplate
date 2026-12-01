@@ -31,8 +31,8 @@ struct DisplayEncode
     static float3 encode( float3 nits );
 };
 
-/// SDR 화면이 신호를 보이는 감마 — 출력 신호(톤맵 결과)를 디스플레이 기준 선형으로 풀 때 쓴다.
-static const float kDisplaySignalGamma = 2.2f;
+/// SDR 화면이 신호를 보이는 감마 — 출력 신호(톤맵 결과)를 디스플레이 기준 선형으로 풀 때 쓴다(C++ FrameDisplayEncode 와 같은 정의).
+static const float kDisplaySignalGamma = SW_DISPLAY_SIGNAL_GAMMA;
 /// PQ(SMPTE ST 2084)가 나타내는 최대 휘도(nits) — C++ `DisplayEncoding::kPQMaxNits`.
 static const float kDisplayPQMaxNits = 10000.0f;
 /// scRGB 의 1.0 이 뜻하는 휘도(nits) — C++ `DisplayEncoding::kScRGBReferenceNits`.

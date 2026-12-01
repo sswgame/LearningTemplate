@@ -135,11 +135,11 @@ namespace sw
         PROPERTY()
         hashed_string _target{};
         PROPERTY()
-        string _tag{};
+        optional<string> _tag{};
         PROPERTY()
-        string _characterTag{};
+        optional<string> _characterTag{};
         PROPERTY()
-        hashed_string _occupied{};
+        optional<hashed_string> _occupied{};
     };
 
     // 규칙 동작은 원소마다 칸 구조체 하나다. 받는 칸이 구조체에서 나오므로, 그 동작이 받지 않는 칸은 칸 읽기가 오류로 낸다
@@ -156,9 +156,9 @@ namespace sw
         PROPERTY()
         hashed_string _part{};
         PROPERTY()
-        string _itemTag{};
+        optional<string> _itemTag{};
         PROPERTY()
-        hashed_string _region{};
+        optional<hashed_string> _region{};
     };
 
     /** @brief `<Variant>` 의 칸입니다. */

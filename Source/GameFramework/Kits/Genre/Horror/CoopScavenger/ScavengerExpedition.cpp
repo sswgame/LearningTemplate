@@ -132,7 +132,7 @@ namespace sw
         // 위성은 날씨 테이블의 계절이다. 그날의 시드로 굴린 위성 날씨를 공유 날씨에 바로 적용한다.
         WeatherState moonWeather;
         moonWeather.initialize( _pWeatherCatalog, makeDaySeed( _seed, dayIndex, 0x57u ), _pMoon->_id );
-        _pWeather->forceWeather( moonWeather.getCurrent(), moonWeather.getRemaining(), true ); // 날씨 줄이 없는 표면 그대로다
+        _pWeather->forceWeather( moonWeather.getCurrent(), Duration::fromSeconds( moonWeather.getRemaining() ), true ); // 날씨 줄이 없는 표면 그대로다
 
         const float32 valueScale = computeWeatherValue( "scrapValue" );
         const uint32  layoutSeed = makeDaySeed( _seed ^ _pMoon->_id.getHash(), dayIndex, 0x46u );
@@ -168,7 +168,7 @@ namespace sw
         if ( bNotUpdatable )
             return;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
-        _hoursOnMoon += deltaTime * 24.0f / day._secondsPerDay;
+        _hoursOnMoon += deltaTime * 24.0f / day._dayLengthSeconds.toSecondsFloat32();
         const float32 hour = day._arrivalHour + _hoursOnMoon;
 
         for ( ScavengerCrewMember& member : _listCrew )

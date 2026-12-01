@@ -176,9 +176,9 @@ namespace sw
         PROPERTY( Name = "_timeMs" )
         UnixMilliseconds _time{};
         PROPERTY()
-        uint64 _actorID{ 0 };
+        uint64 _instigatorID{ 0 };
         PROPERTY()
-        LedgerActorKind _actorKind{ LedgerActorKind::System };
+        LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
     };
 } // namespace sw
 

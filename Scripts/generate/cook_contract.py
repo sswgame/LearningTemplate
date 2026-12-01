@@ -34,7 +34,7 @@ def make_header_text(spec: CookContractConfig) -> str:
     """생성 헤더의 전체 글입니다."""
     list_backend_row = [
         ", ".join(
-            [backend.name, f'"{backend.shader_folder}"', backend.shader_target, backend.command_line_argument, f'"{backend.command_line_name}"',
+            [backend.name, f'"{backend.shader_folder}"', backend.command_line_argument, f'"{backend.command_line_name}"',
              f'"{backend.module_name}"']
         )
         for backend in spec.list_backend
@@ -42,19 +42,19 @@ def make_header_text(spec: CookContractConfig) -> str:
     backend_order_text = "\n\n".join(_emit_macro(f"SW_RHI_BACKEND_ORDER_{platform}", list(list_name)) for platform, list_name in spec.map_backend_order_by_platform.items())
     backend_order_text += "\n\n" + "\n\n".join(_emit_macro(f"SW_RHI_SCENARIO_BACKENDS_{platform}", list(list_name)) for platform, list_name in spec.map_scenario_backends_by_platform.items())
     list_exclusion_row = [f"{target}, {group}" for target, list_group in spec.map_excluded_kind_by_target.items() for group in list_group]
-    list_unit_limit_row = [f"{backend.shader_target}, {backend.stage_texture_unit_limit}" for backend in spec.list_backend if backend.stage_texture_unit_limit is not None]
-    unit_limit_define_text = "\n".join(f"#define SW_STAGE_TEXTURE_UNIT_LIMIT_{backend.shader_target} {backend.stage_texture_unit_limit}"
+    list_unit_limit_row = [f"{backend.name}, {backend.stage_texture_unit_limit}" for backend in spec.list_backend if backend.stage_texture_unit_limit is not None]
+    unit_limit_define_text = "\n".join(f"#define SW_STAGE_TEXTURE_UNIT_LIMIT_{backend.name} {backend.stage_texture_unit_limit}"
                                     for backend in spec.list_backend if backend.stage_texture_unit_limit is not None)
-    list_storage_limit_row = [f"{backend.shader_target}, {backend.stage_storage_buffer_limit}" for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None]
-    storage_limit_define_text = "\n".join(f"#define SW_STAGE_STORAGE_BUFFER_LIMIT_{backend.shader_target} {backend.stage_storage_buffer_limit}"
+    list_storage_limit_row = [f"{backend.name}, {backend.stage_storage_buffer_limit}" for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None]
+    storage_limit_define_text = "\n".join(f"#define SW_STAGE_STORAGE_BUFFER_LIMIT_{backend.name} {backend.stage_storage_buffer_limit}"
                                        for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None)
     return make_generated_header("cook_contract", COOK_CONTRACT_CONFIG_RELATIVE, f"""//
 // 쿠킹 표 둘의 C++ 쪽 표현이다. 엔진의 쿠커(PackCooker · ShaderCooker)가 이것을 읽는다.
 
 /**
  * @brief RHI 백엔드 표입니다. 줄 순서 = RHIBackend 열거값입니다.
- * @details X( Backend, ShaderFolder, ShaderTarget, CommandLineArgument, CommandLineName, Module )
- *          Backend = RHIBackend 열거자, ShaderFolder = 셰이더 바이너리 폴더 이름, ShaderTarget = ShaderTargetFormat 열거자,
+ * @details X( Backend, ShaderFolder, CommandLineArgument, CommandLineName, Module )
+ *          Backend = RHIBackend 열거자(셰이더 컴파일 대상도 이 값이다), ShaderFolder = 셰이더 바이너리 폴더 이름,
  *          CommandLineArgument = CommandLineArgument 열거자, CommandLineName = 명령줄 플래그 · 쿠커가 받는 백엔드마다 하나뿐인 이름(소문자 문자열),
  *          Module = 장치 모듈 이름(문자열). 뒤에 열이 늘 수 있으니 쓰는 쪽은 쓰는 열 뒤를 `...` 로 받는다.
  */
@@ -67,21 +67,21 @@ def make_header_text(spec: CookContractConfig) -> str:
 {backend_order_text}
 
 /**
- * @brief 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`stage_texture_unit_limit`). X( ShaderTarget, Limit ) — 한도가 null 인 백엔드(텍스처가 고정 칸이 아니다)는 줄이 없습니다.
+ * @brief 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`stage_texture_unit_limit`). X( Backend, Limit ) — 한도가 null 인 백엔드(텍스처가 고정 칸이 아니다)는 줄이 없습니다.
  * @details 쿠킹의 계약 검사(`ShaderBindingValidatorIssue`)가 넘는 바이너리를 오류로 세고, GL 장치 초기화가 이보다 작은 드라이버를 거절합니다.
  */
 {_emit_macro("SW_STAGE_TEXTURE_UNIT_LIMIT_TABLE", list_unit_limit_row)}
 
-// 같은 값의 대상별 상수입니다(`SW_STAGE_TEXTURE_UNIT_LIMIT_<ShaderTarget>`) — 장치 검사(shaderslot::gl::kFragmentTextureUnitBudget)가 constexpr 로 읽습니다.
+// 같은 값의 대상별 상수입니다(`SW_STAGE_TEXTURE_UNIT_LIMIT_<Backend>`) — 장치 검사(shaderslot::gl::kFragmentTextureUnitBudget)가 constexpr 로 읽습니다.
 {unit_limit_define_text}
 
 /**
- * @brief 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다(`stage_storage_buffer_limit`). X( ShaderTarget, Limit ) — 한도가 null 인 백엔드는 줄이 없습니다.
+ * @brief 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다(`stage_storage_buffer_limit`). X( Backend, Limit ) — 한도가 null 인 백엔드는 줄이 없습니다.
  * @details 컴파일러가 그 형식에 `SW_STAGE_STORAGE_BUFFER_LIMIT` 로 넣고(셰이더가 이 값으로 칸을 뺀다), WebGPU 장치가 어댑터 한도와 대조합니다.
  */
 {_emit_macro("SW_STAGE_STORAGE_BUFFER_LIMIT_TABLE", list_storage_limit_row)}
 
-// 같은 값의 대상별 상수입니다(`SW_STAGE_STORAGE_BUFFER_LIMIT_<ShaderTarget>`) — 장치 검사(shaderslot::wgpu::kStageStorageBufferBudget)가 constexpr 로 읽습니다.
+// 같은 값의 대상별 상수입니다(`SW_STAGE_STORAGE_BUFFER_LIMIT_<Backend>`) — 장치 검사(shaderslot::wgpu::kStageStorageBufferBudget)가 constexpr 로 읽습니다.
 {storage_limit_define_text}
 
 /**

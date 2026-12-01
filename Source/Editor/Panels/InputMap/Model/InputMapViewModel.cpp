@@ -23,7 +23,7 @@
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Map/InputMapBundle.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
@@ -139,7 +139,7 @@ namespace sw::editor
 
     bool InputMapViewModel::isDocumentPath( string_view assetPath )
     {
-        return StringUtil::endsWith( assetPath, kMapSuffix, TextCase::IgnoreCase ) || InputMapBundle::isSettingsFile( assetPath );
+        return StringUtil::endsWith( assetPath, kMapSuffix, TextCase::IgnoreCase ) || InputMapSourceList::isSettingsFile( assetPath );
     }
 
     string InputMapViewModel::getDefaultDocument()
@@ -152,8 +152,8 @@ namespace sw::editor
         const string  pathText{ path };
         const AssetID assetID{ pathText };
         outStaged          = std::make_unique<InputMap>();
-        const bool bLoaded = isBundlePath( path ) ? InputMapBundle::validateSettings( assetID ) && InputMapBundle::loadFromSettings( *outStaged, assetID )
-                                                  : outStaged->loadFromAsset( assetID );
+        const bool bLoaded = isSourceListPath( path ) ? InputMapSourceList::validateSettings( assetID ) && InputMapSourceList::loadFromSettings( *outStaged, assetID )
+                                                      : outStaged->loadFromAsset( assetID );
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotReloadInputMap", "Could not reload InputMap from %# - keeping the edited bindings", pathText.c_str() );
@@ -177,9 +177,9 @@ namespace sw::editor
         // 패널은 에셋의 기본 바인딩(`<InputMap>`)을 편집한다. 읽기(`loadDocument`)와 같은 형식, 같은 위치에 쓴다.
         // 플레이어 리매핑은 UserSettings 의 `keyBinding` 설정이 사용자 파일에 보관한다.
         const string pathText{ path };
-        if ( isBundlePath( path ) )
+        if ( isSourceListPath( path ) )
         {
-            if ( saveBundle( writer, path ) == false )
+            if ( saveSources( writer, path ) == false )
             {
                 SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
                 return false;
@@ -201,18 +201,18 @@ namespace sw::editor
         return true;
     }
 
-    bool InputMapViewModel::isBundlePath( string_view path )
+    bool InputMapViewModel::isSourceListPath( string_view path )
     {
-        return InputMapBundle::isSettingsFile( path );
+        return InputMapSourceList::isSettingsFile( path );
     }
 
-    bool InputMapViewModel::saveBundle( AssetWriter& writer, string_view path ) const
+    bool InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
     {
         // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 다른 게임과 함께 쓰는 공통 파일의 주석과 차례를 지키고, 함께 쓰는 파일을 말없이 바꾸지 않는다.
         vector<AssetID> listAsset;
         InputMap        onDisk;
         const InputMap& inputMap = *_pInputMap;
-        const bool      bHasDisk = InputMapBundle::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadBundle( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        const bool      bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string editedText;
@@ -257,9 +257,9 @@ namespace sw::editor
     string InputMapViewModel::captureText( string_view path ) const
     {
         string text;
-        if ( isBundlePath( path ) == false )
+        if ( isSourceListPath( path ) == false )
             return _pInputMap->saveToString( text ) ? text : string{};
-        // 묶음은 파일마다 몫을 이어 쓴다 — 파일마다 "에셋 id \n 바이트 수 \n 글". 저장(`saveBundle`)과 같은 글이라 되돌린 뒤 저장도 같은 파일로 간다.
+        // 묶음은 파일마다 몫을 이어 쓴다 — 파일마다 "에셋 id \n 바이트 수 \n 글". 저장(`saveSources`)과 같은 글이라 되돌린 뒤 저장도 같은 파일로 간다.
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string sourceText;
@@ -274,7 +274,7 @@ namespace sw::editor
         return text;
     }
 
-    bool InputMapViewModel::parseBundleText( string_view text, vector<InputMapSourceText>& outListSource )
+    bool InputMapViewModel::parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource )
     {
         while ( text.empty() == false )
         {
@@ -294,10 +294,10 @@ namespace sw::editor
     bool InputMapViewModel::applyText( string_view path, string_view text )
     {
         bool bLoaded = false;
-        if ( isBundlePath( path ) )
+        if ( isSourceListPath( path ) )
         {
             vector<InputMapSourceText> listSource;
-            bLoaded = parseBundleText( text, listSource ) && _pInputMap->loadBundleTexts( listSource );
+            bLoaded = parseSourceListText( text, listSource ) && _pInputMap->loadSourceTexts( listSource );
         }
         else
         {

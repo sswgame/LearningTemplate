@@ -32,10 +32,10 @@ SW_TEST_CASE( PoseAfterimageTest, PoolIsPreparedAndReleased )
 {
     SW_EXPECT_LOG( "PoseAfterimage.NoOpacityCurve" );
     GameObjectManager manager;
-    GameObject*       pActor = manager.createGameObject( hashed_string( "Actor" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
-    SW_REQUIRE_NOT_NULL( pActor->addComponent<SkeletalMeshComponent>() );
-    PoseAfterimageComponent* pAfterimage = pActor->addComponent<PoseAfterimageComponent>();
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Actor" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<SkeletalMeshComponent>() );
+    PoseAfterimageComponent* pAfterimage = pObject->addComponent<PoseAfterimageComponent>();
     SW_REQUIRE_NOT_NULL( pAfterimage );
 
     pAfterimage->onBeginPlay();

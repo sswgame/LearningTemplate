@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
@@ -314,6 +315,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool findSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex );
         /** @brief 시간 막대 줄입니다 — "0.25 / 1.00 s". */
-        static string makeTimeLabel( float32 time, float32 duration );
+        static string makeTimeLabel( float32 time, Duration duration );
     };
 } // namespace sw::editor

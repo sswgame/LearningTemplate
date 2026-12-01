@@ -34,8 +34,8 @@ namespace sw
 
             /// 장면 출력 RT 의 포맷 — `RenderPassKind::DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassKindInfo.cpp).
             static constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;
-            /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma`(2.2)와 짝이다.
-            static constexpr float32 kInverseSignalGamma = 1.0f / 2.2f;
+            /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
+            static constexpr float32 kInverseSignalGamma = 1.0f / SW_DISPLAY_SIGNAL_GAMMA;
         };
     } // namespace
 
@@ -163,7 +163,7 @@ namespace sw
         constants._sourceHeight = static_cast<float32>( getHeight() );
         constants._scale        = scale;
         constants._quarterTurns = quarterTurns;
-        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
     }
 } // namespace sw

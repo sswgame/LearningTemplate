@@ -264,7 +264,7 @@ namespace sw
         }
     }
 
-    void CityViewComponent::spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const float4& color )
+    void CityViewComponent::spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const SRGBColor& color )
     {
         GameObject* const    pBox  = spawnView( manager, _groundPrefab, "CityGround" );
         MeshComponent* const pMesh = pBox != nullptr ? pBox->getComponent<MeshComponent>() : nullptr;
@@ -354,7 +354,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 색 — 땅 · 서비스 · 건물은 카탈로그의 행, 일꾼 종류(코드 동작이 다른 열거형)는 PROPERTY 다
     // ------------------------------------------------------------------------------
-    float4 CityViewComponent::computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const
+    SRGBColor CityViewComponent::computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const
     {
         if ( kind == CityWalkerKind::Service && serviceIndex >= 0 )
             return catalog.getServiceRows()[static_cast<size_t>( serviceIndex )]._color;

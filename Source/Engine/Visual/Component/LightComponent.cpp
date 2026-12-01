@@ -32,7 +32,7 @@ namespace sw
         };
     } // namespace
 
-    LightComponent::LightComponent( uint32 lightType, const float3& defaultColor, float32 defaultIntensity )
+    LightComponent::LightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity )
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }
         , _lensFlarePath{}
@@ -46,7 +46,7 @@ namespace sw
     {
     }
 
-    void LightComponent::setColor( const float3& color )
+    void LightComponent::setColor( const SRGBColor& color )
     {
         _color = color;
         onPropertyChanged( hashed_string( "_color" ) );
@@ -54,7 +54,7 @@ namespace sw
 
     float3 LightComponent::getLinearColor() const
     {
-        const float3 color = Color::decodeSRGB( _color );
+        const float3 color = _color.toLinearRGB();
         return _bUseTemperature == SW_TRUE ? float3::multiply( color, Color::fromTemperature( _temperature ) ) : color;
     }
 

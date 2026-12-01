@@ -16,8 +16,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -112,7 +112,7 @@ namespace sw::editor
             return;
         const utf8*           pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
         const EditorMenuScope combo    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
-        EditorSelfTestMarks::record( "abilityDebug.target" );
+        EditorAutomationMarks::record( "abilityDebug.target" );
         if ( combo.isOpen() == false )
             return;
 
@@ -126,7 +126,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._bCurrent != SW_FALSE } ) )
                     _viewModel.pickTarget( candidate._handle );
             }
-            EditorSelfTestMarks::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)
+            EditorAutomationMarks::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)
         }
     }
 
@@ -242,7 +242,7 @@ namespace sw::editor
         // 최근 적용 · 거부(까닭) · 제거(원인) — 늦은 것부터. 거부만 상태 색이다(까닭이 글에 있어 색만으로 말하지 않는다).
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionLog" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            EditorSelfTestMarks::record( "abilityDebug.log" );
+            EditorAutomationMarks::record( "abilityDebug.log" );
             if ( _state._snapshot._listLog.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityDebug", "HintNoLog" ) );
             else if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##EffectLog",

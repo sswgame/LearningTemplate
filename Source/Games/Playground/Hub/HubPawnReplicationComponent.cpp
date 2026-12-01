@@ -25,6 +25,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
+#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -45,7 +46,8 @@ namespace sw
         static_assert( HubPawnReplicationComponent::kMaxFloor == HubPawnReplicationComponent::kMaxMount * 2u, "HubPawnPose::_floorNumber 의 Max 를 kMaxFloor 와 맞춘다" );
         static_assert( HubPawnReplicationComponent::kMaxMount == 8, "HubPawnState · HubPawnPose 의 _mountNumber Max 를 kMaxMount 와 맞춘다" );
         static_assert( static_cast<uint8>( MountGait::Gallop ) == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
-
+        static_assert( PlaygroundNetIDs::kGimmickNetObjectSpan == GimmickSnapshotCodec::kMaxCircuitCount * GimmickSnapshotCodec::kMaxChunksPerCircuit,
+                       "PlaygroundNetIDs 의 기믹 범위 폭을 코덱이 쓰는 복제 객체 수와 맞춘다" );
         struct HubPawnReplicationComponentInternal
         {
             /** @brief 남의 폰 모습 오브젝트의 이름입니다(시나리오가 이 이름으로 자리를 읽는다). */
@@ -97,7 +99,7 @@ namespace sw
         , _remotePawnTable{}
         , _listSession{}
         , _listClaimScratch{}
-        , _listEntityScratch{}
+        , _listNetObjectScratch{}
         , _bytesScratch{}
         , _pFloorStep{ nullptr }
         , _floorLocalPosition{}
@@ -105,10 +107,11 @@ namespace sw
         , _floorTickOffset{ 0 }
         , _previousPosition{}
         , _pendingFrameSeconds{ 0.0f }
-        , _pendingPawnEntityID{ 0 }
+        , _pendingPawnNetObjectID{ 0 }
         , _stride{ 1 }
         , _tick{ 0 }
         , _localAvatarID{ 0 }
+        , _gimmickTick{ 0 }
         , _role{ GameNetRole::None }
         , _floorNumber{ 0 }
         , _bFloorTickKnown{ SW_FALSE }
@@ -174,10 +177,10 @@ namespace sw
         if ( _bStartTried == SW_TRUE || bHubReady == false )
             return; // 티켓 없는 서버 세션에는 허브 서버가 없다 — 폰도 세우지 않는다
         _bStartTried                  = SW_TRUE;
-        const optional<uint32> stride = NetClock::computeStride( getTickSeconds() );
+        const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickSeconds(), NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickSeconds(), NetClock::kTickStep );
             return;
         }
         _stride = *stride;
@@ -278,6 +281,7 @@ namespace sw
                 stepServerPawn( manager, hub, pawn );
             }
             publishPoses( manager );
+            GimmickSnapshotCodec::encodeScene( _server, manager, kGimmickNetObjectIDBase, kGimmickTypeID ); // 문 · 엘리베이터는 서버가 정한다(언리얼 액터 복제 자리)
             _server.endTick();
             _interest.updateRelevancy();
             _server.sendSnapshots();
@@ -348,7 +352,7 @@ namespace sw
 
     void HubPawnReplicationComponent::removeServerPawn( GameObjectManager& manager, const ServerPawn& pawn )
     {
-        _interest.removeEntity( pawn._avatarID );
+        _interest.removeNetObject( pawn._avatarID );
         _interest.removeObserver( pawn._connectionID );
         GameObject*    pObject = manager.resolveGameObject( pawn._object );
         PawnComponent* pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
@@ -386,12 +390,12 @@ namespace sw
         RemoteControllerComponent* pRemote           = pControllerObject != nullptr ? pControllerObject->getComponent<RemoteControllerComponent>() : nullptr;
         HubPawnState               state             = captureState( manager, *pObject );
         HubPawnInput               input;
-        const optional<uint32>     lastTick = pawn.pollIntents( _server, _tick, 0, input._intent, input._pawnEntityID, _listClaimScratch, [&]( uint32 inputTick, optional<int64> previousFloorTick )
+        const optional<uint32>     lastTick = pawn.pollIntents( _server, _tick, 0, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, optional<int64> previousFloorTick )
             {
             input._inputTick       = inputTick;
             state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
             state._bFloorTickKnown = pawn._bFloorTickKnown;
-            const bool bOwnPawn    = input._pawnEntityID == makePawnEntityID( pawn._avatarID, state._mountNumber );
+            const bool bOwnPawn    = input._pawnNetObjectID == makePawnNetObjectID( pawn._avatarID, state._mountNumber );
             if ( pRemote != nullptr )
                 pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
             state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, std::move( previousFloorTick ) ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
@@ -434,7 +438,7 @@ namespace sw
             const MountMovementComponent* pMount = pose._mountNumber != 0 ? findMount( manager, pose._mountNumber ) : nullptr;
             pose._position                       = origin.toAbsolute( pMount != nullptr ? pRoot->getWorldPosition() : pMovement->getState()._motion._position );
             pose._yaw                            = MathUtil::wrapAngle( pMount != nullptr ? pMount->getFacingYaw() : pMovement->getFacingYaw() );
-            _interest.setEntityPosition( pawn._avatarID, AbsolutePosition{ pose._position } );
+            _interest.setNetObjectPosition( pawn._avatarID, AbsolutePosition{ pose._position } );
             _interest.setObserver( pawn._connectionID, AbsolutePosition{ pose._position } );
             // 움직이는 바닥 위의 폰은 바닥 기준으로 싣는다 — 받는 쪽의 바닥은 다른 틱(예측)에 있어 절대 자리면 바닥에서 떨어져 보인다(언리얼 `FBasedMovementInfo`).
             float3      floorPosition;
@@ -448,22 +452,22 @@ namespace sw
                 pose._floorNumber        = floorNumber;
             }
             if ( writePose( pose, _bytesScratch ) )
-                _server.setEntity( pawn._avatarID, kPawnTypeID, _bytesScratch );
+                _server.setNetObject( pawn._avatarID, kPawnTypeID, _bytesScratch );
         }
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
             const MountMovementComponent* pMount = findMount( manager, static_cast<uint8>( mountIndex + 1u ) );
             if ( pMount == nullptr )
                 continue;
-            const MountMoveState state    = pMount->getState();
-            const uint32         entityID = kMountEntityIDBase + static_cast<uint32>( mountIndex );
+            const MountMoveState state       = pMount->getState();
+            const uint32         netObjectID = kMountNetObjectIDBase + static_cast<uint32>( mountIndex );
             HubPawnPose          pose;
             pose._position = origin.toAbsolute( state._position );
             pose._yaw      = state._facingYaw;
             pose._gait     = state._gait;
             if ( writePose( pose, _bytesScratch ) )
-                _server.setEntity( entityID, kMountTypeID, _bytesScratch );
-            _interest.setEntityPosition( entityID, AbsolutePosition{ pose._position } );
+                _server.setNetObject( netObjectID, kMountTypeID, _bytesScratch );
+            _interest.setNetObjectPosition( netObjectID, AbsolutePosition{ pose._position } );
         }
     }
 
@@ -472,6 +476,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     void HubPawnReplicationComponent::runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds )
     {
+        const NetSnapshot* pLatest = _client.getLatest();
+        if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
+        {
+            _gimmickTick = pLatest->_tick;
+            (void)GimmickSnapshotCodec::applyToScene( *pLatest, manager, kGimmickNetObjectIDBase, kGimmickTypeID );
+        }
         const uint32 avatarID = hub.getClient().getAgent()._avatarID;
         if ( avatarID == 0 )
             return; // 서버가 아직 계정 진행을 읽는 중이다
@@ -485,7 +495,7 @@ namespace sw
         const GameObject*    pControlled = mountNumber != 0 ? manager.resolveGameObject( _listMount[mountNumber - 1u] ) : pPawnObject;
         const PawnComponent* pPawn       = pControlled != nullptr ? pControlled->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
-            collectPendingTriggers( *pPawn, makePawnEntityID( _localAvatarID, mountNumber ) );
+            collectPendingTriggers( *pPawn, makePawnNetObjectID( _localAvatarID, mountNumber ) );
         const int32 tickCount = _predictedPawn.consumeTicks( seconds );
         for ( int32 tickIndex = 0; tickIndex < tickCount; ++tickIndex )
         {
@@ -543,12 +553,12 @@ namespace sw
         HubPawnState before              = captureState( manager, pawnObject );
         before._floorTickOffset          = _floorTickOffset;
         before._bFloorTickKnown          = _bFloorTickKnown;
-        const uint32         entityID    = makePawnEntityID( _localAvatarID, before._mountNumber );
+        const uint32         netObjectID = makePawnNetObjectID( _localAvatarID, before._mountNumber );
         const GameObject*    pControlled = before._mountNumber != 0 ? manager.resolveGameObject( _listMount[before._mountNumber - 1u] ) : &pawnObject;
         const PawnComponent* pPawn       = pControlled != nullptr ? pControlled->getComponent<PawnComponent>() : nullptr;
-        HubPawnInput         input       = pPawn != nullptr ? takeInput( *pPawn, entityID ) : HubPawnInput{};
+        HubPawnInput         input       = pPawn != nullptr ? takeInput( *pPawn, netObjectID ) : HubPawnInput{};
         input._inputTick                 = _tick;
-        if ( _client.sendIntent( _tick, input._intent, {}, input._pawnEntityID ) == false )
+        if ( _client.sendIntent( _tick, input._intent, {}, input._pawnNetObjectID ) == false )
             SW_LOG_WARNING_ID( "Hub.PawnInputNotSent", "[Hub] the intent of tick %# was not sent", _tick );
         _previousPosition    = Internal::getPosition( before );
         HubPawnState current = simulateTick( manager, hub, pawnObject, before, input, _localAvatarID, CharacterMotionPass::Live );
@@ -603,23 +613,23 @@ namespace sw
         }
     }
 
-    void HubPawnReplicationComponent::collectPendingTriggers( const PawnComponent& controlledPawn, uint32 pawnEntityID )
+    void HubPawnReplicationComponent::collectPendingTriggers( const PawnComponent& controlledPawn, uint32 pawnNetObjectID )
     {
-        if ( _pendingPawnEntityID != pawnEntityID )
+        if ( _pendingPawnNetObjectID != pawnNetObjectID )
         {
             // 폰이 바뀌었다 — 앞 폰 스키마의 발동을 새 폰의 버튼으로 보내지 않는다.
-            _pendingPawnEntityID = pawnEntityID;
+            _pendingPawnNetObjectID = pawnNetObjectID;
             _predictedPawn.clearTriggers();
         }
         _predictedPawn.collectTriggers( controlledPawn.getIntent()._listTrigger );
     }
 
-    HubPawnInput HubPawnReplicationComponent::takeInput( const PawnComponent& controlledPawn, uint32 pawnEntityID )
+    HubPawnInput HubPawnReplicationComponent::takeInput( const PawnComponent& controlledPawn, uint32 pawnNetObjectID )
     {
-        const bool   bSamePawn = _pendingPawnEntityID == pawnEntityID;
+        const bool   bSamePawn = _pendingPawnNetObjectID == pawnNetObjectID;
         HubPawnInput input;
-        input._pawnEntityID = pawnEntityID;
-        input._intent       = controlledPawn.getIntent();
+        input._pawnNetObjectID = pawnNetObjectID;
+        input._intent          = controlledPawn.getIntent();
         input._intent._listTrigger.clear();
         if ( bSamePawn == false )
             return input;
@@ -658,14 +668,14 @@ namespace sw
         _remotePawnTable.beginFrame();
         const GameObject* pLocal         = manager.resolveGameObject( _localPawn );
         const uint8       ownMountNumber = pLocal != nullptr ? findMountNumber( manager, *pLocal ) : 0;
-        _listEntityScratch.clear();
-        _client.collectVisibleEntities( _listEntityScratch );
-        for ( const uint32 entityID : _listEntityScratch )
+        _listNetObjectScratch.clear();
+        _client.collectVisibleNetObjects( _listNetObjectScratch );
+        for ( const uint32 netObjectID : _listNetObjectScratch )
         {
-            if ( entityID == _localAvatarID )
+            if ( netObjectID == _localAvatarID )
                 continue;
-            const bool                                  bMount = entityID >= kMountEntityIDBase && entityID - kMountEntityIDBase < kMaxMount;
-            const optional<NetStateSample<HubPawnPose>> sample = _client.sampleState<HubPawnPose>( entityID, bMount ? kMountTypeID : kPawnTypeID );
+            const bool                                  bMount = netObjectID >= kMountNetObjectIDBase && netObjectID - kMountNetObjectIDBase < kMaxMount;
+            const optional<NetStateSample<HubPawnPose>> sample = _client.sampleState<HubPawnPose>( netObjectID, bMount ? kMountTypeID : kPawnTypeID );
             if ( sample.has_value() == false )
                 continue;
             const HubPawnPose& from  = sample->_from;
@@ -689,7 +699,7 @@ namespace sw
                 continue; // 이 씬에 없는 바닥이다 — 데이터가 어긋났다(번호는 씬의 같은 목록이다)
             if ( bMount )
             {
-                const uint32            mountIndex = entityID - kMountEntityIDBase;
+                const uint32            mountIndex = netObjectID - kMountNetObjectIDBase;
                 const bool              bListed    = mountIndex < static_cast<uint32>( _listMount.size() );
                 MountMovementComponent* pMount     = bListed ? findMount( manager, static_cast<uint8>( mountIndex + 1u ) ) : nullptr;
                 const bool              bOwnRide   = bListed && mountIndex + 1u == ownMountNumber;
@@ -702,7 +712,7 @@ namespace sw
                 pMount->setState( state, position );
                 continue;
             }
-            RemotePawn* const pRemote                 = &_remotePawnTable.acquire( entityID, [this, &manager, &position]( RemotePawn& added )
+            RemotePawn* const pRemote                 = &_remotePawnTable.acquire( netObjectID, [this, &manager, &position]( RemotePawn& added )
                             {
                 GameObject* pSpawned = spawnPawnObject( manager, HubPawnReplicationComponentInternal::kRemotePawnName, position );
                 added._object        = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};
@@ -744,7 +754,7 @@ namespace sw
             _pFloorStep->beginTick( fromFloorTick.value_or( *floorTick - 1 ), *floorTick );
         const HubPawnState  local    = toLocalState( origin, state );
         HubPawnState        next     = local;
-        const bool          bOwnPawn = input._pawnEntityID == makePawnEntityID( avatarID, state._mountNumber );
+        const bool          bOwnPawn = input._pawnNetObjectID == makePawnNetObjectID( avatarID, state._mountNumber );
         const ControlIntent intent   = bOwnPawn ? input._intent : input._intent.makeLookOnly();
         if ( state._mountNumber != 0 )
         {

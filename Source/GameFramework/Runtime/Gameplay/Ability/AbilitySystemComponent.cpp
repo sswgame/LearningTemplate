@@ -281,8 +281,8 @@ namespace sw
             for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._listAttribute )
             {
                 pAttributeSet->defineAttribute( attributeEntry._attribute, attributeEntry._baseValue );
-                if ( attributeEntry._bHasRange == SW_TRUE )
-                    pAttributeSet->setAttributeRange( attributeEntry._attribute, attributeEntry._minValue, attributeEntry._maxValue );
+                if ( attributeEntry._minValue.has_value() || attributeEntry._maxValue.has_value() )
+                    pAttributeSet->setAttributeRange( attributeEntry._attribute, attributeEntry._minValue.value_or( -MathUtil::kMaxFloat ), attributeEntry._maxValue.value_or( MathUtil::kMaxFloat ) );
             }
             if ( addAttributeSet( std::move( pAttributeSet ) ) == nullptr )
             {

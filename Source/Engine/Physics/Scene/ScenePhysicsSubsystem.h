@@ -228,6 +228,19 @@ namespace sw
         /** @brief 지금까지 돈 고정 스텝 수입니다. */
         uint64 getStepCount() const { return _stepCount; }
         /**
+         * @brief 리플레이 키에 실을 물리 상태(고정 스텝 누적기의 남은 시간 · 스텝 수 · 3D 씬의 시뮬레이션 상태)를 @p outBytes 에 씁니다. 틱 밖에서 부릅니다.
+         * @details 씬 오브젝트 스냅샷은 자세 · 속도만 든다. 남은 누적 시간이 빠지면 되돌린 뒤 같은 프레임 시간에 스텝 수가 갈리고, 접촉 캐시가 빠지면 첫 스텝의
+         *          웜스타트가 달라 궤적이 갈린다. 2D 씬은 Box2D 에 상태를 뜨는 API 가 없어 싣지 않는다(`PhysicsDimension2D::kSupportsSimulationState`).
+         *          3D 상태를 뜨지 못하면 false 입니다(이유는 씬이 남긴다).
+         */
+        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
+        /**
+         * @brief `writeSimulationState` 의 바이트를 받습니다. 누적기 · 스텝 수는 바로 되돌리고, 3D 상태는 다음 `step` 에서 바디가 다시 선 뒤(`FrameBegin` 그룹 뒤, 첫 스텝 앞) 되돌립니다.
+         * @details 씬 스냅샷 복원(`GameStateSnapshot::readEnvelope`)이 씬을 비운 다음에 부른다 — 비우기가 누적기를 0 으로 돌리고 바디는 컴포넌트가 다음 물리 프레임에 짓는다.
+         *          바이트가 잘렸으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다.
+         */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes );
+        /**
          * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`PhysicsReadScope`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
          * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
          */
@@ -268,7 +281,7 @@ namespace sw
 
         /**
          * @brief 강체 컴포넌트를 자기 바디(`getBodyHandle`)의 주인으로 적습니다. 바디를 만든 직후에 부릅니다.
-         * @details 스텝마다 백엔드가 깨어 있던 바디 목록(`getMovedBodies`)을 주면 그 바디의 강체 칸(`PhysicsPoseStoreSubsystem`)에만 자세를 쓴다 — 정적 · 잠든 바디는
+         * @details 스텝마다 백엔드가 깨어 있던 바디 목록(`getMovedBodies`)을 주면 그 바디의 강체 칸(`PhysicsPoseStorageSubsystem`)에만 자세를 쓴다 — 정적 · 잠든 바디는
          *          스텝마다 건드리지 않는다. 표는 바디 칸 번호 → 강체 칸 번호이고, 강체 칸의 바디 핸들과 세대까지 같을 때만 쓴다.
          */
         void bindBodyOwner( RigidBodyComponent& owner );
@@ -351,7 +364,7 @@ namespace sw
         struct PoseReadBuffer
         {
             vector<PhysicsBodyHandle>            _listBody;
-            vector<uint32>                       _listPoseSlot; ///< 강체 칸 번호(`PhysicsPoseStoreSubsystem`)
+            vector<uint32>                       _listPoseSlot; ///< 강체 칸 번호(`PhysicsPoseStorageSubsystem`)
             vector<PhysicsBodyState<TDimension>> _listState;
         };
         /**
@@ -374,6 +387,8 @@ namespace sw
         void refreshFloorMissing( PhysicsComponent& component, const SceneStreamingSubsystem& streaming );
         /** @brief @p component 를 바닥 없는 자리 목록에서 빼고 풉니다. 목록에 없으면 할 일이 없습니다. */
         void removeFloorMissing( PhysicsComponent& component );
+        /** @brief `restoreSimulationState` 가 맡긴 3D 상태를 되돌리고 비웁니다(`step` 의 `FrameBegin` 그룹 뒤). 맡긴 것이 없으면 할 일이 없습니다. */
+        void applyPendingSimulationState();
         /** @brief `queueCharacterMove` 로 모은 이동을 3D 씬에 한 번에 넘기고 비웁니다(스텝마다 `onPrePhysicsStep` 뒤). */
         void flushCharacterMoves( float32 fixedDeltaTime );
 
@@ -413,7 +428,7 @@ namespace sw
         unique_ptr<IPhysicsScene2D>                             _pScene2D;
         FixedStepTimer                                          _stepTimer;
         vector<PhysicsComponent*>                               _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStoreSubsystem::kInvalidSlot`, `bindBodyOwner`)
+        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `bindBodyOwner`)
         vector<uint32>                                          _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
         vector<PhysicsContactEvent3D>                           _listFrameEvent3D;
         vector<PhysicsContactEvent2D>                           _listFrameEvent2D;
@@ -437,8 +452,9 @@ namespace sw
         PhysicsContactLogEntry                                  _arrContactLog[kContactLogCapacity]; ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
         uint64                                                  _contactLogCount;                    ///< 기록한 누계(다음 칸은 `% kContactLogCapacity`)
         uint64                                                  _stepCount;
-        unique_ptr<FloorTracking>                               _pFloor;             ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
-        uint32                                                  _openReadScopeCount; ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
+        vector<uint8>                                           _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
+        unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
+        uint32                                                  _openReadScopeCount;       ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
         DebrisBudget                                            _debrisBudget;
         Duration                                                _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
         uint8                                                   _bConfigured         : 1;

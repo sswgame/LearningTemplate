@@ -32,8 +32,8 @@ namespace sw
      * @details 같은 형식인 대상(Windows · Linux x64)에서는 조건이 거짓이라 생기지 않는다 — 위 고정 폭 오버로드가 받는다.
      */
     template <typename T,
-              typename = std::enable_if_t<(std::is_same_v<T, unsigned long> && !std::is_same_v<unsigned long, uint32> && !std::is_same_v<unsigned long, uint64>) ||
-                                          ( std::is_same_v<T, long> && !std::is_same_v<long, int32> && !std::is_same_v<long, int64> )>>
+              typename = std::enable_if_t<( std::is_same_v<T, unsigned long> && std::is_same_v<unsigned long, uint32> == false && std::is_same_v<unsigned long, uint64> == false ) ||
+                                          ( std::is_same_v<T, long> && std::is_same_v<long, int32> == false && std::is_same_v<long, int64> == false )>>
     string to_string( T value )
     {
         if constexpr ( std::is_signed_v<T> )

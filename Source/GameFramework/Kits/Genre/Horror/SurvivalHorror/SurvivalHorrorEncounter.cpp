@@ -38,7 +38,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SurvivalHorrorEncounter.RefusedSeedZero", "SurvivalHorrorEncounter: refused seed 0 - give a non-zero seed" );
             return false;
         }
-        if ( hasValidActorIDs( listInvestigator ) == false )
+        if ( hasValidCombatantIDs( listInvestigator ) == false )
         {
             SW_LOG_ERROR_ID( "SurvivalHorrorEncounter.RefusedActorID", "SurvivalHorrorEncounter: refused investigators - an actor id is negative, repeated or the monster's" );
             return false;
@@ -47,7 +47,7 @@ namespace sw
         {
             if ( hasValidProperties( investigator ) )
                 continue;
-            SW_LOG_ERROR_ID( "SurvivalHorrorEncounter.RefusedInvestigator", "SurvivalHorrorEncounter: refused investigator %# - speed must be above 0 and health, sanity, will and strength must not be negative", investigator._actorID );
+            SW_LOG_ERROR_ID( "SurvivalHorrorEncounter.RefusedInvestigator", "SurvivalHorrorEncounter: refused investigator %# - speed must be above 0 and health, sanity, will and strength must not be negative", investigator._combatantID );
             return false;
         }
         _monster          = monster;
@@ -61,10 +61,10 @@ namespace sw
         for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
             investigator._bDefeated = SW_FALSE;
-            _turnOrder.addActor( investigator._actorID, investigator._speed );
+            _turnOrder.addCombatant( investigator._combatantID, investigator._speed );
             defeatIfBroken( investigator );
         }
-        _turnOrder.addActor( kMonsterActorID, monster._speed );
+        _turnOrder.addCombatant( kMonsterCombatantID, monster._speed );
         refreshState();
         return true;
     }
@@ -74,25 +74,25 @@ namespace sw
         SurvivalHorrorTurnResult result;
         if ( _state != MatchResult::Ongoing )
             return result;
-        const optional<int32> actor = _turnOrder.next();
-        if ( actor.has_value() == false )
+        const optional<int32> combatant = _turnOrder.next();
+        if ( combatant.has_value() == false )
             return result; // 차례를 가질 행위자가 없다
-        result._actorID = *actor;
+        result._combatantID = *combatant;
         ++_turnCount;
-        if ( result._actorID == kMonsterActorID )
+        if ( result._combatantID == kMonsterCombatantID )
         {
             SurvivalHorrorInvestigator* pTarget = nullptr;
             for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
             {
                 if ( investigator._bDefeated == SW_TRUE )
                     continue;
-                const bool bBetterTarget = pTarget == nullptr || investigator._health < pTarget->_health || ( investigator._health == pTarget->_health && investigator._actorID < pTarget->_actorID );
+                const bool bBetterTarget = pTarget == nullptr || investigator._health < pTarget->_health || ( investigator._health == pTarget->_health && investigator._combatantID < pTarget->_combatantID );
                 if ( bBetterTarget )
                     pTarget = &investigator;
             }
             if ( pTarget != nullptr )
             {
-                result._targetID   = pTarget->_actorID;
+                result._targetID   = pTarget->_combatantID;
                 result._healthLoss = DepletingValue::take( pTarget->_health, _monster._damage )._taken;
                 defeatIfBroken( *pTarget );
             }
@@ -100,7 +100,7 @@ namespace sw
             return result;
         }
 
-        SurvivalHorrorInvestigator* pInvestigator = findInvestigator( result._actorID );
+        SurvivalHorrorInvestigator* pInvestigator = findInvestigator( result._combatantID );
         if ( pInvestigator == nullptr || pInvestigator->_bDefeated == SW_TRUE )
             return result;
         result._horrorSuccesses = rollSuccesses( pInvestigator->_will );
@@ -129,9 +129,9 @@ namespace sw
         return successCount;
     }
 
-    SurvivalHorrorInvestigator* SurvivalHorrorEncounter::findInvestigator( int32 actorID )
+    SurvivalHorrorInvestigator* SurvivalHorrorEncounter::findInvestigator( int32 combatantID )
     {
-        return VectorUtil::findBy<&SurvivalHorrorInvestigator::_actorID>( _listInvestigator, actorID );
+        return VectorUtil::findBy<&SurvivalHorrorInvestigator::_combatantID>( _listInvestigator, combatantID );
     }
 
     void SurvivalHorrorEncounter::defeatIfBroken( SurvivalHorrorInvestigator& investigator )
@@ -139,7 +139,7 @@ namespace sw
         if ( investigator._bDefeated == SW_TRUE || ( investigator._health > 0 && investigator._sanity > 0 ) )
             return;
         investigator._bDefeated = SW_TRUE;
-        _turnOrder.removeActor( investigator._actorID );
+        _turnOrder.removeCombatant( investigator._combatantID );
     }
 
     void SurvivalHorrorEncounter::refreshState()
@@ -157,14 +157,14 @@ namespace sw
         _state = MatchResult::Lose;
     }
 
-    bool SurvivalHorrorEncounter::hasValidActorIDs( const vector<SurvivalHorrorInvestigator>& listInvestigator )
+    bool SurvivalHorrorEncounter::hasValidCombatantIDs( const vector<SurvivalHorrorInvestigator>& listInvestigator )
     {
         for ( const SurvivalHorrorInvestigator& investigator : listInvestigator )
         {
-            if ( investigator._actorID < 0 || investigator._actorID == kMonsterActorID )
+            if ( investigator._combatantID < 0 || investigator._combatantID == kMonsterCombatantID )
                 return false;
         }
-        return VectorUtil::findDuplicateBy<&SurvivalHorrorInvestigator::_actorID>( listInvestigator ) == nullptr;
+        return VectorUtil::findDuplicateBy<&SurvivalHorrorInvestigator::_combatantID>( listInvestigator ) == nullptr;
     }
 
     bool SurvivalHorrorEncounter::hasValidProperties( const SurvivalHorrorInvestigator& investigator )
@@ -179,11 +179,11 @@ namespace sw
         {
             const bool bBroken   = investigator._health <= 0 || investigator._sanity <= 0;
             const bool bStanding = investigator._bDefeated == SW_FALSE;
-            if ( hasValidProperties( investigator ) == false || bBroken == bStanding || _turnOrder.hasActor( investigator._actorID ) != bStanding )
+            if ( hasValidProperties( investigator ) == false || bBroken == bStanding || _turnOrder.hasCombatant( investigator._combatantID ) != bStanding )
                 return false;
             standingCount += bStanding ? 1 : 0;
         }
-        if ( _turnOrder.hasActor( kMonsterActorID ) == false || _turnOrder.getActorCount() != standingCount + 1 )
+        if ( _turnOrder.hasCombatant( kMonsterCombatantID ) == false || _turnOrder.getCombatantCount() != standingCount + 1 )
             return false;
         if ( _monsterToughness < 0 || _monsterToughness > _monster._toughness || _turnCount < 0 )
             return false;
@@ -199,7 +199,7 @@ namespace sw
         io.value( _random );
         if ( io.isReading() && io.isOk() )
         {
-            io.check( hasValidActorIDs( _listInvestigator ) && isStateConsistent() );
+            io.check( hasValidCombatantIDs( _listInvestigator ) && isStateConsistent() );
         }
     }
 

@@ -204,7 +204,7 @@ namespace sw
     void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID )
     {
         // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않는다. 예전에는 받은 요청마다 쌓아 1 만 개(약 40 KB)면 창이 빌 때까지
-        // 매 틱 1 만 번 직렬화했다(감사 N-5, 언리얼 RPC DoS 감지 자리). 줄의 길이는 연결 수 × 파괴 엔티티 수로 묶인다.
+        // 매 틱 1 만 번 직렬화했다(감사 N-5, 언리얼 RPC DoS 감지 자리). 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
         for ( const Request& request : _listRequest )
         {
             if ( request._connectionID == connectionID && request._netID == netID )
@@ -233,7 +233,7 @@ namespace sw
         if ( _pHost == nullptr )
             return;
         // 간격은 흐른 서버 틱으로 잰다 — 서버의 프레임 길이가 자세 · 해시의 주기를 바꾸지 않는다.
-        const float32 elapsedSeconds = serverTick > _lastTick ? static_cast<float32>( serverTick - _lastTick ) * NetClock::kTickSeconds : 0.0f;
+        const float32 elapsedSeconds = serverTick > _lastTick ? static_cast<float32>( serverTick - _lastTick ) * NetClock::kTickStep : 0.0f;
         _lastTick                    = serverTick;
         for ( Entry& entry : _listEntry )
         {

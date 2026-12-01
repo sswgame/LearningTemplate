@@ -10,7 +10,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ContentBrowser/ContentBrowserPanel.h"
@@ -108,7 +108,7 @@ namespace sw::editor
     {
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorMemory", "Capture" ) ) } ) )
             _viewModel.captureLocal();
-        EditorSelfTestMarks::record( "memory.capture" );
+        EditorAutomationMarks::record( "memory.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureTip" ) );
 
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
@@ -118,7 +118,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pRemote } ) )
                 _viewModel.captureRemote();
         }
-        EditorSelfTestMarks::record( "memory.captureRemote" );
+        EditorAutomationMarks::record( "memory.captureRemote" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) );
 
         if ( _viewState._listSnapshotLabel.empty() )
@@ -136,7 +136,7 @@ namespace sw::editor
                     _viewModel.selectSnapshot( index );
             }
         }
-        EditorSelfTestMarks::record( "memory.snapshot" );
+        EditorAutomationMarks::record( "memory.snapshot" );
 
         ImGui::SameLine();
         const utf8* pNoComparison = SW_LOCKEY( "EditorMemory", "NoComparison" );
@@ -155,7 +155,7 @@ namespace sw::editor
                     _viewModel.setCompareIndex( index );
             }
         }
-        EditorSelfTestMarks::record( "memory.compareWith" );
+        EditorAutomationMarks::record( "memory.compareWith" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CompareWithTip" ) );
 
         const utf8* pPrevious = SW_LOCKEY( "EditorMemory", "ComparePrevious" );
@@ -165,7 +165,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPrevious } ) )
                 _viewModel.compareWithPrevious();
         }
-        EditorSelfTestMarks::record( "memory.comparePrevious" );
+        EditorAutomationMarks::record( "memory.comparePrevious" );
 
         const utf8* pExportTable    = SW_LOCKEY( "EditorMemory", "ExportTable" );
         const utf8* pExportSnapshot = SW_LOCKEY( "EditorMemory", "ExportSnapshot" );
@@ -174,11 +174,11 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportTable ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportTable } ) )
                 _viewModel.exportTable();
-            EditorSelfTestMarks::record( "memory.exportTable" );
+            EditorAutomationMarks::record( "memory.exportTable" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportSnapshot ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportSnapshot } ) )
                 _viewModel.exportSnapshot();
-            EditorSelfTestMarks::record( "memory.exportSnapshot" );
+            EditorAutomationMarks::record( "memory.exportSnapshot" );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "ExportTip" ) );
     }
@@ -225,7 +225,7 @@ namespace sw::editor
         const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorMemory", "GPUHeaps" ) } );
         if ( section.isOpen() == false )
             return;
-        EditorSelfTestMarks::record( "memory.gpuHeaps" );
+        EditorAutomationMarks::record( "memory.gpuHeaps" );
         if ( _viewState._listHeapRow.empty() )
         {
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMemory", "GPUHeapsUnavailable" ) );
@@ -287,7 +287,7 @@ namespace sw::editor
                     _selectedAssetPath.clear();
                 }
             }
-            EditorSelfTestMarks::recordFormat( "memory.tab.%#", pName );
+            EditorAutomationMarks::recordFormat( "memory.tab.%#", pName );
         }
     }
 
@@ -309,7 +309,7 @@ namespace sw::editor
                         _viewModel.setFilterIndex( index );
                 }
             }
-            EditorSelfTestMarks::record( "memory.kindFilter" );
+            EditorAutomationMarks::record( "memory.kindFilter" );
         }
         if ( _viewState._sheet == MemorySheetKind::Assets )
         {
@@ -320,7 +320,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
                     revealSelectedAsset();
             }
-            EditorSelfTestMarks::record( "memory.reveal" );
+            EditorAutomationMarks::record( "memory.reveal" );
         }
         ImGui::SameLine();
         ImGui::TextDisabled( "%u / %u", static_cast<uint32>( _viewState._listRow.size() ), _viewState._sheetRowCount );
@@ -395,7 +395,7 @@ namespace sw::editor
             }
         }
         if ( _viewState._listRow.empty() == false )
-            EditorSelfTestMarks::record( "memory.table" );
+            EditorAutomationMarks::record( "memory.table" );
     }
 
     void MemoryPanel::revealSelectedAsset()

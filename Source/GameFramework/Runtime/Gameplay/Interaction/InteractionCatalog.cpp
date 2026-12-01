@@ -49,7 +49,7 @@ namespace sw
             [[nodiscard]] static bool readStep( const XMLNode& node, InteractionStepDef& inoutStep, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherField )
             {
                 // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로). 페어드 애니메이션 경로 목록만 손으로 푼다.
-                const bool  bValid           = XMLFields::readProperties( node, inoutStep, context, { "pairedAnimation" }, pfnOtherField );
+                const bool  bValid           = XMLFields::overlayProperties( node, inoutStep, context, { "pairedAnimation" }, pfnOtherField );
                 const utf8* pPairedAnimation = node.findAttribute( "pairedAnimation" );
                 if ( pPairedAnimation != nullptr )
                 {
@@ -105,7 +105,7 @@ namespace sw
         , _maxAngle{}
         , _cooldownSeconds{}
         , _highlight{ InstanceHighlightStyle::Outline }
-        , _highlightColor{ 1.0f, 0.85f, 0.3f }
+        , _highlightColor{ 1.0f, 0.9309f, 0.5838f }
         , _authority{ GameplayAuthority::Local }
         , _startEffect{}
         , _completeEffect{}

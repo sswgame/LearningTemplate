@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -51,8 +51,8 @@ namespace sw
 
     void SkinLayerValue::quantize()
     {
-        _color    = float4{ SkinLayerInternal::quantizeUnit( _color._x, kColorSteps ), SkinLayerInternal::quantizeUnit( _color._y, kColorSteps ), SkinLayerInternal::quantizeUnit( _color._z, kColorSteps ),
-                         SkinLayerInternal::quantizeUnit( _color._w, kColorSteps ) };
+        _color    = SRGBColor{ SkinLayerInternal::quantizeUnit( _color._r, kColorSteps ), SkinLayerInternal::quantizeUnit( _color._g, kColorSteps ), SkinLayerInternal::quantizeUnit( _color._b, kColorSteps ),
+                            SkinLayerInternal::quantizeUnit( _color._a, kColorSteps ) };
         _opacity  = SkinLayerInternal::quantizeUnit( _opacity, kColorSteps );
         _offset   = float2{ decodeFine( encodeFine( _offset._x, 0.0f, 1.0f ), 0.0f, 1.0f ), decodeFine( encodeFine( _offset._y, 0.0f, 1.0f ), 0.0f, 1.0f ) };
         _scale    = float2{ decodeFine( encodeFine( _scale._x, kMinScale, kMaxScale ), kMinScale, kMaxScale ), decodeFine( encodeFine( _scale._y, kMinScale, kMaxScale ), kMinScale, kMaxScale ) };
@@ -88,7 +88,7 @@ namespace sw
         def._rotation    = _rotation;
         def._bMirror     = _bMirror != SW_FALSE;
         def._bHidden     = _bHidden != SW_FALSE;
-        const bool bRead = AppearanceXMLUtil::readProperties( node, def, context, sourceName );
+        const bool bRead = AppearanceXMLUtil::overlayProperties( node, def, context, sourceName );
         _layer           = def._layer;
         _color           = def._color;
         _opacity         = def._opacity;
@@ -103,7 +103,7 @@ namespace sw
     void SkinLayerValue::writeToXML( const XMLNode& node ) const
     {
         fixed_string<constant::buffer::kMax64> color;
-        formatstring( color.data(), color.capacity(), "%# %# %# %#", _color._x, _color._y, _color._z, _color._w );
+        formatstring( color.data(), color.capacity(), "%# %# %# %#", _color._r, _color._g, _color._b, _color._a );
         fixed_string<constant::buffer::kMax64> opacity;
         formatstring( opacity.data(), opacity.capacity(), "%#", _opacity );
         fixed_string<constant::buffer::kMax64> offset;

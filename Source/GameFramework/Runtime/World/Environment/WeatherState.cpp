@@ -200,7 +200,7 @@ namespace sw
         return bChanged;
     }
 
-    void WeatherState::forceWeather( const hashed_string& weatherID, float32 duration, bool bImmediate )
+    void WeatherState::forceWeather( const hashed_string& weatherID, Duration duration, bool bImmediate )
     {
         const WeatherDef* pWeather = _pCatalog != nullptr ? _pCatalog->find( weatherID ) : nullptr;
         if ( pWeather == nullptr )
@@ -211,7 +211,7 @@ namespace sw
             _pCurrent          = pWeather;
             _transitionElapsed = bImmediate ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f;
         }
-        _remaining = duration > 0.0f ? duration : pickDuration( *pWeather, _random );
+        _remaining = duration > Duration::zero() ? duration.toSecondsFloat32() : pickDuration( *pWeather, _random );
     }
 
     void WeatherState::forecast( const hashed_string& season, int32 count, vector<hashed_string>& outListWeather ) const

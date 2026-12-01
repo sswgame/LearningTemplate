@@ -149,12 +149,12 @@ namespace sw
         return pManager != nullptr ? pManager->getCameraRegistry().selectCamera( CameraRole::Game ) : nullptr;
     }
 
-    BlendCurveDef CinematicCameraComponent::makeCinematicBlend( float32 seconds ) const
+    BlendCurveDef CinematicCameraComponent::makeCinematicBlend( Duration duration ) const
     {
         BlendCurveDef blend;
-        SW_ASSERT( seconds > 0.0f ); // 호출부가 0 이하(끊어 바꿈)를 먼저 걸러 보낸다. 0 으로 맞춰 컷으로 돌지 않는다
+        SW_ASSERT( duration > Duration::zero() ); // 호출부가 0 이하(끊어 바꿈)를 먼저 걸러 보낸다. 0 으로 맞춰 컷으로 돌지 않는다
         blend._curve           = _cinematicBlendCurve;
-        blend._durationSeconds = Duration::fromSeconds( seconds );
+        blend._durationSeconds = duration;
         return blend;
     }
 
@@ -212,7 +212,7 @@ namespace sw
         CameraDirectorComponent* pDirector            = findDirector( pTarget );
         const bool               bBlendFromGameCamera = pGameCamera != nullptr && pDirector != nullptr && pGameCamera->getOwner() != pTarget;
         if ( bBlendFromGameCamera )
-            pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pGameCamera ), makeCinematicBlend( signal._blendSeconds ) );
+            pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pGameCamera ), makeCinematicBlend( Duration::fromSeconds( signal._blendSeconds ) ) );
     }
 
     void CinematicCameraComponent::endCinematic( const SequenceCameraSignal& signal )
@@ -231,7 +231,7 @@ namespace sw
         if ( pGameObject == nullptr || pGameObject == pLastCut )
             return;
         const CameraPose         from      = CameraPose::makePoseFromCamera( *pCutCamera );
-        const BlendCurveDef      blend     = makeCinematicBlend( signal._blendSeconds );
+        const BlendCurveDef      blend     = makeCinematicBlend( Duration::fromSeconds( signal._blendSeconds ) );
         CameraDirectorComponent* pDirector = findDirector( pGameObject );
         if ( pDirector != nullptr )
         {

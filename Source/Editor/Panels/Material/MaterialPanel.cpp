@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -370,7 +370,7 @@ namespace sw::editor
         ImGui::SameLine();
         const float32 previewSide = MaterialPanelInternal::kPreviewSide * EditorThemeUtil::getDPIScale();
         drawPreviewViewport( float2{ previewSide * MaterialPanelInternal::kPreviewSceneAspect, previewSide }, false ); // 기즈모가 없다
-        EditorSelfTestMarks::record( "material.previewScene" );
+        EditorAutomationMarks::record( "material.previewScene" );
 
         fixed_string<constant::buffer::kMax128>& name = _model.editNameBuffer();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
@@ -424,7 +424,7 @@ namespace sw::editor
             bool              bChanged      = MaterialPanelInternal::drawTypedProperty( edited );
             bool              bHovered      = false;
             const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( bModified, bHovered );
-            EditorSelfTestMarks::recordFormat( "material.property.%s", pProp->_name.c_str() );
+            EditorAutomationMarks::recordFormat( "material.property.%s", pProp->_name.c_str() );
             // 기본값과 다른 행만 되돌리기 단추를 둔다 — 인스펙터와 같은 공용 단추라 모양 · 툴팁이 같다.
             if ( bModified )
             {
@@ -434,7 +434,7 @@ namespace sw::editor
                     applyLivePreview();
                     bChanged = false; // 되돌린 값이 사본의 값이다 — 위젯이 고친 사본을 다시 쓰지 않는다
                 }
-                EditorSelfTestMarks::recordFormat( "material.reset.%s", pProp->_name.c_str() );
+                EditorAutomationMarks::recordFormat( "material.reset.%s", pProp->_name.c_str() );
             }
             if ( bChanged && _model.setProperty( edited ) )
                 applyLivePreview();
@@ -464,7 +464,7 @@ namespace sw::editor
         const float32               side   = MaterialPanelInternal::kPreviewSide * EditorThemeUtil::getDPIScale();
         const ImVec2                minPos = ImGui::GetCursorScreenPos();
         ImGui::Dummy( ImVec2( side, side ) );
-        EditorSelfTestMarks::record( "material.preview" );
+        EditorAutomationMarks::record( "material.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "PreviewTip" ) );
 
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();

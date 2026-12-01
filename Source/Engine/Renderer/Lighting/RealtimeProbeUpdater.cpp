@@ -26,8 +26,8 @@ namespace sw
     {
         struct RealtimeProbeUpdaterInternal
         {
-            /// 황금각(라디안) — 하늘 투영의 방위각 간격입니다.
-            static constexpr float32 kGoldenAngle = 2.39996323f;
+            /// 황금각(라디안) — 하늘 투영의 방위각 간격입니다(probe_update.hlsl 의 광선 방위각과 같은 정의).
+            static constexpr float32 kGoldenAngle = SW_GOLDEN_ANGLE;
             /// 발광 목록의 한 행(float4)에 든 RGB9E5 수입니다(probe_update.hlsl findEmission).
             static constexpr uint32 kPaletteEntriesPerRow = 4;
             /// 위치 하나의 실수 칸 수입니다(scene_voxelize.hlsl loadCorner).

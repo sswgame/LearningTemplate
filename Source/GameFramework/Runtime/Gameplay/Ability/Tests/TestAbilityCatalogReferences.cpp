@@ -90,6 +90,24 @@ SW_TEST_CASE( AbilityCatalogTest, NonPositivePeriodIsRejected )
     SW_EXPECT_NOT_NULL( catalog.findEffect( "GE_Regen" ) );
 }
 
+/** @brief [AbilityCatalogTest] 세트의 어트리뷰트가 적은 범위 끝만 값을 갖고, 적지 않은 끝은 빈 값(제한 없음)이다 */
+SW_TEST_CASE( AbilityCatalogTest, UnwrittenAttributeRangeEndStaysEmpty )
+{
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilitySet id="AS_Range"><AttributeSet class="Generic"><Attribute name="Health" base="10" min="0"/><Attribute name="Mana" base="5"/></AttributeSet></AbilitySet>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    const AbilitySetDef* const pSet = catalog.findAbilitySet( "AS_Range" );
+    SW_REQUIRE_NOT_NULL( pSet );
+    SW_REQUIRE_TRUE( pSet->_listAttributeSet.size() == 1 );
+    const vector<AbilitySetAttributeEntry>& listAttribute = pSet->_listAttributeSet[0]._listAttribute;
+    SW_REQUIRE_TRUE( listAttribute.size() == 2 );
+    SW_EXPECT_TRUE( listAttribute[0]._minValue.has_value() );
+    SW_EXPECT_FALSE( listAttribute[0]._maxValue.has_value() );
+    SW_EXPECT_FALSE( listAttribute[1]._minValue.has_value() || listAttribute[1]._maxValue.has_value() );
+}
+
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */
 SW_TEST_CASE( AbilityClassRegistryTest, DuplicateClassIsRejectedUntilReleased )
 {

@@ -120,8 +120,8 @@ namespace sw
     struct TradeBalance
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{};
         PROPERTY()
         int64 _amount{ 0 };
     };

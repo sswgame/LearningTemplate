@@ -41,23 +41,6 @@ namespace sw
                 return false;
             }
 
-            /** @brief 노드의 선택 속성 `loopMode` 를 읽습니다. 적지 않았으면 비운 채 true, 모르는 이름이나 `PingPong` 이면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readNodeLoopMode( const XMLNode& nodeXML, const string& nodeName, optional<LoopMode>& outLoopMode, ValidationContext& context )
-            {
-                optional<string> text;
-                if ( nodeXML.readAttribute( "loopMode", Requirement::Optional, text, context ) == false )
-                    return false;
-                if ( text.has_value() == false )
-                    return true;
-                outLoopMode = tryParseEnum<LoopMode>( *text );
-                if ( outLoopMode.has_value() == false )
-                {
-                    context.addError( "AnimationGraphAsset.LoopModeUnknown", "node '%#' has unknown loopMode '%#'", nodeName.c_str(), text->c_str() );
-                    return false;
-                }
-                return acceptLoopMode( *outLoopMode, nodeName.c_str(), context );
-            }
-
             /**
              * @brief 원소 하나를 스키마 @p TParams 로 읽고, 자식 원소가 @p arrChild 안의 이름뿐인지 봅니다. 칸 하나라도 틀리면 false 입니다.
              * @details 모르는 자식은 @p context 에 적는다. 칸 읽기(XMLFields)는 아직 출처 이름을 받아 바로 로그한다.
@@ -360,11 +343,9 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode nodeXML = root.findChild( "nodes" ).findChild(); nodeXML.isValid(); nodeXML = nodeXML.findNextSibling() )
         {
-            // `loopMode` 는 적지 않음 · Once · Loop 셋이라 스키마 칸이 아니다 — 적었을 때만 클립 설정을 덮는다.
             AnimationGraphNodeParams params;
-            optional<LoopMode>       loopMode;
-            if ( Internal::isTag( nodeXML, "node", "nodes", context ) == false ||
-                 ( Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild, { "loopMode" } ) && Internal::readNodeLoopMode( nodeXML, params._name, loopMode, context ) ) == false )
+            const bool               bRead = Internal::isTag( nodeXML, "node", "nodes", context ) && Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild );
+            if ( bRead == false || ( params._loopMode.has_value() && Internal::acceptLoopMode( *params._loopMode, params._name.c_str(), context ) == false ) )
             {
                 bValid = false;
                 continue;
@@ -375,7 +356,7 @@ namespace sw
             node._position              = float2{ params._x, params._y };
             node._syncGroup             = params._syncGroup;
             node._maxLODGrade           = params._maxLod;
-            node._loopMode              = loopMode;
+            node._loopMode              = params._loopMode;
             const XMLNode blendSpaceXML = Internal::findFilledChild( nodeXML, "blend_space" );
             if ( blendSpaceXML.isValid() && parseBlendSpace( blendSpaceXML, node, context ) == false )
                 bValid = false;
@@ -388,7 +369,7 @@ namespace sw
                 bValid = false;
             }
             // 등급이 접는 것은 섞는 표본이다 — 클립 하나인 상태에는 접을 것이 없다(조용히 무시하지 않는다).
-            if ( node._maxLODGrade >= 0 && node.hasBlendSpace() == false )
+            if ( node._maxLODGrade.has_value() && node.hasBlendSpace() == false )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphNodeMaxLOD", "node '%#' sets 'max_lod' but is not a blend space state", node._name.c_str() );
                 bValid = false;
@@ -411,11 +392,10 @@ namespace sw
                 continue;
             }
             AnimationGraphLink link{};
-            link._id       = params._id;
-            link._fromNode = params._from;
-            link._toNode   = params._to;
-            if ( XMLFields::findFieldAttribute( linkXML, params, params._blendSeconds ) != nullptr )
-                link._blendSeconds = params._blendSeconds;
+            link._id              = params._id;
+            link._fromNode        = params._from;
+            link._toNode          = params._to;
+            link._blendSeconds    = params._blendSeconds;
             link._blendMode       = params._blendMode;
             link._halfLifeSeconds = params._halfLifeSeconds;
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLifeSeconds <= Duration::zero() )
@@ -642,10 +622,9 @@ namespace sw
         params._y             = node._position._y;
         params._syncGroup     = node._syncGroup;
         params._maxLod        = node._maxLODGrade;
+        params._loopMode      = node._loopMode;
         const XMLNode nodeXML = nodesXML.appendChild( "node" );
         XMLFields::writeProperties( nodeXML, params );
-        if ( node._loopMode.has_value() )
-            nodeXML.appendAttribute( "loopMode", getEnumName( *node._loopMode ) );
         if ( node.hasBlendSpace() )
         {
             const AnimationGraphBlendSpaceDef& def = node._blendSpace;
@@ -706,14 +685,11 @@ namespace sw
         params._id              = link._id;
         params._from            = link._fromNode;
         params._to              = link._toNode;
-        params._blendSeconds    = link._blendSeconds.value_or( Duration::zero() );
+        params._blendSeconds    = link._blendSeconds;
         params._blendMode       = link._blendMode;
         params._halfLifeSeconds = link._halfLifeSeconds;
         const XMLNode linkXML   = linksXML.appendChild( "link" );
         XMLFields::writeProperties( linkXML, params );
-        // 0 은 칸의 기본값이라 위가 생략한다. 적은 0(바로 바꾼다)은 적지 않음(플레이어 기본값)과 뜻이 달라 따로 쓴다.
-        if ( link._blendSeconds == Duration::zero() )
-            linkXML.appendAttribute( XMLFields::getFieldAttributeName( params, params._blendSeconds ).c_str(), "0" );
         if ( link._condition == AnimationConditionKind::Trigger )
         {
             AnimationGraphTriggerParams trigger;

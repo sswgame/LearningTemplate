@@ -76,7 +76,7 @@ namespace sw
         {
             static constexpr int32       kRebuildBatch        = 256;
             static constexpr int32       kPlayersPerPage      = 600; ///< 정산 저장소 일 하나가 쓰는 사람 수(커밋 50 번). 페이지 사이에 다른 요청이 저장소 워커를 쓴다
-            static constexpr Duration    kDay                 = Duration::fromSeconds( 86400 );
+            static constexpr Duration    kDay                 = Duration::fromSeconds( constant::time::kSecondsPerDay );
             static constexpr Duration    kWeek                = 7 * kDay;
             static constexpr Duration    kRankRetentionGrace  = kDay;                         ///< 기간이 끝난 뒤 캐시 순위를 남기는 시간(시계 차이와 경계 직후 읽기를 흡수한다)
             static constexpr Duration    kSettlementWindow    = 7 * kDay;                     ///< 7일이다. 시즌이 끝난 뒤 이 안에 정산이 돈다
@@ -178,7 +178,7 @@ namespace sw
                     }
                     for ( const LeaderboardRewardTier& tier : season._listRewardTier )
                     {
-                        const bool bTierOk = 1 <= tier._rankFrom && tier._rankFrom <= tier._rankTo && tier._amount > 0 && tier._assetID.empty() == false &&
+                        const bool bTierOk = 1 <= tier._rankFrom && tier._rankFrom <= tier._rankTo && tier._amount > 0 && tier._assetID.isEmpty() == false &&
                                              tier._mailTitleKey.empty() == false;
                         if ( bTierOk == false )
                             return false;
@@ -188,11 +188,11 @@ namespace sw
             }
 
             /** @brief 보상 우편 하나를 트랜잭션에 붙입니다. 재원을 발행하며 30일 보관하고 만료되면 첨부가 사라집니다. */
-            static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, string_view assetID,
+            static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, const LedgerAssetID& assetID,
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
                 ServiceMailMessage mail;
-                mail._listAttachment.push_back( ServiceMailAttachment{ string( assetID ), amount } );
+                mail._listAttachment.push_back( ServiceMailAttachment{ assetID, amount } );
                 mail._titleKey           = string( titleKey );
                 mail._senderName         = string( senderName );
                 mail._idempotencyKey     = std::move( idempotencyKey );
@@ -615,7 +615,7 @@ namespace sw
                     return false; // 이미 달성했거나 저장소가 실패했다. 다음 통계 변화 때 다시 확인한다
                 ServiceTransaction transaction;
                 transaction.put( Internal::getAchievementTable(), key, Internal::encodeScore( now.count(), now, string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
-                if ( definition._rewardAssetID.empty() == false )
+                if ( definition._rewardAssetID.isEmpty() == false )
                 {
                     StringBuilder<constant::buffer::kMax128> keyBuilder;
                     keyBuilder.appendFormat( "ach.%#.%#", ServiceKeyUtil::makeHex64( accountID ), definition._achievementID );
@@ -940,7 +940,7 @@ namespace sw
 
     bool LeaderboardLogic::registerAchievement( const OnlineAchievementDef& definition )
     {
-        const bool bRewardOk = definition._rewardAssetID.empty() || ( definition._rewardAmount > 0 && definition._mailTitleKey.empty() == false );
+        const bool bRewardOk = definition._rewardAssetID.isEmpty() || ( definition._rewardAmount > 0 && definition._mailTitleKey.empty() == false );
         const bool bValid    = LeaderboardNameRule::isValidID( definition._achievementID ) && LeaderboardNameRule::isValidID( definition._statName ) && bRewardOk;
         if ( bValid == false )
             return false;

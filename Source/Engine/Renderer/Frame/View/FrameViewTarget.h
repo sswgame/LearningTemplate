@@ -181,11 +181,11 @@ namespace sw
         RHITextureSlot _postProcessChainAfterTonemap;
         /// @brief 파이프라인 패스(`RenderPipelineAsset::getGraphPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)의 결과 하나다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
         vector<uint8> _listPassDisabled;
-        /// @brief 대기 LUT 를 마지막으로 구운 값(`SkyLUTInputs` · 공중 원근의 뷰-투영)과, LUT 마다(전달률 · 다중 산란 · 하늘 보기 · 공중 원근 차례의 비트) 그 값으로 구운 내용이 첨부에 남았는지입니다.
-        ///        풀을 새로 만들거나 LUT 패스가 한 프레임이라도 빠지면 그 비트가 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
-        SkyLUTInputs _skyLUTInputs{};
-        float4x4     _skyLUTViewProj{};
-        uint8        _skyLUTBakedMask{ 0 };
+        /// @brief 남은 출력을 다시 읽는 패스(`RenderPassKindInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
+        ///        풀을 새로 만들거나 패스가 한 프레임이라도 빠지면 그 칸이 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
+        SkyLUTInputs  _skyLUTInputs{};
+        float4x4      _skyLUTViewProj{};
+        vector<uint8> _listPassCacheValid;
         /**
          * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGBA8)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.

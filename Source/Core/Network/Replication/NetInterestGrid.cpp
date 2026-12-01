@@ -25,14 +25,14 @@ namespace sw
         return {};
     }
 
-    void NetInterestGrid::setPoint( uint32 entityID, const float3& position )
+    void NetInterestGrid::setPoint( uint32 netObjectID, const float3& position )
     {
-        _grid.update( makeKey( entityID ), position._x, position._z, position._x, position._z );
+        _grid.update( makeKey( netObjectID ), position._x, position._z, position._x, position._z );
     }
 
-    void NetInterestGrid::removePoint( uint32 entityID )
+    void NetInterestGrid::removePoint( uint32 netObjectID )
     {
-        _grid.remove( makeKey( entityID ) );
+        _grid.remove( makeKey( netObjectID ) );
     }
 
     void NetInterestGrid::queryEntering( const float3& center, vector<SlotHandle>& outListKey ) const

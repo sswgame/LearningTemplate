@@ -70,7 +70,7 @@ namespace sw
                     if ( bCandidate == false )
                         continue;
                     const SRPGStrikePreview preview = field.computeStrike( attackerIndex, attackerCell, weaponIndex, index, ally._cell,
-                                                                           100 - settings._supportDefenseReduction );
+                                                                           kSRPGPercentScale - settings._supportDefenseReduction );
                     if ( preview._critDamage >= ally._hp )
                         continue; // 대신 맞다가 쓰러질 수 있으면 나서지 않는다
                     if ( bestIndex.has_value() == false || ally._hp > bestHP )
@@ -96,7 +96,7 @@ namespace sw
                                             ally._bSupportUsed == SW_FALSE && SRPGBattlefield::computeDistance( ally._cell, attackerCell ) == 1;
                     if ( bCandidate == false )
                         continue;
-                    const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, 100 );
+                    const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, kSRPGPercentScale );
                     if ( preview.isValid() && ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) ) )
                         best = preview;
                 }
@@ -141,10 +141,10 @@ namespace sw
                 SRPGStrikeResult    result;
                 result._preview = preview;
                 result._role    = role;
-                result._bHit    = field.getRandom().nextInt( 0, 99 ) < preview._hit ? SW_TRUE : SW_FALSE;
+                result._bHit    = field.getRandom().nextInt( 0, kSRPGPercentScale - 1 ) < preview._hit ? SW_TRUE : SW_FALSE;
                 if ( result._bHit == SW_TRUE )
                 {
-                    result._bCrit         = field.getRandom().nextInt( 0, 99 ) < preview._crit ? SW_TRUE : SW_FALSE;
+                    result._bCrit         = field.getRandom().nextInt( 0, kSRPGPercentScale - 1 ) < preview._crit ? SW_TRUE : SW_FALSE;
                     result._damage        = result._bCrit == SW_TRUE ? preview._critDamage : preview._damage;
                     const bool bDestroyed = field.applyDamage( preview._defender, result._damage, preview._attacker );
                     result._bDestroyed    = bDestroyed ? SW_TRUE : SW_FALSE;
@@ -186,27 +186,27 @@ namespace sw
         const int32           aptitude = computeAptitude( attacker, attackerCell );
 
         const int32 stat        = attacker.computeStat( SRPGCombatInternal::findWeaponStat( pWeapon->_kind ) );
-        int32       attackPower = pWeapon->_power * ( 100 + stat ) / 100;
-        attackPower             = attackPower * aptitude / 100;
-        attackPower             = attackPower * attacker._morale / 100;
+        int32       attackPower = pWeapon->_power * ( kSRPGPercentScale + stat ) / kSRPGPercentScale;
+        attackPower             = attackPower * aptitude / kSRPGPercentScale;
+        attackPower             = attackPower * attacker._morale / kSRPGPercentScale;
         const int32 defensePower =
-            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( 100 + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / 100;
-        const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / 100;
+            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kSRPGPercentScale + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kSRPGPercentScale;
+        const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kSRPGPercentScale;
 
         int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
-        hit = hit * aptitude / 100;
+        hit = hit * aptitude / kSRPGPercentScale;
         const int32 crit =
             settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
 
         preview._attacker   = attackerIndex;
         preview._weapon     = weaponIndex;
         preview._defender   = defenderIndex;
-        preview._hit        = MathUtil::clamp( hit, 0, 100 );
-        preview._crit       = MathUtil::clamp( crit, 0, 100 );
+        preview._hit        = MathUtil::clamp( hit, 0, kSRPGPercentScale );
+        preview._crit       = MathUtil::clamp( crit, 0, kSRPGPercentScale );
         preview._damage     = damage;
-        preview._critDamage = damage * settings._critPercent / 100;
+        preview._critDamage = damage * settings._critPercent / kSRPGPercentScale;
         return preview;
     }
 
@@ -246,7 +246,7 @@ namespace sw
         if ( supportDefender.has_value() )
         {
             outForecast._attack = computeStrike( attackerIndex, attackerCell, weaponIndex, *supportDefender, findUnit( *supportDefender )->_cell,
-                                                 100 - getSettings()._supportDefenseReduction );
+                                                 kSRPGPercentScale - getSettings()._supportDefenseReduction );
         }
         else
         {
@@ -266,7 +266,7 @@ namespace sw
         if ( pDefender == nullptr || pDefender->_bAlive == SW_FALSE )
             return nullopt;
         optional<int32> bestWeapon;
-        int32           bestExpected = -1;
+        int32           bestExpected = constant::invalid_index::kInt32;
         for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pDefender->_listWeapon.size() ); ++weaponIndex )
         {
             const SRPGWeaponDef& weapon  = *pDefender->_listWeapon[static_cast<size_t>( weaponIndex )];

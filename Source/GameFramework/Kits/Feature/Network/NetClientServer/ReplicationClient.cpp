@@ -38,10 +38,10 @@ namespace sw
             return false;
         }
         const float32          tickIntervalSeconds = settings._tickIntervalSeconds.toSecondsFloat32();
-        const optional<uint32> stride              = NetClock::computeStride( tickIntervalSeconds );
+        const optional<uint32> stride              = NetClock::computeStride( settings._tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickStep );
             return false;
         }
         _pHost       = pHost;
@@ -158,13 +158,13 @@ namespace sw
         outRatio = NetSampleRatio::make( pOutFrom->_tick, pOutTo->_tick, renderTick );
     }
 
-    bool ReplicationClient::findSample( uint32 entityID, uint32 typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const
+    bool ReplicationClient::findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const
     {
         const NetSnapshot* pFrom = nullptr;
         const NetSnapshot* pTo   = nullptr;
         findBracket( pFrom, pTo, outRatio );
-        pOutFrom = pFrom != nullptr ? pFrom->findEntity( entityID ) : nullptr;
-        pOutTo   = pTo != nullptr ? pTo->findEntity( entityID ) : nullptr;
+        pOutFrom = pFrom != nullptr ? pFrom->findNetObject( netObjectID ) : nullptr;
+        pOutTo   = pTo != nullptr ? pTo->findNetObject( netObjectID ) : nullptr;
         // 같은 번호를 다른 종류가 다시 쓰면 앞의 것이 사라지고 새것이 생긴 것이다.
         if ( pOutFrom != nullptr && pOutFrom->_typeID != typeID )
             pOutFrom = nullptr;
@@ -181,18 +181,18 @@ namespace sw
         return true;
     }
 
-    void ReplicationClient::collectVisibleEntities( vector<uint32>& outListEntity ) const
+    void ReplicationClient::collectVisibleNetObjects( vector<uint32>& outListNetObject ) const
     {
-        outListEntity.clear();
+        outListNetObject.clear();
         const NetSnapshot* pFrom = nullptr;
         const NetSnapshot* pTo   = nullptr;
         NetSampleRatio     ratio = NetSampleRatio::makeHeld();
         findBracket( pFrom, pTo, ratio );
         if ( pFrom == nullptr )
             return;
-        for ( const NetEntityState& entity : pFrom->_listEntity )
+        for ( const NetObjectState& netObject : pFrom->_listNetObject )
         {
-            outListEntity.push_back( entity._entityID );
+            outListNetObject.push_back( netObject._netObjectID );
         }
     }
 
@@ -217,7 +217,7 @@ namespace sw
         return true;
     }
 
-    bool ReplicationClient::sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> listClaim, uint32 pawnEntityID )
+    bool ReplicationClient::sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> listClaim, uint32 pawnNetObjectID )
     {
         if ( static_cast<int32>( listClaim.size() ) > NetClientServerMessage::kMaxClaimsPerIntent )
         {
@@ -236,7 +236,7 @@ namespace sw
         {
             claim.write( intentWriter );
         }
-        intentWriter.writeVarUint( pawnEntityID );
+        intentWriter.writeVarUint( pawnNetObjectID );
         // 쓴 바이트를 그대로 넘긴다 — 틱마다 사본 벡터를 만들지 않는다(입력 창이 제 저장소로 베낀다).
         return sendInput( tick, span<const uint8>{ intentWriter.getBytes().data(), static_cast<size_t>( intentWriter.getByteCount() ) } );
     }

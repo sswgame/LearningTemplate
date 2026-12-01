@@ -108,7 +108,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStoreSubsystem` 의 캐릭터 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
         CharacterControllerComponent();
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterControllerComponent() override;
@@ -342,7 +342,7 @@ namespace sw
 
         SW_TRANSIENT PhysicsCharacterHandle          _character;
         SW_TRANSIENT PhysicsCharacterState3D         _state;
-        PhysicsCommandPage<CharacterCommand3D>*      _pCommandPage;                 ///< 입력 칸이 든 페이지 — 이동 요청 · 대기(`PhysicsPoseStoreSubsystem::getCommandStore`)
+        PhysicsCommandPage<CharacterCommand3D>*      _pCommandPage;                 ///< 입력 칸이 든 페이지 — 이동 요청 · 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
         SW_TRANSIENT uint32                          _commandSlot;                  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
         ThreadRole                                   _physicsStep;                  ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
         SW_TRANSIENT float3 _frameRootMotionVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 스텝마다 더할 루트 모션 속도

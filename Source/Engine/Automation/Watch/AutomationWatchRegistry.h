@@ -194,7 +194,7 @@ namespace sw
      * @struct AutomationTarget
      * @brief 시나리오의 `target` 글을 오브젝트 하나로 고르는 규칙입니다. 감시 값과 단계(`Mount` 의 rider 등)가 모두 이것을 씁니다.
      * @details 이름의 밑과 번호는 언리얼 `FName` 처럼 나눈다 — `Tree_3` 은 밑 `Tree`, 번호 3 이다(끝의 `_` + 0 으로 시작하지 않는 숫자). 같은 이름을 다시 만들면
-     *          오브젝트 저장소가 `_2` · `_3` 을 붙이므로(`GameObjectStore::makeUniqueNameUnlocked`) 밑이 같은 오브젝트가 여럿 생긴다.
+     *          오브젝트 저장소가 `_2` · `_3` 을 붙이므로(`GameObjectRegistry::makeUniqueNameUnlocked`) 밑이 같은 오브젝트가 여럿 생긴다.
      *          - `Name` : 그 이름 그대로의 오브젝트. 밑이 `Name` 인 다른 살아 있는 오브젝트(`Name_2` …)가 있으면 고를 수 없다(`Rejected`) — 저장소가 번호를
      *            재사용하므로 "맨 앞의 것" 은 실행마다 다른 오브젝트일 수 있다. 조용히 첫째를 고르지 않는다.
      *          - `Name_3` : 그 이름 그대로(번호까지 적었으면 그 오브젝트를 뜻한 것이다).

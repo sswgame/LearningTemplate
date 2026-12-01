@@ -204,12 +204,12 @@ namespace sw
 
     void FarmFieldViewComponent::prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial )
     {
-        const float4 arrSoilColor[3] = { _grassSoilColor, _tilledSoilColor, _wateredSoilColor };
+        const SRGBColor arrSoilColor[3] = { _grassSoilColor, _tilledSoilColor, _wateredSoilColor };
         for ( int32 soilState = 0; soilState < 3; ++soilState )
         {
             _arrSoilLook[soilState] = _tintCache.acquire( pSoilMaterial, arrSoilColor[soilState] );
         }
-        _plainCropLook    = _tintCache.acquire( pCropMaterial, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+        _plainCropLook    = _tintCache.acquire( pCropMaterial, SRGBColor{} );
         _witheredCropLook = _tintCache.acquire( pCropMaterial, _witheredCropColor );
         _listCropLook.clear();
         for ( const CropDef& crop : director.getCropCatalog().getCrops() )

@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Curve/BlendCurve.h"
@@ -71,8 +72,8 @@ namespace sw
         void                     endCinematic( const SequenceCameraSignal& signal );
         void                     forwardPendingView( const SequenceCameraSignal& signal );
         void                     applyShake( const SequenceCameraSignal& signal );
-        /** @brief 시네마틱 블렌드 곡선(`_cinematicBlendCurve`)에 시간을 붙입니다. @p seconds 는 0 보다 커야 한다(호출부가 0 이하를 먼저 거른다). */
-        BlendCurveDef makeCinematicBlend( float32 seconds ) const;
+        /** @brief 시네마틱 블렌드 곡선(`_cinematicBlendCurve`)에 시간을 붙입니다. @p duration 은 0 보다 커야 한다(호출부가 0 이하를 먼저 거른다). */
+        BlendCurveDef makeCinematicBlend( Duration duration ) const;
 
     private:
         PROPERTY( Category = "Cinematic", DisplayName = "Blend Curve", Tooltip = "Curve of the game to cinematic blends; the sequence gives the duration" )

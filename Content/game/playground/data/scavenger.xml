@@ -8,7 +8,7 @@
 	<Quota start="30" days="1" increase="50" steepness="16" randomness="0" overtime="5" credits="60"/>
 	<BuyRate daysLeft="2" rate="0.5"/>
 	<BuyRate daysLeft="0" rate="1"/>
-	<Day secondsPerDay="480" arrival="6" dusk="18" depart="24"/>
+	<Day dayLengthSeconds="480" arrival="6" dusk="18" depart="24"/>
 	<Carry slots="2" speedPerWeight="0.01" minSpeed="0.4" bodyWeight="60"/>
 	<Penalty deathFine="0.2" recoveredFine="0.05" allDeadLoss="0.5" allDeadKeep="0"/>
 	<Facility rooms="4" roomsMax="4" lockedChance="0.25" loopChance="0.2" fireExits="1"/>

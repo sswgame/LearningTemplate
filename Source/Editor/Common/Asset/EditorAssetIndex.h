@@ -1,7 +1,7 @@
 /**
  * @file EditorAssetIndex.h
  * @brief 에디터의 에셋 색인입니다 — 콘텐츠 트리의 파일 목록 · 종류 · GUID 와 참조 그래프(누가 이것을 쓰나 · 이것이 무엇을 쓰나)를 함께 들고, 바뀐 파일만 고칩니다. ImGui 에 의존하지 않습니다.
- * @details 언리얼 "AssetRegistry" 의 자리는 둘로 갈린다: 정체성(GUID ↔ 에셋 id)은 런타임 `AssetRegistry`, 목록 · 종류 · 참조 그래프는 이 색인이다(에디터만 읽는 값이
+ * @details 언리얼 "AssetIndex" 의 자리는 둘로 갈린다: 정체성(GUID ↔ 에셋 id)은 런타임 `AssetIndex`, 목록 · 종류 · 참조 그래프는 이 색인이다(에디터만 읽는 값이
  *          Engine 과 팩 색인에 들지 않게). 언리얼 `IAssetRegistry`(`FDependsNode` 양방향 그래프, 디렉터리 감시 증분), 유니티 `AssetDatabase`(시각 · 해시 증분),
  *          Godot `EditorFileSystem` 과 같은 자리다.
  */
@@ -130,7 +130,7 @@ namespace sw::editor
      * @details 바뀐 파일 하나의 비용은 그 파일의 참조 수에 비례한다 — 전체 목록을 지우거나 정렬하지 않는다(이 색인 앞의 참조 역색인은 파일 하나에도 전체 `removeIf` + 정렬을 했다).
      *          참조는 텍스트에서 도메인(`AssetReferenceFields::getDomains` — `engine/` · `scratch/` …)으로 시작하는 경로와 GUID 참조(`guid:<32자>`)다. GUID 참조는 물을 때 지금 경로로 푼다 —
      *          대상을 옮겨도 참조자는 그대로다(옮기기가 글을 고칠 필요가 없다).
-     *          정체성은 텍스트 에셋의 머리(`AssetGUIDHeader`)와 원본 곁 `.meta` 에서 읽는다(런타임 `AssetRegistry` 의 줄은 파일 감시가 따로 고친다).
+     *          정체성은 텍스트 에셋의 머리(`AssetGUIDHeader`)와 원본 곁 `.meta` 에서 읽는다(런타임 `AssetIndex` 의 줄은 파일 감시가 따로 고친다).
      */
     class SW_EDITOR_API EditorAssetIndex
     {

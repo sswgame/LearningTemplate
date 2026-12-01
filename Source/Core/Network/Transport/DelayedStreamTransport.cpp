@@ -6,16 +6,16 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include <chrono>
 #include <mutex>
 
 namespace sw
 {
-    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, float64 sendDelaySeconds )
+    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, const IClock& clock )
         : StreamTransportDecorator{ std::move( pInner ) }
-        , _delay{ sendDelaySeconds > 0.0 ? Duration::fromSeconds( sendDelaySeconds ) : Duration::zero() }
+        , _delay{ sendDelay > Duration::zero() ? sendDelay : Duration::zero() }
+        , _clock{ clock }
         , _mutex{}
         , _listItem{}
         , _stop{}
@@ -64,7 +64,7 @@ namespace sw
         if ( size <= 0 || handle.isValid() == false )
             return StreamSendResult::Closed;
         DelayedItem item;
-        item._dueTime = MonotonicClock::now() + _delay;
+        item._dueTime = _clock.now() + _delay;
         item._handle  = handle;
         item._bytes.assign( pData, pData + size );
         ScopedLock<mutex> lock{ _mutex };
@@ -76,7 +76,7 @@ namespace sw
     {
         // 지연 중인 바이트를 앞질러 닫지 않게 같은 줄을 지난다.
         DelayedItem item;
-        item._dueTime   = MonotonicClock::now() + _delay;
+        item._dueTime   = _clock.now() + _delay;
         item._handle    = handle;
         item._closeMode = mode;
         item._bClose    = SW_TRUE;
@@ -95,7 +95,7 @@ namespace sw
     int32 DelayedStreamTransport::flushDue()
     {
         // 때가 된 것을 앞에서부터 꺼내 안쪽에 넘긴다(잠금 밖에서 넘긴다).
-        const MonotonicNanoseconds now          = MonotonicClock::now();
+        const MonotonicNanoseconds now          = _clock.now();
         int32                      flushedCount = 0;
         for ( ;; )
         {

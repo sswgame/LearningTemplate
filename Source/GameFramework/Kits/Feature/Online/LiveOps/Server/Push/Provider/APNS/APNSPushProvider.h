@@ -1,7 +1,7 @@
 /**
  * @file APNSPushProvider.h
  * @brief iOS 푸시 제공자(APNs 토큰 기반 인증 HTTP/2 API)입니다(OnlineKits G4 · H2-5). 인증 키(.p8)로 서명한 제공자 토큰(JWT ES256)을 캐시하고, 기기 토큰마다 `POST /3/device/<토큰>` 을 HTTP/2 로 보냅니다.
- * @details - 자격(인증 키 PEM)은 설정 파일에 쓰지 않고 환경 변수(서버 비밀)에서 읽는다(`PushProviderManager`). 키 id · 팀 id · 번들 id(`apns-topic`)는 비밀이 아니라 설정에 쓴다. 설정이 없으면 이 제공자를 만들지 않는다.
+ * @details - 자격(인증 키 PEM)은 설정 파일에 쓰지 않고 환경 변수(서버 비밀)에서 읽는다(`PushProviderConfig`). 키 id · 팀 id · 번들 id(`apns-topic`)는 비밀이 아니라 설정에 쓴다. 설정이 없으면 이 제공자를 만들지 않는다.
  *          - 제공자 토큰은 `iss`(팀 id) · `iat` 만 있는 JWT 다(헤더 `kid` = 키 id). APNs 는 20 분보다 자주 갱신하면 429, 60 분을 넘기면 403 으로 거절하므로 40 분마다 새로 서명한다(`kTokenRefresh`).
  *            서명은 로컬이라 기다림이 없다. 서명하지 못하면(키가 틀림) 오류 로그와 함께 그 배달을 `Rejected` 로 끝낸다.
  *          - 문구는 현지화 키다. `aps.alert` 의 `title-loc-key` · `loc-key` · `loc-args` 에 싣고 기기가 자기 언어로 푼다 — 서버는 언어를 모르고 `send` 의 @p locale 을 쓰지 않는다.
@@ -56,7 +56,7 @@ namespace sw
     class SW_KIT_SERVER_API APNSPushProvider final : public IPushNotificationProvider
     {
     public:
-        static constexpr Duration kTokenRefresh = Duration::fromSeconds( 40 * 60 ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
+        static constexpr Duration kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. @p pSecurity 는 JWT 서명에 씁니다. */
         APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTP2Client* pHTTPClient );

@@ -48,6 +48,7 @@ namespace sw
      *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.
      *          - `_highlight`: `GPUInstanceHighlight::pack`. `_appearance`: `MeshComponent::beginAppearance`. `_skinSlot`: `MeshComponent::getSkinSlot`.
      *          - `_customData0` · `_customData1`: `InstanceCustomData`(`setCustomData`). 스프라이트 칸처럼 내용이고 배치 키가 아니다.
+     *          - `_cameraFade`: `MeshComponent::setCameraFade`(`GPUSceneBuilder` 가 담는다). 블렌드 방식은 배치 키(`DrawCandidate::_blendMode`)라 인스턴스에 싣지 않는다.
      *          - `_motionKey`: `MeshComponent::getMotionHistoryKey`(`getMotionKey` · `setMotionKey`). 렌더 쪽(`GPUInstanceMotionHistory`)이 이 열쇠로 지난번 그린 월드 행렬을 찾는다
      *            (언리얼 프리미티브 프록시의 PreviousLocalToWorld 자리). 인스턴스 번호는 배치를 다시 나누면 바뀌므로 열쇠가 따로 있다.
      *          - `_slotSerial`: `PrimitiveRegistry::getPrimitiveSerials`. LOD 전환 상태(`gpu_cull.hlsl` 의 `g_LODState`)가 아래 8 비트를 적어 두고 다르면 전환을 처음부터 한다.
@@ -267,7 +268,7 @@ namespace sw
         string _shaderPath;
         /// @brief always-define, 정적 스위치, 멀티컴파일 선택을 합친 것입니다. 그대로 PSO 의 셰이더 define 이 됩니다.
         vector<string> _listDefine;
-        /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantSet::createMaterialPSOVariant`).
+        /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantManager::createMaterialPSOVariant`).
         RenderStateOverride _renderStateOverride{};
         /// @brief (경로, define, 렌더 상태) 해시입니다. PSO 캐시 키이자 배치 병합 키입니다.
         uint64 _hash{ 0 };

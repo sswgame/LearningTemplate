@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
@@ -15,6 +15,7 @@
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -128,7 +129,7 @@ namespace sw
 
     void MaterialXML::appendReference( XMLNode parent, const utf8* pName, string_view path )
     {
-        appendAttribute( parent, pName, AssetRegistry::makeIndexedReferenceText( path ) );
+        appendAttribute( parent, pName, AssetIndex::makeIndexedReferenceText( path ) );
     }
 
     void MaterialXML::appendAttribute( XMLNode parent, const utf8* pName, string_view value )
@@ -282,13 +283,18 @@ namespace sw
         const TypeInfo&  stateType = *FixedRenderState::StaticType();
         FixedRenderState overZeros = RenderStateOverride::makeFilledState( 0x00 );
         FixedRenderState overOnes  = RenderStateOverride::makeFilledState( 0xFF );
-        if ( XMLFields::readPropertiesAndReport( root, &overZeros, stateType, sourceName, {}, isOtherAttribute ) == false || XMLFields::readPropertiesAndReport( root, &overOnes, stateType, sourceName, {}, isOtherAttribute ) == false )
+        // 적지 않은 칸이 채운 값으로 남아야 둘을 견줄 수 있다 — 덮어쓰기 읽기다.
+        ValidationContext stateIssues( sourceName );
+        const bool        bStateRead = XMLFields::overlayProperties( root, &overZeros, stateType, stateIssues, {}, isOtherAttribute ) &&
+                                XMLFields::overlayProperties( root, &overOnes, stateType, stateIssues, {}, isOtherAttribute );
+        (void)stateIssues.report();
+        if ( bStateRead == false )
             return false;
         RenderStateOverride stateOverride = RenderStateOverride::makeFromReads( overZeros, overOnes );
 
         inoutDesc._alphaMode         = rootParams._alphaMode;
         inoutDesc._surfaceModel      = rootParams._surfaceModel;
-        inoutDesc._alphaCutoff       = rootParams._alphaCutoff;
+        inoutDesc._alphaCutoff       = rootParams._alphaCutoff.value_or( MaterialDef{}._alphaCutoff );
         inoutDesc._renderQueue       = rootParams._renderQueue;
         inoutDesc._bTwoSidedLighting = rootParams._bTwoSidedLighting ? SW_TRUE : SW_FALSE;
         inoutDesc._blendPreset       = rootParams._blendPreset;
@@ -309,7 +315,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Material.TwoSidedLightingNeedsNoCull", "%#: twoSidedLighting lights the back faces - it needs cullMode=\"None\" too", sourceName );
             fail();
         }
-        if ( rootParams._alphaMode != MaterialAlphaMode::Mask && rootParams._alphaCutoff != MaterialRootParams{}._alphaCutoff )
+        if ( rootParams._alphaMode != MaterialAlphaMode::Mask && rootParams._alphaCutoff.has_value() && *rootParams._alphaCutoff != MaterialDef{}._alphaCutoff )
         {
             SW_LOG_ERROR_ID( "Material.AlphaCutoffWithoutMask", "%#: alphaCutoff needs alphaMode=\"Mask\"", sourceName );
             fail();

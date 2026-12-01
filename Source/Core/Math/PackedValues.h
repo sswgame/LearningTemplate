@@ -1,15 +1,16 @@
 /**
  * @file PackedValues.h
- * @brief 저장 전용 압축 타입의 정의입니다 — `half`(IEEE 754 binary16), `unorm` · `snorm`(정규화 정수), `OctahedralNormal`(팔면체 단위 벡터), `RGB10A2`.
- * @details 넷 모두 GPU 정점 · 텍스처 형식과 같은 비트로 담는 값 형식이고 함께 쓰인다(리플렉션 표 · 직렬화 · 정점 스트림). 성분 규칙(`PackedValueTraits`)과
- *          각(`Radians`)까지 한 번에 필요하면 `PackedValueTraits.h`, 이름만 필요하면 `PackedTypesFwd.h` 를 쓴다.
+ * @brief 저장 전용 압축 타입과 그 풀이를 한 헤더에 둡니다. 정의는 `half`(IEEE 754 binary16), `unorm` · `snorm`(정규화 정수), `OctahedralNormal`(팔면체 단위 벡터),
+ *        `RGB10A2` 이고, 실수 성분 규칙 `PackedValueTraits` 와 32 비트 단어 패킹 `PackUtil` 이 함께 있습니다.
+ * @details 모두 GPU 정점 · 텍스처 형식과 같은 비트로 담는 값 형식이고 함께 쓰인다(리플렉션 표 · 직렬화 · 정점 스트림). 압축 형식을 한 헤더에 모으는 것은
+ *          언리얼 `PackedVector.h` 와 같은 꼴이다. `unorm8` 같은 별칭도 여기 한 곳에서 정의해 `ReflectBuiltins.xxx` 의 C++ 타입 칸과 어긋나지 않는다.
  */
 #pragma once
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/PackedTypesFwd.h"
+#include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
@@ -388,6 +389,17 @@ namespace sw
         }
     };
 
+    using unorm8  = unorm<uint8>;
+    using unorm16 = unorm<uint16>;
+    using snorm8  = snorm<int8>;
+    using snorm16 = snorm<int16>;
+
+    using unorm8x4  = NormalizedVector<unorm8, 4>;
+    using snorm8x4  = NormalizedVector<snorm8, 4>;
+    using unorm16x2 = NormalizedVector<unorm16, 2>;
+    using snorm16x2 = NormalizedVector<snorm16, 2>;
+    using snorm16x4 = NormalizedVector<snorm16, 4>;
+
     // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(패딩 없음, 비트 복사 가능).
     static_assert( sizeof( unorm8 ) == 1 && alignof( unorm8 ) == 1, "unorm8 은 1 바이트다" );
     static_assert( sizeof( snorm8 ) == 1 && alignof( snorm8 ) == 1, "snorm8 은 1 바이트다" );
@@ -531,4 +543,538 @@ namespace sw
     // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(`R10G10B10A2_UNORM` 과 같은 4 바이트, 패딩 없음).
     static_assert( sizeof( RGB10A2 ) == 4 && alignof( RGB10A2 ) == 4, "RGB10A2 는 uint32 하나, 4 바이트다" );
     static_assert( std::is_trivially_copyable_v<RGB10A2> && std::is_standard_layout_v<RGB10A2>, "RGB10A2 는 비트 복사가 가능해야 한다" );
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct PackUtil
+     * @brief 32 비트 단어 하나와 실수 묶음 사이의 패킹입니다(셰이더 `pack.hlsli` 의 `PackUtil` 짝). GPU 구조체 · 버퍼 단어를 CPU 에서 만들고 읽을 때 씁니다.
+     * @details 셰이더 `Content/engine/shaders/pack.hlsli` 의 `PackUtil` 과 이름 · 인자 순서 · 비트 배치가 같습니다. 한쪽을 고치면 다른 쪽도 고칩니다.
+     *          단어 안 순서는 모두 x(첫 성분)가 아래 비트입니다(DXGI R8G8B8A8 · R16G16 · R10G10B10A2 · R9G9B9E5 와 같은 배치, 리틀 엔디언 메모리의 바이트 순서).
+     *          성분 하나의 양자화는 위의 저장 타입(`unorm` · `snorm` · `half` · `RGB10A2`)이 정본이고, 이 도우미는 그것을 단어로 묶기만 합니다.
+     *          상용 엔진의 대응: 언리얼 `BitPacking.ush` · `PackUnitVector` 와 C++ `FPackedNormal` 짝, DirectXMath `XMConvertFloatToHalf`.
+     *          - unorm(8 · 16 · RGB10A2): [0, 1] 로 자르고 가장 가까운 단계, 가운데는 위로(0 에서 먼 쪽). NaN 은 0, 음의 0 은 0.
+     *          - snorm(8 · 16): [-1, 1] 로 자르고 가장 가까운 단계, 가운데는 0 에서 먼 쪽. NaN 은 0, 음의 0 은 0. 정수 최솟값은 만들지 않고 풀면 -1.
+     *          - half: IEEE 754 binary16, 가장 가까운 값이고 가운데는 짝수 쪽. 65520 이상은 무한대, 2^-25 이하는 0(부호 유지, 음의 0 은 0x8000),
+     *            그 사이는 비정규수, NaN 은 조용한 NaN(위의 `half`). 셰이더도 f32tof16 대신 같은 비트 연산을 써서 비트까지 같습니다.
+     *          - RGB9E5: 음수는 0, 65408 위는 65408 로 자릅니다. NaN 입력은 정의하지 않습니다(부르는 쪽이 거릅니다). 담기는 CPU 만, 풀기는 양쪽입니다.
+     *          - 담기(실수 → 정수)는 같은 입력이면 셰이더와 비트까지 같고, 풀기(정수 → 실수)는 같은 식(정수 / 최댓값)이지만 GPU 나눗셈은 2.5 ulp 까지 허용되어
+     *            ulp 안에서 다를 수 있습니다.
+     *          - `extractBits` · `insertBits` 의 count 는 1..32, offset + count <= 32 입니다(셰이더에서 시프트 32 를 피하는 꼴과 같게).
+     */
+    struct PackUtil
+    {
+        /** @brief @p value 의 @p offset 비트부터 @p count 비트를 꺼냅니다. */
+        [[nodiscard]] static constexpr uint32 extractBits( const uint32 value, const uint32 offset, const uint32 count ) noexcept
+        {
+            return ( value >> offset ) & computeFieldMask( count );
+        }
+        /** @brief @p value 의 @p offset 비트부터 @p count 비트를 @p field 로 바꿉니다(넘치는 위쪽 비트는 버립니다). */
+        [[nodiscard]] static constexpr uint32 insertBits( const uint32 value, const uint32 field, const uint32 offset, const uint32 count ) noexcept
+        {
+            const uint32 mask = computeFieldMask( count ) << offset;
+            return ( value & ~mask ) | ( ( field << offset ) & mask );
+        }
+
+        /** @brief 네 성분을 unorm8 넷으로 묶습니다(x 가 아래 바이트 — R8G8B8A8_UNORM). */
+        [[nodiscard]] static constexpr uint32 packUnorm8x4( const float4& value ) noexcept
+        {
+            return NormalizedMath::quantizeUnorm( value._x, unorm8::kMaxRaw ) | ( NormalizedMath::quantizeUnorm( value._y, unorm8::kMaxRaw ) << 8 ) |
+                   ( NormalizedMath::quantizeUnorm( value._z, unorm8::kMaxRaw ) << 16 ) | ( NormalizedMath::quantizeUnorm( value._w, unorm8::kMaxRaw ) << 24 );
+        }
+        /** @brief `packUnorm8x4` 의 역입니다. */
+        [[nodiscard]] static constexpr float4 unpackUnorm8x4( const uint32 packed ) noexcept
+        {
+            return float4{ toUnorm8( packed ), toUnorm8( packed >> 8 ), toUnorm8( packed >> 16 ), toUnorm8( packed >> 24 ) };
+        }
+
+        /** @brief 네 성분을 snorm8 넷으로 묶습니다(x 가 아래 바이트 — R8G8B8A8_SNORM). */
+        [[nodiscard]] static constexpr uint32 packSnorm8x4( const float4& value ) noexcept
+        {
+            return toSnorm8Bits( value._x ) | ( toSnorm8Bits( value._y ) << 8 ) | ( toSnorm8Bits( value._z ) << 16 ) | ( toSnorm8Bits( value._w ) << 24 );
+        }
+        /** @brief `packSnorm8x4` 의 역입니다. */
+        [[nodiscard]] static constexpr float4 unpackSnorm8x4( const uint32 packed ) noexcept
+        {
+            return float4{ toSnorm8( packed ), toSnorm8( packed >> 8 ), toSnorm8( packed >> 16 ), toSnorm8( packed >> 24 ) };
+        }
+
+        /** @brief 두 성분을 unorm16 둘로 묶습니다(x 가 아래 16 비트 — R16G16_UNORM). */
+        [[nodiscard]] static constexpr uint32 packUnorm16x2( const float2& value ) noexcept
+        {
+            return NormalizedMath::quantizeUnorm( value._x, unorm16::kMaxRaw ) | ( NormalizedMath::quantizeUnorm( value._y, unorm16::kMaxRaw ) << 16 );
+        }
+        /** @brief `packUnorm16x2` 의 역입니다. */
+        [[nodiscard]] static constexpr float2 unpackUnorm16x2( const uint32 packed ) noexcept
+        {
+            return float2{ unorm16::fromRaw( static_cast<uint16>( packed ) ).toFloat(), unorm16::fromRaw( static_cast<uint16>( packed >> 16 ) ).toFloat() };
+        }
+
+        /** @brief 두 성분을 snorm16 둘로 묶습니다(x 가 아래 16 비트 — R16G16_SNORM). */
+        [[nodiscard]] static constexpr uint32 packSnorm16x2( const float2& value ) noexcept
+        {
+            return toSnorm16Bits( value._x ) | ( toSnorm16Bits( value._y ) << 16 );
+        }
+        /** @brief `packSnorm16x2` 의 역입니다. */
+        [[nodiscard]] static constexpr float2 unpackSnorm16x2( const uint32 packed ) noexcept
+        {
+            return float2{ snorm16::fromRaw( static_cast<int16>( static_cast<uint16>( packed ) ) ).toFloat(),
+                           snorm16::fromRaw( static_cast<int16>( static_cast<uint16>( packed >> 16 ) ) ).toFloat() };
+        }
+
+        /** @brief RGB 10 비트 셋 + A 2 비트로 묶습니다(R 이 아래 비트 — R10G10B10A2_UNORM). */
+        [[nodiscard]] static constexpr uint32 packRGB10A2( const float4& value ) noexcept { return RGB10A2::fromFloat4( value ).getPacked(); }
+        /** @brief `packRGB10A2` 의 역입니다. */
+        [[nodiscard]] static constexpr float4 unpackRGB10A2( const uint32 packed ) noexcept { return RGB10A2::fromPacked( packed ).toFloat4(); }
+
+        /** @brief float32 → half 비트(아래 16 비트)입니다. 셰이더 `PackUtil::packHalf` 의 짝입니다. */
+        [[nodiscard]] static constexpr uint32 packHalf( const float32 value ) noexcept { return half::fromFloat( value ).getBits(); }
+        /** @brief half 비트(아래 16 비트) → float32 입니다. 위쪽 16 비트는 무시합니다. */
+        [[nodiscard]] static constexpr float32 unpackHalf( const uint32 bits ) noexcept { return half::fromBits( static_cast<uint16>( bits ) ).toFloat(); }
+        /** @brief 두 성분을 half 둘로 묶습니다(x 가 아래 16 비트 — R16G16_FLOAT). */
+        [[nodiscard]] static constexpr uint32 packHalf2x16( const float2& value ) noexcept { return packHalf( value._x ) | ( packHalf( value._y ) << 16 ); }
+        /** @brief `packHalf2x16` 의 역입니다. */
+        [[nodiscard]] static constexpr float2 unpackHalf2x16( const uint32 packed ) noexcept { return float2{ unpackHalf( packed ), unpackHalf( packed >> 16 ) }; }
+
+        /** @brief RGB(음수 아님)를 공유 지수 32 비트(R9G9B9E5_SHAREDEXP — 가수 9 비트 셋, 위 5 비트 지수 · 편향 15)로 접습니다. 음수는 0, 65408 위는 65408 입니다. */
+        [[nodiscard]] static uint32 packRGB9E5( const float3& value ) noexcept
+        {
+            const float32 red        = MathUtil::clamp( value._x, 0.0f, kRGB9E5MaxValue );
+            const float32 green      = MathUtil::clamp( value._y, 0.0f, kRGB9E5MaxValue );
+            const float32 blue       = MathUtil::clamp( value._z, 0.0f, kRGB9E5MaxValue );
+            const float32 maxChannel = MathUtil::max( red, MathUtil::max( green, blue ) );
+            if ( maxChannel <= 0.0f )
+                return 0u;
+            int32 sharedExponent = MathUtil::max( -kRGB9E5ExponentBias - 1, static_cast<int32>( MathUtil::floor( MathUtil::log2( maxChannel ) ) ) ) + 1 + kRGB9E5ExponentBias;
+            if ( MathUtil::floor( maxChannel / computeRGB9E5Scale( sharedExponent ) + 0.5f ) > static_cast<float32>( kRGB9E5MantissaMask ) )
+                ++sharedExponent;
+            const float32 scale = computeRGB9E5Scale( sharedExponent );
+            return quantizeRGB9E5Mantissa( red, scale ) | ( quantizeRGB9E5Mantissa( green, scale ) << kRGB9E5MantissaBits ) |
+                   ( quantizeRGB9E5Mantissa( blue, scale ) << ( kRGB9E5MantissaBits * 2u ) ) | ( static_cast<uint32>( sharedExponent ) << kRGB9E5ExponentShift );
+        }
+        /** @brief `packRGB9E5` 의 역입니다(셰이더 `PackUtil::unpackRGB9E5` 와 같은 식). */
+        [[nodiscard]] static float3 unpackRGB9E5( const uint32 packed ) noexcept
+        {
+            const float32 scale = computeRGB9E5Scale( static_cast<int32>( packed >> kRGB9E5ExponentShift ) );
+            return float3{ static_cast<float32>( extractBits( packed, 0u, kRGB9E5MantissaBits ) ) * scale,
+                           static_cast<float32>( extractBits( packed, kRGB9E5MantissaBits, kRGB9E5MantissaBits ) ) * scale,
+                           static_cast<float32>( extractBits( packed, kRGB9E5MantissaBits * 2u, kRGB9E5MantissaBits ) ) * scale };
+        }
+
+    private:
+        static constexpr uint32  kRGB9E5MantissaBits  = 9u;
+        static constexpr uint32  kRGB9E5MantissaMask  = ( 1u << kRGB9E5MantissaBits ) - 1u;
+        static constexpr uint32  kRGB9E5ExponentShift = kRGB9E5MantissaBits * 3u;
+        static constexpr int32   kRGB9E5ExponentBias  = 15;
+        static constexpr float32 kRGB9E5MaxValue      = 65408.0f; ///< (2^9 - 1) / 2^9 × 2^(31 - 15)
+
+        static constexpr uint32 kWordBits = 32u;
+
+        /** @brief 아래 @p count 비트가 켜진 마스크입니다(count 32 도 시프트 32 없이 — 셰이더와 같은 꼴). */
+        [[nodiscard]] static constexpr uint32 computeFieldMask( const uint32 count ) noexcept { return 0xFFFFFFFFu >> ( kWordBits - count ); }
+        /** @brief 아래 바이트 하나를 unorm8 로 풉니다. */
+        [[nodiscard]] static constexpr float32 toUnorm8( const uint32 packed ) noexcept { return unorm8::fromRaw( static_cast<uint8>( packed ) ).toFloat(); }
+        /** @brief 아래 바이트 하나를 snorm8 로 풉니다. */
+        [[nodiscard]] static constexpr float32 toSnorm8( const uint32 packed ) noexcept
+        {
+            return snorm8::fromRaw( static_cast<int8>( static_cast<uint8>( packed ) ) ).toFloat();
+        }
+        /** @brief snorm8 양자화 정수를 2 의 보수 그대로 아래 8 비트에 놓습니다. */
+        [[nodiscard]] static constexpr uint32 toSnorm8Bits( const float32 value ) noexcept
+        {
+            return static_cast<uint8>( snorm8::fromFloat( value ).getRaw() );
+        }
+        /** @brief snorm16 양자화 정수를 2 의 보수 그대로 아래 16 비트에 놓습니다. */
+        [[nodiscard]] static constexpr uint32 toSnorm16Bits( const float32 value ) noexcept
+        {
+            return static_cast<uint16>( snorm16::fromFloat( value ).getRaw() );
+        }
+        /** @brief 공유 지수 @p sharedExponent 의 가수 한 눈금입니다(2^(지수 - 치우침 - 가수 비트)). */
+        [[nodiscard]] static float32 computeRGB9E5Scale( const int32 sharedExponent ) noexcept
+        {
+            return MathUtil::pow( 2.0f, static_cast<float32>( sharedExponent - kRGB9E5ExponentBias - static_cast<int32>( kRGB9E5MantissaBits ) ) );
+        }
+        /** @brief 채널 하나를 눈금 @p scale 의 가수로 둥글립니다(마스크 위는 자릅니다). */
+        [[nodiscard]] static uint32 quantizeRGB9E5Mantissa( const float32 value, const float32 scale ) noexcept
+        {
+            return MathUtil::min( static_cast<uint32>( MathUtil::floor( value / scale + 0.5f ) ), kRGB9E5MantissaMask );
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 압축 타입 값 하나의 실수 성분입니다. 쓰는 성분은 앞쪽 `kComponentCount` 개이고 나머지는 0 입니다.
+     * @details 압축 타입을 실수 성분 묶음으로 푸는 정의는 `PackedValueTraits<T>` 한 곳입니다. 리플렉션 · 직렬화 · 에디터 인스펙터가 압축 타입을 값으로 다루는
+     *          길은 모두 이 특성을 지납니다. 글(`0.5,1,0.25`), 인자 변환(`ReflectedValue`), 인스펙터 위젯은 타입마다 분기를 두지 않고 `toFloats` · `fromFloats` 만
+     *          부릅니다. 압축 타입을 `ReflectBuiltins.xxx` 에 더하고 특수화를 빠뜨리면 글 처리기 등록(`SerializeContext::makeDefault`)이 컴파일되지 않습니다.
+     *          - 성분 규칙: `toFloats` 는 저장된 값을 정확히 나타내는 실수를 성분 순서대로 돌려주고, `fromFloats` 는 그 실수를 다시 같은 비트로 담습니다
+     *            (`fromFloats( toFloats( v ) )` 가 비트까지 같습니다. 예외 둘: `snorm` 의 정수 최솟값은 `-최대` 로, `half` NaN 은 페이로드 위쪽 10 비트만 남는 NaN 으로 갑니다).
+     *            그래서 글 왕복이 자릿수를 잃지 않습니다. `OctahedralNormal` 의 성분은 저장된 좌표 (u, v) 입니다. 방향 xyz 로 풀고 다시 담으면
+     *            양자화 한 칸 안에서 비트가 흔들릴 수 있어 글 왕복이 같은 비트를 지키지 못합니다.
+     *            `Radians` 의 성분은 도입니다(데이터 · 인스펙터의 단위). 도 `float32` 로 반올림하므로 왕복이 라디안 한 ulp 안에서 흔들릴 수 있고,
+     *            `toFloats` 는 같은 라디안으로 돌아오는 도 중 가장 짧은 십진수를 고른다(손으로 쓴 `2.5` 가 다시 저장해도 `2.5` 다).
+     *          - 범위: `kRangeMin` · `kRangeMax` 는 `fromFloats` 가 조용히 자르거나 무한대로 보내지 않는 성분 범위입니다. 읽는 쪽이 범위 밖 입력을 거절할 때 씁니다
+     *            (정수 필드가 범위를 넘는 글을 거절하는 것과 같은 규칙). NaN 은 범위 밖입니다.
+     *          - 압축 타입이 아닌 `T` 의 `PackedValueTraits<T>` 는 비어 있어 `kIsPackedValue<T>` 가 false 입니다.
+     */
+    struct PackedFloats
+    {
+        static constexpr uint32 kMaxCount = 4;
+
+        float32 _arrValue[kMaxCount]{};
+
+        /**
+         * @brief 앞쪽 `kComponentCount` 개 성분이 모두 `T` 의 범위 안(경계 포함)인지입니다. NaN 과 무한대는 범위 밖입니다.
+         * @details 읽는 쪽(글 · 인자 변환)이 `fromFloats` 에 넘기기 전에 부릅니다. `fromFloats` 는 범위 밖을 자르거나(`unorm`) 무한대로 보내므로(`half`),
+         *          그대로 두면 "5" 를 받은 `unorm8` 이 말없이 1 이 됩니다. 몸통은 성분 규칙(`PackedValueTraits`) 뒤에 둔다.
+         */
+        template <typename T>
+        [[nodiscard]] constexpr bool isInRange() const noexcept;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 압축 타입 @p T 의 성분 규칙입니다. 압축 타입마다 특수화하고, 아닌 타입은 비어 있습니다. */
+    template <typename T>
+    struct PackedValueTraits
+    {
+    };
+} // namespace sw
+
+namespace sw
+{
+    template <typename T, typename = void>
+    struct IsPackedValue : std::false_type
+    {
+    };
+
+    template <typename T>
+    struct IsPackedValue<T, std::void_t<decltype( PackedValueTraits<T>::kComponentCount )>> : std::true_type
+    {
+    };
+
+    /** @brief @p T 가 `PackedValueTraits` 특수화를 가진 압축 타입인지입니다. */
+    template <typename T>
+    inline constexpr bool kIsPackedValue = IsPackedValue<T>::value;
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 성분이 하나인 압축 타입(`half` · `unorm` · `snorm`)의 공통 풀이입니다. 범위는 특수화가 채웁니다. */
+    template <typename T>
+    struct PackedScalarTraits
+    {
+        static constexpr uint32 kComponentCount = 1;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const T& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = value.toFloat();
+            return result;
+        }
+        [[nodiscard]] static constexpr T fromFloats( const PackedFloats& floats ) noexcept { return T::fromFloat( floats._arrValue[0] ); }
+    };
+
+    template <>
+    struct PackedValueTraits<half> : PackedScalarTraits<half>
+    {
+        static constexpr float32 kRangeMin  = -half::kMaxValue;
+        static constexpr float32 kRangeMax  = half::kMaxValue;
+        static constexpr float32 kDragSpeed = 0.01f;
+    };
+
+    template <typename TStorage>
+    struct PackedValueTraits<unorm<TStorage>> : PackedScalarTraits<unorm<TStorage>>
+    {
+        static constexpr float32 kRangeMin  = 0.0f;
+        static constexpr float32 kRangeMax  = 1.0f;
+        static constexpr float32 kDragSpeed = 0.005f;
+    };
+
+    template <typename TStorage>
+    struct PackedValueTraits<snorm<TStorage>> : PackedScalarTraits<snorm<TStorage>>
+    {
+        static constexpr float32 kRangeMin  = -1.0f;
+        static constexpr float32 kRangeMax  = 1.0f;
+        static constexpr float32 kDragSpeed = 0.005f;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 정규화 정수 묶음(`unorm8x4` · `snorm16x2` …)입니다. 성분은 메모리 순서이고 범위는 성분 하나의 범위입니다. */
+    template <typename TScalar, uint32 kCount>
+    struct PackedValueTraits<NormalizedVector<TScalar, kCount>>
+    {
+        static_assert( kCount <= PackedFloats::kMaxCount, "PackedFloats 가 담는 성분 수를 넘는다" );
+
+        using Value = NormalizedVector<TScalar, kCount>;
+
+        static constexpr uint32  kComponentCount = kCount;
+        static constexpr float32 kRangeMin       = PackedValueTraits<TScalar>::kRangeMin;
+        static constexpr float32 kRangeMax       = PackedValueTraits<TScalar>::kRangeMax;
+        static constexpr float32 kDragSpeed      = PackedValueTraits<TScalar>::kDragSpeed;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const Value& value ) noexcept
+        {
+            PackedFloats result{};
+            for ( uint32 index = 0; index < kCount; ++index )
+            {
+                result._arrValue[index] = value._arrValue[index].toFloat();
+            }
+            return result;
+        }
+        [[nodiscard]] static constexpr Value fromFloats( const PackedFloats& floats ) noexcept
+        {
+            Value result{};
+            for ( uint32 index = 0; index < kCount; ++index )
+            {
+                result._arrValue[index] = TScalar::fromFloat( floats._arrValue[index] );
+            }
+            return result;
+        }
+    };
+
+    template <>
+    struct PackedValueTraits<half2>
+    {
+        static constexpr uint32  kComponentCount = 2;
+        static constexpr float32 kRangeMin       = PackedValueTraits<half>::kRangeMin;
+        static constexpr float32 kRangeMax       = PackedValueTraits<half>::kRangeMax;
+        static constexpr float32 kDragSpeed      = PackedValueTraits<half>::kDragSpeed;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const half2& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = value._x.toFloat();
+            result._arrValue[1] = value._y.toFloat();
+            return result;
+        }
+        [[nodiscard]] static constexpr half2 fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return half2{ half::fromFloat( floats._arrValue[0] ), half::fromFloat( floats._arrValue[1] ) };
+        }
+    };
+
+    template <>
+    struct PackedValueTraits<half3>
+    {
+        static constexpr uint32  kComponentCount = 3;
+        static constexpr float32 kRangeMin       = PackedValueTraits<half>::kRangeMin;
+        static constexpr float32 kRangeMax       = PackedValueTraits<half>::kRangeMax;
+        static constexpr float32 kDragSpeed      = PackedValueTraits<half>::kDragSpeed;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const half3& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = value._x.toFloat();
+            result._arrValue[1] = value._y.toFloat();
+            result._arrValue[2] = value._z.toFloat();
+            return result;
+        }
+        [[nodiscard]] static constexpr half3 fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return half3{ half::fromFloat( floats._arrValue[0] ), half::fromFloat( floats._arrValue[1] ), half::fromFloat( floats._arrValue[2] ) };
+        }
+    };
+
+    template <>
+    struct PackedValueTraits<half4>
+    {
+        static constexpr uint32  kComponentCount = 4;
+        static constexpr float32 kRangeMin       = PackedValueTraits<half>::kRangeMin;
+        static constexpr float32 kRangeMax       = PackedValueTraits<half>::kRangeMax;
+        static constexpr float32 kDragSpeed      = PackedValueTraits<half>::kDragSpeed;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const half4& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = value._x.toFloat();
+            result._arrValue[1] = value._y.toFloat();
+            result._arrValue[2] = value._z.toFloat();
+            result._arrValue[3] = value._w.toFloat();
+            return result;
+        }
+        [[nodiscard]] static constexpr half4 fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return half4{ half::fromFloat( floats._arrValue[0] ), half::fromFloat( floats._arrValue[1] ), half::fromFloat( floats._arrValue[2] ),
+                          half::fromFloat( floats._arrValue[3] ) };
+        }
+    };
+
+    /** @brief 옥타헤드럴 좌표 (u, v) 입니다 — 방향 xyz 가 아니라 저장된 값 그대로라 글 왕복이 같은 비트를 지킵니다. */
+    template <>
+    struct PackedValueTraits<OctahedralNormal>
+    {
+        static constexpr uint32  kComponentCount = 2;
+        static constexpr float32 kRangeMin       = -1.0f;
+        static constexpr float32 kRangeMax       = 1.0f;
+        static constexpr float32 kDragSpeed      = 0.005f;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const OctahedralNormal& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = value._u.toFloat();
+            result._arrValue[1] = value._v.toFloat();
+            return result;
+        }
+        [[nodiscard]] static constexpr OctahedralNormal fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return OctahedralNormal{ snorm16::fromFloat( floats._arrValue[0] ), snorm16::fromFloat( floats._arrValue[1] ) };
+        }
+    };
+
+    /** @brief R, G, B, A 의 0..1 실수입니다(알파는 네 단계: 0, 1/3, 2/3, 1). */
+    template <>
+    struct PackedValueTraits<RGB10A2>
+    {
+        static constexpr uint32  kComponentCount = 4;
+        static constexpr float32 kRangeMin       = 0.0f;
+        static constexpr float32 kRangeMax       = 1.0f;
+        static constexpr float32 kDragSpeed      = 0.005f;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const RGB10A2& value ) noexcept
+        {
+            const float4 rgba = value.toFloat4();
+            PackedFloats result{};
+            result._arrValue[0] = rgba._x;
+            result._arrValue[1] = rgba._y;
+            result._arrValue[2] = rgba._z;
+            result._arrValue[3] = rgba._w;
+            return result;
+        }
+        [[nodiscard]] static constexpr RGB10A2 fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return RGB10A2::fromFloat4( float4{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] } );
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 라디안 각의 바깥 표현은 도 하나입니다(`Radians.h`). 범위는 데이터 오타(라디안을 도 칸에 적음 등)가 아니라 float32 를 지키는 넉넉한 경계입니다.
+     * @details `toFloats` 는 1 자리부터 `kMaxDecimalDigits` 자리까지 늘려 가며 같은 라디안으로 돌아오는 첫 십진수를 고른다 — 단순히 float32 로 자르면 `2.5` 도가 `2.4999998` 로 저장됐다.
+     */
+    template <>
+    struct PackedValueTraits<Radians>
+    {
+        static constexpr uint32  kComponentCount = 1;
+        static constexpr float32 kRangeMin       = -1.0e6f;
+        static constexpr float32 kRangeMax       = 1.0e6f;
+        static constexpr float32 kDragSpeed      = 0.5f;
+        /** @brief 도 성분을 고를 때 늘려 보는 유효 숫자의 끝입니다 — float32 를 정확히 나타내는 십진 자릿수(`FLT_DECIMAL_DIG`)다. */
+        static constexpr int32   kMaxDecimalDigits = 9;
+        static constexpr float64 kDecimalBase      = 10.0;
+
+        [[nodiscard]] static PackedFloats toFloats( const Radians& value ) noexcept
+        {
+            const float64 degrees = static_cast<float64>( value.radians() ) * Radians::kDegreesPerRadian;
+            PackedFloats  result{};
+            result._arrValue[0]     = static_cast<float32>( degrees );
+            const bool bSearchShort = std::isfinite( degrees ) && degrees != 0.0;
+            if ( bSearchShort == false )
+                return result;
+            const float64 magnitude = std::floor( std::log10( std::fabs( degrees ) ) );
+            for ( int32 digits = 1; digits <= kMaxDecimalDigits; ++digits )
+            {
+                const float64 scale     = std::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
+                const float32 candidate = static_cast<float32>( std::round( degrees * scale ) / scale );
+                if ( Radians::fromDegrees( candidate ) == value )
+                {
+                    result._arrValue[0] = candidate;
+                    break;
+                }
+            }
+            return result;
+        }
+        [[nodiscard]] static constexpr Radians fromFloats( const PackedFloats& floats ) noexcept { return Radians::fromDegrees( floats._arrValue[0] ); }
+    };
+
+    /** @brief 오일러 회전의 바깥 표현은 도 셋(피치, 요, 롤)입니다(`Radians.h`). 성분마다 `PackedValueTraits<Radians>` 와 같은 규칙이다. */
+    template <>
+    struct PackedValueTraits<EulerAngles>
+    {
+        using AngleTraits = PackedValueTraits<Radians>;
+
+        static constexpr uint32  kComponentCount = 3;
+        static constexpr float32 kRangeMin       = AngleTraits::kRangeMin;
+        static constexpr float32 kRangeMax       = AngleTraits::kRangeMax;
+        static constexpr float32 kDragSpeed      = AngleTraits::kDragSpeed;
+
+        [[nodiscard]] static PackedFloats toFloats( const EulerAngles& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = AngleTraits::toFloats( value.getPitch() )._arrValue[0];
+            result._arrValue[1] = AngleTraits::toFloats( value.getYaw() )._arrValue[0];
+            result._arrValue[2] = AngleTraits::toFloats( value.getRoll() )._arrValue[0];
+            return result;
+        }
+        [[nodiscard]] static EulerAngles fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return EulerAngles::fromDegrees( float3{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] } );
+        }
+    };
+    /**
+     * @brief 정수 좌표 `int2` 의 성분은 정수 둘입니다(언리얼 `FIntPoint` 의 X · Y). 범위는 float32 가 정수를 정확히 나타내는 ±(2^24 - 1) 라 왕복이 비트까지 같고,
+     *        `kIntegerComponents` 가 소수 성분(`2.5`)을 범위 밖처럼 거절하게 한다(`PackedFloats::isInRange`) — 말없이 반올림하지 않는다.
+     */
+    template <>
+    struct PackedValueTraits<int2>
+    {
+        static constexpr uint32  kComponentCount    = 2;
+        static constexpr float32 kRangeMin          = -16777215.0f; // 2^24 - 1 — 글의 16777217 은 float32 로 읽으면 2^24 가 되므로 2^24 부터 거절해야 잡힌다
+        static constexpr float32 kRangeMax          = 16777215.0f;
+        static constexpr float32 kDragSpeed         = 1.0f;
+        static constexpr bool    kIntegerComponents = true;
+
+        [[nodiscard]] static constexpr PackedFloats toFloats( const int2& value ) noexcept
+        {
+            PackedFloats result{};
+            result._arrValue[0] = static_cast<float32>( value._x );
+            result._arrValue[1] = static_cast<float32>( value._y );
+            return result;
+        }
+        [[nodiscard]] static constexpr int2 fromFloats( const PackedFloats& floats ) noexcept
+        {
+            return int2{ static_cast<int32>( floats._arrValue[0] ), static_cast<int32>( floats._arrValue[1] ) };
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    template <typename T, typename = void>
+    struct HasIntegerPackedComponents : std::false_type
+    {
+    };
+    template <typename T>
+    struct HasIntegerPackedComponents<T, std::void_t<decltype( PackedValueTraits<T>::kIntegerComponents )>> : std::bool_constant<PackedValueTraits<T>::kIntegerComponents>
+    {
+    };
+} // namespace sw
+
+namespace sw
+{
+    template <typename T>
+    constexpr bool PackedFloats::isInRange() const noexcept
+    {
+        using Traits = PackedValueTraits<T>;
+        for ( uint32 index = 0; index < Traits::kComponentCount; ++index )
+        {
+            const float32 value = _arrValue[index];
+            if ( ( Traits::kRangeMin <= value && value <= Traits::kRangeMax ) == false )
+                return false;
+            if constexpr ( HasIntegerPackedComponents<T>::value )
+            {
+                if ( static_cast<float32>( static_cast<int32>( value ) ) != value )
+                    return false;
+            }
+        }
+        return true;
+    }
 } // namespace sw

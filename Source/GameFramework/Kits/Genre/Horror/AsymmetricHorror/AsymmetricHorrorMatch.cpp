@@ -374,11 +374,11 @@ namespace sw
         return float3::getHorizontalDistance( from, to ) <= range;
     }
 
-    void AsymmetricHorrorMatch::pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> actor, optional<int32> target, float32 value, const float3& position )
+    void AsymmetricHorrorMatch::pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position )
     {
         AsymmetricHorrorEvent event;
         event._kind     = kind;
-        event._actor    = std::move( actor );
+        event._subject  = std::move( subject );
         event._target   = std::move( target );
         event._value    = value;
         event._position = position;
@@ -489,11 +489,11 @@ namespace sw
         if ( pProgress == nullptr || pProgress->respondSkillCheck( static_cast<uint32>( survivor ), pressTime ) == false )
             return false;
         // 보너스로 끝날 수 있다. 다음 걸음으로 미루면 끝난 발전기를 건너뛰어 완료 수가 오르지 않았고, 그 사이의 세이브는 완료 이벤트를 잃는다. 탈출구에는 판정기가 없다.
-        const AsymmetricHorrorSurvivor& actor = _listSurvivor[static_cast<size_t>( survivor )];
-        if ( actor._activity == SurvivorActivity::Repairing )
-            settleGenerator( actor._activityTarget );
-        else if ( actor._activity == SurvivorActivity::Healing )
-            settleHealing( actor._activityTarget );
+        const AsymmetricHorrorSurvivor& subject = _listSurvivor[static_cast<size_t>( survivor )];
+        if ( subject._activity == SurvivorActivity::Repairing )
+            settleGenerator( subject._activityTarget );
+        else if ( subject._activity == SurvivorActivity::Healing )
+            settleHealing( subject._activityTarget );
         return true;
     }
 
@@ -1355,12 +1355,12 @@ namespace sw
             // 하던 일은 움직일 수 있는 상태에서만 있다. 맞거나 들리면 `leaveActivity` 가 뗀다.
             if ( survivor._state != SurvivorState::Healthy && survivor._state != SurvivorState::Injured )
                 return false;
-            const uint32 actor = static_cast<uint32>( index );
+            const uint32 subject = static_cast<uint32>( index );
             switch ( survivor._activity )
             {
                 case SurvivorActivity::Repairing:
                 {
-                    const bool bInvalid = target < 0 || target >= static_cast<int32>( _listGenerator.size() ) || _listGenerator[static_cast<size_t>( target )]._progress.isCompleted() || _listGenerator[static_cast<size_t>( target )]._progress.hasParticipant( actor ) == false;
+                    const bool bInvalid = target < 0 || target >= static_cast<int32>( _listGenerator.size() ) || _listGenerator[static_cast<size_t>( target )]._progress.isCompleted() || _listGenerator[static_cast<size_t>( target )]._progress.hasParticipant( subject ) == false;
                     if ( bInvalid )
                         return false;
                     ++listRepairer[static_cast<size_t>( target )];
@@ -1368,7 +1368,7 @@ namespace sw
                 }
                 case SurvivorActivity::Healing:
                 {
-                    const bool bInvalid = isValidSurvivor( target ) == false || target == index || _listSurvivor[static_cast<size_t>( target )]._healing.hasParticipant( actor ) == false;
+                    const bool bInvalid = isValidSurvivor( target ) == false || target == index || _listSurvivor[static_cast<size_t>( target )]._healing.hasParticipant( subject ) == false;
                     if ( bInvalid )
                         return false;
                     ++listHealer[static_cast<size_t>( target )];
@@ -1376,7 +1376,7 @@ namespace sw
                 }
                 case SurvivorActivity::OpeningGate:
                 {
-                    const bool bInvalid = target < 0 || target >= static_cast<int32>( _listGate.size() ) || _listGate[static_cast<size_t>( target )]._progress.isCompleted() || _listGate[static_cast<size_t>( target )]._progress.hasParticipant( actor ) == false;
+                    const bool bInvalid = target < 0 || target >= static_cast<int32>( _listGate.size() ) || _listGate[static_cast<size_t>( target )]._progress.isCompleted() || _listGate[static_cast<size_t>( target )]._progress.hasParticipant( subject ) == false;
                     if ( bInvalid )
                         return false;
                     ++listOpener[static_cast<size_t>( target )];
@@ -1679,7 +1679,7 @@ namespace sw
                 {
                     // 몸부림 단계에서는 멈추면 희생이 앞당겨진다.
                     survivor._struggleIdle = survivor._bStruggling == SW_TRUE ? 0.0f : survivor._struggleIdle + deltaTime;
-                    if ( survivor._struggleIdle > rules._hook._struggleGrace )
+                    if ( survivor._struggleIdle > rules._hook._struggleGraceSeconds.toSecondsFloat32() )
                     {
                         sacrifice( survivorIndex, false );
                         return;
@@ -1853,26 +1853,26 @@ namespace sw
         bool bCompleted = false;
         for ( const InteractionEvent& event : _listInteractionScratch )
         {
-            const int32 actor = static_cast<int32>( event._actorID );
+            const int32 subject = static_cast<int32>( event._participantID );
             switch ( event._kind )
             {
                 case InteractionEvent::Kind::SkillCheckStarted:
                 {
-                    pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckStarted, actor, nullopt, event._value, position );
+                    pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckStarted, subject, nullopt, event._value, position );
                     break;
                 }
                 case InteractionEvent::Kind::SkillCheckSucceeded:
                 {
-                    pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckResult, actor, nullopt, 1.0f, position );
-                    if ( isValidSurvivor( actor ) )
-                        awardScore( _listSurvivor[static_cast<size_t>( actor )]._score, "SkillCheck", 1.0f );
+                    pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckResult, subject, nullopt, 1.0f, position );
+                    if ( isValidSurvivor( subject ) )
+                        awardScore( _listSurvivor[static_cast<size_t>( subject )]._score, "SkillCheck", 1.0f );
                     break;
                 }
                 case InteractionEvent::Kind::SkillCheckFailed:
                 {
-                    pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckResult, actor, nullopt, 0.0f, position );
+                    pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckResult, subject, nullopt, 0.0f, position );
                     if ( event._bNoise == SW_TRUE )
-                        makeNoise( actor, _pCatalog->getRules()._generator._noiseRadius, position );
+                        makeNoise( subject, _pCatalog->getRules()._generator._noiseRadius, position );
                     break;
                 }
                 case InteractionEvent::Kind::Completed:

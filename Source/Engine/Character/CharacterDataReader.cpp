@@ -65,11 +65,11 @@ namespace sw
         _issues.addError( pID, "%#", text.view() );
     }
 
-    bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
+    bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
     {
         // 모은 결과의 다른 글은 파일 이름을 이미 담는다 — 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
         _issues.setSource( 0, _sourceName );
-        const bool bRead = XMLFields::readProperties( node, pInstance, typeInfo, _issues, listHandRead );
+        const bool bRead = XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues, listHandRead );
         _issues.setSource( 0, {} );
         return bRead;
     }

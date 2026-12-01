@@ -71,10 +71,10 @@ namespace sw
 
         void invite( AccountID fromID, AccountID toID, UnixMilliseconds now, uint64 requestTag );
         void respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds now, uint64 requestTag );
-        void setOffer( AccountID actorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag );
-        void lock( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
-        void confirm( AccountID actorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag );
-        void cancel( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
+        void setOffer( AccountID instigatorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag );
+        void lock( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
+        void confirm( AccountID instigatorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag );
+        void cancel( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
         /** @brief 계정이 떠나거나 제재됐을 때 부릅니다. 그 계정의 열린 거래를 닫으며 완료는 없고 변경만 발생합니다. */
         void closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds now );
         /** @brief 아는 거래의 시한을 확인합니다. */

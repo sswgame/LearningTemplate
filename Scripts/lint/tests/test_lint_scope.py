@@ -1,11 +1,13 @@
 """
 커밋 훅 범위(`lint_scope`) — 일부만 스테이지한 파일을 찾는다(`list_staged_with_unstaged_changes`). 병합 중이면 손으로 푼 충돌만 본다.
+표가 바뀌면 바뀐 줄이 닿는 파일만 더한다(`LintRule.find_table_reach`).
 
 실행: python -X utf8 Scripts/lint/tests/test_lint_scope.py (CTest `Scripts.LintScope`). 임시 저장소에서 git 을 띄운다.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -16,7 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.git import run_git, run_git_or_raise  # noqa: E402
-from lint.lint_scope import list_staged_with_unstaged_changes, make_staged_scope  # noqa: E402
+from lint.lint_rule import LintRule  # noqa: E402
+from lint.lint_scope import clear_read_cache, list_repo_files, list_staged_with_unstaged_changes, make_staged_scope, read_checkout_changes  # noqa: E402
+from lint.rules.naming_words import NamingWordsRule  # noqa: E402
 
 
 class StagedWithUnstagedChangesTest(unittest.TestCase):
@@ -75,6 +79,53 @@ class MergeScopeTest(unittest.TestCase):
             with mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):   # 커밋 훅 안에서 돌아도 임시 저장소를 본다
                 scope = make_staged_scope(root)
         self.assertEqual((scope.list_file, scope.list_removed), (("c.txt",), ()))
+
+
+class ProbeRule(LintRule):
+    id = "probe-rule"
+    group = "래칫"
+    blocks = why_not_type = "테스트"
+    tables = ("Baseline",)
+
+
+class TableReachTest(unittest.TestCase):
+    def test_changed_table_rows_reach_only_their_files(self) -> None:
+        """기준선 줄 · 이름 이력의 옛 이름이 바뀌면 그 줄이 닿는 파일만, 가를 수 없으면 None(저장소 전체)."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+
+            def git(*list_argument: str) -> None:
+                run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false", *list_argument], cwd=root)
+
+            def write(relative: str, value: object) -> None:
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
+                for cached in (list_repo_files, read_checkout_changes):
+                    cached.cache_clear()
+                clear_read_cache()
+
+            baseline = "Config/Rules/Lint/ProbeRuleBaseline.json"
+            banned = "Config/Rules/Lint/NamingWordsBannedNames.json"
+            git("init", "-q", "-b", "main")
+            write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "gone.h": {"k": 1}}})
+            write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldB": "NewB"}})
+            write("a.h", "int x;\n")
+            write("b.h", "int OldC;\n")
+            write("Old/OldD.h", "int y;\n")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            rule = ProbeRule(root)
+            write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 0}, "b.h": {"k": 1}}})
+            self.assertEqual(rule.find_table_reach(baseline), ["a.h"], "낮춘 줄의 파일만, 지운 없는 파일의 줄은 닿지 않는다")
+            write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "new.h": {"k": 1}}})
+            self.assertIsNone(rule.find_table_reach(baseline), "없는 파일의 줄이 생기면 저장소 전체")
+
+            names = NamingWordsRule(root)
+            write("c.h", "int OldC;\n")   # 새 파일(스테이지 밖 작업 트리)도 찾는다
+            write(banned, {"_comment": "t", "_bannedNames": {"OldA": "NewA", "OldC": "NewC", "OldD": "NewD", "OldB": "NewB"}})
+            self.assertEqual(names.find_table_reach(banned), [banned, "Old/OldD.h", "b.h", "c.h"], "더한 옛 이름이 글 · 경로에 든 파일(표 자신은 규칙이 고르지 않는다)")
+            write(banned, {"_comment": "t", "_bannedNames": {"OldB": "NewB", "OldA": "NewA"}})
+            self.assertIsNone(names.find_table_reach(banned), "남은 이름의 차례가 바뀌면 저장소 전체")
 
 
 if __name__ == "__main__":

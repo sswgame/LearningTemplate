@@ -18,10 +18,10 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
-#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderManager.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACKDecoder.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -284,7 +284,7 @@ namespace
         SystemMonotonicClock                        _clock{};
         MemoryServiceDatabase                       _database{};
         MemoryServiceStore                          _store{ &_database };
-        PushProviderManager                         _providers{};
+        OnlineProviderGroup<PushProviderConfig>     _providers{};
         PushNotificationDispatcher                  _dispatcher{};
 
         PushEndToEndTest()
@@ -323,11 +323,7 @@ namespace
         {
             const optional<AbsolutePath> providersFile = AbsolutePath::tryMake( writeProvidersFile() );
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _apns.getTrustFile() );
-            vector<PushProviderConfig>   listConfig;
-            if ( expected<void> read = OnlineProviderFile::read<PushProviderConfig>( providersFile, trustFile, "pushProvidersFile", "pushTrustFile", &PushProviderManager::readEntry, listConfig );
-                 read.has_value() == false )
-                return read;
-            if ( expected<void> providers = _providers.initialize( listConfig, OnlineProviderFile::getTrustText( trustFile ), _clock ); providers.has_value() == false )
+            if ( expected<void> providers = _providers.initialize( providersFile, trustFile, _clock ); providers.has_value() == false )
                 return providers;
             LiveOpsKitConfig dispatcherConfig;
             dispatcherConfig._pushMaxDevicePerAccount     = 10;
@@ -530,7 +526,7 @@ SW_TEST_CASE( PushKitAssemblyTest, ExternalSampleConfigReads )
     const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Playground.push.json", ProcessRoots::get()._project );
     SW_REQUIRE_TRUE( providersFile.has_value() );
     vector<PushProviderConfig> listConfig;
-    const expected<void>       read = OnlineProviderFile::read<PushProviderConfig>( providersFile, sw::nullopt, "pushProvidersFile", "pushTrustFile", &PushProviderManager::readEntry, listConfig );
+    const expected<void>       read = OnlineProviderFile::read<PushProviderConfig>( providersFile, sw::nullopt, "pushProvidersFile", "pushTrustFile", &PushProviderConfig::readEntry, listConfig );
     SW_REQUIRE_TRUE_MSG( read.has_value(), read.has_value() ? string_view{} : read.error().message() );
     SW_EXPECT_EQUAL( size_t( 2 ), listConfig.size() );
 }

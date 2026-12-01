@@ -15,10 +15,10 @@ namespace sw
 {
     SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedPartWeight, "ValidatedPart._weight", &findStaticType<ValidatedPart>, "_weight",
                             &ValidatedPart::validateWeight );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedActorName, "ValidatedActor._name", &findStaticType<ValidatedActor>, "_name",
-                            &ValidatedActor::validateName );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedActorRange, "ValidatedActor._max", &findStaticType<ValidatedActor>, "_max",
-                            &ValidatedActor::validateRange );
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedSubjectName, "ValidatedSubject._name", &findStaticType<ValidatedSubject>, "_name",
+                            &ValidatedSubject::validateName );
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedSubjectRange, "ValidatedSubject._max", &findStaticType<ValidatedSubject>, "_max",
+                            &ValidatedSubject::validateRange );
 } // namespace sw
 
 namespace
@@ -41,16 +41,16 @@ namespace
  */
 SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedValues )
 {
-    const sw::TypeInfo* pType = sw::ValidatedActor::StaticType();
+    const sw::TypeInfo* pType = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType ) );
 
-    sw::ValidatedActor clean;
+    sw::ValidatedSubject clean;
     clean._listPart.resize( 2 );
     sw::ValidationContext cleanContext;
     SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateObject( *pType, &clean, cleanContext ) );
 
-    sw::ValidatedActor broken;
+    sw::ValidatedSubject broken;
     broken._name         = "";
     broken._min          = 20;
     broken._part._weight = -1.0f;
@@ -71,7 +71,7 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
         if ( issue._message == "name is empty" )
         {
             SW_EXPECT_TRUE( issue._severity == sw::LogLevel::Warning );
-            SW_EXPECT_TRUE( issue._typeName == sw::hashed_string( "sw::ValidatedActor" ) );
+            SW_EXPECT_TRUE( issue._typeName == sw::hashed_string( "sw::ValidatedSubject" ) );
             SW_EXPECT_TRUE( issue._propertyName == sw::hashed_string( "_name" ) );
         }
         if ( issue._message == "min is greater than max" )
@@ -79,15 +79,15 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
     }
 
     // 검증 함수는 상속된다
-    const sw::TypeInfo* pChild = sw::ValidatedChildActor::StaticType();
+    const sw::TypeInfo* pChild = sw::ValidatedChildSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pChild );
-    sw::ValidatedChildActor child;
+    sw::ValidatedChildSubject child;
     child._min = 99;
     sw::ValidationContext childContext;
     SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pChild, &child, childContext ) );
 
     // 검증 함수가 없는 타입은 돌 것이 없다
-    const sw::TypeInfo* pPlain = sw::SampleTestActor::StaticType();
+    const sw::TypeInfo* pPlain = sw::SampleTestSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pPlain );
     SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pPlain ) );
 }
@@ -133,17 +133,17 @@ SW_TEST_CASE( ReflectionValidationTest, TypeValidatorRunsAndIsInherited )
     SW_EXPECT_TRUE( context.getIssues()[0]._typeName == sw::hashed_string( "sw::ValidatedRecord" ) );
     SW_EXPECT_TRUE( context.getIssues()[0]._propertyName.empty() );
 
-    // 읽기 거절은 읽기 검사만 돌린다 — 프로퍼티 검증만 있는 타입(ValidatedActor)은 돌 것이 없다
+    // 읽기 거절은 읽기 검사만 돌린다 — 프로퍼티 검증만 있는 타입(ValidatedSubject)은 돌 것이 없다
     sw::ValidationContext readContext;
     SW_EXPECT_TRUE( sw::ReflectionValidation::hasReadValidator( *pType ) );
     SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateRead( *pType, &broken, readContext ) );
-    const sw::TypeInfo* pEditorOnly = sw::ValidatedActor::StaticType();
+    const sw::TypeInfo* pEditorOnly = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pEditorOnly );
     SW_EXPECT_FALSE( sw::ReflectionValidation::hasReadValidator( *pEditorOnly ) );
-    sw::ValidatedActor brokenActor;
-    brokenActor._name = "";
+    sw::ValidatedSubject brokenSubject;
+    brokenSubject._name = "";
     sw::ValidationContext editorOnlyContext;
-    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenActor, editorOnlyContext ) );
+    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenSubject, editorOnlyContext ) );
 }
 
 /**
@@ -190,17 +190,17 @@ SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )
     static constexpr size_t kElementCount = 20000;
     static constexpr int32  kRepeatCount  = 10;
 
-    const sw::TypeInfo* pType = sw::ValidatedActor::StaticType();
+    const sw::TypeInfo* pType = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::ValidatedActor actor;
-    actor._listPart.resize( kElementCount );
-    actor._listPart[kElementCount / 2]._weight = -1.0f;
+    sw::ValidatedSubject subject;
+    subject._listPart.resize( kElementCount );
+    subject._listPart[kElementCount / 2]._weight = -1.0f;
 
     const sw::MonotonicNanoseconds start = sw::MonotonicClock::now();
     for ( int32 repeat = 0; repeat < kRepeatCount; ++repeat )
     {
         sw::ValidationContext context;
-        SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &actor, context ) );
+        SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &subject, context ) );
     }
     const int64 elapsedNanoseconds = ( sw::MonotonicClock::now() - start ).toNanoseconds();
     SW_LOG_INFO_ID( "ReflectionValidationTest.NestedElementCost", "Validation of %# sequence elements: %# ns per element", kElementCount,

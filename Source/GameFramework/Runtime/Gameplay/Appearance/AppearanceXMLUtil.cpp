@@ -71,13 +71,14 @@ namespace sw
         };
     } // namespace
 
-    bool AppearanceXMLUtil::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, string_view sourceName,
+    bool AppearanceXMLUtil::readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context, string_view sourceName,
                                             std::initializer_list<string_view> listHandRead )
     {
         // 외형 문맥 하나가 여러 파일을 모으므로(글마다 파일 이름을 단다) 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
         const string previousLabel = context.getSourceLabel();
         context.setSource( 0, sourceName );
-        const bool bRead = XMLFields::readProperties( node, pInstance, typeInfo, context, listHandRead );
+        const bool bRead = pDefaults != nullptr ? XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, context, listHandRead )
+                                                : XMLFields::overlayProperties( node, pInstance, typeInfo, context, listHandRead );
         context.setSource( 0, previousLabel );
         return bRead;
     }

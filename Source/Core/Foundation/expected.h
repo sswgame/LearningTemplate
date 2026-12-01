@@ -611,11 +611,11 @@ namespace sw
         template <typename Other>
         void constructFrom( Other&& other )
         {
-            if ( other._bHasValue )
+            _bHasValue = other._bHasValue;
+            if ( _bHasValue )
                 ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<Other>( other )._storage._value );
             else
                 ::new ( static_cast<void*>( &_storage._error ) ) E( std::forward<Other>( other )._storage._error );
-            _bHasValue = other._bHasValue;
         }
 
     private:

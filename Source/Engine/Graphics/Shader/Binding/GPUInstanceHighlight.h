@@ -1,6 +1,6 @@
 /**
  * @file GPUInstanceHighlight.h
- * @brief 인스턴스 강조(상호작용 외곽선 · 감각 모드)를 셰이더 레이아웃 그대로 담는 32비트 값입니다.
+ * @brief 인스턴스 강조(상호작용 외곽선 · 감각 모드 · 가려진 실루엣)를 셰이더 레이아웃 그대로 담는 32비트 값입니다.
  * @details HLSL 쪽은 `Content/engine/shaders/instance_data.hlsli` 의 `highlight` 이고, 읽는 셰이더는 `highlight_outline.hlsl` 입니다.
  *          컴포넌트 층(Object)이 렌더러(Renderer)를 include 할 수 없어 `GPUSpriteInstanceData` 처럼 렌더러 아래의 계약 폴더에 둡니다.
  *          배치 키가 아니라 인스턴스 내용이라, 강조를 켜고 꺼도 배치를 다시 나누지 않고 그 인스턴스만 다시 올라갑니다.
@@ -18,23 +18,33 @@ namespace sw
 
     /**
      * @struct GPUInstanceHighlight
-     * @brief 하위 3 바이트가 색(RGB8, r 이 하위), 상위 바이트가 방식(`InstanceHighlightStyle`)입니다. 0 이면 강조가 없습니다.
+     * @brief 하위 3 바이트가 색(RGB8, r 이 하위), 비트 24~26 이 방식(`InstanceHighlightStyle`), 비트 27~31 이 불투명도(0~31)입니다. 0 이면 강조가 없습니다.
      */
     struct GPUInstanceHighlight
     {
-        /** @brief 방식과 색으로 담습니다. 방식이 None 이면 색과 무관하게 0 입니다. */
-        static uint32 pack( InstanceHighlightStyle style, const float3& color )
+        static constexpr uint32 kStyleShift   = 24;
+        static constexpr uint32 kStyleMask    = 0x7u;
+        static constexpr uint32 kOpacityShift = 27;
+        static constexpr uint32 kOpacityMax   = 31u; ///< 5 비트. 셰이더 `InstanceData::getHighlightOpacity` 가 같은 값으로 나눈다
+        static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedOutline ) <= kStyleMask, "the highlight style must fit its 3 bits" );
+
+        /** @brief 방식 · 색 · 불투명도로 담습니다. 방식이 None 이면 색과 무관하게 0 입니다. */
+        static uint32 pack( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f )
         {
             if ( style == InstanceHighlightStyle::None )
                 return 0u;
-            const uint32 red   = static_cast<uint32>( unorm8::fromFloat( color._x ).getRaw() );
-            const uint32 green = static_cast<uint32>( unorm8::fromFloat( color._y ).getRaw() );
-            const uint32 blue  = static_cast<uint32>( unorm8::fromFloat( color._z ).getRaw() );
-            return red | ( green << 8 ) | ( blue << 16 ) | ( static_cast<uint32>( style ) << 24 );
+            const uint32  red     = static_cast<uint32>( unorm8::fromFloat( color._x ).getRaw() );
+            const uint32  green   = static_cast<uint32>( unorm8::fromFloat( color._y ).getRaw() );
+            const uint32  blue    = static_cast<uint32>( unorm8::fromFloat( color._z ).getRaw() );
+            const float32 clamped = opacity > 0.0f ? ( opacity < 1.0f ? opacity : 1.0f ) : 0.0f; // NaN 은 0 이다
+            const uint32  alpha   = static_cast<uint32>( clamped * static_cast<float32>( kOpacityMax ) + 0.5f );
+            return red | ( green << 8 ) | ( blue << 16 ) | ( static_cast<uint32>( style ) << kStyleShift ) | ( alpha << kOpacityShift );
         }
         /** @brief 강조 하나를 담습니다(렌더러의 인스턴스 수집이 부른다). */
-        static uint32 pack( const InstanceHighlight& highlight ) { return pack( highlight._style, highlight._color ); }
+        static uint32 pack( const InstanceHighlight& highlight ) { return pack( highlight._style, highlight._color, highlight._opacity ); }
         /** @brief 담긴 방식입니다. */
-        static InstanceHighlightStyle getStyle( uint32 packed ) { return static_cast<InstanceHighlightStyle>( packed >> 24 ); }
+        static InstanceHighlightStyle getStyle( uint32 packed ) { return static_cast<InstanceHighlightStyle>( ( packed >> kStyleShift ) & kStyleMask ); }
+        /** @brief 담긴 불투명도(0~1)입니다. */
+        static float32 getOpacity( uint32 packed ) { return static_cast<float32>( packed >> kOpacityShift ) / static_cast<float32>( kOpacityMax ); }
     };
 } // namespace sw

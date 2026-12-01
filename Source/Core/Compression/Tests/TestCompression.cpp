@@ -81,7 +81,7 @@ SW_TEST_CASE( CompressionTest, NullCodecPassthrough )
 
     sw::vector<uint8> compressed( bound );
     size_t            compressedSize = 0;
-    SW_EXPECT_TRUE( codec.compress( original.data(), original.size(), compressed.data(), compressed.size(), compressedSize ) );
+    SW_EXPECT_TRUE( codec.compress( original.data(), original.size(), compressed.data(), compressed.size(), compressedSize, 0 ) );
     SW_EXPECT_EQUAL( original.size(), compressedSize );
 
     sw::vector<uint8> decompressed( original.size() );
@@ -106,7 +106,7 @@ SW_TEST_CASE( CompressionTest, RLECodecRepetitionAndLiterals )
     sw::vector<uint8> compBuffer( codec.compressBound( repetitiveData.size() ) );
     size_t            compSize = 0;
 
-    SW_EXPECT_TRUE( codec.compress( repetitiveData.data(), repetitiveData.size(), compBuffer.data(), compBuffer.size(), compSize ) );
+    SW_EXPECT_TRUE( codec.compress( repetitiveData.data(), repetitiveData.size(), compBuffer.data(), compBuffer.size(), compSize, 0 ) );
     SW_EXPECT_TRUE( compSize < repetitiveData.size() / 4 ); // 1024바이트가 수십 바이트 이하로 압축됨
 
     sw::vector<uint8> decompBuffer( repetitiveData.size() );
@@ -123,7 +123,7 @@ SW_TEST_CASE( CompressionTest, RLECodecRepetitionAndLiterals )
     }
 
     compBuffer.resize( codec.compressBound( literalData.size() ) );
-    SW_EXPECT_TRUE( codec.compress( literalData.data(), literalData.size(), compBuffer.data(), compBuffer.size(), compSize ) );
+    SW_EXPECT_TRUE( codec.compress( literalData.data(), literalData.size(), compBuffer.data(), compBuffer.size(), compSize, 0 ) );
 
     decompBuffer.resize( literalData.size() );
     SW_EXPECT_TRUE( codec.decompress( compBuffer.data(), compSize, decompBuffer.data(), decompBuffer.size(), decompSize ) );

@@ -9,7 +9,7 @@ Scripts/generate/target_guards.py
 위반하면(헤더를 거쳐 닿는 전이 include 도) 컴파일이 멈춘다 — `module_layer_guards.py` · `editor_layer_guards.py` 와 같은 틀이고, 그쪽이 폴더 층을 보면 이쪽은 타깃 경계를 본다.
 
 `[guardfolder]` 는 경로 접두어 대신 폴더 이름으로 막는다 — 서버 구성이 짓지 않는 `Client/`, 클라이언트 구성이 짓지 않는 `Server/` 가 모듈 · 게임마다 있어서다.
-`serverbuild` 가 막는 엔진 폴더는 표에 적지 않는다 — 서버가 짓지 않는 엔진 폴더(`project_constants.py` 의 `SERVER_EXCLUDED_ENGINE_FOLDERS`, CMake 도 같은 값을 읽는다)를 `read_guard_rules` 가 더한다.
+`serverbuild` 가 막는 엔진 폴더는 층 표에 적지 않는다. 서버가 짓지 않는 엔진 폴더(`Config/Rules/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`, CMake 도 같은 칸을 읽는다)를 `read_guard_rules` 가 더한다.
 
 `[devallow]` 는 가드가 막는 접두어를 그 타깃의 개발 전용 `Dev/` · `Tests/` 소스에만 연다 — 진짜 헤더를 잇는 파일을 `<빌드>/guards/devallow/<가드>/` 에 놓고 CMake(`sw_allow_dev_headers`)가 그 소스의
 include 자리 맨 앞에 둔다. `[guardfolder]` 에 `Dev` 를 둔 가드(런타임 타깃)는 막은 `Dev/` 헤더도 같은 폴더로 연다.
@@ -30,28 +30,33 @@ from common.paths import list_files_under
 from common.host_platform import is_windows_host
 from common.module_manifest import ModuleManifest, read_module_manifests, collect_dependency_closure
 from common.paths import get_project_root
-from common.project_constants import CPP_HEADER_SUFFIXES, SERVER_EXCLUDED_ENGINE_FOLDERS
+from common.project_constants import CPP_HEADER_SUFFIXES
 from generate.generator_output import CodeGenerator, GeneratorError, require_build_output_dir, write_generated_file
 
 TAG = "TargetLayers"
 RULE_FILE = Path(__file__).resolve().parents[2] / "Config" / "Rules" / "Layers" / "TargetLayers.toml"
+TARGET_FOLDER_FILE = Path(__file__).resolve().parents[2] / "Config" / "Rules" / "Build" / "TargetFolders.json"
+SOURCE_PREFIX = "Source/"
 MODULE_KINDS = {"Kit", "EditorExtension", "Game"}   # 모듈별 가드를 받는 종류
 GUARD_FOLDER_NAME = "guards"   # 빌드 루트 바로 밑 — 가드 파일 경로가 키트 헤더의 깊은 경로를 그대로 이어 받아 워크트리에서 260 자를 넘었다
 WINDOWS_MAX_PATH = 260   # LongPathsEnabled 가 꺼진 Windows 의 컴파일러는 이보다 긴 include 후보를 못 열어 가드 파일을 건너뛴다(가드가 조용히 풀린다)
 SERVER_GUARD_NAME = "serverbuild"
 CLIENT_GUARD_NAME = "clientbuild"
 DEV_ALLOW_FOLDER_NAME = "devallow"   # `[devallow]` 의 잇는 파일이 사는 가드 하위 폴더
-DEV_FOLDER_NAME = "Dev"   # 개발 전용 폴더 이름(`DevFolders.json`) — `[guardfolder]` 에 있으면 그 가드의 `Dev/` 소스에 다시 연다
+DEV_FOLDER_NAME = "Dev"   # 개발 전용 폴더 이름(`Config/Rules/Build/DevFolders.json`) — `[guardfolder]` 에 있으면 그 가드의 `Dev/` 소스에 다시 연다
 HEADER_TOKEN = "@HEADER@"   # 가드 파일 내용 안에서 헤더 경로가 들어갈 자리
 MONOTONIC_CLOCK_HEADER = "Core/Time/MonotonicClock.h"   # 게임 층 가드가 막는 OS 시계 — 오류 문구에 IClock 길을 더한다
 
 
 def read_guard_rules(table: dict) -> dict[str, list[str]]:
-    """`[guard]` 가드 이름 → 막는 접두어. 서버 가드에는 서버가 짓지 않는 엔진 폴더를 더한다 — 표와 상수에 따로 적던 목록이 어긋나면 서버가 짓지 않는 헤더를 읽어 링크에서야 드러났다."""
+    """`[guard]` 가드 이름 → 막는 접두어. 서버 가드에는 서버가 짓지 않는 엔진 폴더(CMake 가 소스를 빼는 표의 칸)를 더한다. 가드와 빼기가 따로 적은 목록을 읽어 어긋나면 서버가 짓지 않는 헤더를 읽어 링크에서야 드러났다."""
     map_rule: dict[str, list[str]] = dict(require_value(table, "guard", dict, RULE_FILE))
     list_server_prefix = require_value(map_rule, SERVER_GUARD_NAME, list, RULE_FILE)
     require_value(map_rule, CLIENT_GUARD_NAME, list, RULE_FILE)   # CMake(`sw_apply_target_layer_guard`)가 Client 구성에 거는 가드
-    map_rule[SERVER_GUARD_NAME] = [*list_server_prefix, *(f"Engine/{folder}" for folder in SERVER_EXCLUDED_ENGINE_FOLDERS)]
+    map_engine_folder = require_value(require_config(TARGET_FOLDER_FILE), "_serverExcludedEngineFolders", dict, TARGET_FOLDER_FILE)
+    if not map_engine_folder or not all(prefix.startswith(SOURCE_PREFIX + "Engine/") and prefix.endswith("/") for prefix in map_engine_folder):
+        raise GeneratorError(TARGET_FOLDER_FILE, "_serverExcludedEngineFolders 는 비지 않은 `Source/Engine/<폴더>/` 목록이어야 한다")
+    map_rule[SERVER_GUARD_NAME] = [*list_server_prefix, *(prefix[len(SOURCE_PREFIX):-1] for prefix in map_engine_folder)]
     return map_rule
 
 

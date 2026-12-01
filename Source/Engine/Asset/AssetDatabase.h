@@ -8,7 +8,7 @@
  *          (`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
  *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 표에 없는 산출물은 정체성이 없다(이름으로 짐작하지 않는다).
  *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 원본 · 머리 없는 글)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).
- *          개발 실행은 이 색인을 런타임 색인(`AssetRegistry`)의 층으로 건다(`AssetManager`), 배포 구성은 팩마다 든 `assetindex.xml` 을 건다.
+ *          개발 실행은 이 색인을 런타임 색인(`AssetIndex`)의 층으로 건다(`AssetManager`), 배포 구성은 팩마다 든 `assetindex.xml` 을 건다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -21,7 +21,7 @@
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -176,7 +176,7 @@ namespace sw
         [[nodiscard]] bool assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const;
         /**
          * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
-         * @details 있던 파일의 머리(GUID)는 옮겨 쓰고, 머리 자리의 파일(`classify` 가 `Header`)인데 머리가 없으면(새 파일) 새 GUID 를 주고 `AssetRegistry` 에 적는다.
+         * @details 있던 파일의 머리(GUID)는 옮겨 쓰고, 머리 자리의 파일(`classify` 가 `Header`)인데 머리가 없으면(새 파일) 새 GUID 를 주고 `AssetIndex` 에 적는다.
          *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이거나 임포트 산출물 자리(`collectImportedSources` 가 원본을 내는 자리 — 정체성은 원본 `.meta` 의 표 줄)면 글 그대로 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
          * @param pOutbWritten 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
          * @return 있던 파일을 읽지 못했거나 머리 꼴이 틀렸으면(정체성을 잃는다) · 쓰지 못하면 오류를 남기고 false 입니다.
@@ -368,8 +368,8 @@ namespace sw
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
         /** @brief 색인의 에셋 수입니다. */
         [[nodiscard]] size_t getCount() const { return _mapGUIDToPath.size(); }
-        /** @brief 런타임 색인(`AssetRegistry`)에 넘길 층입니다 — 개발 실행(느슨한 소스 트리)의 유일한 층이다. 줄 순서는 정하지 않는다. */
-        [[nodiscard]] AssetRegistryLayer makeRegistryLayer( string_view sourceName ) const;
+        /** @brief 런타임 색인(`AssetIndex`)에 넘길 층입니다 — 개발 실행(느슨한 소스 트리)의 유일한 층이다. 줄 순서는 정하지 않는다. */
+        [[nodiscard]] AssetIndexLayer makeIndexLayer( string_view sourceName ) const;
 
     private:
         unordered_map<AssetGUID, string>     _mapGUIDToPath;

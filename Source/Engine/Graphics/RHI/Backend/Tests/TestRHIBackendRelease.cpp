@@ -599,14 +599,14 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     desc._listShaderDefine = { "SW_FORWARD=1", "FOO" };
 
     // 1) 기본: 진입점 기본값, define 은 두 스테이지에, RT 1.
-    const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, ShaderTargetFormat::DXIL_D3D12 );
+    const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12 );
     SW_EXPECT_TRUE( plain._bHasPixelShader != SW_FALSE );
     SW_EXPECT_TRUE( plain._bDepthOnly == SW_FALSE );
     SW_EXPECT_EQUAL( 1u, plain._numRenderTargets );
     SW_EXPECT_EQUAL( string( "VSMain" ), plain._vertex._entryPoint );
     SW_EXPECT_EQUAL( string( "PSMain" ), plain._pixel._entryPoint );
     SW_EXPECT_TRUE( plain._vertex._stage == ShaderStage::Vertex && plain._pixel._stage == ShaderStage::Pixel );
-    SW_EXPECT_TRUE( plain._vertex._targetFormat == ShaderTargetFormat::DXIL_D3D12 );
+    SW_EXPECT_TRUE( plain._vertex._targetFormat == RHIBackend::DirectX12 );
     SW_EXPECT_EQUAL( size_t( 2 ), plain._vertex._listDefine.size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), plain._pixel._listDefine.size() );
     SW_EXPECT_EQUAL( string( "FOO" ), plain._pixel._listDefine[1]._name );
@@ -615,21 +615,21 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     // 2) 명시한 진입점은 그대로.
     desc._vertexEntryPoint               = "MyVS";
     desc._pixelEntryPoint                = "MyPS";
-    const RHIGraphicsShaderRequest named = RHIShaderRequest::resolveGraphics( desc, ShaderTargetFormat::SPIRV_Vulkan );
+    const RHIGraphicsShaderRequest named = RHIShaderRequest::resolveGraphics( desc, RHIBackend::Vulkan );
     SW_EXPECT_EQUAL( string( "MyVS" ), named._vertex._entryPoint );
     SW_EXPECT_EQUAL( string( "MyPS" ), named._pixel._entryPoint );
 
     // 3) 뎁스 전용(RT 0 + 뎁스 테스트): RT 0. PS 경로가 있으면 PS 를 둔다(알파 컷오프의 버리기) — 패스 PSO 는 FrameRenderer 가 경로를 비운다.
     desc._numRenderTargets                   = 0;
     desc._renderState._bEnableDepthTest      = SW_TRUE;
-    const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, ShaderTargetFormat::DXBC_D3D11 );
+    const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX11 );
     SW_EXPECT_TRUE( depthOnly._bDepthOnly != SW_FALSE );
     SW_EXPECT_TRUE( depthOnly._bHasPixelShader != SW_FALSE );
     SW_EXPECT_EQUAL( 0u, depthOnly._numRenderTargets );
 
     // 4) RT 0 인데 뎁스 테스트가 없으면 뎁스 전용이 아니다 — RT 는 1 로 올리고 PS 는 붙는다.
     desc._renderState._bEnableDepthTest    = SW_FALSE;
-    const RHIGraphicsShaderRequest noDepth = RHIShaderRequest::resolveGraphics( desc, ShaderTargetFormat::SPIRV_OpenGL );
+    const RHIGraphicsShaderRequest noDepth = RHIShaderRequest::resolveGraphics( desc, RHIBackend::OpenGL );
     SW_EXPECT_TRUE( noDepth._bDepthOnly == SW_FALSE );
     SW_EXPECT_TRUE( noDepth._bHasPixelShader != SW_FALSE );
     SW_EXPECT_EQUAL( 1u, noDepth._numRenderTargets );
@@ -637,7 +637,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     // 5) PS 경로가 비면 PS 없음 (RT 는 그대로).
     desc._numRenderTargets = 2;
     desc._pixelShaderPath.clear();
-    const RHIGraphicsShaderRequest noPs = RHIShaderRequest::resolveGraphics( desc, ShaderTargetFormat::DXIL_D3D12 );
+    const RHIGraphicsShaderRequest noPs = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12 );
     SW_EXPECT_TRUE( noPs._bHasPixelShader == SW_FALSE );
     SW_EXPECT_EQUAL( 2u, noPs._numRenderTargets );
 }

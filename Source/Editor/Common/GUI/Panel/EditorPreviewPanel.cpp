@@ -9,8 +9,8 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -93,7 +93,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
                                                                                             : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
                 _bPreviewPaused = _bPreviewPaused == false;
-            EditorSelfTestMarks::recordFormat( "%#.pause", scope );
+            EditorAutomationMarks::recordFormat( "%#.pause", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewPauseTip" ) );
             ImGui::SameLine();
             {
@@ -101,7 +101,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
                     _stepFramesLeft = 1;
             }
-            EditorSelfTestMarks::recordFormat( "%#.step", scope );
+            EditorAutomationMarks::recordFormat( "%#.step", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 6.0f );
@@ -113,7 +113,7 @@ namespace sw::editor
                         _speedIndex = index;
                 }
             }
-            EditorSelfTestMarks::recordFormat( "%#.speed", scope );
+            EditorAutomationMarks::recordFormat( "%#.speed", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewSpeedTip" ) );
 
             float32 time{ 0.0f };
@@ -152,7 +152,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
                     framePreviewSubject();
             }
-            EditorSelfTestMarks::recordFormat( "%#.frame", scope );
+            EditorAutomationMarks::recordFormat( "%#.frame", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFrameTip" ) );
             if ( _viewport.hasFloor() || _bFloorShown == false )
             {
@@ -167,7 +167,7 @@ namespace sw::editor
                         _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
                     }
                 }
-                EditorSelfTestMarks::recordFormat( "%#.floor", scope );
+                EditorAutomationMarks::recordFormat( "%#.floor", scope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFloorTip" ) );
             }
             ImGui::SameLine();
@@ -178,7 +178,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ) } ) )
                     _bAxesShown = _bAxesShown == false;
             }
-            EditorSelfTestMarks::recordFormat( "%#.axes", scope );
+            EditorAutomationMarks::recordFormat( "%#.axes", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewAxesTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _previewBarSize      = float2{ barSize.x, barSize.y };

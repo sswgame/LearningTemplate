@@ -77,7 +77,7 @@ Never loop `releaseRHI` / `clearRHI` / `initRHI` from outside: `IRHIDevice` broa
 - Spell `Anim` out as `Animation`, except outside terms (`AnimInstance`).
 - A boolean variable or member keeps the `b` prefix (`_bOpen`); a function returning a boolean follows [Predicates](#predicates-callbacks-results).
 - Name a graphics type as a game programmer would in Unreal or Unity. In graphics code `Slot` is only a shader binding slot or a position in a ring (gameplay inventory · equipment · save slots stay `Slot`); a type owning a buffer is named after the buffer. No bookkeeping metaphors (`Ledger`): `…Tracker`, `…Registry`, `…Allocator`.
-- `Scene` owns one scene's data; `GameObjectManager` manages its objects' lifetime; `GameObjectStore` is the storage.
+- `Scene` owns one scene's data; `GameObjectManager` manages its objects' lifetime; `GameObjectRegistry` creates, names, finds and destroys them.
 
 ### 컴포넌트 이름
 
@@ -119,7 +119,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 
 #### Acronyms
 
-- Capitals everywhere: `UISubsystem`, `GPUScene`, `updateUI`, `entityID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
+- Capitals everywhere: `UISubsystem`, `GPUScene`, `updateUI`, `netObjectID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
 - Two capital acronyms never touch (`RHIUI…`).
 - Lower-case extensions and paths, `gv_` prefixes and third-party names keep their spelling.
 - A new acronym goes to `_acronyms` and is rewritten everywhere in one commit; third-party spellings and serialized keys go to `_acronymKeep` with a reason. Lint `naming-words` enforces.
@@ -192,7 +192,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 | Apple · Google 서버 알림 |
 | 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) | 언리얼 FCookStats |
 | Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다(사용자 2026-11-28) | 현장 용어 |
-| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. GameObjectStore 는 컴포넌트 풀 · id 표(`SlotHandleTable`) · beginPlay 대기열로 나누고 남는 생성 · 파괴 소유자는 `GameObjectRegistry`(사용자 2026-11-28) | 한 낱말 한 뜻 |
+| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다(사용자 2026-11-28) | 한 낱말 한 뜻 |
 | 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함, 사용자 2026-11-28) <!-- keep-old-name --> | 한 낱말 한 뜻 |
 | 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 | 낱말 한 벌 |
 | 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 | 언리얼 APawn · Instigator |

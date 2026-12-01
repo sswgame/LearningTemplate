@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 namespace sw::editor
 {
@@ -56,7 +56,7 @@ namespace sw::editor
             /** @brief 에셋 id 나 GUID 참조 글을 컬렉션이 드는 참조 글로 바꿉니다 — 색인에 있는 경로는 GUID 가 된다. */
             static string toReference( string_view assetID )
             {
-                return AssetRegistry::isReferenceText( assetID ) ? string( assetID ) : AssetRegistry::makeIndexedReferenceText( assetID );
+                return AssetIndex::isReferenceText( assetID ) ? string( assetID ) : AssetIndex::makeIndexedReferenceText( assetID );
             }
 
             template <typename TBuilder>
@@ -80,7 +80,7 @@ namespace sw::editor
     string ContentBrowserCollection::getAssetID( size_t index ) const
     {
         const string&                        reference = _listAssetReference[index];
-        const expected<AssetReferenceTarget> target    = AssetRegistry::readReferenceText( reference );
+        const expected<AssetReferenceTarget> target    = AssetIndex::readReferenceText( reference );
         return target.has_value() ? target->_path : reference;
     }
 

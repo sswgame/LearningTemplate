@@ -2,7 +2,11 @@
 
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
+
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
@@ -36,12 +40,30 @@ namespace sw
 
     bool ControlSceneRewindWorld::captureKey( vector<uint8>& outBytes )
     {
-        return _instance.captureSnapshot( SerializePurpose::Snapshot, outBytes );
+        // 키 = [씬 스냅샷 길이 · 씬 스냅샷][물리 상태]. 물리 상태는 씬 스냅샷이 싣지 않는 누적기 · 접촉 캐시다(`ScenePhysicsSubsystem::writeSimulationState`).
+        vector<uint8> snapshot;
+        vector<uint8> physics;
+        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || _manager.getSubsystem<ScenePhysicsSubsystem>().writeSimulationState( physics ) == false )
+            return false;
+        outBytes.clear();
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( snapshot.size() ) );
+        outBytes.insert( outBytes.end(), snapshot.begin(), snapshot.end() );
+        outBytes.insert( outBytes.end(), physics.begin(), physics.end() );
+        return true;
     }
 
     bool ControlSceneRewindWorld::restoreKey( uint32 keyTick, const vector<uint8>& bytes )
     {
-        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, bytes ) == false )
+        // 차례: 씬 스냅샷(씬을 비우고 오브젝트를 다시 세운다) → 물리 상태(누적기는 바로, 접촉 캐시는 다음 물리 프레임에 바디가 선 뒤) → 조종 틱 · 의도.
+        ByteReader          reader{ bytes.data(), bytes.size() };
+        const vector<uint8> snapshot = reader.readByteVector();
+        if ( reader.hasOverflowed() )
+        {
+            SW_LOG_ERROR_ID( "ControlSceneRewindWorld.KeyTruncated", "Rewind to tick %#: the key bytes are truncated", keyTick );
+            return false;
+        }
+        const span<const uint8> physics{ bytes.data() + reader.getOffset(), reader.getRemainingByteCount() };
+        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot ) == false || _manager.getSubsystem<ScenePhysicsSubsystem>().restoreSimulationState( physics ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );

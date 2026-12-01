@@ -49,7 +49,7 @@ SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
     pSink->presentCue( manager, cue, float3{} );
     SW_EXPECT_EQUAL( 0, shakeCount );
     cue._shake        = 0.2f;
-    cue._shakeSeconds = 0.4f;
+    cue._shakeSeconds = Duration::fromSeconds( 0.4 );
     cue._shakeRadius  = 15.0f;
     pSink->presentCue( manager, cue, float3{ 1.0f, 2.0f, 3.0f } );
     SW_REQUIRE_EQUAL( 1, shakeCount );

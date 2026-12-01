@@ -50,6 +50,8 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
+#include "ModuleManager/Host/IHostDevLayer.h"
+
 namespace sw
 {
     namespace
