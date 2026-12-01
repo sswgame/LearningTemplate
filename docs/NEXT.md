@@ -22,7 +22,7 @@
   - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. 아래 `FractureSettings::_interiorColor` 와 함께 정점 색 경로가 sRGB 를 푸는지 정한다.
   - `SpriteComponent::_tint`(`setTint` · `FadeOutComponent` · `SpriteInstanceBatch`), 마커 UI(HealthBar 3 · DamageNumber · ObjectiveMarker, 감마 공간이라 `toEncoded`), `StressTestSceneSettings` 2.
   - `float3` 칸(Fog 2 · LocalFogVolume · Sky 4 · `LightComponent::_color`): `SRGBColor` 는 성분 넷이라 데이터 글에 알파 `,1` 을 붙이는 스크립트와 함께 옮긴다.
-  - 표지 없는 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color` · `SkinLayerCatalog` 두 칸. 읽는 곳이 sRGB 를 풀면 `SRGBColor`, HDR 선형이면 `float4` 그대로 두고 툴팁에 선형이라 적는다.
+  - 표지 없는 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color`. 읽는 곳이 sRGB 를 풀면 `SRGBColor`, HDR 선형이면 `float4` 그대로 두고 툴팁에 선형이라 적는다.
   - 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 머리의 `decodeSRGB` 경계 문단을 지운다.
 - voice 를 바꿔도 에디터 핫 리로드가 입모양 트랙을 다시 굽지 않는다(`--import-models` 만 굽는다).
 - 새 산출물 종류를 더할 때 기존 에셋 `.meta` 에 산출물 GUID 를 적어 다시 커밋하는 단계가 없다. 테스트가 `.meta` 를 고쳐 저장소를 더럽히지 않게 임포트 · 쿠킹 단계에 넣는다.

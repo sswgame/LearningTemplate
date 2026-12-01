@@ -47,7 +47,8 @@ namespace sw
             {
                 TextureLayerBakeLayer layer{};
                 layer._mask            = string( resolved._mask.c_str() );
-                layer._color           = float4{ resolved._value._color._x, resolved._value._color._y, resolved._value._color._z, resolved._value._color._w * resolved._value._opacity };
+                const float4 linear    = resolved._value._color.toLinear(); // 굽기 타깃은 선형이다
+                layer._color           = float4{ linear._x, linear._y, linear._z, linear._w * resolved._value._opacity };
                 layer._offset          = resolved._value._offset;
                 layer._scale           = resolved._value._scale;
                 layer._rotationRadians = resolved._value._rotation.radians();
@@ -81,7 +82,7 @@ namespace sw
             SkinLayerValue           value = layer._value;
             value.quantize(); // 전송 정밀도 안의 차이는 같은 굽기다
             key                        = Hash::compute<HashAlgorithm::Local>( key, Hash::compute( layer._mask.view(), TextCase::IgnoreCase ) );
-            key                        = Internal::combineFloat4( key, value._color );
+            key                        = Internal::combineFloat4( key, value._color.toEncoded() );
             key                        = Internal::combineFloat4( key, float4{ value._offset._x, value._offset._y, value._scale._x, value._scale._y } );
             key                        = Internal::combineFloat4( key, float4{ value._opacity, value._rotation.radians(), static_cast<float32>( value._bMirror ), static_cast<float32>( layer._bPlaceable ) } );
             key                        = Internal::combineFloat4( key, float4{ layer._regionMin._x, layer._regionMin._y, layer._regionMax._x, layer._regionMax._y } );

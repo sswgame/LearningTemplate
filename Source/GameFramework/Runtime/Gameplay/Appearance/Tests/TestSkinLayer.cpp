@@ -50,7 +50,7 @@ namespace
             selection._listSlot.push_back( helm );
             SkinLayerValue lips;
             lips._layer   = hashed_string( "lipstick" );
-            lips._color   = float4{ 0.8f, 0.05f, 0.1f, 1.0f };
+            lips._color   = SRGBColor{ 0.8f, 0.05f, 0.1f, 1.0f };
             lips._opacity = 0.75f;
             SkinLayerValue rose;
             rose._layer    = hashed_string( "rose_tattoo" );
@@ -208,11 +208,11 @@ SW_TEST_CASE_F( SkinLayerSelectionTest, ShareCodeRoundTripsLayersAndHiddenSlots 
     CharacterAppearanceSpec spec;
     spec._bodyVisual              = hashed_string( "body" );
     spec._listSkinLayer           = decoded._listSkinLayer;
-    spec._listSkinLayer[0]._color = float4{ 0.75f, 0.1f, 0.1f, 1.0f };
+    spec._listSkinLayer[0]._color = SRGBColor{ 0.75f, 0.1f, 0.1f, 1.0f };
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( _database, spec, resolved );
     SW_REQUIRE_EQUAL( size_t{ 2 }, resolved._listSkinLayer.size() );
-    SW_EXPECT_NEAR( 0.05f, resolved._listSkinLayer[0]._value._color._y, 1.0f / 255.0f ); // 견본 Red
+    SW_EXPECT_NEAR( 0.05f, resolved._listSkinLayer[0]._value._color._g, 1.0f / 255.0f ); // 견본 Red
     SW_EXPECT_NEAR( 1.0f, resolved._listSkinLayer[0]._roughnessWeight, 1e-6f );
     SW_EXPECT_EQUAL( SW_TRUE, resolved._listSkinLayer[1]._bPlaceable );
 }
