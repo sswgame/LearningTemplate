@@ -177,13 +177,13 @@ namespace sw::editor
             /** @brief 인스펙터에서 고른 컴포넌트입니다. 컴포넌트 고르기는 메인 워크스페이스의 것이라 메인 씬의 선택에서 찾는다. */
             static Component* selectedComponent()
             {
-                GameObject* pObj = editor::getMainSceneSelection().getPrimaryObject();
-                if ( pObj == nullptr )
+                GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                if ( pObject == nullptr )
                     return nullptr;
                 const uint64 componentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
                 if ( componentID == 0 )
                     return nullptr;
-                return pObj->findComponentByID( componentID );
+                return pObject->findComponentByID( componentID );
             }
 
             static void warn( const utf8* pTitle, const utf8* pDetail )
@@ -209,8 +209,8 @@ namespace sw::editor
 
             static void commandPasteComponentAsNew( EditorTransaction& /*transaction*/ )
             {
-                GameObject* pObj = primaryObject();
-                if ( pObj == nullptr )
+                GameObject* pObject = primaryObject();
+                if ( pObject == nullptr )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
                     return;
@@ -220,7 +220,7 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
                     return;
                 }
-                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editor::getSubsystem<EditorWorkspaceSubsystem>(), pObj ); // 실패는 붙여넣기 함수가 로그로 알린다
+                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editor::getSubsystem<EditorWorkspaceSubsystem>(), pObject ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             /**
@@ -344,14 +344,14 @@ namespace sw::editor
             {
                 // 선택한 인스턴스의 프리팹에만 쓴다. 포커스된 에셋 경로(콘텐츠 브라우저에서 마지막에 클릭한 씬, 머티리얼, 텍스처)를
                 // 쓰면 그 파일을 프리팹으로 덮어쓰므로 주의한다.
-                GameObject*  pObj = nullptr;
-                const string path = findSelectedPrefabPath( pObj );
+                GameObject*  pObject = nullptr;
+                const string path    = findSelectedPrefabPath( pObject );
                 if ( path.empty() )
                 {
                     SW_LOG_WARNING_ID( "Editor.ApplyOverridesNeedsSelected", "Apply Overrides needs a selected prefab instance - nothing was written" );
                     return;
                 }
-                if ( EditorToolAssetCommands::applyPrefabOverridesToTemplate( pObj ) == false )
+                if ( EditorToolAssetCommands::applyPrefabOverridesToTemplate( pObject ) == false )
                     SW_LOG_ERROR_ID( "Editor.ApplyOverridesCouldNot", "Apply Overrides could not write '%#'", path.c_str() );
             }
 
@@ -395,8 +395,8 @@ namespace sw::editor
 
             static bool hasPrefabInstanceSelected()
             {
-                GameObject* pObj = nullptr;
-                return findSelectedPrefabPath( pObj ).empty() == false;
+                GameObject* pObject = nullptr;
+                return findSelectedPrefabPath( pObject ).empty() == false;
             }
         };
     } // namespace

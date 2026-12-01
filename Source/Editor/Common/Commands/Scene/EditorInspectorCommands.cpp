@@ -129,19 +129,19 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorInspectorCommands::applyToPrefab( GameObject* pObj, const AssetID& assetID )
+    bool EditorInspectorCommands::applyToPrefab( GameObject* pObject, const AssetID& assetID )
     {
         AssetWriter writer; // 씬의 인스턴스에서 바로 적용한다 — 연 문서가 없어 읽은 때의 기준이 없다
-        return applyToPrefab( writer, pObj, assetID );
+        return applyToPrefab( writer, pObject, assetID );
     }
 
-    bool EditorInspectorCommands::applyToPrefab( AssetWriter& writer, GameObject* pObj, const AssetID& assetID )
+    bool EditorInspectorCommands::applyToPrefab( AssetWriter& writer, GameObject* pObject, const AssetID& assetID )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         const string_view prefabPath = assetID.view();
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply to prefab" ) )
             return false;
-        if ( pObj == nullptr || prefabPath.empty() )
+        if ( pObject == nullptr || prefabPath.empty() )
             return false;
 
         // 도구나 테스트처럼 에셋 관리자와 에디터 범위가 없으면 파일만 쓴다. 캐시도 다른 인스턴스도 없기 때문이다.
@@ -162,7 +162,7 @@ namespace sw::editor
 
         // 형식은 경로가 정한다(`.prefab.json` 에는 JSON). 프리팹 경로가 아니면 쓰지 않는다.
         PrefabAsset asset;
-        asset.setFromGameObject( pObj );
+        asset.setFromGameObject( pObject );
         // 변형은 변형으로 남는다 — 전체 상태로 쓰면 부모와의 연결이 끊긴다(유니티 Apply 도 Variant 를 Variant 로 저장한다).
         if ( bHadFile )
             asset.setBasePath( PrefabAsset::readBasePathFromSource( oldFileText ) );
@@ -189,13 +189,13 @@ namespace sw::editor
         // 인스턴스는 두 종류다. 씬에 놓은 인스턴스(에디터 작업 공간이 경로를 기록)와 다른 프리팹 인스턴스가 스폰한 중첩 부품이다.
         // (`PrefabInstanceRegistrySubsystem`). 부품은 씬에 저장되지 않고 바깥 프리팹이 다시 스폰하므로 지금 보이는 부품만 고치면 된다(언리얼 차일드 액터).
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        GameObjectManager*        pManager  = pObj->getMutableManager();
+        GameObjectManager*        pManager  = pObject->getMutableManager();
         vector<GameObject*>       listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )
         {
             pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pOther )
             {
-                const bool bNotOtherLiveObject = pOther == nullptr || pOther == pObj || pOther->isPendingDestroy();
+                const bool bNotOtherLiveObject = pOther == nullptr || pOther == pObject || pOther->isPendingDestroy();
                 if ( bNotOtherLiveObject )
                     return;
                 const string_view otherPrefab = workspace.findPrefabPath( pOther );
@@ -228,12 +228,12 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorInspectorCommands::revertToPrefab( GameObject* pObj, string_view prefabPath )
+    bool EditorInspectorCommands::revertToPrefab( GameObject* pObject, string_view prefabPath )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Revert to prefab" ) )
             return false;
-        if ( pObj == nullptr || prefabPath.empty() )
+        if ( pObject == nullptr || prefabPath.empty() )
             return false;
 
         AssetManager* pAssetManager = editor::findSubsystem<AssetManager>();
@@ -243,36 +243,36 @@ namespace sw::editor
             return false;
         }
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
-        if ( EditorInspectorCommandsInternal::revertInstance( pAssetManager->getAssetCache<PrefabCache>(), pObj, prefabPath ) == false )
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        if ( EditorInspectorCommandsInternal::revertInstance( pAssetManager->getAssetCache<PrefabCache>(), pObject, prefabPath ) == false )
             return false;
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObj );
-        transaction.recordModify( pObj, beforeSnapshot, afterSnapshot, "Revert to Prefab" );
+        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, "Revert to Prefab" );
         return true;
     }
 
-    bool EditorInspectorCommands::unlinkPrefab( GameObject* pObj )
+    bool EditorInspectorCommands::unlinkPrefab( GameObject* pObject )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Unlink prefab" ) )
             return false;
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 - 에디터 명령이다
         // 부품은 바깥 프리팹 인스턴스가 다시 스폰한다. 부품만 연결을 끊으면 다음 로드에 같은 부품이 하나 더 생긴다. 유니티도 중첩 자식만 따로 풀지 못한다.
         // 그래서 맨 바깥에 놓인 인스턴스를 한 단계 푼다(유니티 Unpack Prefab). 그 바로 아래 부품은 씬이 자기 프리팹의 인스턴스로 기록한다.
-        GameObject* pTarget = pObj;
+        GameObject* pTarget = pObject;
         while ( workspace.isNestedPrefabPart( pTarget ) )
         {
             pTarget = findOuterInstance( pTarget );
         }
         if ( pTarget == nullptr || workspace.getPlacedPrefabPath( *pTarget ).empty() )
         {
-            SW_LOG_WARNING_ID( "EditorInspectorCommands.NoPlacedPrefabInstance", "'%#' has no placed prefab instance to unlink", pObj->getName().c_str() );
+            SW_LOG_WARNING_ID( "EditorInspectorCommands.NoPlacedPrefabInstance", "'%#' has no placed prefab instance to unlink", pObject->getName().c_str() );
             return false;
         }
-        if ( pTarget != pObj )
-            SW_LOG_INFO_ID( "EditorInspectorCommands.NestedPrefabPartOutermost", "'%#' is a nested prefab part - its outermost instance '%#' is unpacked one level", pObj->getName().c_str(), pTarget->getName().c_str() );
+        if ( pTarget != pObject )
+            SW_LOG_INFO_ID( "EditorInspectorCommands.NestedPrefabPartOutermost", "'%#' is a nested prefab part - its outermost instance '%#' is unpacked one level", pObject->getName().c_str(), pTarget->getName().c_str() );
         workspace.setPlacedPrefabPath( *pTarget, "" );
         workspace.markSceneUnsaved();
         return true;

@@ -135,14 +135,14 @@ namespace sw
             {
                 for ( const string_view token : splitList( value ) )
                 {
-                    const size_t eqPos = token.find( '=' );
-                    if ( eqPos == string_view::npos )
+                    const size_t equalsPosition = token.find( '=' );
+                    if ( equalsPosition == string_view::npos )
                     {
                         target._listCustomMeta.emplace_back( string( token ), "1" );
                         continue;
                     }
-                    const string_view key = StringUtil::trim( token.substr( 0, eqPos ) );
-                    const string_view val = StringUtil::trim( token.substr( eqPos + 1 ) );
+                    const string_view key = StringUtil::trim( token.substr( 0, equalsPosition ) );
+                    const string_view val = StringUtil::trim( token.substr( equalsPosition + 1 ) );
                     if ( key.empty() == false )
                         target._listCustomMeta.emplace_back( string( key ), string( val ) );
                 }
@@ -284,10 +284,10 @@ namespace sw
             /**
              * @brief `key="value"` 또는 `key=value` 형태의 단일 토큰에서 따옴표를 고려하여 값 문자열을 추출합니다.
              */
-            static string parseAnnotationStringValue( string_view token, size_t eqPos )
+            static string parseAnnotationStringValue( string_view token, size_t equalsPosition )
             {
                 string value; // 반환은 모두 이 객체다(복사 없이 돌려준다)
-                size_t valueStart = eqPos + 1;
+                size_t valueStart = equalsPosition + 1;
                 while ( valueStart < token.size() && ( token[valueStart] == ' ' || token[valueStart] == '\t' ) )
                 {
                     ++valueStart;
@@ -335,9 +335,9 @@ namespace sw
              * @brief 따옴표 없는 값이 공백으로 갈라졌는지 봅니다(`Units = m / s`).
              * @details 따옴표 없는 값은 첫 공백에서 끝나므로 뒷조각이 조용히 버려진다 — clang-format 은 `m/s` 를 `m / s` 로 띄우고, 그러면 `m` 이 단위 표를 통과한다.
              */
-            static bool isUnquotedValueSplit( const string_view token, const size_t eqPos ) noexcept
+            static bool isUnquotedValueSplit( const string_view token, const size_t equalsPosition ) noexcept
             {
-                const string_view value = StringUtil::trim( token.substr( eqPos + 1 ) );
+                const string_view value = StringUtil::trim( token.substr( equalsPosition + 1 ) );
                 if ( value.empty() || value.front() == '"' )
                     return false;
                 return value.find_first_of( " \t" ) != string_view::npos;
@@ -642,15 +642,15 @@ namespace sw
     ParsedEditCondition ParsedEditCondition::split( const string_view text )
     {
         ParsedEditCondition condition{};
-        const string_view   trimmed = StringUtil::trim( text );
-        const size_t        eqPos   = trimmed.find( "==" );
-        const size_t        opPos   = eqPos != string_view::npos ? eqPos : trimmed.find( "!=" );
-        string_view         subject = trimmed;
-        if ( opPos != string_view::npos )
+        const string_view   trimmed          = StringUtil::trim( text );
+        const size_t        equalsPosition   = trimmed.find( "==" );
+        const size_t        operatorPosition = equalsPosition != string_view::npos ? equalsPosition : trimmed.find( "!=" );
+        string_view         subject          = trimmed;
+        if ( operatorPosition != string_view::npos )
         {
-            subject          = StringUtil::trim( trimmed.substr( 0, opPos ) );
-            condition._op    = trimmed.substr( opPos, 2 );
-            condition._value = StringUtil::trim( trimmed.substr( opPos + 2 ) );
+            subject          = StringUtil::trim( trimmed.substr( 0, operatorPosition ) );
+            condition._op    = trimmed.substr( operatorPosition, 2 );
+            condition._value = StringUtil::trim( trimmed.substr( operatorPosition + 2 ) );
         }
         const bool bNegate = subject.empty() == false && subject.front() == '!';
         condition._bNegate = bNegate ? SW_TRUE : SW_FALSE;
@@ -699,9 +699,9 @@ namespace sw
 
         for ( const string& token : splitAnnotationArgs( annotationSpelling.substr( begin + prefix.size() ) ) )
         {
-            const size_t                    eqPos  = token.find( '=' );
-            const bool                      bBare  = ( eqPos == string::npos );
-            const AnnotationField<TParsed>* pField = nullptr;
+            const size_t                    equalsPosition = token.find( '=' );
+            const bool                      bBare          = ( equalsPosition == string::npos );
+            const AnnotationField<TParsed>* pField         = nullptr;
             string                          valueText; // 이스케이프를 푼 값 — `value` 가 이것을 본다
             string_view                     value;
             if ( bBare )
@@ -720,10 +720,10 @@ namespace sw
             else
             {
                 // `키 = 값` — 넷 역할 줄은 키로 적지 않는다(역할 이름이 토큰이다).
-                pField = scope.findField( StringUtil::trim( string_view( token.data(), eqPos ) ) );
+                pField = scope.findField( StringUtil::trim( string_view( token.data(), equalsPosition ) ) );
                 if ( pField != nullptr && pField->_value == AnnotationValue::NetRole )
                     pField = nullptr;
-                valueText = AnnotationLookupInternal::parseAnnotationStringValue( token, eqPos );
+                valueText = AnnotationLookupInternal::parseAnnotationStringValue( token, equalsPosition );
                 value     = valueText;
             }
 
@@ -732,7 +732,7 @@ namespace sw
                 outListUnknownToken.push_back( token );
                 continue;
             }
-            if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, eqPos ) )
+            if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
             {
                 StringBuilder<constant::buffer::kMax256> entry;
                 entry.appendFormat( "%#  (value has spaces - quote it)", token );
@@ -777,8 +777,8 @@ namespace sw
     {
         for ( const string& token : listUnknownToken )
         {
-            const size_t eqPos = token.find( '=' );
-            if ( StringUtil::trim( string_view( token ).substr( 0, eqPos ) ) == annotation::kRemovedValidateKey )
+            const size_t equalsPosition = token.find( '=' );
+            if ( StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) ) == annotation::kRemovedValidateKey )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValidateKeyRemoved", site,
                                         "%#() on '%#' has '%#', but editor data validation is not an annotation key. Register the check in a development module "

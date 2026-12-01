@@ -101,26 +101,26 @@ namespace sw
     }
 
     void SplashWindow::scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
-                                       uint8* pOutPixel, uint32 destWidth, uint32 destHeight )
+                                       uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight )
     {
         if ( pSource == nullptr || pOutPixel == nullptr )
             return;
-        const bool bEmptyImageSize = sourceWidth == 0 || sourceHeight == 0 || destWidth == 0 || destHeight == 0;
+        const bool bEmptyImageSize = sourceWidth == 0 || sourceHeight == 0 || destinationWidth == 0 || destinationHeight == 0;
         if ( bEmptyImageSize )
             return;
 
         const size_t sourceStride = static_cast<size_t>( sourceWidth ) * 4u;
 
-        for ( uint32 destY = 0; destY < destHeight; ++destY )
+        for ( uint32 destinationY = 0; destinationY < destinationHeight; ++destinationY )
         {
             // 목적지 한 픽셀이 덮는 원본 구간 [y0, y1). 정수로만 나눠 배율을 따로 들지 않는다.
-            const uint32 sourceY0 = ( destY * sourceHeight ) / destHeight;
-            const uint32 sourceY1 = MathUtil::max( sourceY0 + 1u, ( ( destY + 1u ) * sourceHeight ) / destHeight );
+            const uint32 sourceY0 = ( destinationY * sourceHeight ) / destinationHeight;
+            const uint32 sourceY1 = MathUtil::max( sourceY0 + 1u, ( ( destinationY + 1u ) * sourceHeight ) / destinationHeight );
 
-            for ( uint32 destX = 0; destX < destWidth; ++destX )
+            for ( uint32 destinationX = 0; destinationX < destinationWidth; ++destinationX )
             {
-                const uint32 sourceX0 = ( destX * sourceWidth ) / destWidth;
-                const uint32 sourceX1 = MathUtil::max( sourceX0 + 1u, ( ( destX + 1u ) * sourceWidth ) / destWidth );
+                const uint32 sourceX0 = ( destinationX * sourceWidth ) / destinationWidth;
+                const uint32 sourceX1 = MathUtil::max( sourceX0 + 1u, ( ( destinationX + 1u ) * sourceWidth ) / destinationWidth );
 
                 uint32 sumB        = 0;
                 uint32 sumG        = 0;
@@ -145,11 +145,11 @@ namespace sw
                 if ( sampleCount == 0 )
                     continue;
 
-                uint8* pDest = pOutPixel + ( ( static_cast<size_t>( destY ) * destWidth + destX ) * 4u );
-                pDest[0]     = static_cast<uint8>( sumB / sampleCount );
-                pDest[1]     = static_cast<uint8>( sumG / sampleCount );
-                pDest[2]     = static_cast<uint8>( sumR / sampleCount );
-                pDest[3]     = static_cast<uint8>( sumA / sampleCount );
+                uint8* pDestination = pOutPixel + ( ( static_cast<size_t>( destinationY ) * destinationWidth + destinationX ) * 4u );
+                pDestination[0]     = static_cast<uint8>( sumB / sampleCount );
+                pDestination[1]     = static_cast<uint8>( sumG / sampleCount );
+                pDestination[2]     = static_cast<uint8>( sumR / sampleCount );
+                pDestination[3]     = static_cast<uint8>( sumA / sampleCount );
             }
         }
     }

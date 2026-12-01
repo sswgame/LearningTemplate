@@ -285,9 +285,9 @@ namespace sw
             static void fillParameters( const CXCursor cursor, ParsedFunctionInfo& method, const ParserSession& session )
             {
                 const int32 numArgs = clang_Cursor_getNumArguments( cursor );
-                for ( int32 argIndex = 0; argIndex < numArgs; ++argIndex )
+                for ( int32 argumentIndex = 0; argumentIndex < numArgs; ++argumentIndex )
                 {
-                    const CXCursor      argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argIndex ) );
+                    const CXCursor      argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
                     ParsedParameterInfo parameter;
                     parameter._name         = CursorReader::getCursorSpelling( argumentCursor );
                     parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
@@ -464,8 +464,8 @@ namespace sw
         for ( const string& token : AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( spelling, annotation::kPropertyPrefix ) ) )
         {
             // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알렸다.
-            const size_t      eqPos = token.find( '=' );
-            const string_view key   = eqPos == string::npos ? string_view( token ) : StringUtil::trim( string_view( token ).substr( 0, eqPos ) );
+            const size_t      equalsPosition = token.find( '=' );
+            const string_view key            = equalsPosition == string::npos ? string_view( token ) : StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) );
             if ( getAnnotationScope<ParsedPropertyInfo>().findField( key ) != nullptr && AnnotationLookup::canAcceptOnEvent( key ) == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEventEvent", CursorReader::makeSourceSite( cursor ),
@@ -486,14 +486,14 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        const vector<string> listName = CursorReader::readEventParameterNames( cursor );
-        const int32          argCount = clang_getNumArgTypes( functionType );
-        for ( int32 argIndex = 0; argIndex < argCount; ++argIndex )
+        const vector<string> listName      = CursorReader::readEventParameterNames( cursor );
+        const int32          argumentCount = clang_getNumArgTypes( functionType );
+        for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
             ParsedParameterInfo parameter;
-            parameter._typeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getArgType( functionType, static_cast<uint32>( argIndex ) ) ) ) );
-            if ( static_cast<size_t>( argIndex ) < listName.size() )
-                parameter._name = listName[static_cast<size_t>( argIndex )];
+            parameter._typeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getArgType( functionType, static_cast<uint32>( argumentIndex ) ) ) ) );
+            if ( static_cast<size_t>( argumentIndex ) < listName.size() )
+                parameter._name = listName[static_cast<size_t>( argumentIndex )];
             event._listParameter.push_back( std::move( parameter ) );
         }
         _pType->_listEvent.push_back( std::move( event ) );
@@ -718,9 +718,9 @@ namespace sw
         ParsedMethodSignature signature;
         signature._name     = name;
         const int32 numArgs = clang_Cursor_getNumArguments( cursor );
-        for ( int32 argIndex = 0; argIndex < numArgs; ++argIndex )
+        for ( int32 argumentIndex = 0; argumentIndex < numArgs; ++argumentIndex )
         {
-            const CXCursor argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argIndex ) );
+            const CXCursor argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
             signature._listParameterTypeName.push_back(
                 _pSession->_typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) ) );
         }

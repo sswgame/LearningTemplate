@@ -43,11 +43,11 @@ namespace sw
          */
         [[nodiscard]] static RHIFormat findCopyableFormat( RHIFormat preferred, RHIFormat destination, bool bChannelSwizzle );
 
-        bool isEmpty() const { return _src == nullptr; }
+        bool isEmpty() const { return _source == nullptr; }
         /** @brief 원본과 대상의 채널 순서가 다르다(RGBA8 ↔ BGRA8) — 백엔드는 형식 변환을 하는 길로 옮긴다. */
         bool             isChannelSwizzle() const { return _bChannelSwizzle != SW_FALSE; }
-        RHITextureHandle getSource() const { return _src; }
-        RHITextureHandle getDestination() const { return _dst; }
+        RHITextureHandle getSource() const { return _source; }
+        RHITextureHandle getDestination() const { return _destination; }
         RHIFormat        getFormat() const { return _format; }
         uint32           getWidth() const { return _width; }
         uint32           getHeight() const { return _height; }
@@ -56,8 +56,8 @@ namespace sw
         RHICheckedTextureBlit() = default;
 
     private:
-        RHITextureHandle _src{ 0 };
-        RHITextureHandle _dst{ 0 };
+        RHITextureHandle _source{ 0 };
+        RHITextureHandle _destination{ 0 };
         RHIFormat        _format{ RHIFormat::Unknown };
         uint32           _width{ 0 };
         uint32           _height{ 0 };

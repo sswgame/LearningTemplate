@@ -575,25 +575,25 @@ namespace sw
                                  : SW_TRUE;
         uint32 compactHead   = constant::invalid_index::kUint32;
         uint32 compactEnd    = 0;
-        for ( uint32 argIndex = 0; argIndex < argsCount; ++argIndex )
+        for ( uint32 argumentIndex = 0; argumentIndex < argsCount; ++argumentIndex )
         {
-            const GPUMeshBatch&        infoBatch                 = _snapshot.getAllBatches()[argIndex];
-            const GPUMeshBatchBinding& infoBinding               = _listBatchBinding[argIndex];
-            _listScratchBatchInfo[argIndex]._instanceBase        = infoBatch._instanceBase;
-            _listScratchBatchInfo[argIndex]._instanceCount       = infoBatch._instanceCount;
-            _listScratchBatchInfo[argIndex]._visibleBase         = infoBatch._visibleBase;
-            _listScratchBatchInfo[argIndex]._lodLevelCount       = infoBatch._lodLevelCount;
-            _listScratchBatchInfo[argIndex]._lodError            = infoBatch._lodError;
-            _listScratchBatchInfo[argIndex]._morphVertexBase     = infoBinding._morphVertexBase;
-            _listScratchBatchInfo[argIndex]._baseVertex          = infoBinding._baseVertex;
-            _listScratchBatchInfo[argIndex]._vertexAnimationBase = infoBinding._vertexAnimationBase;
-            const Mesh* pBatchMesh                               = infoBatch._mesh.get();
-            const bool  bHasBounds                               = pBatchMesh != nullptr && pBatchMesh->getVertexCount() > 0;
-            _listScratchBatchInfo[argIndex]._localBoundsCenter   = bHasBounds ? pBatchMesh->getLocalBoundsCenter() : float3{};
-            _listScratchBatchInfo[argIndex]._localBoundsRadius   = bHasBounds ? pBatchMesh->getBoundingRadius() : 0.0f;
-            _listScratchBatchInfo[argIndex]._localBoundsExtent   = bHasBounds ? ( pBatchMesh->getLocalBoundsMax() - pBatchMesh->getLocalBoundsMin() ) * 0.5f : float3{};
-            _listScratchBatchInfo[argIndex]._uvDensity           = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
-            _listScratchBatchInfo[argIndex]._meanEdgeLength      = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
+            const GPUMeshBatch&        infoBatch                      = _snapshot.getAllBatches()[argumentIndex];
+            const GPUMeshBatchBinding& infoBinding                    = _listBatchBinding[argumentIndex];
+            _listScratchBatchInfo[argumentIndex]._instanceBase        = infoBatch._instanceBase;
+            _listScratchBatchInfo[argumentIndex]._instanceCount       = infoBatch._instanceCount;
+            _listScratchBatchInfo[argumentIndex]._visibleBase         = infoBatch._visibleBase;
+            _listScratchBatchInfo[argumentIndex]._lodLevelCount       = infoBatch._lodLevelCount;
+            _listScratchBatchInfo[argumentIndex]._lodError            = infoBatch._lodError;
+            _listScratchBatchInfo[argumentIndex]._morphVertexBase     = infoBinding._morphVertexBase;
+            _listScratchBatchInfo[argumentIndex]._baseVertex          = infoBinding._baseVertex;
+            _listScratchBatchInfo[argumentIndex]._vertexAnimationBase = infoBinding._vertexAnimationBase;
+            const Mesh* pBatchMesh                                    = infoBatch._mesh.get();
+            const bool  bHasBounds                                    = pBatchMesh != nullptr && pBatchMesh->getVertexCount() > 0;
+            _listScratchBatchInfo[argumentIndex]._localBoundsCenter   = bHasBounds ? pBatchMesh->getLocalBoundsCenter() : float3{};
+            _listScratchBatchInfo[argumentIndex]._localBoundsRadius   = bHasBounds ? pBatchMesh->getBoundingRadius() : 0.0f;
+            _listScratchBatchInfo[argumentIndex]._localBoundsExtent   = bHasBounds ? ( pBatchMesh->getLocalBoundsMax() - pBatchMesh->getLocalBoundsMin() ) * 0.5f : float3{};
+            _listScratchBatchInfo[argumentIndex]._uvDensity           = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
+            _listScratchBatchInfo[argumentIndex]._meanEdgeLength      = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
             // 투명은 압축한 뒤 GPU 가 깊이순으로 다시 정렬한다. 한 워크그룹에 안 담기는 큰 배치는 여러 디스패치로 정렬한다.
             // 불투명은 정렬하지 않아 배치 안 차례가 웨이브의 원자 연산 차례를 따른다(gpu_cull.hlsl appendVisible, 실행마다 다를 수 있다). 깊이 판정이 덮지 못하는 것은
             // 같은 깊이의 겹친 인스턴스뿐이라 언리얼 FInstanceCullingContext 처럼 차례를 지키는 압축(블록 접두 합 패스)은 순서가 그림을 바꾸는 배치에만 쓴다 — 여기서는 투명이 그 몫이다.
@@ -601,15 +601,15 @@ namespace sw
             if ( infoBatch._blendMode == BlendMode::Transparent )
                 sortMode = ( infoBatch._instanceCount <= kGPUSortMaxElements ) ? GPUBatchSortMode::OneGroup : GPUBatchSortMode::MultiPass;
             if ( sortMode == GPUBatchSortMode::MultiPass )
-                _listMultiPassSortBatch.push_back( MultiPassSortBatch{ argIndex, infoBatch._instanceCount } );
-            _listScratchBatchInfo[argIndex]._sortMode = static_cast<uint32>( sortMode );
-            if ( _listCompactSegmentCount[argIndex] != 0 )
+                _listMultiPassSortBatch.push_back( MultiPassSortBatch{ argumentIndex, infoBatch._instanceCount } );
+            _listScratchBatchInfo[argumentIndex]._sortMode = static_cast<uint32>( sortMode );
+            if ( _listCompactSegmentCount[argumentIndex] != 0 )
             {
-                compactHead = argIndex;
-                compactEnd  = argIndex + _listCompactSegmentCount[argIndex];
+                compactHead = argumentIndex;
+                compactEnd  = argumentIndex + _listCompactSegmentCount[argumentIndex];
             }
-            _listScratchBatchInfo[argIndex]._compactHead  = argIndex < compactEnd ? compactHead : constant::invalid_index::kUint32;
-            _listScratchBatchInfo[argIndex]._compactCount = _listCompactSegmentCount[argIndex];
+            _listScratchBatchInfo[argumentIndex]._compactHead  = argumentIndex < compactEnd ? compactHead : constant::invalid_index::kUint32;
+            _listScratchBatchInfo[argumentIndex]._compactCount = _listCompactSegmentCount[argumentIndex];
         }
         constexpr RHIBufferUsage kBatchInfoUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
         // 배치 표는 부를 때마다 통째로 올린다. 못 올리면 다음 호출이 다시 낸다.
@@ -692,21 +692,21 @@ namespace sw
         // 압축 구간이 있으면 [배치 수, 3 × 배치 수)에 모은 인자 · 개수 자리가 이어진다 — 0 으로 올려 컬링이 돌지 않은 슬롯이 앞 표의 인자를 그리지 않게 한다.
         // 끝의 원소 하나는 컬링 통계 자리다(`getCullStatsArgumentIndex` — 그리기는 읽지 않는다).
         _listScratchIndirectCommand.assign( getCullStatsArgumentIndex() + 1u, RHIDrawIndexedIndirectCommand{} );
-        for ( uint32 argIndex = 0; argIndex < argsCount; ++argIndex )
+        for ( uint32 argumentIndex = 0; argumentIndex < argsCount; ++argumentIndex )
         {
-            RHIDrawIndexedIndirectCommand& cmd = _listScratchIndirectCommand[argIndex];
-            cmd._indexCountPerInstance         = _snapshot.getAllBatches()[argIndex]._indexCount;
+            RHIDrawIndexedIndirectCommand& cmd = _listScratchIndirectCommand[argumentIndex];
+            cmd._indexCountPerInstance         = _snapshot.getAllBatches()[argumentIndex]._indexCount;
             // 컬링 컴퓨트가 개수를 만드는 배치는 0 에서 시작해야 한다. InterlockedAdd 로 보이는 것만 센다.
             // 컬링이 아예 없을 때는 CPU 가 센 개수를 그대로 쓴다.
-            cmd._instanceCount = _bGPUFillsIndirectCounts != SW_FALSE ? 0u : _snapshot.getAllBatches()[argIndex]._instanceCount;
+            cmd._instanceCount = _bGPUFillsIndirectCounts != SW_FALSE ? 0u : _snapshot.getAllBatches()[argumentIndex]._instanceCount;
             // 인덱스 풀 안의 시작과 메시의 정점 풀 시작. 인덱스는 메시 안 번호다(SV_VertexID 가 baseVertex 를 포함하는지는 API 마다 다르다: binding.hlsli).
-            cmd._startIndexLocation = _listBatchBinding[argIndex]._firstIndex;
-            cmd._baseVertexLocation = static_cast<int32>( _listBatchBinding[argIndex]._baseVertex );
+            cmd._startIndexLocation = _listBatchBinding[argumentIndex]._firstIndex;
+            cmd._baseVertexLocation = static_cast<int32>( _listBatchBinding[argumentIndex]._baseVertex );
             // 배치의 가시 구간 시작. 인스턴스 슬롯 스트림(슬롯 1)의 원소를 그만큼 건너뛴다. 셰이더는 SV_InstanceID 를 쓰지 않으므로
             // "SPIR-V InstanceIndex 는 포함하고 DX 는 안 한다" 는 차이에 기대지 않는다. 입력 어셈블러의 인스턴스 스텝
             // 스트림은 네 API 모두 startInstance 부터 읽는다.
             // 컬링이 도는 프레임은 슬롯 스트림이 가시 목록을 읽으므로 시작은 가시 구간의 시작이고, 컬링이 없으면 슬롯이 곧 인스턴스 번호라 인스턴스 구간의 시작이다.
-            cmd._startInstanceLocation = computeStartInstance( _snapshot.getAllBatches()[argIndex] );
+            cmd._startInstanceLocation = computeStartInstance( _snapshot.getAllBatches()[argumentIndex] );
         }
     }
 
@@ -757,18 +757,18 @@ namespace sw
                 const uint32 key = slot < _cpuFiltered._listSlotKey.size() ? _cpuFiltered._listSlotKey[slot] : CPUFilteredSlotLists::kUnfiltered;
                 if ( key == CPUFilteredSlotLists::kUnfiltered || _cpuFiltered._batchCount != batchCount )
                     continue;
-                for ( uint32 argIndex = 0; argIndex < batchCount; ++argIndex )
+                for ( uint32 argumentIndex = 0; argumentIndex < batchCount; ++argumentIndex )
                 {
-                    const CPUFilteredSlotLists::Range& range   = _cpuFiltered._listKeyBatch[key * batchCount + argIndex];
-                    pSlotArgs[argIndex]._startInstanceLocation = range._start;
-                    pSlotArgs[argIndex]._instanceCount         = range._count;
+                    const CPUFilteredSlotLists::Range& range        = _cpuFiltered._listKeyBatch[key * batchCount + argumentIndex];
+                    pSlotArgs[argumentIndex]._startInstanceLocation = range._start;
+                    pSlotArgs[argumentIndex]._instanceCount         = range._count;
                 }
                 continue;
             }
             // 배치 인자만 옮긴다. 압축 구간 · 통계 칸은 0 이고 압축 커널이 옮긴 배치 인자를 베낀다.
             const uint32 visibleBase = _cullLayout.getVisibleBase( slot );
-            for ( uint32 argIndex = 0; argIndex < batchCount; ++argIndex )
-                pSlotArgs[argIndex]._startInstanceLocation += visibleBase;
+            for ( uint32 argumentIndex = 0; argumentIndex < batchCount; ++argumentIndex )
+                pSlotArgs[argumentIndex]._startInstanceLocation += visibleBase;
         }
     }
 
@@ -1043,14 +1043,14 @@ namespace sw
             return;
         }
         // 원소 하나의 바이트를 stride 칸에 놓는다(짧으면 뒤는 0 — 레이아웃 오류로 빈 사본도 0 칸이다).
-        auto packElement = [stride]( const MaterialRenderSnapshot* pData, uint8* pDst )
+        auto packElement = [stride]( const MaterialRenderSnapshot* pData, uint8* pDestination )
         {
-            Memory::set( pDst, 0u, stride );
+            Memory::set( pDestination, 0u, stride );
             if ( pData == nullptr )
                 return;
             const uint32 copy = MathUtil::min( stride, static_cast<uint32>( pData->_bytes.size() ) );
             if ( copy > 0 )
-                Memory::copy( pDst, pData->_bytes.data(), copy );
+                Memory::copy( pDestination, pData->_bytes.data(), copy );
         };
 
         // 버퍼 · stride · 원소 수가 그대로면 사본이 바뀐 원소만 거울에 고치고 그 칸만 올린다(머티리얼 수가 아니라 바뀐 수에 비례).

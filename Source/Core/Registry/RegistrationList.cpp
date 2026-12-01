@@ -125,14 +125,14 @@ namespace sw
     StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site )
         : _pItem{ pItem }
         , _site{ site }
-        , _pPrev{ nullptr }
+        , _pPrevious{ nullptr }
         , _pNext{ nullptr }
     {
         {
             SpinLockScope lock{ s_staticRegistration._chainLock };
             _pNext = s_staticRegistration._pHead;
             if ( s_staticRegistration._pHead != nullptr )
-                s_staticRegistration._pHead->_pPrev = this;
+                s_staticRegistration._pHead->_pPrevious = this;
             s_staticRegistration._pHead = this;
         }
         t_pActiveRegistrar = this;
@@ -143,14 +143,14 @@ namespace sw
         if ( t_pActiveRegistrar == this )
             t_pActiveRegistrar = nullptr;
         SpinLockScope lock{ s_staticRegistration._chainLock };
-        if ( _pPrev != nullptr )
-            _pPrev->_pNext = _pNext;
+        if ( _pPrevious != nullptr )
+            _pPrevious->_pNext = _pNext;
         else
             s_staticRegistration._pHead = _pNext;
         if ( _pNext != nullptr )
-            _pNext->_pPrev = _pPrev;
-        _pPrev = nullptr;
-        _pNext = nullptr;
+            _pNext->_pPrevious = _pPrevious;
+        _pPrevious = nullptr;
+        _pNext     = nullptr;
     }
 
     void StaticRegistrarSite::endRegistration()
@@ -270,14 +270,14 @@ namespace sw
 
     RegistrationListBase::RegistrationListBase( const utf8* pListName )
         : _pListName{ pListName }
-        , _pPrev{ nullptr }
+        , _pPrevious{ nullptr }
         , _pNext{ nullptr }
         , _bLinked{ SW_TRUE }
     {
         RegistrationListChainLock lock;
         _pNext = s_chain._pHead;
         if ( s_chain._pHead != nullptr )
-            s_chain._pHead->_pPrev = this;
+            s_chain._pHead->_pPrevious = this;
         s_chain._pHead = this;
         ++s_chain._count;
     }
@@ -292,15 +292,15 @@ namespace sw
         RegistrationListChainLock lock;
         if ( _bLinked == false )
             return;
-        if ( _pPrev != nullptr )
-            _pPrev->_pNext = _pNext;
+        if ( _pPrevious != nullptr )
+            _pPrevious->_pNext = _pNext;
         else
             s_chain._pHead = _pNext;
         if ( _pNext != nullptr )
-            _pNext->_pPrev = _pPrev;
-        _pPrev   = nullptr;
-        _pNext   = nullptr;
-        _bLinked = SW_FALSE;
+            _pNext->_pPrevious = _pPrevious;
+        _pPrevious = nullptr;
+        _pNext     = nullptr;
+        _bLinked   = SW_FALSE;
         --s_chain._count;
     }
 

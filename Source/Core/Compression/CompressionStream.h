@@ -68,8 +68,8 @@ namespace sw
         /**
          * @brief 메모리 버퍼를 압축해 헤더가 붙은 압축 스트림을 만듭니다. 요청한 코덱이 등록되어 있지 않으면 오류를 남기고 false 입니다(다른 코덱으로 바꾸지 않습니다).
          */
-        [[nodiscard]] static bool compressBuffer( const void*                              pSrc,
-                                                  size_t                                   srcSize,
+        [[nodiscard]] static bool compressBuffer( const void*                              pSource,
+                                                  size_t                                   sourceSize,
                                                   vector<uint8>&                           outBytes,
                                                   CompressionCodecKind                     codecType        = CompressionCodecKind::RLE,
                                                   int32                                    compressionLevel = 0,
@@ -78,18 +78,18 @@ namespace sw
         /**
          * @brief 압축 스트림을 풀어 원본 바이트 버퍼를 복원합니다.
          */
-        [[nodiscard]] static bool decompressBuffer( const void*                              pSrc,
-                                                    size_t                                   srcSize,
+        [[nodiscard]] static bool decompressBuffer( const void*                              pSource,
+                                                    size_t                                   sourceSize,
                                                     vector<uint8>&                           outBytes,
                                                     const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
         /**
          * @brief 압축 스트림을 풀어 크기가 정해진 출력 버퍼에 복원합니다.
          */
-        [[nodiscard]] static bool decompressBuffer( const void*                              pSrc,
-                                                    size_t                                   srcSize,
-                                                    void*                                    pDst,
-                                                    size_t                                   dstCapacity,
+        [[nodiscard]] static bool decompressBuffer( const void*                              pSource,
+                                                    size_t                                   sourceSize,
+                                                    void*                                    pDestination,
+                                                    size_t                                   destinationCapacity,
                                                     size_t&                                  outUncompressedSize,
                                                     const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 

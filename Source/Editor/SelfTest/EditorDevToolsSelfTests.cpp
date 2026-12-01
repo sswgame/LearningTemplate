@@ -330,9 +330,9 @@ namespace sw::editor
                 {
                     EditorAutomationInput::moveMouseAway();
                     editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
-                    GameObject* pObj = pManager != nullptr ? pManager->findGameObjectByID( _objectID ) : nullptr;
-                    if ( pObj != nullptr )
-                        pManager->destroyGameObject( pObj );
+                    GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( _objectID ) : nullptr;
+                    if ( pObject != nullptr )
+                        pManager->destroyGameObject( pObject );
                 }
                 static test::TestStep runGizmoMovesTheSelection( test::TestStepContext& context )
                 {
@@ -353,18 +353,18 @@ namespace sw::editor
                     {
                         // 카메라 앞 6 m 에 놓는다. 만들면 선택된다.
                         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-                        GameObject*       pObj = EditorSceneCommands::create( transaction, pManager, nullptr );
-                        if ( context.expect( pObj != nullptr && pObj->getPrimarySceneComponent() != nullptr, "could not create the probe object" ) == false )
+                        GameObject*       pObject = EditorSceneCommands::create( transaction, pManager, nullptr );
+                        if ( context.expect( pObject != nullptr && pObject->getPrimarySceneComponent() != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID = pObj->getObjectID();
-                        static_cast<SceneComponent*>( pObj->getPrimarySceneComponent() )
+                        probe._objectID = pObject->getObjectID();
+                        static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )
                             ->setLocalPosition( pCamera->getWorldPosition() + pCamera->getCameraForward() * 6.0f );
                         pManager->flushSceneTransforms();
-                        probe._startPosition = static_cast<SceneComponent*>( pObj->getPrimarySceneComponent() )->getWorldPosition();
+                        probe._startPosition = static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->getWorldPosition();
                         return test::TestStep::WaitStable; // 선택과 기즈모가 그려지게 한다
                     }
-                    GameObject* pObj = pManager->findGameObjectByID( probe._objectID );
-                    if ( context.expect( pObj != nullptr, "the probe object vanished" ) == false )
+                    GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
+                    if ( context.expect( pObject != nullptr, "the probe object vanished" ) == false )
                     {
                         probe.finishGizmo( pManager );
                         return test::TestStep::Done;
@@ -420,7 +420,7 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
                     pManager->flushSceneTransforms();
-                    const float3 moved = static_cast<SceneComponent*>( pObj->getPrimarySceneComponent() )->getWorldPosition() - probe._startPosition;
+                    const float3 moved = static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->getWorldPosition() - probe._startPosition;
                     string       what{ "the gizmo did not move the selection (gizmo hovered before the press: " };
                     what += probe._bWasOver ? "yes" : "no";
                     what += probe._bWasUsing ? ", dragging: yes)" : ", dragging: no)";
@@ -444,21 +444,21 @@ namespace sw::editor
             static uint64 createSelectedProbe( GameObjectManager* pManager, const CameraComponent* pCamera )
             {
                 EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-                GameObject*       pObj = EditorSceneCommands::create( transaction, pManager, nullptr );
-                if ( pObj == nullptr || pObj->getPrimarySceneComponent() == nullptr )
+                GameObject*       pObject = EditorSceneCommands::create( transaction, pManager, nullptr );
+                if ( pObject == nullptr || pObject->getPrimarySceneComponent() == nullptr )
                     return 0;
-                static_cast<SceneComponent*>( pObj->getPrimarySceneComponent() )->setLocalPosition( pCamera->getWorldPosition() + pCamera->getCameraForward() * 6.0f );
+                static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->setLocalPosition( pCamera->getWorldPosition() + pCamera->getCameraForward() * 6.0f );
                 pManager->flushSceneTransforms();
-                return pObj->getObjectID();
+                return pObject->getObjectID();
             }
 
             /** @brief 테스트 오브젝트를 지우고 선택을 비웁니다. */
             static void destroyProbe( GameObjectManager* pManager, uint64 objectID )
             {
                 editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
-                GameObject* pObj = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
-                if ( pObj != nullptr )
-                    pManager->destroyGameObject( pObj );
+                GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
+                if ( pObject != nullptr )
+                    pManager->destroyGameObject( pObject );
             }
 
             /** @brief 격자 · 기즈모 · 게임 뷰 오버레이 테스트가 만든 선택 오브젝트입니다. */

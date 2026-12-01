@@ -29,18 +29,18 @@ namespace
         const utf8*          getCodecName() const override { return "Counting"; }
         size_t               compressBound( size_t uncompressedSize ) const override { return uncompressedSize; }
         size_t               decompressBound( size_t compressedSize ) const override { return compressedSize; }
-        bool                 compress( const void* pSrc, size_t srcSize, void* pDst, size_t dstCapacity, size_t& outCompressedSize, int32 compressionLevel ) override
+        bool                 compress( const void* pSource, size_t sourceSize, void* pDestination, size_t destinationCapacity, size_t& outCompressedSize, int32 compressionLevel ) override
         {
             (void)compressionLevel;
-            outCompressedSize = MathUtil::min( srcSize, dstCapacity );
-            std::memcpy( pDst, pSrc, outCompressedSize );
+            outCompressedSize = MathUtil::min( sourceSize, destinationCapacity );
+            std::memcpy( pDestination, pSource, outCompressedSize );
             return true;
         }
-        bool decompress( const void* pSrc, size_t srcSize, void* pDst, size_t dstCapacity, size_t& outUncompressedSize ) override
+        bool decompress( const void* pSource, size_t sourceSize, void* pDestination, size_t destinationCapacity, size_t& outUncompressedSize ) override
         {
             ++( *_pDecompressCount );
-            outUncompressedSize = MathUtil::min( srcSize, dstCapacity );
-            std::memcpy( pDst, pSrc, outUncompressedSize );
+            outUncompressedSize = MathUtil::min( sourceSize, destinationCapacity );
+            std::memcpy( pDestination, pSource, outUncompressedSize );
             return true;
         }
     };

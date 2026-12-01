@@ -97,10 +97,10 @@ SW_TEST_CASE( ArchiveTest, MemoryArchiveBinarySerialization )
 {
     sw::Archive arch;
 
-    int32   intVal   = 42;
-    float32 floatVal = 3.14159f;
+    int32   intValue   = 42;
+    float32 floatValue = 3.14159f;
 
-    arch << intVal << floatVal;
+    arch << intValue << floatValue;
     arch.setReadModeAndResetPosition( true );
 
     int32   readInt{ 0 };

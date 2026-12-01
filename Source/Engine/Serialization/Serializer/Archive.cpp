@@ -744,11 +744,11 @@ namespace sw
         // 읽힌다.** readPooledString 의 `poolID >= getCount()` 검사는 0x1'0000'0000+n 이 n 으로
         // 잘린 뒤라 통과해 버린다. 되감을 오프셋이 있으므로 읽기 전 자리를 기억해 둔다.
         const uint64 startOffset = _offset;
-        const uint64 val64       = readVarUint<uint64>();
+        const uint64 value64     = readVarUint<uint64>();
         if ( _bError == SW_TRUE )
             return 0;
         uint32 value = 0;
-        if ( VarIntUtil::narrowToUint32( val64, value ) == false )
+        if ( VarIntUtil::narrowToUint32( value64, value ) == false )
         {
             _offset = startOffset;
             _bError = SW_TRUE;
@@ -780,11 +780,11 @@ namespace sw
     int32 Archive::readVarInt<int32>()
     {
         const uint64 startOffset = _offset;
-        const int64  val64       = readVarInt<int64>();
+        const int64  value64     = readVarInt<int64>();
         if ( _bError == SW_TRUE )
             return 0;
         int32 value = 0;
-        if ( VarIntUtil::narrowToInt32( val64, value ) == false )
+        if ( VarIntUtil::narrowToInt32( value64, value ) == false )
         {
             _offset = startOffset;
             _bError = SW_TRUE;

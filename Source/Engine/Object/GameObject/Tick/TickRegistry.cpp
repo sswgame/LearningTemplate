@@ -110,11 +110,11 @@ namespace sw
              */
             static optional<uint8> findExternalGroup( GameObjectManager& manager, const SubTickHandle& handle )
             {
-                GameObject* pObj            = manager.findGameObjectByID( handle._objectID );
-                const bool  bInactiveObject = pObj == nullptr || pObj->isPendingDestroy() || pObj->isActiveInHierarchy() == false;
+                GameObject* pObject         = manager.findGameObjectByID( handle._objectID );
+                const bool  bInactiveObject = pObject == nullptr || pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false;
                 if ( bInactiveObject )
                     return nullopt;
-                for ( const TickItem& item : pObj->getTickItems() )
+                for ( const TickItem& item : pObject->getTickItems() )
                 {
                     const bool bMatchingTickItem = item._pComponent != nullptr && item._pComponent->getComponentID() == handle._componentID && item._subTickID == handle._subTickID &&
                                                    item._pComponent->isPendingDestroy() == false;
@@ -650,12 +650,12 @@ namespace sw
     {
     }
 
-    void TickRegistry::markObjectDirty( GameObject* pObj )
+    void TickRegistry::markObjectDirty( GameObject* pObject )
     {
-        if ( pObj == nullptr || pObj->_bTickDirty.exchange( SW_TRUE, std::memory_order_acq_rel ) != SW_FALSE )
+        if ( pObject == nullptr || pObject->_bTickDirty.exchange( SW_TRUE, std::memory_order_acq_rel ) != SW_FALSE )
             return;
         ScopedLock<SpinLock> lock{ _dirtyLock };
-        _listDirtyObjectID.push_back( pObj->getObjectID() );
+        _listDirtyObjectID.push_back( pObject->getObjectID() );
     }
 
     void TickRegistry::markAllDirty()
@@ -682,10 +682,10 @@ namespace sw
         bool bRefreshedAny = false;
         if ( bAll )
         {
-            manager.forEachGameObject( SceneIterationKey{}, [this, &manager]( GameObject* pObj )
+            manager.forEachGameObject( SceneIterationKey{}, [this, &manager]( GameObject* pObject )
             {
-                pObj->_bTickDirty.store( SW_FALSE, std::memory_order_relaxed );
-                refreshObject( manager, pObj );
+                pObject->_bTickDirty.store( SW_FALSE, std::memory_order_relaxed );
+                refreshObject( manager, pObject );
             } );
             // 모두 훑었으니 개별 표시는 지운다. 죽어 가는 오브젝트의 id 는 어차피 해석이 비었을 것이다.
             _listProcessingObjectID.clear();
@@ -696,11 +696,11 @@ namespace sw
             for ( const uint64 objectID : _listProcessingObjectID )
             {
                 // 삭제 대기면 비어 있다. 그 오브젝트는 파괴 때 `unregisterObject` 로 빠진다.
-                GameObject* pObj = manager.findGameObjectByID( objectID );
-                if ( pObj == nullptr )
+                GameObject* pObject = manager.findGameObjectByID( objectID );
+                if ( pObject == nullptr )
                     continue;
-                pObj->_bTickDirty.store( SW_FALSE, std::memory_order_relaxed );
-                refreshObject( manager, pObj );
+                pObject->_bTickDirty.store( SW_FALSE, std::memory_order_relaxed );
+                refreshObject( manager, pObject );
                 bRefreshedAny = true;
             }
             _listProcessingObjectID.clear();
@@ -720,19 +720,19 @@ namespace sw
         return bRefreshedAny;
     }
 
-    void TickRegistry::refreshObject( GameObjectManager& manager, GameObject* pObj )
+    void TickRegistry::refreshObject( GameObjectManager& manager, GameObject* pObject )
     {
-        const uint64  objectID      = pObj->getObjectID();
+        const uint64  objectID      = pObject->getObjectID();
         const bool    bWasDependent = std::binary_search( _listDependentObjectID.begin(), _listDependentObjectID.end(), objectID );
         const bool    bReferenced   = std::binary_search( _listReferencedObjectID.begin(), _listReferencedObjectID.end(), objectID );
-        TickItemList& listItem      = pObj->_listTickItem;
+        TickItemList& listItem      = pObject->_listTickItem;
         // 지금 버퍼의 위치(칸 · 파도 원소)로 먼저 뺀다 — 버퍼를 다시 지으면 위치를 잃는다.
-        removeMembership( pObj );
+        removeMembership( pObject );
         listItem.clear();
 
         uint32 prerequisiteCount = 0;
         uint32 dependentCount    = 0;
-        for ( Component* pComp : pObj->_listComponent )
+        for ( Component* pComp : pObject->_listComponent )
         {
             // 나눠 짓는 셀의 컴포넌트는 틱에 들지 않는다 — 드러날 때(`GameObjectManager::releaseStagedGameObjects`) 항목을 다시 만든다.
             if ( pComp == nullptr || pComp->isPendingDestroy() || pComp->isStaged() )
@@ -783,7 +783,7 @@ namespace sw
 
         // 계층에서 꺼진 오브젝트는 목록에 두지 않는다(언리얼 · 유니티가 꺼진 것의 틱을 목록에서 빼는 것과 같다). 켜지고 꺼질 때
         // `GameObject::refreshActiveInHierarchy` 가 표시하므로 다음 틱 전에 여기로 다시 온다. 항목 버퍼가 다시 지어졌으므로 칸도 새로 쓴다.
-        const bool                  bActive        = pObj->isActiveInHierarchy();
+        const bool                  bActive        = pObject->isActiveInHierarchy();
         TickBatchRegistrySubsystem* pBatchRegistry = manager.getSceneEngineSubsystems()._pTickBatchRegistry;
         uint32                      cursor         = 0;
         for ( uint32 group = 0; group < kGroupCount; ++group )
@@ -802,11 +802,11 @@ namespace sw
                 ++cursor;
             }
             if ( bActive && begin < end )
-                addMembership( pBatchRegistry, pObj, group, begin, end );
+                addMembership( pBatchRegistry, pObject, group, begin, end );
         }
 
-        _prerequisiteCount           = _prerequisiteCount - pObj->_tickPrerequisiteCount + prerequisiteCount;
-        pObj->_tickPrerequisiteCount = prerequisiteCount;
+        _prerequisiteCount              = _prerequisiteCount - pObject->_tickPrerequisiteCount + prerequisiteCount;
+        pObject->_tickPrerequisiteCount = prerequisiteCount;
         if ( dependentCount > 0 )
             TickRegistryInternal::insertSorted( _listDependentObjectID, objectID );
         else
@@ -819,7 +819,7 @@ namespace sw
         {
             // 아무도 기다리지 않는 오브젝트는 자기 항목만 끼우고 뺀다. 전체 재구축이 이미 서 있으면 그때 함께 지어진다.
             const bool bRebuildPending = _builtStageGeneration != _stageGeneration;
-            if ( bRebuildPending || applyStageDelta( manager, pObj ) == false )
+            if ( bRebuildPending || applyStageDelta( manager, pObject ) == false )
                 ++_stageGeneration;
             else
                 SW_PROFILE_COUNT( "GT.Scene.tick.stageDeltas", 1 ); // 말단 오브젝트의 항목만 끼우거나 뺐다
@@ -926,11 +926,11 @@ namespace sw
         _listStageInsertion.clear();
     }
 
-    bool TickRegistry::applyStageDelta( GameObjectManager& manager, GameObject* pObj )
+    bool TickRegistry::applyStageDelta( GameObjectManager& manager, GameObject* pObject )
     {
-        const uint64 objectID = pObj->getObjectID();
+        const uint64 objectID = pObject->getObjectID();
         queueStageRemoval( objectID );
-        if ( pObj->isPendingDestroy() || pObj->isActiveInHierarchy() == false )
+        if ( pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false )
             return true;
 
         struct NewItem
@@ -940,7 +940,7 @@ namespace sw
             optional<uint8> _externalWriteGroup; ///< 쓰기를 보는 선행 조건의 가장 늦은 그룹(적용을 먼저 할지)
         };
         vector<NewItem> listNew;
-        for ( const TickItem& item : pObj->_listTickItem )
+        for ( const TickItem& item : pObject->_listTickItem )
         {
             const bool bSkipItem = item._bHasPrerequisite == SW_FALSE || item._pComponent == nullptr || item._pComponent->isPendingDestroy();
             if ( bSkipItem )
@@ -1032,9 +1032,9 @@ namespace sw
         return dispatch;
     }
 
-    void TickRegistry::addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObj, uint32 group, uint32 begin, uint32 end )
+    void TickRegistry::addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end )
     {
-        TickItemList& listItem = pObj->_listTickItem;
+        TickItemList& listItem = pObject->_listTickItem;
         // 모드는 그 오브젝트 그룹 항목의 가장 큰 선언이다 — 오브젝트 안 순서를 한 스레드(Task) · 게임 스레드(Main)가 지키게.
         TickMode objectMode = _bBatchPathEnabled == SW_TRUE ? TickMode::Batch : TickMode::Task;
         for ( uint32 index = begin; index < end && objectMode == TickMode::Batch; ++index )
@@ -1052,12 +1052,12 @@ namespace sw
         if ( objectMode != TickMode::Batch )
         {
             TickObjectEntry entry{};
-            entry._pObject                = pObj;
+            entry._pObject                = pObject;
             entry._firstItem              = listItem[begin];
             entry._pItem                  = listItem.data() + begin;
             entry._itemCount              = end - begin;
             vector<TickObjectEntry>& list = objectMode == TickMode::Main ? _arrListMainEntry[group] : _arrListEntry[group];
-            pObj->_arrTickIndex[group]    = static_cast<uint32>( list.size() );
+            pObject->_arrTickIndex[group] = static_cast<uint32>( list.size() );
             list.push_back( entry );
             return;
         }
@@ -1085,7 +1085,7 @@ namespace sw
                 pBatchList->_interval  = item._interval;
             }
             item._batchIndex = static_cast<uint32>( pBatchList->_listElement.size() );
-            pBatchList->_listElement.push_back( TickBatchElement{ item._pComponent, pObj } );
+            pBatchList->_listElement.push_back( TickBatchElement{ item._pComponent, pObject } );
         }
     }
 
@@ -1118,7 +1118,7 @@ namespace sw
         listEntry.pop_back();
     }
 
-    void TickRegistry::removeWaveElement( GameObject* pObj, TickItem& item )
+    void TickRegistry::removeWaveElement( GameObject* pObject, TickItem& item )
     {
         const uint32 index = item._batchIndex;
         item._batchIndex   = kNotInList;
@@ -1130,7 +1130,7 @@ namespace sw
             for ( TickBatchList& batchList : wave._listBatch )
             {
                 vector<TickBatchElement>& listElement = batchList._listElement;
-                if ( index >= listElement.size() || listElement[index]._pObject != pObj )
+                if ( index >= listElement.size() || listElement[index]._pObject != pObject )
                     continue;
                 const uint32           lastIndex = static_cast<uint32>( listElement.size() - 1 );
                 const TickBatchElement moved     = listElement[lastIndex];
@@ -1155,23 +1155,23 @@ namespace sw
         }
     }
 
-    void TickRegistry::removeMembership( GameObject* pObj )
+    void TickRegistry::removeMembership( GameObject* pObject )
     {
-        for ( TickItem& item : pObj->_listTickItem )
+        for ( TickItem& item : pObject->_listTickItem )
         {
             if ( item._batchIndex != kNotInList )
-                removeWaveElement( pObj, item );
+                removeWaveElement( pObject, item );
         }
         for ( uint32 group = 0; group < kGroupCount; ++group )
         {
-            uint32& index = pObj->_arrTickIndex[group];
+            uint32& index = pObject->_arrTickIndex[group];
             if ( index == kNotInList )
                 continue;
             vector<TickObjectEntry>& listTask = _arrListEntry[group];
             vector<TickObjectEntry>& listMain = _arrListMainEntry[group];
-            if ( index < listTask.size() && listTask[index]._pObject == pObj )
+            if ( index < listTask.size() && listTask[index]._pObject == pObject )
                 removeEntry( listTask, group, index );
-            else if ( index < listMain.size() && listMain[index]._pObject == pObj )
+            else if ( index < listMain.size() && listMain[index]._pObject == pObject )
                 removeEntry( listMain, group, index );
             index = kNotInList;
         }
@@ -1225,21 +1225,21 @@ namespace sw
         }
     }
 
-    void TickRegistry::unregisterObject( GameObject* pObj )
+    void TickRegistry::unregisterObject( GameObject* pObject )
     {
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
-        removeMembership( pObj );
-        const uint64 objectID = pObj->getObjectID();
+        removeMembership( pObject );
+        const uint64 objectID = pObject->getObjectID();
         // 스테이지가 이 오브젝트의 항목을 들고 있거나(선행 조건을 가진 쪽) 이 오브젝트를 기다린다(가리켜진 쪽) — 다음 틱 전에 다시 짓는다.
         const bool bWasDependent = TickRegistryInternal::eraseSorted( _listDependentObjectID, objectID );
         if ( std::binary_search( _listReferencedObjectID.begin(), _listReferencedObjectID.end(), objectID ) )
             ++_stageGeneration;
         else if ( bWasDependent && _builtStageGeneration == _stageGeneration )
             queueStageRemoval( objectID ); // 아무도 기다리지 않으니 자기 항목만 뺀다(스폰이 잦은 팔로워가 전체 재구축을 부르지 않게). 다음 `refresh` 가 한 번에 뺀다
-        _prerequisiteCount -= pObj->_tickPrerequisiteCount;
-        pObj->_tickPrerequisiteCount = 0;
-        pObj->_listTickItem.clear();
+        _prerequisiteCount -= pObject->_tickPrerequisiteCount;
+        pObject->_tickPrerequisiteCount = 0;
+        pObject->_listTickItem.clear();
     }
 
     void TickRegistry::clear()
@@ -1286,12 +1286,12 @@ namespace sw
         uint32                                       objectOrdinal = 0;
         for ( const uint64 objectID : _listDependentObjectID )
         {
-            GameObject* pObj               = manager.findGameObjectByID( objectID );
-            const bool  bObjectNotTickable = pObj == nullptr || pObj->isPendingDestroy() || pObj->isActiveInHierarchy() == false;
+            GameObject* pObject            = manager.findGameObjectByID( objectID );
+            const bool  bObjectNotTickable = pObject == nullptr || pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false;
             if ( bObjectNotTickable )
                 continue;
             bool bAnyCandidate = false;
-            for ( const TickItem& item : pObj->_listTickItem )
+            for ( const TickItem& item : pObject->_listTickItem )
             {
                 const bool bSkipItem = item._bHasPrerequisite == SW_FALSE || item._pComponent == nullptr || item._pComponent->isPendingDestroy();
                 if ( bSkipItem )

@@ -100,7 +100,7 @@ namespace sw
             return false;
 
         // 덧셈이 아니라 뺄셈으로 비교한다. 덧셈으로 쓰면 스트림에 적힌 크기가 클 때 오버플로가 난다.
-        // `_compressedSize` 가 UINT64_MAX 면 `+28` 이 27 로 돌아 검사를 통과하고, 그 뒤 `decompress` 에 srcSize 로 SIZE_MAX 가
+        // `_compressedSize` 가 UINT64_MAX 면 `+28` 이 27 로 돌아 검사를 통과하고, 그 뒤 `decompress` 에 sourceSize 로 SIZE_MAX 가
         // 그대로 들어가 코덱이 버퍼 밖을 읽는다. 위에서 `dataSize >= sizeof( CompressionHeader )` 를 이미 확인했으므로 이 뺄셈은 안전하다.
         if ( outHeader._compressedSize > dataSize - sizeof( CompressionHeader ) )
             return false;
@@ -113,15 +113,15 @@ namespace sw
         return true;
     }
 
-    bool CompressionStream::compressBuffer( const void*                              pSrc,
-                                            size_t                                   srcSize,
+    bool CompressionStream::compressBuffer( const void*                              pSource,
+                                            size_t                                   sourceSize,
                                             vector<uint8>&                           outBytes,
                                             CompressionCodecKind                     codecType,
                                             int32                                    compressionLevel,
                                             const CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.clear();
-        if ( pSrc == nullptr || srcSize == 0 )
+        if ( pSource == nullptr || sourceSize == 0 )
             return true;
 
         // 요청한 코덱이 없으면 다른 코덱으로 바꾸지 않고 실패한다 — 부른 쪽은 그 코덱으로 압축됐다고 믿는다.
@@ -132,7 +132,7 @@ namespace sw
             return false;
         }
 
-        const size_t bound = pCodec->compressBound( srcSize );
+        const size_t bound = pCodec->compressBound( sourceSize );
         outBytes.resize( sizeof( CompressionHeader ) + bound );
 
         CompressionHeader* const pHeader = reinterpret_cast<CompressionHeader*>( outBytes.data() );
@@ -140,13 +140,13 @@ namespace sw
         pHeader->_version                = CompressionHeader::kVersion;
         pHeader->_codecType              = codecType;
         pHeader->_flags                  = CompressionHeader::kFlagChecksum;
-        pHeader->_uncompressedSize       = static_cast<uint64>( srcSize );
-        pHeader->_checksum               = computeChecksum( pSrc, srcSize );
+        pHeader->_uncompressedSize       = static_cast<uint64>( sourceSize );
+        pHeader->_checksum               = computeChecksum( pSource, sourceSize );
 
         uint8* const pDestinationPayload = outBytes.data() + sizeof( CompressionHeader );
         size_t       compressedSize      = 0;
 
-        const bool bSuccess = pCodec->compress( pSrc, srcSize, pDestinationPayload, bound, compressedSize, compressionLevel );
+        const bool bSuccess = pCodec->compress( pSource, sourceSize, pDestinationPayload, bound, compressedSize, compressionLevel );
         if ( bSuccess == false )
         {
             outBytes.clear();
@@ -158,19 +158,19 @@ namespace sw
         return true;
     }
 
-    bool CompressionStream::decompressBuffer( const void*                              pSrc,
-                                              size_t                                   srcSize,
+    bool CompressionStream::decompressBuffer( const void*                              pSource,
+                                              size_t                                   sourceSize,
                                               vector<uint8>&                           outBytes,
                                               const CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.clear();
-        if ( pSrc == nullptr || srcSize == 0 )
+        if ( pSource == nullptr || sourceSize == 0 )
             return true;
 
         CompressionHeader header{};
-        if ( verifyHeader( pSrc, srcSize, header ) == false )
+        if ( verifyHeader( pSource, sourceSize, header ) == false )
         {
-            SW_LOG_ERROR_ID( "Compression.InvalidHeader", "Invalid compression header (size=%#)", srcSize );
+            SW_LOG_ERROR_ID( "Compression.InvalidHeader", "Invalid compression header (size=%#)", sourceSize );
             return false;
         }
 
@@ -184,7 +184,7 @@ namespace sw
         outBytes.resize( static_cast<size_t>( header._uncompressedSize ) );
 
         size_t     outUncompressedSize = 0;
-        const bool bSuccess            = decompressBuffer( pSrc, srcSize, outBytes.data(), outBytes.size(), outUncompressedSize, pRegistry );
+        const bool bSuccess            = decompressBuffer( pSource, sourceSize, outBytes.data(), outBytes.size(), outUncompressedSize, pRegistry );
         if ( bSuccess == false || outUncompressedSize != static_cast<size_t>( header._uncompressedSize ) )
         {
             outBytes.clear();
@@ -194,35 +194,35 @@ namespace sw
         return true;
     }
 
-    bool CompressionStream::decompressBuffer( const void*                              pSrc,
-                                              size_t                                   srcSize,
-                                              void*                                    pDst,
-                                              size_t                                   dstCapacity,
+    bool CompressionStream::decompressBuffer( const void*                              pSource,
+                                              size_t                                   sourceSize,
+                                              void*                                    pDestination,
+                                              size_t                                   destinationCapacity,
                                               size_t&                                  outUncompressedSize,
                                               const CompressionCodecRegistrySubsystem* pRegistry )
     {
         outUncompressedSize = 0;
-        if ( pSrc == nullptr || srcSize == 0 )
+        if ( pSource == nullptr || sourceSize == 0 )
             return true;
 
-        if ( pDst == nullptr )
+        if ( pDestination == nullptr )
             return false;
 
         CompressionHeader header{};
-        if ( verifyHeader( pSrc, srcSize, header ) == false )
+        if ( verifyHeader( pSource, sourceSize, header ) == false )
             return false;
 
-        if ( dstCapacity < static_cast<size_t>( header._uncompressedSize ) )
+        if ( destinationCapacity < static_cast<size_t>( header._uncompressedSize ) )
             return false;
 
         ICompressionCodec* const pCodec = CompressionStreamInternal::findCodecForHeader( header, pRegistry );
         if ( pCodec == nullptr )
             return false;
 
-        const uint8* const pSourcePayload    = static_cast<const uint8*>( pSrc ) + sizeof( CompressionHeader );
+        const uint8* const pSourcePayload    = static_cast<const uint8*>( pSource ) + sizeof( CompressionHeader );
         const size_t       sourcePayloadSize = static_cast<size_t>( header._compressedSize );
 
-        const bool bSuccess = pCodec->decompress( pSourcePayload, sourcePayloadSize, pDst, dstCapacity, outUncompressedSize );
+        const bool bSuccess = pCodec->decompress( pSourcePayload, sourcePayloadSize, pDestination, destinationCapacity, outUncompressedSize );
         if ( bSuccess == false )
         {
             SW_LOG_ERROR_ID( "Compression.DecompressFailed", "Decompression failed using codec: %#", pCodec->getCodecName() );
@@ -231,7 +231,7 @@ namespace sw
 
         if ( ( header._flags & CompressionHeader::kFlagChecksum ) != 0 )
         {
-            const uint32 calculatedChecksum = computeChecksum( pDst, outUncompressedSize );
+            const uint32 calculatedChecksum = computeChecksum( pDestination, outUncompressedSize );
             if ( calculatedChecksum != header._checksum )
             {
                 SW_LOG_ERROR_ID( "Compression.ChecksumMismatch", "Checksum mismatch: expected %x, got %x", header._checksum, calculatedChecksum );

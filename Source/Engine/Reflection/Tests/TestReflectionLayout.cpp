@@ -94,9 +94,9 @@ SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
 
     SW_EXPECT_EQUAL( 2, elementCount );
 
-    sw::string newKey = "Speed";
-    int32      newVal = 10;
-    wrapper.insertKeyValue( &mp, &newKey, &newVal );
+    sw::string newKey   = "Speed";
+    int32      newValue = 10;
+    wrapper.insertKeyValue( &mp, &newKey, &newValue );
     SW_EXPECT_EQUAL( 3u, wrapper.getSize( &mp ) );
     SW_EXPECT_EQUAL( 10, mp["Speed"] );
 }

@@ -70,10 +70,10 @@ namespace sw
             }
 
             /** @brief 원소 · 값 인자 형식이 컨테이너면 그 중첩 노드, 아니면 nullptr 입니다(인자를 읽지 못한 노드는 그대로 돌려 오류가 트리에 남는다). */
-            static shared_ptr<ParsedContainerNode> makeNestedContainer( const CXType argType, const ParserSession& session )
+            static shared_ptr<ParsedContainerNode> makeNestedContainer( const CXType argumentType, const ParserSession& session )
             {
                 // 원소 · 값 형식도 사용자 별칭을 벗긴 뒤 본다 — `vector<ScoreList>` 의 원소 이름은 벗겨 쓰면서 중첩은 놓치면 이름과 트리가 어긋난다.
-                shared_ptr<ParsedContainerNode> nested = makeContainerFromType( ContainerTreeBuilder::resolvePropertyAlias( argType, session ), session );
+                shared_ptr<ParsedContainerNode> nested = makeContainerFromType( ContainerTreeBuilder::resolvePropertyAlias( argumentType, session ), session );
                 if ( nested->_bIsContainer == SW_FALSE && nested->_bInvalid == SW_FALSE )
                     nested.reset();
                 return nested;
@@ -84,10 +84,10 @@ namespace sw
              * @details 적힌 이름만 쓰면 `vector<AccountID>` 의 원소가 모르는 이름 `AccountID` 로 등록되고, 자기 기술형 바이너리가 그 원소를 읽지 못합니다.
              *          별칭이 없는 인자는 clang 의 철자 그대로입니다.
              */
-            static string resolveTemplateArgumentName( const CXType argType, const ParserSession& session )
+            static string resolveTemplateArgumentName( const CXType argumentType, const ParserSession& session )
             {
                 string spelling;
-                (void)ContainerTreeBuilder::tryResolveAliasSpelling( argType, session, spelling ); // 벗겼든 아니든 clang 의 철자를 쓴다
+                (void)ContainerTreeBuilder::tryResolveAliasSpelling( argumentType, session, spelling ); // 벗겼든 아니든 clang 의 철자를 쓴다
                 return session._typeNameMap.normalize( spelling );
             }
 
@@ -180,20 +180,20 @@ namespace sw
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
         ContainerKind kind = ContainerKind::None;
         string        wrapperStem;
-        const bool    bContainer = session._containerTypeMap.match( outSpelling ) != nullptr || ContainerTreeBuilderInternal::findReflectContainer( resolved, kind, wrapperStem );
-        const int32   argCount   = clang_Type_getNumTemplateArguments( resolved );
-        if ( bContainer == false || argCount <= 0 )
+        const bool    bContainer    = session._containerTypeMap.match( outSpelling ) != nullptr || ContainerTreeBuilderInternal::findReflectContainer( resolved, kind, wrapperStem );
+        const int32   argumentCount = clang_Type_getNumTemplateArguments( resolved );
+        if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
 
         vector<string> listArgumentSpelling;
         bool           bArgumentChanged = false;
-        for ( int32 argIndex = 0; argIndex < argCount; ++argIndex )
+        for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
-            const CXType argType = clang_Type_getTemplateArgumentAsType( resolved, static_cast<uint32>( argIndex ) );
-            if ( argType.kind == CXType_Invalid )
+            const CXType argumentType = clang_Type_getTemplateArgumentAsType( resolved, static_cast<uint32>( argumentIndex ) );
+            if ( argumentType.kind == CXType_Invalid )
                 return bChanged;
             string argumentSpelling;
-            if ( tryResolveAliasSpelling( argType, session, argumentSpelling ) )
+            if ( tryResolveAliasSpelling( argumentType, session, argumentSpelling ) )
                 bArgumentChanged = true;
             listArgumentSpelling.push_back( argumentSpelling );
         }
@@ -203,11 +203,11 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> rebuilt;
         rebuilt.append( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ) );
         rebuilt.append( '<' );
-        for ( size_t argIndex = 0; argIndex < listArgumentSpelling.size(); ++argIndex )
+        for ( size_t argumentIndex = 0; argumentIndex < listArgumentSpelling.size(); ++argumentIndex )
         {
-            if ( argIndex > 0 )
+            if ( argumentIndex > 0 )
                 rebuilt.append( ", " );
-            rebuilt.append( listArgumentSpelling[argIndex] );
+            rebuilt.append( listArgumentSpelling[argumentIndex] );
         }
         rebuilt.append( '>' );
         outSpelling = string( rebuilt.view() );

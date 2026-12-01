@@ -251,18 +251,18 @@ namespace sw::editor
         _listSubscription.push_back( stack.bindObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) ) );
     }
 
-    ObjectSnapshot EditorTransaction::captureSnapshot( const GameObject* pObj )
+    ObjectSnapshot EditorTransaction::captureSnapshot( const GameObject* pObject )
     {
-        return ObjectSnapshot::captureSnapshot( pObj );
+        return ObjectSnapshot::captureSnapshot( pObject );
     }
 
-    void EditorTransaction::recordModify( GameObject* pObj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+    void EditorTransaction::recordModify( GameObject* pObject, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                           string_view label )
     {
-        if ( pObj == nullptr || before._xml == after._xml )
+        if ( pObject == nullptr || before._xml == after._xml )
             return;
 
-        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObject );
         if ( pPreviewScope != nullptr )
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 명령은 기록할 때의 씬 키를 기억해 활성 씬이 바뀌어도 그 미리보기 씬에서 되돌린다(`ObjectSnapshot`).
@@ -271,10 +271,10 @@ namespace sw::editor
             CommandStack*   pPreviewStack        = pPreviewScope->findPreviewCommandStack();
             if ( pPreviewSceneManager == nullptr || pPreviewStack == nullptr )
             {
-                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneSubsystem - the edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneSubsystem - the edit of '%#' in the preview scene is not recorded", pObject->getName().c_str() );
                 return;
             }
-            pPreviewStack->push( ObjectSnapshot::makeModify( *pPreviewSceneManager, *pObj, before, after, label ) );
+            pPreviewStack->push( ObjectSnapshot::makeModify( *pPreviewSceneManager, *pObject, before, after, label ) );
             return;
         }
 
@@ -286,12 +286,12 @@ namespace sw::editor
             EditorTransaction::markActiveSceneUnsaved();
             return;
         }
-        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeModify( *pSceneManager, *pObj, before, after, label ) );
+        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeModify( *pSceneManager, *pObject, before, after, label ) );
     }
 
-    void EditorTransaction::recordSiblingOrder( GameObject* pObj, uint32 beforeKey, uint32 afterKey, string_view label )
+    void EditorTransaction::recordSiblingOrder( GameObject* pObject, uint32 beforeKey, uint32 afterKey, string_view label )
     {
-        if ( pObj == nullptr || beforeKey == afterKey )
+        if ( pObject == nullptr || beforeKey == afterKey )
             return;
 
         SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
@@ -300,7 +300,7 @@ namespace sw::editor
             EditorTransaction::markActiveSceneUnsaved();
             return;
         }
-        recordObjectCommand( *pObj, ObjectSnapshot::makeSiblingOrder( *pSceneManager, *pObj, beforeKey, afterKey, label ) );
+        recordObjectCommand( *pObject, ObjectSnapshot::makeSiblingOrder( *pSceneManager, *pObject, beforeKey, afterKey, label ) );
     }
 
     void EditorTransaction::recordObjectCommand( const GameObject& owner, CommandStack::Command command )
@@ -323,23 +323,23 @@ namespace sw::editor
         EditorTransactionInternal::pushCommand( EditorTransactionInternal::getCommandStack(), std::move( command ) );
     }
 
-    void EditorTransaction::recordObjectLifetime( GameObject* pObj, string_view label, ObjectLifetimeEdit edit )
+    void EditorTransaction::recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit )
     {
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
 
         SceneSubsystem*                 pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObject );
         if ( pPreviewScope != nullptr )
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 미리보기 스택에는 메인 선택을 고치는 처리기(`onObjectEdit`)를 걸지 않는다.
             CommandStack* pPreviewStack = pPreviewScope->findPreviewCommandStack();
             if ( pSceneManager == nullptr || pPreviewStack == nullptr )
             {
-                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerLifetimeEdit", "No SceneSubsystem - the lifetime edit of '%#' in the preview scene is not recorded", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerLifetimeEdit", "No SceneSubsystem - the lifetime edit of '%#' in the preview scene is not recorded", pObject->getName().c_str() );
                 return;
             }
-            pPreviewStack->push( ObjectSnapshot::makeLifetime( *pSceneManager, pObj, edit, label ) );
+            pPreviewStack->push( ObjectSnapshot::makeLifetime( *pSceneManager, pObject, edit, label ) );
             return;
         }
 
@@ -350,17 +350,17 @@ namespace sw::editor
             EditorTransaction::markActiveSceneUnsaved();
             return;
         }
-        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeLifetime( *pSceneManager, pObj, edit, label ) );
+        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeLifetime( *pSceneManager, pObject, edit, label ) );
     }
 
-    void EditorTransaction::recordCreation( GameObject* pObj, string_view label )
+    void EditorTransaction::recordCreation( GameObject* pObject, string_view label )
     {
-        recordObjectLifetime( pObj, label, ObjectLifetimeEdit::Created );
+        recordObjectLifetime( pObject, label, ObjectLifetimeEdit::Created );
     }
 
-    void EditorTransaction::recordDestruction( GameObject* pObj, string_view label )
+    void EditorTransaction::recordDestruction( GameObject* pObject, string_view label )
     {
-        recordObjectLifetime( pObj, label, ObjectLifetimeEdit::Destroyed );
+        recordObjectLifetime( pObject, label, ObjectLifetimeEdit::Destroyed );
     }
 
     void EditorTransaction::push( UndoStep undo, UndoStep redo, string_view label )

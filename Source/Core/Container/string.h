@@ -205,10 +205,10 @@ namespace sw::internal
             pData[count]           = CharT();
         }
 
-        static void copyChars( CharT* pDest, const CharT* pSource, size_t count )
+        static void copyChars( CharT* pDestination, const CharT* pSource, size_t count )
         {
             if ( count > 0 )
-                Traits::copy( pDest, pSource, count );
+                Traits::copy( pDestination, pSource, count );
         }
 
         static CharT* allocate( size_t capacity )
@@ -875,11 +875,11 @@ namespace sw
             return replace( position, count, source.data(), source.size() );
         }
 
-        /** @brief [position, position + count) 를 @p pDest 에 복사하고 복사한 글자 수를 돌려줍니다(널 문자를 붙이지 않는다 — std 와 같다). */
-        size_type copy( CharT* pDest, size_type count, size_type position = 0 ) const
+        /** @brief [position, position + count) 를 @p pDestination 에 복사하고 복사한 글자 수를 돌려줍니다(널 문자를 붙이지 않는다 — std 와 같다). */
+        size_type copy( CharT* pDestination, size_type count, size_type position = 0 ) const
         {
             const View source = slice( View( *this ), position, count );
-            copyChars( pDest, source.data(), source.size() );
+            copyChars( pDestination, source.data(), source.size() );
             return source.size();
         }
 
@@ -969,10 +969,10 @@ namespace sw
         View         viewInternal() const noexcept { return View( _storage.data(), _storage.size() ); }
 
         /** @brief 글자 수가 0 이면 널 포인터를 넘겨도 되는 복사입니다(겹치지 않는 구간). */
-        static void copyChars( CharT* pDest, const CharT* pSource, size_type count )
+        static void copyChars( CharT* pDestination, const CharT* pSource, size_type count )
         {
             if ( count > 0 )
-                Traits::copy( pDest, pSource, count );
+                Traits::copy( pDestination, pSource, count );
         }
 
         size_type clampPosition( size_type position ) const noexcept

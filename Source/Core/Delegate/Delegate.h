@@ -61,9 +61,9 @@ namespace sw
         {
             Delegate newDelegate{};
             newDelegate._pInstance = pClassInstance;
-            newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPtr, Args... args ) -> R
+            newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
             {
-                const Class* pInstance = static_cast<const Class*>( pPtr );
+                const Class* pInstance = static_cast<const Class*>( pPointer );
                 return std::invoke( MemberFunction, pInstance, std::forward<Args>( args )... );
             } );
 
@@ -76,9 +76,9 @@ namespace sw
         {
             Delegate newDelegate{};
             newDelegate._pInstance = pClassInstance;
-            newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPtr, Args... args ) -> R
+            newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
             {
-                Class* pInstance = const_cast<Class*>( static_cast<const Class*>( pPtr ) );
+                Class* pInstance = const_cast<Class*>( static_cast<const Class*>( pPointer ) );
                 return std::invoke( MemberFunction, pInstance, std::forward<Args>( args )... );
             } );
 
@@ -172,9 +172,9 @@ namespace sw
         {
             Delegate newDelegate{};
             newDelegate._pInstance = reinterpret_cast<const void*>( pFunc );
-            newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPtr, Args... args ) -> R
+            newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
             {
-                R ( *pFn )( Args... ) = reinterpret_cast<R ( * )( Args... )>( const_cast<void*>( pPtr ) );
+                R ( *pFn )( Args... ) = reinterpret_cast<R ( * )( Args... )>( const_cast<void*>( pPointer ) );
                 return pFn( std::forward<Args>( args )... );
             } );
 
@@ -190,9 +190,9 @@ namespace sw
         {
             Delegate newDelegate{};
             newDelegate._managerFunc = &lambdaManager<Lambda>;
-            newDelegate._stubFunc    = static_cast<stub_function>( []( const void* pPtr, Args... args ) -> R
+            newDelegate._stubFunc    = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
             {
-                const Lambda* pInstance = static_cast<const Lambda*>( pPtr );
+                const Lambda* pInstance = static_cast<const Lambda*>( pPointer );
                 return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );
             } );
 
@@ -252,7 +252,7 @@ namespace sw
 
         /** @brief 람다 저장소를 복사 · 이동 · 파괴합니다. */
         template <typename Lambda>
-        static void* lambdaManager( DelegateManagerOp managerOp, void* pDest, const void* pSrc )
+        static void* lambdaManager( DelegateManagerOp managerOp, void* pDestination, const void* pSrc )
         {
             constexpr bool bIsSBO = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
 
@@ -262,13 +262,13 @@ namespace sw
                 {
                     if constexpr ( bIsSBO )
                     {
-                        sw_placement_new( pDest ) Lambda( *static_cast<const Lambda*>( pSrc ) );
-                        return pDest;
+                        sw_placement_new( pDestination ) Lambda( *static_cast<const Lambda*>( pSrc ) );
+                        return pDestination;
                     }
                     else
                     {
-                        Lambda* pNewHeap                = make_unique<Lambda>( **static_cast<Lambda* const*>( pSrc ) ).release();
-                        *static_cast<Lambda**>( pDest ) = pNewHeap;
+                        Lambda* pNewHeap                       = make_unique<Lambda>( **static_cast<Lambda* const*>( pSrc ) ).release();
+                        *static_cast<Lambda**>( pDestination ) = pNewHeap;
                         return pNewHeap;
                     }
                 }
@@ -277,25 +277,25 @@ namespace sw
                     if constexpr ( bIsSBO )
                     {
                         Lambda* pSource = static_cast<Lambda*>( const_cast<void*>( pSrc ) );
-                        sw_placement_new( pDest ) Lambda( std::move( *pSource ) );
+                        sw_placement_new( pDestination ) Lambda( std::move( *pSource ) );
                         // 옮긴 뒤 원래 자리를 파괴한다. `moveFrom` 이 원본의 관리자를 지우므로 그 뒤로는 아무도 원본을 파괴하지 않는다. 이 줄이
                         // 없으면 이동이 사실상 복사인 캡처(복사 생성자만 둔 참조 카운트 핸들 등)는 참조가 새고 소멸자의 부작용이 사라진다.
                         pSource->~Lambda();
-                        return pDest;
+                        return pDestination;
                     }
                     else
                     {
-                        Lambda* pHeap                   = *static_cast<Lambda* const*>( pSrc );
-                        *static_cast<Lambda**>( pDest ) = pHeap;
+                        Lambda* pHeap                          = *static_cast<Lambda* const*>( pSrc );
+                        *static_cast<Lambda**>( pDestination ) = pHeap;
                         return pHeap;
                     }
                 }
                 case DelegateManagerOp::Destroy:
                 {
                     if constexpr ( bIsSBO )
-                        static_cast<Lambda*>( pDest )->~Lambda();
+                        static_cast<Lambda*>( pDestination )->~Lambda();
                     else
-                        sw_delete( *static_cast<Lambda**>( pDest ) );
+                        sw_delete( *static_cast<Lambda**>( pDestination ) );
                     return nullptr;
                 }
             }

@@ -517,20 +517,20 @@ namespace sw
             {
                 if ( precisionOrBase < 0 )
                 {
-                    auto [pPtr, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value );
+                    auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value );
                     if ( ec == std::errc{} )
                     {
-                        const uint32 len = static_cast<uint32>( pPtr - pOutBuffer );
+                        const uint32 len = static_cast<uint32>( pPointer - pOutBuffer );
                         pOutBuffer[len]  = '\0';
                         return len;
                     }
                 }
                 else
                 {
-                    auto [pPtr, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, std::chars_format::fixed, precisionOrBase );
+                    auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, std::chars_format::fixed, precisionOrBase );
                     if ( ec == std::errc{} )
                     {
-                        const uint32 len = static_cast<uint32>( pPtr - pOutBuffer );
+                        const uint32 len = static_cast<uint32>( pPointer - pOutBuffer );
                         pOutBuffer[len]  = '\0';
                         return len;
                     }
@@ -538,11 +538,11 @@ namespace sw
             }
             else if constexpr ( std::is_integral_v<T> || std::is_enum_v<T> )
             {
-                const int32 base = ( precisionOrBase <= 0 ) ? 10 : precisionOrBase;
-                auto [pPtr, ec]  = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, base );
+                const int32 base    = ( precisionOrBase <= 0 ) ? 10 : precisionOrBase;
+                auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, base );
                 if ( ec == std::errc{} )
                 {
-                    const uint32 len = static_cast<uint32>( pPtr - pOutBuffer );
+                    const uint32 len = static_cast<uint32>( pPointer - pOutBuffer );
                     pOutBuffer[len]  = '\0';
                     return len;
                 }

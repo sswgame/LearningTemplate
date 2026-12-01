@@ -15,9 +15,9 @@ namespace sw
     {
         struct ReflectAnyInternal
         {
-            static void writeReflectAnyBinary( const void* pPtr, vector<uint8>& listBuffer )
+            static void writeReflectAnyBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
-                const ReflectedAny& any        = *static_cast<const ReflectedAny*>( pPtr );
+                const ReflectedAny& any        = *static_cast<const ReflectedAny*>( pPointer );
                 const string_view   fqn        = any._typeFqn.view();
                 const uint32        nameLength = static_cast<uint32>( fqn.size() );
                 const uint32        blobLength = static_cast<uint32>( any._bytes.size() );
@@ -32,9 +32,9 @@ namespace sw
                 listBuffer.insert( listBuffer.end(), any._bytes.begin(), any._bytes.end() );
             }
 
-            [[nodiscard]] static bool readReflectAnyBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
+            [[nodiscard]] static bool readReflectAnyBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
-                ReflectedAny& any = *static_cast<ReflectedAny*>( pPtr );
+                ReflectedAny& any = *static_cast<ReflectedAny*>( pPointer );
                 any               = ReflectedAny{};
                 if ( offset > size )
                     return false;
@@ -50,9 +50,9 @@ namespace sw
                 return true;
             }
 
-            static string writeReflectAnyText( const void* pPtr )
+            static string writeReflectAnyText( const void* pPointer )
             {
-                const ReflectedAny& any = *static_cast<const ReflectedAny*>( pPtr );
+                const ReflectedAny& any = *static_cast<const ReflectedAny*>( pPointer );
                 // 텍스트 표현은 `타입FQN|16진수 바이트` 한 줄이다(JSON 오브젝트로 풀지 않는다).
                 const string                             hex = HexUtil::encodeBytes( any._bytes.data(), any._bytes.size() );
                 StringBuilder<constant::buffer::kMax128> sb;
@@ -60,9 +60,9 @@ namespace sw
                 return string{ sb.c_str(), sb.size() };
             }
 
-            [[nodiscard]] static bool readReflectAnyText( void* pPtr, string_view str )
+            [[nodiscard]] static bool readReflectAnyText( void* pPointer, string_view str )
             {
-                ReflectedAny& any = *static_cast<ReflectedAny*>( pPtr );
+                ReflectedAny& any = *static_cast<ReflectedAny*>( pPointer );
                 any               = ReflectedAny{};
                 const size_t bar  = str.find( '|' );
                 if ( bar == string_view::npos )

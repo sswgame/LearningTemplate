@@ -54,11 +54,11 @@ namespace sw::editor
             }
 
             /** @brief 선분 하나를 근평면에서 잘라 긋습니다. 다 잘렸으면 false 입니다. */
-            static bool drawLine( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPos, const float2& canvasSize, const EditorVisualizerLine& line )
+            static bool drawLine( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const EditorVisualizerLine& line )
             {
                 ImVec2 screenFrom;
                 ImVec2 screenTo;
-                if ( EditorViewportProjectionUtil::projectSegment( viewProj, line._from, line._to, canvasPos, canvasSize, screenFrom, screenTo ) == false )
+                if ( EditorViewportProjectionUtil::projectSegment( viewProj, line._from, line._to, canvasPosition, canvasSize, screenFrom, screenTo ) == false )
                     return false;
                 pDrawList->AddLine( screenFrom, screenTo, resolveColor( line._colorRole, line._themeKey, line._color ), line._thickness );
                 return true;
@@ -159,12 +159,12 @@ namespace sw::editor
         };
     } // namespace
 
-    uint32 EditorViewportVisualizer::drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPos, const float2& canvasSize, const vector<EditorVisualizerLine>& listLine )
+    uint32 EditorViewportVisualizer::drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const vector<EditorVisualizerLine>& listLine )
     {
         uint32 drawnCount = 0;
         for ( const EditorVisualizerLine& line : listLine )
         {
-            if ( EditorViewportVisualizerInternal::drawLine( pDrawList, viewProj, canvasPos, canvasSize, line ) )
+            if ( EditorViewportVisualizerInternal::drawLine( pDrawList, viewProj, canvasPosition, canvasSize, line ) )
                 ++drawnCount;
         }
         return drawnCount;

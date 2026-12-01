@@ -268,9 +268,9 @@ namespace sw
             arrSource[slot]     = ( pSlots[slot].ptr != 0 ) ? pSlots[slot] : nullView;
             arrSourceSize[slot] = 1;
         }
-        const D3D12_CPU_DESCRIPTOR_HANDLE destination = _pDevice->shaderVisibleCPUAt( base );
-        const UINT                        dstSize     = count;
-        _pDevice->_device->CopyDescriptors( 1, &destination, &dstSize, count, arrSource, arrSourceSize, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
+        const D3D12_CPU_DESCRIPTOR_HANDLE destination     = _pDevice->shaderVisibleCPUAt( base );
+        const UINT                        destinationSize = count;
+        _pDevice->_device->CopyDescriptors( 1, &destination, &destinationSize, count, arrSource, arrSourceSize, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
         outTable = _pDevice->shaderVisibleGPUAt( base );
         return true;
     }
@@ -563,8 +563,8 @@ namespace sw
         const bool             bSourceBack      = source == kRHIBackBufferTexture;
         const bool             bDestinationBack = destination == kRHIBackBufferTexture;
         ID3D12Resource* const  pSrc             = bSourceBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( source );
-        ID3D12Resource* const  pDst             = bDestinationBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( destination );
-        if ( pSrc == nullptr || pDst == nullptr )
+        ID3D12Resource* const  pDestination     = bDestinationBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( destination );
+        if ( pSrc == nullptr || pDestination == nullptr )
             return;
 
         // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다(R-10).
@@ -581,15 +581,15 @@ namespace sw
 
         // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
-        D3D12_TEXTURE_COPY_LOCATION srcLocation{};
-        srcLocation.pResource        = pSrc;
-        srcLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-        srcLocation.SubresourceIndex = 0;
+        D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+        sourceLocation.pResource        = pSrc;
+        sourceLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        sourceLocation.SubresourceIndex = 0;
         D3D12_TEXTURE_COPY_LOCATION destinationLocation{};
-        destinationLocation.pResource        = pDst;
+        destinationLocation.pResource        = pDestination;
         destinationLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
         destinationLocation.SubresourceIndex = 0;
-        commandListForRecord()->CopyTextureRegion( &destinationLocation, 0, 0, 0, &srcLocation, nullptr );
+        commandListForRecord()->CopyTextureRegion( &destinationLocation, 0, 0, 0, &sourceLocation, nullptr );
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 앞 상태), 대상은 렌더 타깃(백버퍼는 PRESENT)으로 남는다(`IRHIPassCommandList::blitTexture`).
         if ( bSourceBack )

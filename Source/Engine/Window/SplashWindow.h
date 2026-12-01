@@ -66,9 +66,9 @@ namespace sw
          * @param pSource      원본 픽셀(BGRA, 위에서 아래로).
          * @param sourceWidth  원본 가로. 0 이면 아무것도 하지 않습니다.
          * @param sourceHeight 원본 세로.
-         * @param pOutPixel    결과를 담을 곳. `destWidth * destHeight * 4` 바이트여야 합니다.
-         * @param destWidth    결과 가로.
-         * @param destHeight   결과 세로.
+         * @param pOutPixel    결과를 담을 곳. `destinationWidth * destinationHeight * 4` 바이트여야 합니다.
+         * @param destinationWidth    결과 가로.
+         * @param destinationHeight   결과 세로.
          *
          * @details 플랫폼마다 늘리는 방법이 다릅니다. Win32 는 `StretchDIBits`(HALFTONE)가 해 주지만
          *          X11 의 `XPutImage` 는 1:1 로만 찍습니다(줄이지 않으면 1376×768 원본이
@@ -77,7 +77,7 @@ namespace sw
          *          늘릴 때는 원본 한 픽셀만 들어오므로 자연히 최근접이 됩니다.
          */
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
-                                    uint8* pOutPixel, uint32 destWidth, uint32 destHeight );
+                                    uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight );
 
         /** @brief 현재 플랫폼에 맞는 SplashWindow 인스턴스를 만들어 반환합니다. */
         static unique_ptr<SplashWindow> createPlatformSplash();

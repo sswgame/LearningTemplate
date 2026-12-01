@@ -64,9 +64,9 @@ namespace sw
                     return;
                 }
                 const size_t closePosition = pattern.find( '\'', inoutPosition + 1 );
-                const size_t endPos        = closePosition == string_view::npos ? pattern.size() : closePosition;
-                outText.append( pattern.substr( inoutPosition + 1, endPos - inoutPosition - 1 ) );
-                inoutPosition = endPos == pattern.size() ? endPos : endPos + 1;
+                const size_t endPosition   = closePosition == string_view::npos ? pattern.size() : closePosition;
+                outText.append( pattern.substr( inoutPosition + 1, endPosition - inoutPosition - 1 ) );
+                inoutPosition = endPosition == pattern.size() ? endPosition : endPosition + 1;
             }
 
             /** @brief 2 자리 이상이 되도록 0 을 채운 ASCII 정수입니다. */

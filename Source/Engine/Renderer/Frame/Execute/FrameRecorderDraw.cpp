@@ -983,11 +983,11 @@ namespace sw
         // 이 머티리얼의 퍼뮤테이션으로 그린다. 주의: 패스 PSO 하나로 모두 그리면 머티리얼이 선언한
         // 정적 스위치(유리의 MATERIAL_BLEND_TRANSLUCENT 같은)가 쿠킹되기만 하고 한 번도 걸리지 않는다.
         // 표는 기록 전에 다 풀렸다(`FramePSOManager::buildBatchPSOTable`). 여기서는 읽기만 한다.
-        const GPUMeshBatch&          head        = inoutState._batches[headIndex];
-        const GPUMeshBatchBinding&   headBinding = inoutState._bindings[headIndex];
-        const uint32                 argIndex    = inoutState._batchOffset + headIndex;
-        const GPUMeshBatchPSO&       headPSO     = inoutState.getBatchPSO( headIndex );
-        const RHIPipelineStateHandle batchPSO    = headPSO._pso;
+        const GPUMeshBatch&          head          = inoutState._batches[headIndex];
+        const GPUMeshBatchBinding&   headBinding   = inoutState._bindings[headIndex];
+        const uint32                 argumentIndex = inoutState._batchOffset + headIndex;
+        const GPUMeshBatchPSO&       headPSO       = inoutState.getBatchPSO( headIndex );
+        const RHIPipelineStateHandle batchPSO      = headPSO._pso;
         // 변형을 만드는 중이면 이번 프레임은 빠지거나(PSO 0) 직전 변형으로 그려진다.
         if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building && batchPSO == nullptr )
         {
@@ -1043,7 +1043,7 @@ namespace sw
 #endif
         if ( inoutState._listShadowTile.empty() )
         {
-            drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argIndex, groupCount );
+            drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argumentIndex, groupCount );
             return true;
         }
         // 묶어 그리는 그림자 타일 — 바인딩은 위에서 한 번이고, 타일마다 칸 뷰포트 · 타일 원소(루트 상수 1 · 2 칸, binding.hlsli g_SwShadowTileEntry) · 그 타일 슬롯의 인자만 바꾼다.
@@ -1058,7 +1058,7 @@ namespace sw
             context._pCmd->setViewport( viewport );
             const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
             context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
-            drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argIndex, groupCount );
+            drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
         }
         inoutState._drawCallCount += static_cast<uint32>( inoutState._listShadowTile.size() ) - 1u; // 부르는 쪽이 묶음마다 하나를 센다
         return true;

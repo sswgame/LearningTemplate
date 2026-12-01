@@ -486,11 +486,11 @@ namespace sw
             return containsTypeIdentity( clang_getArrayElementType( canonical ), identity );
         if ( getTypeIdentity( canonical ) == identity )
             return true;
-        const int32 argCount = clang_Type_getNumTemplateArguments( canonical );
-        for ( int32 argIndex = 0; argIndex < argCount; ++argIndex )
+        const int32 argumentCount = clang_Type_getNumTemplateArguments( canonical );
+        for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
-            const CXType argType = clang_Type_getTemplateArgumentAsType( canonical, static_cast<uint32>( argIndex ) );
-            if ( argType.kind != CXType_Invalid && containsTypeIdentity( argType, identity ) )
+            const CXType argumentType = clang_Type_getTemplateArgumentAsType( canonical, static_cast<uint32>( argumentIndex ) );
+            if ( argumentType.kind != CXType_Invalid && containsTypeIdentity( argumentType, identity ) )
                 return true;
         }
         return false;
@@ -519,10 +519,10 @@ namespace sw
 
     string CursorReader::getTemplateArgumentSpelling( const CXType type, const uint32 index )
     {
-        const CXType argType = clang_Type_getTemplateArgumentAsType( type, index );
-        if ( argType.kind == CXType_Invalid )
+        const CXType argumentType = clang_Type_getTemplateArgumentAsType( type, index );
+        if ( argumentType.kind == CXType_Invalid )
             return {};
-        return takeString( clang_getTypeSpelling( argType ) );
+        return takeString( clang_getTypeSpelling( argumentType ) );
     }
 
     string CursorReader::makeMemberOwnerName( const string_view ownerFQN, const string_view memberName )

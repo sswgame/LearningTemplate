@@ -89,8 +89,8 @@ namespace sw
                              static_cast<uint32>( pDestinationInfo->_format ), pDestinationInfo->_width, pDestinationInfo->_height );
             return blit;
         }
-        blit._src             = src;
-        blit._dst             = dst;
+        blit._source          = src;
+        blit._destination     = dst;
         blit._format          = pSourceInfo->_format;
         blit._width           = pSourceInfo->_width;
         blit._height          = pSourceInfo->_height;

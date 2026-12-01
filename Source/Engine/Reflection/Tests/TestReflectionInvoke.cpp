@@ -169,9 +169,9 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
     sw::vector<sw::ReflectedValue> listReceived;
     uint32                         callCount    = 0;
     sw::Subscription               subscription = sw::ReflectionInvoke::bindEvent( *pEvent, &subject,
-                                                                                   SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&listReceived, &callCount]( const sw::vector<sw::ReflectedValue>& listArg )
+                                                                                   SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&listReceived, &callCount]( const sw::vector<sw::ReflectedValue>& listArgument )
                   {
-        listReceived = listArg;
+        listReceived = listArgument;
         ++callCount;
     } ) );
     SW_REQUIRE_TRUE( subscription.isActive() );

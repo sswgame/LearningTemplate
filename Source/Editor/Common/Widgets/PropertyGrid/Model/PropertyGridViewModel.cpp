@@ -162,16 +162,16 @@ namespace sw::editor
              *        `FScopedTransaction` 과 같다). 결과는 @p pResult 칸(그리드가 가진 결과 칸 — 다음 UI 프레임이 읽는다)에 둔다. 람다는 id · 이름 · 인자 값만 붙잡는다.
              */
             static void requestInvoke( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, vector<PropertyEditTarget>&& listOther,
-                                       const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArg,
+                                       const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArgument,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
-                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArg, pResult]( EditorTransaction& transaction )
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArgument, pResult]( EditorTransaction& transaction )
                 {
                     pResult->begin( methodName.c_str() );
                     SceneTarget target;
                     if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
                         return;
-                    invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArg, *pResult );
+                    invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArgument, *pResult );
                     // 다중 선택의 나머지 — 한 거래라 되돌리기는 한 단계다. 그 사이 사라진 대상은 건너뛴다(세지 않는다).
                     for ( const PropertyEditTarget& other : listOther )
                     {
@@ -182,19 +182,19 @@ namespace sw::editor
                         const TypeInfo* pType      = nullptr;
                         void*           pInstance  = other.findInstance( *pOther, pComponent, pType );
                         if ( pInstance != nullptr && pType != nullptr )
-                            invokeOn( transaction, pOther, *pType, pInstance, methodName, label, listArg, *pResult );
+                            invokeOn( transaction, pOther, *pType, pInstance, methodName, label, listArgument, *pResult );
                     }
                 } ) );
             }
 
             /** @brief 대상 하나에 이름으로 부르고(`ReflectionInvoke::callByName` — 없는 함수 · 틀린 인자는 결과 갈래로 온다) 결과를 더합니다. */
             static void invokeOn( EditorTransaction& transaction, GameObject* pObject, const TypeInfo& type, void* pInstance, const hashed_string& methodName,
-                                  const string& label, const vector<ReflectedValue>& listArg, PropertyGridInvokeResult& outResult )
+                                  const string& label, const vector<ReflectedValue>& listArgument, PropertyGridInvokeResult& outResult )
             {
                 ReflectCallResult result = ReflectCallResult::NotBound;
                 ReflectedValue    returnValue;
                 PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, label, [&]()
-                { result = ReflectionInvoke::callByName( type, pInstance, methodName, listArg, &returnValue ); } );
+                { result = ReflectionInvoke::callByName( type, pInstance, methodName, listArgument, &returnValue ); } );
                 outResult.record( result, returnValue );
             }
 
@@ -789,12 +789,12 @@ namespace sw::editor
         const PropertyInfo& elementProp = appendElementProperty( prop );
         for ( size_t elementIndex = 0; elementIndex < count; ++elementIndex )
         {
-            void* pElem = pSeq->getElement( pContainer, elementIndex );
-            if ( pElem == nullptr )
+            void* pElement = pSeq->getElement( pContainer, elementIndex );
+            if ( pElement == nullptr )
                 continue;
             // 원소 프로퍼티는 오프셋 0 이라 원소의 값 주소가 곧 그 프로퍼티를 가진 객체 주소다.
             const uint32 childRowID = outState._rowCount;
-            appendValueRow( outState, MutableObjectAddress{ pElem }, elementProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ), PropertyRowChild::Element,
+            appendValueRow( outState, MutableObjectAddress{ pElement }, elementProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ), PropertyRowChild::Element,
                             bElementDisabled, nullptr );
             PropertyValueRow&                      element = outState._listRow[childRowID];
             fixed_string<constant::buffer::kMax32> label;
@@ -1350,7 +1350,7 @@ namespace sw::editor
         } ) );
     }
 
-    void PropertyGridViewModel::invokeMethod( const FunctionInfo& method, const vector<ReflectedValue>& listArg )
+    void PropertyGridViewModel::invokeMethod( const FunctionInfo& method, const vector<ReflectedValue>& listArgument )
     {
         if ( _pInstance == nullptr || _pType == nullptr )
             return;
@@ -1359,7 +1359,7 @@ namespace sw::editor
             // 씬 밖 대상(환경설정 구조체 등) — 주인 패널이 수명을 들고 되돌리기 대상이 없다. 지금 부른다.
             _pLastInvokeResult->begin( method._name );
             ReflectedValue          returnValue;
-            const ReflectCallResult result = ReflectionInvoke::callByName( *_pType, _pInstance, method._hashName, listArg, &returnValue );
+            const ReflectCallResult result = ReflectionInvoke::callByName( *_pType, _pInstance, method._hashName, listArgument, &returnValue );
             _pLastInvokeResult->record( result, returnValue );
             return;
         }
@@ -1370,7 +1370,7 @@ namespace sw::editor
         uint32                     sceneKey = 0;
         collectOtherEditTargets( listOther, sceneKey );
         PropertyGridViewModelInternal::requestInvoke( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), method._hashName,
-                                                      string{ textBuilder.view() }, listArg, _pLastInvokeResult );
+                                                      string{ textBuilder.view() }, listArgument, _pLastInvokeResult );
     }
 
     bool PropertyGridViewModel::isEventBound( const EventInfo& event ) const

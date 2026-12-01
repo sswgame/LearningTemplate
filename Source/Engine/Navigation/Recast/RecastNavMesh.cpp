@@ -52,10 +52,10 @@ namespace sw
                 return Memory::allocate( size, MemoryTag::Navigation );
             }
 
-            static void free( void* pPtr )
+            static void free( void* pPointer )
             {
-                if ( pPtr != nullptr )
-                    Memory::free( pPtr );
+                if ( pPointer != nullptr )
+                    Memory::free( pPointer );
             }
 
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */

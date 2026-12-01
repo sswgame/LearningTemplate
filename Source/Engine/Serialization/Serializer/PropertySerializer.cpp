@@ -340,7 +340,7 @@ namespace sw
         }
     }
 
-    bool PropertySerializer::copySameNamedProperties( const void* pSrc, const TypeInfo& sourceType, void* pDst, const TypeInfo& destinationType )
+    bool PropertySerializer::copySameNamedProperties( const void* pSource, const TypeInfo& sourceType, void* pDestination, const TypeInfo& destinationType )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         bool                    bOk     = true;
@@ -350,8 +350,8 @@ namespace sw
             {
                 if ( destinationProp._name != sourceProp._name )
                     continue;
-                const string text = formatPropertyText( sourceProp, ObjectAddress{ pSrc }, context );
-                bOk               = applyPropertyText( destinationProp, MutableObjectAddress{ pDst }, text, context ) && bOk;
+                const string text = formatPropertyText( sourceProp, ObjectAddress{ pSource }, context );
+                bOk               = applyPropertyText( destinationProp, MutableObjectAddress{ pDestination }, text, context ) && bOk;
             }
         }
         return bOk;

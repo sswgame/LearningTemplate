@@ -221,8 +221,8 @@ namespace sw::editor
 
             /**
              * @brief glTF textureInfo 의 텍스처 번호를 @p inoutTexture 에 읽습니다. textureInfo 가 없으면 그대로 둡니다(-1, 텍스처 없음).
-             *        지원하지 않는 텍스처 확장(KHR_texture_transform)이나 0 이 아닌 texCoord 는 무시 목록에 남깁니다.
-             * @return index 가 0 이상의 정수가 아니거나 texCoord 가 정수가 아니면 그 칸이 대상인 오류입니다.
+             *        지원하지 않는 텍스처 확장(KHR_texture_transform)이나 0 이 아닌 textureCoord 는 무시 목록에 남깁니다.
+             * @return index 가 0 이상의 정수가 아니거나 textureCoord 가 정수가 아니면 그 칸이 대상인 오류입니다.
              */
             [[nodiscard]] static expected<void> readTextureIndex( const JSONValue& textureInfo, string_view what, optional<uint32>& inoutTexture, vector<string>* pOutListIgnored )
             {
@@ -239,12 +239,12 @@ namespace sw::editor
                         appendIgnored( pOutListIgnored, extension );
                     }
                 }
-                const JSONValue texCoord = textureInfo.get( "texCoord" );
-                if ( texCoord.isValid() )
+                const JSONValue textureCoord = textureInfo.get( "texCoord" );
+                if ( textureCoord.isValid() )
                 {
-                    const optional<int32> textureCoordIndex = texCoord.read<int32>();
+                    const optional<int32> textureCoordIndex = textureCoord.read<int32>();
                     if ( textureCoordIndex.has_value() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( texCoord.describe() ) );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( textureCoord.describe() ) );
                     if ( *textureCoordIndex != 0 )
                         appendIgnored( pOutListIgnored, "texCoord" );
                 }
@@ -609,7 +609,7 @@ namespace sw::editor
             if ( mtoon.has( factor.first ) && Internal::readColor( mtoon.get( factor.first ), *factor.second ) == false )
                 return unexpected( Internal::withContext( Error{ ErrorKind::InvalidArgument, "the color factor is not three or four numbers", factor.first }, context ) );
         }
-        // 셰이딩 시프트 텍스처는 shadingShiftTextureInfo(index · texCoord · scale)다.
+        // 셰이딩 시프트 텍스처는 shadingShiftTextureInfo(index · textureCoord · scale)다.
         const JSONValue                            shiftTexture = mtoon.get( "shadingShiftTexture" );
         const pair<string_view, optional<uint32>*> arrTexture[] = {
             {       "shadeMultiplyTexture",           &desc._shadeTexture},

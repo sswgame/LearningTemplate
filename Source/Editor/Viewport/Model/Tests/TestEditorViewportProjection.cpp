@@ -35,7 +35,7 @@ SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
     using Internal = EditorViewportProjectionTestInternal;
 
     const sw::float4x4 viewProj = Internal::makeViewProj();
-    const sw::float2   canvasPos{ 0.0f, 0.0f };
+    const sw::float2   canvasPosition{ 0.0f, 0.0f };
     const sw::float2   canvasSize{ 100.0f, 100.0f };
     sw::float2         screenMin{};
     sw::float2         screenMax{};
@@ -44,7 +44,7 @@ SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
         sw::float3{-1.0f, -1.0f,  9.0f},
         sw::float3{ 1.0f,  1.0f, 11.0f}
     };
-    SW_REQUIRE_TRUE( sw::SceneViewQuery::projectBoxRect( viewProj, ahead, canvasPos, canvasSize, screenMin, screenMax ) );
+    SW_REQUIRE_TRUE( sw::SceneViewQuery::projectBoxRect( viewProj, ahead, canvasPosition, canvasSize, screenMin, screenMax ) );
     SW_EXPECT_TRUE( screenMin._x > 0.0f && screenMax._x < 100.0f );
     SW_EXPECT_TRUE( screenMin._y > 0.0f && screenMax._y < 100.0f );
     SW_EXPECT_NEAR( 50.0f, ( screenMin._x + screenMax._x ) * 0.5f, 1e-3f ); // 가운데
@@ -54,7 +54,7 @@ SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
         sw::float3{-5.0f, -5.0f, -5.0f},
         sw::float3{ 5.0f,  5.0f,  5.0f}
     };
-    SW_REQUIRE_TRUE( sw::SceneViewQuery::projectBoxRect( viewProj, around, canvasPos, canvasSize, screenMin, screenMax ) );
+    SW_REQUIRE_TRUE( sw::SceneViewQuery::projectBoxRect( viewProj, around, canvasPosition, canvasSize, screenMin, screenMax ) );
     SW_EXPECT_TRUE( screenMin._x <= 0.0f && screenMax._x >= 100.0f );
     SW_EXPECT_TRUE( screenMin._y <= 0.0f && screenMax._y >= 100.0f );
 
@@ -62,7 +62,7 @@ SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
         sw::float3{-1.0f, -1.0f, -11.0f},
         sw::float3{ 1.0f,  1.0f,  -9.0f}
     };
-    SW_EXPECT_FALSE( sw::SceneViewQuery::projectBoxRect( viewProj, behind, canvasPos, canvasSize, screenMin, screenMax ) );
+    SW_EXPECT_FALSE( sw::SceneViewQuery::projectBoxRect( viewProj, behind, canvasPosition, canvasSize, screenMin, screenMax ) );
 }
 
 /**
@@ -74,22 +74,22 @@ SW_TEST_CASE( EditorViewportProjectionTest, ZeroSizeHandleIsPushedAlongItsScreen
     using Internal = EditorViewportProjectionTestInternal;
 
     const sw::float4x4 viewProj = Internal::makeViewProj();
-    const sw::float2   canvasPos{ 0.0f, 0.0f };
+    const sw::float2   canvasPosition{ 0.0f, 0.0f };
     const sw::float2   canvasSize{ 100.0f, 100.0f };
     const sw::float3   center{ 0.0f, 0.0f, 10.0f };
     const sw::float3   axisX{ 1.0f, 0.0f, 0.0f };
     constexpr float32  kMinPixels = 16.0f;
     sw::float2         screen{};
 
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, axisX, center, canvasPos, canvasSize, kMinPixels, screen ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, axisX, center, canvasPosition, canvasSize, kMinPixels, screen ) );
     // 시작점(가운데)에서 X 축의 화면 쪽으로 민다 — 화면 좌우의 손잡이 방향은 시점 규약이 정하므로 거리만 본다.
     SW_EXPECT_NEAR( kMinPixels, sw::MathUtil::abs( screen._x - 50.0f ), 1e-3f );
     SW_EXPECT_NEAR( 50.0f, screen._y, 1e-3f );
 
     const sw::float3 far = center + axisX * 5.0f; // 거리 10 에서 1 m 가 5 px — 25 px 라 밀지 않는다
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, axisX, far, canvasPos, canvasSize, kMinPixels, screen ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, axisX, far, canvasPosition, canvasSize, kMinPixels, screen ) );
     SW_EXPECT_NEAR( 25.0f, sw::MathUtil::abs( screen._x - 50.0f ), 1e-3f );
 
-    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, sw::float3{}, center, canvasPos, canvasSize, kMinPixels, screen ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorViewportProjection::projectHandle( viewProj, center, sw::float3{}, center, canvasPosition, canvasSize, kMinPixels, screen ) );
     SW_EXPECT_NEAR( 50.0f, screen._x, 1e-3f ); // 축이 없다(점 손잡이) — 제자리
 }

@@ -144,7 +144,7 @@ namespace sw
                 return pResult;
             }
 
-            void free( void* pPtr ) override { (void)pPtr; } // 선형 — `reset` 이 한꺼번에 돌려준다
+            void free( void* pPointer ) override { (void)pPointer; } // 선형 — `reset` 이 한꺼번에 돌려준다
         };
 
         /** @brief 층에서 지은 폴리곤의 표시 비트와 그 타일의 오프 메시 링크를 채웁니다(정적 베이크와 같은 규칙 — `RecastUtil`). */

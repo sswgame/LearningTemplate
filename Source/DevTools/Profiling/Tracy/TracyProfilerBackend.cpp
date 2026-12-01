@@ -304,18 +304,18 @@ namespace sw
 #endif
     }
 
-    void TracyProfilerBackend::onAllocate( [[maybe_unused]] const void* pPtr, [[maybe_unused]] size_t size,
+    void TracyProfilerBackend::onAllocate( [[maybe_unused]] const void* pPointer, [[maybe_unused]] size_t size,
                                            [[maybe_unused]] const utf8* pPoolName )
     {
 #if defined( SW_PROFILER_TRACY )
-        TracyProfilerBackendInternal::getClientAPI()._pfnMemoryAllocate( pPtr, size, pPoolName );
+        TracyProfilerBackendInternal::getClientAPI()._pfnMemoryAllocate( pPointer, size, pPoolName );
 #endif
     }
 
-    void TracyProfilerBackend::onFree( [[maybe_unused]] const void* pPtr, [[maybe_unused]] const utf8* pPoolName )
+    void TracyProfilerBackend::onFree( [[maybe_unused]] const void* pPointer, [[maybe_unused]] const utf8* pPoolName )
     {
 #if defined( SW_PROFILER_TRACY )
-        TracyProfilerBackendInternal::getClientAPI()._pfnMemoryFree( pPtr, pPoolName );
+        TracyProfilerBackendInternal::getClientAPI()._pfnMemoryFree( pPointer, pPoolName );
 #endif
     }
 

@@ -59,17 +59,17 @@ namespace sw
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
         virtual size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSrc,
-                               size_t      srcSize,
-                               void*       pDst,
-                               size_t      dstCapacity,
+        virtual bool compress( const void* pSource,
+                               size_t      sourceSize,
+                               void*       pDestination,
+                               size_t      destinationCapacity,
                                size_t&     outCompressedSize,
                                int32       compressionLevel ) override;
 
-        virtual bool decompress( const void* pSrc,
-                                 size_t      srcSize,
-                                 void*       pDst,
-                                 size_t      dstCapacity,
+        virtual bool decompress( const void* pSource,
+                                 size_t      sourceSize,
+                                 void*       pDestination,
+                                 size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) override;
     };
 } // namespace sw
@@ -98,17 +98,17 @@ namespace sw
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
         virtual size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSrc,
-                               size_t      srcSize,
-                               void*       pDst,
-                               size_t      dstCapacity,
+        virtual bool compress( const void* pSource,
+                               size_t      sourceSize,
+                               void*       pDestination,
+                               size_t      destinationCapacity,
                                size_t&     outCompressedSize,
                                int32       compressionLevel ) override;
 
-        virtual bool decompress( const void* pSrc,
-                                 size_t      srcSize,
-                                 void*       pDst,
-                                 size_t      dstCapacity,
+        virtual bool decompress( const void* pSource,
+                                 size_t      sourceSize,
+                                 void*       pDestination,
+                                 size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) override;
     };
 } // namespace sw
@@ -136,17 +136,17 @@ namespace sw
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
         virtual size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSrc,
-                               size_t      srcSize,
-                               void*       pDst,
-                               size_t      dstCapacity,
+        virtual bool compress( const void* pSource,
+                               size_t      sourceSize,
+                               void*       pDestination,
+                               size_t      destinationCapacity,
                                size_t&     outCompressedSize,
                                int32       compressionLevel ) override;
 
-        virtual bool decompress( const void* pSrc,
-                                 size_t      srcSize,
-                                 void*       pDst,
-                                 size_t      dstCapacity,
+        virtual bool decompress( const void* pSource,
+                                 size_t      sourceSize,
+                                 void*       pDestination,
+                                 size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) override;
     };
 } // namespace sw

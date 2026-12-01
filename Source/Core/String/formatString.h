@@ -368,7 +368,7 @@ namespace sw
                 if ( match._pos == string_view::npos )
                     return count;
                 ++count;
-                format = format.substr( match._pos + match._len );
+                format = format.substr( match._pos + match._length );
             }
         }
 
@@ -382,13 +382,13 @@ namespace sw
                 const PlaceholderMatch match = findNextPlaceholder( format );
                 if ( match._pos == string_view::npos )
                     return false;
-                const string_view text = format.substr( match._pos, match._len );
+                const string_view text = format.substr( match._pos, match._length );
                 const utf8        last = text[text.size() - 1];
                 size_t            cursor{ 1 };
                 skipFormatLengthModifier( text, cursor );
                 if ( cursor + 1 == text.size() && ( last == 'd' || last == 'i' || last == 'u' || last == 's' ) )
                     return true;
-                format = format.substr( match._pos + match._len );
+                format = format.substr( match._pos + match._length );
             }
         }
 
@@ -434,7 +434,7 @@ namespace sw
         struct PlaceholderMatch
         {
             size_t _pos = string_view::npos;
-            size_t _len{ 0 };
+            size_t _length{ 0 };
             Format _overrideFormat{};
             bool   _bHasOverrideFormat{ false };
         };
@@ -630,8 +630,8 @@ namespace sw
                         // `%#` 은 순수 플레이스홀더다. 두 글자만 소비하고 뒤는 리터럴이다. 서식이 필요하면 printf 형식을 쓴다.
                         if ( format[charIndex + 1] == '#' )
                         {
-                            match._pos = charIndex;
-                            match._len = 2;
+                            match._pos    = charIndex;
+                            match._length = 2;
                             return match;
                         }
 
@@ -641,7 +641,7 @@ namespace sw
                         if ( consumed > 0 )
                         {
                             match._pos                = charIndex;
-                            match._len                = consumed;
+                            match._length             = consumed;
                             match._overrideFormat     = specifierFormat;
                             match._bHasOverrideFormat = bHasSpecifier;
                             return match;
@@ -685,7 +685,7 @@ namespace sw
                 position = writeFormatPrefix( pBuffer, position, capacity, format.substr( 0, match._pos ) );
                 position = addValue( pBuffer, position, capacity, std::forward<T>( value ), match._bHasOverrideFormat ? &match._overrideFormat : nullptr );
 
-                string_view nextFormat = format.substr( match._pos + match._len );
+                string_view nextFormat = format.substr( match._pos + match._length );
                 if constexpr ( sizeof...( args ) > 0 )
                 {
                     return formatInternal( pBuffer, position, capacity, nextFormat, std::forward<Args>( args )... );
@@ -888,35 +888,35 @@ namespace sw
         template <typename IntType>
         static uint32 integerToString( utf8* pBuf, IntType value, const Format& format ) noexcept
         {
-            utf8*  pPtr = pBuf;
+            utf8*  pPointer = pBuf;
             uint64 absoluteValue{ 0 };
 
             if constexpr ( std::is_signed_v<IntType> )
             {
                 if ( value < 0 )
                 {
-                    *pPtr++       = '-';
+                    *pPointer++   = '-';
                     absoluteValue = 0 - static_cast<uint64>( value );
                 }
                 else
                 {
                     if ( format.isShowSign() )
-                        *pPtr++ = '+';
+                        *pPointer++ = '+';
                     absoluteValue = static_cast<uint64>( value );
                 }
             }
             else
             {
                 if ( format.isShowSign() )
-                    *pPtr++ = '+';
+                    *pPointer++ = '+';
                 absoluteValue = static_cast<uint64>( value );
             }
 
-            const optional<uint32> len = tryFastIntConversion( pPtr, absoluteValue, format.getBase() );
+            const optional<uint32> len = tryFastIntConversion( pPointer, absoluteValue, format.getBase() );
             if ( len.has_value() )
-                return static_cast<uint32>( pPtr - pBuf ) + *len;
+                return static_cast<uint32>( pPointer - pBuf ) + *len;
 
-            return static_cast<uint32>( pPtr - pBuf ) + fallbackIntegerToString( pPtr, absoluteValue, format.getBase() );
+            return static_cast<uint32>( pPointer - pBuf ) + fallbackIntegerToString( pPointer, absoluteValue, format.getBase() );
         }
 
         /** @brief 2진수 문자열을 만듭니다. tryFastIntConversion 이 맡지 않는 기수입니다. */
@@ -951,21 +951,21 @@ namespace sw
             if ( base == Format::Base::Binary )
                 return nullopt;
 
-            int32 baseValue = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
-            auto [pPtr, ec] = std::to_chars( pBuf, pBuf + kIntegerBufferSize, value, baseValue );
+            int32 baseValue     = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
+            auto [pPointer, ec] = std::to_chars( pBuf, pBuf + kIntegerBufferSize, value, baseValue );
 
             if ( ec == std::errc{} )
             {
                 if ( base == Format::Base::HexUpper )
                 {
-                    for ( utf8* p = pBuf; p != pPtr; ++p )
+                    for ( utf8* p = pBuf; p != pPointer; ++p )
                     {
                         if ( 'a' <= *p && *p <= 'f' )
                             *p = static_cast<utf8>( *p - 'a' + 'A' );
                     }
                 }
-                *pPtr = '\0';
-                return static_cast<uint32>( pPtr - pBuf );
+                *pPointer = '\0';
+                return static_cast<uint32>( pPointer - pBuf );
             }
             return nullopt;
         }
@@ -1002,7 +1002,7 @@ namespace sw
             // 자릿수를 정했으면 고정 소수점, 아니면(`%#`) 그 타입의 가장 짧은 왕복 표기다 — `to_string` 과 같은 글이 나온다(실수를 글로 바꾸는 규칙은 하나).
             const std::chars_format style = format.isFloatGeneral() ? std::chars_format::general : format.isFloatScientific() ? std::chars_format::scientific
                                                                                                                               : std::chars_format::fixed;
-            auto [pPtr, ec]               = format.hasPrecision() ? std::to_chars( pCurrent, pBuf + kFloatBufferSize, value, style, format.getPrecision() )
+            auto [pPointer, ec]           = format.hasPrecision() ? std::to_chars( pCurrent, pBuf + kFloatBufferSize, value, style, format.getPrecision() )
                                                                   : std::to_chars( pCurrent, pBuf + kFloatBufferSize, value );
 
             // kFloatBufferSize 가 고정소수점 최대 길이를 담으므로 실패할 수 없다. 그래도 실패하면 조용한 쓰레기 값 대신 표시를 남긴다.
@@ -1012,8 +1012,8 @@ namespace sw
                 Memory::copy( pCurrent, "?", 2 );
                 return static_cast<size_t>( pCurrent - pBuf ) + 1;
             }
-            *pPtr = '\0';
-            return static_cast<size_t>( pPtr - pBuf );
+            *pPointer = '\0';
+            return static_cast<size_t>( pPointer - pBuf );
         }
 
         /** @brief 너비 · 정렬 · 0 채움을 적용해 씁니다. 너비가 없으면 write 와 같습니다. */

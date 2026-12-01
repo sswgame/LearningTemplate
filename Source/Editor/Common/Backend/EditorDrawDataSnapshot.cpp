@@ -60,29 +60,29 @@ namespace sw::editor
             }
 
             /** @brief 그리기 데이터를 스냅샷에 복사합니다. 목록 풀은 `appendClonedLists` 를 봅니다. */
-            static void cloneDrawData( const ImDrawData* pSrc, ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned )
+            static void cloneDrawData( const ImDrawData* pSource, ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned )
             {
                 outDrawData.Clear();
 
-                if ( pSrc == nullptr || pSrc->Valid == false )
+                if ( pSource == nullptr || pSource->Valid == false )
                     return;
 
                 outDrawData.Valid            = true;
-                outDrawData.DisplayPos       = pSrc->DisplayPos;
-                outDrawData.DisplaySize      = pSrc->DisplaySize;
-                outDrawData.FramebufferScale = pSrc->FramebufferScale;
+                outDrawData.DisplayPos       = pSource->DisplayPos;
+                outDrawData.DisplaySize      = pSource->DisplaySize;
+                outDrawData.FramebufferScale = pSource->FramebufferScale;
                 // Textures 는 살아 있는 컨텍스트의 프레임별 리스트(&GetPlatformIO().Textures)를 가리킨다.
                 // 스냅샷을 렌더 스레드로 넘기면 다음 프레임의 resize 와 레이스가 나므로 공유하지 않는다.
                 // 텍스처 갱신은 렌더 스레드가 그리기 직전에 한다(ImGuiRenderer::prepareFrame) — 스냅샷은 텍스처 목록을 들지 않는다.
                 outDrawData.Textures = nullptr;
                 // 메인 뷰포트는 컨텍스트 수명 동안 유지되는 영속 객체라 포인터를 그대로 넘겨도 안전하다(그리기는 이 칸을 읽지 않는다 — ImGuiRenderer).
-                outDrawData.OwnerViewport = pSrc->OwnerViewport;
+                outDrawData.OwnerViewport = pSource->OwnerViewport;
 
                 size_t usedCount = 0;
-                appendClonedLists( *pSrc, outDrawData, outListOwned, usedCount );
+                appendClonedLists( *pSource, outDrawData, outListOwned, usedCount );
 
-                outDrawData.TotalIdxCount = pSrc->TotalIdxCount;
-                outDrawData.TotalVtxCount = pSrc->TotalVtxCount;
+                outDrawData.TotalIdxCount = pSource->TotalIdxCount;
+                outDrawData.TotalVtxCount = pSource->TotalVtxCount;
             }
 
             /** @brief 플로팅 뷰포트를 마지막으로 앞에 온 순서로 놓습니다(뒤에 놓인 것이 위에 그려진다). */
@@ -127,9 +127,9 @@ namespace sw::editor
                 for ( const ImGuiViewportP* pViewport : listViewport )
                 {
                     const ImDrawData& drawData = *pViewport->DrawData;
-                    const ImVec2      endPos{ drawData.DisplayPos.x + drawData.DisplaySize.x, drawData.DisplayPos.y + drawData.DisplaySize.y };
+                    const ImVec2      endPosition{ drawData.DisplayPos.x + drawData.DisplaySize.x, drawData.DisplayPos.y + drawData.DisplaySize.y };
                     minPosition = ImMin( minPosition, drawData.DisplayPos );
-                    maxPosition = ImMax( maxPosition, endPos );
+                    maxPosition = ImMax( maxPosition, endPosition );
                 }
 
                 outDrawData.Valid            = true;

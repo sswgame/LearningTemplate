@@ -139,17 +139,17 @@ namespace sw
             const string stem  = string{ StringUtil::trim( string_view{ result }.substr( 0, openAngle ) ) };
             const string inner = string{ StringUtil::trim( string_view{ result }.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) };
 
-            const string         normStem = normalize( stem );
-            const vector<string> listArg  = TypeSpelling::splitCommaRespectingAngles( inner );
+            const string         normStem     = normalize( stem );
+            const vector<string> listArgument = TypeSpelling::splitCommaRespectingAngles( inner );
 
             StringBuilder<constant::buffer::kMax256> rebuilt;
             rebuilt.append( normStem );
             rebuilt.append( '<' );
-            for ( size_t index = 0; index < listArg.size(); ++index )
+            for ( size_t index = 0; index < listArgument.size(); ++index )
             {
                 if ( index > 0 )
                     rebuilt.append( ", " );
-                rebuilt.append( normalize( listArg[index] ) );
+                rebuilt.append( normalize( listArgument[index] ) );
             }
             rebuilt.append( '>' );
             return string( rebuilt.view() );

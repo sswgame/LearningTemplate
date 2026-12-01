@@ -285,10 +285,10 @@ namespace sw
         uint32 getAllocationRound() const { return _currentRound.load( std::memory_order_acquire ); }
         /** @brief 열린 창이 `FullStacks` 이면 true 입니다. */
         bool isRecordingStacks() const { return _bRecordStacks.load( std::memory_order_relaxed ); }
-        /** @brief `FullStacks` 창의 블록 테이블에 @p pPtr 를 넣습니다(스택 테이블에도 없으면 넣는다). 테이블 안의 할당은 세지 않는다. */
-        void addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack );
+        /** @brief `FullStacks` 창의 블록 테이블에 @p pPointer 를 넣습니다(스택 테이블에도 없으면 넣는다). 테이블 안의 할당은 세지 않는다. */
+        void addBlock( void* pPointer, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack );
         /** @brief 창 안에서 태어난 블록(@p allocationRound)이 풀릴 때 창의 값에서 뺍니다. 창 밖 · 닫힌 창의 스탬프이면 아무것도 하지 않는다. */
-        void releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound );
+        void releaseBlock( void* pPointer, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound );
         /** @brief 블록 테이블 · 스택 테이블 · 태그 합계를 비웁니다(창을 열 때). */
         void clearData();
         /** @brief `FullStacks` 창을 닫을 때 테이블을 모아 줄로 만듭니다(테이블은 비운다). */
@@ -410,13 +410,13 @@ namespace sw
          * @brief 메모리 할당을 기록합니다. 추적이 꺼져 있거나 프로파일러 안에서 잡힌 블록은 세지 않습니다(`_bCounted` 가 false).
          * @return 센 여부와 콜 스택 해시
          */
-        [[nodiscard]] AllocationRecord recordAllocation( void* pPtr, size_t size, MemoryTag tag ) override;
+        [[nodiscard]] AllocationRecord recordAllocation( void* pPointer, size_t size, MemoryTag tag ) override;
 
         /**
          * @brief 메모리 해제를 기록합니다. 이 프로파일러가 센 블록만 넘깁니다 — 할당기는 블록 헤더의 기록기 번호로 거른다.
          * @details 센 블록이면 추적을 지금 꺼 두었어도 뺍니다. 할당을 셀 때와 해제를 셀 때가 늘 짝이라 살아 있는 양이 어긋나지 않는다.
          */
-        void recordFree( void* pPtr, size_t size, MemoryTag tag, const AllocationRecord& born ) override;
+        void recordFree( void* pPointer, size_t size, MemoryTag tag, const AllocationRecord& born ) override;
 
         /** @brief 태그별 할당 통계를 지금 스레드 슬롯에서 합쳐 읽은 값입니다(슬롯 수만큼 읽는다 — 할당마다가 아니라 프레임 · 패널에서 부른다). 최고치도 이때 올린다. */
         MemoryProfileStats getStats( MemoryTag tag ) const;

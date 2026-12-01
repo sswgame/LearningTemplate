@@ -94,7 +94,7 @@ def previous_token(text: str, index: int) -> str:
 
 
 TYPE_HEAD = re.compile(r"(?:^|[\s;{}])(?:template\s*<.*>\s*)?(class|struct|union|enum(?:\s+class|\s+struct)?)\b\s*(?:alignas\s*\([^)]*\)\s*)?(?:(?:SW_\w+|\[\[[^\]]*\]\])\s*)*(?:\w+::)*(\w*)", re.S)
-BODY_PREV_KEYWORDS = ("const", "override", "final", "noexcept", "try", "mutable")
+BODY_PREVIOUS_KEYWORDS = ("const", "override", "final", "noexcept", "try", "mutable")
 
 
 def remove_angle_groups(text: str) -> str:
@@ -225,7 +225,7 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
                 index = code.find(";", close) + 1
                 statement_start = index
                 continue
-            if (token and (token[0].isalnum() or token[0] == "_") and token not in BODY_PREV_KEYWORDS) or token in (">", "]", "=", ","):
+            if (token and (token[0].isalnum() or token[0] == "_") and token not in BODY_PREVIOUS_KEYWORDS) or token in (">", "]", "=", ","):
                 index = match_brace(code, index) + 1  # 중괄호 초기화 — 문장을 잇는다
                 continue
             close = match_brace(code, index)  # 함수 본문

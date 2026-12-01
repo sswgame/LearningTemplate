@@ -80,18 +80,18 @@ namespace sw
 
 #if SW_PROFILER_BACKEND_COMPILED
             /** @brief Core 할당 관찰 → 활성 출력. 받는 쪽은 할당하지 않는다(Tracy 는 자기 할당기를 쓴다). */
-            static void onAllocateObserved( const void* pPtr, size_t size, MemoryTag tag )
+            static void onAllocateObserved( const void* pPointer, size_t size, MemoryTag tag )
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
-                    pBackend->onAllocate( pPtr, size, MemoryProfiler::getMemoryTagName( tag ) );
+                    pBackend->onAllocate( pPointer, size, MemoryProfiler::getMemoryTagName( tag ) );
             }
 
-            static void onFreeObserved( const void* pPtr, MemoryTag tag )
+            static void onFreeObserved( const void* pPointer, MemoryTag tag )
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
-                    pBackend->onFree( pPtr, MemoryProfiler::getMemoryTagName( tag ) );
+                    pBackend->onFree( pPointer, MemoryProfiler::getMemoryTagName( tag ) );
             }
 
             static constexpr MemoryAllocationObserver kObserver{ &onAllocateObserved, &onFreeObserved };

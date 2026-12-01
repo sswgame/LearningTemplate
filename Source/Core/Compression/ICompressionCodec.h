@@ -58,34 +58,34 @@ namespace sw
 
         /**
          * @brief 데이터를 압축합니다.
-         * @param pSrc 원본 데이터
-         * @param srcSize 원본 데이터 크기(바이트)
-         * @param pDst 압축 결과를 쓸 버퍼
-         * @param dstCapacity 대상 버퍼 용량(바이트)
+         * @param pSource 원본 데이터
+         * @param sourceSize 원본 데이터 크기(바이트)
+         * @param pDestination 압축 결과를 쓸 버퍼
+         * @param destinationCapacity 대상 버퍼 용량(바이트)
          * @param outCompressedSize 실제로 쓴 압축 데이터 크기(바이트)
          * @param compressionLevel 압축 레벨
          * @return 성공하면 true
          */
-        virtual bool compress( const void* pSrc,
-                               size_t      srcSize,
-                               void*       pDst,
-                               size_t      dstCapacity,
+        virtual bool compress( const void* pSource,
+                               size_t      sourceSize,
+                               void*       pDestination,
+                               size_t      destinationCapacity,
                                size_t&     outCompressedSize,
                                int32       compressionLevel ) = 0;
 
         /**
          * @brief 압축된 데이터를 풀어 원본으로 복원합니다.
-         * @param pSrc 압축 데이터
-         * @param srcSize 압축 데이터 크기(바이트)
-         * @param pDst 복원 결과를 쓸 버퍼
-         * @param dstCapacity 대상 버퍼 용량(바이트)
+         * @param pSource 압축 데이터
+         * @param sourceSize 압축 데이터 크기(바이트)
+         * @param pDestination 복원 결과를 쓸 버퍼
+         * @param destinationCapacity 대상 버퍼 용량(바이트)
          * @param outUncompressedSize 실제로 쓴 복원 데이터 크기(바이트)
          * @return 성공하면 true
          */
-        virtual bool decompress( const void* pSrc,
-                                 size_t      srcSize,
-                                 void*       pDst,
-                                 size_t      dstCapacity,
+        virtual bool decompress( const void* pSource,
+                                 size_t      sourceSize,
+                                 void*       pDestination,
+                                 size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) = 0;
     };
 } // namespace sw

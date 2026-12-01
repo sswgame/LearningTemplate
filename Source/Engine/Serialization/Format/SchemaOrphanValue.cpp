@@ -23,22 +23,22 @@ namespace sw
     {
         struct SchemaMigrateInternal
         {
-            static bool constructWithDefaultCtor( void* pPtr, const TypeInfo& typeInfo )
+            static bool constructWithDefaultCtor( void* pPointer, const TypeInfo& typeInfo )
             {
                 const FunctionInfo* pCtor = typeInfo.findMethod( hashed_string( "$ctor" ) );
                 if ( pCtor == nullptr || pCtor->_invoker.isBound() == false )
                     return false;
-                pCtor->_invoker( pPtr, TaskArgs{} );
+                pCtor->_invoker( pPointer, TaskArgs{} );
                 return true;
             }
 
-            static bool destroyIfDefaultConstructed( void* pPtr, const TypeInfo& typeInfo )
+            static bool destroyIfDefaultConstructed( void* pPointer, const TypeInfo& typeInfo )
             {
                 const FunctionInfo* pCtor          = typeInfo.findMethod( hashed_string( "$ctor" ) );
                 const bool          bCannotDestroy = pCtor == nullptr || pCtor->_invoker.isBound() == false || typeInfo._destroyInstance == nullptr;
                 if ( bCannotDestroy )
                     return false;
-                typeInfo._destroyInstance( pPtr );
+                typeInfo._destroyInstance( pPointer );
                 return true;
             }
 

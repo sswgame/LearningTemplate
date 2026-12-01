@@ -435,11 +435,11 @@ SW_TEST_CASE( MathTest, MathUtilAlignZeroAndRandomRangeEdgeCases )
     // 3) int8 / uint8 8비트 정수 타입 전달 시 승격 및 안전한 범위 추출
     for ( int32 iter = 0; iter < 10; ++iter )
     {
-        int8 s8Val = sw::MathUtil::getRandomRange( static_cast<int8>( -5 ), static_cast<int8>( 5 ) );
-        SW_EXPECT_TRUE( -5 <= s8Val && s8Val <= 5 );
+        int8 s8Value = sw::MathUtil::getRandomRange( static_cast<int8>( -5 ), static_cast<int8>( 5 ) );
+        SW_EXPECT_TRUE( -5 <= s8Value && s8Value <= 5 );
 
-        uint8 u8Val = sw::MathUtil::getRandomRange( static_cast<uint8>( 10 ), static_cast<uint8>( 20 ) );
-        SW_EXPECT_TRUE( 10 <= u8Val && u8Val <= 20 );
+        uint8 u8Value = sw::MathUtil::getRandomRange( static_cast<uint8>( 10 ), static_cast<uint8>( 20 ) );
+        SW_EXPECT_TRUE( 10 <= u8Value && u8Value <= 20 );
     }
 }
 

@@ -726,9 +726,9 @@ namespace sw
         GameObjectManager* pManager = _pOwnerManager;
         pManager->deferStructuralChange( [pManager, objectID, deferred = std::move( func )]()
         {
-            GameObject* pObj = pManager->findGameObjectByID( objectID );
-            if ( pObj != nullptr )
-                deferred( *pObj );
+            GameObject* pObject = pManager->findGameObjectByID( objectID );
+            if ( pObject != nullptr )
+                deferred( *pObject );
         } );
     }
 

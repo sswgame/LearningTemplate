@@ -49,11 +49,11 @@ function(sw_skip_unity_for_test_sources TARGET_NAME)
 		if(NOT source MATCHES "\\.(c|cc|cpp|cxx)$" OR source MATCHES "^\\$<")
 			continue()
 		endif()
-		cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${source_dir}" NORMALIZE OUTPUT_VARIABLE src_path)
-		if(NOT src_path MATCHES "${SW_TEST_SOURCE_REGEX}")
+		cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
+		if(NOT source_path MATCHES "${SW_TEST_SOURCE_REGEX}")
 			continue()
 		endif()
-		set_source_files_properties("${src_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 	endforeach()
 endfunction()
 
@@ -78,21 +78,21 @@ function(sw_skip_unity_for_x11_sources TARGET_NAME)
 		endif()
 
 		if(IS_ABSOLUTE "${source}")
-			set(src_path "${source}")
+			set(source_path "${source}")
 		else()
-			set(src_path "${source_dir}/${source}")
+			set(source_path "${source_dir}/${source}")
 		endif()
 
 		# 생성 파일은 configure 때 아직 없다 — X11 을 include 하지도 않는다.
-		if(NOT EXISTS "${src_path}")
+		if(NOT EXISTS "${source_path}")
 			continue()
 		endif()
 
-		file(STRINGS "${src_path}" list_x11_include ENCODING UTF-8 LIMIT_COUNT 1
+		file(STRINGS "${source_path}" list_x11_include ENCODING UTF-8 LIMIT_COUNT 1
 			REGEX "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Foundation/X11Headers\\.h)")
 
 		if(list_x11_include)
-			set_source_files_properties("${src_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+			set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 		endif()
 	endforeach()
 endfunction()

@@ -98,18 +98,18 @@ namespace sw
 
     TaskNode* TaskNodePool::allocate()
     {
-        TaskNode* pMem{ nullptr };
-        if ( _freeQueue.dequeue( pMem ) == false || pMem == nullptr )
+        TaskNode* pMemory{ nullptr };
+        if ( _freeQueue.dequeue( pMemory ) == false || pMemory == nullptr )
         {
             {
                 ScopedLock<mutex> lock{ _slabMutex };
                 if ( _listOverflowFree.empty() == false )
                 {
-                    pMem = _listOverflowFree.back();
+                    pMemory = _listOverflowFree.back();
                     _listOverflowFree.pop_back();
                 }
             }
-            if ( pMem == nullptr )
+            if ( pMemory == nullptr )
             {
                 MemoryBlock slab  = MemoryBlock::allocate( sizeof( TaskNode ) * kSlabSize );
                 TaskNode*   pSlab = slab.getAs<TaskNode>();
@@ -131,22 +131,22 @@ namespace sw
                         _listOverflowFree.push_back( &pSlab[index] );
                     }
                 }
-                pMem = &pSlab[0];
+                pMemory = &pSlab[0];
             }
         }
 
-        pMem->_unresolvedDependencies.store( 1, std::memory_order_relaxed );
-        pMem->_pendingChildren.store( 1, std::memory_order_relaxed );
-        pMem->_bScheduled.store( false, std::memory_order_relaxed );
-        pMem->_bSubmitted.store( false, std::memory_order_relaxed );
-        pMem->_bCancelled.store( false, std::memory_order_relaxed );
-        pMem->_bParallelGroupParent.store( false, std::memory_order_relaxed );
-        pMem->_refCount.store( 1, std::memory_order_relaxed );
-        pMem->_pParent = nullptr;
-        pMem->setName( {} );
-        pMem->_affinity = TaskThreadAffinity::Any;
-        pMem->_priority = Priority::Normal;
-        return pMem;
+        pMemory->_unresolvedDependencies.store( 1, std::memory_order_relaxed );
+        pMemory->_pendingChildren.store( 1, std::memory_order_relaxed );
+        pMemory->_bScheduled.store( false, std::memory_order_relaxed );
+        pMemory->_bSubmitted.store( false, std::memory_order_relaxed );
+        pMemory->_bCancelled.store( false, std::memory_order_relaxed );
+        pMemory->_bParallelGroupParent.store( false, std::memory_order_relaxed );
+        pMemory->_refCount.store( 1, std::memory_order_relaxed );
+        pMemory->_pParent = nullptr;
+        pMemory->setName( {} );
+        pMemory->_affinity = TaskThreadAffinity::Any;
+        pMemory->_priority = Priority::Normal;
+        return pMemory;
     }
 
     void TaskNodePool::deallocate( TaskNode* pNode )

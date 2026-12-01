@@ -146,20 +146,20 @@ namespace sw
         return _pOpenFile->_path;
     }
 
-    bool AsyncFileHandle::readAt( uint64 offset, void* pDst, size_t size ) const
+    bool AsyncFileHandle::readAt( uint64 offset, void* pDestination, size_t size ) const
     {
         if ( _pOpenFile == nullptr )
             return false;
         if ( size == 0 )
             return true;
-        if ( pDst == nullptr )
+        if ( pDestination == nullptr )
             return false;
         if ( _pOpenFile->_pMemoryBytes != nullptr )
         {
             const uint64 fileSize = _pOpenFile->_size;
             if ( offset > fileSize || size > fileSize - offset )
                 return false;
-            std::memcpy( pDst, _pOpenFile->_pMemoryBytes->data() + offset, size );
+            std::memcpy( pDestination, _pOpenFile->_pMemoryBytes->data() + offset, size );
             return true;
         }
         SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", _pOpenFile->_path );
@@ -167,7 +167,7 @@ namespace sw
         const uint64 fileSize = _pOpenFile->_size;
         if ( offset > fileSize || size > fileSize - offset )
             return false; // 구간 파일은 OS 파일 끝이 아니라 구간 끝에서 멈춘다
-        const bool bRead = PlatformFileUtil::readNativeFileAt( _pOpenFile->_handle, _pOpenFile->_baseOffset + offset, pDst, size, readBytes );
+        const bool bRead = PlatformFileUtil::readNativeFileAt( _pOpenFile->_handle, _pOpenFile->_baseOffset + offset, pDestination, size, readBytes );
         return bRead && readBytes == size;
     }
 

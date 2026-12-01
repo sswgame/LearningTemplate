@@ -42,11 +42,11 @@ namespace sw
             struct GLXXErrorScope
             {
                 Display*      _pDpy{ nullptr };
-                XErrorHandler _prev{ nullptr };
+                XErrorHandler _previous{ nullptr };
 
                 explicit GLXXErrorScope( Display* pDpy )
                     : _pDpy{ pDpy }
-                    , _prev{ XSetErrorHandler( &GLXPlatformContextInternal::glxXErrorHandler ) }
+                    , _previous{ XSetErrorHandler( &GLXPlatformContextInternal::glxXErrorHandler ) }
                 {
                     GLXPlatformContextInternal::t_glxXError = 0;
                 }
@@ -55,7 +55,7 @@ namespace sw
                 {
                     if ( _pDpy != nullptr )
                         XSync( _pDpy, 0 );
-                    XSetErrorHandler( _prev );
+                    XSetErrorHandler( _previous );
                 }
 
                 bool failed()

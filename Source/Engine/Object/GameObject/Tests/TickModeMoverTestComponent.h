@@ -141,7 +141,7 @@ namespace sw
 
         static constexpr uint32 kChainSubTick = 9;
 
-        TickModeChainTestComponent* _pPrev{ nullptr }; ///< 앞 고리(없으면 사슬의 머리 — 선행 조건 없이 파도에서 돈다)
+        TickModeChainTestComponent* _pPrevious{ nullptr }; ///< 앞 고리(없으면 사슬의 머리 — 선행 조건 없이 파도에서 돈다)
         float32                     _value = 0.0f;
         float32                     _gain  = 1.0f;
         uint32                      _frame = 0;
@@ -157,7 +157,7 @@ namespace sw
         {
             (void)subTickID;
             ++_frame;
-            const float32 previous = _pPrev != nullptr ? _pPrev->_value : static_cast<float32>( _frame );
+            const float32 previous = _pPrevious != nullptr ? _pPrevious->_value : static_cast<float32>( _frame );
             _value                 = previous * 0.5f + _gain + context.getDeltaTime().count();
         }
     };

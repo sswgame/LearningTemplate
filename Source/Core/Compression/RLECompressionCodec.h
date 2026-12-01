@@ -23,17 +23,17 @@ namespace sw
         size_t               compressBound( size_t uncompressedSize ) const override;
         size_t               decompressBound( size_t compressedSize ) const override;
 
-        bool compress( const void* pSrc,
-                       size_t      srcSize,
-                       void*       pDst,
-                       size_t      dstCapacity,
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
                        size_t&     outCompressedSize,
                        int32       compressionLevel ) override;
 
-        bool decompress( const void* pSrc,
-                         size_t      srcSize,
-                         void*       pDst,
-                         size_t      dstCapacity,
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
                          size_t&     outUncompressedSize ) override;
     };
 } // namespace sw
@@ -60,17 +60,17 @@ namespace sw
         size_t               compressBound( size_t uncompressedSize ) const override;
         size_t               decompressBound( size_t compressedSize ) const override;
 
-        bool compress( const void* pSrc,
-                       size_t      srcSize,
-                       void*       pDst,
-                       size_t      dstCapacity,
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
                        size_t&     outCompressedSize,
                        int32       compressionLevel ) override;
 
-        bool decompress( const void* pSrc,
-                         size_t      srcSize,
-                         void*       pDst,
-                         size_t      dstCapacity,
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
                          size_t&     outUncompressedSize ) override;
     };
 } // namespace sw

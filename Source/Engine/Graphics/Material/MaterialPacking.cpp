@@ -210,12 +210,12 @@ namespace sw
              *          `Float4` 인 `ChannelMask` 를 쓰면 4바이트 칸에 16바이트를 씁니다.
              *          조용히 넘치는 대신 쓰지 않고 false 를 반환합니다(부르는 쪽이 경고합니다).
              */
-            [[nodiscard]] static bool writeBoundedValue( void* pDst, size_t packSize, const void* pSrc, size_t byteCount )
+            [[nodiscard]] static bool writeBoundedValue( void* pDestination, size_t packSize, const void* pSource, size_t byteCount )
             {
-                const bool bInvalidBoundedWrite = pDst == nullptr || pSrc == nullptr || byteCount > packSize;
+                const bool bInvalidBoundedWrite = pDestination == nullptr || pSource == nullptr || byteCount > packSize;
                 if ( bInvalidBoundedWrite )
                     return false;
-                Memory::copy( pDst, pSrc, byteCount );
+                Memory::copy( pDestination, pSource, byteCount );
                 return true;
             }
 
@@ -241,10 +241,10 @@ namespace sw
              * @brief 숫자 글을 셰이더 타입의 칸들로 씁니다. 색인지는 @p cpuType 이 정한다 — 색의 셰이더 타입은 `Float4` 라(`getDefaultShaderTypeFor` · 리플렉션 · XML) 셰이더 타입으로는 가릴 수 없다.
              * @param bDecodeSRGB `isSRGBColor` — 읽은 RGB 를 선형으로 풀어 쓴다.
              */
-            [[nodiscard]] static bool writeNumericValue( void* pDst, size_t packSize, MaterialPropertyKind cpuType, MaterialPropertyKind shaderType, string_view value, bool bDecodeSRGB )
+            [[nodiscard]] static bool writeNumericValue( void* pDestination, size_t packSize, MaterialPropertyKind cpuType, MaterialPropertyKind shaderType, string_view value, bool bDecodeSRGB )
             {
                 const uint32 need                  = MaterialPacking::computePackedSizeOf( shaderType );
-                const bool   bInvalidPackArguments = need == 0 || packSize < need || pDst == nullptr;
+                const bool   bInvalidPackArguments = need == 0 || packSize < need || pDestination == nullptr;
                 if ( bInvalidPackArguments )
                     return false;
 
@@ -302,28 +302,28 @@ namespace sw
                     decodeSRGBWords( arrFloat, colorWords );
                     Memory::copy( arrWord, arrFloat, colorWords * sizeof( float32 ) );
                 }
-                Memory::copy( pDst, arrWord, need );
+                Memory::copy( pDestination, arrWord, need );
                 return true;
             }
-            // `packPropertyIntoBuffer` 의 종류별 쓰기 — 셰이더 타입에 맞는 바이트를 pDst 의 packSize 안에 쓴다.
+            // `packPropertyIntoBuffer` 의 종류별 쓰기 — 셰이더 타입에 맞는 바이트를 pDestination 의 packSize 안에 쓴다.
 
             /** @brief Bool — 셰이더가 float(Range 포함)면 1.0 · 0.0, 아니면 1 · 0 입니다. 읽지 못한 글이면 false 입니다. */
-            [[nodiscard]] static bool packBool( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, uint8* pDst, uint32 packSize )
+            [[nodiscard]] static bool packBool( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, uint8* pDestination, uint32 packSize )
             {
                 bool bValue{ false };
                 if ( MaterialPacking::parseBoolToken( value, prop._name, "Material.BooleanValueUnreadable", bValue ) == false )
                     return false;
-                const uint32 boolVal = bValue ? 1u : 0u;
+                const uint32 boolValue = bValue ? 1u : 0u;
                 if ( shaderType == MaterialPropertyKind::Float || shaderType == MaterialPropertyKind::Range )
                 {
-                    const float32 floatVal = boolVal != 0 ? 1.0f : 0.0f;
-                    return writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
+                    const float32 floatValue = boolValue != 0 ? 1.0f : 0.0f;
+                    return writeBoundedValue( pDestination, packSize, &floatValue, sizeof( floatValue ) );
                 }
-                return writeBoundedValue( pDst, packSize, &boolVal, sizeof( boolVal ) );
+                return writeBoundedValue( pDestination, packSize, &boolValue, sizeof( boolValue ) );
             }
 
             /** @brief Enum · BitFlag — 열거자 이름(BitFlag 면 `|` 조합)을 값으로 풀어 셰이더 타입(Int · Float · Uint)으로 씁니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool packEnum( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, bool bFlags, uint8* pDst, uint32 packSize )
+            [[nodiscard]] static bool packEnum( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, bool bFlags, uint8* pDestination, uint32 packSize )
             {
                 int64 enumValue{ 0 };
                 if ( tryParseEnumOrFlags( prop, value, bFlags, enumValue ) == false )
@@ -333,20 +333,20 @@ namespace sw
                 }
                 if ( bFlags == false && shaderType == MaterialPropertyKind::Int )
                 {
-                    const int32 intVal = static_cast<int32>( enumValue );
-                    return writeBoundedValue( pDst, packSize, &intVal, sizeof( intVal ) );
+                    const int32 intValue = static_cast<int32>( enumValue );
+                    return writeBoundedValue( pDestination, packSize, &intValue, sizeof( intValue ) );
                 }
                 if ( bFlags == false && shaderType == MaterialPropertyKind::Float )
                 {
-                    const float32 floatVal = static_cast<float32>( enumValue );
-                    return writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
+                    const float32 floatValue = static_cast<float32>( enumValue );
+                    return writeBoundedValue( pDestination, packSize, &floatValue, sizeof( floatValue ) );
                 }
                 const uint32 uEnumValue = static_cast<uint32>( enumValue );
-                return writeBoundedValue( pDst, packSize, &uEnumValue, sizeof( uEnumValue ) );
+                return writeBoundedValue( pDestination, packSize, &uEnumValue, sizeof( uEnumValue ) );
             }
 
             /** @brief ChannelMask — 셰이더가 float4 면 채널마다 1.0 · 0.0, 아니면 비트 마스크입니다. 읽지 못한 글이면 false 입니다. */
-            [[nodiscard]] static bool packChannelMask( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, uint8* pDst, uint32 packSize )
+            [[nodiscard]] static bool packChannelMask( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, uint8* pDestination, uint32 packSize )
             {
                 uint32 mask{ 0 };
                 if ( tryParseChannelMask( value, mask ) == false )
@@ -362,9 +362,9 @@ namespace sw
                         ( mask & 4 ) != 0 ? 1.0f : 0.0f,
                         ( mask & 8 ) != 0 ? 1.0f : 0.0f,
                     };
-                    return writeBoundedValue( pDst, packSize, arrComp, sizeof( arrComp ) );
+                    return writeBoundedValue( pDestination, packSize, arrComp, sizeof( arrComp ) );
                 }
-                return writeBoundedValue( pDst, packSize, &mask, sizeof( mask ) );
+                return writeBoundedValue( pDestination, packSize, &mask, sizeof( mask ) );
             }
 
             /**
@@ -372,7 +372,7 @@ namespace sw
              * @details 붙은 텍스처가 없으면 0 이 아니라 kInvalidIndex 를 넣는다. 0 은 Vulkan 에서 첫 번째 텍스처라는 유효한 인덱스다(DX12 는 0 을
              *          null 텍스처로 비워 둔다 — D3D12RHIDevice::kNullTextureBindlessIndex). 셰이더의 Bindless::sampleIndex 는 kInvalidIndex 를 "텍스처 없음" 으로 처리한다.
              */
-            [[nodiscard]] static bool packTextureIndex( const MaterialProperty& prop, string_view value, uint8* pDst, uint32 packSize )
+            [[nodiscard]] static bool packTextureIndex( const MaterialProperty& prop, string_view value, uint8* pDestination, uint32 packSize )
             {
                 uint32 textureIndex = prop._textureIndex;
                 if ( textureIndex == kInvalidDescriptorIndex && value.empty() == false )
@@ -381,21 +381,21 @@ namespace sw
                     if ( StringUtil::parseUint64( value, numericVal, 0 ) && numericVal <= MathUtil::kMaxUInt32 ) // 넘치는 값이 잘려 유효한 인덱스가 되지 않는다
                         textureIndex = static_cast<uint32>( numericVal );
                 }
-                return writeBoundedValue( pDst, packSize, &textureIndex, sizeof( textureIndex ) );
+                return writeBoundedValue( pDestination, packSize, &textureIndex, sizeof( textureIndex ) );
             }
 
             /** @brief Range — float 로 읽어 [min, max] 로 자릅니다(min < max 일 때). 못 읽는 글(빈 글 포함)이면 0 으로 쓰지 않고 false 입니다. */
-            [[nodiscard]] static bool packRange( const MaterialProperty& prop, string_view value, uint8* pDst, uint32 packSize )
+            [[nodiscard]] static bool packRange( const MaterialProperty& prop, string_view value, uint8* pDestination, uint32 packSize )
             {
-                float32 floatVal{ 0.0f };
-                if ( StringUtil::parseFloat( value, floatVal ) == false )
+                float32 floatValue{ 0.0f };
+                if ( StringUtil::parseFloat( value, floatValue ) == false )
                 {
                     SW_LOG_ERROR_ID( "Material.ParameterNumberUnreadable", "Material parameter '%#' has an unreadable number '%#'", prop._name, value );
                     return false;
                 }
                 if ( prop._min < prop._max )
-                    floatVal = MathUtil::clamp( floatVal, prop._min, prop._max );
-                return writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
+                    floatValue = MathUtil::clamp( floatValue, prop._min, prop._max );
+                return writeBoundedValue( pDestination, packSize, &floatValue, sizeof( floatValue ) );
             }
 
             /** @brief 프로퍼티의 셰이더 타입입니다. 비어 있으면(리플렉션 전) 종류의 기본입니다. */
@@ -474,11 +474,11 @@ namespace sw
                 const uint32 packSize = resolvePackSize( prop, shaderType );
                 if ( buffer.size() < prop._offset + packSize )
                     buffer.resize( prop._offset + packSize, 0 );
-                uint8* pDst = buffer.data() + prop._offset;
+                uint8* pDestination = buffer.data() + prop._offset;
                 if ( bRange )
                 {
-                    const float32 floatVal = prop._min < prop._max ? MathUtil::clamp( pValue[0], prop._min, prop._max ) : pValue[0];
-                    return writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
+                    const float32 floatValue = prop._min < prop._max ? MathUtil::clamp( pValue[0], prop._min, prop._max ) : pValue[0];
+                    return writeBoundedValue( pDestination, packSize, &floatValue, sizeof( floatValue ) );
                 }
 
                 const uint32 need = MaterialPacking::computePackedSizeOf( shaderType );
@@ -495,7 +495,7 @@ namespace sw
                     arrWord[3] = 1.0f;
                 if ( bDecodeSRGB )
                     decodeSRGBWords( arrWord, MathUtil::min( wordCount, 3u ) );
-                Memory::copy( pDst, arrWord, need );
+                Memory::copy( pDestination, arrWord, need );
                 return true;
             }
         };
@@ -653,27 +653,27 @@ namespace sw
         if ( buffer.size() < prop._offset + packSize )
             buffer.resize( prop._offset + packSize, 0 );
 
-        uint8* pDst = buffer.data() + prop._offset;
+        uint8* pDestination = buffer.data() + prop._offset;
 
         // 종류마다 쓰기 함수 하나인 짧은 디스패처다(긴 경우는 MaterialPackingInternal::pack* 에 있다).
         using Pack = MaterialPackingInternal;
         switch ( prop._type )
         {
             case MaterialPropertyKind::Bool:
-                return Pack::packBool( prop, value, shaderType, pDst, packSize );
+                return Pack::packBool( prop, value, shaderType, pDestination, packSize );
             case MaterialPropertyKind::Enum:
-                return Pack::packEnum( prop, value, shaderType, false, pDst, packSize );
+                return Pack::packEnum( prop, value, shaderType, false, pDestination, packSize );
             case MaterialPropertyKind::BitFlag:
-                return Pack::packEnum( prop, value, shaderType, true, pDst, packSize );
+                return Pack::packEnum( prop, value, shaderType, true, pDestination, packSize );
             case MaterialPropertyKind::ChannelMask:
-                return Pack::packChannelMask( prop, value, shaderType, pDst, packSize );
+                return Pack::packChannelMask( prop, value, shaderType, pDestination, packSize );
             case MaterialPropertyKind::Texture2D:
             case MaterialPropertyKind::TextureCube:
             case MaterialPropertyKind::Texture3D:
             case MaterialPropertyKind::Texture2DArray:
-                return Pack::packTextureIndex( prop, value, pDst, packSize );
+                return Pack::packTextureIndex( prop, value, pDestination, packSize );
             case MaterialPropertyKind::Range:
-                return Pack::packRange( prop, value, pDst, packSize );
+                return Pack::packRange( prop, value, pDestination, packSize );
             case MaterialPropertyKind::Color:
             case MaterialPropertyKind::Float:
             case MaterialPropertyKind::Float2:
@@ -688,13 +688,13 @@ namespace sw
             case MaterialPropertyKind::Int2:
             case MaterialPropertyKind::Int3:
             case MaterialPropertyKind::Int4:
-                return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
+                return MaterialPackingInternal::writeNumericValue( pDestination, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
             case MaterialPropertyKind::Keyword:
             case MaterialPropertyKind::Unknown:
             case MaterialPropertyKind::Count:
                 return false;
         }
-        return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
+        return MaterialPackingInternal::writeNumericValue( pDestination, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
     }
 
     bool MaterialPacking::packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer )

@@ -177,11 +177,11 @@ namespace sw
         const bool                            bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
         const bool                            bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
         VulkanRHIDevice::VulkanTextureRecord* pSrc             = bSourceBack ? nullptr : _pDevice->resolveTexture( blit.getSource() );
-        VulkanRHIDevice::VulkanTextureRecord* pDst             = bDestinationBack ? nullptr : _pDevice->resolveTexture( blit.getDestination() );
+        VulkanRHIDevice::VulkanTextureRecord* pDestination     = bDestinationBack ? nullptr : _pDevice->resolveTexture( blit.getDestination() );
         const VkImage                         backImage        = _pDevice->_swapChain.getCurrentImage();
-        const VkImage                         srcImage         = bSourceBack ? backImage : ( pSrc != nullptr ? pSrc->_image : VK_NULL_HANDLE );
-        const VkImage                         dstImage         = bDestinationBack ? backImage : ( pDst != nullptr ? pDst->_image : VK_NULL_HANDLE );
-        if ( srcImage == VK_NULL_HANDLE || dstImage == VK_NULL_HANDLE )
+        const VkImage                         sourceImage      = bSourceBack ? backImage : ( pSrc != nullptr ? pSrc->_image : VK_NULL_HANDLE );
+        const VkImage                         destinationImage = bDestinationBack ? backImage : ( pDestination != nullptr ? pDestination->_image : VK_NULL_HANDLE );
+        if ( sourceImage == VK_NULL_HANDLE || destinationImage == VK_NULL_HANDLE )
             return;
 
         // 스왑체인 이미지는 PRESENT_SRC 로 끝나 있다(Present 패스 · 캡처 블릿).
@@ -194,7 +194,7 @@ namespace sw
         if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-            _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            _pDevice->transitionTextureLayout( cmd, *pDestination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
 
         // 크기가 같은 밉 0 · 면 0 이다(공용 입구가 맞췄다). 형식이 같으면 복사(vkCmdCopyImage)이고, RGBA8 ↔ BGRA8 이면 형식 변환을 하는 블릿이다 — 장치가 두 형식의
         // BLIT_SRC · BLIT_DST 를 가질 때만 공용 입구가 받는다(`_bBlitChannelSwizzle`). 크기가 같아 NEAREST 가 그대로 옮긴다.
@@ -209,7 +209,7 @@ namespace sw
             region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
             region.dstSubresource.layerCount = 1;
             region.dstOffsets[1]             = extent;
-            vkCmdBlitImage( cmd, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST );
+            vkCmdBlitImage( cmd, sourceImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, destinationImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST );
         }
         else
         {
@@ -219,7 +219,7 @@ namespace sw
             region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
             region.dstSubresource.layerCount = 1;
             region.extent                    = { blit.getWidth(), blit.getHeight(), 1 };
-            vkCmdCopyImage( cmd, srcImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
+            vkCmdCopyImage( cmd, sourceImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, destinationImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region );
         }
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 PRESENT_SRC), 대상은 렌더 타깃(백버퍼는 PRESENT_SRC)으로 남는다(`IRHIPassCommandList::blitTexture`).
@@ -230,7 +230,7 @@ namespace sw
         if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-            _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            _pDevice->transitionTextureLayout( cmd, *pDestination, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
     }
 
     // 단일 전이도 묶음과 같은 길(원소 하나)을 지난다 — 상태 표 · 건너뛰기 규칙이 한 벌이다(버퍼의 `transitionBufferNative` 와 같다).
@@ -341,20 +341,20 @@ namespace sw
 
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                VulkanRHIDevice::VulkanTextureRecord* pTex = _pDevice->resolveTexture( key._arrColor[colorIndex] );
-                if ( pTex == nullptr )
+                VulkanRHIDevice::VulkanTextureRecord* pTexture = _pDevice->resolveTexture( key._arrColor[colorIndex] );
+                if ( pTexture == nullptr )
                     return RHIRenderPassBeginResult::Failed;
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
                 // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 다른 밉을 읽는 다운샘플 체인이 그 밉의 레이아웃을 지킨다(R-10).
-                _pDevice->transitionTextureLayout( cmd, *pTex, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
+                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
             }
             if ( key._depth != nullptr )
             {
-                VulkanRHIDevice::VulkanTextureRecord* pTex = _pDevice->resolveTexture( key._depth );
-                if ( pTex == nullptr )
+                VulkanRHIDevice::VulkanTextureRecord* pTexture = _pDevice->resolveTexture( key._depth );
+                if ( pTexture == nullptr )
                     return RHIRenderPassBeginResult::Failed;
                 const uint32 aspect = _pDevice->depthAspectMask();
-                _pDevice->transitionTextureLayout( cmd, *pTex, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._depthMip, 1u, 0u, RHISubresourceRange::kAll } );
+                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._depthMip, 1u, 0u, RHISubresourceRange::kAll } );
             }
 
             VulkanRHIRenderPassCache::CompositeRecord composite{};
@@ -382,17 +382,17 @@ namespace sw
             RHITextureHandle colorTarget = ( colorCount > 0 ) ? colorHandles[0] : kRHIBackBufferTexture;
             if ( colorTarget != kRHIBackBufferTexture )
             {
-                VulkanRHIDevice::VulkanTextureRecord* pTex                      = _pDevice->resolveTexture( colorTarget );
+                VulkanRHIDevice::VulkanTextureRecord* pTexture                  = _pDevice->resolveTexture( colorTarget );
                 const uint32                          mip                       = beginInfo._arrColorTargetMip[0];
-                const bool                            bColorTargetNotRenderable = pTex == nullptr || pTex->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip ) == VK_NULL_HANDLE || pTex->_renderPass == VK_NULL_HANDLE;
+                const bool                            bColorTargetNotRenderable = pTexture == nullptr || pTexture->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip ) == VK_NULL_HANDLE || pTexture->_renderPass == VK_NULL_HANDLE;
                 if ( bColorTargetNotRenderable )
                     return RHIRenderPassBeginResult::Failed;
 
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-                _pDevice->transitionTextureLayout( cmd, *pTex, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
-                renderPass  = pTex->_renderPass;
-                framebuffer = pTex->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip );
-                extent      = { MathUtil::max( pTex->_width >> mip, 1u ), MathUtil::max( pTex->_height >> mip, 1u ) };
+                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
+                renderPass  = pTexture->_renderPass;
+                framebuffer = pTexture->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip );
+                extent      = { MathUtil::max( pTexture->_width >> mip, 1u ), MathUtil::max( pTexture->_height >> mip, 1u ) };
             }
             else
             {

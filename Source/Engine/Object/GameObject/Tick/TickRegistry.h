@@ -242,7 +242,7 @@ namespace sw
          * @brief 오브젝트의 틱 멤버십이 바뀌었다고 표시합니다. 다음 `refresh` 가 그 항목을 다시 만듭니다. 아무 스레드에서나 불러도 됩니다.
          * @details 이미 표시된 오브젝트는 다시 올리지 않는다(원자 플래그). 오브젝트 id 를 보관하므로 그 사이에 사라져도 안전하다.
          */
-        void markObjectDirty( GameObject* pObj );
+        void markObjectDirty( GameObject* pObject );
         /** @brief 모든 오브젝트를 다시 훑게 합니다(타입 재바인딩, 씬 초기화). */
         void markAllDirty();
 
@@ -254,7 +254,7 @@ namespace sw
         bool refresh( GameObjectManager& manager );
 
         /** @brief 오브젝트를 레지스트리에서 완전히 제거합니다. 파괴 직전에 부릅니다. 여러 번 불러도 안전합니다. */
-        void unregisterObject( GameObject* pObj );
+        void unregisterObject( GameObject* pObject );
         /** @brief 목록과 더티 표시를 비웁니다(매니저의 clear). */
         void clear();
 
@@ -311,7 +311,7 @@ namespace sw
          */
         void rebuildStages( GameObjectManager& manager );
         /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춥니다. */
-        void refreshObject( GameObjectManager& manager, GameObject* pObj );
+        void refreshObject( GameObjectManager& manager, GameObject* pObject );
         /**
          * @brief 아무도 기다리지 않는 오브젝트의 선행 조건 항목만 스테이지에 다시 끼웁니다(스폰 · 파괴가 잦은 팔로워가 매번 전체 재구축을 부르지 않게).
          * @details 말단의 조건은 새 항목의 선행 조건이 모두 의존 오브젝트 밖(보통 길)을 가리키는 것이다. 그러면 후보 사이의 간선이 없어 레벨 0 에 들고,
@@ -319,7 +319,7 @@ namespace sw
          *          순서 키 자리로 넣는다. 말단이 아니면 false 를 돌려, 부른 쪽이 전체 재구축을 세운다.
          *          스테이지는 바로 고치지 않고 제거와 끼움을 요청으로 쌓는다(`flushStageEdits`가 `refresh` 끝에서 한 번에 적용한다).
          */
-        [[nodiscard]] bool applyStageDelta( GameObjectManager& manager, GameObject* pObj );
+        [[nodiscard]] bool applyStageDelta( GameObjectManager& manager, GameObject* pObject );
         /**
          * @brief 스테이지에서 이 오브젝트의 항목을 모두 빼 달라고 기록만 합니다(O(1)). 실제로 빼는 일은 `flushStageEdits` 가 모아서 한 번에 합니다.
          * @details 오브젝트마다 스테이지를 훑어 지우면 K 개를 지우는 데 O(K · S)(S 는 스테이지의 항목 수)가 든다. 요청을 순번과 함께 쌓아 두고 스테이지를 한 번만 훑는다.
@@ -333,13 +333,13 @@ namespace sw
          */
         void flushStageEdits();
         /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
-        void removeMembership( GameObject* pObj );
+        void removeMembership( GameObject* pObject );
         /** @brief 오브젝트의 이 그룹 항목 [@p begin, @p end) 를 그 모드(파도 · Task 칸 · Main 칸)에 넣습니다. 계층에서 켜진 오브젝트만 부릅니다. */
-        void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObj, uint32 group, uint32 begin, uint32 end );
+        void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end );
         /** @brief 칸 목록에서 오브젝트 칸을 뺍니다(끝 칸을 그 자리로 옮기고 옮긴 오브젝트의 위치를 고친다). */
         static void removeEntry( vector<TickObjectEntry>& listEntry, uint32 group, uint32 index );
         /** @brief 파도 원소 하나를 뺍니다(끝 원소를 그 자리로 옮기고 옮긴 오브젝트 항목의 위치를 고친다). */
-        void removeWaveElement( GameObject* pObj, TickItem& item );
+        void removeWaveElement( GameObject* pObject, TickItem& item );
         /** @brief 이 그룹의 파도 키 (@p orderKey, @p ordinal) 파도입니다. 없으면 키 순 자리에 만듭니다. */
         TickWave& getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal );
         /**

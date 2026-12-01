@@ -104,7 +104,7 @@ namespace sw
          * @brief 이름이 같은 칸끼리 값을 옮깁니다(@p sourceType → @p destinationType, 글로 옮기므로 타입은 글 형식이 같으면 된다). 짝이 없는 칸은 건너뜁니다.
          * @details 한 데이터를 종류마다 다른 스키마로 읽고 쓰는 곳(행동 트리 노드 — 종류마다 받는 칸이 다르다)이 칸마다 손으로 옮기지 않게 한다. 옮기지 못한 칸이 있으면 false 입니다.
          */
-        [[nodiscard]] SW_API static bool copySameNamedProperties( const void* pSrc, const TypeInfo& sourceType, void* pDst, const TypeInfo& destinationType );
+        [[nodiscard]] SW_API static bool copySameNamedProperties( const void* pSource, const TypeInfo& sourceType, void* pDestination, const TypeInfo& destinationType );
 
         /**
          * @brief 키(JSON 멤버 이름)와 같은 이름(`hashed_string::matchesWrittenName`, 대소문자 무시)의 프로퍼티 인덱스입니다. 없으면 비어 있습니다.

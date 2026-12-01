@@ -27,18 +27,18 @@ namespace sw::editor
          *          (플레이 사본은 Stop 이 되돌린다) 바로 바꾼다. 부른 쪽이 연 거래 구간 @p transaction 안에서만 부른다.
          */
         template <typename EditFunc>
-        static void applyObjectEdit( EditorTransaction& transaction, GameObject* pObj, string_view undoLabel, EditFunc&& edit )
+        static void applyObjectEdit( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel, EditFunc&& edit )
         {
-            if ( pObj == nullptr )
+            if ( pObject == nullptr )
                 return;
             if ( EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             {
                 edit();
                 return;
             }
-            const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
+            const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
             edit();
-            EditorSceneCommands::commitModify( transaction, pObj, beforeSnapshot, undoLabel );
+            EditorSceneCommands::commitModify( transaction, pObject, beforeSnapshot, undoLabel );
         }
     };
 } // namespace sw::editor

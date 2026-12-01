@@ -61,41 +61,41 @@ namespace sw::editor
 
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                bool bVal = info.getValue<bool>();
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##val", &bVal } ) == false )
+                bool bValue = info.getValue<bool>();
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##val", &bValue } ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValue<bool>( bVal );
+                info.setValue<bool>( bValue );
                 return true;
             }
 
             static bool drawInt32Widget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                int32 iVal = info.getValue<int32>();
-                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##val" ), &iVal ) == false )
+                int32 iValue = info.getValue<int32>();
+                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##val" ), &iValue ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValue<int32>( iVal );
+                info.setValue<int32>( iValue );
                 return true;
             }
 
             static bool drawFloatWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                float32 fVal = info.getValue<float32>();
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fVal, 0.1f ) == false )
+                float32 fValue = info.getValue<float32>();
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fValue, 0.1f ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValue<float32>( fVal );
+                info.setValue<float32>( fValue );
                 return true;
             }
 
             static bool drawStringWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                string strVal = info.getValueAsString();
-                if ( EditorWidgets::drawTextField( "##val", strVal ) == false )
+                string stringValue = info.getValueAsString();
+                if ( EditorWidgets::drawTextField( "##val", stringValue ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValue<string_view>( strVal.c_str() );
+                info.setValue<string_view>( stringValue.c_str() );
                 return true;
             }
 

@@ -394,10 +394,10 @@ namespace sw::editor
                     float3        value{ 0.0f, 0.0f, 0.0f };
                     if ( along > 0 )
                     {
-                        const int32 prevX = axisIndex == 0 ? indexX - 1 : indexX;
-                        const int32 prevY = axisIndex == 1 ? indexY - 1 : indexY;
-                        const int32 prevZ = axisIndex == 2 ? indexZ - 1 : indexZ;
-                        value += _listControlPoint[static_cast<size_t>( prevX + oldX * ( prevY + oldY * prevZ ) )] * ratio;
+                        const int32 previousX = axisIndex == 0 ? indexX - 1 : indexX;
+                        const int32 previousY = axisIndex == 1 ? indexY - 1 : indexY;
+                        const int32 previousZ = axisIndex == 2 ? indexZ - 1 : indexZ;
+                        value += _listControlPoint[static_cast<size_t>( previousX + oldX * ( previousY + oldY * previousZ ) )] * ratio;
                     }
                     if ( along <= degree )
                         value += _listControlPoint[static_cast<size_t>( indexX + oldX * ( indexY + oldY * indexZ ) )] * ( 1.0f - ratio );

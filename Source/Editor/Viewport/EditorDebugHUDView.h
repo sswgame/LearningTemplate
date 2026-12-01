@@ -20,7 +20,7 @@ namespace sw::editor
     {
     public:
         /** @brief 캔버스 오른쪽 위(@p topRightInset 만큼 안 — 붙은 오버레이 바 아래)에 @p model 의 섹션을 그립니다. 상자 아래 끝(캔버스 위 기준 픽셀)을 돌려줍니다. */
-        float32 draw( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float2& topRightInset, const EditorDebugHUDViewModel& model );
+        float32 draw( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float2& topRightInset, const EditorDebugHUDViewModel& model );
         /** @brief 지난 그리기에 담은 섹션 수입니다(감시 값 `Editor.SceneViewHUDSections`). */
         uint32 getDrawnSectionCount() const { return _drawnSectionCount; }
 

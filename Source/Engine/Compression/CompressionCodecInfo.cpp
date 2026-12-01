@@ -56,29 +56,29 @@ namespace sw
         return compressedSize * kMaxExpansionRatio;
     }
 
-    bool LZ4CompressionCodec::compress( const void* pSrc,
-                                        size_t      srcSize,
-                                        void*       pDst,
-                                        size_t      dstCapacity,
+    bool LZ4CompressionCodec::compress( const void* pSource,
+                                        size_t      sourceSize,
+                                        void*       pDestination,
+                                        size_t      destinationCapacity,
                                         size_t&     outCompressedSize,
                                         int32       compressionLevel )
     {
         outCompressedSize                = 0;
-        const bool bInvalidCompressInput = pSrc == nullptr || pDst == nullptr || srcSize == 0;
+        const bool bInvalidCompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
         if ( bInvalidCompressInput )
             return false;
-        if ( srcSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
+        if ( sourceSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
         {
             SW_LOG_ERROR_ID( "Lz4Codec.LZ4InputExceedsLimit", "LZ4 input exceeds the limit (%# bytes > %# ).",
-                             static_cast<uint64>( srcSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
             return false;
         }
 
         // 대상 용량은 한계까지만 알려 준다(위 decompress 와 같은 이유다).
-        const utf8* pSourceBytes      = static_cast<const utf8*>( pSrc );
-        utf8*       pDestinationBytes = static_cast<utf8*>( pDst );
-        const int32 sourceBytes       = static_cast<int32>( srcSize );
-        const int32 destinationBytes  = static_cast<int32>( MathUtil::min( dstCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
+        const utf8* pSourceBytes      = static_cast<const utf8*>( pSource );
+        utf8*       pDestinationBytes = static_cast<utf8*>( pDestination );
+        const int32 sourceBytes       = static_cast<int32>( sourceSize );
+        const int32 destinationBytes  = static_cast<int32>( MathUtil::min( destinationCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
 
         // level 0 = 기본 속도 경로, 1 이상 = HC(고압축). 해제 속도는 둘이 같다.
         int32 written{ 0 };
@@ -100,23 +100,23 @@ namespace sw
         return true;
     }
 
-    bool LZ4CompressionCodec::decompress( const void* pSrc,
-                                          size_t      srcSize,
-                                          void*       pDst,
-                                          size_t      dstCapacity,
+    bool LZ4CompressionCodec::decompress( const void* pSource,
+                                          size_t      sourceSize,
+                                          void*       pDestination,
+                                          size_t      destinationCapacity,
                                           size_t&     outUncompressedSize )
     {
         outUncompressedSize                = 0;
-        const bool bInvalidDecompressInput = pSrc == nullptr || pDst == nullptr || srcSize == 0;
+        const bool bInvalidDecompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
         if ( bInvalidDecompressInput )
             return false;
 
         // 입력 크기를 여기서도 본다. 외부에서 온 바이트를 먹는 쪽은 이쪽이다. 2GB 를 넘는 값을 int32 로 캐스팅하면 음수가 되어 LZ4 에 그대로
         // 들어가고, 그때 동작은 정의되어 있지 않다. (대상 용량은 아래에서 좁은 쪽으로 자른다.)
-        if ( srcSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
+        if ( sourceSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
         {
             SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionInputExceeds", "LZ4 decompression input exceeds the limit (%# bytes > %#).",
-                             static_cast<uint64>( srcSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
             return false;
         }
 
@@ -124,13 +124,13 @@ namespace sw
         // 대해 대상 버퍼 밖으로 쓴다. 팩 · 세이브는 외부에서 오는 바이트다.
         // 대상 용량은 한계까지만 알려 준다. 실제 버퍼보다 좁게 보는 것은 안전한 방향이다
         // (넘치면 LZ4 가 실패로 끝낸다). 그냥 캐스팅하면 음수가 될 수 있다.
-        const int32 destinationBytes = static_cast<int32>( MathUtil::min( dstCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
-        const int32 written          = LZ4_decompress_safe( static_cast<const utf8*>( pSrc ), static_cast<utf8*>( pDst ),
-                                                            static_cast<int32>( srcSize ), destinationBytes );
+        const int32 destinationBytes = static_cast<int32>( MathUtil::min( destinationCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
+        const int32 written          = LZ4_decompress_safe( static_cast<const utf8*>( pSource ), static_cast<utf8*>( pDestination ),
+                                                            static_cast<int32>( sourceSize ), destinationBytes );
         if ( written < 0 )
         {
             SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionFailedSrc", "LZ4 decompression failed (src %# -> dst %# bytes).",
-                             static_cast<uint64>( srcSize ), static_cast<uint64>( dstCapacity ) );
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ) );
             return false;
         }
 
@@ -179,15 +179,15 @@ namespace sw
         return ( compressedSize / kMinBlockBytes ) * static_cast<size_t>( ZSTD_BLOCKSIZE_MAX );
     }
 
-    bool ZstdCompressionCodec::compress( const void* pSrc,
-                                         size_t      srcSize,
-                                         void*       pDst,
-                                         size_t      dstCapacity,
+    bool ZstdCompressionCodec::compress( const void* pSource,
+                                         size_t      sourceSize,
+                                         void*       pDestination,
+                                         size_t      destinationCapacity,
                                          size_t&     outCompressedSize,
                                          int32       compressionLevel )
     {
         outCompressedSize                = 0;
-        const bool bInvalidCompressInput = pSrc == nullptr || pDst == nullptr || srcSize == 0;
+        const bool bInvalidCompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
         if ( bInvalidCompressInput )
             return false;
 
@@ -195,15 +195,15 @@ namespace sw
         ZSTD_CCtx*  pContext = ZSTD_createCCtx_advanced( ZstdCompressionCodecInternal::kSwMemory );
         if ( pContext == nullptr )
         {
-            SW_LOG_ERROR_ID( "ZstdCodec.FailedCreateZstdCompression", "Failed to create the zstd compression context (src %# bytes)", static_cast<uint64>( srcSize ) );
+            SW_LOG_ERROR_ID( "ZstdCodec.FailedCreateZstdCompression", "Failed to create the zstd compression context (src %# bytes)", static_cast<uint64>( sourceSize ) );
             return false;
         }
-        const size_t result = ZSTD_compressCCtx( pContext, pDst, dstCapacity, pSrc, srcSize, level );
+        const size_t result = ZSTD_compressCCtx( pContext, pDestination, destinationCapacity, pSource, sourceSize, level );
         ZSTD_freeCCtx( pContext );
         if ( ZSTD_isError( result ) != 0 )
         {
             SW_LOG_ERROR_ID( "ZstdCodec.ZstdCompressionFailedSrc", "zstd compression failed: %# (src %# bytes, level %#)", ZSTD_getErrorName( result ),
-                             static_cast<uint64>( srcSize ), level );
+                             static_cast<uint64>( sourceSize ), level );
             return false;
         }
 
@@ -211,14 +211,14 @@ namespace sw
         return true;
     }
 
-    bool ZstdCompressionCodec::decompress( const void* pSrc,
-                                           size_t      srcSize,
-                                           void*       pDst,
-                                           size_t      dstCapacity,
+    bool ZstdCompressionCodec::decompress( const void* pSource,
+                                           size_t      sourceSize,
+                                           void*       pDestination,
+                                           size_t      destinationCapacity,
                                            size_t&     outUncompressedSize )
     {
         outUncompressedSize                = 0;
-        const bool bInvalidDecompressInput = pSrc == nullptr || pDst == nullptr || srcSize == 0;
+        const bool bInvalidDecompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
         if ( bInvalidDecompressInput )
             return false;
 
@@ -227,15 +227,15 @@ namespace sw
         ZSTD_DCtx* pContext = ZSTD_createDCtx_advanced( ZstdCompressionCodecInternal::kSwMemory );
         if ( pContext == nullptr )
         {
-            SW_LOG_ERROR_ID( "ZstdCodec.FailedCreateZstdDecompression", "Failed to create the zstd decompression context (src %# bytes)", static_cast<uint64>( srcSize ) );
+            SW_LOG_ERROR_ID( "ZstdCodec.FailedCreateZstdDecompression", "Failed to create the zstd decompression context (src %# bytes)", static_cast<uint64>( sourceSize ) );
             return false;
         }
-        const size_t result = ZSTD_decompressDCtx( pContext, pDst, dstCapacity, pSrc, srcSize );
+        const size_t result = ZSTD_decompressDCtx( pContext, pDestination, destinationCapacity, pSource, sourceSize );
         ZSTD_freeDCtx( pContext );
         if ( ZSTD_isError( result ) != 0 )
         {
             SW_LOG_ERROR_ID( "ZstdCodec.ZstdDecompressionFailedSrc", "zstd decompression failed: %# (src %# -> dst %# bytes)", ZSTD_getErrorName( result ),
-                             static_cast<uint64>( srcSize ), static_cast<uint64>( dstCapacity ) );
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ) );
             return false;
         }
 
@@ -281,7 +281,7 @@ namespace sw
             }
 
             /** @brief `compress2` 와 같은 일을 합니다(반환 코드 · 출력 크기 포함). */
-            static int32 deflateBuffer( Bytef* pDst, size_t dstCapacity, size_t& outWritten, const Bytef* pSrc, size_t srcSize, int32 level )
+            static int32 deflateBuffer( Bytef* pDestination, size_t destinationCapacity, size_t& outWritten, const Bytef* pSource, size_t sourceSize, int32 level )
             {
                 outWritten      = 0;
                 z_stream stream = makeStream();
@@ -289,10 +289,10 @@ namespace sw
                 if ( result != Z_OK )
                     return result;
 
-                size_t destinationLeft = dstCapacity;
-                size_t sourceLeft      = srcSize;
-                stream.next_out        = pDst;
-                stream.next_in         = const_cast<Bytef*>( pSrc );
+                size_t destinationLeft = destinationCapacity;
+                size_t sourceLeft      = sourceSize;
+                stream.next_out        = pDestination;
+                stream.next_in         = const_cast<Bytef*>( pSource );
                 do
                 {
                     if ( stream.avail_out == 0 )
@@ -302,13 +302,13 @@ namespace sw
                     result = deflate( &stream, sourceLeft > 0 ? Z_NO_FLUSH : Z_FINISH );
                 } while ( result == Z_OK );
 
-                outWritten = static_cast<size_t>( stream.next_out - pDst );
+                outWritten = static_cast<size_t>( stream.next_out - pDestination );
                 deflateEnd( &stream );
                 return result == Z_STREAM_END ? Z_OK : result;
             }
 
             /** @brief `uncompress` 와 같은 일을 합니다(반환 코드 · 출력 크기 포함). */
-            static int32 inflateBuffer( Bytef* pDst, size_t dstCapacity, size_t& outWritten, const Bytef* pSrc, size_t srcSize )
+            static int32 inflateBuffer( Bytef* pDestination, size_t destinationCapacity, size_t& outWritten, const Bytef* pSource, size_t sourceSize )
             {
                 outWritten      = 0;
                 z_stream stream = makeStream();
@@ -316,10 +316,10 @@ namespace sw
                 if ( result != Z_OK )
                     return result;
 
-                size_t destinationLeft = dstCapacity;
-                size_t sourceLeft      = srcSize;
-                stream.next_out        = pDst;
-                stream.next_in         = const_cast<Bytef*>( pSrc );
+                size_t destinationLeft = destinationCapacity;
+                size_t sourceLeft      = sourceSize;
+                stream.next_out        = pDestination;
+                stream.next_in         = const_cast<Bytef*>( pSource );
                 do
                 {
                     if ( stream.avail_out == 0 )
@@ -329,7 +329,7 @@ namespace sw
                     result = inflate( &stream, Z_NO_FLUSH );
                 } while ( result == Z_OK );
 
-                outWritten = static_cast<size_t>( stream.next_out - pDst );
+                outWritten = static_cast<size_t>( stream.next_out - pDestination );
                 inflateEnd( &stream );
                 if ( result == Z_STREAM_END )
                     return Z_OK;
@@ -383,21 +383,21 @@ namespace sw
         return compressedSize * kMaxDeflateRatio;
     }
 
-    bool ZlibCompressionCodec::compress( const void* pSrc,
-                                         size_t      srcSize,
-                                         void*       pDst,
-                                         size_t      dstCapacity,
+    bool ZlibCompressionCodec::compress( const void* pSource,
+                                         size_t      sourceSize,
+                                         void*       pDestination,
+                                         size_t      destinationCapacity,
                                          size_t&     outCompressedSize,
                                          int32       compressionLevel )
     {
         outCompressedSize                = 0;
-        const bool bInvalidCompressInput = pSrc == nullptr || pDst == nullptr || srcSize == 0;
+        const bool bInvalidCompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
         if ( bInvalidCompressInput )
             return false;
-        if ( isZlibRepresentableSize( srcSize ) == false || isZlibRepresentableSize( dstCapacity ) == false )
+        if ( isZlibRepresentableSize( sourceSize ) == false || isZlibRepresentableSize( destinationCapacity ) == false )
         {
             SW_LOG_ERROR_ID( "ZlibCodec.ZlibInputExceedsULong", "zlib input exceeds the uLong limit (src %# / dst %# bytes > %#).",
-                             static_cast<uint64>( srcSize ), static_cast<uint64>( dstCapacity ),
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ),
                              static_cast<uint64>( kZlibMaxSize ) );
             return false;
         }
@@ -407,11 +407,11 @@ namespace sw
         const int32 level = ( compressionLevel != 0 ) ? compressionLevel : Z_BEST_COMPRESSION;
 
         size_t      written{ 0 };
-        const int32 result = ZlibCompressionCodecInternal::deflateBuffer( static_cast<Bytef*>( pDst ), dstCapacity, written,
-                                                                          static_cast<const Bytef*>( pSrc ), srcSize, level );
+        const int32 result = ZlibCompressionCodecInternal::deflateBuffer( static_cast<Bytef*>( pDestination ), destinationCapacity, written,
+                                                                          static_cast<const Bytef*>( pSource ), sourceSize, level );
         if ( result != Z_OK )
         {
-            SW_LOG_ERROR_ID( "Compression.ZlibDeflateFailed", "zlib deflate failed (code %#, src %# bytes)", result, static_cast<uint64>( srcSize ) );
+            SW_LOG_ERROR_ID( "Compression.ZlibDeflateFailed", "zlib deflate failed (code %#, src %# bytes)", result, static_cast<uint64>( sourceSize ) );
             return false;
         }
 
@@ -419,31 +419,31 @@ namespace sw
         return true;
     }
 
-    bool ZlibCompressionCodec::decompress( const void* pSrc,
-                                           size_t      srcSize,
-                                           void*       pDst,
-                                           size_t      dstCapacity,
+    bool ZlibCompressionCodec::decompress( const void* pSource,
+                                           size_t      sourceSize,
+                                           void*       pDestination,
+                                           size_t      destinationCapacity,
                                            size_t&     outUncompressedSize )
     {
         outUncompressedSize                = 0;
-        const bool bInvalidDecompressInput = pSrc == nullptr || pDst == nullptr || srcSize == 0;
+        const bool bInvalidDecompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
         if ( bInvalidDecompressInput )
             return false;
-        if ( isZlibRepresentableSize( srcSize ) == false || isZlibRepresentableSize( dstCapacity ) == false )
+        if ( isZlibRepresentableSize( sourceSize ) == false || isZlibRepresentableSize( destinationCapacity ) == false )
         {
             SW_LOG_ERROR_ID( "ZlibCodec.ZlibDecompressionInputExceeds", "zlib decompression input exceeds the uLong limit (src %# / dst %# bytes > %#).",
-                             static_cast<uint64>( srcSize ), static_cast<uint64>( dstCapacity ),
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ),
                              static_cast<uint64>( kZlibMaxSize ) );
             return false;
         }
 
         size_t      written{ 0 };
-        const int32 result = ZlibCompressionCodecInternal::inflateBuffer( static_cast<Bytef*>( pDst ), dstCapacity, written,
-                                                                          static_cast<const Bytef*>( pSrc ), srcSize );
+        const int32 result = ZlibCompressionCodecInternal::inflateBuffer( static_cast<Bytef*>( pDestination ), destinationCapacity, written,
+                                                                          static_cast<const Bytef*>( pSource ), sourceSize );
         if ( result != Z_OK )
         {
             SW_LOG_ERROR_ID( "Compression.ZlibInflateFailed", "zlib inflate failed (code %#, src %# -> dst %# bytes)",
-                             result, static_cast<uint64>( srcSize ), static_cast<uint64>( dstCapacity ) );
+                             result, static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ) );
             return false;
         }
 

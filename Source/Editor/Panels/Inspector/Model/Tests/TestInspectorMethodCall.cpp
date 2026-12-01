@@ -48,15 +48,15 @@ SW_TEST_CASE( InspectorMethodCallTest, SlotsConvertToArgumentsAndResultCarriesRe
     listSlot[0]._value = sw::TaskValue{ int32{ 10 } };
     listSlot[1]._value = sw::TaskValue{ float32{ 2.0f } };
 
-    const sw::vector<sw::ReflectedValue> listArg = sw::editor::PropertyGridBuiltinValue::makeMethodArgs( listSlot );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listArg.size() );
-    SW_EXPECT_TRUE( listArg[0]._typeName == sw::hashed_string( "int32" ) );
-    SW_EXPECT_TRUE( listArg[1]._typeName == sw::hashed_string( "float32" ) );
+    const sw::vector<sw::ReflectedValue> listArgument = sw::editor::PropertyGridBuiltinValue::makeMethodArgs( listSlot );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listArgument.size() );
+    SW_EXPECT_TRUE( listArgument[0]._typeName == sw::hashed_string( "int32" ) );
+    SW_EXPECT_TRUE( listArgument[1]._typeName == sw::hashed_string( "float32" ) );
 
     sw::InvokeDemoSubject             subject;
     sw::editor::PropertyGridViewModel model;
     SW_REQUIRE_TRUE( InspectorMethodCallTestInternal::bind( model, subject ) );
-    model.invokeMethod( *pHeal, listArg );
+    model.invokeMethod( *pHeal, listArgument );
     SW_EXPECT_EQUAL( 120, subject._hp );
 
     const sw::editor::PropertyGridInvokeResult& result = model.getLastInvokeResult();

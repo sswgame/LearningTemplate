@@ -109,15 +109,15 @@ namespace sw
             for ( auto& [channel, pHead] : activeChannels )
             {
                 EventBase* pCurr = pHead;
-                EventBase* pPrev{ nullptr };
+                EventBase* pPrevious{ nullptr };
                 while ( pCurr != nullptr )
                 {
                     EventBase* pNext = pCurr->_next.load( std::memory_order_relaxed );
-                    pCurr->_next.store( pPrev, std::memory_order_relaxed );
-                    pPrev = pCurr;
-                    pCurr = pNext;
+                    pCurr->_next.store( pPrevious, std::memory_order_relaxed );
+                    pPrevious = pCurr;
+                    pCurr     = pNext;
                 }
-                pHead = pPrev;
+                pHead = pPrevious;
 
                 for ( EventBase* pEvent = pHead; pEvent != nullptr; )
                 {

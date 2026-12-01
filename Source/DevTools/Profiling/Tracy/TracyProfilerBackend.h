@@ -50,8 +50,8 @@ namespace sw
         void markFrame( const utf8* pFrameName ) override;
         void plotValue( const utf8* pPlotName, float64 value ) override;
 
-        void onAllocate( const void* pPtr, size_t size, const utf8* pPoolName ) override;
-        void onFree( const void* pPtr, const utf8* pPoolName ) override;
+        void onAllocate( const void* pPointer, size_t size, const utf8* pPoolName ) override;
+        void onFree( const void* pPointer, const utf8* pPoolName ) override;
 
         uint32 createGPUContext( ProfilerGraphicsAPI api, const utf8* pName, int64 gpuNanos ) override;
         void   syncGPUClock( uint32 gpuContext, int64 gpuNanos ) override;

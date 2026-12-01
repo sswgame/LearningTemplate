@@ -34,9 +34,9 @@ namespace sw
             using JSONImpl = nlohmann::basic_json<nlohmann::ordered_map, std::vector, JSONString, bool, int64, uint64, float64, Allocator,
                                                   nlohmann::adl_serializer, std::vector<uint8, Allocator<uint8>>>;
 
-            static JSONImpl* asJSON( void* pPtr )
+            static JSONImpl* asJSON( void* pPointer )
             {
-                return static_cast<JSONImpl*>( pPtr );
+                return static_cast<JSONImpl*>( pPointer );
             }
 
             static string fromJSONString( const JSONString& value )
@@ -74,12 +74,12 @@ namespace sw
                 return object.end();
             }
 
-            static JSONImpl* findMember( JSONImpl* pObj, string_view key, TextCase keyCase )
+            static JSONImpl* findMember( JSONImpl* pObject, string_view key, TextCase keyCase )
             {
-                if ( pObj == nullptr || pObj->is_object() == false )
+                if ( pObject == nullptr || pObject->is_object() == false )
                     return nullptr;
-                const auto it = findMemberIterator( *pObj, key, keyCase );
-                return it != pObj->end() ? &( *it ) : nullptr;
+                const auto it = findMemberIterator( *pObject, key, keyCase );
+                return it != pObject->end() ? &( *it ) : nullptr;
             }
 
             /** @brief 받는 객체 · 배열 중첩 깊이의 상한입니다. 값을 걷는 쪽(직렬화 · 상속 합치기)이 재귀라 끝없는 중첩은 C 스택을 넘긴다. */
@@ -613,14 +613,14 @@ namespace sw
 
     void JSONValue::assignFrom( const JSONValue& other ) const
     {
-        JSONImpl*       pDst = JSONDocumentInternal::asJSON( _pValue );
-        const JSONImpl* pSrc = JSONDocumentInternal::asJSON( other._pValue );
-        if ( pDst == nullptr )
+        JSONImpl*       pDestination = JSONDocumentInternal::asJSON( _pValue );
+        const JSONImpl* pSource      = JSONDocumentInternal::asJSON( other._pValue );
+        if ( pDestination == nullptr )
             return;
-        if ( pSrc == nullptr )
-            *pDst = nullptr;
+        if ( pSource == nullptr )
+            *pDestination = nullptr;
         else
-            *pDst = *pSrc;
+            *pDestination = *pSource;
     }
 
     void JSONValue::setNull() const

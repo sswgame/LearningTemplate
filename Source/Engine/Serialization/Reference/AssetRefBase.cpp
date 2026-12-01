@@ -71,9 +71,9 @@ namespace sw
     {
         context.registerTextHandler(
             hashed_string( kTypeName ),
-            []( const void* pPtr )
-        { return static_cast<const AssetRefBase*>( pPtr )->toText(); },
-            []( void* pPtr, string_view stringView )
-        { return static_cast<AssetRefBase*>( pPtr )->assign( stringView ); } );
+            []( const void* pPointer )
+        { return static_cast<const AssetRefBase*>( pPointer )->toText(); },
+            []( void* pPointer, string_view stringView )
+        { return static_cast<AssetRefBase*>( pPointer )->assign( stringView ); } );
     }
 } // namespace sw

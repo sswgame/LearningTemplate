@@ -101,10 +101,10 @@ namespace sw
                 return static_cast<uint64>( reinterpret_cast<uintptr_t>( &t_threadMarker ) );
             }
 
-            /** @brief 누수 창의 블록 테이블에서 @p pPtr 의 슬롯 번호입니다. 힙 블록은 16 바이트 단위라 아래 4 비트를 버린다(`ShardArray` 가 슬롯 수로 접는다). */
-            static uint32 getPointerShardIndex( const void* pPtr )
+            /** @brief 누수 창의 블록 테이블에서 @p pPointer 의 슬롯 번호입니다. 힙 블록은 16 바이트 단위라 아래 4 비트를 버린다(`ShardArray` 가 슬롯 수로 접는다). */
+            static uint32 getPointerShardIndex( const void* pPointer )
             {
-                return static_cast<uint32>( reinterpret_cast<uintptr_t>( pPtr ) >> 4 );
+                return static_cast<uint32>( reinterpret_cast<uintptr_t>( pPointer ) >> 4 );
             }
 
             /** @brief 스택 첫 프레임에서 거를 프레임의 표지입니다 — 할당기 · 컨테이너 안쪽 프레임은 누가 할당했는지 말해 주지 않는다. */
@@ -371,7 +371,7 @@ namespace sw
         _bDetailedTrackingEnabled.store( bEnabled, std::memory_order_relaxed );
     }
 
-    AllocationRecord MemoryProfiler::recordAllocation( void* pPtr, size_t size, MemoryTag tag )
+    AllocationRecord MemoryProfiler::recordAllocation( void* pPointer, size_t size, MemoryTag tag )
     {
         if ( _bTrackingEnabled.load( std::memory_order_relaxed ) == false )
             return AllocationRecord{};
@@ -427,13 +427,13 @@ namespace sw
             }
 
             if ( bWindowStacks )
-                _leakWindow.addBlock( pPtr, size, tag, windowRound, stack );
+                _leakWindow.addBlock( pPointer, size, tag, windowRound, stack );
         }
 
         return AllocationRecord{ outHash, true, windowRound };
     }
 
-    void MemoryProfiler::recordFree( void* pPtr, size_t size, MemoryTag tag, const AllocationRecord& born )
+    void MemoryProfiler::recordFree( void* pPointer, size_t size, MemoryTag tag, const AllocationRecord& born )
     {
         const uint64 callStackHash = born._callStackHash; // 해시는 할당 때 블록 헤더에 적혀 온다 — 주소로 다시 찾지 않는다
         // 추적 스위치는 보지 않는다 — 이 블록은 셀 때 켜져 있었다(할당기가 센 블록만 넘긴다). 꺼진 동안의 해제를 건너뛰면 살아 있는 양이 위로 어긋난다.
@@ -449,7 +449,7 @@ namespace sw
 
         // 창 안에서 태어난 블록이면 창의 값에서 뺀다. 창 밖에서 태어난 블록(스탬프 0)은 창의 값과 무관하다.
         if ( born._windowRound != 0 )
-            _leakWindow.releaseBlock( pPtr, size, counter, born._windowRound );
+            _leakWindow.releaseBlock( pPointer, size, counter, born._windowRound );
 
         // 프로파일러 안(해시 맵을 고치는 중)에서는 콜 스택 테이블을 건드리지 않는다 — 재귀로 같은 잠금을 다시 잡는다.
         if ( MemoryProfilerInternal::t_bIsInsideProfiler )
@@ -763,22 +763,22 @@ namespace sw
         return report;
     }
 
-    void MemoryLeakWindow::addBlock( void* pPtr, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack )
+    void MemoryLeakWindow::addBlock( void* pPointer, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack )
     {
-        LeakWindowShard& shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPtr ) );
+        LeakWindowShard& shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
 
         // 테이블이 할당할 때(노드 · 버킷)의 재귀를 막는다. 세지 않으므로 그 해제도 오지 않는다.
         MemoryProfilerInternal::t_bIsInsideProfiler = true;
         {
             ScopedLock<mutex> lock{ shard._mutex };
-            shard._mapBlock[pPtr] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
+            shard._mapBlock[pPointer] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
             if ( ContainerUtil::contains( shard._mapStack, stack._hash ) == false )
                 shard._mapStack.emplace( stack._hash, stack );
         }
         MemoryProfilerInternal::t_bIsInsideProfiler = false;
     }
 
-    void MemoryLeakWindow::releaseBlock( void* pPtr, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
+    void MemoryLeakWindow::releaseBlock( void* pPointer, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
     {
         // 열린 창 안에서 태어난 블록만 뺀다. 창 밖의 오래된 블록 · 이미 닫힌 창의 블록은 지금 창의 값과 무관하다.
         const uint32 firstRound        = _firstRound.load( std::memory_order_acquire );
@@ -795,12 +795,12 @@ namespace sw
         }
 
         // 이미 프로파일러 안이면(테이블을 고치는 중에 센 블록이 풀리는 경우) 바깥 가드를 지우지 않도록 이전 값을 되돌린다.
-        LeakWindowShard& shard                      = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPtr ) );
+        LeakWindowShard& shard                      = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
         const bool       bWasInside                 = MemoryProfilerInternal::t_bIsInsideProfiler;
         MemoryProfilerInternal::t_bIsInsideProfiler = true;
         {
             ScopedLock<mutex> lock{ shard._mutex };
-            auto              it = shard._mapBlock.find( pPtr );
+            auto              it = shard._mapBlock.find( pPointer );
             // 같은 주소를 다른 회차 · 다른 창이 다시 받았을 수 있다 — 스탬프가 같은 블록만 지운다.
             if ( it != shard._mapBlock.end() && it->second._allocationRound == allocationRound )
                 shard._mapBlock.erase( it );

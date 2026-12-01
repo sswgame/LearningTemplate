@@ -16,45 +16,45 @@
 
 namespace sw::editor
 {
-    bool EditorViewportProjectionUtil::makeMouseRay( const float4x4& invViewProj, const float2& canvasPos, const float2& canvasSize, Ray& outRay )
+    bool EditorViewportProjectionUtil::makeMouseRay( const float4x4& invViewProj, const float2& canvasPosition, const float2& canvasSize, Ray& outRay )
     {
         if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
             return false;
 
         const ImVec2  mouse               = ImGui::GetMousePos();
-        const float32 u                   = ( mouse.x - canvasPos._x ) / canvasSize._x;
-        const float32 v                   = ( mouse.y - canvasPos._y ) / canvasSize._y;
+        const float32 u                   = ( mouse.x - canvasPosition._x ) / canvasSize._x;
+        const float32 v                   = ( mouse.y - canvasPosition._y ) / canvasSize._y;
         const bool    bMouseOutsideCanvas = u < 0.0f || 1.0f < u || v < 0.0f || 1.0f < v;
         if ( bMouseOutsideCanvas )
             return false;
         return EditorViewportRayPick::makeRay( invViewProj, u, v, outRay );
     }
 
-    bool EditorViewportProjectionUtil::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPos, const float2& canvasSize, ImVec2& outScreenPt )
+    bool EditorViewportProjectionUtil::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPosition, const float2& canvasSize, ImVec2& outScreenPt )
     {
         float2 screen{};
-        if ( EditorViewportProjection::projectPoint( viewProj, worldPt, canvasPos, canvasSize, screen ) == false )
+        if ( EditorViewportProjection::projectPoint( viewProj, worldPt, canvasPosition, canvasSize, screen ) == false )
             return false;
         outScreenPt = ImVec2{ screen._x, screen._y };
         return true;
     }
 
-    bool EditorViewportProjectionUtil::projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPos,
+    bool EditorViewportProjectionUtil::projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPosition,
                                                       const float2& canvasSize, ImVec2& outScreenPt )
     {
         float2 screen{};
-        if ( EditorViewportProjection::projectHandle( viewProj, center, direction, position, canvasPos, canvasSize, kMinHandlePixels * EditorThemeUtil::getDPIScale(), screen ) == false )
+        if ( EditorViewportProjection::projectHandle( viewProj, center, direction, position, canvasPosition, canvasSize, kMinHandlePixels * EditorThemeUtil::getDPIScale(), screen ) == false )
             return false;
         outScreenPt = ImVec2{ screen._x, screen._y };
         return true;
     }
 
-    bool EditorViewportProjectionUtil::projectSegment( const float4x4& viewProj, const float3& worldA, const float3& worldB, const float2& canvasPos, const float2& canvasSize,
+    bool EditorViewportProjectionUtil::projectSegment( const float4x4& viewProj, const float3& worldA, const float3& worldB, const float2& canvasPosition, const float2& canvasSize,
                                                        ImVec2& outScreenA, ImVec2& outScreenB )
     {
         float2 screenA{};
         float2 screenB{};
-        if ( SceneViewQuery::projectSegment( viewProj, worldA, worldB, canvasPos, canvasSize, screenA, screenB ) == false )
+        if ( SceneViewQuery::projectSegment( viewProj, worldA, worldB, canvasPosition, canvasSize, screenA, screenB ) == false )
             return false;
         outScreenA = ImVec2{ screenA._x, screenA._y };
         outScreenB = ImVec2{ screenB._x, screenB._y };

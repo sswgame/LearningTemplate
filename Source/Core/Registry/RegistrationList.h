@@ -97,7 +97,7 @@ namespace sw
 
     private:
         const utf8*           _pListName;
-        RegistrationListBase* _pPrev;
+        RegistrationListBase* _pPrevious;
         RegistrationListBase* _pNext;
         uint8                 _bLinked : 1;
     };
@@ -1088,7 +1088,7 @@ namespace sw
     private:
         const void*                  _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
         SourceLocation               _site;
-        mutable StaticRegistrarSite* _pPrev; ///< 사슬 이웃 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
+        mutable StaticRegistrarSite* _pPrevious; ///< 사슬 이웃 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
         mutable StaticRegistrarSite* _pNext;
     };
 

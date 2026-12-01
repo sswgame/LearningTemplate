@@ -223,6 +223,15 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertEqual(self.read("Source/Editor/Local.cpp"), "void g( ImGuiIO* io ) { int position = io->pos + 1; return position; }\n")
         self.assertIn('"MousePos": "ThirdParty/imgui/include/imgui.h"',
                       (self.root / rename_symbol.EXTERNAL_INDEX_PATH).read_text(encoding="utf-8"), "색인은 캐시에 남는다")
+        # 깊은 폴더의 헤더만 바뀌어도 내용 해시로 색인을 다시 만든다(폴더 시각은 움직이지 않는다)
+        self.write("Source/Editor/Deep.cpp", "struct Deep { int _deepField; }; void h( Deep& d ) { d._deepField = 0; }\n")
+        self.write("ThirdParty/imgui/include/imgui.h", "struct ImGuiIO { ImVec2 MousePos; int _deepField; };\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertNotEqual(run_rename(self.root, ["_deepField=_deepMember"]), 0)
+        # externalName 으로 바꾼 바깥 철자는 금지 이름 표에 올리지 않는다
+        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "_deepField", "new": "_deepMember", "why": "t", "externalName": True}])]), 0)
+        self.assertIn("d._deepMember = 0", self.read("Source/Editor/Deep.cpp"))
+        self.assertNotIn("_deepField", json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"])
 
     def test_old_name_is_banned_with_reason(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)

@@ -34,13 +34,13 @@ namespace sw::editor
          * @brief 이번 프레임의 끌기를 처리합니다. 캔버스 위로 끌려 온 애셋은 고스트를 그리고, 놓였으면 만들거나 엽니다. 캔버스 이미지를 그린 창 안에서 부른다.
          * @param viewProj 캔버스 이미지를 그린 카메라의 뷰-투영 행렬입니다.
          */
-        void process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars );
+        void process( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars );
         /** @brief 마지막으로 한 일입니다. */
         const EditorPlacementStats& getStats() const { return _stats; }
 
     private:
         /** @brief 놓일 자리 고리 · 법선 · 글을 그립니다. */
-        void drawGhost( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const string& assetPath, const EditorPlacementGhost& ghost ) const;
+        void drawGhost( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const string& assetPath, const EditorPlacementGhost& ghost ) const;
         /** @brief 회전 키(입력 맵 `viewport.placementRotate` · `viewport.placementRotateBack`)를 읽어 끄는 동안의 회전(`_stats._yaw`)을 돌립니다. */
         void updateDragYaw();
 

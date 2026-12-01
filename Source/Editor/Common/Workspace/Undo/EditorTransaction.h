@@ -60,11 +60,11 @@ namespace sw::editor
         static void cancelTransaction();
 
         /** @brief 오브젝트 하나의 수정 전후 상태를 Undo/Redo 에 기록합니다. 전후 XML 이 같으면 기록하지 않습니다. */
-        void recordModify( GameObject* pObj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+        void recordModify( GameObject* pObject, const ObjectSnapshot& before, const ObjectSnapshot& after,
                            string_view label = "Modify GameObject" );
 
         /** @brief 오브젝트 하나의 형제 순서 키 바꿈(@p beforeKey → @p afterKey)을 Undo/Redo 에 기록합니다. 같으면 기록하지 않습니다. 길은 `recordModify` 와 같다(미리보기 씬이면 그 창의 스택). */
-        void recordSiblingOrder( GameObject* pObj, uint32 beforeKey, uint32 afterKey, string_view label );
+        void recordSiblingOrder( GameObject* pObject, uint32 beforeKey, uint32 afterKey, string_view label );
 
         /**
          * @brief 오브젝트 @p owner 를 고친 데이터 명령 @p command 를 그 오브젝트가 사는 씬의 스택에 올립니다(미리보기 씬이면 그 창의 스택 — 메인 씬은 dirty 가 아니다).
@@ -73,16 +73,16 @@ namespace sw::editor
         void recordObjectCommand( const GameObject& owner, CommandStack::Command command );
 
         /** @brief 게임오브젝트 생성을 Undo/Redo에 등록합니다. */
-        void recordCreation( GameObject* pObj, string_view label = "Create GameObject" );
+        void recordCreation( GameObject* pObject, string_view label = "Create GameObject" );
 
         /** @brief 게임오브젝트 삭제를 Undo/Redo에 등록합니다 (삭제 전 스냅샷 보존). */
-        void recordDestruction( GameObject* pObj, string_view label = "Delete GameObject" );
+        void recordDestruction( GameObject* pObject, string_view label = "Delete GameObject" );
 
         /** @brief 현재 게임오브젝트의 전체 상태를 XML 스냅샷으로 캡처합니다(런타임 id 포함). nullptr 이면 빈 스냅샷입니다. */
-        static ObjectSnapshot captureSnapshot( const GameObject* pObj );
+        static ObjectSnapshot captureSnapshot( const GameObject* pObject );
 
         /** @brief 생성·삭제를 한 절차로 기록합니다. 두 절차를 만들고 @p edit 이 순서를 정합니다. */
-        void recordObjectLifetime( GameObject* pObj, string_view label, ObjectLifetimeEdit edit );
+        void recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit );
 
         /**
          * @brief 되돌리기 · 다시 하기 단계를 스택에 올립니다. 대상이 씬 · 파일이면 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다), 패널 인스턴스에만 있으면

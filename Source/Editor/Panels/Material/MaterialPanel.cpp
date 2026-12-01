@@ -123,13 +123,13 @@ namespace sw::editor
                 {
                     case MaterialPropertyKind::Bool:
                     {
-                        bool bVal{ false };
-                        if ( StringUtil::tryParseBool( prop._value, bVal ) == false )
+                        bool bValue{ false };
+                        if ( StringUtil::tryParseBool( prop._value, bValue ) == false )
                             return drawUnreadableValue( pLabel, prop );
                         EditorWidgets::drawPropertyRowLabel( pLabel );
-                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pID, &bVal } ) )
+                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pID, &bValue } ) )
                         {
-                            prop._value = bVal ? "true" : "false";
+                            prop._value = bValue ? "true" : "false";
                             return true;
                         }
                         return false;
@@ -194,12 +194,12 @@ namespace sw::editor
                     }
                     case MaterialPropertyKind::Int:
                     {
-                        int32 iVal{ 0 };
-                        (void)StringUtil::parseInt( prop._value, iVal ); // 화면 표시 — 못 읽으면 0
+                        int32 iValue{ 0 };
+                        (void)StringUtil::parseInt( prop._value, iValue ); // 화면 표시 — 못 읽으면 0
                         EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragInt( widgetID, &iVal );
+                        const bool bChanged = EditorWidgets::dragInt( widgetID, &iValue );
                         if ( bChanged )
-                            prop._value = to_string( iVal );
+                            prop._value = to_string( iValue );
                         return bChanged;
                     }
                     case MaterialPropertyKind::Enum:

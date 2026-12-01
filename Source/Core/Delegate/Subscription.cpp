@@ -66,20 +66,20 @@ namespace sw
 
     bool SubscriptionControl::isLinkedLocked( const Subscription& subscription ) const noexcept
     {
-        return subscription._pPrev != nullptr || _pHead == &subscription;
+        return subscription._pPrevious != nullptr || _pHead == &subscription;
     }
 
     void SubscriptionControl::unlinkLocked( Subscription& subscription ) noexcept
     {
-        if ( subscription._pPrev != nullptr )
-            subscription._pPrev->_pNext = subscription._pNext;
+        if ( subscription._pPrevious != nullptr )
+            subscription._pPrevious->_pNext = subscription._pNext;
         else
             _pHead = subscription._pNext;
         if ( subscription._pNext != nullptr )
-            subscription._pNext->_pPrev = subscription._pPrev;
-        subscription._pPrev = nullptr;
-        subscription._pNext = nullptr;
-        subscription._id    = 0;
+            subscription._pNext->_pPrevious = subscription._pPrevious;
+        subscription._pPrevious = nullptr;
+        subscription._pNext     = nullptr;
+        subscription._id        = 0;
     }
 
     void SubscriptionControl::unlinkAllLocked() noexcept
@@ -88,7 +88,7 @@ namespace sw
         while ( pCurrent != nullptr )
         {
             Subscription* const pNext = pCurrent->_pNext;
-            pCurrent->_pPrev          = nullptr;
+            pCurrent->_pPrevious      = nullptr;
             pCurrent->_pNext          = nullptr;
             pCurrent->_id             = 0;
             pCurrent                  = pNext;
@@ -167,19 +167,19 @@ namespace sw
         other._pControl = nullptr;
         if ( pControl->isLinkedLocked( other ) )
         {
-            _pPrev = other._pPrev;
-            _pNext = other._pNext;
-            _id    = other._id;
-            if ( _pPrev != nullptr )
-                _pPrev->_pNext = this;
+            _pPrevious = other._pPrevious;
+            _pNext     = other._pNext;
+            _id        = other._id;
+            if ( _pPrevious != nullptr )
+                _pPrevious->_pNext = this;
             else
                 pControl->_pHead = this;
             if ( _pNext != nullptr )
-                _pNext->_pPrev = this;
+                _pNext->_pPrevious = this;
         }
-        other._pPrev = nullptr;
-        other._pNext = nullptr;
-        other._id    = 0;
+        other._pPrevious = nullptr;
+        other._pNext     = nullptr;
+        other._id        = 0;
     }
 
     // ------------------------------------------------------------------------------
@@ -228,7 +228,7 @@ namespace sw
             ScopedLock<SpinLock> lock{ pControl->_lock };
             subscription._pNext = pControl->_pHead;
             if ( pControl->_pHead != nullptr )
-                pControl->_pHead->_pPrev = &subscription;
+                pControl->_pHead->_pPrevious = &subscription;
             pControl->_pHead = &subscription;
         }
         // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.

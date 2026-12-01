@@ -34,11 +34,11 @@ namespace sw::editor
         };
 
         /** @brief 선택 오브젝트 상태를 프리팹 XML로 저장합니다. */
-        [[nodiscard]] static bool applyToPrefab( GameObject* pObj, const AssetID& assetID );
+        [[nodiscard]] static bool applyToPrefab( GameObject* pObject, const AssetID& assetID );
         /** @brief 문서 패널의 저장(@p writer — 연 뒤 밖에서 바뀐 프리팹을 덮기 전에 알린다)이 부릅니다. */
-        [[nodiscard]] static bool applyToPrefab( AssetWriter& writer, GameObject* pObj, const AssetID& assetID );
+        [[nodiscard]] static bool applyToPrefab( AssetWriter& writer, GameObject* pObject, const AssetID& assetID );
         /** @brief 프리팹 상태로 되돌리고 Undo에 기록합니다. */
-        [[nodiscard]] static bool revertToPrefab( GameObject* pObj, string_view prefabPath );
+        [[nodiscard]] static bool revertToPrefab( GameObject* pObject, string_view prefabPath );
         /**
          * @brief 중첩 부품 @p pPart 를 스폰한 바깥 인스턴스를 그 프리팹에 적용합니다(유니티 "Apply as Override in Prefab '바깥'").
          * @details 부품의 수정은 바깥 프리팹의 노드 오버라이드가 되고, 부품 아래 부품의 수정은 노드의 `<Part>` 가 된다(`PrefabAsset::setFromGameObject`).
@@ -56,7 +56,7 @@ namespace sw::editor
          *          그 바로 아래 부품은 저마다 자기 프리팹의 인스턴스로 씬에 남는다(유니티 Unpack Prefab). 어느 인스턴스를 풀었는지 로그로 알린다.
          *          끊었으면 true 입니다. 플레이 중이라 편집이 막혔거나 풀 인스턴스가 없으면 이유를 경고 로그로 남기고 false 입니다.
          */
-        [[nodiscard]] static bool unlinkPrefab( GameObject* pObj );
+        [[nodiscard]] static bool unlinkPrefab( GameObject* pObject );
         /**
          * @brief @p pRoot 아래의 프리팹 인스턴스 자식을 @p pRoot 의 중첩 프리팹 부품(`PrefabInstanceRegistrySubsystem`)으로 옮기고 옮긴 수를 반환합니다.
          * @details 새 프리팹을 만들기 직전에 부른다 — 프리팹 본문은 루트 오브젝트 하나와 중첩 인스턴스 노드뿐이라, 옮기지 않은 자식 인스턴스는

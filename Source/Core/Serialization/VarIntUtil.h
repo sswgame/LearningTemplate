@@ -92,13 +92,13 @@ namespace sw
             if ( pData == nullptr || inoutOffset >= dataSize )
                 return false;
 
-            uint64 result    = 0;
-            uint32 shift     = 0;
-            size_t curOffset = inoutOffset;
+            uint64 result        = 0;
+            uint32 shift         = 0;
+            size_t currentOffset = inoutOffset;
 
-            while ( curOffset < dataSize && shift < 64 )
+            while ( currentOffset < dataSize && shift < 64 )
             {
-                const uint8 byte = pData[curOffset++];
+                const uint8 byte = pData[currentOffset++];
                 // 10번째 바이트(shift == 63)에 남은 비트는 1비트뿐이다. 나머지 비트가 켜져 있으면 64비트를 넘는 값이거나
                 // 불필요하게 긴 인코딩이다 — 조용히 버리지 말고 거절한다. 정상 인코더는 여기서 0 이나 1 만 낸다
                 // (encodeVarUint64 의 마지막 바이트).
@@ -108,7 +108,7 @@ namespace sw
                 if ( ( byte & 0x80 ) == 0 )
                 {
                     outValue    = result;
-                    inoutOffset = curOffset;
+                    inoutOffset = currentOffset;
                     return true;
                 }
                 shift += 7;
@@ -121,14 +121,14 @@ namespace sw
          */
         static bool decodeVarUint32( const uint8* pData, size_t dataSize, size_t& inoutOffset, uint32& outValue )
         {
-            size_t curOffset = inoutOffset;
-            uint64 val64     = 0;
-            if ( decodeVarUint64( pData, dataSize, curOffset, val64 ) == false )
+            size_t currentOffset = inoutOffset;
+            uint64 value64       = 0;
+            if ( decodeVarUint64( pData, dataSize, currentOffset, value64 ) == false )
                 return false;
             // 범위를 벗어나면 오프셋도 되돌린다 — 실패한 읽기가 스트림을 먹고 가면 안 된다.
-            if ( narrowToUint32( val64, outValue ) == false )
+            if ( narrowToUint32( value64, outValue ) == false )
                 return false;
-            inoutOffset = curOffset;
+            inoutOffset = currentOffset;
             return true;
         }
 
@@ -150,13 +150,13 @@ namespace sw
          */
         static bool decodeVarInt32( const uint8* pData, size_t dataSize, size_t& inoutOffset, int32& outValue )
         {
-            size_t curOffset = inoutOffset;
-            int64  val64     = 0;
-            if ( decodeVarInt64( pData, dataSize, curOffset, val64 ) == false )
+            size_t currentOffset = inoutOffset;
+            int64  value64       = 0;
+            if ( decodeVarInt64( pData, dataSize, currentOffset, value64 ) == false )
                 return false;
-            if ( narrowToInt32( val64, outValue ) == false )
+            if ( narrowToInt32( value64, outValue ) == false )
                 return false;
-            inoutOffset = curOffset;
+            inoutOffset = currentOffset;
             return true;
         }
     };

@@ -141,13 +141,13 @@ namespace sw
 
     bool UserSettingsEngineHandlers::tryParseResolution( string_view text, uint32& outWidth, uint32& outHeight )
     {
-        using Internal    = UserSettingsEngineHandlersInternal;
-        const size_t xPos = text.find_first_of( "xX" );
-        if ( xPos == string_view::npos )
+        using Internal         = UserSettingsEngineHandlersInternal;
+        const size_t xPosition = text.find_first_of( "xX" );
+        if ( xPosition == string_view::npos )
             return false;
         int32 width{ 0 };
         int32 height{ 0 };
-        if ( StringUtil::parseInt( text.substr( 0, xPos ), width ) == false || StringUtil::parseInt( text.substr( xPos + 1 ), height ) == false )
+        if ( StringUtil::parseInt( text.substr( 0, xPosition ), width ) == false || StringUtil::parseInt( text.substr( xPosition + 1 ), height ) == false )
             return false;
         const bool bWidthInRange  = static_cast<int32>( Internal::kMinResolution ) <= width && width <= static_cast<int32>( Internal::kMaxResolution );
         const bool bHeightInRange = static_cast<int32>( Internal::kMinResolution ) <= height && height <= static_cast<int32>( Internal::kMaxResolution );

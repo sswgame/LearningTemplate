@@ -89,15 +89,15 @@ namespace sw
         if ( pObjectManager == nullptr )
             return nullptr;
 
-        GameObject* pObj = pObjectManager->findGameObjectByName( objectName );
-        if ( pObj == nullptr )
-            pObj = pObjectManager->createGameObject( objectName );
-        if ( pObj == nullptr )
+        GameObject* pObject = pObjectManager->findGameObjectByName( objectName );
+        if ( pObject == nullptr )
+            pObject = pObjectManager->createGameObject( objectName );
+        if ( pObject == nullptr )
             return nullptr;
 
-        CameraComponent* pCam = pObj->getComponent<CameraComponent>();
+        CameraComponent* pCam = pObject->getComponent<CameraComponent>();
         if ( pCam == nullptr )
-            pCam = pObj->addComponent<CameraComponent>();
+            pCam = pObject->addComponent<CameraComponent>();
         if ( pCam == nullptr )
             return nullptr;
 
@@ -176,11 +176,11 @@ namespace sw
 
     void CameraComponent::lookAt( const float3& target, const float3& up )
     {
-        const float4x4 world   = getWorldMatrix();
-        const float3   eye     = world.getTranslation();
-        float3         forward = ( target - eye );
-        const float32  lenSq   = forward.getLengthSquared();
-        if ( lenSq <= MathUtil::kEpsilon )
+        const float4x4 world    = getWorldMatrix();
+        const float3   eye      = world.getTranslation();
+        float3         forward  = ( target - eye );
+        const float32  lengthSq = forward.getLengthSquared();
+        if ( lengthSq <= MathUtil::kEpsilon )
             return;
         forward = forward.normalize();
 

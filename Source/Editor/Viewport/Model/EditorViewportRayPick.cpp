@@ -281,9 +281,9 @@ namespace sw::editor
              *          기본 반지름은 경계가 없는 컴포넌트(빈 트랜스폼 · 빛 · 게임이 만든 컴포넌트)를 집게 하는 곳이다. 경계를 선언한 컴포넌트에는 쓰지 않는다 —
              *          쓰면 기둥 피벗 둘레의 빈 곳을 눌러도 기둥이 집힌다.
              */
-            static void hitTestObject( GameObject* pObj, const Ray& ray, ViewDimension dimension, float64 vertexAnimationClock, EditorPickResult& ioBest )
+            static void hitTestObject( GameObject* pObject, const Ray& ray, ViewDimension dimension, float64 vertexAnimationClock, EditorPickResult& ioBest )
             {
-                if ( pObj == nullptr || pObj->isActive() == false )
+                if ( pObject == nullptr || pObject->isActive() == false )
                     return;
 
                 Component* pBestComp     = nullptr;
@@ -291,7 +291,7 @@ namespace sw::editor
                 uint32     bestOrder     = kOrderRowCount;
                 Component* pFallbackComp = nullptr;
                 float32    fallbackT     = ioBest._distance;
-                for ( Component* pComp : pObj->getComponents() )
+                for ( Component* pComp : pObject->getComponents() )
                 {
                     SceneComponent* pScene = castTo<SceneComponent>( pComp );
                     if ( pScene == nullptr || pScene->isActive() == false )
@@ -334,7 +334,7 @@ namespace sw::editor
                 if ( pBestComp == nullptr )
                     return;
                 ioBest._distance   = bestDistance;
-                ioBest._pObject    = pObj;
+                ioBest._pObject    = pObject;
                 ioBest._pComponent = pBestComp;
             }
         };
@@ -353,14 +353,14 @@ namespace sw::editor
         best._distance                     = MathUtil::kMaxFloat;
         const float64 vertexAnimationClock = pManager->getSubsystem<AnimationSubsystem>().getCrowd().getClock(); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
 
-        pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObj )
+        pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
             // 화면을 그리는 에디터 카메라는 레이가 출발하는 위치에 있어 기본 반지름 구가 늘 가장 가깝다 — 집지 않는다
             // (언리얼 · 유니티의 에디터 카메라는 씬 오브젝트가 아니다).
-            const CameraComponent* pCamera = pObj != nullptr ? pObj->getComponent<CameraComponent>() : nullptr;
+            const CameraComponent* pCamera = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
             if ( pCamera != nullptr && pCamera->getRole() == CameraRole::Viewport )
                 return;
-            EditorViewportRayPickInternal::hitTestObject( pObj, ray, dimension, vertexAnimationClock, best );
+            EditorViewportRayPickInternal::hitTestObject( pObject, ray, dimension, vertexAnimationClock, best );
         } );
 
         if ( best._pObject == nullptr )

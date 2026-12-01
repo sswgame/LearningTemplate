@@ -214,19 +214,19 @@ namespace sw
     /**
      * @brief 동적 메모리를 해제합니다.
      */
-    void Memory::free( void* pPtr )
+    void Memory::free( void* pPointer )
     {
-        if ( pPtr == nullptr )
+        if ( pPointer == nullptr )
             return;
 
 #if defined( SW_SHIPPING )
-        MemoryBackend::free( pPtr );
+        MemoryBackend::free( pPointer );
 #else  // SW_SHIPPING
-        void* pRawPtr = MemoryInternal::releaseAllocHeader( pPtr );
+        void* pRawPtr = MemoryInternal::releaseAllocHeader( pPointer );
         if ( pRawPtr != nullptr )
             MemoryBackend::free( pRawPtr );
         else
-            MemoryInternal::reportForeignFree( pPtr );
+            MemoryInternal::reportForeignFree( pPointer );
 #endif // SW_SHIPPING
     }
 
@@ -272,37 +272,37 @@ namespace sw
 #endif
     }
 
-    void* Memory::copy( void* pDest, const void* pSrc, size_t size )
+    void* Memory::copy( void* pDestination, const void* pSource, size_t size )
     {
-        const bool bNothingToCopy = pDest == nullptr || pSrc == nullptr || size == 0;
+        const bool bNothingToCopy = pDestination == nullptr || pSource == nullptr || size == 0;
         if ( bNothingToCopy )
-            return pDest;
-        return std::memcpy( pDest, pSrc, size );
+            return pDestination;
+        return std::memcpy( pDestination, pSource, size );
     }
 
-    void* Memory::move( void* pDest, const void* pSrc, size_t size )
+    void* Memory::move( void* pDestination, const void* pSource, size_t size )
     {
-        const bool bNothingToMove = pDest == nullptr || pSrc == nullptr || size == 0;
+        const bool bNothingToMove = pDestination == nullptr || pSource == nullptr || size == 0;
         if ( bNothingToMove )
-            return pDest;
-        return std::memmove( pDest, pSrc, size );
+            return pDestination;
+        return std::memmove( pDestination, pSource, size );
     }
 
-    void Memory::wipe( void* pDest, size_t size )
+    void Memory::wipe( void* pDestination, size_t size )
     {
         // volatile - 곧 버릴 값을 덮는 쓰기를 컴파일러가 지우지 못하게 한다.
-        volatile uint8* pByte = static_cast<volatile uint8*>( pDest );
+        volatile uint8* pByte = static_cast<volatile uint8*>( pDestination );
         for ( size_t index = 0; index < size; ++index )
         {
             pByte[index] = 0;
         }
     }
 
-    void* Memory::set( void* pDest, uint8 value, size_t size )
+    void* Memory::set( void* pDestination, uint8 value, size_t size )
     {
-        if ( pDest == nullptr || size == 0 )
-            return pDest;
-        return std::memset( pDest, value, size );
+        if ( pDestination == nullptr || size == 0 )
+            return pDestination;
+        return std::memset( pDestination, value, size );
     }
 
     int32 Memory::compare( const void* pLhs, const void* pRhs, size_t size )

@@ -151,10 +151,10 @@ namespace sw
             static vector<string> getAliases( const vector<string>& listArgument )
             {
                 vector<string> listAlias;
-                for ( size_t argIndex = kFirstAliasColumn; argIndex < listArgument.size(); ++argIndex )
+                for ( size_t argumentIndex = kFirstAliasColumn; argumentIndex < listArgument.size(); ++argumentIndex )
                 {
-                    if ( listArgument[argIndex] != builtinmacro::kSkipAlias )
-                        listAlias.push_back( listArgument[argIndex] );
+                    if ( listArgument[argumentIndex] != builtinmacro::kSkipAlias )
+                        listAlias.push_back( listArgument[argumentIndex] );
                 }
                 return listAlias;
             }

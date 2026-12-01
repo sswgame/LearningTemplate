@@ -57,7 +57,7 @@ namespace sw
         void waitForReleases( uint32 ownReleaseCount ) noexcept;
 
     private:
-        SpinLock            _lock;                ///< 아래 칸과 구독의 `_pPrev` · `_pNext` · `_id` 를 지킨다
+        SpinLock            _lock;                ///< 아래 칸과 구독의 `_pPrevious` · `_pNext` · `_id` 를 지킨다
         SubscriptionSource* _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
         Subscription*       _pHead{ nullptr };    ///< 살아 있는 구독의 침입형 목록 머리
         atomic<uint32>      _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
@@ -115,10 +115,10 @@ namespace sw
         SW_API void takeFrom( Subscription& other ) noexcept;
 
     private:
-        SubscriptionControl* _pControl{ nullptr }; ///< 참조하는 제어 블록. 이 구독만 쓴다(출처가 남의 구독 칸을 잠금 밖에서 읽고 쓰는 길이 없다)
-        Subscription*        _pPrev{ nullptr };    ///< 블록의 침입형 목록에서 앞 구독
-        Subscription*        _pNext{ nullptr };    ///< 블록의 침입형 목록에서 뒤 구독
-        uint64               _id{ 0 };             ///< 출처가 등록을 찾는 값(델리게이트 핸들 · 처리기 번호). 뜻은 출처가 정한다. 무효화되면 0
+        SubscriptionControl* _pControl{ nullptr };  ///< 참조하는 제어 블록. 이 구독만 쓴다(출처가 남의 구독 칸을 잠금 밖에서 읽고 쓰는 길이 없다)
+        Subscription*        _pPrevious{ nullptr }; ///< 블록의 침입형 목록에서 앞 구독
+        Subscription*        _pNext{ nullptr };     ///< 블록의 침입형 목록에서 뒤 구독
+        uint64               _id{ 0 };              ///< 출처가 등록을 찾는 값(델리게이트 핸들 · 처리기 번호). 뜻은 출처가 정한다. 무효화되면 0
     };
 
     /**

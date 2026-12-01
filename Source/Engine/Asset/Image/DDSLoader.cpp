@@ -35,12 +35,12 @@ namespace sw
         // D3D9 시절 DDS 라이터는 부동소수점 포맷에 네 글자 이름을 주지 않고 `D3DFORMAT` 의 정수를
         // dwFourCC 에 밀어 넣었다. 그래서 값이 0x71 같은 작은 수로 보인다. 이 저장소의 임포터는 DX10 머리를 쓰므로
         // 이 모양은 밖에서 들여온 DDS 에만 있다(`DDSLoaderTest.LegacyHeadersMapToDXGIFormats`).
-        constexpr uint32 kD3dFmt_R16F          = 111;
-        constexpr uint32 kD3dFmt_G16R16F       = 112;
-        constexpr uint32 kD3dFmt_A16B16G16R16F = 113;
-        constexpr uint32 kD3dFmt_R32F          = 114;
-        constexpr uint32 kD3dFmt_G32R32F       = 115;
-        constexpr uint32 kD3dFmt_A32B32G32R32F = 116;
+        constexpr uint32 kD3dFormat_R16F          = 111;
+        constexpr uint32 kD3dFormat_G16R16F       = 112;
+        constexpr uint32 kD3dFormat_A16B16G16R16F = 113;
+        constexpr uint32 kD3dFormat_R32F          = 114;
+        constexpr uint32 kD3dFormat_G32R32F       = 115;
+        constexpr uint32 kD3dFormat_A32B32G32R32F = 116;
 
         // 매핑하는 DXGI 포맷
         constexpr uint32 kDXGIFormatBC1Unorm          = 71;
@@ -107,21 +107,21 @@ namespace sw
         {
             /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(테스트 `DDSLoaderTest.FormatSizeTableCoversTheLegacyTables`). */
             static constexpr DDSLegacyFourCC kArrFourCCRow[] = {
-                {         kFourCC_DXT1,          kDXGIFormatBC1Unorm},
-                {         kFourCC_DXT2,          kDXGIFormatBC2Unorm},
-                {         kFourCC_DXT3,          kDXGIFormatBC2Unorm},
-                {         kFourCC_DXT4,          kDXGIFormatBC3Unorm},
-                {         kFourCC_DXT5,          kDXGIFormatBC3Unorm},
-                {         kFourCC_ATI1,          kDXGIFormatBC4Unorm},
-                {         kFourCC_BC4U,          kDXGIFormatBC4Unorm},
-                {         kFourCC_ATI2,          kDXGIFormatBC5Unorm},
-                {         kFourCC_BC5U,          kDXGIFormatBC5Unorm},
-                {         kD3dFmt_R16F,          kDXGIFormatR16Float},
-                {      kD3dFmt_G16R16F,       kDXGIFormatR16G16Float},
-                {kD3dFmt_A16B16G16R16F, kDXGIFormatR16G16B16A16Float},
-                {         kD3dFmt_R32F,          kDXGIFormatR32Float},
-                {      kD3dFmt_G32R32F,       kDXGIFormatR32G32Float},
-                {kD3dFmt_A32B32G32R32F, kDXGIFormatR32G32B32A32Float},
+                {            kFourCC_DXT1,          kDXGIFormatBC1Unorm},
+                {            kFourCC_DXT2,          kDXGIFormatBC2Unorm},
+                {            kFourCC_DXT3,          kDXGIFormatBC2Unorm},
+                {            kFourCC_DXT4,          kDXGIFormatBC3Unorm},
+                {            kFourCC_DXT5,          kDXGIFormatBC3Unorm},
+                {            kFourCC_ATI1,          kDXGIFormatBC4Unorm},
+                {            kFourCC_BC4U,          kDXGIFormatBC4Unorm},
+                {            kFourCC_ATI2,          kDXGIFormatBC5Unorm},
+                {            kFourCC_BC5U,          kDXGIFormatBC5Unorm},
+                {         kD3dFormat_R16F,          kDXGIFormatR16Float},
+                {      kD3dFormat_G16R16F,       kDXGIFormatR16G16Float},
+                {kD3dFormat_A16B16G16R16F, kDXGIFormatR16G16B16A16Float},
+                {         kD3dFormat_R32F,          kDXGIFormatR32Float},
+                {      kD3dFormat_G32R32F,       kDXGIFormatR32G32Float},
+                {kD3dFormat_A32B32G32R32F, kDXGIFormatR32G32B32A32Float},
             };
 
             /** @brief 압축 계열 FourCC 와 D3DFMT 정수 코드를 DXGI 포맷으로 바꿉니다. 모르는 코드는 `kDXGIFormatUnknown`(호출한 쪽의 포맷 검사가 실패로 끝낸다)입니다. */

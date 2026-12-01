@@ -24,12 +24,12 @@ namespace sw::editor
     {
         struct HierarchyRowTreeInternal
         {
-            static bool typeMatchesFilter( const GameObject* pObj, string_view typeFilter )
+            static bool typeMatchesFilter( const GameObject* pObject, string_view typeFilter )
             {
-                if ( pObj == nullptr || typeFilter.empty() )
+                if ( pObject == nullptr || typeFilter.empty() )
                     return false;
 
-                for ( Component* pComp : pObj->getComponents() )
+                for ( Component* pComp : pObject->getComponents() )
                 {
                     if ( pComp == nullptr )
                         continue;
@@ -41,11 +41,11 @@ namespace sw::editor
             }
 
             /** @brief @p pSceneComponent 에 같은 오브젝트의 자식 씬 컴포넌트가 있으면 true 입니다(다른 오브젝트의 것은 그 오브젝트 행 아래에 있다). */
-            static bool hasChildOnOwner( const GameObject* pObj, const SceneComponent* pSceneComponent )
+            static bool hasChildOnOwner( const GameObject* pObject, const SceneComponent* pSceneComponent )
             {
                 for ( const SceneComponent* pChild : pSceneComponent->getChildren() )
                 {
-                    if ( pChild != nullptr && pChild->getOwner() == pObj )
+                    if ( pChild != nullptr && pChild->getOwner() == pObject )
                         return true;
                 }
                 return false;
@@ -72,17 +72,17 @@ namespace sw::editor
     {
     }
 
-    bool HierarchyFilter::matches( const GameObject* pObj, const utf8* pFilter )
+    bool HierarchyFilter::matches( const GameObject* pObject, const utf8* pFilter )
     {
         if ( StringUtil::isNullOrEmpty( pFilter ) )
             return true;
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return false;
 
         // 1) 타입 문법 "t:ComponentName"
         if ( pFilter[0] == 't' && pFilter[1] == ':' )
         {
-            return HierarchyRowTreeInternal::typeMatchesFilter( pObj, string_view{ pFilter + 2 } );
+            return HierarchyRowTreeInternal::typeMatchesFilter( pObject, string_view{ pFilter + 2 } );
         }
 
         // 2) 태그 문법 "tag:TagName"
@@ -95,19 +95,19 @@ namespace sw::editor
             // 찾는다. 리터럴 태그는 역조회 테이블에 등록되지 않아, ID 만 가진 TagID 로는 계층 비교를 할 수
             // 없다. 필터 버퍼는 이 호출 동안 유효하다.
             const string_view tagFilter{ pFilter + 4 };
-            return pObj->hasTag( TagID{ TagID::computeID( tagFilter.data(), tagFilter.size() ), tagFilter.data() } );
+            return pObject->hasTag( TagID{ TagID::computeID( tagFilter.data(), tagFilter.size() ), tagFilter.data() } );
         }
 
         // 3) 일반 이름 매칭
-        return EditorListFilter{ pFilter }.matches( pObj->getName().view() );
+        return EditorListFilter{ pFilter }.matches( pObject->getName().view() );
     }
 
     void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName )
     {
         outListName.clear();
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListName]( const GameObject* pObj )
+        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListName]( const GameObject* pObject )
         {
-            for ( Component* pComp : pObj->getComponents() )
+            for ( Component* pComp : pObject->getComponents() )
             {
                 if ( pComp != nullptr )
                     outListName.emplace_back( pComp->getTypeName().view() );
@@ -157,11 +157,11 @@ namespace sw::editor
         {
             const utf8*            pFilter     = _filterText.c_str();
             unordered_set<uint64>& uniqueMatch = _uniqueFilterMatchID;
-            manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [pFilter, &uniqueMatch]( GameObject* pObj )
+            manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [pFilter, &uniqueMatch]( GameObject* pObject )
             {
-                if ( HierarchyFilter::matches( pObj, pFilter ) == false )
+                if ( HierarchyFilter::matches( pObject, pFilter ) == false )
                     return;
-                for ( const GameObject* pCursor = pObj; pCursor != nullptr; pCursor = pCursor->getParent() )
+                for ( const GameObject* pCursor = pObject; pCursor != nullptr; pCursor = pCursor->getParent() )
                 {
                     if ( uniqueMatch.insert( pCursor->getObjectID() ).second == false )
                         break;
@@ -171,9 +171,9 @@ namespace sw::editor
         rebuildRows();
     }
 
-    bool HierarchyRowTree::isRowVisible( const GameObject* pObj ) const
+    bool HierarchyRowTree::isRowVisible( const GameObject* pObject ) const
     {
-        return _bFilterActive == false || ContainerUtil::contains( _uniqueFilterMatchID, pObj->getObjectID() );
+        return _bFilterActive == false || ContainerUtil::contains( _uniqueFilterMatchID, pObject->getObjectID() );
     }
 
     bool HierarchyRowTree::isExpanded( HierarchyRowKind kind, uint64 id ) const
@@ -221,29 +221,29 @@ namespace sw::editor
         return static_cast<uint32>( _listRow.size() - 1 );
     }
 
-    void HierarchyRowTree::appendObjectRows( GameObject* pObj, uint32 parentRow, uint16 depth )
+    void HierarchyRowTree::appendObjectRows( GameObject* pObject, uint32 parentRow, uint16 depth )
     {
         HierarchyTreeRow row{};
-        row._pObject          = pObj;
-        row._id               = pObj->getObjectID();
+        row._pObject          = pObject;
+        row._id               = pObject->getObjectID();
         row._objectID         = row._id;
         row._parentRow        = parentRow;
         row._depth            = depth;
         row._kind             = HierarchyRowKind::Object;
-        row._bLeaf            = pObj->hasChildren() == false && pObj->getComponentCount() == 0;
+        row._bLeaf            = pObject->hasChildren() == false && pObject->getComponentCount() == 0;
         row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedObjectID, row._id );
         const uint32 rowIndex = pushRow( row );
         if ( row._bExpanded == false )
             return;
 
         vector<GameObject*> listChild; // 펼친 오브젝트에서만, 다시 펼 때만 만든다
-        EditorSiblingOrder::collectChildrenInOrder( *pObj, listChild );
+        EditorSiblingOrder::collectChildrenInOrder( *pObject, listChild );
         for ( GameObject* pChild : listChild )
         {
             if ( isRowVisible( pChild ) )
                 appendObjectRows( pChild, rowIndex, static_cast<uint16>( depth + 1 ) );
         }
-        for ( Component* pComp : pObj->getComponents() )
+        for ( Component* pComp : pObject->getComponents() )
         {
             if ( pComp == nullptr )
                 continue;
@@ -251,12 +251,12 @@ namespace sw::editor
             if ( pComp->isSceneComponent() )
             {
                 const SceneComponent* pParent = static_cast<SceneComponent*>( pComp )->getParent();
-                if ( pParent == nullptr || pParent->getOwner() != pObj ) // 같은 오브젝트의 부모 아래 것은 그 부모 행이 편다
-                    appendSceneComponentRows( pObj, pComp, rowIndex, static_cast<uint16>( depth + 1 ) );
+                if ( pParent == nullptr || pParent->getOwner() != pObject ) // 같은 오브젝트의 부모 아래 것은 그 부모 행이 편다
+                    appendSceneComponentRows( pObject, pComp, rowIndex, static_cast<uint16>( depth + 1 ) );
                 continue;
             }
             HierarchyTreeRow componentRow{};
-            componentRow._pObject    = pObj;
+            componentRow._pObject    = pObject;
             componentRow._pComponent = pComp;
             componentRow._id         = pComp->getComponentID();
             componentRow._objectID   = row._id;
@@ -268,26 +268,26 @@ namespace sw::editor
         }
     }
 
-    void HierarchyRowTree::appendSceneComponentRows( GameObject* pObj, Component* pSceneComponent, uint32 parentRow, uint16 depth )
+    void HierarchyRowTree::appendSceneComponentRows( GameObject* pObject, Component* pSceneComponent, uint32 parentRow, uint16 depth )
     {
         SceneComponent* const pScene = static_cast<SceneComponent*>( pSceneComponent );
         HierarchyTreeRow      row{};
-        row._pObject          = pObj;
+        row._pObject          = pObject;
         row._pComponent       = pSceneComponent;
         row._id               = pSceneComponent->getComponentID();
-        row._objectID         = pObj->getObjectID();
+        row._objectID         = pObject->getObjectID();
         row._parentRow        = parentRow;
         row._depth            = depth;
         row._kind             = HierarchyRowKind::SceneComponent;
-        row._bLeaf            = HierarchyRowTreeInternal::hasChildOnOwner( pObj, pScene ) == false;
+        row._bLeaf            = HierarchyRowTreeInternal::hasChildOnOwner( pObject, pScene ) == false;
         row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedComponentID, row._id );
         const uint32 rowIndex = pushRow( row );
         if ( row._bExpanded == false )
             return;
         for ( SceneComponent* pChild : pScene->getChildren() )
         {
-            if ( pChild != nullptr && pChild->getOwner() == pObj )
-                appendSceneComponentRows( pObj, pChild, rowIndex, static_cast<uint16>( depth + 1 ) );
+            if ( pChild != nullptr && pChild->getOwner() == pObject )
+                appendSceneComponentRows( pObject, pChild, rowIndex, static_cast<uint16>( depth + 1 ) );
         }
     }
 

@@ -62,11 +62,11 @@ namespace sw
         if ( pObjectManager == nullptr )
             return;
         Material* const pDefaultMaterial = scene.getMaterial();
-        pObjectManager->forEachGameObject( SceneIterationKey{}, [&]( GameObject* pObj )
+        pObjectManager->forEachGameObject( SceneIterationKey{}, [&]( GameObject* pObject )
         {
-            if ( pObj == nullptr )
+            if ( pObject == nullptr )
                 return;
-            MeshComponent* pMeshComp = pObj->getComponent<MeshComponent>();
+            MeshComponent* pMeshComp = pObject->getComponent<MeshComponent>();
             if ( pMeshComp == nullptr )
                 return;
             pMeshComp->resolveRenderAssets();

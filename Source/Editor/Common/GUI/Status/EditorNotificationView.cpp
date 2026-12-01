@@ -51,7 +51,7 @@ namespace sw::editor
             const Color bgColor   = SW_THEME_COLOR( "Base", "OverlayBg" ).withAlpha( 0.92f * alpha );
             const Color typeColor = EditorThemeUtil::findEnumColor( item._type ).withAlpha( alpha );
 
-            float32 posX = viewportPosition._x + screenWidth - EditorChrome::resolveTextExtent( EditorTextExtent::ofText( toastColumns, 0.0f ) )._x - toastMargin;
+            float32 positionX = viewportPosition._x + screenWidth - EditorChrome::resolveTextExtent( EditorTextExtent::ofText( toastColumns, 0.0f ) )._x - toastMargin;
             currentY -= toastSlotHeight;
 
             fixed_string<constant::buffer::kMax32> windowID;
@@ -59,7 +59,7 @@ namespace sw::editor
 
             editor::EditorOverlayDesc toastDesc{};
             toastDesc._pID            = windowID.c_str();
-            toastDesc._anchorPosition = float2{ posX, currentY };
+            toastDesc._anchorPosition = float2{ positionX, currentY };
             toastDesc._size           = EditorTextExtent::ofText( toastColumns, 0.0f );
             toastDesc._rounding       = 6.0f;
             toastDesc._borderSize     = 1.5f;

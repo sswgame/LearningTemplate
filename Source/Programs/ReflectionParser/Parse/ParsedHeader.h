@@ -13,12 +13,12 @@
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 /**
- * @brief 선언 위치(`파일:줄`, `ParsedHeader::makeSourceSite`)를 앞에 싣는 오류 로그입니다. 글은 clang 진단 꼴 `<파일>:<줄>: error: <fmt>` 라 IDE 가 그 줄로 간다.
- * @details @p fmt 는 위치 · `error:` 없이 적고, 서식 인자가 하나 이상 있어야 합니다. 위치가 없는 로그(설정 · 파이프라인 전체)는 `SW_LOG_ERROR_ID` 를 그대로 씁니다.
+ * @brief 선언 위치(`파일:줄`, `ParsedHeader::makeSourceSite`)를 앞에 싣는 오류 로그입니다. 글은 clang 진단 꼴 `<파일>:<줄>: error: <format>` 라 IDE 가 그 줄로 간다.
+ * @details @p format 는 위치 · `error:` 없이 적고, 서식 인자가 하나 이상 있어야 합니다. 위치가 없는 로그(설정 · 파이프라인 전체)는 `SW_LOG_ERROR_ID` 를 그대로 씁니다.
  */
-#define SW_PARSER_LOG_ERROR_AT( id, site, fmt, ... ) SW_LOG_ERROR_ID( id, "%#: error: " fmt, site, __VA_ARGS__ )
-/** @brief `SW_PARSER_LOG_ERROR_AT` 의 정보 판입니다. 글은 `<파일>:<줄>: <fmt>` 다. 정상 빌드에도 나오는 줄이라 빌드 로그 분류가 진단으로 세지 않게 `note:` 를 달지 않는다. */
-#define SW_PARSER_LOG_INFO_AT( id, site, fmt, ... ) SW_LOG_INFO_ID( id, "%#: " fmt, site, __VA_ARGS__ )
+#define SW_PARSER_LOG_ERROR_AT( id, site, format, ... ) SW_LOG_ERROR_ID( id, "%#: error: " format, site, __VA_ARGS__ )
+/** @brief `SW_PARSER_LOG_ERROR_AT` 의 정보 판입니다. 글은 `<파일>:<줄>: <format>` 다. 정상 빌드에도 나오는 줄이라 빌드 로그 분류가 진단으로 세지 않게 `note:` 를 달지 않는다. */
+#define SW_PARSER_LOG_INFO_AT( id, site, format, ... ) SW_LOG_INFO_ID( id, "%#: " format, site, __VA_ARGS__ )
 
 namespace sw
 {

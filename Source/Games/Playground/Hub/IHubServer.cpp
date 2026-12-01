@@ -139,10 +139,10 @@ namespace sw
         _view.pollEvents( listEvent ); // 보이는 목록은 `getView` 가 읽는다 — 알림은 쌓이지 않게 비운다
     }
 
-    uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& listArg )
+    uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument )
     {
         if ( _bActive == SW_FALSE )
             return 0;
-        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubAvatarAgent::StaticType(), functionName, listArg );
+        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubAvatarAgent::StaticType(), functionName, listArgument );
     }
 } // namespace sw
