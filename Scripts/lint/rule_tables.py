@@ -23,14 +23,12 @@ Scripts/lint/rule_tables.py
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
-from common.config_file import require_config
+from common.config_file import require_table, require_table_head
 
 TABLE_FOLDER = "Config/Rules/Lint/"
-KEY_SHAPE = re.compile(r"_[a-z][A-Za-z0-9]*")
 
 
 def get_table_path(rule_id: str, kind: str = "") -> str:
@@ -38,23 +36,9 @@ def get_table_path(rule_id: str, kind: str = "") -> str:
     return TABLE_FOLDER + "".join(part.capitalize() for part in rule_id.split("-")) + kind + ".json"
 
 
-def require_table_head(path: str, data: object) -> None:
-    """표 머리 — 객체이고, `_comment` 가 비지 않았고, 칸 키가 모두 `_` 접두 camelCase 다. 어기면 멈춘다(폴백 없음)."""
-    if not isinstance(data, dict):
-        raise ValueError(f"{path}: 표는 JSON 객체여야 한다")
-    comment = data.get("_comment")
-    if not isinstance(comment, str) or not comment.strip():
-        raise ValueError(f"{path}: 머리 칸 `_comment` 가 없거나 비었다 — 무엇을 담고 누가 읽는지 적는다")
-    list_bad = [key for key in data if KEY_SHAPE.fullmatch(key) is None]
-    if list_bad:
-        raise ValueError(f"{path}: 칸 키 {', '.join(list_bad)} 는 `_` 접두 camelCase 가 아니다")
-
-
 def read_table(project_root: Path, path: str) -> dict:
     """표 하나를 읽고 머리를 확인한다. 파일이 없으면 멈춘다(빈 표로 대신하지 않는다)."""
-    data = require_config(project_root / path)
-    require_table_head(path, data)
-    return data
+    return require_table(project_root / path)
 
 
 def read_rule_table(project_root: Path, rule_id: str, kind: str = "") -> dict:

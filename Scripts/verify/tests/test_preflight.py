@@ -610,7 +610,7 @@ class MemoryJobsTest(unittest.TestCase):
         (self.root / "Config/Dev").mkdir(parents=True)
 
     def count(self, config: dict, available_megabytes: int, cpu_limit: int = 16) -> int:
-        (self.root / "Config/Dev/Verify.json").write_text(json.dumps(config), encoding="utf-8")
+        (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_comment": "시험 표", **config}), encoding="utf-8")
         with mock.patch.object(verify_config, "read_available_commit_bytes", return_value=available_megabytes * verify_config.MEGABYTE):
             return verify_config.count_memory_jobs("tidy", cpu_limit, self.root)
 
@@ -633,7 +633,7 @@ class MemoryJobsTest(unittest.TestCase):
         self.assertFalse(decide([0.0] * 3, 30.0, 100000, 1000, 2000, 20, 3), "코어 상한")
 
     def test_admission_runs_every_job_within_cpu_limit(self) -> None:
-        (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
+        (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_comment": "시험 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
         admission = verify_config.MemoryAdmission("tidy", 3, self.root)
         running: list[int] = []
         lock = threading.Lock()
@@ -651,7 +651,7 @@ class MemoryJobsTest(unittest.TestCase):
             self.assertEqual(list(pool.map(lambda value: admission.run(job, value), range(20))), [value * 2 for value in range(20)])
         self.assertTrue(1 <= admission.peak <= 3, admission.peak)
         with self.assertRaises(SystemExit):
-            (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
+            (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_comment": "시험 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
             verify_config.MemoryAdmission("tidy", 3, self.root)
 
     def test_real_query_and_config(self) -> None:

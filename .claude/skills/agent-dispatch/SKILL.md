@@ -5,7 +5,7 @@ description: 하위 작업자(Agent)에게 일을 맡기기 전에 일의 무게
 
 # agent-dispatch
 
-표의 정본은 `.claude/hooks/HookRules.json` 의 `agentPrompt.kinds` 다. 여기에는 고르는 법만 적는다.
+표의 정본은 `.claude/hooks/HookRules.json` 의 `_agentPrompt.kinds` 다. 여기에는 고르는 법만 적는다.
 
 ## 고르는 차례
 

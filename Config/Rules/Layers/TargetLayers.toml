@@ -18,9 +18,9 @@ app = ["Editor", "Server", "GameFramework", "Games", "Programs"]
 server = ["App", "Editor", "GameFramework", "Games", "Programs"]
 # 게임 코드(GameFramework 공유 모듈 · 키트 · 게임)는 GPU 객체 · 셰이더 칸(`Engine/Graphics/RHI` · `Engine/Graphics/Shader`)을 전이로도 보지 않는다 — 게임 쪽 형식(`MeshBuildVertex` ·
 # `LightKind` · 머티리얼 · 메시의 렌더 프록시 분리 · `RenderState/` 의 렌더 상태 어휘)을 쓰고 GPU 칸으로 옮기는 일은 엔진 · 렌더러가 한다(언리얼 게임 모듈이 UMaterial · UStaticMesh 만 보는 자리).
-# 옛 린트 game-gpu-includes(직접 include 만 보던 글자 검사)를 이 가드가 대신한다. 연 RHI 헤더는 아래 `[allow]` 의 값 열거 하나다.
+# 연 RHI 헤더는 아래 `[allow]` 의 값 열거 하나다.
 # 디버그 그리기(`Engine/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewBatch` · `PrefabPool`)으로 보이고,
-# 게임의 개발 전용 `Dev/` 만 아래 `[devallow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
+# 게임의 개발 전용 `Dev/` 만 아래 `[devAllow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
 # OS 시계(`Core/Time/MonotonicClock.h`, 헤더 한 장)도 보지 않는다. 게임 시한은 `IClock`(엔진 시계 `DeterministicRunSubsystem::getClock` · 생성자로 받은 시계)으로 읽어
 # 테스트 · 결정적 실행이 시각을 고정하고, 실제 스레드 · 소켓을 기다리는 시한과 측정은 운영 시계(`SystemMonotonicClock::get()`)를 이름으로 고른다(언리얼 `FApp::GetCurrentTime` 자리).
 gameframework = ["EngineDev", "DevTools", "Editor", "ModuleManager", "App", "Server", "Games", "Programs", "GameFramework/Kits", "GameFramework/Plugin", "GameFramework/Developer", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
@@ -33,33 +33,33 @@ game = ["EngineDev", "DevTools", "Editor", "ModuleManager", "App", "Server", "Pr
 editorextension = ["ModuleManager", "App", "Server", "Games", "Programs", "Engine/Graphics/RHI", "Engine/Graphics/Shader"]
 # 전용 서버 구성은 오디오 · 렌더러 · 런타임 UI · 클라이언트 전용 소스 헤더를 읽지 않는다 — 이음매는 `IEngineAudioDriver` · `ISoundPlayer` · `IEngineRenderDriver` · `IEngineUIDriver` 와 게임 코드의 창구다.
 # Server 타깃 구성의 모든 타깃이 더 받는다(`sw_apply_target_layer_guard`). 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다. 생성기가 CMake 가 그 소스를 빼는 칸
-# (`Config/Rules/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardfolder]` 가 이름으로 막는다.
+# (`Config/Rules/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막는다.
 serverbuild = []
-# 클라이언트 구성(Client 타깃)의 모든 타깃이 더 받는다 — 위의 반대쪽. 서버 전용 소스 폴더(`Server/`)가 Engine · GameFramework · 게임마다 있어 아래 `[guardfolder]` 가 이름으로 막고,
+# 클라이언트 구성(Client 타깃)의 모든 타깃이 더 받는다 — 위의 반대쪽. 서버 전용 소스 폴더(`Server/`)가 Engine · GameFramework · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막고,
 # 경로로 막을 엔진 폴더는 없다(서버만 짓는 `Window/Headless` · `Input/Headless` 에는 헤더가 없다). 이음매는 `IOnlineLocalServerFactory` 같은 창구다.
 clientbuild = []
 # 리플렉션 파서는 Core 만 링크한다(Engine.dll 과 순환) — 그래도 리플렉션 스키마(매크로 · 키 · 형식 기술자)는 엔진과 같아야 해 Engine 헤더 몇 개를 읽는다.
 # `Source/` 가 Core 의 include 루트라 경로로는 나머지 Engine 헤더를 막지 못한다 — 가드로 Engine 전체를 막고 아래 `[allow]` 의 헤더만 연다.
 reflectionparser = ["Engine", "EngineDev", "ModuleAPI", "DevTools", "Editor", "ModuleManager", "App", "Server", "GameFramework", "Games"]
 
-# [guardfolder] 가드 이름 → 그 이름의 폴더(`Source/` 아래 어느 깊이든) 안 헤더를 모두 막는다. 같은 DLL(Engine · GameFramework · 게임 모듈 · DevTools)이 짓는 폴더라 타깃으로는
+# [guardFolder] 가드 이름 → 그 이름의 폴더(`Source/` 아래 어느 깊이든) 안 헤더를 모두 막는다. 같은 DLL(Engine · GameFramework · 게임 모듈 · DevTools)이 짓는 폴더라 타깃으로는
 # 가르지 못하지만, 서버 구성은 `Client/` 의 소스를, 클라이언트 구성은 `Server/` 의 소스를 짓지 않으므로(`Config/Rules/Build/TargetFolders.json` — 표 밖 같은 이름 폴더는 configure 가 멈춘다)
 # 그 구성의 모든 타깃에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`GF_Client_<X>` · `GF_Server_<X>`)이라 모듈별 가드도 막는다.
 # 그 이름의 폴더가 하나도 없으면 configure 가 멈춘다. 공유 형식이 그 폴더에 있으면 폴더 이름이 거짓말이다 — 옮긴다(`Engine/Config/ServerConfig.h`).
 # 개발 전용 `Dev/`(`Config/Rules/Build/DevFolders.json`, 배포가 짓지 않는다)는 배포에 들어가는 런타임 타깃(Engine · GameFramework 런타임 · 키트)이 막는다. 같은 DLL 안이라 위반이 배포 링크에서야 드러났다.
 # 그 타깃의 `Dev/` · `Tests/` 소스에는 `sw_allow_dev_headers` 가 `Dev/` 헤더를 다시 연다. DevTools · 에디터 · GameFrameworkDev 는 막지 않는다(언리얼 Developer 모듈이 Runtime 을 보는 방향).
 # 게임은 막지 않는다 — 게임 `Dev/` 헤더의 REFLECT 형식을 리플렉션 묶음(`ReflectionBundle.*.cpp`, `Dev/` 밖 생성 소스)이 include 한다.
-[guardfolder]
+[guardFolder]
 serverbuild = ["Client"]
 clientbuild = ["Server"]
 engine = ["Dev"]
 gameframework = ["Dev"]
 kit = ["Dev"]
 
-# [devallow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Rules/Build/DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · `Tests/` 소스의 include 자리 맨 앞에
+# [devAllow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Rules/Build/DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · `Tests/` 소스의 include 자리 맨 앞에
 # 진짜 헤더를 잇는 폴더(`<빌드>/guards/devallow/<가드>`)를 둔다(`sw_allow_dev_headers`). `Dev/` 를 둘 수 있는 게임만 적는다 — 가드가 막지 않는 접두어를 적으면 configure 가 멈춘다.
-# `[guardfolder]` 에 `Dev` 가 있는 가드는 여기 적지 않아도 그 가드가 막은 `Dev/` 헤더가 잇는 폴더에 들어간다.
-[devallow]
+# `[guardFolder]` 에 `Dev` 가 있는 가드는 여기 적지 않아도 그 가드가 막은 `Dev/` 헤더가 잇는 폴더에 들어간다.
+[devAllow]
 game = ["Engine/Graphics/DebugDraw"]
 
 # [allow] 가드 이름 → 그 가드가 막는 접두어 안에서도 여는 헤더(`Source/` 기준 경로). 연 헤더가 include 하는 헤더도 모두 열려 있어야 한다 — 아니면 configure 가 멈춘다.

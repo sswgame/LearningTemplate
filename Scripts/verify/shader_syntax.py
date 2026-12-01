@@ -41,7 +41,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, lower_priority
-from common.config_file import read_json, require_config, require_value
+from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, list_tracked_files
 from common.verify_config import VERIFY_CONFIG_PATH
@@ -248,7 +248,7 @@ class ShaderSyntaxCommand(Command):
             list_changed = [tree_root / path for path in list_tracked_files(tree_root, "Content/*.hlsli")]
         list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_EXTENSIONS)]
         if args.headers:
-            marker = require_value(require_config(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
+            marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
             list_skipped = [path for path in list_changed if not is_standalone_header(path, marker)]
             for path in list_skipped:
                 print(f"[shader-syntax] 건너뜀(첫 줄 표지 `{marker}`): {path.relative_to(tree_root).as_posix()}")
@@ -319,7 +319,7 @@ class ShaderSyntaxCommand(Command):
         map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
         tint_digest = make_tool_digest(cache, tint)
         map_closure: dict[Path, tuple[Path, ...]] = {}
-        warning_policy = require_value(require_config(content_root.parent / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
+        warning_policy = require_value(require_table(content_root.parent / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
         list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
 
         def find_dependencies(tool: str, command: list[str]) -> list[str] | None:

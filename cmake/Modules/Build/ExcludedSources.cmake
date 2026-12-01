@@ -94,7 +94,7 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS "/Tests/" ${dev_folder_patterns})
 
 # 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`SW_TARGET_FOLDER_TABLE`)에 적는다.
 # 공유 코드는 그 헤더를 include 하지 않는다 — 서버 구성 가드 `serverbuild` 는 `Client/`, 클라이언트 구성 가드 `clientbuild` 는 `Server/` 폴더의 헤더를 막는다
-# (`TargetLayers.toml` 의 `[guardfolder]`. 표 밖 같은 이름 폴더가 없으니 이름으로 막아도 표와 같다). 서버가 클라이언트 전용 컴포넌트를 씬에서 만나면 MissingComponent 가 아니라
+# (`TargetLayers.toml` 의 `[guardFolder]`. 표 밖 같은 이름 폴더가 없으니 이름으로 막아도 표와 같다). 서버가 클라이언트 전용 컴포넌트를 씬에서 만나면 MissingComponent 가 아니라
 # 조용히 건너뛴다(서버 빌드가 만드는 `Bin/ClientOnlyTypes.json` — Source/Server/CMakeLists.txt). 세션이 서버를 띄우는 일은 창구(`IOnlineLocalServerFactory`)로 부른다.
 # 언리얼 `WITH_SERVER_CODE` 와 ClientOnly · ServerOnly 모듈 자리다.
 set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")

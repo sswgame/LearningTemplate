@@ -6,11 +6,13 @@ import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tool_policy  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Scripts"))
+from common.config_file import require_table  # noqa: E402  표 머리 확인은 Scripts 의 한 곳
 from common.verify_config import read_verify_number  # noqa: E402  Verify.json 읽기는 Scripts 의 한 곳
 
 
@@ -203,6 +205,14 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
 
 
+class RuleTableHeadTest(unittest.TestCase):
+    """훅 규칙 표도 저장소 표와 같은 머리(`_comment` + `_` 접두 camelCase 칸 키)다. 훅은 표준 라이브러리만 쓰므로 머리 확인은 이 테스트가 한다."""
+
+    def test_hook_tables_have_the_table_head(self):
+        for name in ("HookRules.json", "ToolPolicyRules.json"):
+            require_table(Path(__file__).with_name(name))
+
+
 class AgentDispatchTest(unittest.TestCase):
     """agent_prompt_check: 작업 종류 표에 맞는 종류 · 모델 · effort 만 받는다."""
 
@@ -210,7 +220,7 @@ class AgentDispatchTest(unittest.TestCase):
         import agent_prompt_check
         self.check = agent_prompt_check.check
         with open(agent_prompt_check.RULES_PATH, encoding="utf-8") as file:
-            self.rules = json.load(file)["agentPrompt"]
+            self.rules = json.load(file)["_agentPrompt"]
 
     def test_read_only_kind_needs_only_matching_choice(self):
         call = {"subagent_type": "Explore", "model": "haiku", "effort": "low", "prompt": "작업 종류: find\nX 를 찾는다"}

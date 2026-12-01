@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from .config_file import ConfigError, require_config, require_value
+from .config_file import ConfigError, require_table, require_value
 from .paths import get_project_root
 
 REPORT_KEYS_PATH = Path("Config") / "Dev" / "AutomationReportKeys.json"
@@ -22,7 +22,7 @@ KEY_SHAPE = re.compile(r"[a-z][A-Za-z0-9]*")
 
 def read_report_keys(project_root: Path | None = None) -> list[str]:
     path = (project_root or get_project_root()) / REPORT_KEYS_PATH
-    list_key = require_value(require_config(path), "_keys", list, path)
+    list_key = require_value(require_table(path), "_keys", list, path)
     if not list_key:
         raise ConfigError(path, "`_keys` 가 비었다")
     for key in list_key:

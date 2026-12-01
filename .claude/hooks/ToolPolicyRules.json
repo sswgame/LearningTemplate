@@ -1,6 +1,5 @@
 {
-  "_comment": "도구 정책 규칙(.claude/hooks/tool_policy.py). 각 줄: 이 도구 · 경로 · 셸 명령을 쓰기 전에 requiresAny 중 하나를 이 에이전트가 먼저 했어야 한다. 표지는 skill:<이름>(Skill 도구), graph(graphify query · path · explain). never 는 언제나 거절(금지 명령 · 손으로 고치지 않는 파일). windowMinutes 가 있으면 그 시간 안에 한 것만 센다. stemTables 가 있으면 경로가 맞고 파일 줄기가 그 린트 표의 칸(lastWord: 끝 낱말, phrase: 이어 나오는 낱말)에 걸릴 때만, newFileOnly 면 아직 없는 파일만, exceptPath 에 맞는 경로는 빼고 본다.",
-  "_markersComment": "PostToolUse 가 남기는 표지. tool 은 도구 이름(정규식), shell 은 Bash · PowerShell 명령(정규식)에 맞으면 그 표지를 남긴다. 표지를 남기는 셸 명령은 셸 규칙에 걸리지 않는다. 코드 인텔리전스 우선 정책(CLAUDE.md, 사용자 결정 2026-11-27): 구조 · 문서는 Graphify, 심볼 원문 · 호출 관계 · 영향은 CodeGraph.",
+  "_comment": "도구 정책 규칙(.claude/hooks/tool_policy.py). 각 줄: 이 도구 · 경로 · 셸 명령을 쓰기 전에 requiresAny 중 하나를 이 에이전트가 먼저 했어야 한다. 표지는 skill:<이름>(Skill 도구), graph(graphify query · path · explain). never 는 언제나 거절(금지 명령 · 손으로 고치지 않는 파일). windowMinutes 가 있으면 그 시간 안에 한 것만 센다. stemTables 가 있으면 경로가 맞고 파일 줄기가 그 린트 표의 칸(lastWord: 끝 낱말, phrase: 이어 나오는 낱말)에 걸릴 때만, newFileOnly 면 아직 없는 파일만, exceptPath 에 맞는 경로는 빼고 본다. _markers 는 PostToolUse 가 남기는 표지다: tool 은 도구 이름(정규식), shell 은 Bash · PowerShell 명령(정규식)에 맞으면 그 표지를 남기고, 표지를 남기는 셸 명령은 셸 규칙에 걸리지 않는다. 코드 인텔리전스 우선 정책(CLAUDE.md): 구조 · 문서는 Graphify, 심볼 원문 · 호출 관계 · 영향은 CodeGraph.",
   "_markers": [
     {
       "marker": "graph",

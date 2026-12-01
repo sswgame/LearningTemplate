@@ -24,7 +24,7 @@ Profiling = 1
 Observability = 1
 Content = 1                          # 에셋 id · 경로 · 낱개 파일 · 팩 · 쿠킹 읽기 기록 — 직렬화 · 설정이 읽는다. 팩 매니저는 에셋 층이 건다(AssetIO::bindPackManager)
 CoreSubsystems = 1
-Behavior = 1                         # 조건 · 동작 등록(옛 Engine/Gameplay — GameFramework Runtime/Gameplay 와 이름이 겹쳐 바꿨다): 조건식 · 동작 등록 — 행동 트리 · 스케줄 · 대화가 함께 쓰고, 에셋 조건(_when)도 같은 문법이라 아래층에 둔다
+Behavior = 1                         # 조건 · 동작 등록: 조건식 · 동작 등록 — 행동 트리 · 스케줄 · 대화가 함께 쓰고, 에셋 조건(_when)도 같은 문법이라 아래층에 둔다
 Console = 1
 "Module/ModuleRegistrarHeads.h" = 1    # 모듈 이미지의 타입 등록 선언(Core 만) — 구현(.cpp)은 리로드 때 씬을 다시 묶어 맨 위 층이다
 "Module/ModuleObjectRegistrar.h" = 1   # 모듈 이미지의 정적 등록자 바탕(Core 만) — 낮은 층의 레지스트리(일괄 틱 · 5 층)가 상속해 E1 사전 등록 사슬에 단다
@@ -56,7 +56,7 @@ Scene = 5
 #        같은 단 안의 폴더끼리 서로 include 하는 것은 린트 `layers` 가 막는다(같은 부분이라 #error 가드가 없다).
 #        언리얼 PhysicsCore · Engine(메시 · 스켈레탈) → AnimGraphRuntime · ClothingSystem → 게임플레이 플러그인과 같은 방향이다.
 # 6 — 바닥 기능: 서로의 위 단을 모르는 기능
-Visual = 6                           # 렌더용 씬 컴포넌트(옛 Rendering + 2D): 메시 · 빛 · 프로브 컴포넌트와 LOD · 스트리밍 시스템 — 월드 코어(5)는 이것을 모른다(언리얼 UPrimitiveComponent 는 Engine, 그리는 쪽은 Renderer 로 갈린다). 렌더러(10)가 이것을 읽는다. 2D(스프라이트 · 2D 라이트 · 패럴랙스, 언리얼 Paper2D)는 Visual/2D
+Visual = 6                           # 렌더용 씬 컴포넌트: 메시 · 빛 · 프로브 컴포넌트와 LOD · 스트리밍 시스템 — 월드 코어(5)는 이것을 모른다(언리얼 UPrimitiveComponent 는 Engine, 그리는 쪽은 Renderer 로 갈린다). 렌더러(10)가 이것을 읽는다. 2D(스프라이트 · 2D 라이트 · 패럴랙스, 언리얼 Paper2D)는 Visual/2D
 Physics = 6
 Audio = 6
 TileMap = 6

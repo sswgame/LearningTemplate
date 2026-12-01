@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .config_file import ConfigError, require_config, require_value
+from .config_file import ConfigError, require_table, require_value
 from .paths import get_project_root
 
 TIME_LIMITS_PATH = Path("Config") / "Dev" / "TimeLimits.json"
@@ -18,7 +18,7 @@ SECTIONS = ("_scenario", "_devTools", "_scripts")
 
 def read_time_limit_sections(project_root: Path | None = None) -> dict[str, dict[str, int | float]]:
     path = (project_root or get_project_root()) / TIME_LIMITS_PATH
-    data = require_config(path)
+    data = require_table(path)
     sections: dict[str, dict[str, int | float]] = {}
     for section in SECTIONS:
         rows = require_value(data, section, dict, path)

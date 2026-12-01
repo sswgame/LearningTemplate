@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from generate.generator_output import CodeGenerator, GeneratorError, make_generated_header, write_generated_file
-from common.config_file import require_config
+from common.config_file import require_table
 from common.paths import get_project_root
 
 TAG = "DevSourceFolders"
@@ -22,7 +22,7 @@ SOURCE_PREFIX = "Source/"
 
 def load_tables(root: Path) -> dict[str, list[str]]:
     """표마다 `Source/` 를 뗀 접두어 목록(정렬)입니다. 없는 폴더 · `Source/` 밖 · `/` 로 끝나지 않는 줄은 오류로 멈춘다."""
-    data = require_config(root / CONFIG_RELATIVE)
+    data = require_table(root / CONFIG_RELATIVE)
     tables: dict[str, list[str]] = {}
     for section in SECTIONS:
         rows = data.get(section)
