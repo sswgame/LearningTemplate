@@ -44,7 +44,7 @@ namespace sw
             }
 
             /// 부동소수로 실은 정수(원소의 칸 수 · 번호)를 되돌립니다.
-            static uint32 toCount( float32 value ) { return static_cast<uint32>( MathUtil::max( value, 0.0f ) + 0.5f ); }
+            static uint32 toCount( float32 value ) { return static_cast<uint32>( MathUtil::round( MathUtil::max( value, 0.0f ) ) ); }
         };
     } // namespace
 

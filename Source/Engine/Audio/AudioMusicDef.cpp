@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
@@ -118,7 +119,7 @@ namespace sw
     {
         const float64 frames = computeFramesPerBeat( segmentIndex ) * static_cast<float64>( getBeatsPerBar( segmentIndex ) ) *
                                static_cast<float64>( _listSegment[segmentIndex]._bars );
-        return static_cast<uint64>( frames + 0.5 );
+        return static_cast<uint64>( MathUtil::round( frames ) );
     }
 
     /** @brief 오디오 음악 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */

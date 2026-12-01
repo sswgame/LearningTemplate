@@ -586,13 +586,13 @@ namespace sw
             uint32 end = first + 1u;
             while ( end < sourceCount )
             {
-                const uint32 tailType = static_cast<uint32>( inoutListLight[end]._directionType._w + 0.5f );
+                const uint32 tailType = static_cast<uint32>( MathUtil::round( inoutListLight[end]._directionType._w ) );
                 if ( tailType != shaderslot::kLightTypeFreeform2DEdge && tailType != shaderslot::kLightTypeExtension )
                     break;
                 ++end;
             }
             const GPULight& head      = inoutListLight[first];
-            const uint32    lightType = static_cast<uint32>( head._directionType._w + 0.5f );
+            const uint32    lightType = static_cast<uint32>( MathUtil::round( head._directionType._w ) );
             float32         importance{ kAfterLights };
             if ( lightType == shaderslot::kLightTypeDirectional || lightType == shaderslot::kLightTypeGlobal2D )
             {

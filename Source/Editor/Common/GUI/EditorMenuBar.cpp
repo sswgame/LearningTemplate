@@ -2,6 +2,7 @@
 
 #include "Editor/Common/GUI/EditorMenuBar.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -222,7 +223,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "RHI", TextArgumentList().addText( "backend", pBackend ).addDecimal( "framerate", static_cast<float64>( ImGui::GetIO().Framerate ), 0 ) ).c_str() );
         if ( ImGui::IsItemHovered() )
         {
-            const int64  fps     = static_cast<int64>( ImGui::GetIO().Framerate + 0.5f );
+            const int64  fps     = static_cast<int64>( MathUtil::round( ImGui::GetIO().Framerate ) );
             const string backend = SW_LOCKEYFORMAT( "EdCommon", "RHIBackend", TextArgumentList().addText( "backend", pBackend ).addInteger( "fps", fps ) );
             if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
             {

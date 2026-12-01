@@ -28,7 +28,7 @@ namespace sw
 
             static float32 quantizeUnit( float32 value, uint32 steps )
             {
-                return static_cast<float32>( static_cast<uint32>( MathUtil::saturate( value ) * static_cast<float32>( steps ) + 0.5f ) ) / static_cast<float32>( steps );
+                return static_cast<float32>( static_cast<uint32>( MathUtil::round( MathUtil::saturate( value ) * static_cast<float32>( steps ) ) ) ) / static_cast<float32>( steps );
             }
 
             static float32 applyOverlay( float32 below, float32 layer ) { return below < 0.5f ? 2.0f * below * layer : 1.0f - 2.0f * ( 1.0f - below ) * ( 1.0f - layer ); }
@@ -41,7 +41,7 @@ namespace sw
     uint32 SkinLayerValue::encodeFine( float32 value, float32 minValue, float32 maxValue )
     {
         const float32 unit = MathUtil::saturate( ( value - minValue ) / ( maxValue - minValue ) );
-        return static_cast<uint32>( unit * static_cast<float32>( kFineSteps ) + 0.5f );
+        return static_cast<uint32>( MathUtil::round( unit * static_cast<float32>( kFineSteps ) ) );
     }
 
     float32 SkinLayerValue::decodeFine( uint32 step, float32 minValue, float32 maxValue )
@@ -179,8 +179,8 @@ namespace sw
     uint32 SkinLayerSmearState::findCell( const float2& uv ) const
     {
         const float32 last = static_cast<float32>( _resolution - 1 );
-        const uint32  x    = static_cast<uint32>( MathUtil::clamp( uv._x, 0.0f, 1.0f ) * last + 0.5f );
-        const uint32  y    = static_cast<uint32>( MathUtil::clamp( uv._y, 0.0f, 1.0f ) * last + 0.5f );
+        const uint32  x    = static_cast<uint32>( MathUtil::round( MathUtil::clamp( uv._x, 0.0f, 1.0f ) * last ) );
+        const uint32  y    = static_cast<uint32>( MathUtil::round( MathUtil::clamp( uv._y, 0.0f, 1.0f ) * last ) );
         return y * _resolution + x;
     }
 
@@ -190,8 +190,8 @@ namespace sw
             return;
         const float32 cellSize = 1.0f / static_cast<float32>( _resolution );
         const int32   reach    = static_cast<int32>( radius / cellSize ) + 1;
-        const int32   centerX  = static_cast<int32>( MathUtil::clamp( uv._x, 0.0f, 1.0f ) * static_cast<float32>( _resolution - 1 ) + 0.5f );
-        const int32   centerY  = static_cast<int32>( MathUtil::clamp( uv._y, 0.0f, 1.0f ) * static_cast<float32>( _resolution - 1 ) + 0.5f );
+        const int32   centerX  = static_cast<int32>( MathUtil::round( MathUtil::clamp( uv._x, 0.0f, 1.0f ) * static_cast<float32>( _resolution - 1 ) ) );
+        const int32   centerY  = static_cast<int32>( MathUtil::round( MathUtil::clamp( uv._y, 0.0f, 1.0f ) * static_cast<float32>( _resolution - 1 ) ) );
         for ( int32 y = MathUtil::max( centerY - reach, 0 ); y <= MathUtil::min( centerY + reach, static_cast<int32>( _resolution ) - 1 ); ++y )
         {
             for ( int32 x = MathUtil::max( centerX - reach, 0 ); x <= MathUtil::min( centerX + reach, static_cast<int32>( _resolution ) - 1 ); ++x )

@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 
 #include "binding_slots.hlsli"
 
@@ -66,7 +67,7 @@ namespace sw
         [[nodiscard]] uint32 getSeamEdgeMask() const
         {
             const float32 magnitude = _arrTangent[3] < 0.0f ? -_arrTangent[3] : _arrTangent[3];
-            return isOnSeam() ? static_cast<uint32>( magnitude * kSeamCodeScale + 0.5f ) - 1u : 0u;
+            return isOnSeam() ? static_cast<uint32>( MathUtil::round( magnitude * kSeamCodeScale ) ) - 1u : 0u;
         }
     };
 

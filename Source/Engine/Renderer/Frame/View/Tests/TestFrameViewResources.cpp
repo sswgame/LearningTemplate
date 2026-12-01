@@ -90,7 +90,7 @@ SW_TEST_CASE( FrameViewResourcesTest, AutoScaleStepAllocatesNothing )
     SW_EXPECT_EQUAL( view.scaleToRect( 640, true, RenderResolutionSpace::Render, true ), 448u );    // 반해상도
     SW_EXPECT_EQUAL( view.scaleToRect( 2048, false, RenderResolutionSpace::Render, true ), 2048u ); // 그림자 맵
     view.updateViewRect( 0.0f );
-    SW_EXPECT_EQUAL( view._rect._width, static_cast<uint32>( 1280.0f * FrameViewTarget::kMinRectScale + 0.5f ) ); // 하한
+    SW_EXPECT_EQUAL( view._rect._width, static_cast<uint32>( MathUtil::round( 1280.0f * FrameViewTarget::kMinRectScale ) ) ); // 하한
 }
 
 /** @brief [FrameViewResourcesTest] 단계가 바뀐 프레임에도 히스토리를 버리지 않는다 — 지난 사각형 배율이 셰이더 상수의 zw 로 간다(TAA 는 지난 배율로 읽는다). */

@@ -170,7 +170,7 @@ namespace sw
         /** @brief 빛 원소 @p head 가 확장 원소를 가리키면 true 입니다. 확장을 받지 않는 종류(2D 빛 — `_extra.w` 가 쿠키 칸)는 false 다. */
         static bool hasLink( const GPULight& head )
         {
-            const uint32 lightType = static_cast<uint32>( head._directionType._w + 0.5f );
+            const uint32 lightType = static_cast<uint32>( MathUtil::round( head._directionType._w ) );
             return LightKindTable::hasAbility( lightType, LightAbility::Extension ) && head._extra._w > 0.5f;
         }
     };

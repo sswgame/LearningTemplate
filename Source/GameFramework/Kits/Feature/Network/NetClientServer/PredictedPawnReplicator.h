@@ -151,7 +151,7 @@ namespace sw
         static int64 toNanoseconds( float32 seconds )
         {
             const float64 nanoseconds = static_cast<float64>( seconds ) * static_cast<float64>( constant::time::kNanosecondsPerSecond );
-            return nanoseconds > 0.0 ? static_cast<int64>( nanoseconds + 0.5 ) : 0; // NaN 은 비교가 거짓이라 0 이다
+            return nanoseconds > 0.0 ? static_cast<int64>( MathUtil::round( nanoseconds ) ) : 0; // NaN 은 비교가 거짓이라 0 이다
         }
 
         float32 _tickInterval;

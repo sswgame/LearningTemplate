@@ -86,7 +86,7 @@ namespace sw
         if ( _listXPToNext.empty() == false )
             return _listXPToNext[static_cast<size_t>( level - 1 )];
         const float32 value = _base * MathUtil::pow( static_cast<float32>( level ), _exponent ) + _linear * static_cast<float32>( level );
-        return MathUtil::max<int64>( 1, static_cast<int64>( value + 0.5f ) );
+        return MathUtil::max<int64>( 1, static_cast<int64>( MathUtil::round( value ) ) );
     }
 
     int64 ExperienceCurve::computeTotalXP( int32 level ) const

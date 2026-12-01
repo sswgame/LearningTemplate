@@ -135,7 +135,7 @@ namespace sw::editor
                             const float32 red       = static_cast<float32>( static_cast<uint8>( arrColor[0] ) ) / kByteMax;
                             const float32 green     = static_cast<float32>( static_cast<uint8>( arrColor[1] ) ) / kByteMax;
                             const float32 blue      = static_cast<float32>( static_cast<uint8>( arrColor[2] ) ) / kByteMax;
-                            const float32 alphaUnit = static_cast<float32>( static_cast<uint8>( arrColor[3] * alpha + 0.5f ) ) / kByteMax;
+                            const float32 alphaUnit = static_cast<float32>( static_cast<uint8>( MathUtil::round( arrColor[3] * alpha ) ) ) / kByteMax;
                             color                   = EditorColorUtil::toImU32( Color{ red, green, blue, alphaUnit } );
                         }
 

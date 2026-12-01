@@ -3,6 +3,7 @@
 #include "Engine/Window/Linux/Wayland/WaylandTextPainter.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Text/IFontRasterizer.h"
@@ -98,8 +99,8 @@ namespace sw
             return false;
         }
         const float32 size  = static_cast<float32>( pixelSize );
-        _ascent             = static_cast<int32>( metrics._ascender * size + 0.5f );
-        const int32 descent = static_cast<int32>( -metrics._descender * size + 0.5f );
+        _ascent             = static_cast<int32>( MathUtil::round( metrics._ascender * size ) );
+        const int32 descent = static_cast<int32>( MathUtil::round( -metrics._descender * size ) );
         _lineHeight         = _ascent + descent + 2;
         return true;
     }
@@ -121,7 +122,7 @@ namespace sw
         SDFGlyphBitmap bitmap{};
         if ( _pRasterizer->rasterizeSDF( face, *glyphIndex, params, bitmap ) == false )
             return false;
-        outGlyph._advance = static_cast<int32>( bitmap._advancePx + 0.5f );
+        outGlyph._advance = static_cast<int32>( MathUtil::round( bitmap._advancePx ) );
         outGlyph._width   = bitmap._width;
         outGlyph._height  = bitmap._height;
         outGlyph._left    = static_cast<int32>( bitmap._bearingPx._x );
@@ -133,7 +134,7 @@ namespace sw
         {
             float32 coverage              = 0.5f + ( static_cast<float32>( bitmap._bytes[index] ) - WaylandTextPainterInternal::kSDFEdgeValue ) * slope;
             coverage                      = coverage < 0.0f ? 0.0f : ( coverage > 1.0f ? 1.0f : coverage );
-            outGlyph._listCoverage[index] = static_cast<uint8>( coverage * WaylandTextPainterInternal::kCoverageMaxByte + 0.5f );
+            outGlyph._listCoverage[index] = static_cast<uint8>( MathUtil::round( coverage * WaylandTextPainterInternal::kCoverageMaxByte ) );
         }
         return true;
     }

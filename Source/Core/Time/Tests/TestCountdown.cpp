@@ -21,7 +21,7 @@ namespace
     {
         Countdown     cooldown;
         const float32 deltaTime  = 1.0f / framesPerSecond;
-        const int32   frameCount = static_cast<int32>( seconds * framesPerSecond + 0.5f );
+        const int32   frameCount = static_cast<int32>( MathUtil::round( seconds * framesPerSecond ) );
         int32         count      = 0;
         for ( int32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
@@ -108,7 +108,7 @@ SW_TEST_CASE( CountdownTest, CountdownTickRepeatKeepsTheHeldRate )
         for ( const float32 deltaTime : { 0.1f, 1.0f / 60.0f } )
         {
             Countdown   placeCooldown;
-            const int32 stepCount  = static_cast<int32>( 10.0f / deltaTime + 0.5f );
+            const int32 stepCount  = static_cast<int32>( MathUtil::round( 10.0f / deltaTime ) );
             int32       placeCount = 0;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {

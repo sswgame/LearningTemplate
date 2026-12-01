@@ -384,7 +384,7 @@ namespace sw
                                 continue;
                             value._parameter = op._from; // 공유 코드의 자리 이름도 지금 이름으로
                             value._option    = hashed_string{};
-                            value._number    = op._listSwatch[static_cast<size_t>( value._number._x + 0.5f )];
+                            value._number    = op._listSwatch[static_cast<size_t>( MathUtil::round( value._number._x ) )];
                         }
                         return;
                     }
@@ -565,7 +565,7 @@ namespace sw
         if ( range <= 0.0f )
             return 0;
         const float32 unit = MathUtil::saturate( ( value - _min ) / range );
-        return static_cast<uint32>( unit * static_cast<float32>( kSliderSteps ) + 0.5f );
+        return static_cast<uint32>( MathUtil::round( unit * static_cast<float32>( kSliderSteps ) ) );
     }
 
     float32 CustomizationParamDef::dequantizeSlider( uint32 step ) const
@@ -576,7 +576,7 @@ namespace sw
 
     uint32 CustomizationParamDef::quantizeColorChannel( float32 value )
     {
-        return static_cast<uint32>( MathUtil::saturate( value ) * static_cast<float32>( kColorSteps ) + 0.5f );
+        return static_cast<uint32>( MathUtil::round( MathUtil::saturate( value ) * static_cast<float32>( kColorSteps ) ) );
     }
 
     float32 CustomizationParamDef::dequantizeColorChannel( uint32 step )

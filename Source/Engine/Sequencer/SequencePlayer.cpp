@@ -157,7 +157,7 @@ namespace sw
 
         const float64 deltaTicks = static_cast<float64>( deltaSeconds ) * static_cast<float64>( _framesPerSecond ) * static_cast<float64>( MathUtil::abs( _playRate ) ) *
                                    static_cast<float64>( kSequenceTicksPerFrame );
-        const int64 advance = static_cast<int64>( deltaTicks + 0.5 );
+        const int64 advance = static_cast<int64>( MathUtil::round( deltaTicks ) );
         if ( advance <= 0 )
             return step;
 

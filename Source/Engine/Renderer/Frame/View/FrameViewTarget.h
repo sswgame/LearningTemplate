@@ -289,7 +289,7 @@ namespace sw
         /** @brief 풀 한 축 @p poolExtent 를 사각형 배율 @p scale 로 줄인 픽셀 수입니다(반올림, 1 이상 풀 이하). 풀이 없으면 0 입니다. */
         static uint32 scaleExtentToRect( uint32 poolExtent, float32 scale )
         {
-            const uint32 scaled = static_cast<uint32>( static_cast<float32>( poolExtent ) * scale + 0.5f );
+            const uint32 scaled = static_cast<uint32>( MathUtil::round( static_cast<float32>( poolExtent ) * scale ) );
             return poolExtent == 0 ? 0u : ( scaled < 1u ? 1u : ( scaled > poolExtent ? poolExtent : scaled ) );
         }
         /** @brief 이번 사각형 / 풀 배율입니다. 풀이나 사각형이 없으면 1 입니다. */
