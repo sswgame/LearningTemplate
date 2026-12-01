@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/EngineMinimal.h"
@@ -143,5 +144,24 @@ namespace sw
 
         PROPERTY()
         int64 _monotonic = 0;
+    };
+
+    /** @brief 범위가 있는 시각 · 벡터 칸 샘플입니다(`ValueSerializerTest.RangeChecksTimePointTicksAndVectorComponents`). 시각 경계는 틱 수, 벡터 경계는 성분마다다. */
+    REFLECT()
+    struct SerializerSampleRanged
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1000, Max = 2000 )
+        UnixMilliseconds _openAt{ 1500 };
+
+        PROPERTY( Min = 10 )
+        MonotonicMilliseconds _deadline{ 10 };
+
+        PROPERTY( Min = -1, Max = 1 )
+        float3 _offset{};
+
+        PROPERTY( Min = 0 )
+        vector<UnixMilliseconds> _listOpenAt;
     };
 } // namespace sw

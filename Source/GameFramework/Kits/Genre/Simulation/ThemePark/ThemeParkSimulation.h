@@ -405,8 +405,8 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
         int32               _parkRating;
         SW_TRANSIENT uint16 _landOwner;
-        PROPERTY( RuntimeState, Min = 1 )
-        IDAllocator<uint32> _guestIDAllocator;
+        PROPERTY( RuntimeState )
+        IDAllocator<uint32> _guestIDAllocator; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
         PROPERTY( RuntimeState )
         uint32 _totalVisitorCount;
     };

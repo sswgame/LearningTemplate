@@ -1064,3 +1064,51 @@ SW_TEST_CASE( ValueSerializerTest, TimePointRoundTripsAsTickCount )
     SW_EXPECT_TRUE( fromLegacy._time == source._time );
     SW_EXPECT_TRUE( fromLegacy._monotonic == source._monotonic );
 }
+
+/**
+ * @brief [ValueSerializerTest] 범위 검사는 시각 칸을 틱 수로, 벡터 칸을 성분마다 본다. 경계 안의 값은 지나가고(음성 대조), 한 틱 · 한 성분만 넘어도 거절한다.
+ *        시각 · 벡터는 숫자 갈래가 아니라 예전에는 Min · Max 가 붙어도 범위 검사가 건너뛰었다.
+ */
+SW_TEST_CASE( ValueSerializerTest, RangeChecksTimePointTicksAndVectorComponents )
+{
+    const TypeInfo& rangedType = *SerializerSampleRanged::StaticType();
+
+    SerializerSampleRanged inside;
+    inside._openAt   = UnixMilliseconds{ 2000 };
+    inside._deadline = MonotonicMilliseconds{ 10 };
+    inside._offset   = float3( -1.0f, 0.0f, 1.0f );
+    inside._listOpenAt.push_back( UnixMilliseconds{ 0 } );
+    SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &inside } ) );
+
+    SerializerSampleRanged lateOpen = inside;
+    lateOpen._openAt                = UnixMilliseconds{ 2001 };
+    vector<string> listError;
+    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &lateOpen }, string(), listError, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
+    SW_EXPECT_TRUE( listError[0].find( "_openAt = " ) != string::npos );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &lateOpen } ) );
+
+    SerializerSampleRanged earlyDeadline = inside;
+    earlyDeadline._deadline              = MonotonicMilliseconds{ 9 };
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &earlyDeadline } ) );
+
+    SerializerSampleRanged negativeOpenAt = inside;
+    negativeOpenAt._listOpenAt.push_back( UnixMilliseconds{ -1 } );
+    listError.clear();
+    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &negativeOpenAt }, string(), listError, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
+    SW_EXPECT_TRUE( listError[0].find( "_listOpenAt[1] = " ) != string::npos );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &negativeOpenAt } ) );
+
+    SerializerSampleRanged wideOffset = inside;
+    wideOffset._offset                = float3( 0.0f, 1.5f, 0.0f );
+    listError.clear();
+    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &wideOffset }, string(), listError, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
+    SW_EXPECT_TRUE( listError[0].find( "_offset.y = " ) != string::npos );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &wideOffset } ) );
+}

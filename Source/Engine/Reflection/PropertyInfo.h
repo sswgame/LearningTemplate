@@ -343,6 +343,23 @@ namespace sw
          */
         [[nodiscard]] bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value ) const;
 
+        /** @brief 범위(Min · Max)와 견주는 성분 수의 상한입니다(float4 · quaternion). */
+        static constexpr uint8 kMaxRangeComponentCount = 4;
+        /**
+         * @brief 범위 검사(Min · Max)가 @p builtinIndex 형식 값에서 견주는 성분 수입니다. 읽지 못하는 형식이면 0 입니다.
+         * @details 수(`isNumber`)는 1, 시각(Layout ticks)은 틱 수 하나, 벡터 · 쿼터니언 · int2(Layout f32 · i32, 4 성분 이하)는 성분마다 같은 경계로 본다(레이아웃 스키마 · 인스펙터와 같다).
+         *          오일러 회전은 메모리가 라디안이고 경계는 도라서 읽지 않는다.
+         */
+        [[nodiscard]] uint8 getRangeComponentCount( ReflectBuiltinIndex builtinIndex ) const;
+        /** @brief 값 · 원소 주소 @p pValue 를 범위와 견줄 성분으로 읽습니다. 읽은 성분 수이고, 읽지 못하는 형식이거나 @p pValue 가 nullptr 이면 0 입니다. */
+        [[nodiscard]] uint8 readRangeComponents( ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outArrComponent )[kMaxRangeComponentCount] ) const;
+        /**
+         * @brief Min · Max 를 적은 칸이면 범위 검사가 그 값을 읽을 수 있는지입니다. 적지 않은 칸은 true 입니다.
+         * @details 읽는 칸은 비트필드 · 접근자가 아닌 칸의 값이나 중첩이 아닌 시퀀스의 원소이고, 형식은 `getRangeComponentCount` 가 0 이 아닌 것이다(`PropertyConstraints` 와 같은 갈래).
+         *          형식 이름은 파서가 정규화해 싣으므로 레지스트리 없이 내장 표로 찾는다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다.
+         */
+        [[nodiscard]] bool isDeclaredRangeReadable() const;
+
         /**
          * @brief 객체 안 오프셋입니다. 비트필드는 그 비트가 든 바이트 번호입니다. 레이아웃 확인 · 덤프에만 씁니다.
          * @details 값 주소는 `getRawPtr` 로 얻는다. 오프셋을 직접 더하면 접근자(`_pValueAccessor`)를 건너뛰고, 비트필드는 같은 바이트의 다른 플래그를 덮는다.

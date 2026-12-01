@@ -139,6 +139,75 @@ namespace sw
         return true;
     }
 
+    uint8 PropertyInfo::getRangeComponentCount( const ReflectBuiltinIndex builtinIndex ) const
+    {
+        if ( isNumber( builtinIndex ) )
+            return 1;
+        const uint8 componentCount = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
+        switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
+        {
+            case ReflectBuiltinLayout::Ticks:
+                return 1;
+            case ReflectBuiltinLayout::Float32:
+                if ( builtinIndex == ReflectBuiltinIndex::kEulerAngles )
+                    return 0;
+                return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
+            case ReflectBuiltinLayout::Int32:
+                return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
+            case ReflectBuiltinLayout::Number:
+            case ReflectBuiltinLayout::Angle:
+            case ReflectBuiltinLayout::None:
+                break;
+        }
+        return 0;
+    }
+
+    uint8 PropertyInfo::readRangeComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outArrComponent )[kMaxRangeComponentCount] ) const
+    {
+        const uint8 count = pValue != nullptr ? getRangeComponentCount( builtinIndex ) : uint8{ 0 };
+        if ( count == 0 )
+            return 0;
+        if ( isNumber( builtinIndex ) )
+            return readNumber( builtinIndex, pValue, outArrComponent[0] ) ? uint8{ 1 } : uint8{ 0 };
+        switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
+        {
+            case ReflectBuiltinLayout::Ticks:
+                // ticks 줄은 int64 틱 수 하나인 표준 배치 형식이다(`ReflectedValue.cpp` 가 컴파일 때 본다). 경계는 float32 라 2^53 을 넘는 틱의 정밀도는 상관없다.
+                outArrComponent[0] = static_cast<float64>( *static_cast<const int64*>( pValue ) );
+                return 1;
+            case ReflectBuiltinLayout::Float32:
+                for ( uint8 index = 0; index < count; ++index )
+                {
+                    outArrComponent[index] = static_cast<float64>( static_cast<const float32*>( pValue )[index] ); // f32 는 빈틈 없는 float32 성분이다
+                }
+                return count;
+            case ReflectBuiltinLayout::Int32:
+                for ( uint8 index = 0; index < count; ++index )
+                {
+                    outArrComponent[index] = static_cast<float64>( static_cast<const int32*>( pValue )[index] );
+                }
+                return count;
+            case ReflectBuiltinLayout::Number:
+            case ReflectBuiltinLayout::Angle:
+            case ReflectBuiltinLayout::None:
+                break;
+        }
+        return 0;
+    }
+
+    bool PropertyInfo::isDeclaredRangeReadable() const
+    {
+        if ( _metadata->hasAllowedRange() == false )
+            return true;
+        if ( _bIsBitField == SW_TRUE || hasValueAccessor() )
+            return false;
+        if ( _bIsContainer == SW_FALSE )
+            return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) ) != 0;
+        const bool bNestedContainer = _nestedContainer != nullptr && _nestedContainer->_elementNested != nullptr;
+        const bool bSequence        = _containerWrapper != nullptr && _containerWrapper->asSequence() != nullptr && bNestedContainer == false;
+        return bSequence && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _elementTypeName ) ) != 0;
+    }
+
     bool PropertyInfo::resolveBitField( size_t ownerSize, SetBitFunction pSetBit )
     {
         _bIsBitField = SW_TRUE;
