@@ -24,8 +24,8 @@ namespace sw
         vector<AccountID> _listAllowedAccount{}; ///< 점검 중에도 들어갈 수 있는 계정(GM, 테스터)이다
         string            _scope{};
         string            _messageKey{}; ///< 안내 문구의 로컬라이제이션 키이다
-        int64             _startMs{ 0 };
-        int64             _endMs{ 0 }; ///< 0이면 해제할 때까지이다
+        UnixMilliseconds  _start{};
+        UnixMilliseconds  _end{}; ///< 0이면 해제할 때까지이다
     };
 } // namespace sw
 
@@ -34,12 +34,12 @@ namespace sw
     /** @brief 공지 하나의 변경입니다. 같은 id 를 다시 올리면 덮어씁니다. */
     struct ServerDirectoryAnnouncementChange
     {
-        string _text{}; ///< `_bLiteralText` 가 false 이면 로컬라이제이션 키이고, true 이면 GM 이 쓴 문구이다
-        uint64 _announcementID{ 0 };
-        int64  _startMs{ 0 };
-        int64  _endMs{ 0 }; ///< 0이면 내릴 때까지이다
-        int32  _priority{ 0 };
-        uint8  _bLiteralText{ SW_FALSE };
+        string           _text{}; ///< `_bLiteralText` 가 false 이면 로컬라이제이션 키이고, true 이면 GM 이 쓴 문구이다
+        uint64           _announcementID{ 0 };
+        UnixMilliseconds _start{};
+        UnixMilliseconds _end{}; ///< 0이면 내릴 때까지이다
+        int32            _priority{ 0 };
+        uint8            _bLiteralText{ SW_FALSE };
     };
 } // namespace sw
 

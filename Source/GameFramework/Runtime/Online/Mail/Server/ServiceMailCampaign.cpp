@@ -76,7 +76,7 @@ namespace sw
         ServiceMailCampaign campaign;
         if ( decode( record, campaign ) == false )
             return false;
-        outTimeMs = campaign._endMs;
+        outTimeMs = campaign._end.count();
         return true;
     }
 
@@ -110,7 +110,7 @@ namespace sw
         const bool bTextOk = campaign._titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) &&
                              campaign._body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
                              campaign._senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
-        const bool bShapeOk = campaign._campaignID != 0 && campaign._startMs < campaign._endMs && bAttachmentCountOk && bTextOk;
+        const bool bShapeOk = campaign._campaignID != 0 && campaign._start < campaign._end && bAttachmentCountOk && bTextOk;
         if ( bShapeOk == false )
             return false;
         for ( const ServiceMailAttachment& attachment : campaign._listAttachment )
@@ -121,10 +121,10 @@ namespace sw
         const string campaignKey = ServiceKeyUtil::makeHex64( campaign._campaignID );
         inoutTransaction.put( getCampaignTable(), campaignKey, campaign, ServiceRecord::kAbsentVersion );
         // 끝난 캠페인은 받을 수 없다 - 레코드와 계정마다의 수령 표식(접두어 `<id>/` 묶음)을 끝난 뒤 TTL 쓸기가 지운다. 표식이 수십만이어도 줄은 하나다
-        inoutTransaction.put( getCampaignExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._endMs, campaignKey ), ServiceRecord::kAnyVersion );
+        inoutTransaction.put( getCampaignExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._end.count(), campaignKey ), ServiceRecord::kAnyVersion );
         StringBuilder<constant::buffer::kMax128> claimPrefix;
         claimPrefix.appendFormat( "%#/", campaignKey );
-        inoutTransaction.put( getClaimExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._endMs, claimPrefix.view() ), ServiceRecord::kAnyVersion );
+        inoutTransaction.put( getClaimExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._end.count(), claimPrefix.view() ), ServiceRecord::kAnyVersion );
         return true;
     }
 

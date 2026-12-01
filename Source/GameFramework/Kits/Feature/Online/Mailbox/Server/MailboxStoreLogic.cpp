@@ -280,8 +280,8 @@ namespace sw
                 view._titleKey       = campaign._titleKey;
                 view._body           = campaign._body;
                 view._senderName     = campaign._senderName;
-                view._createdMs      = campaign._startMs;
-                view._expiresMs      = campaign._endMs;
+                view._createdMs      = campaign._start.count();
+                view._expiresMs      = campaign._end.count();
                 view._bLiteralText   = campaign._bLiteralText;
                 view._bCampaign      = SW_TRUE;
                 view._listAttachment = campaign._listAttachment;

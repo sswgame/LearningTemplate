@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief 차지 레코드의 기준 시각입니다 — 시작과 끝 중 늦은 쪽(끝나지 않은 레코드는 시작). */
-            static int64 computeRunTimeMs( const RunRecord& record ) { return record._endMs > record._startMs ? record._endMs : record._startMs; }
+            static int64 computeRunTimeMs( const RunRecord& record ) { return record._end > record._start ? record._end.count() : record._start.count(); }
 
             /** @brief 차지 레코드를 쓰고 그 기준 시각의 TTL 색인 줄을 함께 넣습니다. 차지 · 끝 쓰기가 모두 이 함수를 지난다 — 끝을 적으면 늦은 줄이 하나 더 생긴다. */
             static void stageRun( ServiceTransaction& inoutTransaction, string_view key, const RunRecord& record, uint64 expectedVersion )
@@ -90,7 +90,7 @@ namespace sw
                 attempt._result = ClaimResult::Finished;
                 return attempt;
             }
-            const int64 leaseEndMs = existing._startMs + leaseMs;
+            const int64 leaseEndMs = existing._start.count() + leaseMs;
             if ( nowMs < leaseEndMs )
             {
                 attempt._result    = ClaimResult::Busy;
@@ -101,7 +101,7 @@ namespace sw
         }
         ServiceSchedulerInternal::RunRecord claim;
         claim._serverID = serverID;
-        claim._startMs  = nowMs;
+        claim._start    = UnixMilliseconds{ nowMs };
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, key, claim, expectedVersion );
         ServiceCommitInfo        info;
@@ -124,8 +124,8 @@ namespace sw
     {
         ServiceSchedulerInternal::RunRecord finished;
         finished._serverID = serverID;
-        finished._startMs  = nowMs;
-        finished._endMs    = nowMs;
+        finished._start    = UnixMilliseconds{ nowMs };
+        finished._end      = UnixMilliseconds{ nowMs };
         finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrenceMs.count() ), finished, run._runToken );
@@ -181,7 +181,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ServiceScheduler.IgnoredScheduledJobInvalid", "Ignored scheduled job '%#' — invalid schedule or no handler", definition._jobID );
             return false;
         }
-        const bool bWindowOutlivesRecord = definition._kind == ScheduleKind::Window && _runTTLMs > 0 && definition._windowEndMs - definition._windowStartMs >= _runTTLMs;
+        const bool bWindowOutlivesRecord = definition._kind == ScheduleKind::Window && _runTTLMs > 0 && definition._windowEnd.count() - definition._windowStart.count() >= _runTTLMs;
         if ( bWindowOutlivesRecord )
         {
             // 구간이 열린 채 차지 레코드가 TTL 로 지워지면 같은 구간을 다시 돈다 - 구간은 레코드 수명보다 짧아야 한다
@@ -259,9 +259,9 @@ namespace sw
             }
             case ScheduleKind::Window:
             {
-                if ( nowMs < definition._windowStartMs || definition._windowEndMs <= nowMs )
+                if ( nowMs < definition._windowStart.count() || definition._windowEnd.count() <= nowMs )
                     return nullopt;
-                occurrenceMs = definition._windowStartMs;
+                occurrenceMs = definition._windowStart.count();
                 break;
             }
             case ScheduleKind::Interval:
@@ -287,7 +287,7 @@ namespace sw
             case ScheduleKind::Weekly:
                 return 0 <= definition._minuteOfDay && definition._minuteOfDay < 24 * 60 && 0 <= definition._dayOfWeek && definition._dayOfWeek < 7;
             case ScheduleKind::Window:
-                return 0 <= definition._windowStartMs && definition._windowStartMs < definition._windowEndMs;
+                return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd;
             case ScheduleKind::Interval:
                 return definition._intervalMs >= ServiceSchedulerInternal::kMinuteMs;
         }

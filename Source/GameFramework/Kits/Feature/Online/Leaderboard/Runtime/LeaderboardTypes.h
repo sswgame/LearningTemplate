@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -96,10 +97,10 @@ namespace sw
         REFLECT_BODY();
 
         vector<LeaderboardRewardTier> _listRewardTier{}; ///< `<Reward>` 자식에서 읽는다
-        PROPERTY( Min = 0 )
-        int64 _startMs{ 0 };
-        PROPERTY( Min = 0 )
-        int64 _endMs{ 0 };
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{}; ///< 0 이상이어야 하며 `LeaderboardLogic` 의 시즌 검사가 본다
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{};
         PROPERTY( Name = "id", Required, Min = 1 )
         uint32 _seasonID{ 0 }; ///< 1부터 시작하며 보드 안에서 유일하다
     };

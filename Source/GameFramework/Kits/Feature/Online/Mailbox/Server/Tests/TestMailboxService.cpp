@@ -248,8 +248,8 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     campaign._campaignID = 1;
     campaign._actorID    = 7;
     campaign._titleKey   = "mail.campaign";
-    campaign._startMs    = kNowMs - 1;
-    campaign._endMs      = kNowMs + 10000;
+    campaign._start      = UnixMilliseconds{ kNowMs - 1 };
+    campaign._end        = UnixMilliseconds{ kNowMs + 10000 };
     campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
@@ -275,8 +275,8 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     campaign._campaignID = 1;
     campaign._actorID    = 7;
     campaign._titleKey   = "mail.campaign";
-    campaign._startMs    = kNowMs - 1;
-    campaign._endMs      = kNowMs + 10000;
+    campaign._start      = UnixMilliseconds{ kNowMs - 1 };
+    campaign._end        = UnixMilliseconds{ kNowMs + 10000 };
     campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );

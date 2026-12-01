@@ -146,8 +146,8 @@ namespace sw
                 if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before                       = formatSanction( state );
-                const bool bBan                          = request._sanctionKind == ServiceSanctionKind::Ban && request._untilMs != 0;
-                state._arrUntilMs[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanentMs : request._untilMs;
+                const bool bBan                          = request._sanctionKind == ServiceSanctionKind::Ban && request._until.count() != 0;
+                state._arrUntilMs[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanentMs : request._until.count();
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
@@ -235,7 +235,7 @@ namespace sw
             /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. */
             static bool isSanctionWithinLimit( const AdminCommand& command, AdminRole role )
             {
-                const int64 lengthMs = command._request._untilMs - command._nowMs.count();
+                const int64 lengthMs = command._request._until.count() - command._nowMs.count();
                 if ( role >= AdminRole::Super || lengthMs <= 0 )
                     return true;
                 const int64 maxMs = role == AdminRole::Support ? command._sanctionLimit._supportMaxMs : command._sanctionLimit._operatorMaxMs;
@@ -333,8 +333,8 @@ namespace sw
                         campaign._body           = request._body;
                         campaign._senderName     = kGMSenderName;
                         campaign._bLiteralText   = SW_TRUE;
-                        campaign._startMs        = request._startMs;
-                        campaign._endMs          = request._endMs;
+                        campaign._start          = request._start;
+                        campaign._end            = request._end;
                         campaign._actorID        = command._adminID;
                         staged                   = ServiceMailCampaign::stageCreate( campaign, inoutTransaction ) ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kInvalidRequest );
                         audit._action            = "admin.campaign";
@@ -379,7 +379,7 @@ namespace sw
                     case AdminMethod::AdjustAsset::kID:
                         return bHasAccount && request._amount != 0 && request._amount != std::numeric_limits<int64>::min() && LedgerAssetID::isValid( request._assetID.getText() ); // 최솟값은 부호를 뒤집지 못한다
                     case AdminMethod::SetSanction::kID:
-                        return bHasAccount && request._untilMs >= 0;
+                        return bHasAccount && request._until.count() >= 0;
                     case AdminMethod::SendMail::kID:
                         return bHasAccount;
                     case AdminMethod::BulkMail::kID:

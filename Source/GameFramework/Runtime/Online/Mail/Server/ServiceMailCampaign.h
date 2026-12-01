@@ -11,6 +11,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -42,16 +43,16 @@ namespace sw
         uint64 _campaignID{ 0 };
         PROPERTY()
         uint64 _actorID{ 0 }; ///< 만든 GM
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 }; ///< 이 시각부터 받을 수 없다(목록에서도 빠진다)
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{}; ///< 이 시각부터 받을 수 없다(목록에서도 빠진다)
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };
 
         ServiceRecordUnknownFields _unknownProperties{};
 
-        bool isActive( int64 nowMs ) const { return _startMs <= nowMs && nowMs < _endMs; }
+        bool isActive( int64 nowMs ) const { return _start.count() <= nowMs && nowMs < _end.count(); }
 
         // 캠페인 레코드 · 수령 표식입니다(저장소 스레드). */
         static const ServiceRecordTable<ServiceMailCampaign>& getCampaignTable();       ///< "mail_campaign"

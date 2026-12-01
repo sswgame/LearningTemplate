@@ -64,8 +64,8 @@ namespace
         MaintenanceWindow window;
         window._scope      = string( scope );
         window._messageKey = "maint.key";
-        window._startMs    = startMs;
-        window._endMs      = endMs;
+        window._start      = UnixMilliseconds{ startMs };
+        window._end        = UnixMilliseconds{ endMs };
         return window;
     }
 
@@ -74,8 +74,8 @@ namespace
         ServiceAnnouncement announcement;
         announcement._text           = "notice.key";
         announcement._announcementID = announcementID;
-        announcement._startMs        = startMs;
-        announcement._endMs          = endMs;
+        announcement._start          = UnixMilliseconds{ startMs };
+        announcement._end            = UnixMilliseconds{ endMs };
         announcement._priority       = priority;
         return announcement;
     }
@@ -260,7 +260,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBlocksAssignment )
     ServerAssignment blocked;
     SW_EXPECT_FALSE( rig.assign( kPlayer, makeAssignment(), &blocked ).isFailed() );
     SW_EXPECT_TRUE( blocked._result == ServerDirectoryResult::Maintenance );
-    SW_EXPECT_EQUAL( kNowMs + 1000, blocked._maintenanceEndMs );
+    SW_EXPECT_EQUAL( kNowMs + 1000, blocked._maintenanceEnd.count() );
     SW_EXPECT_EQUAL( string( "maint.key" ), blocked._messageKey );
 
     MaintenanceWindow window;
@@ -588,7 +588,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     ServerDirectoryMaintenanceChange maintenance;
     maintenance._scope      = "game";
     maintenance._messageKey = "maint.key";
-    maintenance._startMs    = kNowMs - 1;
+    maintenance._start      = UnixMilliseconds{ kNowMs - 1 };
     control.setMaintenance( maintenance, makeGM(), "memo", nowMs, 11 );
     ServerDirectoryMaintenanceChange badScope;
     badScope._scope = "Bad.Scope";
@@ -597,7 +597,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     ServerDirectoryAnnouncementChange announcement;
     announcement._text           = "literal";
     announcement._announcementID = 3;
-    announcement._startMs        = kNowMs - 1;
+    announcement._start          = UnixMilliseconds{ kNowMs - 1 };
     announcement._priority       = 2;
     announcement._bLiteralText   = SW_TRUE;
     control.postAnnouncement( announcement, makeGM(), nowMs, 14 );
