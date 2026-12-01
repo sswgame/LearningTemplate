@@ -75,10 +75,10 @@ namespace
         static sw::ActionCombatRoomSettings makeSettings()
         {
             sw::ActionCombatRoomSettings settings{};
-            settings._dashCooldownSeconds     = 0.85f;
-            settings._dashInvulnerableSeconds = 0.22f;
-            settings._hitInvulnerableSeconds  = 0.7f;
-            settings._attackCooldownSeconds   = 0.28f;
+            settings._dashCooldownSeconds     = sw::Duration::fromMilliseconds( 850 );
+            settings._dashInvulnerableSeconds = sw::Duration::fromMilliseconds( 220 );
+            settings._hitInvulnerableSeconds  = sw::Duration::fromMilliseconds( 700 );
+            settings._attackCooldownSeconds   = sw::Duration::fromMilliseconds( 280 );
             settings._playerAttackDamage      = 34.0f;
             return settings;
         }
@@ -163,7 +163,7 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDirectionsAndMinimumDamage )
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     sw::ActionCombatRoomSettings settings = ActionCombatRoomTestUtil::makeSettings();
     settings._playerAttackDamage          = 1.0f;
-    settings._attackCooldownSeconds       = 0.125f;
+    settings._attackCooldownSeconds       = sw::Duration::fromMilliseconds( 125 );
     room.setSettings( settings );
     ActionCombatRoomTestUtil::beginBossWith( room, kGrunt, sw::float2{ 0.0f, 1.0f } );
 
@@ -285,9 +285,9 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     sw::ActionCombatRoomSettings settings = ActionCombatRoomTestUtil::makeSettings();
-    settings._dashCooldownSeconds         = 1.0f;
-    settings._dashInvulnerableSeconds     = 0.5f;
-    settings._hitInvulnerableSeconds      = 1.5f;
+    settings._dashCooldownSeconds         = sw::Duration::fromSeconds( 1 );
+    settings._dashInvulnerableSeconds     = sw::Duration::fromMilliseconds( 500 );
+    settings._hitInvulnerableSeconds      = sw::Duration::fromMilliseconds( 1500 );
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     room.setSettings( settings );
@@ -313,7 +313,7 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
     SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, idle )._damageToPlayer ); // 0.25
     SW_EXPECT_EQUAL( 7, room.update( sw::GameSeconds{ kRoomStep }, idle )._damageToPlayer ); // 0
 
-    settings._dashCooldownSeconds = 0.0f; // 분모 0 이어도 게이지는 가득이다
+    settings._dashCooldownSeconds = sw::Duration::zero(); // 분모 0 이어도 게이지는 가득이다
     sw::ActionCombatRoom noCooldown;
     noCooldown.setSettings( settings );
     SW_EXPECT_NEAR( 1.0f, noCooldown.getDashFill(), kRoomTolerance );

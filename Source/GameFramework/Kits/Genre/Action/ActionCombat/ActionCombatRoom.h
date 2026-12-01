@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBase.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
@@ -155,14 +156,14 @@ namespace sw
     struct SW_KIT_API ActionCombatRoomSettings
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _dashCooldownSeconds{ 0.0f }; ///< `getDashFill` 의 분모이기도 하다
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _dashInvulnerableSeconds{ 0.0f }; ///< 대시가 주는 무적
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _hitInvulnerableSeconds{ 0.0f }; ///< 맞았을 때의 무적 — 대시 무적보다 길다
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _attackCooldownSeconds{ 0.0f };
+        PROPERTY( Required, Min = 0.0 )
+        Duration _dashCooldownSeconds{}; ///< `getDashFill` 의 분모이기도 하다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _dashInvulnerableSeconds{}; ///< 대시가 주는 무적
+        PROPERTY( Required, Min = 0.0 )
+        Duration _hitInvulnerableSeconds{}; ///< 맞았을 때의 무적 — 대시 무적보다 길다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _attackCooldownSeconds{};
         PROPERTY( Required, Min = 0.0 )
         float32 _playerAttackDamage{ 0.0f }; ///< 적의 방어(`MonsterDef::_def`)를 뺀 값이 들어간다
     };

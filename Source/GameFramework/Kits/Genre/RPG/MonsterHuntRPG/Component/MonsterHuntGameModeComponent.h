@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -237,10 +238,10 @@ namespace sw
         float32 _attackReach;
         PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m )
         float32 _signReach;
-        PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0, Units = s )
-        float32 _attackCooldownSeconds;
-        PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0, Units = s )
-        float32 _dodgeSeconds;
+        PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0 )
+        Duration _attackCooldownSeconds;
+        PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0 )
+        Duration _dodgeSeconds;
         PROPERTY( Category = "Hunter", DisplayName = "Potion Heal", Tooltip = "HP per second while the potion lasts", Min = 0.0 )
         float32 _potionHealPerSecond;
         PROPERTY( Category = "Monster", DisplayName = "Max HP", Min = 1 )
@@ -251,8 +252,8 @@ namespace sw
         float32 _monsterReach;
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _monsterSpeed;
-        PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1, Units = s )
-        float32 _monsterAttackSeconds;
+        PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1 )
+        Duration _monsterAttackSeconds;
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed;
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
