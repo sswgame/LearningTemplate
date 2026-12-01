@@ -77,7 +77,7 @@ namespace sw
             pPlayer->setParameter( name, value );
     }
 
-    void GameSound::stop( SoundPlayingID playingID, float32 fadeSeconds )
+    void GameSound::stop( SoundPlayingID playingID, Duration fadeSeconds )
     {
         ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
         if ( pPlayer != nullptr )

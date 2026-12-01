@@ -87,11 +87,11 @@ namespace sw
         AudioMusicPlayer();
 
         /** @brief 음악을 시작합니다. 재생 중인 음악은 @p fadeSeconds 동안 줄이고, 지금 블록에서 시작 구간을 재생합니다. */
-        void start( IAudioMusicVoices& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, float32 fadeSeconds );
+        void start( IAudioMusicVoices& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, Duration fadeSeconds );
         /** @brief 구간 전환을 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에 예약하고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
         void setSegment( IAudioMusicVoices& voices, const hashed_string& segment ) { scheduleTransition( voices, segment, false ); }
         /** @brief 음악 보이스를 @p fadeSeconds 로 멈춥니다. */
-        void stop( IAudioMusicVoices& voices, float32 fadeSeconds );
+        void stop( IAudioMusicVoices& voices, Duration fadeSeconds );
         /** @brief 예약한 전환 시각이 되면 구간을 넘깁니다. 루프하지 않는 구간의 끝은 다음 구간으로 연결하고, 레이어 게인을 파라미터에 맞춥니다. */
         void update( IAudioMusicVoices& voices );
         /**

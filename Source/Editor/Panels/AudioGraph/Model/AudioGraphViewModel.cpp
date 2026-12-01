@@ -89,7 +89,7 @@ namespace sw::editor
             return;
         AudioEngine& engine = editor::getSubsystem<AudioSubsystem>().getEngine();
         if ( _previewID.isValid() )
-            engine.stop( _previewID, 0.0f );
+            engine.stop( _previewID, Duration::zero() );
         _previewID = engine.playClip( path, hashed_string( AudioMixerDef::kBusUI ), AudioClipPlayParams{} );
     }
 
@@ -97,7 +97,7 @@ namespace sw::editor
     {
         if ( _previewID.isValid() == false || isPreviewAudioReady() == false )
             return;
-        editor::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, 0.05f );
+        editor::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, Duration::fromSeconds( 0.05 ) );
         _previewID = AudioPlayingID{};
     }
 

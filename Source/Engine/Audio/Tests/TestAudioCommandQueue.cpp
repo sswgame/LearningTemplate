@@ -71,7 +71,7 @@ SW_TEST_CASE( AudioCommandQueueTest, AppliedCommandObjectsAreReleasedOnTheGameTh
     sw::test::OfflineAudioEngine                  offline;
     sw::AudioEngine&                              engine = offline.getEngine();
     const sw::shared_ptr<const sw::AudioMusicDef> pMusic = Util::makeOneLayerMusic();
-    SW_REQUIRE_TRUE( engine.startMusic( pMusic, 0.0f ).isValid() );
+    SW_REQUIRE_TRUE( engine.startMusic( pMusic, sw::Duration::zero() ).isValid() );
 
     offline.renderBlocks( 1 );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( pMusic.use_count() ) );

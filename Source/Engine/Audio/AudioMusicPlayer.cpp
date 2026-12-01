@@ -20,7 +20,7 @@ namespace sw
     {
     }
 
-    void AudioMusicPlayer::start( IAudioMusicVoices& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, float32 fadeSeconds )
+    void AudioMusicPlayer::start( IAudioMusicVoices& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, Duration fadeSeconds )
     {
         if ( _playback._pDesc != nullptr )
             stop( voices, fadeSeconds );
@@ -40,12 +40,12 @@ namespace sw
         _playback._segment        = startSegment;
         _playback._segmentStart   = voices.getMusicClock();
         _playback._pendingSegment = nullopt;
-        scheduleSegment( voices, startSegment, voices.getMusicClock(), Duration::fromSeconds( fadeSeconds ) );
+        scheduleSegment( voices, startSegment, voices.getMusicClock(), fadeSeconds );
     }
 
-    void AudioMusicPlayer::stop( IAudioMusicVoices& voices, float32 fadeSeconds )
+    void AudioMusicPlayer::stop( IAudioMusicVoices& voices, Duration fadeSeconds )
     {
-        const uint32 fadeFrames = static_cast<uint32>( MathUtil::max( 0.0f, fadeSeconds ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
+        const uint32 fadeFrames = static_cast<uint32>( MathUtil::max( 0.0f, static_cast<float32>( fadeSeconds.toSeconds() ) ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
         if ( _playback._playingID.isValid() )
         {
             if ( fadeFrames == 0 || isPaused() ) // 멈춘 보이스는 페이드가 흐르지 않아 끝나지 않는다 — 이미 들리지 않으니 바로 놓는다

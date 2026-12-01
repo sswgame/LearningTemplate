@@ -130,7 +130,7 @@ namespace sw
             if ( bSound && state._bPlaying == SW_FALSE )
                 state._playingID = GameSound::postEvent( binding._event );
             else if ( bSound == false && state._bPlaying == SW_TRUE )
-                GameSound::stop( state._playingID, -1.0f ); // 음수 페이드는 이벤트의 값
+                GameSound::stop( state._playingID, ISoundPlayer::kEventFade );
             state._bPlaying = bSound ? SW_TRUE : SW_FALSE;
             bAnySound       = bAnySound || ( bSound && binding._opennessParameter.empty() == false );
         }
@@ -151,7 +151,7 @@ namespace sw
         for ( const SoundState& state : _listSoundState )
         {
             if ( state._bPlaying == SW_TRUE )
-                GameSound::stop( state._playingID, -1.0f );
+                GameSound::stop( state._playingID, ISoundPlayer::kEventFade );
         }
         for ( uint32 target = 0; pManager != nullptr && target < WeatherSceneWriterInternal::kTargetCount; ++target )
         {

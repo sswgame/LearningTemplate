@@ -155,9 +155,9 @@ namespace sw
          */
         AudioPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
         /** @brief 재생을 멈춥니다. @p fadeSeconds 동안 줄인 뒤 멈춥니다. 0 이면 바로 멈추고, 음수면 이벤트의 `_fadeOutSeconds` 를 씁니다. */
-        void stop( AudioPlayingID playingID, float32 fadeSeconds );
+        void stop( AudioPlayingID playingID, Duration fadeSeconds );
         /** @brief 에미터의 재생을 모두 멈춥니다. 페이드가 음수면 이벤트의 값을 씁니다. */
-        void stopEmitter( AudioEmitterID emitterID, float32 fadeSeconds );
+        void stopEmitter( AudioEmitterID emitterID, Duration fadeSeconds );
         /** @brief 모든 재생(음악 · 대기 · 가상 보이스)을 바로 멈추고, 켠 스냅샷을 끄고, 게임 파라미터를 라이브러리 기본값으로 되돌립니다(게임 인스턴스의 끝). 에미터 · 버스 사용자 볼륨은 그대로다. */
         void stopAllPlayback();
         /** @brief 재생을 일시정지하거나 재개합니다. 적응형 음악이면 구간 시계 · 예약한 전환도 함께 멈췄다가 그 자리에서 이어집니다. */
@@ -169,11 +169,11 @@ namespace sw
          * @brief 적응형 음악을 시작합니다. 시작 구간부터 재생하고, 재생 중인 음악은 @p fadeSeconds 동안 줄입니다. 레이어 클립의 디코드를 요청해 둡니다.
          * @return 음악의 재생 id 입니다. 구간이 바뀌어도 같습니다. 설명자가 nullptr 이면 0 을 반환합니다.
          */
-        AudioPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, float32 fadeSeconds );
+        AudioPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds );
         /** @brief 구간을 바꿉니다. 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에서 샘플 단위로 바꾸고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
         void setMusicSegment( const hashed_string& segment );
         /** @brief 음악을 @p fadeSeconds 동안 줄여 멈춥니다. */
-        void stopMusic( float32 fadeSeconds );
+        void stopMusic( Duration fadeSeconds );
         /** @brief 음악의 현재 위치(구간, 박, 마디)를 반환합니다. */
         AudioMusicStatus getMusicStatus() const;
 
@@ -322,7 +322,8 @@ namespace sw
             AudioPlayingID                      _playingID{ 0 };
             AudioEmitterID                      _emitterID{ 0 };
             uint64                              _seed{ 0 };     ///< SetRandomSeed
-            float32                             _value{ 0.0f }; ///< 볼륨, 페이드, 파라미터, 세기 값이다.
+            float32                             _value{ 0.0f }; ///< 볼륨, 파라미터, 세기 값이다.
+            Duration                            _fade{};        ///< Stop · StopEmitter · StartMusic · StopMusic 의 페이드 길이다(음수면 이벤트의 값).
             uint32                              _index{ 0 };    ///< 리스너 번호다.
             CommandKind                         _type{ CommandKind::PlayClip };
             bool                                _bFlag{ false }; ///< 음소거, 솔로, 일시정지 플래그다.
@@ -417,7 +418,7 @@ namespace sw
         /** @brief 뺏긴 보이스를 줄이는 프레임 수입니다(믹서의 `_voiceStealFadeSeconds`). 믹서가 없으면 0 이다. */
         uint32 computeStealFadeFrames() const;
         /** @brief 재생 id 나 에미터의 보이스를 멈춥니다. @p fadeSeconds 가 음수면 이벤트의 값을 씁니다. */
-        void stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, float32 fadeSeconds );
+        void stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds );
         /** @brief 클립을 기다리는 슬롯에 클립이 도착했으면 시작합니다. 디코드에 실패한 클립의 슬롯은 반환합니다. */
         void startWaitingVoice( AudioVoiceSlot& slot );
         /** @brief 버스 이름을 현재 그래프의 번호로 찾습니다. 빈 이름은 sfx 입니다. 없으면 오류를 남기고 비어 있습니다(보이스를 내지 않는다). */
