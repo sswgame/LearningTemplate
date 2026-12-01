@@ -38,7 +38,7 @@ namespace sw
     {
         if ( _pDef == nullptr || _pDef->_durationPolicy != EffectDurationPolicy::HasDuration )
             return 0.0f;
-        return MathUtil::max( 0.0f, _pDef->_duration.compute( _level ) );
+        return MathUtil::max( 0.0f, _pDef->_durationSeconds.compute( _level ) );
     }
 
     optional<float32> AbilityEffectSpec::getSetByCallerMagnitude( const hashed_string& name ) const

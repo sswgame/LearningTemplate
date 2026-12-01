@@ -371,9 +371,9 @@ namespace sw
         }
         const utf8* const pID                 = params._id.c_str();
         outDef._id                            = params._id;
-        outDef._durationPolicy                = params._duration;
-        outDef._duration._baseValue           = static_cast<float32>( params._durationSeconds.toSeconds() );
-        outDef._duration._perLevel            = params._secondsPerLevel;
+        outDef._durationPolicy                = params._durationPolicy;
+        outDef._durationSeconds._baseValue    = static_cast<float32>( params._durationSeconds.toSeconds() );
+        outDef._durationSeconds._perLevel     = params._secondsPerLevel;
         outDef._period                        = static_cast<float32>( params._periodSeconds.toSeconds() );
         outDef._bExecutePeriodicOnApplication = params._bExecuteOnApplication ? SW_TRUE : SW_FALSE;
         outDef._bRefreshDurationOnStack       = params._bRefreshOnStack ? SW_TRUE : SW_FALSE;
@@ -389,7 +389,7 @@ namespace sw
             context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds.toSeconds() );
             return false;
         }
-        const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._duration._baseValue <= 0.0f;
+        const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._durationSeconds._baseValue <= 0.0f;
         if ( bDurationWithoutLength )
             context.addWarning( "AbilityCatalog.EffectHasDurationButSeconds", "effect '%#' is HasDuration but 'seconds' is not positive - it expires on the next update", pID );
 

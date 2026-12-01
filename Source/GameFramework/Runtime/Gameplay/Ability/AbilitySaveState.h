@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _stackCount{ 1 };
         PROPERTY()
-        float32 _duration{ 0.0f };
+        float32 _durationSeconds{ 0.0f };
         PROPERTY()
         float32 _remainingTime{ 0.0f };
         PROPERTY()

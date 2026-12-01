@@ -71,11 +71,11 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        EffectDurationPolicy _duration{ AbilityEffectDef{}._durationPolicy };
+        EffectDurationPolicy _durationPolicy{ AbilityEffectDef{}._durationPolicy };
         PROPERTY()
-        Duration _durationSeconds{ Duration::fromSeconds( AbilityEffectDef{}._duration._baseValue ) };
+        Duration _durationSeconds{ Duration::fromSeconds( AbilityEffectDef{}._durationSeconds._baseValue ) };
         PROPERTY()
-        float32 _secondsPerLevel{ AbilityEffectDef{}._duration._perLevel };
+        float32 _secondsPerLevel{ AbilityEffectDef{}._durationSeconds._perLevel };
         PROPERTY( Min = 0.0 )
         Duration _periodSeconds{ Duration::fromSeconds( AbilityEffectDef{}._period ) };
         PROPERTY()

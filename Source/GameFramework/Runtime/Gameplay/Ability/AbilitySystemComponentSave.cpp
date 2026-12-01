@@ -149,14 +149,14 @@ namespace sw
                 continue;
             }
             SavedAbilityEffect saved;
-            saved._effectID      = spec._pDef->_id;
-            saved._sourceName    = spec._context._sourceName;
-            saved._level         = spec._level;
-            saved._stackCount    = activeEffect._stackCount;
-            saved._duration      = activeEffect._duration;
-            saved._remainingTime = activeEffect._remainingTime;
-            saved._periodTimer   = activeEffect._periodTimer;
-            saved._startTime     = activeEffect._startTime;
+            saved._effectID        = spec._pDef->_id;
+            saved._sourceName      = spec._context._sourceName;
+            saved._level           = spec._level;
+            saved._stackCount      = activeEffect._stackCount;
+            saved._durationSeconds = activeEffect._durationSeconds;
+            saved._remainingTime   = activeEffect._remainingTime;
+            saved._periodTimer     = activeEffect._periodTimer;
+            saved._startTime       = activeEffect._startTime;
             AbilityComponentSaveInternal::appendSortedValues( spec._mapSetByCaller, saved._listSetByCaller );
             AbilityComponentSaveInternal::appendSortedValues( spec._mapSourceAttribute, saved._listSourceAttribute );
             for ( const TagID& tag : spec._dynamicGrantedTags.getTags() )
@@ -285,11 +285,11 @@ namespace sw
                     pNewEffect->_grantedTags.addTag( tag );
                 }
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
-                pNewEffect->_duration      = saved._duration;
-                pNewEffect->_remainingTime = saved._remainingTime;
-                pNewEffect->_periodTimer   = saved._periodTimer;
-                pNewEffect->_startTime     = saved._startTime;
-                pNewEffect->_stackCount    = saved._stackCount;
+                pNewEffect->_durationSeconds = saved._durationSeconds;
+                pNewEffect->_remainingTime   = saved._remainingTime;
+                pNewEffect->_periodTimer     = saved._periodTimer;
+                pNewEffect->_startTime       = saved._startTime;
+                pNewEffect->_stackCount      = saved._stackCount;
                 // 걸린 동안의 조건이 있는 이펙트는 멈춘 채 넣고 아래 `refreshOngoingTagRequirements` 가 모든 태그가 선 뒤에 붙인다.
                 pNewEffect->_bInhibited = def._ongoingRequiredTags.getTagCount() > 0 ? SW_TRUE : SW_FALSE;
 

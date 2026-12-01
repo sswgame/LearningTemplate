@@ -102,7 +102,7 @@ namespace sw
     {
         hashed_string                                      _id{}; ///< 카탈로그 id("GE_Fireball_Damage")
         EffectDurationPolicy                               _durationPolicy{ EffectDurationPolicy::Instant };
-        ScalableFloat                                      _duration{};                               ///< `HasDuration` 의 길이(초이고, 턴제 게임에서는 턴 수)
+        ScalableFloat                                      _durationSeconds{};                        ///< `HasDuration` 의 길이(턴제는 턴 수). 레벨 직선이라 float 크기다(GAS `DurationMagnitude` 도 float 크기)
         float32                                            _period{ 0.0f };                           ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
         uint8                                              _bExecutePeriodicOnApplication{ SW_TRUE }; ///< 주기 이펙트가 걸리는 순간 한 번 실행할지 여부
         EffectStackingPolicy                               _stackingPolicy{ EffectStackingPolicy::None };
@@ -300,11 +300,11 @@ namespace sw
         ActiveEffectHandle        _handle{};
         AbilityEffectSpec         _spec{};
         vector<EvaluatedModifier> _listEvaluatedModifier{};
-        TagContainer              _grantedTags{};         ///< 실제로 대상에 붙인 태그(정의의 태그와 스펙의 동적 태그)
-        float32                   _duration{ 0.0f };      ///< 걸려 있을 시간(무한이면 0)
-        float32                   _remainingTime{ 0.0f }; ///< 남은 시간(무한이면 의미 없음)
-        float32                   _periodTimer{ 0.0f };   ///< 다음 주기 실행까지 남은 시간
-        float32                   _startTime{ 0.0f };     ///< 적용된 순간의 컴포넌트 시각
+        TagContainer              _grantedTags{};           ///< 실제로 대상에 붙인 태그(정의의 태그와 스펙의 동적 태그)
+        float32                   _durationSeconds{ 0.0f }; ///< 걸려 있을 시간(무한이면 0). 누적기 `_remainingTime` 을 다시 채우는 값이라 float 초다
+        float32                   _remainingTime{ 0.0f };   ///< 남은 시간(무한이면 의미 없음)
+        float32                   _periodTimer{ 0.0f };     ///< 다음 주기 실행까지 남은 시간
+        float32                   _startTime{ 0.0f };       ///< 적용된 순간의 컴포넌트 시각
         int32                     _stackCount{ 1 };
         vector<AbilitySpecHandle> _listGrantedAbilityHandle{}; ///< 이 이펙트가 준 어빌리티(멈추거나 해제되면 거둔다)
         uint8                     _bPendingRemove{ SW_FALSE }; ///< 지우는 중이다. 알리는 도중에 다시 지우지 않는다
