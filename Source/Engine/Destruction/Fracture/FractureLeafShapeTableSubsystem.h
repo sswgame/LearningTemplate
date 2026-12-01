@@ -26,10 +26,10 @@ namespace sw
     struct FractureAsset;
 
     /**
-     * @class FractureLeafShapeSet
+     * @class FractureLeafShapeManager
      * @brief 에셋 하나의 잎 셰이프 한 벌입니다. 셰이프는 처음 쓰는 자리나 미리 짓기(`warm`)에서 하나씩 만들고, 묶음이 사라질 때 모두 지웁니다.
      */
-    class SW_API FractureLeafShapeSet
+    class SW_API FractureLeafShapeManager
     {
     public:
         static constexpr uint32 kMaxPolygonPoint2D = 8; ///< 2D 물리 다각형의 최대 점 수다.
@@ -39,12 +39,12 @@ namespace sw
         /** @brief 2D 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */
         static void makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon );
 
-        FractureLeafShapeSet( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
-        FractureLeafShapeSet( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
-        ~FractureLeafShapeSet();
+        FractureLeafShapeManager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
+        FractureLeafShapeManager( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
+        ~FractureLeafShapeManager();
 
-        FractureLeafShapeSet( const FractureLeafShapeSet& )            = delete;
-        FractureLeafShapeSet& operator=( const FractureLeafShapeSet& ) = delete;
+        FractureLeafShapeManager( const FractureLeafShapeManager& )            = delete;
+        FractureLeafShapeManager& operator=( const FractureLeafShapeManager& ) = delete;
 
         /** @brief 잎 @p leaf 의 셰이프입니다. 없으면 만듭니다. 물리가 거절한 껍질이면 무효 핸들입니다(물리가 오류를 남긴다). */
         PhysicsShapeHandle getOrCreateShape( uint32 leaf );
@@ -61,7 +61,7 @@ namespace sw
         const hashed_string& getMaterial() const { return _material; }
 
     private:
-        FractureLeafShapeSet( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
+        FractureLeafShapeManager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
 
     private:
         IPhysicsScene3D*                _pScene3D; ///< 둘 중 하나만 있다
@@ -102,9 +102,9 @@ namespace sw
         void onSceneCleared() override { _table.clear(); }
 
         /** @brief 그 조건의 묶음을 나눠 받습니다. 처음이면 만듭니다(셰이프는 아직 없다). 받은 쪽은 물리 씬보다 먼저 놓습니다. */
-        shared_ptr<FractureLeafShapeSet> acquire( IPhysicsScene3D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material );
+        shared_ptr<FractureLeafShapeManager> acquire( IPhysicsScene3D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material );
         /** @copydoc acquire */
-        shared_ptr<FractureLeafShapeSet> acquire( IPhysicsScene2D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material );
+        shared_ptr<FractureLeafShapeManager> acquire( IPhysicsScene2D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material );
 
         /** @brief 지금 누군가 쥔 묶음 수입니다. */
         size_t countLive() const { return _table.countLive(); }
@@ -131,6 +131,6 @@ namespace sw
         };
 
     private:
-        WeakInternTable<Key, FractureLeafShapeSet, KeyHash> _table;
+        WeakInternTable<Key, FractureLeafShapeManager, KeyHash> _table;
     };
 } // namespace sw

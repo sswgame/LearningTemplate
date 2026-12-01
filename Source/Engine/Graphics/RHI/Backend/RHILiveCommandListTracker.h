@@ -1,5 +1,5 @@
 /**
- * @file RHILiveCommandListSet.h
+ * @file RHILiveCommandListTracker.h
  * @brief 디바이스가 보관하는 살아 있는 커맨드 리스트 목록입니다(DX11 · DX12 · Vulkan · WebGPU 가 같이 쓴다).
  * @details 렌더 그래프가 리스트를 프레임을 넘겨 쥐므로 디바이스가 먼저 내려갈 수 있다. 그때 끊지 않으면 리스트 소멸자가 내려간 디바이스에 반납하려 한다.
  */
@@ -13,12 +13,12 @@
 namespace sw
 {
     /**
-     * @class RHILiveCommandListSet
+     * @class RHILiveCommandListTracker
      * @brief 리스트 포인터(소유하지 않는다)의 잠근 목록입니다. 리스트가 만들어질 때 `add`, 소멸할 때 `remove`, 디바이스 종료 때 `detachAll` 을 부른다.
      * @tparam TCommandList `detachFromDevice()` 가 있는 백엔드 커맨드 리스트
      */
     template <typename TCommandList>
-    class RHILiveCommandListSet
+    class RHILiveCommandListTracker
     {
     public:
         void add( TCommandList* pList )

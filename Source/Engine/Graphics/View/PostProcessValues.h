@@ -250,7 +250,7 @@ namespace sw
 
         /**
          * @brief 후처리 머티리얼 목록입니다(언리얼 WeightedBlendables). 볼륨은 켠 볼륨의 항목을 자기 무게로 더하고(`PostProcessBlendable::blendList`), 렌더러는 자리마다의 `PostProcessMaterial` 패스가 그린다.
-         * @details 경로는 게임 스레드가 머티리얼로 풀어 뷰에 싣는다(`PostProcessMaterialSet` — 읽기를 마친 것만). 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않는다.
+         * @details 경로는 게임 스레드가 머티리얼로 풀어 뷰에 싣는다(`PostProcessMaterialManager` — 읽기를 마친 것만). 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않는다.
          */
         PROPERTY( SkipIfEmpty, Tooltip = "Post process materials with their weight and location" )
         vector<PostProcessBlendable> _listBlendable;

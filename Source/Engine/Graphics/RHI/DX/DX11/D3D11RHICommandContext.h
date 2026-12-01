@@ -51,7 +51,7 @@ namespace sw
          */
         void releaseRecordedState();
         /**
-         * @brief 디바이스가 먼저 종료될 때 디바이스를 다시 건드리지 않도록 연결을 끊습니다(`RHILiveCommandListSet::detachAll`).
+         * @brief 디바이스가 먼저 종료될 때 디바이스를 다시 건드리지 않도록 연결을 끊습니다(`RHILiveCommandListTracker::detachAll`).
          * @details 리스트가 디바이스보다 오래 살 수 있다. 그때 소멸자가 파괴된 디바이스의 등록 목록을 건드리면 죽은 뮤텍스를 잠근다. 끊긴 리스트는 놓아 주는 것만 안전하다.
          */
         void detachFromDevice();

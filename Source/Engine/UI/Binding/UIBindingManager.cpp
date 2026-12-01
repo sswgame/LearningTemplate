@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/UI/Binding/UIBindingSet.h"
+#include "Engine/UI/Binding/UIBindingManager.h"
 
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct UIBindingSetInternal
+        struct UIBindingManagerInternal
         {
             /** @brief 형식 바인딩이 메시지 패턴에 값을 넣는 인자 이름입니다(`{value}`). */
             static constexpr utf8 kFormatArgumentName[] = "value";
@@ -86,7 +86,7 @@ namespace sw
 
 namespace sw
 {
-    UIBindingSet::UIBindingSet( UIScreen& screen )
+    UIBindingManager::UIBindingManager( UIScreen& screen )
         : _listBinding{}
         , _listError{}
         , _pScreen{ &screen }
@@ -102,29 +102,29 @@ namespace sw
     {
     }
 
-    UIBindingSet::~UIBindingSet()
+    UIBindingManager::~UIBindingManager()
     {
         releaseViewModel();
         registerSettingsListener( nullptr );
     }
 
-    void UIBindingSet::registerSettingsListener( UserSettingsSubsystem* pSettings )
+    void UIBindingManager::registerSettingsListener( UserSettingsSubsystem* pSettings )
     {
         if ( _pSettings == pSettings )
             return;
         _settingsSubscription.reset();
         _pSettings = pSettings;
         if ( _pSettings != nullptr )
-            _settingsSubscription = _pSettings->registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &UIBindingSet::onSettingEvent, this ) );
+            _settingsSubscription = _pSettings->registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &UIBindingManager::onSettingEvent, this ) );
     }
 
-    void UIBindingSet::onSettingEvent( const UserSettingEvent& event )
+    void UIBindingManager::onSettingEvent( const UserSettingEvent& event )
     {
         (void)event; // 어느 설정이든 상관없이 처리한다. 사용 가능 여부(`enabledWhen`)는 다른 설정에 의존하므로 설정 바인딩을 모두 다시 읽는다
         _bSettingsChanged = SW_TRUE;
     }
 
-    void UIBindingSet::setViewModel( UIViewModel* pViewModel )
+    void UIBindingManager::setViewModel( UIViewModel* pViewModel )
     {
         if ( _pViewModel == pViewModel )
             return;
@@ -135,13 +135,13 @@ namespace sw
         _bBound = SW_FALSE;
     }
 
-    void UIBindingSet::releaseViewModel()
+    void UIBindingManager::releaseViewModel()
     {
         _viewModelSubscription.reset();
         _pViewModel = nullptr;
     }
 
-    void UIBindingSet::onViewModelDestroyed( UIViewModel& viewModel )
+    void UIBindingManager::onViewModelDestroyed( UIViewModel& viewModel )
     {
         if ( _pViewModel != &viewModel )
             return;
@@ -149,7 +149,7 @@ namespace sw
         _bBound = SW_FALSE;
     }
 
-    void UIBindingSet::update( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
+    void UIBindingManager::update( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
     {
         _polledCount = 0;
         if ( _bBound == false )
@@ -202,7 +202,7 @@ namespace sw
         _bSettingsChanged = SW_FALSE;
     }
 
-    void UIBindingSet::bind( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
+    void UIBindingManager::bind( const vector<UIBindingDef>& listBinding, const UIBindingContext& context )
     {
         _listBinding.clear();
         _listError.clear();
@@ -218,7 +218,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> messagePart;
             messagePart.appendFormat( ":%#: binding '%#' on %#: %# '%#'", desc._sourceLine, desc._expression, desc._propertyPath, bound.error().message(), bound.error().detail() );
             message += messagePart.c_str();
-            SW_LOG_ERROR_ID( "UIBindingSet.BindingInvalid", "[UI] %#", message.c_str() );
+            SW_LOG_ERROR_ID( "UIBindingManager.BindingInvalid", "[UI] %#", message.c_str() );
             _listError.push_back( std::move( message ) );
         }
         bool bUsesSettings = false;
@@ -230,7 +230,7 @@ namespace sw
         _bBound = SW_TRUE;
     }
 
-    expected<void> UIBindingSet::bindOne( const UIBindingDef& desc, const UIBindingContext& context )
+    expected<void> UIBindingManager::bindOne( const UIBindingDef& desc, const UIBindingContext& context )
     {
         ActiveBinding binding{};
         binding._widget     = desc._widget;
@@ -279,7 +279,7 @@ namespace sw
         }
         if ( binding._expression._format.empty() == false )
             sourceKind = ReflectBuiltinClass::Text;
-        if ( UIBindingSetInternal::canBind( sourceKind, sourceTypeName, binding._target ) == false )
+        if ( UIBindingManagerInternal::canBind( sourceKind, sourceTypeName, binding._target ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "cannot bind the source to the field without a converter", getEnumName( sourceKind ) }
                                    .appendDetail( " '" )
                                    .appendDetail( sourceTypeName.c_str() )
@@ -293,18 +293,18 @@ namespace sw
             const bool bTransformed  = binding._converter._pConvert != nullptr || binding._expression._format.empty() == false;
             const bool bConvertsBack = binding._expression._source == UIBindingSource::Setting
                                          ? UIBindingValue::canConvert( binding._target._kind, sourceKind )
-                                         : UIBindingSetInternal::canBind( binding._target._kind, binding._target.getLeafTypeName(), binding._source );
+                                         : UIBindingManagerInternal::canBind( binding._target._kind, binding._target.getLeafTypeName(), binding._source );
             if ( bTransformed || bConvertsBack == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a TwoWay binding needs a field the widget value converts back to (no converter or format)" } );
         }
         if ( build::kShipping && binding._expression._source == UIBindingSource::Poll )
-            SW_LOG_WARNING_ID( "UIBindingSet.PollBindingShippedBuild", "[UI] %#:%#: poll binding '%#' in a shipped build - use {bind:} with field notification", _pScreen->getDocumentPath().c_str(),
+            SW_LOG_WARNING_ID( "UIBindingManager.PollBindingShippedBuild", "[UI] %#:%#: poll binding '%#' in a shipped build - use {bind:} with field notification", _pScreen->getDocumentPath().c_str(),
                                desc._sourceLine, desc._expression.c_str() );
         _listBinding.push_back( std::move( binding ) );
         return {};
     }
 
-    bool UIBindingSet::transform( const ActiveBinding& binding, const UIBindingContext& context, UIBindingValue& inoutValue ) const
+    bool UIBindingManager::transform( const ActiveBinding& binding, const UIBindingContext& context, UIBindingValue& inoutValue ) const
     {
         if ( binding._converter._pConvert != nullptr )
         {
@@ -315,17 +315,17 @@ namespace sw
         }
         if ( binding._expression._format.empty() == false )
         {
-            const TextArgumentList arguments = UIBindingSetInternal::makeFormatArguments( inoutValue, context._pLocalization );
+            const TextArgumentList arguments = UIBindingManagerInternal::makeFormatArguments( inoutValue, context._pLocalization );
             if ( context._pLocalization != nullptr )
                 inoutValue = UIBindingValue::makeText( context._pLocalization->getFormattedString( binding._expression._format, arguments,
-                                                                                                   UIBindingSetInternal::kFormatFallbackPattern ) );
+                                                                                                   UIBindingManagerInternal::kFormatFallbackPattern ) );
             else
                 inoutValue = UIBindingValue::makeText( inoutValue.toText() );
         }
         return true;
     }
 
-    expected<void> UIBindingSet::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinClass& outSourceKind ) const
+    expected<void> UIBindingManager::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinClass& outSourceKind ) const
     {
         if ( context._pSettings == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no user settings service" } );
@@ -346,22 +346,22 @@ namespace sw
             case UserSettingKind::Float:
             {
                 outSourceKind = ReflectBuiltinClass::Number;
-                if ( leafName == hashed_string( UIBindingSetInternal::kValueProperty ) )
+                if ( leafName == hashed_string( UIBindingManagerInternal::kValueProperty ) )
                 {
-                    binding._rangeMin  = UIBindingSetInternal::findOptionalPath( type, UIBindingSetInternal::kMinValueProperty );
-                    binding._rangeMax  = UIBindingSetInternal::findOptionalPath( type, UIBindingSetInternal::kMaxValueProperty );
-                    binding._rangeStep = UIBindingSetInternal::findOptionalPath( type, UIBindingSetInternal::kStepProperty );
+                    binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kMinValueProperty );
+                    binding._rangeMax  = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kMaxValueProperty );
+                    binding._rangeStep = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kStepProperty );
                 }
                 break;
             }
             case UserSettingKind::Enum:
             {
                 // 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
-                const bool bIndex = leafName == hashed_string( UIBindingSetInternal::kSelectedIndexProperty ) &&
+                const bool bIndex = leafName == hashed_string( UIBindingManagerInternal::kSelectedIndexProperty ) &&
                                     binding._target._kind == ReflectBuiltinClass::Number;
                 outSourceKind = bIndex ? ReflectBuiltinClass::Number : ReflectBuiltinClass::Text;
                 if ( bIndex )
-                    binding._optionList = UIBindingSetInternal::findOptionalPath( type, UIBindingSetInternal::kOptionListProperty );
+                    binding._optionList = UIBindingManagerInternal::findOptionalPath( type, UIBindingManagerInternal::kOptionListProperty );
                 break;
             }
             case UserSettingKind::KeyBinding:
@@ -374,7 +374,7 @@ namespace sw
         return {};
     }
 
-    UIBindingValue UIBindingSet::readSetting( const ActiveBinding& binding, Widget& widget, const UIBindingContext& context )
+    UIBindingValue UIBindingManager::readSetting( const ActiveBinding& binding, Widget& widget, const UIBindingContext& context )
     {
         UserSettingsSubsystem* pSettings = context._pSettings;
         const UserSettingDef*  pDef      = pSettings != nullptr ? pSettings->findSetting( binding._sourceField ) : nullptr;
@@ -395,9 +395,9 @@ namespace sw
             {
                 // 범위를 값보다 먼저 쓴다. 위젯이 값을 범위로 제한하기 때문이다.
                 const bool bInteger = pDef->_type == UserSettingKind::Int;
-                UIBindingSetInternal::writeRange( binding._rangeMin, widget, pDef->_minValue, bInteger );
-                UIBindingSetInternal::writeRange( binding._rangeMax, widget, pDef->_maxValue, bInteger );
-                UIBindingSetInternal::writeRange( binding._rangeStep, widget, pDef->_step, bInteger );
+                UIBindingManagerInternal::writeRange( binding._rangeMin, widget, pDef->_minValue, bInteger );
+                UIBindingManagerInternal::writeRange( binding._rangeMax, widget, pDef->_maxValue, bInteger );
+                UIBindingManagerInternal::writeRange( binding._rangeStep, widget, pDef->_step, bInteger );
                 float64 number = 0.0;
                 (void)StringUtil::parseDouble( text, number ); // 값은 정규화되어 있다(가장 짧은 왕복 표기)
                 return UIBindingValue::makeNumber( number, bInteger );
@@ -411,7 +411,7 @@ namespace sw
                     for ( const UserSettingOption& option : listOption )
                     {
                         if ( option._value == text )
-                            return UIBindingValue::makeText( UIBindingSetInternal::getOptionText( option ) );
+                            return UIBindingValue::makeText( UIBindingManagerInternal::getOptionText( option ) );
                     }
                     return UIBindingValue::makeText( text );
                 }
@@ -425,7 +425,7 @@ namespace sw
                     vector<string>  listText;
                     for ( const UserSettingOption& option : listOption )
                     {
-                        listText.push_back( UIBindingSetInternal::getOptionText( option ) );
+                        listText.push_back( UIBindingManagerInternal::getOptionText( option ) );
                     }
                     if ( pList != nullptr && *pList != listText )
                     {
@@ -449,7 +449,7 @@ namespace sw
         return {};
     }
 
-    void UIBindingSet::writeSetting( ActiveBinding& binding, const Widget& widget )
+    void UIBindingManager::writeSetting( ActiveBinding& binding, const Widget& widget )
     {
         const UserSettingDef* pDef = _pSettings != nullptr ? _pSettings->findSetting( binding._sourceField ) : nullptr;
         if ( pDef == nullptr )
@@ -497,7 +497,7 @@ namespace sw
         }
     }
 
-    bool UIBindingSet::apply( ActiveBinding& binding, const UIBindingContext& context )
+    bool UIBindingManager::apply( ActiveBinding& binding, const UIBindingContext& context )
     {
         Widget*    pWidget  = _pScreen->getTree().findWidgetByID( binding._widget );
         const bool bSetting = binding._expression._source == UIBindingSource::Setting;
@@ -524,7 +524,7 @@ namespace sw
         return bChanged;
     }
 
-    void UIBindingSet::onWidgetValueEdited( Widget& widget, const hashed_string& propertyName )
+    void UIBindingManager::onWidgetValueEdited( Widget& widget, const hashed_string& propertyName )
     {
         if ( _bApplying )
             return;

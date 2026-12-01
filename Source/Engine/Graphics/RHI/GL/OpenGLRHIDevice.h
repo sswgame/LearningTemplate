@@ -18,7 +18,7 @@
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
-#include "Engine/Graphics/RHI/Backend/RHISwapChainSet.h"
+#include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHISwapChain.h"
@@ -548,7 +548,7 @@ namespace sw
         /** @brief 메인 창입니다(표면 nullptr — 컨텍스트를 만든 창). */
         OpenGLRHISwapChain _swapChain{ nullptr, RHILogicalExtent{} };
         /** @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다). */
-        RHISwapChainSet<OpenGLRHISwapChain> _windowSwapChains;
+        RHISwapChainManager<OpenGLRHISwapChain> _windowSwapChains;
         /** @brief 지금 컨텍스트가 걸린 창입니다(렌더 스레드). 프레임 시작 · 끝에 메인 창이다. */
         OpenGLRHISwapChain* _pCurrentSwapChain{ &_swapChain };
         uint32              _rotatedBackBufferFbo{ 0 };   ///< 강제 회전 중 주 창의 백버퍼(돌린 크기). 돌리지 않으면 0 이고 기본 프레임버퍼에 그린다

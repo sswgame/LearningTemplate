@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Frame/Resource/MaterialPSOVariantSet.h"
+#include "Engine/Renderer/Frame/Resource/MaterialPSOVariantManager.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
@@ -107,7 +107,7 @@ namespace sw
         }
     } // namespace
 
-    struct MaterialPSOVariantSet::Impl
+    struct MaterialPSOVariantManager::Impl
     {
         /** @brief 이번 프레임 배치가 쓰는 PSO 변형 하나의 조건(퍼뮤테이션, 컬 반전)입니다. 퍼뮤테이션이 없으면 kInvalidShaderPermutation 입니다. */
         struct MaterialPSORequest
@@ -653,41 +653,41 @@ namespace sw
         }
     };
 
-    MaterialPSOVariantSet::MaterialPSOVariantSet( IRHIDevice* const& pDevice, RenderPSOCache* const& pCache, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene,
-                                                  const RenderFrameSettings& frameSettings, const vector<hashed_string>& listPassPSOOwner )
+    MaterialPSOVariantManager::MaterialPSOVariantManager( IRHIDevice* const& pDevice, RenderPSOCache* const& pCache, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene,
+                                                          const RenderFrameSettings& frameSettings, const vector<hashed_string>& listPassPSOOwner )
         : _impl{ make_unique<Impl>( pDevice, pCache, pipeline, gpuScene, frameSettings, listPassPSOOwner ) }
     {
     }
 
-    MaterialPSOVariantSet::~MaterialPSOVariantSet() = default;
+    MaterialPSOVariantManager::~MaterialPSOVariantManager() = default;
 
-    void MaterialPSOVariantSet::ensureMaterialPSOs( uint32 viewModeMask )
+    void MaterialPSOVariantManager::ensureMaterialPSOs( uint32 viewModeMask )
     {
         _impl->ensureMaterialPSOs( viewModeMask );
     }
 
-    void MaterialPSOVariantSet::warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask )
+    void MaterialPSOVariantManager::warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask )
     {
         _impl->warmPinnedMaterialPSOs( pinnedMaterials, viewModeMask );
     }
 
-    bool MaterialPSOVariantSet::usesAsyncMaterialPSOBuilder() const
+    bool MaterialPSOVariantManager::usesAsyncMaterialPSOBuilder() const
     {
         return _impl->usesAsyncMaterialPSOBuilder();
     }
 
-    void MaterialPSOVariantSet::pollMaterialPSOBuilds()
+    void MaterialPSOVariantManager::pollMaterialPSOBuilds()
     {
         _impl->pollMaterialPSOBuilds();
     }
 
-    void MaterialPSOVariantSet::buildBatchPSOTable( uint32 viewModeMask )
+    void MaterialPSOVariantManager::buildBatchPSOTable( uint32 viewModeMask )
     {
         _impl->buildBatchPSOTable( viewModeMask );
     }
 
-    bool MaterialPSOVariantSet::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
-                                                 span<const uint32>& outListVariant ) const
+    bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
+                                                     span<const uint32>& outListVariant ) const
     {
         return _impl->findBatchPSORow( passPSO, bTransparentBatch, viewMode, outPSO, outListVariant );
     }

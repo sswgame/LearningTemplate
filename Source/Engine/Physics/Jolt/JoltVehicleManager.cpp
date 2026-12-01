@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Physics/Jolt/JoltVehicleSet.h"
+#include "Engine/Physics/Jolt/JoltVehicleManager.h"
 
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
@@ -14,14 +14,14 @@ namespace sw
 {
     namespace
     {
-        struct JoltVehicleSetInternal
+        struct JoltVehicleManagerInternal
         {
             /** @brief 바퀴 충돌 원기둥의 볼록 반지름 비율입니다(Jolt 권장값). */
             static constexpr float32 kCylinderConvexRadiusFraction = 0.1f;
         };
     } // namespace
 
-    PhysicsVehicleHandle JoltVehicleSet::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
+    PhysicsVehicleHandle JoltVehicleManager::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
     {
         JPH::VehicleConstraintSettings settings;
         settings.mUp                = JPH::Vec3::sAxisY();
@@ -71,7 +71,7 @@ namespace sw
                 return PhysicsVehicleHandle{};
             record._pConstraint = JoltUtil::createObject<JPH::VehicleConstraint>( lock.GetBody(), settings );
         }
-        record._pTester = JoltUtil::createObject<JPH::VehicleCollisionTesterCastCylinder>( testerLayer, JoltVehicleSetInternal::kCylinderConvexRadiusFraction );
+        record._pTester = JoltUtil::createObject<JPH::VehicleCollisionTesterCastCylinder>( testerLayer, JoltVehicleManagerInternal::kCylinderConvexRadiusFraction );
         record._pConstraint->SetVehicleCollisionTester( record._pTester );
         record._chassis       = chassis;
         record._chassisBodyID = chassisBodyID;
@@ -80,7 +80,7 @@ namespace sw
         return PhysicsVehicleHandle::fromSlot( _vehicles.insert( std::move( record ) ) );
     }
 
-    void JoltVehicleSet::remove( Record& record )
+    void JoltVehicleManager::remove( Record& record )
     {
         if ( record._pConstraint == nullptr )
             return;
@@ -89,7 +89,7 @@ namespace sw
         record._pConstraint = nullptr;
     }
 
-    PhysicsBodyHandle JoltVehicleSet::destroy( PhysicsVehicleHandle vehicle )
+    PhysicsBodyHandle JoltVehicleManager::destroy( PhysicsVehicleHandle vehicle )
     {
         Record record;
         if ( _vehicles.take( vehicle.getSlot(), record ) == false )
@@ -98,12 +98,12 @@ namespace sw
         return record._chassis;
     }
 
-    bool JoltVehicleSet::isValid( PhysicsVehicleHandle vehicle ) const
+    bool JoltVehicleManager::isValid( PhysicsVehicleHandle vehicle ) const
     {
         return _vehicles.get( vehicle.getSlot() ) != nullptr;
     }
 
-    PhysicsBodyHandle JoltVehicleSet::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
+    PhysicsBodyHandle JoltVehicleManager::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
     {
         Record* pRecord = _vehicles.get( vehicle.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
@@ -116,7 +116,7 @@ namespace sw
         return bHasInput ? pRecord->_chassis : PhysicsBodyHandle{};
     }
 
-    bool JoltVehicleSet::getState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
+    bool JoltVehicleManager::getState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
     {
         outState              = PhysicsVehicleState{};
         const Record* pRecord = _vehicles.get( vehicle.getSlot() );
@@ -148,7 +148,7 @@ namespace sw
         return true;
     }
 
-    void JoltVehicleSet::destroyAttachedTo( span<const PhysicsBodyHandle> listBody )
+    void JoltVehicleManager::destroyAttachedTo( span<const PhysicsBodyHandle> listBody )
     {
         vector<PhysicsVehicleHandle> listPendingDestroy;
         _vehicles.forEachHandle( [&]( SlotHandle slot, const Record& record )
@@ -168,7 +168,7 @@ namespace sw
         }
     }
 
-    void JoltVehicleSet::clear()
+    void JoltVehicleManager::clear()
     {
         _vehicles.forEach( [this]( Record& record )
         { remove( record ); } );

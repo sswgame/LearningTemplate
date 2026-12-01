@@ -152,6 +152,6 @@ namespace sw
 
     private:
         struct Impl;
-        unique_ptr<Impl> _impl; ///< 저장소 · 엔진 패스 PSO · 머티리얼 변형(`MaterialPSOVariantSet`)(이 파일만 안다 — 언리얼 `TPimplPtr`)
+        unique_ptr<Impl> _impl; ///< 저장소 · 엔진 패스 PSO · 머티리얼 변형(`MaterialPSOVariantManager`)(이 파일만 안다 — 언리얼 `TPimplPtr`)
     };
 } // namespace sw

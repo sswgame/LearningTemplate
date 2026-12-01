@@ -15,7 +15,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
@@ -118,7 +118,7 @@ namespace sw
             const bool                  bRebuilt   = screenTags.has_value() && _pUI->setAssetTagOverride( *offscreen._screen, *screenTags );
             // 다시 지었으면(지금 테마로 맞췄다) 또는 테마가 바뀌었으면 그 화면의 스타일 시트만 이 화면의 테마로 다시 적용한다(게임 UI 의 테마는 그대로다).
             if ( bRebuilt || bThemeChanged )
-                _pThemes->rebuildStyleSet( *offscreen._screen, theme );
+                _pThemes->rebuildStyleResolver( *offscreen._screen, theme );
             return;
         }
     }
@@ -199,7 +199,7 @@ namespace sw
             UIScreen& screen = *offscreen._screen;
             if ( _pUI->isDocumentUsing( screen, documentPath ) && _pUI->rebuildScreenFromDocument( screen ) )
             {
-                _pThemes->rebuildStyleSet( screen, offscreen._theme ); // 다시 짓기는 지금 테마로 맞췄다 — 이 화면의 테마로 되돌린다
+                _pThemes->rebuildStyleResolver( screen, offscreen._theme ); // 다시 짓기는 지금 테마로 맞췄다 — 이 화면의 테마로 되돌린다
                 ++rebuiltCount;
             }
         }
@@ -211,16 +211,16 @@ namespace sw
     {
         for ( UIOffscreenScreen& offscreen : _listOffscreen )
         {
-            const UIStyleSet* pStyleSet = offscreen._screen->getStyleSet();
-            if ( pStyleSet == nullptr )
+            const UIStyleResolver* pStyleResolver = offscreen._screen->getStyleResolver();
+            if ( pStyleResolver == nullptr )
                 continue;
             bool bUses = false;
-            for ( const shared_ptr<const UIStyleSheetAsset>& sheet : pStyleSet->getSheets() )
+            for ( const shared_ptr<const UIStyleSheetAsset>& sheet : pStyleResolver->getSheets() )
             {
                 bUses = bUses || ( sheet != nullptr && sheet->_path == sheetPath );
             }
             if ( bUses )
-                _pThemes->rebuildStyleSet( *offscreen._screen, offscreen._theme );
+                _pThemes->rebuildStyleResolver( *offscreen._screen, offscreen._theme );
         }
     }
 
@@ -229,7 +229,7 @@ namespace sw
         for ( UIOffscreenScreen& offscreen : _listOffscreen )
         {
             if ( _pUI->rebuildScreenFromDocument( *offscreen._screen ) )
-                _pThemes->rebuildStyleSet( *offscreen._screen, offscreen._theme ); // 다시 짓기는 지금 테마로 맞췄다 — 이 화면의 테마로 되돌린다
+                _pThemes->rebuildStyleResolver( *offscreen._screen, offscreen._theme ); // 다시 짓기는 지금 테마로 맞췄다 — 이 화면의 테마로 되돌린다
         }
     }
 
@@ -237,7 +237,7 @@ namespace sw
     {
         for ( UIOffscreenScreen& offscreen : _listOffscreen )
         {
-            _pThemes->rebuildStyleSet( *offscreen._screen, offscreen._theme );
+            _pThemes->rebuildStyleResolver( *offscreen._screen, offscreen._theme );
         }
     }
 
@@ -250,8 +250,8 @@ namespace sw
                 continue;
             UIScreen&   screen = *offscreen._screen;
             WidgetTree& tree   = screen.getTree();
-            if ( screen.getStyleSet() != nullptr )
-                (void)UIStylePass::update( tree, *screen.getStyleSet(), offscreen._bNavigationMode );
+            if ( screen.getStyleResolver() != nullptr )
+                (void)UIStylePass::update( tree, *screen.getStyleResolver(), offscreen._bNavigationMode );
             // 미리보기는 애니메이션 단계를 돌지 않으므로, 방금 시작한 스타일 전환을 끝 값으로 바로 맞춘다(옛 값에 멈추지 않게).
             (void)UIStyleTransitionState::update( tree, MathUtil::kMaxFloat );
             // 화면 UI 와 같은 컨텍스트에서 이 화면의 뷰포트와 글자 배율만 바꿔 쓴다(배율이나 글자 배율이 바뀌면 루트부터 다시 측정한다. 트리가 지난 값을 보관하기 때문이다).

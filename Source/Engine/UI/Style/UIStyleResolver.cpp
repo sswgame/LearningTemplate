@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct UIStyleSetInternal
+        struct UIStyleResolverInternal
         {
             /** @brief 적용 순서입니다. 특정도가 낮은 것이 먼저이고(뒤가 이깁니다), 같으면 앞 시트와 앞 규칙이 먼저입니다. */
             static bool isAppliedBefore( const UIStyleRule* pLhs, uint32 lhsOrder, const UIStyleRule* pRhs, uint32 rhsOrder )
@@ -37,7 +37,7 @@ namespace sw
 
 namespace sw
 {
-    UIStyleSet::UIStyleSet()
+    UIStyleResolver::UIStyleResolver()
         : _listSheet{}
         , _listRule{}
         , _listEntry{}
@@ -46,9 +46,9 @@ namespace sw
     {
     }
 
-    UIStyleSet::~UIStyleSet() = default;
+    UIStyleResolver::~UIStyleResolver() = default;
 
-    void UIStyleSet::setSheets( vector<shared_ptr<const UIStyleSheetAsset>> listSheet )
+    void UIStyleResolver::setSheets( vector<shared_ptr<const UIStyleSheetAsset>> listSheet )
     {
         _listSheet = std::move( listSheet );
         _listRule.clear();
@@ -69,7 +69,7 @@ namespace sw
         {
             const RuleRef current = _listRule[index];
             size_t        at      = index;
-            while ( at > 0 && UIStyleSetInternal::isAppliedBefore( current._pRule, current._order, _listRule[at - 1]._pRule, _listRule[at - 1]._order ) )
+            while ( at > 0 && UIStyleResolverInternal::isAppliedBefore( current._pRule, current._order, _listRule[at - 1]._pRule, _listRule[at - 1]._order ) )
             {
                 _listRule[at] = _listRule[at - 1];
                 --at;
@@ -78,7 +78,7 @@ namespace sw
         }
     }
 
-    shared_ptr<const UIComputedStyle> UIStyleSet::computeStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey )
+    shared_ptr<const UIComputedStyle> UIStyleResolver::computeStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey )
     {
         // 맞는 규칙(적용 순서)과 조상 쪽 조각 열쇠.
         _listMatchScratch.clear();
@@ -96,7 +96,7 @@ namespace sw
         }
         outAncestorKey = ancestorKey;
 
-        const uint64 hash = UIStyleSetInternal::hashEntry( _listMatchScratch, pParentStyle );
+        const uint64 hash = UIStyleResolverInternal::hashEntry( _listMatchScratch, pParentStyle );
         auto         iter = _mapHashToEntry.find( hash );
         if ( iter != _mapHashToEntry.end() )
         {

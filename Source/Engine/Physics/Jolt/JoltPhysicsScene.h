@@ -23,9 +23,9 @@
 #include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Jolt/JoltSoftBodySet.h"
+#include "Engine/Physics/Jolt/JoltSoftBodyManager.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
-#include "Engine/Physics/Jolt/JoltVehicleSet.h"
+#include "Engine/Physics/Jolt/JoltVehicleManager.h"
 #include "Engine/Physics/PhysicsSettings.h"
 
 #include <Jolt/Jolt.h>
@@ -556,8 +556,8 @@ namespace sw
         float32                                   _characterMoveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
         uint32                                    _characterMoveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
         uint32                                    _characterMoveSequence;       ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
-        JoltVehicleSet                            _vehicles;                    ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
-        JoltSoftBodySet                           _softBodies;                  ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
+        JoltVehicleManager                        _vehicles;                    ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
+        JoltSoftBodyManager                       _softBodies;                  ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
         SlotHandleTable<ShapeRecord>              _shapes;
         vector<BodyIDEntry>                       _listBodyIDEntry;
         PhysicsPairFilter                         _pairFilter;

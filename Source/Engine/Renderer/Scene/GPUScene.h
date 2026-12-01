@@ -22,7 +22,7 @@
 #include "Engine/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
-#include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
+#include "Engine/Renderer/Scene/MaterialFallbackBufferManager.h"
 
 #include "batch_data.hlsli"
 #include "binding_slots.hlsli"
@@ -595,10 +595,10 @@ namespace sw
         /// @brief 셰이더 경로에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
         unordered_map<string, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
         /// @brief 머티리얼이 없는 배치가 거는 폴백 머티리얼 버퍼와, 맞춘 PSO 저장소의 레이아웃 등록 번호입니다(`ensureMaterialFallbackBuffers`).
-        MaterialFallbackBufferSet   _materialFallback;
-        vector<uint8>               _listMaterialScratch;
-        vector<RHIBufferCopyRegion> _listMaterialRegionScratch;
-        vector<ResolvedGroup>       _listResolvedGroupScratch;
+        MaterialFallbackBufferManager _materialFallback;
+        vector<uint8>                 _listMaterialScratch;
+        vector<RHIBufferCopyRegion>   _listMaterialRegionScratch;
+        vector<ResolvedGroup>         _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
         shared_ptr<const vector<GPUMaterialGroup>> _pUploadedMaterialGroups;
         vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCmd;

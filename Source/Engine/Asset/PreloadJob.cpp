@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Asset/PreloadSet.h"
+#include "Engine/Asset/PreloadJob.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    PreloadSet::PreloadSet( vector<string> listAssetPath, Priority priority, uint32 maxInFlight )
+    PreloadJob::PreloadJob( vector<string> listAssetPath, Priority priority, uint32 maxInFlight )
         : _listAssetPath{ std::move( listAssetPath ) }
         , _listRequest{}
         , _listPendingPin{}
@@ -25,21 +25,21 @@ namespace sw
         SW_ASSERT( _maxInFlight >= 1 );
     }
 
-    PreloadSet::~PreloadSet()
+    PreloadJob::~PreloadJob()
     {
         // 늦게 온 콜백이 공유 상태에 다시 붙들지 않게 막고, 붙든 것을 지금 놓는다.
         _state->_bCancelled = SW_TRUE;
         _state->_pPins.reset();
     }
 
-    void PreloadSet::enablePinning( AssetManager& manager, uint64 budgetBytes )
+    void PreloadJob::enablePinning( AssetManager& manager, uint64 budgetBytes )
     {
         SW_ASSERT( _nextIndex == 0 );
         _state->_pPinManager = &manager;
         _state->_pPins       = make_unique<AssetPinSet>( budgetBytes );
     }
 
-    void PreloadSet::onAssetRead( State& state, string_view path, bool bSuccess )
+    void PreloadJob::onAssetRead( State& state, string_view path, bool bSuccess )
     {
         state._inFlightCount = state._inFlightCount > 0 ? state._inFlightCount - 1 : 0;
         ++state._completedCount;
@@ -47,7 +47,7 @@ namespace sw
             state._listFailed.emplace_back( path );
     }
 
-    bool PreloadSet::tryRequestPin( const string& path )
+    bool PreloadJob::tryRequestPin( const string& path )
     {
         State& state = *_state;
         // 고정하는 종류는 캐시의 로드가 곧 읽기다 — 큐로 바이트를 읽고 버린 뒤 캐시가 다시 읽지 않는다(언리얼 `FStreamableHandle` 이 로드한 객체를 핸들이 쥔다).
@@ -65,7 +65,7 @@ namespace sw
         return true;
     }
 
-    void PreloadSet::finishPin( const string& path, shared_ptr<const void> token, bool bLoaded )
+    void PreloadJob::finishPin( const string& path, shared_ptr<const void> token, bool bLoaded )
     {
         State& state = *_state;
         // 크기는 읽기와 같은 순서로 찾는다(파일을 열기만 한다) — 없으면 예전 큐 읽기도 실패했던 경로다.
@@ -78,7 +78,7 @@ namespace sw
         (void)state._pPins->add( path, std::move( token ), *byteCount ); // 예산보다 큰 것은 읽기만 한 것으로 남는다
     }
 
-    void PreloadSet::pollPendingPins()
+    void PreloadJob::pollPendingPins()
     {
         State& state = *_state;
         for ( size_t index = 0; index < _listPendingPin.size(); )
@@ -97,7 +97,7 @@ namespace sw
         }
     }
 
-    void PreloadSet::update( AssetStreamingQueueSubsystem& queue )
+    void PreloadJob::update( AssetStreamingQueueSubsystem& queue )
     {
         State& state = *_state;
         if ( state._bCancelled == SW_TRUE )
@@ -125,12 +125,12 @@ namespace sw
                 --state._inFlightCount;
                 ++state._completedCount;
                 state._listFailed.push_back( path );
-                SW_LOG_WARNING_ID( "PreloadSet.PreloadNotAcceptedStreaming", "Preload of '%#' was not accepted by the streaming queue", path );
+                SW_LOG_WARNING_ID( "PreloadJob.PreloadNotAcceptedStreaming", "Preload of '%#' was not accepted by the streaming queue", path );
             }
         }
     }
 
-    void PreloadSet::cancel( AssetStreamingQueueSubsystem& queue )
+    void PreloadJob::cancel( AssetStreamingQueueSubsystem& queue )
     {
         State& state      = *_state;
         state._bCancelled = SW_TRUE;
@@ -151,25 +151,25 @@ namespace sw
         }
     }
 
-    void PreloadSet::touch( string_view path )
+    void PreloadJob::touch( string_view path )
     {
         if ( _state->_pPins != nullptr )
             _state->_pPins->touch( path );
     }
 
-    float32 PreloadSet::getProgress() const
+    float32 PreloadJob::getProgress() const
     {
         if ( _listAssetPath.empty() )
             return 1.0f;
         return static_cast<float32>( _state->_completedCount ) / static_cast<float32>( _listAssetPath.size() );
     }
 
-    bool PreloadSet::isComplete() const
+    bool PreloadJob::isComplete() const
     {
         return _state->_completedCount >= _listAssetPath.size();
     }
 
-    const vector<string>& PreloadSet::getFailedAssets() const
+    const vector<string>& PreloadJob::getFailedAssets() const
     {
         return _state->_listFailed;
     }

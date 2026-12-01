@@ -21,7 +21,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Config/EngineDefaultAssets.h"
     #include "Engine/Foundation/EnginePlatformHeaders.h"
-    #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
+    #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
     #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/RHI/DX/DXGITearing.h"

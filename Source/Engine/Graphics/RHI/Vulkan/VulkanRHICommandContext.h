@@ -50,7 +50,7 @@ namespace sw
         void            beginCommandList() override;
         void            endCommandListNative() override;
         void            writeTimestamp( uint32 slotIndex ) override;
-        /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListSet::detachAll`). */
+        /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListTracker::detachAll`). */
         void detachFromDevice();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;

@@ -1,5 +1,5 @@
 /**
- * @file JoltVehicleSet.h
+ * @file JoltVehicleManager.h
  * @brief Jolt 씬의 바퀴 차 묶음입니다. `VehicleConstraint` 와 `WheeledVehicleController`(엔진, 자동 변속, 디퍼렌셜), 원기둥 쓸기 바퀴 충돌을 씁니다.
  * @details 차는 구속이면서 스텝 리스너다(바퀴 충돌과 서스펜션은 스텝 앞에서 푼다). 만들 때 둘 다 넣고 지울 때 둘 다 뺀다. 씬이 차체 바디를 검증해 넘기고,
  *          차체를 지우면 그 차도 지운다(`destroyAttachedTo`). 같은 입력과 같은 스텝이면 같은 결과가 나온다(같은 실행 안에서의 Jolt 결정성).
@@ -22,19 +22,19 @@
 namespace sw
 {
     /**
-     * @class JoltVehicleSet
+     * @class JoltVehicleManager
      * @brief 한 Jolt 씬의 바퀴 차들입니다. 파일 머리말 참고. 게임 스레드에서만 쓴다.
      */
-    class JoltVehicleSet
+    class JoltVehicleManager
     {
     public:
-        explicit JoltVehicleSet( JPH::PhysicsSystem& system )
+        explicit JoltVehicleManager( JPH::PhysicsSystem& system )
             : _system{ system }
         {
         }
-        ~JoltVehicleSet() { clear(); }
-        JoltVehicleSet( const JoltVehicleSet& )            = delete;
-        JoltVehicleSet& operator=( const JoltVehicleSet& ) = delete;
+        ~JoltVehicleManager() { clear(); }
+        JoltVehicleManager( const JoltVehicleManager& )            = delete;
+        JoltVehicleManager& operator=( const JoltVehicleManager& ) = delete;
 
         /**
          * @brief 차를 만듭니다. 차체는 씬이 검증한 동적 바디이고, 서술은 `PhysicsWheeledVehicleDesc::validate` 를 통과한 것입니다.

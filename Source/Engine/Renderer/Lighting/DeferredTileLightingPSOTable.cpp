@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Lighting/DeferredTileLightingPSOSet.h"
+#include "Engine/Renderer/Lighting/DeferredTileLightingPSOTable.h"
 
 #include "Core/Container/vector.h"
 
@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    void DeferredTileLightingPSOSet::create( FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, IRHIDevice& device )
+    void DeferredTileLightingPSOTable::create( FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, IRHIDevice& device )
     {
         for ( uint64& descHash : _arrDescHash )
         {
@@ -41,7 +41,7 @@ namespace sw
         }
     }
 
-    RHIPipelineStateHandle DeferredTileLightingPSOSet::find( const FramePSOManager& psoManager, uint32 tileClass ) const
+    RHIPipelineStateHandle DeferredTileLightingPSOTable::find( const FramePSOManager& psoManager, uint32 tileClass ) const
     {
         const uint64 descHash = tileClass < kDeferredTileClassCount ? _arrDescHash[tileClass] : 0;
         return descHash != 0 ? psoManager.findGlobalPSO( descHash ) : RHIPipelineStateHandle{ 0 };
