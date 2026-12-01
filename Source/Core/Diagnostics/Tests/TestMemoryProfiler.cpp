@@ -51,7 +51,7 @@ SW_TEST_CASE( MemoryProfilerTest, BasicTracking )
     SW_EXPECT_TRUE( afterBytes > initialBytes );
 
     auto topStacks = profiler.getTopCallStacks();
-    SW_EXPECT_TRUE( !topStacks.empty() );
+    SW_EXPECT_FALSE( topStacks.empty() );
 
     profiler.recordFree( dummyPtr, 1024, MemoryTag::Game, born );
 

@@ -92,7 +92,7 @@ namespace sw
 
         constexpr bool operator!=( const SubTickHandle& other ) const
         {
-            return !( *this == other );
+            return ( *this == other ) == false;
         }
     };
 } // namespace sw

@@ -119,7 +119,7 @@ namespace sw
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
         // --- 2D 에 없는 선택 기능(`supportsVehicle` · `supportsSoftBody` · `supportsBuoyancy` 가 거짓) — 거절 결과만 낸다 ----------
-        static_assert( !supportsVehicle() && !supportsSoftBody() && !supportsBuoyancy(), "2D 차원이 선택 기능을 갖게 되면 아래 거절을 실제 구현으로 바꾼다" );
+        static_assert( supportsVehicle() == false && supportsSoftBody() == false && supportsBuoyancy() == false, "2D 차원이 선택 기능을 갖게 되면 아래 거절을 실제 구현으로 바꾼다" );
 
         void destroyVehicle( PhysicsVehicleHandle ) override {}
         bool isVehicleValid( PhysicsVehicleHandle ) const override { return false; }

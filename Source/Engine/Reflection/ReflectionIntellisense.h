@@ -85,7 +85,7 @@ namespace sw::reflect::attr
                 if ( bEscapeInsideQuote )
                     ++pText;
                 else if ( *pText == '"' )
-                    bQuoted = !bQuoted;
+                    bQuoted = bQuoted == false;
                 else if ( bQuoted == false && *pText == '(' )
                     ++depth;
                 else if ( bQuoted == false && *pText == ')' )

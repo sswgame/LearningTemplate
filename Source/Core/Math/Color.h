@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] bool nearEqual( const Color& other, float32 tolerance ) const noexcept;
 
         constexpr bool operator==( const Color& other ) const noexcept { return _r == other._r && _g == other._g && _b == other._b && _a == other._a; }
-        constexpr bool operator!=( const Color& other ) const noexcept { return !( *this == other ); }
+        constexpr bool operator!=( const Color& other ) const noexcept { return ( *this == other ) == false; }
 
         // ------------------------------------------------------------------------------
         // 4) 이름 있는 색 — 알파 1 입니다
@@ -182,7 +182,7 @@ namespace sw
         }
 
         constexpr bool operator==( const SRGBColor& other ) const noexcept { return _r == other._r && _g == other._g && _b == other._b && _a == other._a; }
-        constexpr bool operator!=( const SRGBColor& other ) const noexcept { return !( *this == other ); }
+        constexpr bool operator!=( const SRGBColor& other ) const noexcept { return ( *this == other ) == false; }
     };
 
     struct PackedFloats;

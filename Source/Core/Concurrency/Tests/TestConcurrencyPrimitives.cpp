@@ -531,7 +531,7 @@ SW_TEST_CASE( ThreadTest, ThereIsAtLeastOneUsableProcessor )
 }
 
 // sw::atomic 은 복사되지 않고(다른 스레드가 쓰는 칸을 말없이 찢어 옮기지 않게) 이동만 된다. 리플렉션 칸용 reflected_atomic 만 복사된다.
-static_assert( !std::is_copy_constructible_v<sw::atomic<int32>> && !std::is_copy_assignable_v<sw::atomic<int32>>, "sw::atomic must not be copyable" );
+static_assert( std::is_copy_constructible_v<sw::atomic<int32>> == false && std::is_copy_assignable_v<sw::atomic<int32>> == false, "sw::atomic must not be copyable" );
 static_assert( std::is_nothrow_move_constructible_v<sw::atomic<int32>>, "sw::atomic stays movable for owner-only relocation" );
 static_assert( std::is_copy_constructible_v<sw::reflected_atomic<bool>> && std::is_copy_assignable_v<sw::reflected_atomic<bool>>, "reflected_atomic is the copyable one" );
 

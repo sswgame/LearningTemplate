@@ -41,6 +41,12 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 14. 형식이 보이는 `auto`(`docs/agents/CppStyle.md` Types): 초기식이 `this` · 캐스트 · 리터럴 · `new` · `make_unique` · `make_shared` 인 `auto` 변수는 그 형식 이름으로 적는다.
    `auto` 는 반복자 · 구조적 바인딩 · 람다 · 긴 템플릿 형식에만 둔다. 2026-11-29 clang-tidy readability-qualified-auto 를 기계 적용해 반복자를 `auto*` 로 바꿨다 —
    SW_ENABLE_STL_CONTAINER 구성의 std 반복자는 포인터가 아니라 깨진다. 같은 문법이 두 쓰임을 다 받으니 형식으로 못 막고, 초기식 꼴로 가린다. 예외는 없다.
+15. `!` 부정 금지(`docs/agents/CppStyle.md` Booleans): `!x` 대신 `x == false`, 포인터는 `p == nullptr`. readability-implicit-bool-conversion 은 `uint8 _bX : 1`
+   깃발과 부딪혀 껐다. `(void)!call()`(glibc warn_unused_result 를 끄는 관용구)만 뺀다. 포인터를 bool 로 쓰는 `if ( p )` 는 형식 정보가 있어야 가릴 수 있어
+   이 린트가 잡지 못한다(저장소 린트에 libclang AST 길이 없다).
+16. 시간 길이는 `Duration`(`docs/agents/CppStyle.md` Constants 시간 형식 경계): 이름이 …Seconds · …Delay · …Timeout · …Duration · …Interval · …Cooldown 인
+   실수(float32 · float · float64 · double) PROPERTY 칸 · constexpr 상수 · 함수 인자. 매 프레임 deltaTime 과 그 누적 · 남은 시간 · 시간 위치는 실수가 맞아 이름 낱말 표
+   `_durationFloatNames`(정규식) 로 뺀다. 아직 옮기지 않은 폴더는 `_durationFloat`(파일이 든 폴더 → 까닭, 테스트 폴더는 주인 폴더로 센다)이고, 전체 실행은 낡은 줄도 센다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -498,6 +504,30 @@ def find_visible_type_auto_problems(code: str) -> list[tuple[int, str]]:
             for match in VISIBLE_TYPE_AUTO.finditer(code)]
 
 
+NOT_OPERATOR = re.compile(r"(?<![!=<>\w'])!(?!=)")
+VOID_DISCARD = re.compile(r"\(\s*void\s*\)\s*$")
+
+
+def find_not_operator_problems(code: str) -> list[tuple[int, str]]:
+    """`!` 부정을 짚는다(규칙 15). `operator!` · `!=` · `(void)!call()` 은 뺀다."""
+    code = re.sub(r"\boperator\s*!", lambda match: " " * len(match.group()), code)
+    return [(get_line_of(code, match.start()), "`!` 부정 대신 `== false` 로 쓴다(포인터는 `== nullptr`, CppStyle.md Booleans)")
+            for match in NOT_OPERATOR.finditer(code) if VOID_DISCARD.search(code, max(0, match.start() - 16), match.start()) is None]
+
+
+DURATION_FLOAT = re.compile(r"(?:(?P<field>\bPROPERTY\s*\((?:[^()]|\([^()]*\))*\)\s*(?:const\s+)?)|(?P<constant>\bconstexpr\s+(?:const\s+)?)|(?P<param>[(,]\s*(?:const\s+)?))"
+                            r"(?:sw::)?(?:float32|float64|float|double)\s+(?P<name>\w*(?:[sS]econds|[dD]elay|[tT]imeout|[dD]uration|[iI]nterval|[cC]ooldown))\b(?=\s*[,)=;{\[])")
+DURATION_FLOAT_KIND = {"field": "PROPERTY 칸", "constant": "상수", "param": "인자"}
+
+
+def find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
+    """시간 길이 이름의 실수 칸 · 상수 · 인자를 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
+    return [(get_line_of(code, match.start()), f"`{match.group('name')}` 는 시간 길이다. 실수 {next(text for kind, text in DURATION_FLOAT_KIND.items() if match.group(kind))} 대신 `Duration` 으로 둔다"
+                                               f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md 시간 형식 경계)", "_durationFloat",
+             re.sub(r"(?:Tests/)?[^/]+$", "", relative))   # 예외 열쇠는 파일이 든 폴더(테스트 폴더는 그 주인 폴더)
+            for match in DURATION_FLOAT.finditer(code) if allowed_names.search(match.group("name")) is None]
+
+
 def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
     """브라우저 JS 를 C++ 매크로 본문에 쓰지 않는다 — 포맷터가 JS 연산자를 띄운다. `Web/*.js` 라이브러리로 옮긴다(규칙 11)."""
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` — 브라우저 JS 는 기능 옆 Web/*.js(addToLibrary)에 두고 C++ 는 extern \"C\" 로 선언한다") for match in INLINE_BROWSER_JS.finditer(code)]
@@ -680,7 +710,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -688,6 +718,11 @@ class CppStyleRule(LintRule):
     def state_mutator_minimum(self) -> int:
         """규칙 10 의 문턱."""
         return int(self.read_table()["_stateMutatorMinFunctions"])
+
+    @functools.cached_property
+    def duration_float_names(self) -> re.Pattern[str]:
+        """규칙 16 에서 빼는 이름(누적 · 남은 시간 · 시간 위치)."""
+        return re.compile("|".join(self.read_table()["_durationFloatNames"]), re.IGNORECASE)
 
     def selects(self, path: str) -> bool:
         return is_our_cpp(path)
@@ -714,13 +749,15 @@ class CppStyleRule(LintRule):
         list_plain += find_net_message_table_problems(code, file.path)
         list_plain += find_bare_delegate_create_problems(code, file.path)
         list_plain += find_visible_type_auto_problems(code)
+        list_plain += find_not_operator_problems(code)
+        list_finding += find_duration_float_problems(code, file.path, self.duration_float_names)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey")
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_durationFloat")
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
                         sorted({(line, message) for line, message, section, key in list_finding if not (section and table.allows(section, key))})]
-        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
+        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey", "_durationFloat"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
 
     def self_check(self) -> None:
         helper = ("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
@@ -761,3 +798,15 @@ class CppStyleRule(LintRule):
                 "    const auto [key, value] = pair;\n    auto onDone = [this]() { return 1; };\n    decltype( auto ) ref = get();\n    const auto offset = static_cast<int32>( a ) - b == 0 ? 1 : 2;\n"
                 "    // auto p = this;\n    log( \"auto x = 1;\" );\n    auto pFound = VectorUtil::findIf( list, pred );\n}\n")
         assert [line for line, _ in find_visible_type_auto_problems(strip_code(kept))] == [8], "iterators · bindings · lambdas · comments · strings pass; a cast at the start still flags"
+        negative = "void f()\n{\n    if ( !_bValid ) {}\n    SW_ASSERT( !list.empty() );\n    return !( a == b );\n}\n"
+        assert [line for line, _ in find_not_operator_problems(strip_code(negative))] == [3, 4, 5], "`!` negation is flagged"
+        plain = ("bool operator!() const;\nvoid f()\n{\n    if ( _bValid == false && a != b ) {}\n    (void)!write( fd, &one, 1 );\n"
+                 "    // if ( !x )\n    log( \"!\" );\n    wstr.push_back( L'!' );\n}\n")
+        assert find_not_operator_problems(strip_code(plain)) == [], "operator! · != · (void)! · comments · strings · char literals pass"
+        allowed = re.compile("delta|elapsed|remaining|^_?seconds$", re.IGNORECASE)
+        durations = ("class A\n{\n    PROPERTY( Category = \"x\" ) float32 _cooldownSeconds;\n    static constexpr float32 kRetryDelay = 0.5f;\n"
+                     "    void play( float32 fadeSeconds, const float64 timeout = 1.0 );\n};\n")
+        assert [line for line, *_ in find_duration_float_problems(strip_code(durations), "Source/A.h", allowed)] == [3, 4, 5, 5], "float duration fields · constants · parameters are flagged"
+        kept_floats = ("class A\n{\n    void tick( float32 deltaSeconds, float32 seconds );\n    float32 _durationSeconds;\n    PROPERTY() Duration _cooldown;\n"
+                       "    float32 _remainingSeconds;\n    static constexpr float32 kElapsedSeconds = 1.0f;\n    void wait( Duration timeout );\n};\n")
+        assert find_duration_float_problems(strip_code(kept_floats), "Source/A.h", allowed) == [], "deltaTime · plain fields · Duration · allowed names pass"
