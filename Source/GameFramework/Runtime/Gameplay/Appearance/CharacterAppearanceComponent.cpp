@@ -557,7 +557,7 @@ namespace sw
             io.value( slotOverride._slot );
             io.value( slotOverride._itemID );
         } );
-        // 놓은 부품은 살아 있는 것만 놓은 차례로 싣는다. `appendDerivedObjects` 도 같은 것을 같은 차례로 내야 (주인, 차례)가 맞는다.
+        // 놓은 부품은 살아 있는 것만 놓은 차례로 싣는다. 읽으면 같은 차례로 다시 세워 `recordDerivedOrder` 의 열쇠가 찍을 때와 같다.
         vector<ReleasedPart> listReleased;
         if ( io.isWriting() )
             collectLiveReleasedParts( listReleased );
@@ -599,6 +599,8 @@ namespace sw
             released._object    = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         }
         _listReleasedPart = std::move( listReleased );
+        if ( pManager != nullptr )
+            recordDerivedOrder( *pManager );
     }
 
     void CharacterAppearanceComponent::restoreState( vector<uint8>&& bytes )
@@ -886,28 +888,23 @@ namespace sw
         }
     }
 
-    void CharacterAppearanceComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
+    void CharacterAppearanceComponent::recordDerivedOrder( GameObjectManager& manager ) const
     {
-        // 해석의 부품 차례로 낸다. `_listSpawnedPart` 는 다시 조립할 때 남긴 부품이 앞에 서서 조립 이력마다 차례가 다르고, 복원은 한 번에 조립한다.
-        // 부품 풀에서 꺼낸 부품(장비를 바꿔 다시 조립했다)도 새로 스폰한 것과 같은 해석 차례를 받으므로 정체가 같다.
-        vector<const SpawnedPart*> listPart;
+        // 해석의 부품 차례를 열쇠로 준다. `_listSpawnedPart` 는 다시 조립할 때 남긴 부품이 앞에 서서 세운 차례가 조립 이력마다 다르고, 복원은 한 번에 조립한다.
+        // 부품 풀에서 꺼낸 부품(장비를 바꿔 다시 조립했다)도 여기서 이 외형의 것으로 다시 적힌다.
         for ( const SpawnedPart& part : _listSpawnedPart )
         {
-            if ( part._bMerged == SW_FALSE ) // 합친 부품은 오브젝트가 없다
-                listPart.push_back( &part );
+            GameObject* const pObject = part._bMerged == SW_FALSE ? manager.resolveGameObject( part._object ) : nullptr; // 합친 부품은 오브젝트가 없다
+            if ( pObject != nullptr )
+                manager.recordDerivedSpawn( *pObject, *this, part._partIndex );
         }
-        VectorUtil::sort( listPart, []( const SpawnedPart* pLeft, const SpawnedPart* pRight )
-        { return pLeft->_partIndex < pRight->_partIndex; } );
-        for ( const SpawnedPart* pPart : listPart )
+        // 놓은 부품은 해석 부품 뒤에 놓은 차례로 둔다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
+        constexpr uint64 kReleasedOrderBase = uint64{ 1 } << 32;
+        for ( size_t index = 0; index < _listReleasedPart.size(); ++index )
         {
-            inoutListObject.push_back( pPart->_object );
-        }
-        // 놓은 부품은 그 뒤에 놓은 차례로 낸다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
-        vector<ReleasedPart> listReleased;
-        collectLiveReleasedParts( listReleased );
-        for ( const ReleasedPart& released : listReleased )
-        {
-            inoutListObject.push_back( released._object );
+            GameObject* const pObject = manager.resolveGameObject( _listReleasedPart[index]._object );
+            if ( pObject != nullptr )
+                manager.recordDerivedSpawn( *pObject, *this, kReleasedOrderBase + index );
         }
     }
 
@@ -1441,6 +1438,7 @@ namespace sw
             spawned._object = pObject->getHandle();
             _listSpawnedPart.push_back( spawned );
         }
+        recordDerivedOrder( manager );
     }
 
     void CharacterAppearanceComponent::bindSocketParts( GameObjectManager& manager )

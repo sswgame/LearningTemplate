@@ -331,7 +331,9 @@ namespace sw
         // 새 판을 열며 쌓은 소리(첫 짓기 · 웨이브)는 복원한 판의 것이 아니다.
         _soundQueue.clear();
         onStateRestored( bRestored );
-        despawnViews(); // 지금 상태대로 다시 세운다(다음 틱)
+        // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 차례)로 짝짓는다(`GameObjectManager::recordDerivedSpawn`).
+        despawnViews();
+        scheduleFlush();
     }
 
     // ------------------------------------------------------------------------------
@@ -368,7 +370,7 @@ namespace sw
         AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr || prefabPath.empty() )
             return nullptr;
-        GameObject* pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Persistent, pName );
+        GameObject* pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Derived, pName );
         if ( pObject != nullptr )
             trackSpawned( *pObject );
         return pObject;
@@ -385,8 +387,11 @@ namespace sw
                 pPool = &existing;
         }
         if ( pPool == nullptr )
-            pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Persistent );
-        return pPool->acquire( manager, pName );
+            pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
+        GameObject* const pObject = pPool->acquire( manager, pName );
+        if ( pObject != nullptr )
+            manager.recordDerivedSpawn( *pObject, *this ); // 쉬던 인스턴스도 꺼낸 차례를 새로 받는다(복원은 꺼낸 것만 차례대로 다시 세운다)
+        return pObject;
     }
 
     void GameModeComponent::releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle )
@@ -402,8 +407,11 @@ namespace sw
         destroySpawned( manager, inoutHandle ); // 풀 정책 0 — 매번 스폰한 것이다
     }
 
-    void GameModeComponent::trackSpawned( const GameObject& object )
+    void GameModeComponent::trackSpawned( GameObject& object )
     {
+        GameObjectManager* const pManager = object.getMutableManager();
+        if ( pManager != nullptr )
+            pManager->recordDerivedSpawn( object, *this );
         _listSpawned.push_back( object.getHandle() );
     }
 

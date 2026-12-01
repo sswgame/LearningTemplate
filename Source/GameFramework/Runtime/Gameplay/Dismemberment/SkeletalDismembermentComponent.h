@@ -11,7 +11,7 @@
  *             절단이 따로 표면 상태를 갖지 않는다(예전에는 아무 머티리얼에도 올라가지 않는 사본에 피를 적었다). 외형의 영역은 몸의 피팅 표 순서이므로
  *             `_regionTablePath` 와 같은 표여야 하고, 외형에 표면 상태가 없거나 영역 수가 다르면 오류로 알린다(데이터를 채운다 — 폴백 없음).
  *          조각은 `Debris` 층이라 움직이는 바디 · 래그돌과 부딪혀 시뮬레이션을 바꾼다. 그래서 상태(`serializeState`)에 셰이프와 자른 순간의 포즈를 싣고, 복원이 그 자리에서
- *          같은 차례로 다시 세운다(`appendDerivedObjects` — 리플레이 키의 물리 상태가 그 바디를 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
+ *          자른 차례로 다시 세운다(`GameObjectManager::recordDerivedSpawn` — 리플레이 키의 물리 상태가 그 바디를 (이 컴포넌트, 차례)로 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -72,8 +72,6 @@ namespace sw
 
         /** @brief `ComponentStateCodec` 계약입니다. 조각의 셰이프 · 포즈를 쓰고, 읽으면 조각을 그 자리에서 같은 차례로 다시 세웁니다(메시는 몸 메시가 선 뒤). */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief 조각 오브젝트를 자른 차례대로 더합니다(`Component::appendDerivedObjects`). */
-        void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const override;
 
         void onBeginPlay() override;
         /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 그 뒤로는 할 일이 없습니다. */

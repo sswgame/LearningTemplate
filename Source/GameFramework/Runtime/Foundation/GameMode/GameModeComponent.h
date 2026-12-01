@@ -44,13 +44,15 @@ namespace sw
      *          - 수명: `PrePhysics` 에서 틱하고(`kTickGroup` — 뷰와 컨트롤러는 뒤 그룹에서 읽는다) `onBeginPlay` 의 `openGame` 이 상태 칸을 기본값으로 되돌린 뒤 `startGame` 을 부른다.
      *            그다음 보관하던 복원 바이트를 적용하고 첫 플러시를 예약한다. 시작하지 못하면 틱도 돌지 않는다.
      *          - 상태 바이트: `restoreState` 는 시작 전이면 바이트를 보관했다가 시작할 때 적용하고, 시작 뒤면 바로 `readStateOrRevert` 로 적용한다.
-     *            적용한 뒤에는 뷰 오브젝트를 정리해 다시 스폰하게 한다.
+     *            적용한 뒤에는 뷰 오브젝트를 정리하고 틱 밖이면 그 자리에서 다시 스폰한다.
      *            `writeState` 와 `restoreState` 는 `ComponentStateCodec` 가 이름으로 부르는 계약이다.
-     *            게임 인스턴스는 `GameStateSnapshot::registerGameMode<T>()`(게임 인스턴스의 `getStateSnapshot()`) 한 줄로 이 디렉터를 상태 스냅샷에 등록한다.
+     *            게임 인스턴스는 `GameStateSnapshot::registerStatefulComponent<T>()`(게임 인스턴스의 `getStateSnapshot()`) 한 줄로 이 디렉터를 상태 스냅샷에 등록한다.
      *          - 틱 뒤 플러시: 틱(워커) 안에서는 구조를 바꾸지 못하므로 `scheduleFlush` 가 `executeOrDeferPostTick` 한 번으로 `onFlush` 를 게임 스레드에서 부른다.
      *            이때 쌓인 소리(`getSoundQueue`)도 낸다.
      *            뷰 오브젝트가 정리돼 있으면 다음 틱이 스스로 플러시를 예약하고, `onFlush` 가 다시 스폰한다.
-     *          - 스폰한 오브젝트: `spawnPrefab` 이 핸들을 보관하고, `despawnViews` 가 모두 정리한다(상태 저장 전과 플레이 끝). 스스로 사라지는 오브젝트의 핸들은 플러시가 가끔 정리한다.
+     *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`GameObjectManager::recordDerivedSpawn`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
+     *            복원은 상태를 읽은 그 자리에서 다시 세우고 스냅숏이 (디렉터, 차례)로 짝짓는다(바디가 있는 적도 리플레이 키에 든다). `despawnViews` 는 플레이 끝과 복원 · 다시 읽기에서 모두 지운다.
+     *            스스로 사라지는 오브젝트의 핸들은 플러시가 가끔 정리한다.
      *            풀 정책(`PrefabPoolPolicy`, 데이터)을 받은 스폰은 프리팹 경로마다 풀 하나에서 꺼내고 `releaseSpawned` 로 돌려받는다(Lyra · Boss Room 의 풀).
      *          - 자동 플레이: PROPERTY `_bAutoPlay` 로 켠다. 개발 구성에서는 게임이 `Dev/` 에서 `SW_GAME_AUTOPLAY` 로 등록한 전역 변수도 켠다(런타임 칸 `IGameAutoplayQuery` 로 읽는다 — 배포본에는 없다).
      *          - 다른 오브젝트 디렉터 뒤에 돌리기: 키트 디렉터 사이의 순서는 보통 한 오브젝트에 붙인 순서이다(`GameStateComponent`).
@@ -152,7 +154,7 @@ namespace sw
         void restoreState( vector<uint8>&& bytes );
         /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
         const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
-        /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 상태를 저장하기 전에 부르며, 판은 그대로이고 다음 틱이 그 상태대로 다시 스폰합니다. */
+        /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
 
         /**
@@ -224,18 +226,19 @@ namespace sw
 
         /** @brief 쌓인 스폰과 소리를 틱 뒤 한 번으로 미룹니다. 틱 밖이면 바로 처리합니다. */
         void scheduleFlush();
-        /** @brief 프리팹을 스폰하고 정리할 목록에 넣습니다. 게임 스레드에서 부르며, 프리팹을 읽지 못하면 nullptr 를 반환합니다. */
+        /** @brief 프리팹을 파생으로 스폰하고 이 디렉터가 세운 것으로 적어 정리할 목록에 넣습니다(`trackSpawned`). 게임 스레드에서 부르며, 프리팹을 읽지 못하면 nullptr 를 반환합니다. */
         GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, const utf8* pName );
         /**
          * @brief 풀 정책 @p pool(데이터)대로 프리팹을 꺼냅니다. `_maxIdleCount` 가 0 이면 위 `spawnPrefab` 과 같고, 아니면 그 프리팹 경로의 풀(`PrefabPool`)에서 꺼낸다.
          * @details 풀에서 꺼낸 인스턴스는 스폰 상태로 되돌려 둔 것이다 — 자리 · 시작 호출은 꺼낸 쪽이 정한다. 돌려줄 때는 `releaseSpawned` 를 부른다.
-         *          풀 계약을 어긴 프리팹(되돌리기를 모르는 컴포넌트)이면 오류를 남기고 nullptr 다. 풀은 `despawnViews` 가 모두 지운다(상태 저장 전 · 플레이 끝).
+         *          풀 계약을 어긴 프리팹(되돌리기를 모르는 컴포넌트)이면 오류를 남기고 nullptr 다. 풀은 `despawnViews` 가 모두 지운다(복원 · 플레이 끝).
+         *          꺼낼 때마다 이 디렉터가 세운 것으로 다시 적는다. 쉬는 인스턴스는 꺼져 있어 스냅숏의 차례에 들지 않는다.
          */
         GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, const utf8* pName, const PrefabPoolPolicy& pool );
         /** @brief `spawnPrefab( …, pool )` 로 꺼낸 오브젝트를 돌려주고 @p inoutHandle 을 비웁니다. 그 경로의 풀이 없으면(정책 0) 지웁니다. */
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
-        /** @brief 프리팹이 아닌 경로로 만든 오브젝트(코드로 만든 것)를 정리할 목록에 넣습니다. */
-        void trackSpawned( const GameObject& object );
+        /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`GameObjectManager::recordDerivedSpawn`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
+        void trackSpawned( GameObject& object );
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /** @brief 스폰한 오브젝트 목록을 모두 지우고 비웁니다(모습을 통째로 다시 세울 때). */

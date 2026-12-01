@@ -3,6 +3,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -277,11 +278,15 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObject* const                   pRestored           = manager.findGameObjectByName( hashed_string( "Knight" ) );
     const CharacterAppearanceComponent* const pRestoredAppearance = pRestored != nullptr ? pRestored->getComponent<CharacterAppearanceComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRestoredAppearance );
-    vector<GameObjectHandle> listDerived;
-    pRestoredAppearance->appendDerivedObjects( listDerived );
+    vector<DerivedSpawnRecord> listDerived;
+    manager.collectDerivedSpawns( listDerived );
+    VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const DerivedSpawnRecord& record )
+    { return record._spawner != pRestoredAppearance->getHandle(); } );
+    VectorUtil::sort( listDerived, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
+    { return lhs._orderKey < rhs._orderKey; } );
     SW_REQUIRE_EQUAL( listDerived.size(), size_t{ 2 } ); // 해석 부품(방패) 다음에 놓은 부품(칼)
-    const GameObjectHandle restoredShield = listDerived[0];
-    const GameObjectHandle restoredSword  = listDerived[1];
+    const GameObjectHandle restoredShield = listDerived[0]._object;
+    const GameObjectHandle restoredSword  = listDerived[1]._object;
     const GameObject*      pRestoredSword = manager.resolveGameObject( restoredSword );
     SW_REQUIRE_NOT_NULL( pRestoredSword ); // 다음 프레임이 아니라 복원 안에서 섰다
     SW_EXPECT_TRUE( restoredSword.objectID() != capturedSword.objectID() );

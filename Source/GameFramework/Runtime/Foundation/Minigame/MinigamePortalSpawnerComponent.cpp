@@ -51,11 +51,6 @@ namespace sw
         SceneComponent::onEndPlay();
     }
 
-    void MinigamePortalSpawnerComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
-    {
-        inoutListObject.insert( inoutListObject.end(), _listPortal.begin(), _listPortal.end() );
-    }
-
     float3 MinigamePortalSpawnerComponent::computeSlotPosition( int32 slot ) const
     {
         const int32  column = slot % _columnCount;
@@ -67,7 +62,7 @@ namespace sw
     template <typename TTrigger>
     TTrigger* MinigamePortalSpawnerComponent::spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const MinigameDefinition& definition )
     {
-        GameObject* const     pVolume  = game::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawn( &manager, prefab.path(), SpawnLifetime::Derived, pName );
+        GameObject* const     pVolume  = game::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawnDerived( &manager, prefab.path(), *this, pName ); // 트리거 바디라 (이 컴포넌트, 차례)로 정체를 받는다
         TTrigger* const       pTrigger = pVolume != nullptr ? pVolume->getComponent<TTrigger>() : nullptr;
         SceneComponent* const pRoot    = pVolume != nullptr ? pVolume->getPrimarySceneComponent() : nullptr;
         if ( pTrigger == nullptr || pRoot == nullptr )

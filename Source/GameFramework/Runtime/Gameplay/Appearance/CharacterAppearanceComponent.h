@@ -199,14 +199,6 @@ namespace sw
         /** @brief 스폰한 부품 오브젝트를 모두 지웁니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
         void despawnParts();
         /**
-         * @brief 스폰한 부품 오브젝트를 해석의 부품 차례로 더하고, 그 뒤에 물리로 떨어져 놓은 부품을 놓은 차례로 더합니다(`Component::appendDerivedObjects`). 합친 부품은 오브젝트가 없어 빠진다.
-         * @details 부품 오브젝트(`GameObject::setTransient`)와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아, 상태를 실을 때 걷지 않는다.
-         *          놓은 부품은 해석에서 빠져도 바디가 살아 있어 상태(`serializeState`)에 에셋 · 자리를 싣고 읽을 때 같은 차례로 다시 세운다.
-         *          걷고 다시 세우면 찍는 순간 강체 부품(소켓 무기 · 방패)이 새 바디로 바뀌어 리플레이 키의 물리 상태가 옛 바디를 들었다.
-         *          복원은 다시 세운 이 컴포넌트를 그 자리에서 시작하고(`onBeginPlay` 가 받은 상태로 조립한다) 이 목록으로 찍은 부품과 짝짓는다.
-         */
-        void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const override;
-        /**
          * @brief 캐릭터 오브젝트(이 컴포넌트의 주인)를 지웁니다. 지우기 전에 소켓 부품을 씬의 부품 풀(`SocketPartPoolSubsystem`)에 쉬게 하고(다음 캐릭터의 조립이 같은
          *        에셋을 꺼내 쓴다), 나머지(스킨드 부품, 물리로 떨어진 부품)는 지웁니다. 틱 안이면 둘 다 틱 뒤에 합니다.
          * @details 한 함수인 까닭: 붙은 부품은 캐릭터의 자식이라, 캐릭터를 먼저 지우면 함께 지울 예정이 되어 풀에 넣을 수 없다. 그냥 `destroyGameObject` 로 지우면
@@ -372,8 +364,15 @@ namespace sw
         GameObject* spawnReleasedPart( GameObjectManager& manager, const ReleasedPart& released ) const;
         /** @brief 놓은 부품을 모두 지웁니다(끝날 때 · 풀 반환 · 상태를 다시 읽을 때). 주인보다 오래 살면 (주인, 차례) 정체가 끊긴다. */
         void destroyReleasedParts();
-        /** @brief 아직 살아 있는 놓은 부품을 놓은 차례로 담고 지금 월드 자리를 채웁니다. 상태 쓰기와 파생 목록이 같은 것을 같은 차례로 낸다. */
+        /** @brief 아직 살아 있는 놓은 부품을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
         void collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const;
+        /**
+         * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`GameObjectManager::recordDerivedSpawn`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
+         * @details 부품 오브젝트와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아 상태를 실을 때 걷지 않는다. 걷고 다시 세우면 찍는 순간
+         *          강체 부품(소켓 무기 · 방패)이 새 바디로 바뀌어 리플레이 키의 물리 상태가 옛 바디를 든다. 세운 차례 대신 상태가 정한 열쇠를 주는 까닭은 다시 조립할 때
+         *          남긴 부품이 앞에 서서 세운 차례가 조립 이력마다 다르기 때문이다. 복원은 다시 세운 이 컴포넌트를 그 자리에서 시작해 같은 열쇠로 짝짓는다.
+         */
+        void recordDerivedOrder( GameObjectManager& manager ) const;
         /** @brief 부품을 모두 거둡니다. @p bPool 이면 소켓 부품을 풀에 넣고, 아니면(끝날 때) 모두 지웁니다. */
         void removeParts( bool bPool );
         /** @brief 부품 하나를 거둡니다 — @p bPool 이고 소켓 부품이면 풀에 넣고, 풀이 거절하거나 아니면 지웁니다. */
