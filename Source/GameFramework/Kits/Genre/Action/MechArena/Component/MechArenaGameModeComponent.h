@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
@@ -126,8 +127,8 @@ namespace sw
         vector<CatalogKey<MechDef>> _listEnemyMech;
         PROPERTY( Category = "Teams", DisplayName = "Enemy Spawns", Units = m )
         vector<float3> _listEnemySpawn;
-        PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05, Units = s )
-        float32 _botThinkSeconds;
+        PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05 )
+        Duration _botThinkSeconds;
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )
         float32 _botKeepDistance;
         PROPERTY( Category = "Computer", DisplayName = "Fire Range", Min = 0.1, Units = m )

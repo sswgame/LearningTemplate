@@ -128,7 +128,7 @@
 		<entity id="10" name="MetroidvaniaGameMode">
 			<GameObject _schemaVersion="0" _name="MetroidvaniaGameMode" _bActive="true">
 				<_listComponent>
-					<MetroidvaniaGameModeComponent _localID="13563141952773540282" _areaDataPath="guid:db36341cb45a419781b6306b02073706" _startPosition="2.5,1.5" _fallY="-3" _markerReach="1" _goalFlag="boss_warden" _playerDamage="50" _playerPoiseDamage="10" _playerReach="2.2" _playerAttackInterval="0.35" _enemyDamage="10" _bossDamage="15" _bossDamageTakenScale="0.4" _enemyReach="1.8" _enemyStartup="0.5" _enemyInterval="1" _respawnDelaySeconds="1" _resultHoldSeconds="3" _seed="7" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+					<MetroidvaniaGameModeComponent _localID="13563141952773540282" _areaDataPath="guid:db36341cb45a419781b6306b02073706" _startPosition="2.5,1.5" _fallY="-3" _markerReach="1" _goalFlag="boss_warden" _playerDamage="50" _playerPoiseDamage="10" _playerReach="2.2" _playerAttackIntervalSeconds="0.35" _enemyDamage="10" _bossDamage="15" _bossDamageTakenScale="0.4" _enemyReach="1.8" _enemyStartupSeconds="0.5" _enemyIntervalSeconds="1" _respawnDelaySeconds="1" _resultHoldSeconds="3" _seed="7" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
 						<_arrDefenseSound>
 							<entry key="Hit">MetroidvaniaPlayerHit</entry>
 							<entry key="Blocked">MetroidvaniaBlocked</entry>

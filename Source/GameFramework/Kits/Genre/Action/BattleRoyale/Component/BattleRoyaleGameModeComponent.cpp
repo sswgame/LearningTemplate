@@ -51,7 +51,7 @@ namespace sw
         , _botSpeed{ 4.0f }
         , _bodyRadius{ 0.35f }
         , _eyeHeight{ 1.2f }
-        , _botRouteInterval{ 0.5f }
+        , _botRouteIntervalSeconds{ Duration::fromMilliseconds( 500 ) }
         , _listWeaponID{}
         , _startReserveAmmo{ 24 }
         , _playerHitChance{ 0.75f }
@@ -356,7 +356,7 @@ namespace sw
         if ( entry._routeHold.isActive() == false )
         {
             _terrain.findRoute( position, goal, entry._listRoute );
-            entry._routeHold.start( _botRouteInterval );
+            entry._routeHold.start( static_cast<float32>( _botRouteIntervalSeconds.toSeconds() ) );
         }
         while ( entry._listRoute.size() > 1 && float2::getDistance( position, entry._listRoute.front() ) <= Internal::kRouteReach )
         {
