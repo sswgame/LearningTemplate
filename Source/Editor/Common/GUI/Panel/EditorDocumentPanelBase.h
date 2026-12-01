@@ -174,8 +174,8 @@ namespace sw::editor
         void markDocumentDirty();
         /** @brief 지금 상태가 디스크와 같습니다(읽은 직후 · 저장 직후). 지금 판을 저장 지점으로 삼는다(`EditorDocument::markSaved`). */
         void clearDocumentDirty();
-        /** @brief 저장 앞에 부릅니다. 기본은 아무 일도 하지 않습니다(`EditorDocumentPanel` 이 옮긴 문서를 다시 읽는다). */
-        virtual void prepareDocumentForSave() {}
+        /** @brief 저장 앞에 부릅니다. false 면 저장하지 않습니다. 기본은 true 입니다(`EditorDocumentPanel` 이 옮긴 문서를 다시 읽고 다른 이름 저장 자리를 확인한다). */
+        [[nodiscard]] virtual bool prepareDocumentForSave() { return true; }
         /** @brief 문서를 @p writer 로 디스크에 씁니다(다른 쓰는 길은 컴파일되지 않는다 — `DiskPath`). 성공하면 true 입니다. 부르는 곳은 `saveDocumentAndClearDirty` 하나다. */
         [[nodiscard]] virtual bool saveDocument( AssetWriter& writer ) = 0;
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다(`getEditorDocument`). */

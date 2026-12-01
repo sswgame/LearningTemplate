@@ -193,7 +193,7 @@ namespace sw::editor
         void ensureDocumentLoaded();
 
         /**
-         * @brief 문서 글(`captureDocumentText`)을 연 문서의 파일에 씁니다. 문서 글이 곧 파일 글인 패널은 이것을 쓴다.
+         * @brief 문서 글(`captureDocumentText`)을 저장이 쓸 문서(`getSaveAssetPath`)의 파일에 씁니다. 문서 글이 곧 파일 글인 패널은 이것을 쓴다.
          * @details 차이로 쓰는 문서(`_base`) · 여러 파일 · 다른 파일에 쓰는 패널만 재정의한다. 글이 없는 문서(읽기 전용 패널)는 쓰지 않고 false 다.
          *          저장에 성공하면 기반이 되돌리기 기준 · 미저장 · 자동 저장 사본 · 핫 리로드를 맞춘다(`onDocumentSaved`) — 파생은 쓰기만 한다.
          */
@@ -206,12 +206,21 @@ namespace sw::editor
         void revertDocument() override { reloadDocument(); }
         /** @brief 저장한 문서(`getLoadedAssetPath`)를 그 자리에서 캐시 · 씬 · 그것을 펼쳐 넣은 에셋에 반영합니다(`AssetHotReloadSubsystem::applySavedAsset`). 파일 감시의 늦은 사건을 기다리지 않는다. */
         void onDocumentSaved() override;
-        /** @brief 연 문서의 디스크 자리(`getDocumentDiskPath`)입니다. 다른 파일을 쓰거나 더 쓰는 패널(스프라이트 클립 · 타일맵 · 캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
+        /**
+         * @brief 저장이 쓸 문서(에셋 id)입니다. 기본은 열린 문서이고, 다른 이름 저장 자리를 따로 정하는 패널(이미지로 연 스프라이트 클립 · 타일맵 · 캐릭터의 경로 칸)이 재정의한다.
+         * @details 다른 이름 저장의 입구는 이것 하나다(언리얼 `FAssetEditorToolkit::SaveAssetAs` 자리). 패널은 이 자리에 쓰기만 한다. 열린 문서가 아니면 기반이 쓰기 전에 빈 자리인지 보고
+         *          (`validateSaveAsTarget`), 쓰기가 성공해야 열린 경로 · 최근 목록 · 포커스 · 자동 저장 사본 · 디스크 기준을 이 자리로 옮긴다(`onDocumentSaved`). 실패하면 아무것도 바꾸지 않는다.
+         */
+        virtual string getSaveAssetPath() const { return _loadedAssetPath; }
+        /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 문서 글(`captureDocumentText`)입니다 — 저장하지 않은 편집까지 담는다. */
         string captureUnsavedText() const override { return captureDocumentText(); }
-        /** @brief 저장할 문서가 새 자리에서 아직 다시 읽히지 않았으면 먼저 읽습니다(옮긴 뒤 그려지지 않은 창) — 모델이 옛 경로를 든 채 쓰지 않는다. */
-        void prepareDocumentForSave() override;
+        /**
+         * @brief 저장할 문서가 새 자리에서 아직 다시 읽히지 않았으면 먼저 읽습니다(옮긴 뒤 그려지지 않은 창) — 모델이 옛 경로를 든 채 쓰지 않는다.
+         *        다른 이름 저장(`getSaveAssetPath` 가 열린 문서가 아니다)이 있는 파일을 덮게 되면 false 입니다.
+         */
+        [[nodiscard]] bool prepareDocumentForSave() override;
         /**
          * @brief 에셋 하나가 @p oldPath 에서 @p newPath 로 옮겨졌습니다(옮긴 짝마다, 열린 문서의 다시 읽기보다 먼저).
          * @details 연 경로(`getLoadedAssetPath`) 말고 저장 · 다시 읽기 자리를 따로 든 패널(타일맵 · 캐릭터의 경로 칸, 프리팹의 격리 단계)이 그것을 고친다.
@@ -219,7 +228,7 @@ namespace sw::editor
         virtual void onAssetMoved( string_view /*oldPath*/, string_view /*newPath*/ ) {}
         /**
          * @brief 연 문서가 아닌 @p assetPath 에 쓰는 저장(다른 이름 저장)이 그 자리의 파일을 덮게 되면 알리고 false 입니다(`AssetWriter::validateCreate`). 연 문서 자신이나 빈 자리면 true 입니다.
-         * @details 저장할 때 연 파일과 다른 파일을 쓰는 패널(스프라이트 클립 · 타일맵의 경로 칸)이 쓰기 전에 부른다.
+         * @details 저장 앞(`prepareDocumentForSave`)에 기반이 `getSaveAssetPath` 로 부른다.
          */
         [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
         /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
@@ -303,6 +312,7 @@ namespace sw::editor
         string                                   _loadedAssetPath;
         string                                   _pendingFocusPath;
         string                                   _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). `reloadDocument` 가 읽기에 넘기고 비운다
+        string                                   _savingAssetPath;   ///< 지금 저장이 쓰는 자리(`prepareDocumentForSave` 가 `getSaveAssetPath` 로 잡고 `onDocumentSaved` 가 열린 경로로 삼는다)
         string                                   _lastSavedDocumentText;
         Subscription                             _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
         shared_ptr<EditorDocumentPanel*>         _pUndoTarget;             ///< 되돌리기 항목이 이 패널을 찾는 표지 — 패널이 사라지면 nullptr 이다

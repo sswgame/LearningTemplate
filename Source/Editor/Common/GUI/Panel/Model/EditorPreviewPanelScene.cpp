@@ -198,10 +198,10 @@ namespace sw::editor
         SW_LOG_INFO_ID( "EditorPreviewPanel.ModuleStateRestored", "%#: restored %# object(s) after the module reload", getPanelTitle(), static_cast<uint32>( pState->_listSnapshot.size() ) );
     }
 
-    void EditorPreviewPanel::prepareDocumentForSave()
+    bool EditorPreviewPanel::prepareDocumentForSave()
     {
         restoreModuleState();
-        EditorDocumentPanel::prepareDocumentForSave();
+        return EditorDocumentPanel::prepareDocumentForSave();
     }
 
     ScenePreviewPolicy EditorPreviewPanel::getPreviewPolicy() const

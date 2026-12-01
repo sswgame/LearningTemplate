@@ -50,6 +50,7 @@ namespace sw::editor
         , _loadedAssetPath{}
         , _pendingFocusPath{}
         , _acceptedAssetPath{}
+        , _savingAssetPath{}
         , _lastSavedDocumentText{}
         , _assetsMovedSubscription{}
         , _pUndoTarget{ make_shared<EditorDocumentPanel*>( this ) }
@@ -109,7 +110,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
     {
-        appendFileToSave( _loadedAssetPath, outListPath );
+        appendFileToSave( getSaveAssetPath(), outListPath );
     }
 
     bool EditorDocumentPanel::validateSaveAsTarget( string_view assetPath ) const
@@ -135,21 +136,37 @@ namespace sw::editor
             outListPath.push_back( *diskPath );
     }
 
-    void EditorDocumentPanel::prepareDocumentForSave()
+    bool EditorDocumentPanel::prepareDocumentForSave()
     {
         if ( _bMovedUnsaved == SW_TRUE )
             ensureDocumentLoaded();
+        // 쓰기 전에 자리를 잡아 둔다 — 쓰고 나면 파생의 답이 바뀔 수 있다(캐릭터 창은 소켓 표가 깨끗해지면 연 문서를 답한다)
+        _savingAssetPath = getSaveAssetPath();
+        // 읽지 못한 문서는 `canSaveDocument` 가 막는다 — 쓰지 않을 저장에 "자리에 파일이 있다" 를 알리지 않는다
+        return _bLoadFailed == SW_TRUE || validateSaveAsTarget( _savingAssetPath );
     }
 
     bool EditorDocumentPanel::saveDocument( AssetWriter& writer )
     {
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
+        const optional<DiskPath> diskPath = toDocumentDiskPath( getSaveAssetPath() );
         const string             text     = captureDocumentText();
         return diskPath.has_value() && text.empty() == false && writer.writeText( *diskPath, text ) == AssetWriteResult::Written;
     }
 
     void EditorDocumentPanel::onDocumentSaved()
     {
+        // 다른 이름 저장이 성공했다 — 새 파일이 열린 문서다. 되돌리기 기록은 같은 문서의 것이라 잇는다(언리얼 Save As 도 편집기를 새 에셋으로 이어 연다).
+        const string savedPath = std::move( _savingAssetPath );
+        _savingAssetPath.clear();
+        if ( savedPath.empty() == false && savedPath != _loadedAssetPath )
+        {
+            EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath ); // 옛 파일의 사본은 이제 이 문서의 것이 아니다
+            _loadedAssetPath = savedPath;
+            EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+            // 포커스가 옛 파일에 남으면 다음 그리기가 그것을 새 문서로 보고 다시 연다(작업 공간 없는 패널 테스트는 포커스도 없다)
+            if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
+                EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
+        }
         syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );

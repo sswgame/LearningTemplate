@@ -57,8 +57,8 @@ namespace sw::editor
         /** @brief 레이어 선택과 엣지 워프 프리셋을 그립니다. */
         void               drawLayerControls();
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 맵 모델이 쓸 자리(`TileMapViewModel::getPath` — 다른 이름으로 저장하면 연 문서와 다르다)입니다. */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        /** @brief 맵 모델이 쓸 자리(`TileMapViewModel::getPath` — 경로 칸을 바꾸면 다른 이름 저장이다)입니다. */
+        string getSaveAssetPath() const override { return string{ _document.getPath() }; }
         /** @brief 썸네일(아틀라스 이미지)을 해제합니다. */
         void shutdown() override;
         /** @brief 현재 선택한 플래그 레이어에서 켜진 셀 수를 반환합니다. 플래그 레이어가 아니면 0 입니다. 감시 값 `Editor.TileMapFlagCells` 가 읽습니다. */
@@ -616,18 +616,8 @@ namespace sw::editor
 
     bool TileMapPanel::saveDocument( AssetWriter& writer )
     {
-        // 경로 칸을 다른 맵으로 바꿨으면 그 맵을 덮지 않는다. 다른 이름 저장은 새 파일만 만든다.
-        if ( validateSaveAsTarget( _document.getPath() ) == false || _document.saveDocument( writer ) == false )
-            return false;
-        // 다른 경로로 저장했으면 그 파일이 열린 문서다 — 핫 리로드 · 최근 목록 · 되돌리기의 문서 경로가 옛 파일을 가리키지 않게 한다.
-        if ( string_view( _document.getPath() ) != string_view( getLoadedAssetPath() ) )
-            requestOpenDocument( _document.getPath() );
-        return true;
-    }
-
-    void TileMapPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
-    {
-        appendFileToSave( _document.getPath(), outListPath );
+        // 경로 칸이 다른 맵이면 기반이 그 맵을 덮지 않게 거절하고, 쓰고 나면 새 파일을 열린 문서로 삼는다(`getSaveAssetPath`).
+        return _document.saveDocument( writer );
     }
 
     void TileMapPanel::drawTilePalette()

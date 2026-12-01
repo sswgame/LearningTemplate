@@ -183,15 +183,16 @@ namespace sw::editor
         // 문서(소켓 · 레퍼런스 포즈 파일)
         // ------------------------------------------------------------------------------
         // 문서(소켓 파일) 열기는 기반의 `loadDocument( path )` 다. 새 표에 읽어 다 읽었을 때만 소켓 표 · 경로 칸 · 고름을 바꾸므로, 읽지 못하면 열린 문서가 그대로다.
-        /** @brief 연 소켓 파일을 디스크에서 다시 읽습니다(외부 변경 반영). 파일이 없거나 읽지 못하면 false 이고 열린 표는 그대로입니다. */
-        [[nodiscard]] bool reloadSocketFile();
+        /** @brief 연 소켓 파일 @p openPath(패널 기반의 열린 경로)를 디스크에서 다시 읽습니다(외부 변경 반영). 파일이 없거나 읽지 못하면 false 이고 열린 표는 그대로입니다. */
+        [[nodiscard]] bool reloadSocketFile( string_view openPath );
         /** @brief 소켓 파일 @p assetPath 를 작업 공간 포커스로 넘깁니다. 창의 다음 그리기가 문서 바꾸기 길(미저장 확인 · 열린 경로는 패널 기반)로 연다. */
         static void focusSocketFile( string_view assetPath );
         /**
-         * @brief 소켓 파일이 디스크에서 바뀌었는지 봅니다 — 공유 캐시가 소켓을 다시 읽었고 그 파일이 읽은(쓴) 때의 내용과 다를 때다(우리 저장은 같은 내용이다). 고치지 않은 모델은 바로 다시 읽습니다.
+         * @brief 연 소켓 파일 @p openPath(패널 기반의 열린 경로 — 다른 이름 저장을 따라간다)가 디스크에서 바뀌었는지 봅니다. 공유 캐시가 소켓을 다시 읽었고 그 파일이 읽은(쓴) 때의 내용과 다를 때다(우리 저장은 같은 내용이다).
+         *        고치지 않은 모델은 바로 다시 읽습니다.
          * @details 고친 것이 있으면 버릴지 사람이 정한다(`hasExternalChange` 를 보고 화면이 단추를 낸다) — 말없이 덮지 않는다.
          */
-        void pollExternalChange();
+        void pollExternalChange( string_view openPath );
         /** @brief 고친 것이 있는 채로 소켓 파일이 디스크에서 바뀌었으면 true 입니다. */
         bool hasExternalChange() const { return _bExternalChange; }
         /**
@@ -202,16 +203,19 @@ namespace sw::editor
         bool isUnsaved() const { return _sockets.isUnsaved() || _pose.isUnsaved() || isBodyDataUnsaved(); }
         /**
          * @brief 미저장인 파일(`isUnsaved` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다.
-         * @details 경로 칸이 읽은 파일이 아닌 자리를 가리키면 그 자리에 파일이 없을 때만 쓴다(`AssetWriter::validateCreate`). 칸을 바꾸고 저장해 다른 소켓 · 포즈 파일을 덮던 자리다.
+         * @details 포즈 경로 칸이 읽은 파일이 아닌 자리를 가리키면 그 자리에 파일이 없을 때만 쓴다(`AssetWriter::validateCreate`). 소켓 파일은 문서라 그 확인과 열린 경로 옮기기를 패널 기반이 한다
+         *          (`EditorDocumentPanel::getSaveAssetPath`).
          */
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
         /** @brief `saveFiles` 가 쓸 파일입니다(소켓 · 포즈는 에셋 id, 몸 데이터는 디스크 경로). */
         void collectFilesToSave( vector<string>& outListAssetID ) const;
         /** @brief 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
         void revert();
-        /** @brief 소켓 표를 비웁니다("New"). 새 문서라 저장은 없는 자리에만 만든다. */
+        /** @brief 소켓 표와 경로 칸을 비웁니다("New"). 새 문서라 저장할 자리를 칸에 새로 적어야 하고, 연 문서가 아닌 자리면 없는 자리에만 만든다. */
         void clearSockets();
-        /** @brief 에셋 옮기기를 따라 소켓 경로 칸과 연 파일을 @p oldPath 에서 @p newPath 로 바꿉니다(`EditorDocumentPanel::onAssetMoved`). */
+        /** @brief 소켓 표를 고쳤으면 true 입니다 — 저장이 소켓 파일을 쓴다(패널의 `getSaveAssetPath` 가 경로 칸을 내놓는다). */
+        bool isSocketsUnsaved() const { return _sockets.isUnsaved(); }
+        /** @brief 에셋 옮기기를 따라 소켓 경로 칸을 @p oldPath 에서 @p newPath 로 바꿉니다(`EditorDocumentPanel::onAssetMoved`). 열린 경로는 기반이 옮긴다. */
         void moveSocketFile( string_view oldPath, string_view newPath );
         /** @brief 레퍼런스 포즈 파일을 경로 칸에서 읽습니다. 파일이 없으면 저장하면 만든다고 알립니다. */
         void loadReferencePose();
@@ -366,8 +370,7 @@ namespace sw::editor
         Subscription                            _presetRequest;       ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
         CharacterEditorPaths                    _paths;
-        string                                  _socketFile;  ///< 소켓 모델이 읽은(쓴) 파일의 에셋 id. 저장이 덮는 것은 이 파일뿐이고, 경로 칸이 다른 자리면 새로 만들기만 한다(비면 새 문서)
-        string                                  _refPoseFile; ///< 포즈 모델이 읽은(쓴) 파일의 에셋 id(`_socketFile` 과 같은 규칙)
+        string                                  _refPoseFile; ///< 포즈 모델이 읽은(쓴) 파일의 에셋 id. 저장이 덮는 것은 이 파일뿐이고, 경로 칸이 다른 자리면 새로 만들기만 한다(비면 새 문서)
         hashed_string                           _selectedSocket;
         hashed_string                           _selectedBone;
         vector<hashed_string>                   _listClipName;     ///< 클립 폴더의 클립 이름들(콤보 목록, 이름순)

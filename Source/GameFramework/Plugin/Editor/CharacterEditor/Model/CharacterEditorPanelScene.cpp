@@ -267,6 +267,11 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, SocketSet::kExtension );
     }
 
+    string CharacterEditorPanel::getSaveAssetPath() const
+    {
+        return _document.isSocketsUnsaved() ? string{ _document.getPaths()._socketPath.c_str() } : string{ getLoadedAssetPath() };
+    }
+
     void CharacterEditorPanel::onAssetMoved( string_view oldPath, string_view newPath )
     {
         _document.moveSocketFile( oldPath, newPath );
