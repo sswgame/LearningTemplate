@@ -411,11 +411,11 @@ namespace sw::editor
             return "none";
         if ( until == ServiceSanctionState::kPermanent )
             return "permanent";
-        const int64 remainingSeconds = ( until - now ).toMilliseconds() / constant::time::kMillisecondsPerSecond;
-        if ( remainingSeconds <= 0 )
+        const Duration remaining = until - now;
+        if ( remaining < Duration::fromSeconds( 1 ) ) // 표시가 온전한 초라 1 초 아래는 "0 s left" 대신 끝난 것으로 본다
             return "expired";
         StringBuilder<constant::buffer::kMax64> text;
-        text.appendFormat( "%# s left", remainingSeconds );
+        text.appendFormat( "%# s left", remaining.toMilliseconds() / constant::time::kMillisecondsPerSecond ); // 실수 초는 104 일을 넘는 제재에서 1 초 모자라게 버려질 수 있다
         return string( text.view() );
     }
 

@@ -49,7 +49,7 @@ namespace sw
         struct BugReportInternal
         {
             /** @brief 다른 씬을 열 때 기다리는 한도입니다(`Config/Dev/TimeLimits.json`). */
-            static constexpr uint32 kSceneLoadTimeoutMilliseconds = TimeLimitConfig::kBugReportSceneLoadMilliseconds;
+            static constexpr Duration kSceneLoadTimeout = Duration::fromMilliseconds( TimeLimitConfig::kBugReportSceneLoadMilliseconds );
             /** @brief 같은 초에 만든 폴더에 붙이는 번호의 상한입니다. */
             static constexpr uint32 kMaxSameSecondSuffix = 1000;
 
@@ -525,7 +525,7 @@ namespace sw
         {
             // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
             const TaskFuture<SceneHandle> future = sceneManager.requestLoadFuture( report._scenePath, SceneLoadKind::Tool );
-            if ( future.waitFor( BugReportInternal::kSceneLoadTimeoutMilliseconds ) == false )
+            if ( future.waitFor( BugReportInternal::kSceneLoadTimeout ) == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );

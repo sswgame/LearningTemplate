@@ -23,7 +23,7 @@ namespace
 {
     struct NetEndpointThreadTestInternal
     {
-        static constexpr uint32 kFutureWaitMilli = 5000;
+        static constexpr Duration kFutureWait = Duration::fromSeconds( 5 );
 
         static vector<uint8> makeTaggedMessage( int32 sender, int32 sequence )
         {
@@ -75,10 +75,10 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
         continuationCount.fetch_add( 1 );
         return result._clientIndex.value_or( -1 ); // 실패면 테스트가 0 과 갈라 본다
     } );
-    SW_REQUIRE_TRUE( future.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( future.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_REQUIRE_TRUE( future.get().isConnected() );
     SW_EXPECT_EQUAL( 0, future.get()._clientIndex.value() );
-    SW_REQUIRE_TRUE( next.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( next.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_EXPECT_EQUAL( 0, next.get() );
     SW_EXPECT_EQUAL( 1, continuationCount.load() );
     SW_EXPECT_EQUAL( 0, client.getClientIndex().value() );
@@ -133,7 +133,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 2, settings ) );
     for ( int32 index = 0; index < cluster.getClientCount(); ++index )
     {
-        SW_REQUIRE_TRUE( cluster.getClient( index ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+        SW_REQUIRE_TRUE( cluster.getClient( index ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     }
     SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 2; } ) );
@@ -236,7 +236,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, kClientCount, settings ) );
     for ( int32 index = 0; index < kClientCount; ++index )
     {
-        SW_REQUIRE_TRUE( cluster.getClient( index ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+        SW_REQUIRE_TRUE( cluster.getClient( index ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     }
     NetEndpoint& server = cluster.getServer();
     SW_REQUIRE_TRUE( test::waitUntil( [&server]()
@@ -285,7 +285,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
         NetEndpoint& client = cluster.getClient( round % kClientCount );
         client.disconnect( 0, NetLinger::none() );
         const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } );
-        bAllReconnected                           = bAllReconnected && future.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) && future.get().isConnected();
+        bAllReconnected                           = bAllReconnected && future.waitFor( NetEndpointThreadTestInternal::kFutureWait ) && future.get().isConnected();
     }
     const bool bFull = test::waitUntil( [&server]()
     { return server.getConnectedCount() == kClientCount; } );
@@ -319,25 +319,25 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectAsyncReportsEveryFailure )
     SW_EXPECT_TRUE( invalid.get()._reason == NetDisconnectReason::Rejected );
 
     // 첫째는 들어가고, 둘째는 가득 참.
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     const TaskFuture<NetConnectResult> full = cluster.getClient( 1 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } );
-    SW_REQUIRE_TRUE( full.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( full.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_EXPECT_TRUE( full.get()._reason == NetDisconnectReason::ServerFull );
     SW_EXPECT_FALSE( full.get()._clientIndex.has_value() ); // 실패한 연결은 번호가 비어 있다
 
     // 아무도 없는 주소 — 연결 제한 시간 뒤 Timeout.
     const TaskFuture<NetConnectResult> nobody = cluster.getClient( 2 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4999 ) } );
-    SW_REQUIRE_TRUE( nobody.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( nobody.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_EXPECT_TRUE( nobody.get()._reason == NetDisconnectReason::Timeout );
 
     // 기다리는 중에 끊으면 Requested, 다시 연결하면 앞의 것도 Requested.
     const TaskFuture<NetConnectResult> abandoned = cluster.getClient( 3 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4999 ) } );
     cluster.getClient( 3 ).disconnect( 0, NetLinger::none() );
-    SW_REQUIRE_TRUE( abandoned.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( abandoned.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_EXPECT_TRUE( abandoned.get()._reason == NetDisconnectReason::Requested );
     const TaskFuture<NetConnectResult> replaced = cluster.getClient( 3 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4999 ) } );
     SW_REQUIRE_TRUE( cluster.getClient( 3 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4998 ) } ) );
-    SW_REQUIRE_TRUE( replaced.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( replaced.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_EXPECT_TRUE( replaced.get()._reason == NetDisconnectReason::Requested );
 }
 
@@ -348,7 +348,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     settings._timeoutSeconds = 0.5;
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     // 멈추기 전에 보낸 순서 보장 메시지는 멈춘 동안 네트워크 스레드가 실어 나르고, 깨어난 게임 스레드가 순서대로 받는다.
     constexpr int32 kStallMessageCount = 10;
     for ( int32 index = 0; index < kStallMessageCount; ++index )
@@ -406,7 +406,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
     SW_REQUIRE_TRUE( clientThread.start( &client ) );
 
     const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ serverTransport.getLocalAddress() } );
-    SW_REQUIRE_TRUE( future.waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( future.waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_REQUIRE_TRUE( future.get().isConnected() );
     for ( int32 index = 0; index < 20; ++index )
     {
@@ -445,7 +445,7 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     NetEndpoint& client = cluster.getClient( 0 );
-    SW_REQUIRE_TRUE( client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 1; } ) );
 
@@ -490,7 +490,7 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     NetEndpoint& client = cluster.getClient( 0 );
-    SW_REQUIRE_TRUE( client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWaitMilli ) );
+    SW_REQUIRE_TRUE( client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 1; } ) );
 
