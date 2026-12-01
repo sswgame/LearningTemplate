@@ -134,8 +134,8 @@ namespace sw
         /** @brief 저장소에 요청해 아직 회수하지 않은 작업의 수입니다. */
         int32 getPendingJobCount() const { return _store.getOpenCount(); }
 
-        /** @brief @p now 직전(포함)의 회차 시각(유닉스 밀리초)입니다(테스트 · 표시). 없으면 없음입니다. */
-        static optional<int64>                                     computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now );
+        /** @brief @p now 직전(포함)의 회차 시각입니다(테스트 · 표시). 없으면 없음입니다. */
+        static optional<UnixMilliseconds>                          computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now );
         static bool                                                isValidDefinition( const ScheduleDef& definition );
         static const ServiceRecordTable<ServiceScheduleRunRecord>& getTable(); ///< "service_schedule"
         /**
@@ -161,8 +161,8 @@ namespace sw
         {
             ScheduleDef          _definition{};
             ScheduledJobFunction _function{};
-            int64                _handledOccurrenceMs{ constant::invalid_index::kInt64 }; ///< 이 서버가 돌았거나 끝난 것을 본 마지막 회차
-            int64                _retryOccurrenceMs{ constant::invalid_index::kInt64 };   ///< `_retryAt` 가 가리키는 회차
+            UnixMilliseconds     _handledOccurrence{ constant::invalid_index::kInt64 }; ///< 이 서버가 돌았거나 끝난 것을 본 마지막 회차
+            UnixMilliseconds     _retryOccurrence{ constant::invalid_index::kInt64 };   ///< `_retryAt` 가 가리키는 회차
             UnixMilliseconds     _retryAt{};
             ExponentialBackoff   _retryBackoff{ ExponentialBackoff::createWithRandomSeed( kFirstRetryDelay ) }; ///< 저장소에 닿지 못할 때의 간격
             uint8                _bClaimPending{ SW_FALSE };
@@ -177,10 +177,10 @@ namespace sw
         };
 
         /** @brief 회차 하나를 차지해 봅니다(저장소 스레드). */
-        static ClaimReport claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, UnixMilliseconds now, Duration lease );
+        static ClaimReport claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID, UnixMilliseconds now, Duration lease );
         /** @brief 차지한 회차의 끝을 적습니다(저장소 스레드, 버전 조건 — 이어받긴 레코드는 건드리지 않는다). */
         static ServiceStoreResult writeFinish( IServiceStoreConnection& connection, const ScheduledRun& run, uint64 serverID, bool bSucceeded, UnixMilliseconds now );
-        void                      onClaimCompleted( size_t jobIndex, int64 occurrenceMs, ClaimResult result, uint64 runToken, UnixMilliseconds retryAt );
+        void                      onClaimCompleted( size_t jobIndex, UnixMilliseconds occurrence, ClaimResult result, uint64 runToken, UnixMilliseconds retryAt );
 
     private:
         vector<Job>         _listJob;

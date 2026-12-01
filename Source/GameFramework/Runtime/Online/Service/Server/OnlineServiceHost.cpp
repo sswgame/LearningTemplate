@@ -259,8 +259,8 @@ namespace sw
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
         _pServerBus        = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport ) : nullptr;
         _schemaHash        = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
-        _accountBucket.initialize( settings._requestBurstPerAccount, Duration::fromMilliseconds( settings._requestRefillMsPerAccount ), OnlineServiceHostInternal::kMaxTrackedBucketCount );
-        _remoteBucket.initialize( settings._requestBurstPerRemote, Duration::fromMilliseconds( settings._requestRefillMsPerRemote ), OnlineServiceHostInternal::kMaxTrackedBucketCount );
+        _accountBucket.initialize( settings._requestBurstPerAccount, settings._requestRefillIntervalPerAccount, OnlineServiceHostInternal::kMaxTrackedBucketCount );
+        _remoteBucket.initialize( settings._requestBurstPerRemote, settings._requestRefillIntervalPerRemote, OnlineServiceHostInternal::kMaxTrackedBucketCount );
         if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
         {
             releaseTransportSide();

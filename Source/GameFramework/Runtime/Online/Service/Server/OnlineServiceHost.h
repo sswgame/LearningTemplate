@@ -175,10 +175,10 @@ namespace sw
         ICacheStore*          _pCacheStore{ nullptr };         ///< 없으면 서버 한 대(라우터 없음)
         IServerBusTransport*  _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
         RemoteConfig*         _pRemoteConfig{ nullptr };
-        int32                 _requestBurstPerAccount{ 0 }; ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
-        int64                 _requestRefillMsPerAccount{ 100 };
-        int32                 _requestBurstPerRemote{ 0 }; ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
-        int64                 _requestRefillMsPerRemote{ 500 };
+        int32                 _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
+        Duration              _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
+        int32                 _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
+        Duration              _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
         Duration              _helloTimeout{ Duration::fromSeconds( 5 ) }; ///< 연결이 Hello 를 끝내야 하는 기한. 넘으면 닫는다(열기만 하고 슬롯을 잡는 연결을 막는다)
         int32                 _maxConnectionsPerRemote{ 0 };               ///< 필수(온라인 서버 설정) — 주소(IP)마다 동시 연결 상한. 넘는 연결은 바로 닫는다. 한 주소에서 많이 붙이는 부하 봇은 올린다
         /**

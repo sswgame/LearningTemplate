@@ -19,8 +19,8 @@ namespace sw
     {
         struct ServiceSchedulerInternal
         {
-            static constexpr int64                   kMinuteMs       = constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond;
-            static constexpr int64                   kDayMs          = 24 * 60 * kMinuteMs;
+            static constexpr Duration                kMinute         = Duration::fromSeconds( constant::time::kSecondsPerMinute );
+            static constexpr Duration                kDay            = kMinute * ( 24 * 60 );
             static constexpr int64                   kDaysPerWeek    = 7;
             static constexpr int64                   kEpochWeekday   = 3; ///< 1970-01-01 은 목요일(ISO 월요일 = 0)
             static constexpr int32                   kMaxJobIDSize   = 128;
@@ -30,11 +30,11 @@ namespace sw
 
             using RunRecord = ServiceScheduleRunRecord;
 
-            static string makeKey( string_view jobID, int64 occurrenceMs )
+            static string makeKey( string_view jobID, UnixMilliseconds occurrence )
             {
                 string key{ jobID };
                 key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, static_cast<uint64>( occurrenceMs ) );
+                ServiceKeyUtil::appendHex64( key, static_cast<uint64>( occurrence.count() ) );
                 return key;
             }
 
@@ -70,11 +70,11 @@ namespace sw
 
 namespace sw
 {
-    ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, UnixMilliseconds now,
-                                                                     Duration lease )
+    ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID,
+                                                                     UnixMilliseconds now, Duration lease )
     {
         ClaimReport              attempt;
-        const string             key = ServiceSchedulerInternal::makeKey( jobID, occurrenceMs );
+        const string             key = ServiceSchedulerInternal::makeKey( jobID, occurrence );
         ServiceRecord            record;
         const ServiceStoreResult readResult = connection.readRecord( getTable(), key, record );
         if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
@@ -128,7 +128,7 @@ namespace sw
         finished._end      = now;
         finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
         ServiceTransaction transaction;
-        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrenceMs.count() ), finished, run._runToken );
+        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrenceMs ), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 } // namespace sw
@@ -204,18 +204,18 @@ namespace sw
             Job& job = _listJob[jobIndex];
             if ( job._bClaimPending == SW_TRUE )
                 continue;
-            const optional<int64> latest = computeLatestOccurrence( job._definition, nowMs );
-            if ( latest.has_value() == false || *latest <= job._handledOccurrenceMs )
+            const optional<UnixMilliseconds> latest = computeLatestOccurrence( job._definition, nowMs );
+            if ( latest.has_value() == false || *latest <= job._handledOccurrence )
                 continue;
-            const int64 occurrenceMs  = *latest;
-            const bool  bWaitingRetry = job._retryOccurrenceMs == occurrenceMs && nowMs < job._retryAt;
+            const UnixMilliseconds occurrence    = *latest;
+            const bool             bWaitingRetry = job._retryOccurrence == occurrence && nowMs < job._retryAt;
             if ( bWaitingRetry )
                 continue;
             job._bClaimPending = SW_TRUE;
-            _store.submit( [jobID = job._definition._jobID, occurrenceMs, serverID = _serverID, now = nowMs, lease = job._definition._lease]( IServiceStoreConnection& connection )
-            { return claimOccurrence( connection, jobID, occurrenceMs, serverID, now, lease ); },
-                           [this, jobIndex, occurrenceMs]( const ClaimReport& attempt )
-            { onClaimCompleted( jobIndex, occurrenceMs, attempt._result, attempt._runToken, attempt._retryAt ); } );
+            _store.submit( [jobID = job._definition._jobID, occurrence, serverID = _serverID, now = nowMs, lease = job._definition._lease]( IServiceStoreConnection& connection )
+            { return claimOccurrence( connection, jobID, occurrence, serverID, now, lease ); },
+                           [this, jobIndex, occurrence]( const ClaimReport& attempt )
+            { onClaimCompleted( jobIndex, occurrence, attempt._result, attempt._runToken, attempt._retryAt ); } );
         }
     }
 
@@ -232,49 +232,50 @@ namespace sw
         } );
     }
 
-    optional<int64> ServiceScheduler::computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
+    optional<UnixMilliseconds> ServiceScheduler::computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
     {
-        const int64 nowMs = now.count(); // 아래 달력 셈은 정수 나눗셈이다
-        if ( nowMs < 0 )
+        const UnixMilliseconds kEpoch{ 0 };
+        if ( now < kEpoch )
             return nullopt;
-        const int64 minuteOffsetMs = static_cast<int64>( definition._minuteOfDay ) * ServiceSchedulerInternal::kMinuteMs;
-        const int64 dayIndex       = CalendarDate::floorDivide( nowMs, ServiceSchedulerInternal::kDayMs );
-        int64       occurrenceMs   = 0;
+        const Duration         minuteOffset = ServiceSchedulerInternal::kMinute * definition._minuteOfDay;
+        const int64            dayIndex     = CalendarDate::floorDivide( now.count(), ServiceSchedulerInternal::kDay.toMilliseconds() ); // 날짜 칸은 정수 나눗셈이다
+        const UnixMilliseconds dayStart     = kEpoch + ServiceSchedulerInternal::kDay * dayIndex;
+        UnixMilliseconds       occurrence   = kEpoch;
         switch ( definition._kind )
         {
             case ScheduleKind::Daily:
             {
-                occurrenceMs = dayIndex * ServiceSchedulerInternal::kDayMs + minuteOffsetMs;
-                if ( occurrenceMs > nowMs )
-                    occurrenceMs -= ServiceSchedulerInternal::kDayMs;
+                occurrence = dayStart + minuteOffset;
+                if ( occurrence > now )
+                    occurrence = occurrence - ServiceSchedulerInternal::kDay;
                 break;
             }
             case ScheduleKind::Weekly:
             {
                 const int64 weekday   = ( dayIndex + ServiceSchedulerInternal::kEpochWeekday ) % ServiceSchedulerInternal::kDaysPerWeek;
                 const int64 daysSince = ( weekday - definition._dayOfWeek + ServiceSchedulerInternal::kDaysPerWeek ) % ServiceSchedulerInternal::kDaysPerWeek;
-                occurrenceMs          = ( dayIndex - daysSince ) * ServiceSchedulerInternal::kDayMs + minuteOffsetMs;
-                if ( occurrenceMs > nowMs )
-                    occurrenceMs -= ServiceSchedulerInternal::kDaysPerWeek * ServiceSchedulerInternal::kDayMs;
+                occurrence            = dayStart - ServiceSchedulerInternal::kDay * daysSince + minuteOffset;
+                if ( occurrence > now )
+                    occurrence = occurrence - ServiceSchedulerInternal::kDay * ServiceSchedulerInternal::kDaysPerWeek;
                 break;
             }
             case ScheduleKind::Window:
             {
-                if ( nowMs < definition._windowStart.count() || definition._windowEnd.count() <= nowMs )
+                if ( now < definition._windowStart || definition._windowEnd <= now )
                     return nullopt;
-                occurrenceMs = definition._windowStart.count();
+                occurrence = definition._windowStart;
                 break;
             }
             case ScheduleKind::Interval:
             {
                 const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
-                occurrenceMs           = CalendarDate::floorDivide( nowMs, intervalMs ) * intervalMs;
+                occurrence             = UnixMilliseconds{ CalendarDate::floorDivide( now.count(), intervalMs ) * intervalMs };
                 break;
             }
         }
-        if ( occurrenceMs < 0 )
+        if ( occurrence < kEpoch )
             return nullopt; // 유닉스 시각 0 앞의 회차는 없다
-        return occurrenceMs;
+        return occurrence;
     }
 
     bool ServiceScheduler::isValidDefinition( const ScheduleDef& definition )
@@ -291,7 +292,7 @@ namespace sw
             case ScheduleKind::Window:
                 return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd;
             case ScheduleKind::Interval:
-                return definition._interval >= Duration::fromMilliseconds( ServiceSchedulerInternal::kMinuteMs );
+                return definition._interval >= ServiceSchedulerInternal::kMinute;
         }
         return false;
     }
@@ -302,7 +303,7 @@ namespace sw
         return s_table;
     }
 
-    void ServiceScheduler::onClaimCompleted( size_t jobIndex, int64 occurrenceMs, ClaimResult serviceResult, uint64 runToken, UnixMilliseconds retryAt )
+    void ServiceScheduler::onClaimCompleted( size_t jobIndex, UnixMilliseconds occurrence, ClaimResult serviceResult, uint64 runToken, UnixMilliseconds retryAt )
     {
         if ( jobIndex >= _listJob.size() )
             return; // 종료한 뒤에 회수한 일
@@ -314,29 +315,29 @@ namespace sw
         {
             case ClaimResult::Claimed:
             {
-                job._handledOccurrenceMs = occurrenceMs;
+                job._handledOccurrence = occurrence;
                 ScheduledRun run;
                 run._jobID        = job._definition._jobID;
-                run._occurrenceMs = UnixMilliseconds{ occurrenceMs }; // 회차는 `update` 가 받은 유닉스 시각에서 계산했다(`computeLatestOccurrence`)
+                run._occurrenceMs = occurrence;
                 run._runToken     = runToken;
                 job._function( run );
                 break;
             }
             case ClaimResult::Finished:
             {
-                job._handledOccurrenceMs = occurrenceMs;
+                job._handledOccurrence = occurrence;
                 break;
             }
             case ClaimResult::Busy:
             {
-                job._retryOccurrenceMs = occurrenceMs;
-                job._retryAt           = retryAt;
+                job._retryOccurrence = occurrence;
+                job._retryAt         = retryAt;
                 break;
             }
             case ClaimResult::Retry:
             {
-                job._retryOccurrenceMs = occurrenceMs;
-                job._retryAt           = _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
+                job._retryOccurrence = occurrence;
+                job._retryAt         = _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
                 break;
             }
         }
