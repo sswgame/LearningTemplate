@@ -22,7 +22,6 @@ namespace sw::editor
         , _nestedSelectedIndex{ constant::invalid_index::kInt32 }
         , _enterRequest{ constant::invalid_index::kInt32 }
         , _bLeaveRequested{ SW_FALSE }
-        , _bEditing{ SW_FALSE }
         , _curveModifierID{}
         , _curveParamIndex{ 0 }
         , _curveItemIndex{ constant::invalid_index::kInt32 }
@@ -114,13 +113,5 @@ namespace sw::editor
             SW_LOG_INFO_ID( "MeshModifiers.ExportedModifiersWorldWarp", "Exported %# modifiers as the world warp '%#'", shown.getModifierCount(), _warpExportPath.c_str() );
         else if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
             SW_LOG_ERROR_ID( "MeshModifiers.CouldNotWriteWorld", "Could not write the world warp '%#'", _warpExportPath.c_str() );
-    }
-
-    void MeshModifiersViewModel::recordEdit( MeshModifierEditorSubsystem& session, bool bItemActive )
-    {
-        if ( _bEditing == false )
-            session.recordUndo();
-        _bEditing = bItemActive;
-        session.markDirty();
     }
 } // namespace sw::editor

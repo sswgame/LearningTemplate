@@ -114,12 +114,16 @@ namespace sw::editor
      */
     struct EditorPropertyGridTarget
     {
+        /** @brief 씬 밖 대상의 쓰기 하나(@p apply — 썼으면 true)를 주인이 감쌉니다. 주인의 답이 @p apply 의 답이다. */
+        using ApplyEditDelegate = Delegate<bool( const PropertyInfo&, const Delegate<bool()>& apply )>;
+
         void*                                 _pInstance{ nullptr };                   ///< 씬 밖 대상의 인스턴스. 씬 대상은 비워 둔다
         const TypeInfo*                       _pType{ nullptr };                       ///< 씬 밖 대상의 타입. 씬 대상은 비워 둔다
         uint64                                _objectID{ 0 };                          ///< 씬 대상의 오브젝트 id(되돌리기의 주인)
         uint64                                _componentID{ 0 };                       ///< 씬 대상의 컴포넌트 id. 0 이면 오브젝트 자신의 프로퍼티다
         EditorPropertyGridScope               _scope{ EditorPropertyGridScope::None }; ///< 오브젝트를 찾을 씬
         Delegate<void( const PropertyInfo& )> _onEdited;                               ///< 씬 밖 객체(환경설정, 문서)의 변경을 받는 델리게이트. 씬 대상은 부르지 않는다(게임 단계 적용이 알린다)
+        ApplyEditDelegate                     _applyEdit;                              ///< 씬 밖 대상의 쓰기를 감쌀 주인(스냅숏 문서 — 쓰기 전에 전 값을 잡는다, 언리얼 `PreEditChange`). 비면 그리드가 바로 쓴다
         Delegate<bool( const PropertyInfo& )> _isMixed;                                ///< 다중 선택에서 값이 오브젝트마다 다르면 true 이다. 비어 있으면 혼합이 없다
         Delegate<void( vector<Component*>& )> _collectEditTargets;                     ///< 다중 선택에서 편집이 닿는 컴포넌트 전부(주 대상 포함 — 되돌리기 대상). 비어 있으면 주 대상 하나다
 
@@ -215,7 +219,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 명령: 값을 바꾸는 한 길. 행 번호로 받아 편집 요청(`PropertyEditRequest`: 경로 · 종류 · 새 값)으로 바꾼다. 씬 대상은 요청을 게임 단계에 넘기고
         // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandSubsystem::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
-        // (`PropertyEditSpan` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로 적용하고 `_onEdited` 로 알린다
+        // (`PropertyEditSpan` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로(주인이 `_applyEdit` 를 걸었으면 그 안에서) 적용하고 `_onEdited` 로 알린다
         // ------------------------------------------------------------------------------
         /**
          * @brief 내장 값 행 @p rowID 에 위젯이 고친 사본 @p value 를 씁니다(`Builtin` 은 그 C++ 타입, `BitField` 는 bool). 끄는 동안 프레임마다 불린다.
@@ -407,28 +411,29 @@ namespace sw::editor
         void submitContainerEdit( uint32 rowID, PropertyEditKind kind, uint32 ordinal, string_view text, string_view undoLabel );
 
     private:
-        Component*                            _pComponent;         ///< 묶은 컴포넌트 대상. `onPropertyChanged` 를 받는다
-        GameObject*                           _pObject;            ///< 묶은 대상의 주인 오브젝트(되돌리기의 주인). 컴포넌트가 없으면 `onPropertyChanged` 도 받는다
-        void*                                 _pInstance;          ///< 묶은 대상의 인스턴스
-        const TypeInfo*                       _pType;              ///< 묶은 대상의 타입
-        Delegate<void( const PropertyInfo& )> _onEdited;           ///< 묶은 대상의 `_onEdited`
-        Delegate<bool( const PropertyInfo& )> _isMixed;            ///< 묶은 대상의 `_isMixed`
-        Delegate<void( vector<Component*>& )> _collectEditTargets; ///< 묶은 대상의 `_collectEditTargets`
-        PropertyEditSpanSet                   _editSpans;          ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
-        PropertyGridFavorites*                _pFavorites;         ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
-        PropertyGridFavorites*                _pActionFavorites;   ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
-        PropertyGridLayoutCache               _layoutCache;        ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
-        string                                _scratchUnitFormat;  ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
-        vector<PropertyGridGroup>             _listFilteredGroup;  ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음 사본(저장 공간을 다시 쓴다)
-        vector<RowBinding>                    _listBinding;        ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
-        vector<unique_ptr<PropertyInfo>>      _listElementProp;    ///< 이번 `gather` 의 원소 · 맵 값 프로퍼티(행 표가 주소를 들므로 따로 할당한다)
-        unordered_map<uint64, float32>        _mapRowHeight;       ///< 행 키 → 지난번에 잰 높이
-        unordered_set<uint64>                 _setFlippedKey;      ///< 펼침 상태가 기본과 다른 행 키
-        unordered_set<uint64>                 _setReportedHandle;  ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키
-        uint64                                _targetSalt;         ///< 묶은 대상의 키 씨앗(씬 대상은 범위 · id, 씬 밖 대상은 타입) — 같은 타입의 두 컴포넌트가 펼침 · 높이를 나눠 갖지 않는다
-        uint64                                _targetObjectID;     ///< 묶은 씬 대상의 오브젝트 id(쓰기 요청이 대상을 다시 찾는 값)
-        uint64                                _targetComponentID;  ///< 묶은 씬 대상의 컴포넌트 id. 0 이면 오브젝트 자신
-        EditorPropertyGridScope               _targetScope;        ///< 묶은 씬 대상의 범위. 씬 밖 대상이면 None
-        shared_ptr<PropertyGridInvokeResult>  _pLastInvokeResult;  ///< 마지막으로 부른 메서드의 결과 — 게임 단계의 호출이 쓰는 결과 칸이라 요청과 함께 나눠 든다(그리드가 먼저 사라져도 칸은 산다)
+        Component*                                  _pComponent;         ///< 묶은 컴포넌트 대상. `onPropertyChanged` 를 받는다
+        GameObject*                                 _pObject;            ///< 묶은 대상의 주인 오브젝트(되돌리기의 주인). 컴포넌트가 없으면 `onPropertyChanged` 도 받는다
+        void*                                       _pInstance;          ///< 묶은 대상의 인스턴스
+        const TypeInfo*                             _pType;              ///< 묶은 대상의 타입
+        Delegate<void( const PropertyInfo& )>       _onEdited;           ///< 묶은 대상의 `_onEdited`
+        EditorPropertyGridTarget::ApplyEditDelegate _applyEdit;          ///< 묶은 대상의 `_applyEdit`
+        Delegate<bool( const PropertyInfo& )>       _isMixed;            ///< 묶은 대상의 `_isMixed`
+        Delegate<void( vector<Component*>& )>       _collectEditTargets; ///< 묶은 대상의 `_collectEditTargets`
+        PropertyEditSpanSet                         _editSpans;          ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
+        PropertyGridFavorites*                      _pFavorites;         ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
+        PropertyGridFavorites*                      _pActionFavorites;   ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
+        PropertyGridLayoutCache                     _layoutCache;        ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
+        string                                      _scratchUnitFormat;  ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
+        vector<PropertyGridGroup>                   _listFilteredGroup;  ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음 사본(저장 공간을 다시 쓴다)
+        vector<RowBinding>                          _listBinding;        ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
+        vector<unique_ptr<PropertyInfo>>            _listElementProp;    ///< 이번 `gather` 의 원소 · 맵 값 프로퍼티(행 표가 주소를 들므로 따로 할당한다)
+        unordered_map<uint64, float32>              _mapRowHeight;       ///< 행 키 → 지난번에 잰 높이
+        unordered_set<uint64>                       _setFlippedKey;      ///< 펼침 상태가 기본과 다른 행 키
+        unordered_set<uint64>                       _setReportedHandle;  ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키
+        uint64                                      _targetSalt;         ///< 묶은 대상의 키 씨앗(씬 대상은 범위 · id, 씬 밖 대상은 타입) — 같은 타입의 두 컴포넌트가 펼침 · 높이를 나눠 갖지 않는다
+        uint64                                      _targetObjectID;     ///< 묶은 씬 대상의 오브젝트 id(쓰기 요청이 대상을 다시 찾는 값)
+        uint64                                      _targetComponentID;  ///< 묶은 씬 대상의 컴포넌트 id. 0 이면 오브젝트 자신
+        EditorPropertyGridScope                     _targetScope;        ///< 묶은 씬 대상의 범위. 씬 밖 대상이면 None
+        shared_ptr<PropertyGridInvokeResult>        _pLastInvokeResult;  ///< 마지막으로 부른 메서드의 결과 — 게임 단계의 호출이 쓰는 결과 칸이라 요청과 함께 나눠 든다(그리드가 먼저 사라져도 칸은 산다)
     };
 } // namespace sw::editor

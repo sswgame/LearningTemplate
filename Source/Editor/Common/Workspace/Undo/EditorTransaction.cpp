@@ -259,7 +259,7 @@ namespace sw::editor
     void EditorTransaction::recordModify( GameObject* pObj, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                           string_view label )
     {
-        if ( pObj == nullptr || before._xml == after._xml )
+        if ( pObj == nullptr || pObj->isTransient() || before._xml == after._xml )
             return;
 
         const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObj );

@@ -1,7 +1,7 @@
 /**
  * @file MeshModifiersViewModel.h
  * @brief Mesh Modifiers 패널의 모델 — 하위 스택 편집(연 묶음 · 번호 경로 · 고른 하위 번호 · 들어가기/나오기 요청), 곡선 편집기 팝업을 연 자리, 추가 메뉴 설명 캐시,
- *        워프 정의 내보내기 경로, 끌기 한 번을 되돌리기 한 줄로 묶는 편집 상태. ImGui 를 모릅니다.
+ *        워프 정의 내보내기 경로. ImGui 를 모릅니다.
  * @details 스택 · 되돌리기 · 미리보기는 세션(`MeshModifierEditorSubsystem`, 에디터 서브시스템)이 들고, 패널(`MeshModifiersPanel`)은 그리기와 곡선 편집기 화면 상태(`EditorCurveEditorState`)만 든다 —
  *          카메라 프리셋 `Model/` 과 같은 선이다(언리얼 모디파이어 스택 디테일 커스터마이즈의 상태와 Slate 행이 나뉜 것과 같다).
  *          프레임을 넘어 "그 모디파이어" 를 기억하는 자리는 주소가 아니라 `MeshModifier::getInstanceID`(정체성 토큰, 들고 있어 주소 재사용이 없다)로 비교한다 — 되돌리기는 스택을 새 인스턴스로 다시 짓는다.
@@ -66,7 +66,7 @@ namespace sw::editor
         void closeCurvePopup() { _curveModifierID.reset(); }
 
         // ------------------------------------------------------------------------------
-        // 3) 추가 메뉴 · 워프 내보내기 · 편집 묶기
+        // 3) 추가 메뉴 · 워프 내보내기
         // ------------------------------------------------------------------------------
         /** @brief 모디파이어 종류 @p registration 의 설명입니다. 마우스가 새 항목에 올 때 한 번만 인스턴스를 만들어 묻는다. */
         const string& findDescription( const MeshModifierRegistration& registration );
@@ -78,18 +78,12 @@ namespace sw::editor
         /** @brief 보이는 하위 스택 @p shown 을 워프 정의 파일로 씁니다. 결과는 로그로 알린다. */
         void exportWarp( const MeshModifierStack& shown ) const;
 
-        /** @brief 입력칸이 값을 바꿨다 — 끌기의 첫 변경이면 되돌리기 기록을 남기고, 미리보기를 다시 걸게 합니다. @p bItemActive 는 그 칸이 아직 끌리는지입니다. */
-        void recordEdit( MeshModifierEditorSubsystem& session, bool bItemActive );
-        /** @brief 입력칸을 놓았다 — 다음 편집이 새 기록을 남기게 합니다. */
-        void finishEdit() { _bEditing = SW_FALSE; }
-
     private:
         vector<int32> _listNestedPath;      ///< 묶음의 하위 스택에서 들어간 묶음들의 번호 경로(비면 고른 묶음 자신의 하위 스택)
         IdentityToken _nestedRootID;        ///< 하위 스택 편집을 연 묶음의 인스턴스 토큰(비면 없음)
         int32         _nestedSelectedIndex; ///< 보이는 하위 스택에서 고른 번호(-1 이면 없음)
         int32         _enterRequest;        ///< 이번 프레임 끝에 들어갈 묶음 번호(-1 이면 없음)
         uint8         _bLeaveRequested : 1; ///< 이번 프레임 끝에 한 단계 나온다
-        uint8         _bEditing        : 1; ///< 끌기 중인 입력칸이 이미 되돌리기 기록을 남겼다
         IdentityToken _curveModifierID;     ///< 곡선 팝업을 연 모디파이어의 인스턴스 토큰(비면 없음)
         uint32        _curveParamIndex;     ///< 곡선 팝업을 연 매개변수 번호
         int32         _curveItemIndex;      ///< 곡선 팝업을 연 목록 항목 번호(단일 곡선이면 -1)

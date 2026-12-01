@@ -26,13 +26,13 @@
 
 namespace sw::editor
 {
-    DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack )
-        // 현지화 레코드는 끝난 편집을 `pushStep` 으로만 올린다. 상태 글 알림을 쓰지 않아 끄는 중인 구간이 없다.
-        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( stack, SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
-    { return EditInteraction::Commit; } ) ) }
+    DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack, Delegate<EditInteraction()> readInteraction )
+        // 현지화 레코드는 끝난 편집을 `pushStep` 으로만 올린다(상태 글 알림을 쓰지 않는다). 같은 읽기 함수를 건다.
+        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( stack, readInteraction ) }
         , _pLocalizationToolJob{ make_unique<EditorExternalToolJob>() }
         , _pendingRecord{}
         , _pendingRecordLabel{}
+        , _readInteraction{ std::move( readInteraction ) }
         , _localizationToolStatus{}
         , _runningTool{ LocalizationTool::CheckText }
         , _pRecorder{ &recorder }
@@ -54,6 +54,7 @@ namespace sw::editor
         , _bLocalizationDirty{ SW_FALSE }
         , _bGameDataDirty{ SW_FALSE }
     {
+        SW_ASSERT( _readInteraction.isBound() );
         _selectedProjectIndex.select( 0 ); // 프로젝트 목록이 오기 전에도 첫 항목이다
     }
 
@@ -65,9 +66,9 @@ namespace sw::editor
         _pendingRecordLabel.clear();
     }
 
-    void DataTableViewModel::flushRecordEdit( EditInteraction interaction )
+    void DataTableViewModel::flushRecordEdit()
     {
-        if ( interaction == EditInteraction::Continuous || _pendingRecord.has_value() == false )
+        if ( _pendingRecord.has_value() == false || _readInteraction() == EditInteraction::Continuous )
             return;
         const optional<size_t> recordIndex = findRecordIndex( _pendingRecord->_key );
         if ( _pendingRecordLabel.empty() == false && recordIndex.has_value() )

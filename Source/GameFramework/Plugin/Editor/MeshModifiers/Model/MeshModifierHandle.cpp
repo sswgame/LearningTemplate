@@ -364,7 +364,6 @@ namespace sw::editor
                 , _modifierIndex{ MeshModifierHandleViewState::kNoIndex }
                 , _pointIndex{ MeshModifierHandleViewState::kNoIndex }
                 , _bDragging{ SW_FALSE }
-                , _bUndoRecorded{ SW_FALSE }
             {
             }
 
@@ -402,8 +401,8 @@ namespace sw::editor
                         MeshModifier::setComponent( center, handle._axis, MeshModifier::getComponent( center, handle._axis ) + ( parameter - _startParameter ) / baseScale );
                         if ( ( center - gizmo._center ).getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
-                        ensureUndo( session );
-                        gizmo._center = center;
+                        session.applyEdit( [&gizmo, &center]()
+                        { gizmo._center = center; } );
                         break;
                     }
                     case MeshModifierHandleKind::GizmoRotate:
@@ -416,8 +415,8 @@ namespace sw::editor
                         const float3 rotation = ModifierGizmoLogic::applyRotationDelta( _startRotation, handle._axis, angle );
                         if ( ( rotation - gizmo._rotationDegree ).getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
-                        ensureUndo( session );
-                        gizmo._rotationDegree = rotation;
+                        session.applyEdit( [&gizmo, &rotation]()
+                        { gizmo._rotationDegree = rotation; } );
                         break;
                     }
                     case MeshModifierHandleKind::PointAxis:
@@ -441,8 +440,8 @@ namespace sw::editor
                         const float3 increment = total - _appliedDelta;
                         if ( increment.getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
-                        ensureUndo( session );
-                        set.movePoint( session, _pointIndex, increment );
+                        session.applyEdit( [this, &set, &session, &increment]()
+                        { set.movePoint( session, _pointIndex, increment ); } );
                         _appliedDelta = total;
                         break;
                     }
@@ -451,7 +450,6 @@ namespace sw::editor
                         return;
                     }
                 }
-                session.markDirty();
             }
 
             /** @brief 손잡이 @p handle 을 집습니다. 놓을 때까지 뷰포트 마우스를 가져간다. */
@@ -485,15 +483,6 @@ namespace sw::editor
             }
 
         private:
-            void ensureUndo( MeshModifierEditorSubsystem& session )
-            {
-                if ( _bUndoRecorded )
-                    return;
-                session.recordUndo();
-                _bUndoRecorded = SW_TRUE;
-            }
-
-        private:
             MeshModifierHandle _handle;
             Ray                _startRay;
             float3             _startCenter;   ///< 기즈모 중심(기준 공간)
@@ -503,8 +492,7 @@ namespace sw::editor
             float32            _startParameter;
             int32              _modifierIndex;
             int32              _pointIndex;
-            uint8              _bDragging     : 1;
-            uint8              _bUndoRecorded : 1;
+            uint8              _bDragging : 1;
         };
 
         /**
@@ -530,6 +518,7 @@ namespace sw::editor
             }
 
             const utf8* getSubsystemName() const override { return kSubsystemName; }
+            bool        isDragging() const { return _drag.isDragging(); }
             void        resetToFreshEditor() override
             {
                 _drag.end();
@@ -584,6 +573,8 @@ namespace sw::editor
 
                 MeshModifierEditorSubsystem* pSession  = findSubsystem<MeshModifierEditorSubsystem>();
                 const bool                   bNoTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
+                if ( pSession != nullptr )
+                    pSession->flushEdit(); // 놓은 프레임에 위젯이 아직 활성이었으면 여기서 올린다
                 if ( bNoTarget )
                     return outState;
                 MeshModifierEditorSubsystem& session   = *pSession;
@@ -634,7 +625,9 @@ namespace sw::editor
                 {
                     if ( command._kind == MeshModifierHandleCommandKind::End || _bFrameValid == SW_FALSE || pSession == nullptr )
                     {
-                        _drag.end(); // 놓았다. 되돌리기는 첫 변경 때 이미 남겼다
+                        _drag.end();
+                        if ( pSession != nullptr )
+                            pSession->flushEdit(); // 끌기 동안 쥔 구간을 한 단계로 올린다(패널이 닫혀 있어도)
                         continue;
                     }
                     if ( command._kind == MeshModifierHandleCommandKind::Drag )
@@ -747,6 +740,12 @@ namespace sw::editor
     void MeshModifierHandleCommand::apply( const vector<MeshModifierHandleCommand>& listCommand )
     {
         getSubsystem<MeshModifiersVisualizerSubsystem>().apply( listCommand );
+    }
+
+    bool MeshModifierHandleCommand::isDragging()
+    {
+        const MeshModifiersVisualizerSubsystem* pVisualizer = findSubsystem<MeshModifiersVisualizerSubsystem>();
+        return pVisualizer != nullptr && pVisualizer->isDragging();
     }
 
     void MeshModifierPreviewGatherer::gatherPreview( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )

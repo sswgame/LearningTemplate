@@ -90,8 +90,6 @@ namespace sw::editor
         GameObject* findTarget() const;
         bool        hasTarget() const { return _meshPath.empty() == false; }
 
-        /** @brief 지금 스택 상태를 되돌리기 기록에 넣습니다. 편집 직전에 부릅니다. */
-        void recordUndo();
         /** @brief 세션의 문서입니다(되돌리기 스택 · 사이드카 디스크 기준). 패널보다 오래 살아 패널이 이것을 자기 문서로 쓴다(`MeshModifiersPanel::getEditorDocument`). */
         EditorDocument& getDocument() { return *_pDocument; }
         /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). 되돌리기 · 다시 하기는 이 스택에만 있다(패널은 `undoDocument`). */
@@ -101,14 +99,20 @@ namespace sw::editor
         void applyStackText( const string& text );
         /** @brief 스택이 바뀌었다고 알립니다. 다음 `refreshPreview` 가 다시 겁니다. */
         void markDirty() { _bPreviewDirty = SW_TRUE; }
-        /** @brief 되돌리기 기록 → 편집 → 미리보기 표시를 한 동작으로 합니다. 패널이 순서를 쓰지 않으므로 어느 단계도 빠뜨릴 수 없습니다. */
+        /**
+         * @brief 편집 @p edit 를 되돌리기 한 단계로 감싸고 미리보기를 다시 걸게 합니다. 스택을 바꾸는 길은 이것뿐이다(전 값은 창구가 @p edit 앞에서 잡는다).
+         * @details 위젯 · 손잡이를 끄는 동안(`bindWidgetInteraction` · 손잡이 끌기)의 편집은 구간 하나라 놓은 뒤 `flushEdit` 가 한 단계로 올린다.
+         */
         template <typename TEdit>
         void applyEdit( TEdit&& edit )
         {
-            recordUndo();
-            edit();
-            markDirty();
+            runEdit( SW_DELEGATE_LAMBDA( Delegate<void()>, [&edit]()
+            { edit(); } ) );
         }
+        /** @brief 패널 위젯을 끄는 중인지 읽는 법 @p readInteraction 을 겁니다(패널은 `EditorWidgets::getEditInteraction`). 세션은 ImGui 를 모른다. */
+        void bindWidgetInteraction( Delegate<EditInteraction()> readInteraction ) { _readWidgetInteraction = std::move( readInteraction ); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 손잡이를 놓았으면 한 단계로 올립니다. 패널과 화면 도구가 프레임마다 부른다. */
+        void flushEdit() { _history.flush(); }
         /**
          * @brief 바뀌었으면 원본 정점에 스택을 다시 겁니다(CPU 기준 경로). GPU 미리보기가 켜져 있으면 같은 적용에서 모은 입력 상자로 변형 프로그램도 다시 겁니다.
          * @details 고른 모디파이어 앞까지 건 결과(앞부분 캐시)를 들고, 앞부분 모디파이어의 저장 글 · 시간 · 메시 변환이 그대로면 고른 것부터만 다시 건다.
@@ -143,6 +147,8 @@ namespace sw::editor
         [[nodiscard]] optional<DiskPath> findSidecarPath() const;
         /** @brief 사이드카 문서에서 스택을 다시 읽습니다. 없으면 false 입니다. 읽으면 그 스택이 저장된 상태가 됩니다. */
         [[nodiscard]] bool loadSidecar();
+        /** @brief `loadSidecar` 를 되돌리기 한 단계로 합니다(Reload). 읽으면 그 단계가 저장 지점이다. */
+        [[nodiscard]] bool reloadSidecar();
         /**
          * @brief 스택이 마지막으로 읽거나 쓴 사이드카(없었으면 빈 스택)에서 바뀌었으면 true 입니다. 패널의 미저장 표시 · 닫기 확인이 이 값을 본다.
          * @details 문서 스택의 판 번호가 저장 지점과 다른지로 본다(`EditorDocument::isUnsaved`). 되돌리기로 저장한 판에 돌아오면 다시 false 다. 대상이 없으면 false 이고,
@@ -232,7 +238,11 @@ namespace sw::editor
             const MeshModifierEditorSubsystem& _session;
         };
 
-        void makeSourceMesh( MeshModifierMesh& outMesh ) const;
+        /** @brief `applyEdit` 의 몸통입니다 — 창구(`EditSnapshotHistory::getEditRecorder`)가 @p edit 앞에서 스택 글을 잡는다. 창구 헤더는 .cpp 만 본다. */
+        void runEdit( const Delegate<void()>& edit );
+        /** @brief 창구가 끄는 구간을 쥘지 정할 때 읽습니다 — 손잡이를 끄는 중이거나 패널 위젯이 활성이면 Continuous 다. */
+        EditInteraction readEditInteraction() const;
+        void            makeSourceMesh( MeshModifierMesh& outMesh ) const;
         /** @brief 미리보기 평가(메시 변환 · 씬 입력 · 시간 · 스택 입력 위치)를 만듭니다. */
         MeshModifierEvaluation makeEvaluation() const;
         /**
@@ -272,10 +282,11 @@ namespace sw::editor
         float32                     _prefixTime;            ///< 앞부분을 건 미리보기 시간
         int32                       _prefixEnd;             ///< 앞부분의 끝 번호(-1 이면 캐시 없음)
         MeshAssetData               _sourceData;
-        vector<float3>              _listSourcePosition; ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
-        unique_ptr<EditorDocument>  _pDocument;          ///< 되돌리기 스택과 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 기록보다 먼저 선언해 나중에 사라진다. 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
-        EditSnapshotHistory<string> _history;            ///< 스택 글(JSON) 되돌리기. 명령은 `_pDocument` 의 스택에 쌓인다
-        expected<string>            _savedStackText;     ///< 마지막으로 읽거나 쓴 사이드카의 스택 저장 글(`isStackUnsaved` 의 기준). 못 만들었으면 오류 값이다
+        vector<float3>              _listSourcePosition;    ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
+        unique_ptr<EditorDocument>  _pDocument;             ///< 되돌리기 스택과 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 기록보다 먼저 선언해 나중에 사라진다. 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
+        EditSnapshotHistory<string> _history;               ///< 스택 글(JSON) 되돌리기. 명령은 `_pDocument` 의 스택에 쌓인다
+        Delegate<EditInteraction()> _readWidgetInteraction; ///< `bindWidgetInteraction`. 비면 위젯은 끄지 않는 것으로 본다
+        expected<string>            _savedStackText;        ///< 마지막으로 읽거나 쓴 사이드카의 스택 저장 글(`isStackUnsaved` 의 기준). 못 만들었으면 오류 값이다
         string                      _meshPath;
         MeshModifierBounds          _sourceBounds;
         GameObjectHandle            _target;

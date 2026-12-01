@@ -27,7 +27,7 @@ namespace sw::editor
 
     /**
      * @class SnapshotUndoRecorder
-     * @brief 명령 하나(되돌리기 · 다시 하기)를 스택에 올리고, 같은 키의 연속 편집(끌기)을 한 단계로 합칩니다. 사라지거나 비우면 자기 명령을 스택에서 뺍니다.
+     * @brief 명령 하나(되돌리기 · 다시 하기)를 스택에 올리고, 끄는 구간(끌기)의 편집을 한 단계로 올립니다. 사라지거나 비우면 자기 명령을 스택에서 뺍니다.
      */
     class SW_EDITOR_API SnapshotUndoRecorder final
     {
@@ -39,15 +39,8 @@ namespace sw::editor
         /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다. 스택은 이 기록기보다 오래 산다. 스택 없이는 만들 수 없다(묶지 않으면 Ctrl+Z · History 창이 닿지 않는 자기 스택에 쌓였다). */
         explicit SnapshotUndoRecorder( CommandStack& stack );
 
-        /**
-         * @brief @p coalesceKey 가 비어 있지 않고 방금 올린 명령의 키와 같으며 그 명령이 스택의 맨 위면 true 입니다 — 새 명령 없이 그 명령이 이 편집까지 되돌린다.
-         * @details 그 사이 다른 모델이 같은 스택에 올렸거나 되돌리기가 지나갔거나 그 명령에서 저장했으면 합치지 않는다.
-         */
-        [[nodiscard]] bool canCoalesce( string_view coalesceKey );
         /** @brief 명령을 올리고 새 편집 단계로 갑니다(`getEditStep`). @p heldBytes 는 단계가 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다). */
-        void push( string_view label, string_view coalesceKey, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes );
-        /** @brief 끌기가 끝났음을 알립니다. 다음 편집은 같은 키여도 새 명령입니다. */
-        void endCoalescing();
+        void push( string_view label, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes );
         /** @brief 방금 올린 명령이 맨 위면 되돌리고 다시 하기에서도 지웁니다 — 편집을 거절해 없던 일로 할 때 씁니다. */
         void cancelLast();
         /** @brief 이 기록기가 올린 명령을 스택에서 모두 뺍니다(다른 모델의 명령은 남는다). */
@@ -61,7 +54,7 @@ namespace sw::editor
          *          언리얼은 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot `EditorUndoRedoManager` 는 history 마다 저장한 판을 둔다 — 파일마다 저장 지점을 두는 쪽이다.
          */
         uint64 getEditStep() const { return _editStep; }
-        /** @brief 이 기록기의 명령이 상태를 @p editStep 의 것으로 넣었습니다(명령의 undo · redo 가 부른다). 끌기 합치기도 끊는다. */
+        /** @brief 이 기록기의 명령이 상태를 @p editStep 의 것으로 넣었습니다(명령의 undo · redo 가 부른다). */
         void enterEditStep( uint64 editStep );
         /** @brief @p editStep 을 저장 지점으로 삼습니다. 비동기 저장은 맡길 때의 번호를 넘긴다. */
         void markSavedAt( uint64 editStep ) { _savedEditStep = editStep; }
@@ -106,8 +99,7 @@ namespace sw::editor
         Delegate<void()>                         _captureBefore;
         Delegate<void( string_view )>            _pushBefore;
         InteractionDelegate                      _readInteraction;
-        string                                   _heldLabel; ///< 쥔 구간의 되돌리기 이름(구간의 마지막 편집)
-        string                                   _lastCoalesceKey;
+        string                                   _heldLabel;     ///< 쥔 구간의 되돌리기 이름(구간의 마지막 편집)
         uint64                                   _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
         uint64                                   _editStep;      ///< `getEditStep`
         uint64                                   _savedEditStep; ///< 저장 지점의 편집 단계 번호

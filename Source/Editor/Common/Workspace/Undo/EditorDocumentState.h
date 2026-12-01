@@ -80,9 +80,6 @@ namespace sw::editor
          */
         [[nodiscard]] bool isUnsaved() const { return _history.isUnsaved(); }
 
-        /** @brief 편집 직전 상태를 기록합니다(`EditSnapshotHistory::record` — @p label 은 되돌리기 이름). */
-        bool record( const TSnapshot& before, string_view coalesceKey = {}, string_view label = "Edit" ) { return _history.record( before, coalesceKey, label ); }
-        void endCoalescing() { _history.endCoalescing(); }
         /**
          * @brief Model 의 편집 함수가 쓰는 창구입니다. `edit( 이름, mutate )` 가 mutate 앞에서 전 값을 잡고, 바뀌었을 때만 단계를 올린다.
          * @details 창구는 앞 선언으로 받는다 — 이 헤더는 View 가 Model 헤더를 거쳐 보는 허용 헤더라 막힌 작업 공간 헤더(`DocumentEditRecorder.h`)를 끌 수 없다.

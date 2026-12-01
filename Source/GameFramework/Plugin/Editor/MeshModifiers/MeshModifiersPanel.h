@@ -104,7 +104,7 @@ namespace sw::editor
         /** @brief NumberList 를 행 × 열 표로 그립니다(열 선언이 맞으면 이름 · 종류별 입력칸, 아니면 일반 숫자 열). */
         void drawNumberListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief NumberList 의 칸 하나를 열 종류(실수 · 정수 · 콤보 · 벡터3)에 맞는 입력칸으로 그립니다. 값이 바뀌었으면 true 입니다. */
-        [[nodiscard]] bool drawNumberCell( MeshModifierEditorSubsystem& session, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue );
+        [[nodiscard]] static bool drawNumberCell( const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue );
         /** @brief 씬 오브젝트 고르기 콤보와 "선택 사용" 단추를 그립니다. */
         void drawReferenceParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex );
         /** @brief 참조 목록을 항목마다 고르기 칸 + 위 · 아래 · 복제 · 삭제 단추로 그리고, 끝에 추가 단추를 둡니다. */
@@ -113,10 +113,6 @@ namespace sw::editor
         void drawRegistrationTooltip( const MeshModifierRegistration& registration );
         void drawLatticePoints( MeshModifierEditorSubsystem& session, LatticeModifier& lattice );
         void drawFooter( MeshModifierEditorSubsystem& session );
-        /** @brief 입력칸이 값을 바꾼 직후 부릅니다. 끌기 한 번에 되돌리기 기록을 한 번만 남기고 미리보기를 다시 걸게 합니다. */
-        void recordEdit( MeshModifierEditorSubsystem& session );
-        /** @brief 입력칸을 그린 뒤 부릅니다. 끌기가 끝났으면 다음 편집이 새 기록을 남기게 합니다. */
-        void finishItem();
 
     private:
         MeshModifiersViewModel _model;

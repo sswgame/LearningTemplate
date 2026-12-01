@@ -1,6 +1,6 @@
 /**
  * @file EditSnapshotHistory.h
- * @brief 편집 모델의 스냅샷 되돌리기입니다 — 편집 직전 상태를 명령 스택(`CommandStack`)의 명령 하나로 올리고, 같은 키의 연속 편집(슬라이더 끌기)은 한 명령으로 합칩니다.
+ * @brief 편집 모델의 스냅샷 되돌리기입니다 — 편집 직전 상태를 명령 스택(`CommandStack`)의 명령 하나로 올리고, 끄는 구간(슬라이더 끌기)의 편집은 한 명령으로 올립니다.
  * @details 예전에는 모델마다 자기 되돌리기 · 다시 하기 벡터를 들어 Ctrl+Z · History 창 · 바이트 한도 · 열린 상호작용 거절이 닿지 않았다(명령 이력 네 벌).
  *          지금 기록은 만들 때 받은 `CommandStack`(문서 패널의 스택)이다. 모델은 지금 상태를 만들고(`capture`) 넣는(`apply`) 법만 준다.
  *          명령은 편집 전 값만 들고, 처음 되돌릴 때 그때의 상태를 다시 하기 값으로 잡는다 — 스택 차례상 그때가 편집 직후 상태다.
@@ -51,7 +51,7 @@ namespace sw::editor
             { _pendingBefore = _capture(); } ),
                                 SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view label )
             {
-                (void)record( _pendingBefore, {}, label );
+                pushStep( _pendingBefore, label );
                 _pendingBefore = TSnapshot{}; // 단계가 사본을 쥐었다 — 큰 문서의 전 값을 두 벌 들지 않는다
             } ),
                                 std::move( readInteraction ) );
@@ -68,20 +68,25 @@ namespace sw::editor
         /** @brief 이 기록의 명령을 모두 지웁니다(문서를 새로 읽을 때). */
         void clear() { _recorder.clear(); }
 
-        /**
-         * @brief 편집 직전 상태 @p before 를 명령으로 올립니다. 다시 하기 기록은 스택이 버린다.
-         * @param coalesceKey 비어 있지 않고 방금 올린 명령의 키와 같으면(그 명령이 맨 위일 때) 새 명령을 만들지 않습니다(끌기 한 번이 한 단계).
-         * @return 새 명령을 만들었으면 true, 직전 명령에 합쳤으면 false 입니다.
-         */
-        bool record( const TSnapshot& before, string_view coalesceKey = {}, string_view label = "Edit" )
+        /** @brief 방금 올린 편집을 되돌리고 다시 하기에서도 지웁니다. 편집을 거절해 없던 일로 할 때 씁니다(되돌리기 · 다시 하기는 `getStack` 에만 있다). */
+        void cancelLast() { _recorder.cancelLast(); }
+
+        /** @brief 이 기록의 편집 단계 번호입니다(`SnapshotUndoRecorder::getEditStep` — 저장 지점은 스택이 아니라 기록마다 둔다). */
+        uint64 getEditStep() const { return _recorder.getEditStep(); }
+        void   markSaved() { _recorder.markSaved(); }
+        void   markSavedAt( uint64 editStep ) { _recorder.markSavedAt( editStep ); }
+        void   markUnsaved() { _recorder.markUnsaved(); }
+        bool   isUnsaved() const { return _recorder.isUnsaved(); }
+
+    private:
+        /** @brief 편집 직전 상태 @p before 를 명령으로 올립니다(창구가 부른다). 다시 하기 기록은 스택이 버린다. */
+        void pushStep( const TSnapshot& before, string_view label )
         {
             SW_ASSERT( _capture.isBound() && _apply.isBound() );
-            if ( _recorder.canCoalesce( coalesceKey ) )
-                return false;
             const shared_ptr<Step> pStep = make_shared<Step>( Step{ before, TSnapshot{}, _recorder.getEditStep(), 0, false } );
             const uint64           bytes = measureBytes( before );
             // 편집 단계 번호를 넣기 앞에 옮긴다 — 넣기 콜백(모델의 뒤처리)이 미저장을 물으면 넣은 상태의 답이어야 한다
-            _recorder.push( label, coalesceKey, SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pStep]()
+            _recorder.push( label, SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pStep]()
             {
                 if ( pStep->_bHasAfter == false )
                 {
@@ -98,22 +103,8 @@ namespace sw::editor
             } ),
                             bytes * 2 );
             pStep->_editStepAfter = _recorder.getEditStep(); // push 가 새 번호를 매겼다
-            return true;
         }
 
-        /** @brief 끌기가 끝났음을 알립니다. 다음 편집은 같은 키여도 새 명령입니다. */
-        void endCoalescing() { _recorder.endCoalescing(); }
-        /** @brief 방금 올린 편집을 되돌리고 다시 하기에서도 지웁니다. 편집을 거절해 없던 일로 할 때 씁니다(되돌리기 · 다시 하기는 `getStack` 에만 있다). */
-        void cancelLast() { _recorder.cancelLast(); }
-
-        /** @brief 이 기록의 편집 단계 번호입니다(`SnapshotUndoRecorder::getEditStep` — 저장 지점은 스택이 아니라 기록마다 둔다). */
-        uint64 getEditStep() const { return _recorder.getEditStep(); }
-        void   markSaved() { _recorder.markSaved(); }
-        void   markSavedAt( uint64 editStep ) { _recorder.markSavedAt( editStep ); }
-        void   markUnsaved() { _recorder.markUnsaved(); }
-        bool   isUnsaved() const { return _recorder.isUnsaved(); }
-
-    private:
         struct Step
         {
             TSnapshot _before;

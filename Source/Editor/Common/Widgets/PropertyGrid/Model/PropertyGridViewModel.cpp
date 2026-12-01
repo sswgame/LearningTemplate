@@ -316,6 +316,7 @@ namespace sw::editor
         , _pInstance{ nullptr }
         , _pType{ nullptr }
         , _onEdited{}
+        , _applyEdit{}
         , _isMixed{}
         , _collectEditTargets{}
         , _editSpans{}
@@ -373,6 +374,7 @@ namespace sw::editor
             _targetComponentID = target._componentID;
         }
         _onEdited           = target._onEdited;
+        _applyEdit          = target._applyEdit;
         _isMixed            = target._isMixed;
         _collectEditTargets = target._collectEditTargets;
         return true;
@@ -385,6 +387,7 @@ namespace sw::editor
         _pInstance          = nullptr;
         _pType              = nullptr;
         _onEdited           = {};
+        _applyEdit          = {};
         _isMixed            = {};
         _collectEditTargets = {};
         _targetScope        = EditorPropertyGridScope::None;
@@ -1265,7 +1268,12 @@ namespace sw::editor
         if ( _pObject == nullptr )
         {
             // 씬 밖 대상(환경설정 · 문서) — 주인 패널이 인스턴스 수명을 든다. 지금 적용하고 그 패널에 알린다.
-            if ( request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ) )
+            // 주인이 쓰기를 감싸면(`_applyEdit`) 그 안에서 쓴다. 쓰고 알리면 주인이 전 값을 잡지 못한다.
+            const auto apply = [this, &request]()
+            { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ); };
+            const RowBinding* pRoot    = _applyEdit.isBound() ? findValueBinding( pBinding->_rootRowID ) : nullptr;
+            const bool        bApplied = pRoot != nullptr ? _applyEdit( *pRoot->_pProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
+            if ( bApplied )
                 notifyRowEdited( rowID );
             return;
         }

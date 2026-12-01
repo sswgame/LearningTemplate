@@ -632,7 +632,7 @@
     "Source/GameFramework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp": {"float": 3, "integer": 1},
     "Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp": {"float": 16, "integer": 1},
     "Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersVisualizer.cpp": {"float": 18, "integer": 2},
-    "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.cpp": {"minus-one": 7, "integer": 1},
+    "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.cpp": {"minus-one": 6, "integer": 1},
     "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/BendModifier.cpp": {"float": 2},
     "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/BezierAttractorModifier.cpp": {"float": 6},
     "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/ConformModifier.cpp": {"float": 1},

@@ -15,6 +15,7 @@
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
@@ -26,6 +27,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
@@ -332,6 +334,7 @@ namespace sw::editor
         , _listSourcePosition{}
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
         , _history{ _pDocument->getStack() }
+        , _readWidgetInteraction{}
         , _savedStackText{ string{} }
         , _meshPath{}
         , _sourceBounds{}
@@ -348,7 +351,8 @@ namespace sw::editor
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         { return _stack.makeJSONText( -1 ).value_or( string{} ); } ),
                        SW_DELEGATE_LAMBDA( Delegate<void( const string& )>, [this]( const string& text )
-        { applyStackText( text ); } ) );
+        { applyStackText( text ); } ),
+                       SW_DELEGATE_METHOD( EditSnapshotHistory<string>::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );
     }
 
     MeshModifierEditorSubsystem::~MeshModifierEditorSubsystem() = default;
@@ -431,10 +435,11 @@ namespace sw::editor
         MeshModifierStack restored;
         if ( hasTarget() == false || restored.readJSONText( text ) == false )
             return false;
-        recordUndo();
-        _stack = std::move( restored );
-        _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
-        markDirty();
+        applyEdit( [this, &restored]()
+        {
+            _stack = std::move( restored );
+            _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+        } );
         return true;
     }
 
@@ -442,13 +447,16 @@ namespace sw::editor
     {
         if ( hasTarget() == false || isStackUnsaved() == false )
             return;
-        recordUndo();
-        if ( _savedStackText.has_value() == false || _stack.readJSONText( *_savedStackText ) == false )
+        bool bRestored = false;
+        applyEdit( [this, &bRestored]()
+        {
+            bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
+            _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+        } );
+        if ( bRestored == false )
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
-        else
+        else if ( _history.isHolding() == false )
             _pDocument->markSaved(); // 되돌리기 단계를 남겼지만 내용은 저장한 사이드카와 같다
-        _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
-        markDirty();
     }
 
     void MeshModifierEditorSubsystem::shutdownSubsystem()
@@ -498,15 +506,21 @@ namespace sw::editor
         return _target.isValid() ? findGameObject( _target ) : nullptr;
     }
 
-    void MeshModifierEditorSubsystem::recordUndo()
+    void MeshModifierEditorSubsystem::runEdit( const Delegate<void()>& edit )
     {
-        const expected<string> text = _stack.makeJSONText( -1 );
-        if ( text.has_value() == false )
+        (void)_history.getEditRecorder().edit( "Edit", [&edit]()
         {
-            SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.UndoNotRecorded", "Mesh modifier stack could not be recorded for undo: %# (%#)", text.error().message(), text.error().detail() );
-            return;
-        }
-        _history.record( *text );
+            edit();
+            return true;
+        } );
+        markDirty();
+    }
+
+    EditInteraction MeshModifierEditorSubsystem::readEditInteraction() const
+    {
+        if ( MeshModifierHandleCommand::isDragging() )
+            return EditInteraction::Continuous;
+        return _readWidgetInteraction.isBound() ? _readWidgetInteraction() : EditInteraction::Commit;
     }
 
     void MeshModifierEditorSubsystem::applyStackText( const string& text )
@@ -781,6 +795,16 @@ namespace sw::editor
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
         markDirty();
         return true;
+    }
+
+    bool MeshModifierEditorSubsystem::reloadSidecar()
+    {
+        bool bLoaded = false;
+        applyEdit( [this, &bLoaded]()
+        { bLoaded = loadSidecar(); } );
+        if ( bLoaded && _history.isHolding() == false )
+            _pDocument->markSaved(); // 읽기가 저장 지점을 둔 뒤 단계가 올라갔다 — 읽은 스택이 저장 지점이다
+        return bLoaded;
     }
 
     bool MeshModifierEditorSubsystem::bake( string* pOutPath ) const

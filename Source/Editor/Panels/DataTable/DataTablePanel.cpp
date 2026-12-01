@@ -88,7 +88,7 @@ namespace sw::editor
 
     DataTablePanel::DataTablePanel()
         : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{ getDocumentEditRecorder(), getDocumentCommandStack() } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
+        , _model{ getDocumentEditRecorder(), getDocumentCommandStack(), SW_DELEGATE_FUNCTION( Delegate<EditInteraction()>, &EditorWidgets::getEditInteraction ) } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
         , _localizationFilter{}
         , _newKeyBuffer{}
         , _listVisibleLocalizationIndex{}
@@ -204,7 +204,7 @@ namespace sw::editor
 
         drawLocalizationTools();
         drawLocalizationTable();
-        _model.flushRecordEdit( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
+        _model.flushRecordEdit(); // 놓은 편집을 한 단계로 올린다
     }
 
     void DataTablePanel::drawLocalizationTools()
