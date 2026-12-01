@@ -61,7 +61,7 @@ namespace
         static vector<uint64> runReplication( TaskSubsystem* pTaskManager )
         {
             NetEndpointConfig settings;
-            settings._sendInterval = 1.0 / 60.0;
+            settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             test::LoopbackCluster cluster( 21u );
             connectEndpointCluster( cluster, settings );
 

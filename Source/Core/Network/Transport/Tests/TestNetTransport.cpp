@@ -23,7 +23,7 @@ namespace
         {
             if ( deadline.isExpired() )
                 return false;
-            (void)transport.waitForReceive( 0.05 ); // 데이터그램이 오면 바로 깬다 — 결과는 다음 tryReceive 가 본다
+            (void)transport.waitForReceive( Duration::fromMilliseconds( 50 ) ); // 데이터그램이 오면 바로 깬다 — 결과는 다음 tryReceive 가 본다
         }
         return true;
     }
@@ -56,7 +56,7 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
         closedAddress = closed.getLocalAddress();
     }
     SW_REQUIRE_TRUE( client.send( closedAddress, arrData, 5 ) );
-    (void)client.waitForReceive( 0.02 ); // 돌아올 ICMP 를 잠깐 기다린다(오면 바로 깬다) — 와도 안 와도 아래 받기는 성공해야 한다
+    (void)client.waitForReceive( Duration::fromMilliseconds( 20 ) ); // 돌아올 ICMP 를 잠깐 기다린다(오면 바로 깬다) — 와도 안 와도 아래 받기는 성공해야 한다
     SW_REQUIRE_TRUE( server.send( client.getLocalAddress(), arrData, 3 ) );
     SW_REQUIRE_TRUE( receiveUDPTestDatagramWithin( client, [&]()
     { return client.receive( from, buffer ); } ) );

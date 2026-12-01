@@ -73,7 +73,7 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedW
     using Internal = MMOReplicatorAlwaysRelevantTestInternal;
 
     NetEndpointConfig settings;
-    settings._sendInterval   = 1.0 / 20.0;
+    settings._sendInterval   = Duration::fromMilliseconds( 50 );
     settings._saltSeed       = 7;
     settings._maxConnections = Internal::kClientCount + 2;
     test::LoopbackCluster cluster( 5u );

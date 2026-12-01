@@ -16,10 +16,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     // INetTransport
     // ------------------------------------------------------------------------------
-    bool INetTransport::waitForReceive( float64 timeoutSeconds )
+    bool INetTransport::waitForReceive( Duration timeout )
     {
-        if ( timeoutSeconds > 0.0 )
-            ThreadUtil::sleep( Duration::fromSeconds( timeoutSeconds ) );
+        if ( timeout > Duration::zero() )
+            ThreadUtil::sleep( timeout );
         return false;
     }
 
@@ -148,11 +148,11 @@ namespace sw
         return _pNetwork->takeDatagram( this, outFrom, outBuffer );
     }
 
-    bool LoopbackTransport::waitForReceive( float64 timeoutSeconds )
+    bool LoopbackTransport::waitForReceive( Duration timeout )
     {
         // 날아가는 것을 여기서도 배달한다 — 엔드포인트 스레드는 다음 기한까지 자므로 다른 엔드포인트의 `update` 가 배달해 주기를 기다리면 그 기한만큼 늦는다.
         // 소켓처럼 깨울 수단이 없어 짧게 나눠 자며 받은 편지함과 깨움(`wake`)을 본다.
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( timeoutSeconds * constant::time::kMillisecondsPerSecond ) ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         for ( ;; )
         {
             _pNetwork->deliverInFlight();

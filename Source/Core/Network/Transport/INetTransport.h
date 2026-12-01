@@ -16,6 +16,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /** @brief 받은 데이터그램 하나입니다. 일괄 받기(`receiveBatch`)가 채우며, 버퍼는 부른 쪽이 다시 쓴다(할당을 되풀이하지 않는다). */
     struct NetReceivedDatagram
     {
@@ -57,14 +59,14 @@ namespace sw
         /** @brief 시간이 흐릅니다 — 루프백은 날아가는 패킷을 배달하고, 흉내는 때가 된 패킷을 안쪽 전송에 넘긴다. UDP 는 하는 일이 없다. */
         virtual void update( float64 time ) { (void)time; }
         /**
-         * @brief 받을 것이 생기거나 @p timeoutSeconds 가 지나거나 `wake` 가 불릴 때까지 잠듭니다. 받을 것이 있으면 true 입니다(전용 네트워크 스레드가 바쁘게 돌지 않게).
+         * @brief 받을 것이 생기거나 @p timeout 이 지나거나 `wake` 가 불릴 때까지 잠듭니다. 받을 것이 있으면 true 입니다(전용 네트워크 스레드가 바쁘게 돌지 않게).
          * @details 기본은 그냥 잔다 — 깨어날 수단이 없는 전송도 제한 시간마다 `update` 가 돈다.
          */
-        virtual bool waitForReceive( float64 timeoutSeconds );
+        virtual bool waitForReceive( Duration timeout );
         /**
          * @brief `waitForReceive` 에서 자는 스레드를 깨웁니다. 아무 스레드에서나 부른다 — 다른 스레드가 보낼 것을 넣었을 때(GameNetworkingSockets `WakeSteamDatagramThread`).
          * @details 잠들기 전에 불려도 다음 `waitForReceive` 가 바로 돌아온다(깨움을 잃지 않는다). 기본은 아무것도 하지 않는다 — 그런 전송은 기다리는 쪽이
-         *          제한 시간(`NetEndpointThreadConfig::_maxWaitSeconds`)마다 돈다.
+         *          제한 시간(`NetEndpointThreadConfig::_maxWait`)마다 돈다.
          */
         virtual void wake() {}
     };
@@ -85,7 +87,7 @@ namespace sw
         NetAddress         getLocalAddress() const override { return _address; }
         void               update( float64 time ) override;
         /** @brief 날아가는 패킷을 배달하며(`LoopbackNetwork::deliverInFlight`) 받은 편지함을 짧게 나눠 봅니다 — 엔드포인트 스레드는 다음 기한까지 자므로 남의 `update` 를 기다리지 않는다. */
-        bool waitForReceive( float64 timeoutSeconds ) override;
+        bool waitForReceive( Duration timeout ) override;
         void wake() override;
 
         // 망이 부릅니다 — 망의 잠금을 잡은 채로.

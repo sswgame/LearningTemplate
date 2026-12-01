@@ -3,6 +3,7 @@
 #include "Core/Network/Transport/StreamNetTransport.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Network/NetProtocol.h"
 
 #include <chrono>
@@ -149,12 +150,12 @@ namespace sw
         return true;
     }
 
-    bool StreamNetTransport::waitForReceive( float64 timeoutSeconds )
+    bool StreamNetTransport::waitForReceive( Duration timeout )
     {
         UniqueLock<mutex> lock{ _mutex };
-        if ( timeoutSeconds > 0.0 )
+        if ( timeout > Duration::zero() )
         {
-            _receivedCondition.wait_for( lock, std::chrono::duration<float64>( timeoutSeconds ), [this]
+            _receivedCondition.wait_for( lock, std::chrono::nanoseconds( timeout.toNanoseconds() ), [this]
             { return _listInbox.empty() == false || _bWakeRequested == SW_TRUE; } );
         }
         _bWakeRequested = SW_FALSE;

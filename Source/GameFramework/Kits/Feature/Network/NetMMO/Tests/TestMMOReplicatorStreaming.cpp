@@ -325,7 +325,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     SW_EXPECT_LOG( "MMOReplicator.ObserverStreamingTooLarge" );
     SW_EXPECT_LOG( "MMOReplicator.ObserverStreamingUnknown" );
     NetEndpointConfig settings;
-    settings._sendInterval   = 1.0 / 20.0;
+    settings._sendInterval   = Duration::fromMilliseconds( 50 );
     settings._saltSeed       = 11;
     settings._maxConnections = 4;
     test::LoopbackCluster cluster( 3u );
@@ -445,7 +445,7 @@ namespace
         [[nodiscard]] bool initialize()
         {
             NetEndpointConfig settings;
-            settings._sendInterval   = 1.0 / 20.0;
+            settings._sendInterval   = Duration::fromMilliseconds( 50 );
             settings._saltSeed       = 17;
             settings._maxConnections = kClientCount + 2;
             if ( _cluster.addEndpoint( 4300, settings ).has_value() == false )

@@ -40,7 +40,7 @@ namespace sw
         /** @brief 리눅스는 `recvmmsg` 로 한 번에 받는다. 한도를 넘는 데이터그램은 걸러 낸다. */
         int32      receiveBatch( NetReceivedDatagram* pOut, int32 maxCount ) override;
         NetAddress getLocalAddress() const override { return _localAddress; }
-        bool       waitForReceive( float64 timeoutSeconds ) override;
+        bool       waitForReceive( Duration timeout ) override;
         void       wake() override;
 
     private:
