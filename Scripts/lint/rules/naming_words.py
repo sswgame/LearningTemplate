@@ -75,6 +75,7 @@ KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하�
 RATCHET_COMMAND = "py -3 -m Scripts lint naming-words --ratchet"
 #: 이름 이력 표 맨 끝에 고정하는 표지 줄. 갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다(2026-11-28). 새 줄은 늘 이 위에 들어간다.
 BANNED_NAMES_END_KEY = "~"
+BANNED_NAMES_ADVICE = re.compile(r"^([A-Za-z_]\w*) — ")   # 이름 이력 줄의 안내 `새 이름 — 까닭`
 BANNED_NAMES_END_TEXT = "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
 
 
@@ -86,6 +87,34 @@ def find_banned_names_end_problem(banned: Mapping[str, str]) -> list[str]:
     after = names[names.index(BANNED_NAMES_END_KEY) + 1:] if BANNED_NAMES_END_KEY in names else []
     return [f"[banned-names-end] {get_table_path('naming-words', 'BannedNames')}: 끝 표지 \"{BANNED_NAMES_END_KEY}\" 가 맨 끝 줄이 아니다"
             + (f" — 표지 뒤의 {', '.join(after)} 를 표지 위로 옮긴다" if after else " — 표지 줄이 없다")]
+
+
+def get_banned_new_name(advice: str) -> str | None:
+    """이름 이력 줄의 안내(`새 이름 — 까닭`)가 가리키는 새 이름. 식별자로 시작하지 않는 안내(`지움 — …`)는 None."""
+    match = BANNED_NAMES_ADVICE.match(advice)
+    return match.group(1) if match is not None else None
+
+
+def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[str]:
+    """
+    이름 이력 표에서 옛 이름 → 새 이름을 따라가다 처음 이름으로 돌아오는 고리(A → B → A, A → A)마다 실패 한 줄.
+    고리 안의 이름은 모두 금지라 어느 쪽으로 써도 린트가 막는다. 개명을 되돌리고 앞 줄을 남기거나 두 갈래가 반대로 바꾸면 생긴다.
+    """
+    map_next = {old: new for old, advice in banned.items() if (new := get_banned_new_name(advice)) is not None and new in banned}
+    list_problem: list[str] = []
+    set_done: set[str] = set()
+    for start in map_next:
+        list_path: list[str] = []
+        name: str | None = start
+        while name is not None and name not in set_done and name not in list_path:
+            list_path.append(name)
+            name = map_next.get(name)
+        if name is not None and name in list_path:
+            cycle = list_path[list_path.index(name):]
+            list_problem.append(f"[banned-names-cycle] {get_table_path('naming-words', 'BannedNames')}: 옛 이름이 서로를 새 이름으로 짚는다 "
+                                f"({' → '.join([*cycle, name])}) — 지금 쓰는 이름의 줄을 지운다")
+        set_done.update(list_path)
+    return list_problem
 BASELINE_COMMENT = ("naming-words 의 기준선 — 파일 → 판정 종류(판정:막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름만 둔다. "
                     "줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 FUNCTION = re.compile(r"\b_?([a-z][a-z0-9]*)[A-Z]\w*\s*\(")
@@ -542,7 +571,7 @@ class NamingWordsRule(LintRule):
             table.mark_used(section, name)
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []
         return (list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo)
-                + find_banned_names_end_problem(self.names.banned_names))
+                + find_banned_names_end_problem(self.names.banned_names) + find_banned_names_cycle_problem(self.names.banned_names))
 
     baseline_comment = BASELINE_COMMENT
 
@@ -591,6 +620,8 @@ class NamingWordsRule(LintRule):
         assert find_code_problems("CombatHealth health; int getCombatHealthRatio();", table_names)["banned"] == {"CombatHealth"}, "통째 이름만 막는다"
         assert find_banned_names_end_problem({"A": "a", "~": "끝"}) == [] and len(find_banned_names_end_problem({"A": "a", "~": "끝", "B": "b"})) == 1   # 양성: 표지 뒤 줄. 음성: 표지가 끝
         assert len(find_banned_names_end_problem({"A": "a"})) == 1   # 양성: 표지 없음
+        assert len(find_banned_names_cycle_problem({"OldA": "OldB — x", "OldB": "OldA — y", "Self": "Self — z", "~": "끝"})) == 2   # 양성: 반대 방향 짝 · 제자리
+        assert find_banned_names_cycle_problem({"OldA": "OldB — x", "OldB": "NewC — y", "Gone": "지움 — z"}) == []   # 음성: 끝나는 사슬
         overlap = dict(table, _bannedNames={"YawUtil": "a", "YawUtil::fromWorld": "b", "Gone": "c", "new-names": "d"})
         assert NameTable(overlap).find_banned_names("x = YawUtil::fromWorld( v ); new-names;") == ["YawUtil", "new-names"], "표 차례로 엮은 것과 같다 — 앞 이름(YawUtil)이 이기고, 글에 없는 이름은 엮지 않는다"
 

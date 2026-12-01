@@ -21,6 +21,7 @@
 - 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_bFooBar` → `fooBar`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
   (`--force`, 쌍 표는 데이터를 손으로 옮긴 뒤 `"serializedName": false`).
 - 옛 이름을 `_bannedNames`(`rename_files.BANNED_NAMES_PATH`)에 올려 다른 갈래 · 붙여 넣은 코드가 되살리지 못하게 하고 이름 기준선을 줄인다(`--no-ban`, 쌍 표는 `"ban": false`).
+  새 이름이 표의 옛 이름이면 거절한다. 그 줄이 옛 이름을 가리키면(되돌리기) 받고 그 줄을 지운다 — 남기면 A → B → A 고리가 된다.
   개명이 저장소에 남기는 것은 이 줄(옛 이름 → 새 이름 안내)뿐이다 — 쌍 표는 끝난 일의 기록이라 저장소 밖에 두고, 기록은 git 이 갖는다.
 - `--reapply`(쌍 없이): 옛 바탕 갈래를 합친 뒤 금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)로 아직 남은 옛 이름을 바꾼다. 안내가 식별자로 시작하지 않거나
   `reapply 하지 않는다` 를 적은 줄은 건너뛴다.
@@ -56,6 +57,7 @@ from refactor.rename_files import (
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
 from common.cpp_text import is_reflection_input
+from lint.rules.naming_words import get_banned_new_name
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.
@@ -294,6 +296,13 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
                    external: dict[str, str]) -> tuple[int, dict[str, tuple[str, str]]]:
     """쌍마다 안전 규칙을 본다. (문제 수, 옛 멤버 이름 → 함께 바꿀 직렬화 이름 쌍)."""
     problems = 0
+    banned: dict[str, str] = require_table(root / BANNED_NAMES_PATH)["_bannedNames"]
+    for pair in list_pair:
+        old, new = pair.get("old", ""), pair.get("new", "")
+        # 새 이름이 금지된 옛 이름이면 바꾼 즉시 린트가 막는다. 그 줄이 old 를 가리키면 되돌리기라 받고, 그 줄은 rename_all 이 지운다(새 방향이 정본).
+        if not options.reapply and new in banned and get_banned_new_name(banned[new]) != old:
+            print(f"{TAG} 거절 {old} → {new}: 새 이름이 금지 이름 표 {BANNED_NAMES_PATH} 의 옛 이름이다({new}: {banned[new]})", file=sys.stderr)
+            problems += 1
     for pair in list_pair:
         # 저장소 전체 개명은 바깥 필드 · 함수를 부르는 자리까지 바꾼다. paths 범위(지역 이름)와 --reapply 는 멤버 접근 자리만 두고 바꾼다.
         header = external.get(pair.get("old", ""))
@@ -400,6 +409,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
     set_moved_away: set[Path] = set()
     list_move: list[tuple[Path, Path]] = []
     naming_path = root / BANNED_NAMES_PATH
+    banned = require_table(naming_path)["_bannedNames"]
     naming_table: dict | None = None
     set_changed: set[Path] = set()
     list_skipped: list[str] = []
@@ -444,14 +454,20 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             set_changed.discard(path)
             set_changed.add(target)
             print(f"    파일 {path.relative_to(root).as_posix()} → {target.name}")
-        if pair.get("ban", not pair.get("paths")) is False or options.no_ban:   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
-            continue
-        if header is not None:   # 바깥 철자를 막으면 naming-words 가 바깥 형식의 필드 · 함수를 쓰는 자리까지 잡는다
+        ban = pair.get("ban", not pair.get("paths")) is not False and not options.no_ban   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
+        if ban and header is not None:   # 바깥 철자를 막으면 naming-words 가 바깥 형식의 필드 · 함수를 쓰는 자리까지 잡는다
             print(f"    {old} 는 바깥 헤더 {header} 와 같은 철자라 금지 이름 표에 올리지 않는다")
+            ban = False
+        revert = not options.reapply and new in banned   # 검증이 받은 금지 새 이름은 되돌리기뿐이다 — 반대 방향 줄을 남기면 A → B → A 고리다
+        if not ban and not revert:
             continue
         try:
             table = json.loads(map_text[naming_path]) if naming_path in map_text else require_table(naming_path)
-            table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}"   # 날짜 · 이력은 git 에 둔다. 끝에 붙은 새 키는 dump_naming_table 이 표지 위로 옮긴다
+            if revert:
+                del table["_bannedNames"][new]
+                print(f"    금지 이름 표에서 되돌린 이름 {new} 의 줄을 지웠다")
+            if ban:
+                table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}"   # 날짜 · 이력은 git 에 둔다. 끝에 붙은 새 키는 dump_naming_table 이 표지 위로 옮긴다
             map_text[naming_path] = dump_naming_table(table)
         except (KeyError, TypeError, ValueError) as error:
             print(f"{TAG} 거절 {old} → {new}: 금지 이름 표 {BANNED_NAMES_PATH} 를 고칠 수 없다({error})", file=sys.stderr)
@@ -517,9 +533,6 @@ def read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:
     return read_json(resolved)
 
 
-ADVICE_NEW_NAME = re.compile(r"^([A-Za-z_]\w*) — ")
-
-
 def read_banned_pairs(root: Path, list_file: Sequence[Path]) -> list[dict]:
     """
     금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)를 쌍으로 — 추적 파일에 옛 이름이 아직 남은 것만(옛 바탕 갈래를 합친 자리). 안내가 식별자로 시작하지 않거나
@@ -532,7 +545,7 @@ def read_banned_pairs(root: Path, list_file: Sequence[Path]) -> list[dict]:
             set_word.update(re.findall(r"[A-Za-z_]\w*", read_text(path)))
     list_pair = []
     for old, advice in sorted(banned.items()):
-        match = ADVICE_NEW_NAME.match(advice)
-        if old in set_word and match is not None and "reapply 하지 않는다" not in advice and match.group(1) != old:
-            list_pair.append({"old": old, "new": match.group(1), "why": advice, "ban": False})
+        new = get_banned_new_name(advice)
+        if old in set_word and new is not None and "reapply 하지 않는다" not in advice and new != old:
+            list_pair.append({"old": old, "new": new, "why": advice, "ban": False})
     return list_pair

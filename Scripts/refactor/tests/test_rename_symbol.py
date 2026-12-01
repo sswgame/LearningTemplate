@@ -4,7 +4,7 @@
 - C 계열 · 파이썬 소스의 문자열 안은 기본으로 건너뛰고, `--include-strings` 면 함께 바꾼다.
 - 새 이름이 코드에 이미 있으면 멈추고, `--force` 면 바꾼다.
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만)은 거절한다.
-- 옛 이름을 `_bannedNames` 에 올린다(까닭과 날짜를 적는다).
+- 옛 이름을 `_bannedNames` 에 올린다(까닭과 날짜를 적는다). 새 이름이 표의 옛 이름이면 거절하고, 되돌리기는 반대 방향 줄을 지운다.
 - 형식 이름과 같은 줄기의 파일(`Old.h` · `TestOld.cpp`)을 `git mv` 로 옮긴다. 옮길 자리가 이미 있으면 아무 파일도 바꾸지 않고, 적용 중 실패하면 되돌린다.
 - `--reapply` 는 새 이름이 이미 있어도 남은 옛 이름을 마저 바꾼다(병합 뒤 다시 돌리기).
 - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import command  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_end_problem  # noqa: E402
+from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_files import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
@@ -341,6 +341,29 @@ class RenameSymbolTest(unittest.TestCase):
         pairs = self.write_pairs([{"old": "readNewWidget", "new": "readOtherWidget", "why": "t", "shaders": True}])
         self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Content/shaders/probe.hlsli"), "float4 readOtherWidget( uint index );\n")
+
+    def test_banned_new_name_is_refused_except_revert(self) -> None:
+        """금지 표의 옛 이름으로 바꾸면 거절하고, 되돌리기(그 줄이 지금 이름을 가리킨다)는 받아 반대 방향 줄을 지운다 — 표에 A → B → A 고리를 남기지 않는다."""
+        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        table = json.loads(self.read(BANNED_NAMES_PATH))
+        table["_bannedNames"]["GoneWidgetPanel"] = "OtherWidgetPanel — 다른 이름으로 바꿨다"
+        self.write(BANNED_NAMES_PATH, dump_naming_table(table))
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertNotEqual(run_rename(self.root, ["NewWidgetPanel=GoneWidgetPanel"]), 0)
+        self.assertIn("금지 이름 표", stderr.getvalue())
+        self.assertIn("struct NewWidgetPanel", self.read("Source/Engine/NewWidgetPanel.h"))
+        self.assertEqual(run_rename(self.root, ["NewWidgetPanel=OldWidgetPanel", "--force"]), 0)   # 되돌리기 — 헤더 문자열에 옛 철자가 남아 겹침 검사를 끈다
+        self.assertIn("struct OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"))
+        banned = json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]
+        self.assertNotIn("OldWidgetPanel", banned)
+        self.assertTrue(banned["NewWidgetPanel"].startswith("OldWidgetPanel — "))
+        self.assertEqual(find_banned_names_cycle_problem(banned), [])
+
+    def test_reverse_pair_is_a_table_problem(self) -> None:
+        self.assertEqual(len(find_banned_names_cycle_problem({"OldWidgetPanel": "NewWidgetPanel — a", "NewWidgetPanel": "OldWidgetPanel — b"})), 1)
+        self.assertEqual(len(find_banned_names_cycle_problem({"OldA": "OldB — a", "OldB": "OldC — b", "OldC": "OldA — c"})), 1)
+        self.assertEqual(find_banned_names_cycle_problem({"OldA": "OldB — a", "OldB": "NewC — b"}), [])
 
     def test_reapply_reads_the_banned_names_table(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
