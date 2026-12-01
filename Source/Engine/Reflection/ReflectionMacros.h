@@ -59,6 +59,98 @@ namespace sw::generated
     struct Registrar;
 } // namespace sw::generated
 
+namespace sw
+{
+    /**
+     * @brief `REFLECT_BODY` 형식의 정규 이름(`sw::Foo`)을 그 형식 안 정적 함수의 `__PRETTY_FUNCTION__` 에서 잘라 담습니다(`swStaticTypeName`).
+     * @details `StaticType()` 의 놓친 경로가 이 이름으로 레지스트리를 찾아 헤더 인라인으로 끝난다. 생성 .cpp 의 함수로 두면 형식에 모듈 API 매크로가 없을 때
+     *          다른 모듈에서 링크가 진다(언리얼은 UHT 가 `StaticClass` 에 모듈 API 를 붙여 막는 자리). 생성 코드가 이 이름이 파서의 FQN 과 같은지
+     *          `static_assert` 로 본다. 이름 없는 이름공간 마디(`(anonymous namespace)`)는 파서 FQN 처럼 뺀다. 컴파일러는 clang 하나다(`Clang.cmake`).
+     */
+    struct ReflectTypeName
+    {
+        static constexpr size_t kCapacity = 256;
+
+        utf8   _text[kCapacity]{};
+        size_t _length{ 0 };
+
+        constexpr explicit ReflectTypeName( const utf8* pSignature )
+        {
+            constexpr utf8   kMarker[]           = "::swStaticTypeName(";
+            constexpr utf8   kAnonymousScope[]   = "(anonymous ";
+            constexpr size_t kAnonymousScopeSize = sizeof( kAnonymousScope ) - 1;
+            constexpr size_t kScopeSeparatorSize = sizeof( "::" ) - 1;
+            const size_t     markerAt            = find( pSignature, kMarker );
+            size_t           begin               = markerAt;
+            while ( begin > 0 )
+            {
+                const utf8 character = pSignature[begin - 1];
+                // 이름 없는 이름공간 마디만 띄어쓰기를 품는다
+                const bool bAnonymousSpace =
+                    character == ' ' && begin >= kAnonymousScopeSize && startsWith( pSignature + begin - kAnonymousScopeSize, kAnonymousScope );
+                if ( ( character == ' ' && bAnonymousSpace == false ) || character == '*' || character == '&' )
+                    break;
+                --begin;
+            }
+            for ( size_t index = begin; index < markerAt; )
+            {
+                const utf8 character = pSignature[index];
+                if ( character == '(' || character == '{' )
+                {
+                    const utf8 closing = character == '(' ? ')' : '}';
+                    while ( index < markerAt && pSignature[index] != closing )
+                        ++index;
+                    index += 1 + kScopeSeparatorSize; // 닫는 괄호와 뒤따르는 `::`
+                    continue;
+                }
+                if ( _length + 1 >= kCapacity )
+                    failMalformedSignature();
+                _text[_length++] = character;
+                ++index;
+            }
+            if ( _length == 0 )
+                failMalformedSignature();
+        }
+
+        constexpr const utf8* c_str() const noexcept { return _text; }
+
+        constexpr bool isSame( const utf8* pText ) const noexcept
+        {
+            for ( size_t index = 0; index < _length; ++index )
+            {
+                if ( pText[index] != _text[index] )
+                    return false;
+            }
+            return pText[_length] == '\0';
+        }
+
+        /** @brief 상수가 아닌 함수입니다. 시그니처 모양이 다르거나 이름이 너무 길면 상수 평가가 멈추고 컴파일 오류에 이 이름이 보인다. */
+        static void failMalformedSignature() noexcept {}
+
+    private:
+        static constexpr bool startsWith( const utf8* pText, const utf8* pPrefix ) noexcept
+        {
+            for ( ; *pPrefix != '\0'; ++pText, ++pPrefix )
+            {
+                if ( *pText != *pPrefix )
+                    return false;
+            }
+            return true;
+        }
+
+        static constexpr size_t find( const utf8* pText, const utf8* pNeedle )
+        {
+            for ( size_t index = 0; pText[index] != '\0'; ++index )
+            {
+                if ( startsWith( pText + index, pNeedle ) )
+                    return index;
+            }
+            failMalformedSignature();
+            return 0;
+        }
+    };
+} // namespace sw
+
 #if defined( __REFLECT_PARSER__ )
     /**
      * @brief 리플렉션 대상 타입을 표시합니다. 선택 플래그: Abstract, Static
@@ -119,9 +211,11 @@ namespace sw::generated
     #define REFLECT_INTERFACE( InterfaceType, PortMember ) static_assert( true, "REFLECT_INTERFACE" )
 
     /**
-     * @brief StaticType() 을 인라인으로 정의합니다. 적중 경로는 클래스의 캐시 칸(`swStaticTypeCache`)을 세대 비교 하나로 읽고, 놓치면 .gen.cpp 의 `swFindStaticType` 이 찾습니다.
-     * @details 캐스트(`castTo<T>`)가 매번 생성 .cpp 로 가는 호출(게임 타입이면 DLL 경계)을 치르지 않는다 — 언리얼 `StaticClass()` 와 같은 자리. 핫 리로드 · 등록 · 해제는
-     *          세대를 올려 다음 한 번만 다시 찾는다(`TypeLookupCache`). 모듈마다 칸의 사본이 생겨도 저마다 같은 답을 찾는다.
+     * @brief StaticType() 을 인라인으로 정의합니다. 적중 경로는 클래스의 캐시 칸(`swStaticTypeCache`)을 세대 비교 하나로 읽고, 놓치면 `swFindStaticType` 이
+     *        형식 이름(`swStaticTypeName`)으로 레지스트리를 찾습니다.
+     * @details 언리얼 `StaticClass()` 자리다. 핫 리로드 · 등록 · 해제는 세대를 올려 다음 한 번만 다시 찾는다(`TypeLookupCache`). 모듈마다 칸의 사본이 생겨도
+     *          저마다 같은 답을 찾는다. 세 함수 모두 헤더 인라인이라 형식에 모듈 API 매크로가 없어도 다른 모듈이 링크된다(바깥으로 나가는 호출은 Engine 의
+     *          `TypeLookupCache::findSlow` 하나).
      * @note 본문에 주석을 넣지 마십시오. 주석 줄에 줄 이음(\)이 빠지면 매크로가 거기서 끊기고
      *       나머지 줄이 네임스페이스 스코프로 새어 나갑니다.
      */
@@ -135,7 +229,14 @@ namespace sw::generated
             const ::sw::TypeInfo* pCachedType = nullptr;                                             \
             return swStaticTypeCache.tryGetCached( pCachedType ) ? pCachedType : swFindStaticType(); \
         }                                                                                            \
-        static const ::sw::TypeInfo*              swFindStaticType();                                \
+        static constexpr ::sw::ReflectTypeName swStaticTypeName()                                    \
+        {                                                                                            \
+            return ::sw::ReflectTypeName{ __PRETTY_FUNCTION__ };                                     \
+        }                                                                                            \
+        static const ::sw::TypeInfo* swFindStaticType()                                              \
+        {                                                                                            \
+            return swStaticTypeCache.findSlow( swStaticTypeName().c_str() );                         \
+        }                                                                                            \
         static inline const ::sw::TypeLookupCache swStaticTypeCache{};                               \
         auto                                      swReflectSelf() const -> decltype( this )
 #endif
