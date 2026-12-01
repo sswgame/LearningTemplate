@@ -94,7 +94,8 @@ namespace sw
          * @brief 스텝이 바꾸는 상태(바디 자세 · 속도 · 잠 · 접촉 캐시와 웜스타트 충격량)를 @p outBytes 에 뜹니다. 스텝 밖에서 부릅니다.
          * @details 리플레이 키가 싣는다. 키로 되돌린 뒤 다음 스텝이 기록과 같으려면 자세만이 아니라 접촉 캐시까지 같아야 한다(Jolt Docs/Architecture.md
          *          "Rolling Back a Simulation"). 바디는 (사용자 값, 같은 사용자 값 안의 핸들 차례)로 짝짓는다. 닿아 있는 바디 쌍(`PhysicsContactTracker`)도 싣는다.
-         *          관절 구속 · 캐릭터 · 소프트 바디는 싣지 않는다. 뜰 수 없으면(구현 고유 실패) 오류를 남기고 false 입니다.
+         *          관절 · 바퀴 차의 구속 상태는 두 바디의 짝으로, 캐릭터는 바디와 같은 (사용자 값, 차례)로 짝지어 싣는다. 소프트 바디는 싣지 않는다.
+         *          뜰 수 없으면(구현 고유 실패) 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const
         {
@@ -106,7 +107,7 @@ namespace sw
          * @param mapUserData 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
          *        (`GameStateSnapshot::readEnvelope`). 같은 값이면 제 값으로 가는 칸을 넣는다. 표에 없는 사용자 값이 있으면 오류다.
          * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`). 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
-         *          엔진 핸들은 그대로다. 짝이 없는 바디가 있거나(더해지거나 빠진 바디), 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
+         *          엔진 핸들은 그대로다. 짝이 없는 바디 · 관절 · 캐릭터가 있거나(더해지거나 빠진 것), 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
         {

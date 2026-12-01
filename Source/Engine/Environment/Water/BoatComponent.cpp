@@ -3,6 +3,7 @@
 #include "Engine/Environment/Water/BoatComponent.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Environment/Water/BuoyancyComponent.h"
@@ -69,7 +70,7 @@ namespace sw
 
     float32 BoatComponent::computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle )
     {
-        return forceRate * forwardWaterSpeed * MathUtil::sin( rudderAngle );
+        return forceRate * forwardWaterSpeed * DeterministicMathUtil::sin( rudderAngle );
     }
 
     bool BoatComponent::computeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle )
@@ -80,7 +81,7 @@ namespace sw
         const float32 forwardLength = forward.getLength();
         if ( windLength <= MathUtil::kEpsilon || forwardLength <= MathUtil::kEpsilon )
             return false;
-        outAngle = MathUtil::acos( MathUtil::clamp( wind.dot( forward ) / ( windLength * forwardLength ), -1.0f, 1.0f ) );
+        outAngle = DeterministicMathUtil::acos( MathUtil::clamp( wind.dot( forward ) / ( windLength * forwardLength ), -1.0f, 1.0f ) );
         return true;
     }
 
@@ -138,8 +139,8 @@ namespace sw
         const float3 angularVelocity = pScene->getAngularVelocity( body );
         _state._forwardSpeed         = linearVelocity.dot( forward );
         _state._yawRate              = angularVelocity._y;
-        _state._roll                 = MathUtil::asin( MathUtil::clamp( right._y, -1.0f, 1.0f ) );
-        _state._pitch                = MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
+        _state._roll                 = DeterministicMathUtil::asin( MathUtil::clamp( right._y, -1.0f, 1.0f ) );
+        _state._pitch                = DeterministicMathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
         recordTilt( _state._roll, _state._pitch, fixedDeltaTime );
 
         // 잠긴 비율은 같은 오브젝트의 폰툰이 정한다(뜨기의 정본). 물 밖이면 키 · 노 · 저항이 없다.
