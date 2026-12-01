@@ -72,7 +72,7 @@ namespace sw
      * @brief 엔진 내장 캐시의 등록표입니다. 정적 초기화에서 채우고 `AssetManager` 생성자가 읽습니다.
      * @details 등록 순서는 링크 순서라 정해져 있지 않습니다. 매니저는 만든 뒤 종류 이름 순으로 늘어놓아 비우기 순서를 고정합니다.
      */
-    class SW_API BuiltInAssetCacheRegistry : public NamedEntryRegistry<BuiltInAssetCacheRegistration>
+    class BuiltInAssetCacheRegistry : public NamedEntryRegistry<BuiltInAssetCacheRegistration>
     {
     public:
         /** @brief 지금까지 올라온 등록 줄입니다(올린 순서). */
