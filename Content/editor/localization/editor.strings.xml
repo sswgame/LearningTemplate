@@ -1679,7 +1679,7 @@
 		</entry>
 		<entry key="EdField.Label" source="Label">
 			<origins>
-				<item>Source/Editor/SelfTest/EditorGeneralSelfTests.cpp</item>
+				<item>Source/Editor/Common/GUI/Tests/EditorGUISelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.LatencyMs" source="Latency (ms)">
@@ -3013,7 +3013,7 @@
 		<entry key="EdSection.GPUMemory" source="GPU Memory">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-				<item>Source/Editor/SelfTest/EditorGeneralSelfTests.cpp</item>
+				<item>Source/Editor/Panels/Profiler/Tests/ProfilerSelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.GPUPasses" source="GPU Passes">

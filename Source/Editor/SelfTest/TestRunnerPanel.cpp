@@ -16,6 +16,7 @@
 #include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -187,7 +188,7 @@ namespace sw::editor
         if ( _bSelfTestListDirty == SW_TRUE )
         {
             _bSelfTestListDirty = SW_FALSE;
-            _selfTests.setCases( test::TestRunner::collectMatchingCaseNames( EditorSelfTestRunner::kDefaultFilter, EditorSelfTestRunner::kSourceFolder ) );
+            _selfTests.setCases( test::TestRunner::collectMatchingCaseNames( EditorSelfTestCase::kDefaultFilter, EditorSelfTestCase::kSourceFolder ) );
         }
 
         ImGui::SetNextItemWidth( 220.0f * EditorThemeUtil::getDPIScale() );

@@ -1,0 +1,47 @@
+/**
+ * @file EditorSelfTestProbe.h
+ * @brief 에디터 자체 테스트 케이스가 함께 쓰는 프로브 도우미입니다(프로브 창 · 프로브 오브젝트 · 이번 프레임 테이블 찾기).
+ * @details 케이스는 다루는 층의 `Tests/` 폴더에 흩어져 있어, 여러 파일이 쓰는 도우미를 이 한 곳에 둔다. ImGui 프레임 안에서만 부른다.
+ */
+#pragma once
+#include "Core/Foundation/TypeAliases.h"
+
+struct ImGuiTable;
+
+namespace sw
+{
+    class GameObjectManager;
+} // namespace sw
+
+namespace sw::test
+{
+    class TestStepContext;
+} // namespace sw::test
+
+namespace sw::editor
+{
+    /** @brief 자체 테스트 프로브 도우미입니다(전부 static). */
+    struct EditorSelfTestProbe
+    {
+        /** @brief 테스트가 위젯을 그리는 창 이름입니다. 위젯은 창 안에서만 그릴 수 있습니다. */
+        static constexpr const utf8* kProbeWindowName = "##EditorSelfTestProbe";
+
+        /** @brief 두 값의 차가 @p tolerance 이하면 true 입니다(경계 포함). */
+        static bool isNear( float32 left, float32 right, float32 tolerance ) { return ( left - right ) <= tolerance && ( right - left ) <= tolerance; }
+
+        /** @brief 주 뷰포트 안에 프로브 창을 엽니다. 부른 쪽이 `ImGui::End()` 로 닫습니다. */
+        static void beginProbeWindow();
+
+        /** @brief 활성 씬의 오브젝트 매니저입니다. 없으면 실패로 적고 nullptr 입니다. */
+        static GameObjectManager* getActiveManager( test::TestStepContext& context );
+
+        /** @brief 테스트가 만든 오브젝트를 지우고 선택을 비웁니다. */
+        static void destroyProbeObject( uint64 objectID );
+
+        /** @brief 이 프레임에 그려진 테이블 중 첫 열이 `pFirstColumn` 이고 마지막 열이 `pLastColumn` 인 것을 찾습니다. 없으면 nullptr 입니다. */
+        static ImGuiTable* findActiveTable( const utf8* pFirstColumn, const utf8* pLastColumn, int32 columnCount );
+
+        /** @brief 이름이 `pTabName` 인 탭을 가진 탭 바를 찾아 그 탭을 다음 프레임에 선택하게 합니다. 찾으면 true 입니다. */
+        static bool queueTabFocus( const utf8* pTabName );
+    };
+} // namespace sw::editor

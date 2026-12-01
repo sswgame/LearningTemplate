@@ -18,6 +18,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorPlayToolbar.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -38,7 +39,6 @@
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Scene/HistoryPanel.h"
 #include "Editor/Panels/Scene/SceneViewPanel.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 

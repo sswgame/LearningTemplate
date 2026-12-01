@@ -1,10 +1,10 @@
 #include "pch.h"
 
+#include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

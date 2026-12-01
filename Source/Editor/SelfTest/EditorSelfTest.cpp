@@ -8,9 +8,11 @@
 #include "Core/TestFramework/HostFrameTestRun.h"
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
+#include "Core/TestFramework/TestStepContext.h"
 
 #include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
@@ -72,7 +74,7 @@ namespace sw::editor
 
                 test::TestRunOptions options;
                 options._filter        = _filter;
-                options._sourceFolder  = EditorSelfTestRunner::kSourceFolder;
+                options._sourceFolder  = EditorSelfTestCase::kSourceFolder;
                 options._pCrashHandler = editor::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다
                 options._onCaseResult  = Delegate<void( const test::TestCaseResult& )>( [this]( const test::TestCaseResult& caseResult )
                 { recordResult( caseResult ); } );
