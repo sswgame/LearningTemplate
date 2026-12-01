@@ -395,15 +395,16 @@ function(sw_enable_undefined_template_error TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` 의 C++ 파일에만 가드 GUARD 의 `[devallow]` 헤더를 연다(TargetLayers.toml). 소스의 include 자리는 타깃의 것보다 앞이라
-# 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다. 타깃을 만드는 디렉터리에서 부른다.
+# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · `Tests/` 의 C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devallow]` 접두어, `[guardfolder]` 의 `Dev/`)를 연다(TargetLayers.toml).
+# 소스의 include 자리는 타깃의 것보다 앞이라 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다.
+# 타깃을 만드는 디렉터리에서 부른다(층 부분도 같은 디렉터리라 함께 받는다).
 # ------------------------------------------------------------------------------
 function(sw_allow_dev_headers GUARD)
 	if(NOT GUARD IN_LIST SW_TARGET_LAYER_DEV_ALLOW_GUARDS)
-		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' is not in [devallow] (Config/Rules/Layers/TargetLayers.toml)")
+		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devallow] or Dev in [guardfolder], Config/Rules/Layers/TargetLayers.toml)")
 	endif()
 	set(list_dev_source ${ARGN})
-	list(FILTER list_dev_source INCLUDE REGEX "/Dev/.*\\.cpp$")
+	list(FILTER list_dev_source INCLUDE REGEX "/(Dev|Tests)/.*\\.cpp$")
 	if(list_dev_source)
 		set_property(SOURCE ${list_dev_source} APPEND PROPERTY INCLUDE_DIRECTORIES "${SW_TARGET_LAYER_GUARD_DIR}/devallow/${GUARD}")
 	endif()

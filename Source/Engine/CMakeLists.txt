@@ -105,6 +105,7 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # ------------------------------------------------------------------------------
 add_library(Engine ${core_lib_type} ${ENGINE_SOURCES})
 sw_apply_target_layer_guard(Engine engine) # 타깃 경계 — Engine 은 GameFramework · Editor · 호스트를 보지 못한다. 층 부분 · Jolt 오브젝트는 이 include 자리를 복사한다
+sw_allow_dev_headers(engine ${ENGINE_SOURCES} ${list_engine_layer_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · `Tests/` 소스만 본다(층 부분도 이 디렉터리다)
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
