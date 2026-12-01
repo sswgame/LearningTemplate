@@ -123,7 +123,7 @@
 					                           _attachOwner="None"
 					                           _attachOwnerID="0"
 					                           _attachComponent="None"
-					                           _color="1,0.86,0.66"
+					                           _color="1,0.86,0.66,1"
 					                           _intensity="1.5"
 					                           _ambient="0.32"
 					                           _shadowExtent="30"

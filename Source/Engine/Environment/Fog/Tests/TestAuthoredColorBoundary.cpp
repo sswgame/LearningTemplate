@@ -79,7 +79,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, DecalAndLocalFogDrawDataAreDecoded )
     SW_REQUIRE_NOT_NULL( pFogObject );
     LocalFogVolumeComponent* pFog = pFogObject->addComponent<LocalFogVolumeComponent>();
     SW_REQUIRE_NOT_NULL( pFog );
-    AuthoredColorBoundaryTestUtil::write( *pFog, "_color", float3{ 0.5f, 0.5f, 0.5f } );
+    AuthoredColorBoundaryTestUtil::write( *pFog, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f } );
     LocalFogVolumeDrawData fog;
     pFog->writeDrawData( fog );
     SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, fog._color._x, AuthoredColorBoundaryTestUtil::kTolerance );

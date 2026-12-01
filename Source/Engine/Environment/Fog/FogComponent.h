@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Fog/FogSettings.h"
@@ -40,7 +41,7 @@ namespace sw
         /** @brief 적은 밀도에 곱할 배율입니다(날씨 — 짙은 안개). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setDensityScale( float32 scale ) { _densityScale = scale > 0.0f ? scale : 0.0f; }
         void setHeightFalloff( float32 heightFalloff ) { _settings._heightFalloff = heightFalloff; }
-        void setColor( const float3& color ) { _color = color; }
+        void setColor( const SRGBColor& color ) { _color = color; }
         void setVolumetric( bool bVolumetric ) { _settings._bVolumetric = bVolumetric; }
 
         /**
@@ -51,10 +52,10 @@ namespace sw
 
     private:
         // 색 둘은 sRGB 로 적어 여기 둔다. `FogSettings` 의 색은 선형이라 `makeSettings` 가 풀어 채운다.
-        PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Fog color (sRGB)" )
-        float3 _color;
-        PROPERTY( Category = "Directional Inscattering", DisplayName = "Color", Meta = "Color", Tooltip = "Color added toward the directional light (sRGB)" )
-        float3 _inscatterColor;
+        PROPERTY( Category = "Fog", DisplayName = "Color", Tooltip = "Fog color (alpha unused)" )
+        SRGBColor _color;
+        PROPERTY( Category = "Directional Inscattering", DisplayName = "Color", Tooltip = "Color added toward the directional light (alpha unused)" )
+        SRGBColor _inscatterColor;
         PROPERTY( Category = "Fog", DisplayName = "Fog", Tooltip = "Density, height falloff, directional inscattering and volumetric values" )
         FogSettings _settings;
 

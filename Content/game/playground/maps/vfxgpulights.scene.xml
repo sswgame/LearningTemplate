@@ -33,7 +33,7 @@
 					                           _localScale="1,1,1"
 					                           _attachOwner="None"
 					                           _attachComponent="None"
-					                           _color="1,0.96,0.9"
+					                           _color="1,0.96,0.9,1"
 					                           _intensity="0.05"
 					                           _ambient="0.02"
 					                           _shadowExtent="8"
