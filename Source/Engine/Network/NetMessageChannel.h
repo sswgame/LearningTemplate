@@ -91,6 +91,12 @@ namespace sw
         }
 
         /**
+         * @brief 받은 메시지의 첫 바이트(종류)를 읽어 @p kinds 에 든 번호로 바꿉니다. 잘렸거나 모음에 없는 종류면 오류 로그와 nullopt 입니다.
+         * @details 첫 바이트로 라우팅하는 길은 이것뿐이다. 받은 바이트를 표 번호의 `getValue()` 와 견주면 받지 않는 종류까지 그 처리기로 넘어간다.
+         */
+        [[nodiscard]] static optional<NetMessageKindID> readKind( const NetMessageKindSet& kinds, BitReader& inoutReader );
+
+        /**
          * @brief 받은 본문(@p body — 종류 바이트 다음부터)을 읽습니다. 봉인 전이거나 그 종류에 @p T 를 등록하지 않았으면 `SchemaMismatch` 입니다(이 채널의 스키마가 아니다).
          * @details `Ok` 일 때만 @p inoutValue 를 바꾼다(`LayoutSerializer::read` 와 같다).
          */
