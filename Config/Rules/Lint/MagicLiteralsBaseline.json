@@ -93,7 +93,7 @@
     "Source/DevTools/Automation/Watches/EnvironmentWatches.cpp": {"minus-one": 1, "float": 1},
     "Source/DevTools/Automation/Watches/MaterialWatches.cpp": {"minus-one": 1},
     "Source/DevTools/Automation/Watches/ObjectWatches.cpp": {"integer": 1},
-    "Source/DevTools/Client/Animation/AnimationRewindRecorder.cpp": {"float": 6, "integer": 1},
+    "Source/DevTools/Client/Animation/AnimationRewindRecorder.cpp": {"float": 3, "integer": 1},
     "Source/DevTools/Client/Automation/Runner/AutomationEvaluator.cpp": {"float": 5},
     "Source/DevTools/Client/Automation/Runner/AutomationImage.cpp": {"integer": 1},
     "Source/DevTools/Client/Automation/Runner/AutomationPerBackend.cpp": {"integer": 1},

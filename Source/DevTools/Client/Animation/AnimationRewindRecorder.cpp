@@ -36,6 +36,11 @@ namespace sw
     {
         struct AnimationRewindInternal
         {
+            /** @brief 기록 창 길이의 기본값과 하한입니다. */
+            static constexpr Duration kDefaultWindow = Duration::fromSeconds( 10 );
+            static constexpr Duration kMinWindow     = Duration::fromMilliseconds( 100 );
+            static Duration           clampWindow( Duration window ) { return window < kMinWindow ? kMinWindow : window; }
+
             /** @brief 본 하나가 차지하는 바이트입니다(회전 넷 + 이동 셋, 스케일을 실으면 셋 더 — 모두 int16). */
             static constexpr uint32 kRotationTranslationBytes = 7 * sizeof( int16 );
             static constexpr uint32 kScaleBytes               = 3 * sizeof( int16 );
@@ -185,7 +190,7 @@ namespace sw
                 formatstring( history.data(), history.capacity(), "%# s", static_cast<float32>( rewind.getLatestTime() - rewind.getEarliestTime() ) );
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "rewind %#, window %# s, %# tracks, %# KB, history %#", AnimationRewindRecorder::isRecordingRequested() ? "on" : "off",
-                                   to_string( AnimationRewindRecorder::getRequestedWindowSeconds() ), static_cast<uint32>( rewind.getTracks().size() ),
+                                   to_string( static_cast<float32>( AnimationRewindRecorder::getRequestedWindowSeconds().toSeconds() ) ), static_cast<uint32>( rewind.getTracks().size() ),
                                    rewind.getByteCount() / 1024u, history.c_str() );
                 if ( rewind.isScrubbing() )
                     line.appendFormat( ", scrubbing %# s ago", static_cast<float32>( rewind.getLatestTime() - rewind.getScrubTime() ) );
@@ -252,9 +257,9 @@ namespace sw
                 const bool bInvalidWindowArguments = listArgument.size() != 1 || StringUtil::parseFloat( listArgument[0], seconds ) == false || seconds <= 0.0f;
                 if ( bInvalidWindowArguments )
                     return false;
-                AnimationRewindRecorder::setRequestedWindowSeconds( seconds );
+                AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds() );
+                replyBuilder.appendFormat( "rewind window = %# s", static_cast<float32>( AnimationRewindRecorder::getRequestedWindowSeconds().toSeconds() ) );
                 outReply = string( replyBuilder.view() );
                 return true;
             }
@@ -332,7 +337,7 @@ namespace sw
         : _listTrack{}
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
-        , _windowSeconds{ 10.0f }
+        , _windowSeconds{ AnimationRewindInternal::kDefaultWindow }
         , _bEnabled{ SW_FALSE }
         , _bScrubbing{ SW_FALSE }
         , _reserved{ 0 }
@@ -349,14 +354,14 @@ namespace sw
         return gv_animationRewind != 0;
     }
 
-    void AnimationRewindRecorder::setRequestedWindowSeconds( float32 seconds )
+    void AnimationRewindRecorder::setRequestedWindowSeconds( Duration seconds )
     {
-        gv_animationRewindSeconds = MathUtil::max( seconds, 0.1f );
+        gv_animationRewindSeconds = static_cast<float32>( AnimationRewindInternal::clampWindow( seconds ).toSeconds() );
     }
 
-    float32 AnimationRewindRecorder::getRequestedWindowSeconds()
+    Duration AnimationRewindRecorder::getRequestedWindowSeconds()
     {
-        return gv_animationRewindSeconds;
+        return Duration::fromSeconds( gv_animationRewindSeconds );
     }
 
     void AnimationRewindRecorder::syncWithRequest()
@@ -364,7 +369,7 @@ namespace sw
         const bool bRequested = isRecordingRequested();
         if ( bRequested != isEnabled() )
             setEnabled( bRequested );
-        const float32 requestedSeconds = MathUtil::max( static_cast<float32>( gv_animationRewindSeconds ), 0.1f );
+        const Duration requestedSeconds = AnimationRewindInternal::clampWindow( Duration::fromSeconds( gv_animationRewindSeconds ) );
         if ( requestedSeconds != _windowSeconds )
             setWindowSeconds( requestedSeconds );
     }
@@ -384,9 +389,9 @@ namespace sw
             clear();
     }
 
-    void AnimationRewindRecorder::setWindowSeconds( float32 seconds )
+    void AnimationRewindRecorder::setWindowSeconds( Duration seconds )
     {
-        _windowSeconds = MathUtil::max( seconds, 0.1f );
+        _windowSeconds = AnimationRewindInternal::clampWindow( seconds );
         trimToWindow();
     }
 
@@ -406,7 +411,7 @@ namespace sw
     AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track ) const
     {
         // 가장 오래된 프레임이 창 밖이면 그 자리를 다시 쓴다(용량 · 목록의 할당을 그대로 쓴다). 아니면 고리를 늘린다.
-        if ( track._count > 0 && _clock - track.getFrame( 0 )._time > static_cast<float64>( _windowSeconds ) )
+        if ( track._count > 0 && _clock - track.getFrame( 0 )._time > _windowSeconds.toSeconds() )
         {
             AnimationRewindFrame& reused = track._listFrame[track._head];
             track._head                  = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
@@ -458,7 +463,7 @@ namespace sw
 
     void AnimationRewindRecorder::trimToWindow()
     {
-        const float64 oldest = _clock - static_cast<float64>( _windowSeconds );
+        const float64 oldest = _clock - _windowSeconds.toSeconds();
         for ( AnimationRewindTrack& track : _listTrack )
         {
             while ( track._count > 0 && track.getFrame( 0 )._time < oldest )

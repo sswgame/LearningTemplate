@@ -132,9 +132,9 @@ namespace sw::editor
                     const float3   forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
                     const float3   center  = pCamera->getWorldPosition() + forward * 5.0f;
                     const float4   color{ 1.0f, 0.3f, 0.1f, 1.0f };
-                    queue.drawBox( center, float3{ 0.5f, 0.5f, 0.5f }, color, 2.0f, "SelfTest" );
-                    queue.drawArrow( center, center + float3{ 1.0f, 0.0f, 0.0f }, color, 2.0f, "SelfTest" );
-                    queue.drawText( center, "self test", color, 2.0f, "SelfTest" );
+                    queue.drawBox( center, float3{ 0.5f, 0.5f, 0.5f }, color, Duration::fromSeconds( 2.0f ), "SelfTest" );
+                    queue.drawArrow( center, center + float3{ 1.0f, 0.0f, 0.0f }, color, Duration::fromSeconds( 2.0f ), "SelfTest" );
+                    queue.drawText( center, "self test", color, Duration::fromSeconds( 2.0f ), "SelfTest" );
                     return test::TestStep::Continue;
                 }
 
