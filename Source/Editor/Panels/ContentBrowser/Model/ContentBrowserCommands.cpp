@@ -118,18 +118,17 @@ namespace sw::editor
             static void deleteAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::Delete, target ); }
 
             /** @brief `content.open <에셋 폴더>` 명령입니다. 콘텐츠 브라우저를 열고 그 폴더로 이동합니다. 언리얼의 Sync to Content Browser 와 같습니다. */
-            static bool runContentOpen( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runContentOpen( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathText::normalizePath( listArgument[0] ).str() );
                 if ( FileUtil::isDirectory( folderAbs ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "content browser at %#", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

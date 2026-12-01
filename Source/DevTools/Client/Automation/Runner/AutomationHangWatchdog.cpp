@@ -67,25 +67,23 @@ namespace sw
             static_assert( kMaxHang < AutomationTimeLimits::kProcessStall, "the hang command must end before the stall kill" );
 
             /** @brief `automation.hang <seconds>`: 호출한 게임 스레드를 그만큼 붙잡습니다(프레임 경계를 지나지 않는다). */
-            static bool runHang( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runHang( const vector<string>& listArgument )
             {
                 int32 seconds = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], seconds ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const Duration hold     = Duration::fromSeconds( seconds );
                 const bool     bInRange = 1 <= seconds && hold <= kMaxHang;
                 if ( bInRange == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 SystemMonotonicClock::sleep( hold );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

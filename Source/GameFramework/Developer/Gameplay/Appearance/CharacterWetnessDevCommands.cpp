@@ -34,19 +34,18 @@ namespace sw
         struct CharacterWetnessDevCommandsInternal
         {
             /** @brief `surface.set <object> <channel> <value>` — 오브젝트 외형의 몸 표면 채널을 모든 영역에서 값으로 정합니다(씻김 · 마름 시나리오의 시작값). */
-            static bool runSet( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSet( const vector<string>& listArgument )
             {
                 float32 value = 0.0f;
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], value ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*                   pObject     = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
                 if ( pAppearance == nullptr || pAppearance->hasSurfaceState() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "surface.set: no object named '%#' with a CharacterAppearanceComponent surface state in the active scene", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 CharacterSurfaceState& state   = pAppearance->getSurfaceState();
                 const hashed_string    channel = hashed_string( listArgument[1] );
@@ -59,13 +58,11 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "surface.set: unknown surface channel '%#'", listArgument[1] );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "surface.set %# %# = %#", listArgument[0], listArgument[1], value );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
         };
     } // namespace

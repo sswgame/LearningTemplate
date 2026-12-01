@@ -32,51 +32,48 @@ namespace sw
             }
 
             /** @brief `net.disconnect` — 이 프로세스의 모든 연결을 끊습니다(서버는 모든 클라이언트를, 클라이언트는 서버를). */
-            static bool runDisconnect( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDisconnect( const vector<string>& listArgument )
             {
                 (void)listArgument;
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
-                    outReply = kNoSessionReply;
-                    return true;
+                    return DevCommandFailure::make( kNoSessionReply );
                 }
                 pSession->disconnectPeers();
-                outReply = "net session disconnected";
-                return true;
+                return "net session disconnected";
             }
 
             /** @brief `net.reconnect` — 끊긴 클라이언트가 다시 붙기 시작합니다. */
-            static bool runReconnect( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runReconnect( const vector<string>& listArgument )
             {
                 (void)listArgument;
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
-                    outReply = kNoSessionReply;
-                    return true;
+                    return DevCommandFailure::make( kNoSessionReply );
                 }
-                outReply = pSession->reconnect() ? "net session reconnecting" : "net session: only a disconnected client reconnects";
-                return true;
+                if ( pSession->reconnect() == false )
+                    return DevCommandFailure::make( "net session: only a disconnected client reconnects" );
+                return "net session reconnecting";
             }
 
             /**
              * @brief `net.traffic <메시지 수> [<바이트>]` — 붙은 상대마다 그 크기의 신뢰 메시지를 그만큼 보냅니다(재전송 · 손실 수치를 보는 부하).
              * @details 작은 메시지는 패킷 하나에 여럿 실려 패킷 수가 적다 — 손실을 확실히 맞히려면 메시지를 패킷 하나 크기(1024 바이트까지)로 키운다.
              */
-            static bool runTraffic( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTraffic( const vector<string>& listArgument )
             {
                 int32      messageCount = 0;
                 int32      messageBytes = 1;
                 const bool bValid       = ( listArgument.size() == 1 || listArgument.size() == 2 ) && StringUtil::parseInt( listArgument[0], messageCount ) && messageCount >= 1 &&
                                     ( listArgument.size() == 1 || StringUtil::parseInt( listArgument[1], messageBytes ) );
                 if ( bValid == false || messageBytes < 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
-                    outReply = kNoSessionReply;
-                    return true;
+                    return DevCommandFailure::make( kNoSessionReply );
                 }
                 messageCount = MathUtil::min( messageCount, kMaxTrafficMessageCount );
                 // 종류 바이트 뒤를 0 으로 채운 덩어리다. 채널은 서술자(`GameNetSessionMessage::Traffic`)에서 온다.
@@ -97,40 +94,37 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, listConnection.size() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `net.stats` — 이 프로세스의 연결 · 트래픽 수치 한 줄(`NetStatsReport`)입니다. 에디터 Profiler 탭이 표준 입력으로 주기적으로 묻습니다. */
-            static bool runStats( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStats( const vector<string>& listArgument )
             {
                 (void)listArgument;
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                 {
-                    outReply = kNoSessionReply;
-                    return true;
+                    return DevCommandFailure::make( kNoSessionReply );
                 }
-                outReply = pSession->makeStatsReport().makeLine();
-                return true;
+                return pSession->makeStatsReport().makeLine();
             }
 
             /** @brief `net.status` — 이 프로세스의 게임 네트워크 역할 · 포트 · 연결 수입니다. */
-            static bool runStatus( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStatus( const vector<string>& listArgument )
             {
+                string replyText;
                 (void)listArgument;
                 const GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                 {
-                    outReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
-                    return true;
+                    return "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
                 if ( pSession->getRole() == GameNetRole::Server )
                     reply.appendFormat( ", port %#, shards %#", pSession->getListenPort(), pSession->getShardCount() );
-                outReply.assign( reply.view() );
-                return true;
+                replyText.assign( reply.view() );
+                return replyText;
             }
         };
     } // namespace

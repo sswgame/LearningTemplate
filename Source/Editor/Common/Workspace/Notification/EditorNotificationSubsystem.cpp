@@ -20,18 +20,17 @@ namespace sw::editor
         struct EditorNotificationSubsystemInternal
         {
             /** @brief 개발 명령 notify.push <초> <글> — 알림 하나를 띄운다(시나리오가 토스트가 시간이 지나 사라지는지 본다). */
-            static bool runPush( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPush( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( listArgument.size() < 2 || bEditorActive == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 float32 durationSec = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[0], durationSec ) == false )
                     durationSec = 0.0f; // 숫자가 아니면 아래 검사가 양수가 아니라고 답한다
                 if ( durationSec <= 0.0f )
                 {
-                    outReply = "the duration must be a positive number of seconds";
-                    return false;
+                    return DevCommandFailure::make( "the duration must be a positive number of seconds" );
                 }
                 StringBuilder<constant::buffer::kMax512> message;
                 message.append( listArgument[1] );
@@ -40,8 +39,7 @@ namespace sw::editor
                     message.appendFormat( " %#", listArgument[index] );
                 }
                 editor::getSubsystem<EditorNotificationSubsystem>().push( { "notify.push", message.view(), NotificationKind::Info, Duration::fromSeconds( durationSec ) } );
-                outReply = "pushed";
-                return true;
+                return "pushed";
             }
 
             /** @brief 감시 값 Editor.NotificationCount — 지금 떠 있는 알림 수입니다. */

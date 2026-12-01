@@ -19,23 +19,21 @@ namespace sw
              * @details "왜 이 패스가 저것보다 먼저 도나", "왜 안 도나" 에 답한다. 그래프는 렌더 스레드의 것이라 그 스레드에서 읽는다(`RenderThread::executeAndWait`).
              *          예전에는 `-gv_dumpRenderGraph` 가 런타임 패스 실행기 안에서 파이프라인을 묶을 때마다 로그로 남겼다 — 기동 때 보려면 `-gv_devConsoleExec=render.graph`.
              */
-            static bool runDump( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDump( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const FrameRendererSubsystem* const pFrameRenderer = engine::findSubsystem<FrameRendererSubsystem>();
                 const RenderThreadSubsystem* const  pRenderThread  = engine::findSubsystem<RenderThreadSubsystem>();
                 RenderThread* const                 pThread        = pRenderThread != nullptr ? pRenderThread->findRenderThread() : nullptr;
                 if ( pFrameRenderer == nullptr || pThread == nullptr )
-                {
-                    outReply = "no renderer in this run";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no renderer in this run" );
                 string     text;
                 const bool bRan = pThread->executeAndWait( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, &text]( IRHIDevice& )
                 { text = pFrameRenderer->getFrameRenderer().getGraph().describeCompiledOrder(); } ) );
-                outReply        = bRan ? std::move( text ) : string{ "the render thread could not run the command (see the log)" };
-                return true;
+                if ( bRan == false )
+                    return DevCommandFailure::make( "the render thread could not run the command (see the log)" );
+                return text;
             }
         };
     } // namespace

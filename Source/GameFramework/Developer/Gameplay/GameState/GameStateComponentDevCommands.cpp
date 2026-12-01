@@ -51,15 +51,16 @@ namespace sw
             }
 
             /** @brief `cheat.weather <weatherID> [duration]` — 판 상태의 날씨를 곧바로 바꿉니다(전환 없이). 기간을 빼면 정의의 범위에서 고른다. 표면 젖음 · 강수 시나리오가 쓴다. */
-            static bool runWeather( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runWeather( const vector<string>& listArgument )
             {
+                string     reply;
                 float32    duration                 = 0.0f;
                 const bool bInvalidWeatherArguments = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && ( StringUtil::parseFloat( listArgument[1], duration ) == false || duration < 0.0f ) );
                 if ( bInvalidWeatherArguments )
-                    return false;
-                GameStateComponent* pState = findGameState( outReply );
+                    return DevCommandFailure::invalidArguments();
+                GameStateComponent* pState = findGameState( reply );
                 if ( pState == nullptr )
-                    return true;
+                    return reply;
                 WeatherState&       weather   = pState->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, Duration::fromSeconds( duration ), true );
@@ -68,8 +69,7 @@ namespace sw
                     replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );
                 else
                     replyBuilder.appendFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

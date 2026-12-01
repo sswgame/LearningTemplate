@@ -113,122 +113,95 @@ namespace sw::editor
              * @details 두 쪽의 틱이 같아야 하므로 서버를 `pause` 한 뒤 부른다. 클라이언트 칸은 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻고(`EditorNetPlaySessionSubsystem::requestObjectHashes`) 돌아온다 —
              *          받은 답 수(`Editor.NetPlayObjectHashReports`)가 바뀐 뒤 다시 부르면 비교한다(탭은 단추에서 같은 요청을 하고 답을 기다린다).
              */
-            static bool runObjects( const string& side, string& outReply )
+            static DevCommandResult runObjects( const string& side )
             {
                 const bool bServer = side == "server";
                 if ( bServer == false && side != "client" )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorStateHashCompare& compare = getCompare();
                 bool                    bDone   = false;
                 if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
-                {
-                    outReply = makeReply( loaded.error() );
-                    return true;
-                }
+                    return DevCommandFailure::make( makeReply( loaded.error() ) );
                 if ( bServer )
                 {
                     const expected<void> loaded = loadSessionServer( 1 );
                     if ( loaded.has_value() == false )
-                        outReply = makeReply( loaded.error() );
-                    bDone = loaded.has_value() && compare.compareObjectsFromChannels();
+                        return DevCommandFailure::make( makeReply( loaded.error() ) );
+                    bDone = compare.compareObjectsFromChannels();
                 }
                 else
                 {
                     EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findSession();
                     const bool                     bHasClient = pSession != nullptr && pSession->isRunning() && pSession->getProcessCount() > 1;
                     if ( bHasClient == false )
-                    {
-                        outReply = "netplay sync objects client needs a running session with a client";
-                        return true;
-                    }
+                        return DevCommandFailure::make( "netplay sync objects client needs a running session with a client" );
                     uint64                  serverTick = 0;
                     vector<SceneObjectHash> listServer;
                     if ( compare.readObjectsFromChannel( 0, serverTick, listServer ) == false )
-                    {
-                        outReply = compare.getLastError();
-                        return true;
-                    }
+                        return DevCommandFailure::make( compare.getLastError() );
                     // 클라이언트 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻는다(세션이 이른 답을 거르고 다시 묻는다) — 받은 답 수가 바뀐 뒤 이 명령을 다시 부른다.
                     const EditorNetPlayProcessStatus status = pSession->getProcessStatus( 1 );
                     if ( status._objectHashReportCount == 0 || status._objectHashTick < serverTick )
                     {
                         if ( pSession->requestObjectHashes( 1, serverTick ) == false )
-                        {
-                            outReply = "netplay sync objects client could not ask the client (its process is gone)";
-                            return true;
-                        }
+                            return DevCommandFailure::make( "netplay sync objects client could not ask the client (its process is gone)" );
                         StringBuilder<constant::buffer::kMax256> reply;
                         reply.appendFormat( "asked %# for its object hashes at tick %# - wait until Editor.NetPlayObjectHashReports changes, then run this again", status._label, serverTick );
-                        outReply = string( reply.view() );
-                        return true;
+                        return string( reply.view() );
                     }
                     bDone = compare.compareObjects( serverTick, listServer, status._objectHashTick, status._listObjectHash );
                 }
-                if ( bDone )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "netplay sync objects tick %#: %# differing object(s)", compare.getObjectTick(), compare.getDifferingObjects().size() );
-                    outReply = string( replyBuilder.view() );
-                }
-                else
-                    outReply = compare.getLastError();
-                return true;
+                if ( bDone == false )
+                    return DevCommandFailure::make( compare.getLastError() );
+                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                replyBuilder.appendFormat( "netplay sync objects tick %#: %# differing object(s)", compare.getObjectTick(), compare.getDifferingObjects().size() );
+                return string( replyBuilder.view() );
             }
 
             /**
              * @brief `netplay.sync save <경로>` 는 세션 전용 서버의 이력을 A 에 담아 파일로 씁니다. `netplay.sync compare <경로>` 는 세션 서버를 A, 파일을 B 로 담아 비교합니다.
              * @details 탭의 "Session server" · "Load file" · "Save" · "Compare" 와 같은 길이다. 시나리오는 이 명령과 감시 값 `Editor.NetPlaySync*` 로 확인한다.
              */
-            static bool runSync( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSync( const vector<string>& listArgument )
             {
                 if ( listArgument.size() == 2 && listArgument[0] == "objects" )
-                    return runObjects( listArgument[1], outReply );
+                    return runObjects( listArgument[1] );
                 if ( listArgument.size() == 2 && listArgument[0] == "channel" )
                 {
                     EditorStateHashCompare& channelCompare = getCompare();
-                    if ( channelCompare.setHashChannel( listArgument[1] ) )
-                    {
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
-                        outReply = string( replyBuilder.view() );
-                    }
-                    else
-                        outReply = channelCompare.getLastError();
-                    return true;
+                    if ( channelCompare.setHashChannel( listArgument[1] ) == false )
+                        return DevCommandFailure::make( channelCompare.getLastError() );
+                    StringBuilder<constant::buffer::kMax256> replyBuilder;
+                    replyBuilder.appendFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
+                    return string( replyBuilder.view() );
                 }
                 const bool bSave    = listArgument.size() == 2 && listArgument[0] == "save";
                 const bool bCompare = listArgument.size() == 2 && listArgument[0] == "compare";
                 if ( bSave == false && bCompare == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
+                string       reply;
                 AbsolutePath filePath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], filePath, outReply ) == false )
-                    return true;
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], filePath, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 EditorStateHashCompare& compare = getCompare();
                 if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
-                {
-                    outReply = makeReply( loaded.error() );
-                    return true;
-                }
+                    return DevCommandFailure::make( makeReply( loaded.error() ) );
                 if ( bSave )
                 {
-                    const bool                               bSaved = compare.saveToFile( 0, filePath );
                     StringBuilder<constant::buffer::kMax512> replyBuilder;
-                    if ( bSaved )
-                        replyBuilder.appendFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._listSample.size(), filePath.str() );
-                    else
+                    if ( compare.saveToFile( 0, filePath ) == false )
+                    {
                         replyBuilder.appendFormat( "netplay sync could not write %#", filePath.str() );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                        return DevCommandFailure::make( replyBuilder.view() );
+                    }
+                    replyBuilder.appendFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._listSample.size(), filePath.str() );
+                    return string( replyBuilder.view() );
                 }
                 if ( compare.loadFromFile( 1, filePath ) == false || compare.compare() == false )
-                {
-                    outReply = compare.getLastError();
-                    return true;
-                }
+                    return DevCommandFailure::make( compare.getLastError() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netplay sync %#", describeComparison( compare.getComparison() ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

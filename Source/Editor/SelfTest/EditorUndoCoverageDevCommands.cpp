@@ -168,13 +168,12 @@ namespace sw::editor
             }
 
             /** @brief `editor.undoCoverage [건너뛸 명령 id…]` — 결과 줄을 답하고, 실패가 하나라도 있으면 false 입니다. */
-            static bool run( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult run( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( pManager == nullptr )
                 {
-                    outReply = "no edited scene";
-                    return false;
+                    return DevCommandFailure::make( "no edited scene" );
                 }
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
@@ -239,9 +238,10 @@ namespace sw::editor
 
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "undo coverage: checked %# skipped %# failed %#", checked, skipped, failed );
-                outReply = string( replyBuilder.view() );
-                SW_LOG_INFO_ID( "Editor.UndoCoverageResult", "%#", outReply.c_str() );
-                return failed == 0 && checked > 0;
+                SW_LOG_INFO_ID( "Editor.UndoCoverageResult", "%#", replyBuilder.view() );
+                if ( failed > 0 || checked == 0 )
+                    return DevCommandFailure::make( replyBuilder.view() );
+                return string( replyBuilder.view() );
             }
 
             // ------------------------------------------------------------------------------
@@ -358,14 +358,11 @@ namespace sw::editor
                 }
             }
 
-            /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 false 입니다. */
-            static bool runProperties( [[maybe_unused]] const vector<string>& listArgument, string& outReply )
+            /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 실패입니다. */
+            static DevCommandResult runProperties( [[maybe_unused]] const vector<string>& listArgument )
             {
                 if ( editor::getActiveObjectManager() == nullptr )
-                {
-                    outReply = "no edited scene";
-                    return false;
-                }
+                    return DevCommandFailure::make( "no edited scene" );
                 CommandStack&       stack = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 vector<GameObject*> listSelected;
                 editor::getMainSceneSelection().getSelectedObjects( listSelected );
@@ -404,23 +401,23 @@ namespace sw::editor
 
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "property undo coverage: checked %# unchanged %# failed %#", count._checked, count._unchanged, count._failed );
-                outReply = string( replyBuilder.view() );
-                SW_LOG_INFO_ID( "Editor.UndoCoveragePropertyResult", "%#", outReply.c_str() );
-                return count._failed == 0 && count._checked > 0;
+                SW_LOG_INFO_ID( "Editor.UndoCoveragePropertyResult", "%#", replyBuilder.view() );
+                if ( count._failed > 0 || count._checked == 0 )
+                    return DevCommandFailure::make( replyBuilder.view() );
+                return string( replyBuilder.view() );
             }
 
             /**
              * @brief `editor.undoScaleScene <수>` — 활성 씬 루트에 씬 컴포넌트 오브젝트를 그 수만큼 만들고 모두 고릅니다(기록 없음). 규모 판정(8000 선택의 칸 누르기 · 끌기)의 무대다.
              * @details 명령이 아니라 매니저에 바로 만든다 — 되돌리기 스택이 비어 있어야 뒤의 판정(기록 수 · 거래 바이트)이 그 편집 하나만 본다.
              */
-            static bool runScaleScene( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runScaleScene( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 uint64             count    = 0;
                 if ( pManager == nullptr || listArgument.size() != 1 || StringUtil::parseUint64( listArgument[0], count ) == false || count == 0 )
                 {
-                    outReply = "usage: editor.undoScaleScene <count> (needs an edited scene)";
-                    return false;
+                    return DevCommandFailure::make( "usage: editor.undoScaleScene <count> (needs an edited scene)" );
                 }
                 const hashed_string name( "UndoScale" );
                 vector<GameObject*> listObject;
@@ -434,8 +431,9 @@ namespace sw::editor
                 const uint32                             selected = EditorSceneCommands::selectObjects( listObject );
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
-                outReply = string( replyBuilder.view() );
-                return listObject.size() == count;
+                if ( listObject.size() != count )
+                    return DevCommandFailure::make( replyBuilder.view() );
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

@@ -51,18 +51,15 @@ namespace sw
          */
         struct CameraPresetDevCommandInternal
         {
-            static bool runPreset( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPreset( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 GameObjectManager*    pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 if ( pManager == nullptr )
-                {
-                    outReply = "camera.preset: no active scene";
-                    return true;
-                }
+                    return DevCommandFailure::make( "camera.preset: no active scene" );
                 const hashed_string id( listArgument[0] );
                 uint32              applied = 0;
                 for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
@@ -79,8 +76,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "Camera.UnknownPreset", "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

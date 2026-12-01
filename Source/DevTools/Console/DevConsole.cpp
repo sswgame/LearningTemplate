@@ -203,8 +203,13 @@ namespace sw
         if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
         {
             const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
-            if ( DevCommandRegistrySubsystem::run( *pCommand, listArgument, outReply ) )
+            DevCommandResult     result = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+            if ( result.has_value() )
+            {
+                outReply = std::move( *result );
                 return DevConsoleResult::Ok;
+            }
+            outReply = std::move( result.error()._reason );
             if ( outReply.empty() == false )
                 outReply += "\n";
             outReply += "usage: ";

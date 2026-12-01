@@ -56,18 +56,16 @@ namespace sw
                 return true;
             }
 
-            static bool runKill( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runKill( const SceneIterationKey& key, const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 ActionPlatformerGameModeComponent* const pGameMode = findGameMode( key );
                 if ( pGameMode == nullptr )
-                    outReply = "actionplatformer.kill: no action platformer game mode in the active scene";
-                else if ( pGameMode->killPlayer() )
-                    outReply = "actionplatformer.kill: the player died where it stood";
-                else
-                    outReply = "actionplatformer.kill: the run is not playing or the player is already dead";
-                return true;
+                    return DevCommandFailure::make( "actionplatformer.kill: no action platformer game mode in the active scene" );
+                if ( pGameMode->killPlayer() == false )
+                    return DevCommandFailure::make( "actionplatformer.kill: the run is not playing or the player is already dead" );
+                return "actionplatformer.kill: the player died where it stood";
             }
         };
     } // namespace

@@ -178,6 +178,14 @@ namespace sw
         int32 _rangeEnd{ 0 };
     };
 
+    /** @brief `DevCommand` 가 기대하는 명령 결과입니다. 거절을 확인하는 단계는 `Failed` 를 적는다(답 글을 찾지 않는다). */
+    ENUM()
+    enum class AutomationDevCommandResult : uint8
+    {
+        Succeeded,
+        Failed,
+    };
+
     /** @brief `DevCommand` 의 인자입니다. */
     REFLECT()
     struct SW_ENGINE_DEV_API AutomationDevCommandParams
@@ -186,6 +194,8 @@ namespace sw
 
         PROPERTY( Required )
         string _line{};
+        PROPERTY( Tooltip = "Result the command must give; Failed checks a refusal" )
+        AutomationDevCommandResult _expect{ AutomationDevCommandResult::Succeeded };
     };
 
     /** @brief `ResizeWindow` 의 인자입니다(픽셀). */

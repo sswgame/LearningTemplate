@@ -35,20 +35,17 @@ namespace sw
                 return pScene != nullptr ? pScene->getObjectManager() : nullptr;
             }
 
-            static bool runPlay( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPlay( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = findActiveManager();
-                // 틀지 못하면 false 다. 시나리오 `<DevCommand>` 가 그 답으로 실패를 적는다.
                 if ( pManager == nullptr )
-                {
-                    outReply = "intent: no active scene";
-                    return false;
-                }
+                    return DevCommandFailure::make( "intent: no active scene" );
                 AbsolutePath path;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
-                    return false;
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 vector<uint8>        bytes;
                 expected<void>       loaded = FileUtil::readFile( path, bytes );
                 ControlIntentHistory history;
@@ -58,14 +55,14 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "intent: could not read '%#': %# (%#)", path.c_str(), loaded.error().message(), loaded.error().detail() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const uint32                             startedCount = IntentPlayback::start( *pManager, history, true, 0 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
-                outReply = string( replyBuilder.view() );
-                return startedCount > 0; // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
+                if ( startedCount == 0 ) // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
+                    return DevCommandFailure::make( replyBuilder.view() );
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

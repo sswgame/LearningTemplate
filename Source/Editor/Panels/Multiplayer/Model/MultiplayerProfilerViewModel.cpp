@@ -44,18 +44,15 @@ namespace sw::editor
              * @brief `netplay.profile [<초>]` — 그 시간 동안 Profiler 탭처럼 모든 프로세스에 `net.stats` 를 묻고 답을 시계열에 쌓으며 이 프레임을 붙잡습니다.
              * @details 탭은 보일 때만 묻는다. 시나리오는 탭을 띄우지 않으므로 이 명령으로 같은 일을 한다(`netplay.stats` 와 같은 모양). 감시 값 `Editor.NetPlayProfiler*` 가 결과를 읽는다.
              */
-            static bool runProfile( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runProfile( const vector<string>& listArgument )
             {
                 int32      seconds                  = kDefaultProfileSeconds;
                 const bool bInvalidProfileArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], seconds ) == false ) || seconds < 0;
                 if ( bInvalidProfileArguments )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
-                    outReply = "no multiplayer session is running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no multiplayer session is running" );
                 EditorNetProfilerHistory& history = getHistory();
                 pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
                 {
@@ -65,8 +62,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "netplay profile has %# sample(s) from %# process(es), peak sent %# B/s", history.computeSampleCount(), history.getTrackCount(),
                                           static_cast<int64>( history.computePeak( EditorNetProfilerChannel::SentBytesPerSecond ) ) );
-                outReply = string( textBuilder.view() );
-                return true;
+                return string( textBuilder.view() );
             }
         };
     } // namespace

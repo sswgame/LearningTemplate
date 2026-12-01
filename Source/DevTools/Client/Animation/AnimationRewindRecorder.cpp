@@ -197,24 +197,22 @@ namespace sw
                 return string( line.view() );
             }
 
-            static bool runAnimationRewind( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAnimationRewind( const vector<string>& listArgument )
             {
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
                     if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     AnimationRewindRecorder::setRecordingRequested( bOn );
                 }
                 const AnimationSubsystem*      pSystem = findActiveAnimationSystem();
                 const AnimationRewindRecorder* pRewind = pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
                 if ( pRewind != nullptr )
-                    outReply = describeRewind( *pRewind );
-                else
-                    outReply = AnimationRewindRecorder::isRecordingRequested() ? "rewind on (no active scene)" : "rewind off (no active scene)";
-                return true;
+                    return describeRewind( *pRewind );
+                return AnimationRewindRecorder::isRecordingRequested() ? "rewind on (no active scene)" : "rewind off (no active scene)";
             }
 
             /**
@@ -251,52 +249,46 @@ namespace sw
                     writer.addLine( "latest frame", to_string( pTrack->getFrame( pTrack->_count - 1 )._frameIndex ) );
             }
 
-            static bool runAnimationRewindSeconds( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAnimationRewindSeconds( const vector<string>& listArgument )
             {
                 float32    seconds                 = 0.0f;
                 const bool bInvalidWindowArguments = listArgument.size() != 1 || StringUtil::parseFloat( listArgument[0], seconds ) == false || seconds <= 0.0f;
                 if ( bInvalidWindowArguments )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runAnimationRewindScrub( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAnimationRewindScrub( const vector<string>& listArgument )
             {
                 AnimationSubsystem* pSystem = findActiveAnimationSystem();
                 if ( pSystem == nullptr )
                 {
-                    outReply = "no active scene";
-                    return false;
+                    return DevCommandFailure::make( "no active scene" );
                 }
                 AnimationRewindRecorder* const pRewind = AnimationRewindRecorder::find( *pSystem );
                 if ( pRewind == nullptr )
                 {
-                    outReply = "the active scene's animation system has no rewind observer";
-                    return false;
+                    return DevCommandFailure::make( "the active scene's animation system has no rewind observer" );
                 }
                 AnimationRewindRecorder& rewind = *pRewind;
                 if ( listArgument.size() == 1 && StringUtil::equals( listArgument[0], "resume", TextCase::IgnoreCase ) )
                 {
                     rewind.clearScrub();
-                    outReply = describeRewind( rewind );
-                    return true;
+                    return describeRewind( rewind );
                 }
                 float32    secondsAgo              = 0.0f;
                 const bool bInvalidRewindArguments = listArgument.size() != 1 || StringUtil::parseFloat( listArgument[0], secondsAgo ) == false || secondsAgo < 0.0f;
                 if ( bInvalidRewindArguments )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( rewind.getTracks().empty() )
                 {
-                    outReply = "nothing recorded - turn on with 'anim.rewind on'";
-                    return false;
+                    return DevCommandFailure::make( "nothing recorded - turn on with 'anim.rewind on'" );
                 }
                 rewind.setScrubTime( rewind.getLatestTime() - static_cast<float64>( secondsAgo ) );
-                outReply = describeRewind( rewind );
-                return true;
+                return describeRewind( rewind );
             }
         };
     } // namespace

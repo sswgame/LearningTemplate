@@ -46,15 +46,14 @@ namespace sw
             }
 
             /** @brief `cheat.heal` — 체력 어트리뷰트가 있는 어빌리티 시스템마다 체력을 최대 체력으로 채웁니다. */
-            static bool runHeal( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runHeal( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    outReply = string( collected.error().message() );
-                    return true;
+                    return string( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 healedCount   = 0;
@@ -69,21 +68,19 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.heal healed %# of %# ability system(s)", healedCount, listComponent.size() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `cheat.attribute <name> <value>` — 그 어트리뷰트가 있는 어빌리티 시스템마다 base 값을 정합니다(세트의 클램프를 거친다). */
-            static bool runAttribute( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAttribute( const vector<string>& listArgument )
             {
                 float32 value = 0.0f;
                 if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], value ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    outReply = string( collected.error().message() );
-                    return true;
+                    return string( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 const hashed_string                   name( listArgument[0] );
@@ -97,13 +94,11 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> failBuilder;
                     failBuilder.appendFormat( "cheat.attribute: no ability system has the attribute '%#'", listArgument[0] );
-                    outReply = string( failBuilder.view() );
-                    return true;
+                    return string( failBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.attribute set %# on %# ability system(s)", listArgument[0], changedCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief @p pComponent 의 주인이 플레이어 조종자(`PlayerControllerComponent`)가 쥔 폰이면 true 입니다. */
@@ -123,17 +118,16 @@ namespace sw
              * @details 무적은 태그(`AbilitySystemComponent::getInvulnerableTag`) 하나이고 이펙트 없이 붙인다 — 체력 base 가 내려가지 않는다.
              *          대상은 플레이어 조종 폰뿐이다(다른 치트처럼 모든 시스템에 걸면 적도 죽지 않는다).
              */
-            static bool runGod( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runGod( const vector<string>& listArgument )
             {
                 const bool bExplicit = listArgument.size() == 1;
                 bool       bArgumentOn{ false };
                 if ( listArgument.size() > 1 || readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    outReply = string( collected.error().message() );
-                    return true;
+                    return string( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 SceneSubsystem* const                 pSceneManager = game::findSubsystem<SceneSubsystem>();
@@ -157,26 +151,21 @@ namespace sw
                     godCount += pComponent->isInvulnerable() ? 1 : 0;
                 }
                 if ( playerCount == 0 )
-                {
-                    outReply = "cheat.god: no player-controlled ability system in the active scene";
-                    return true;
-                }
+                    return DevCommandFailure::make( "cheat.god: no player-controlled ability system in the active scene" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.god invulnerable %# of %# player ability system(s)", godCount, playerCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `cheat.resetCooldowns` — 부여된 어빌리티마다 쿨다운 이펙트의 부여 태그와 일치하는 이펙트를 지웁니다. */
-            static bool runResetCooldowns( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runResetCooldowns( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    outReply = string( collected.error().message() );
-                    return true;
+                    return string( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 removedCount  = 0;
@@ -201,8 +190,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.resetCooldowns removed %# cooldown effect(s)", removedCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

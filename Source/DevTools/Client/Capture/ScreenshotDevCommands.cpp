@@ -15,25 +15,22 @@ namespace sw
         struct ScreenshotCommandInternal
         {
             /** @brief `screenshot [file]`: 다음 프레임의 화면을 PNG 로 저장합니다(파일을 주지 않으면 `Saved/Screenshots/<시각>.png`). */
-            static bool runScreenshot( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runScreenshot( const vector<string>& listArgument )
             {
+                string replyText;
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 AbsolutePath path;
                 if ( listArgument.empty() )
                     path = ScreenshotLocalTime::makeDefaultPathNow();
-                else if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
-                    return true;
+                else if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, replyText ) == false )
+                    return DevCommandFailure::make( replyText );
                 if ( path.empty() )
-                {
-                    outReply = "screenshot: could not reserve a file name (see the log)";
-                    return true;
-                }
+                    return DevCommandFailure::make( "screenshot: could not reserve a file name (see the log)" );
                 RenderThread::requestScreenshot( path );
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "screenshot requested: %#", path.str() );
-                outReply = reply.view();
-                return true;
+                return string( reply.view() );
             }
         };
     } // namespace

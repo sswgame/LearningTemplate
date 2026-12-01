@@ -107,41 +107,36 @@ namespace sw
              * @brief 개발 명령 `rhi.removeDevice [driverWaitMs]` 로 장치 제거(TDR)를 흉내 낸다. 제거 뒤 엔진이 멈추지 않고 Config 정책(`EngineConfig::_deviceLostPolicy`)이 정한 종료 코드로 끝나는지 보는 데 쓴다.
              * @details 대기를 주면 렌더 스레드가 다음 프레임의 펜스 대기 자리에서 그만큼 잠든 뒤 제거한다(`RHIBackendSwitchSubsystem::removeDeviceAfterDriverWaitForTest`) — 실제 TDR 이 첫 손실 결과를 돌려주기 전 드라이버 안에서 막히는 모양이다.
              */
-            static bool runRemoveDevice( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRemoveDevice( const vector<string>& listArgument )
             {
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( listArgument.size() == 1 )
                 {
                     int32 waitMilliseconds = 0;
                     if ( StringUtil::parseInt( listArgument[0], waitMilliseconds ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     const bool bInRange = 1 <= waitMilliseconds && Duration::fromMilliseconds( waitMilliseconds ) <= kMaxDeviceLossDriverWait;
                     if ( bInRange == false )
                     {
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
                         replyBuilder.appendFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
-                        outReply = string( replyBuilder.view() );
-                        return false;
+                        return DevCommandFailure::make( replyBuilder.view() );
                     }
                     if ( pSwitcher == nullptr || pSwitcher->removeDeviceAfterDriverWaitForTest( static_cast<uint32>( waitMilliseconds ) ) == false )
                     {
-                        outReply = "no backend switcher or render thread in this run";
-                        return false;
+                        return DevCommandFailure::make( "no backend switcher or render thread in this run" );
                     }
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "next render frame waits %# ms where the fence wait is, then removes the device", waitMilliseconds );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 if ( pSwitcher == nullptr || pSwitcher->removeDeviceForTest() == false )
                 {
-                    outReply = "this backend cannot remove its device on request (DirectX 12 only)";
-                    return false;
+                    return DevCommandFailure::make( "this backend cannot remove its device on request (DirectX 12 only)" );
                 }
-                outReply = "device removed";
-                return true;
+                return "device removed";
             }
 
             [[nodiscard]] static bool readCommittedBackend( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )

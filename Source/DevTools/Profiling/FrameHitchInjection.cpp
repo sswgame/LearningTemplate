@@ -23,30 +23,25 @@ namespace sw
             static constexpr Duration kMaxStall = Duration::fromSeconds( 5 );
 
             /** @brief `profile.stall <ms>`: 다음 게임 스레드 프레임을 그만큼 붙잡습니다(프로파일러 스파이크 정지 확인). */
-            static bool runStall( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStall( const vector<string>& listArgument )
             {
                 int32 milliseconds = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], milliseconds ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
-                {
-                    outReply = "no dev tools host in this process";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no dev tools host in this process" );
                 pHost->getFrameHitchInjection().request( milliseconds );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "next game frame stalls %# ms", milliseconds );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

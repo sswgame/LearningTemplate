@@ -8,7 +8,7 @@ Scripts/lint/rules/feature_refs.py
 - 컴포넌트: `REFLECT` 가 붙은 `*Component`(폴더 `Tests/` 제외). 참조 = `Content` 글 파일의 그 이름, 코드(`Tests/` 제외)의 `addComponent<이름>`, 그 이름을 기반으로 삼은 클래스.
 - 감시 값: `SW_AUTOMATION_*WATCH`. 참조 = 시나리오의 `watch="이름"`, 등록 줄 밖 코드 · 스크립트의 `"이름"` 글자.
 - 개발 명령: `SW_DEV_COMMAND`. 참조 = 시나리오 `line="…"` 의 낱말, 등록 줄 밖 코드 · 스크립트 글자의 첫 낱말.
-- 등록 없는 명령 함수: 명령 모양(`static bool f( const vector<string>&, string& )`)의 함수가 그 파일에서 정의 말고 한 번도 불리지 않으면 위반이다 —
+- 등록 없는 명령 함수: 명령 모양(`static DevCommandResult f( const vector<string>& )`)의 함수가 그 파일에서 정의 말고 한 번도 불리지 않으면 위반이다 —
   `*DevCommands.cpp` 를 기능 파일로 합칠 때(165e16647c) `SW_DEV_COMMAND` 줄만 빠져 치트 명령 아홉이 함수만 남았는데, 익명 구조체의 static 멤버는 컴파일러가 경고하지 않는다.
 - 낡은 기대 로그 id(방향이 거꾸로, 참조가 정의를 요구한다): `SW_EXPECT_LOG( "X" )` · 시나리오 `<ExpectLog id="X">` · `<AllowLog id="X">` 의 X 가 정의에 없으면 위반이다 —
   id 를 바꾸거나 지우면 기대가 조용히 무의미해진다(`docs/agents/Testing.md` 시나리오). 정의 = `Tests/` 밖 C++ 의 id 모양(`영역.사건`) 글자 리터럴 전부(주석 · `SW_EXPECT_LOG` 인자 제외),
@@ -48,7 +48,7 @@ BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
 WATCH_PATTERN = re.compile(r'SW_AUTOMATION_(?:WALL_|COMPONENT_|GETTER_|MEASURED_)?WATCH\(\s*\w+\s*,\s*"([\w.]+)"[^;]*?\)\s*;?', re.S)
 COMMAND_PATTERN = re.compile(r'SW_DEV_COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
-COMMAND_RUNNER_PATTERN = re.compile(r'static\s+bool\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*,\s*string&\s*\w+\s*\)')
+COMMAND_RUNNER_PATTERN = re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
 WATCH_USE_PATTERN = re.compile(r'\bwatch="([^"]+)"')
 COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
@@ -235,8 +235,8 @@ class FeatureRefsRule(LintRule):
         sources.dict_header["Source/A/W.cpp"] = ('SW_AUTOMATION_WATCH( a, "A.Read", "tip", &read );\nSW_AUTOMATION_WALL_WATCH( b,\n "A.Unread", "tip", &read );\n'
                                                 'SW_DEV_COMMAND( c, "cmd.used", "cmd.used", "tip", &run );\nSW_DEV_COMMAND( d, "cmd.alone", "cmd.alone <x>",\n "tip", &run );\n'
                                                 'SW_DEV_COMMAND( e, "cmd.sent", "cmd.sent", "tip", &run );\nvoid g() { send( "cmd.sent 1" ); }\n')
-        sources.dict_header["Source/A/Cmd.cpp"] = ('struct I { static bool runLost( const vector<string>& listArgument, string& outReply ) { return true; }\n'
-                                                  ' static bool runKept( const vector<string>& listArgument, string& outReply ) { return true; } };\n'
+        sources.dict_header["Source/A/Cmd.cpp"] = ('struct I { static DevCommandResult runLost( const vector<string>& listArgument ) { return string{}; }\n'
+                                                  ' static DevCommandResult runKept( const vector<string>& listArgument ) { return string{}; } };\n'
                                                   'SW_DEV_COMMAND( k, "cmd.kept", "cmd.kept", "tip", &I::runKept );\n')
         sources.dict_content["Content/x.scene.xml"] = "<UsedComponent/>\n"
         sources.dict_content["Content/x.scenario.xml"] = '<Expect watch="A.Read" equals="1"/>\n<DevCommand line="netplay.command clients cmd.used 3"/>\n<DevCommand line="cmd.kept"/>\n'

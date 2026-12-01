@@ -47,8 +47,7 @@
 	<DevCommand line="settings.confirm"/>
 	<ExpectLog id="DevCommand.Reply" contains="settings: nothing awaits confirmation" atLeast="1"/>
 	<DevCommand line="net.status"/>
-	<DevCommand line="net.disconnect"/>
-	<DevCommand line="net.reconnect"/>
-	<ExpectLog id="DevCommand.Reply" contains="net session: none" atLeast="3"/>
+	<DevCommand line="net.disconnect" expect="Failed"/>
+	<DevCommand line="net.reconnect" expect="Failed"/>
 	<Pass/>
 </Scenario>

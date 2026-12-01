@@ -250,22 +250,20 @@ namespace sw
             static constexpr uint32 kSectionLines = 24; ///< 섹션 하나가 쓰는 줄의 상한
 
             /** @brief `action.trace on|off|clear` — 범용 Action 추적(HUD 섹션 `action`). */
-            static bool runTrace( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTrace( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( listArgument[0] == "clear" )
                 {
                     ActionTrace::clear();
-                    outReply = "action.trace cleared";
-                    return true;
+                    return "action.trace cleared";
                 }
                 bool bEnabled = false;
                 if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 ActionTrace::setEnabled( bEnabled );
-                outReply = bEnabled ? "action.trace on" : "action.trace off";
-                return true;
+                return bEnabled ? "action.trace on" : "action.trace off";
             }
 
             /** @brief HUD 섹션 `action` — 최근 동작 호출(늦은 것부터): 이름 · 결과 · 시작/중단. */

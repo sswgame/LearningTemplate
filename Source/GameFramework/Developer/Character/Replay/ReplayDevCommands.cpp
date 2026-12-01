@@ -119,194 +119,193 @@ namespace sw
                 return true;
             }
 
-            static bool runRecord( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRecord( const vector<string>& listArgument )
             {
-                int32 keyIntervalTicks = 0;
+                string reply;
+                int32  keyIntervalTicks = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), keyIntervalTicks ) == false || keyIntervalTicks <= 0 )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const expected<void> started = pReplay->startRecording( static_cast<uint32>( keyIntervalTicks ) );
                 if ( started.has_value() == false )
                 {
-                    replyError( "start recording", started.error(), outReply );
-                    return false;
+                    replyError( "start recording", started.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: recording from tick %# (a key every %# ticks)", pReplay->getRecordingStartTick(), keyIntervalTicks );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runSave( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSave( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 AbsolutePath path;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
-                    return false;
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 const expected<ReplayFile> finished = pReplay->finishRecording();
                 if ( finished.has_value() == false )
                 {
-                    replyError( "save", finished.error(), outReply );
-                    return false;
+                    replyError( "save", finished.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 const expected<void> written = finished->writeFile( path );
                 if ( written.has_value() == false )
                 {
-                    replyError( "save", written.error(), outReply );
-                    return false;
+                    replyError( "save", written.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: recording stopped, %# chunk(s) written to '%#'", finished->getChunks().size(), path.c_str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runPlay( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPlay( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 ReplayFile             file;
-                if ( pReplay == nullptr || readReplay( listArgument[0], file, outReply ) == false )
-                    return false;
+                if ( pReplay == nullptr || readReplay( listArgument[0], file, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 const expected<void> started = pReplay->startPlayback( std::move( file ) );
                 if ( started.has_value() == false )
                 {
-                    replyError( "play", started.error(), outReply );
-                    return false;
+                    replyError( "play", started.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 const ReplayPlayer&                      player = *pReplay->findPlayer();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: playing '%#' up to tick %#", listArgument[0].c_str(), player.getEndTick() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runSeek( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSeek( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const ReplayPlayer* const pPlayer = pReplay->findPlayer();
                 if ( pPlayer == nullptr )
                 {
-                    outReply = "replay: nothing is playing (replay.play <file.swreplay>)";
-                    return false;
+                    return DevCommandFailure::make( "replay: nothing is playing (replay.play <file.swreplay>)" );
                 }
                 uint32 tick = 0;
                 if ( parseSeekTarget( listArgument[0], *pPlayer, tick ) == false )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const expected<void> sought = pReplay->seekPlayback( tick );
                 if ( sought.has_value() == false )
                 {
-                    replyError( "seek", sought.error(), outReply );
-                    return false;
+                    replyError( "seek", sought.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: seeking to tick %#", tick );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runSpeed( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSpeed( const vector<string>& listArgument )
             {
+                string reply;
                 uint32 ticksPerFrame = 0;
                 if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], ticksPerFrame ) == false )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const expected<void> set = pReplay->setPlaybackTicksPerFrame( ticksPerFrame );
                 if ( set.has_value() == false )
                 {
-                    replyError( "set the speed", set.error(), outReply );
-                    return false;
+                    replyError( "set the speed", set.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runFreeCamera( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runFreeCamera( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const string_view argument( listArgument[0].c_str(), listArgument[0].size() );
                 const bool        bOn = argument == string_view( "on" );
                 if ( bOn == false && argument != string_view( "off" ) )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const expected<void> set = pReplay->setFreeCamera( bOn );
                 if ( set.has_value() == false )
                 {
-                    replyError( "switch the free camera", set.error(), outReply );
-                    return false;
+                    replyError( "switch the free camera", set.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
-                outReply = bOn ? "replay: free camera on" : "replay: free camera off";
-                return true;
+                return bOn ? "replay: free camera on" : "replay: free camera off";
             }
 
-            static bool runKillcam( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runKillcam( const vector<string>& listArgument )
             {
+                string   reply;
                 float32  seconds = 0.0f;
                 Duration length;
                 if ( listArgument.size() != 1 || StringUtil::parseFloat( string_view( listArgument[0].c_str(), listArgument[0].size() ), seconds ) == false || ( seconds > 0.0f ) == false ||
                      Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 if ( pReplay == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const expected<void> started = pReplay->startKillcam( length );
                 if ( started.has_value() == false )
                 {
-                    replyError( "start the killcam", started.error(), outReply );
-                    return false;
+                    replyError( "start the killcam", started.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 // 탐색은 다음 프레임부터 나눠 돌아 재생기가 아직 목표에 서지 않았다. 목표 틱을 답하고, 기록의 끝 틱이 죽은 틱이다.
                 const ReplayPlayer&                      player = *pReplay->findPlayer();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runDiff( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDiff( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 2 )
-                    return false;
-                ReplaySubsystem* const pReplay = findReplay( outReply );
+                    return DevCommandFailure::invalidArguments();
+                ReplaySubsystem* const pReplay = findReplay( reply );
                 ReplayFile             left;
                 ReplayFile             right;
-                if ( pReplay == nullptr || readReplay( listArgument[0], left, outReply ) == false || readReplay( listArgument[1], right, outReply ) == false )
-                    return false;
+                if ( pReplay == nullptr || readReplay( listArgument[0], left, reply ) == false || readReplay( listArgument[1], right, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 const expected<optional<uint32>> mismatch = ReplayPlayer::findFirstHashMismatch( left, right );
                 if ( mismatch.has_value() == false )
                 {
-                    replyError( "compare", mismatch.error(), outReply );
-                    return false;
+                    replyError( "compare", mismatch.error(), reply );
+                    return DevCommandFailure::make( reply );
                 }
                 if ( mismatch->has_value() == false )
                 {
-                    outReply = "replay: no tick differs where both records have a state hash";
-                    return true;
+                    return "replay: no tick differs where both records have a state hash";
                 }
                 const uint32            tick = **mismatch;
                 vector<SceneObjectHash> listLeft;
                 vector<SceneObjectHash> listRight;
-                if ( collectObjectsAt( *pReplay, std::move( left ), tick, "play the first record", listLeft, outReply ) == false ||
-                     collectObjectsAt( *pReplay, std::move( right ), tick, "play the second record", listRight, outReply ) == false )
-                    return false;
+                if ( collectObjectsAt( *pReplay, std::move( left ), tick, "play the first record", listLeft, reply ) == false ||
+                     collectObjectsAt( *pReplay, std::move( right ), tick, "play the second record", listRight, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 vector<string> listName;
                 (void)SceneObjectHash::findDifferingObjects( listLeft, listRight, listName );
                 StringBuilder<constant::buffer::kMax1024> replyBuilder;
@@ -322,8 +321,7 @@ namespace sw
                     }
                 }
                 replyBuilder.append( ". The scene now stands at that tick of the second record" );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

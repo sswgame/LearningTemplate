@@ -39,16 +39,15 @@ namespace sw
             }
 
             /** @brief `smartobject.claim <claimant> <object> <tag>` — 태그에 맞는 빈 슬롯을 차지합니다. */
-            static bool runClaim( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runClaim( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 3 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
                 {
-                    outReply = makeMissingReply( listArgument );
-                    return false;
+                    return DevCommandFailure::make( makeMissingReply( listArgument ) );
                 }
                 TagContainer required;
                 required.addTag( TagID::request( listArgument[2] ) );
@@ -58,24 +57,21 @@ namespace sw
                     reply.appendFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
                 else
                     reply.appendFormat( "no free slot of %# has the tag %#", listArgument[1], listArgument[2] ); // 거절도 명령의 답이다
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */
-            static bool runRelease( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRelease( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
                 {
-                    outReply = makeMissingReply( listArgument );
-                    return false;
+                    return DevCommandFailure::make( makeMissingReply( listArgument ) );
                 }
-                outReply = pSmart->releaseSlot( *pClaimant ) ? "released" : "held no slot";
-                return true;
+                return pSmart->releaseSlot( *pClaimant ) ? "released" : "held no slot";
             }
         };
     } // namespace

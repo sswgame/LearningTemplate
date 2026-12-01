@@ -27,8 +27,7 @@
 	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="mouthWide" equals="0"/>
 	<!-- ⑤ -->
-	<DevCommand line="face.expression Head Sleepy 1"/>
-	<ExpectLog id="DevCommand.Reply" contains="has no expression 'Sleepy'" atLeast="1"/>
+	<DevCommand line="face.expression Head Sleepy 1" expect="Failed"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="smile" equals="0"/>
 	<Pass/>
 </Scenario>

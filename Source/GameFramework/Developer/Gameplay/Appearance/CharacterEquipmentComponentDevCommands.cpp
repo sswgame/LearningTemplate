@@ -52,13 +52,14 @@ namespace sw
             }
 
             /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
-            static bool runGive( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runGive( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 2 )
-                    return false;
-                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], outReply );
+                    return DevCommandFailure::invalidArguments();
+                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], reply );
                 if ( pEquipment == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 InventorySlot item;
                 item._itemID = hashed_string( listArgument[1] );
                 item._count  = 1;
@@ -66,81 +67,77 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "the bag cannot take '%#' (unknown item or no room)", listArgument[1] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "gave %#", listArgument[1] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `equipment.equip <object> <bagSlot> [slot]` — 가방 칸의 인스턴스를 낀다. 벗겨진 것은 가방으로 간다. */
-            static bool runEquip( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runEquip( const vector<string>& listArgument )
             {
-                int32 bagSlot = 0;
+                string reply;
+                int32  bagSlot = 0;
                 if ( ( listArgument.size() != 2 && listArgument.size() != 3 ) || StringUtil::parseInt( listArgument[1], bagSlot ) == false )
-                    return false;
-                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], outReply );
+                    return DevCommandFailure::invalidArguments();
+                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], reply );
                 if ( pEquipment == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const hashed_string slot   = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
                 const EquipResult   result = pEquipment->equipFromBag( bagSlot, slot );
                 if ( result != EquipResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not equip bag slot %# (EquipResult %#)", listArgument[1], static_cast<uint32>( result ) );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "equipped bag slot %#", listArgument[1] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `item.pickup <character> <worldItem>` — 월드 아이템의 조각을 캐릭터 가방에 모두 넣고 그 오브젝트를 없앤다. 다 들어가지 않으면 그대로 둔다(가방 가득). */
-            static bool runPickUp( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPickUp( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 2 )
-                    return false;
-                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], outReply );
+                    return DevCommandFailure::invalidArguments();
+                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], reply );
                 if ( pEquipment == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 GameObject*      pObject = engine::findActiveObject( hashed_string( listArgument[1] ) );
                 PickupComponent* pItem   = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
                 if ( pItem == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no object named '%#' with a PickupComponent", listArgument[1] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 if ( pItem->pickUp( pEquipment->getBagForTrade() ) == false )
                 {
                     SW_LOG_INFO_ID( "Pickup.PickUpRefused", "The bag of %# has no room for %# - it stays on the ground", listArgument[0].c_str(), listArgument[1].c_str() );
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "the bag has no room for %#", listArgument[1] );
-                    outReply = string( replyBuilder.view() );
-                    return true; // 거절도 답이다 — 시나리오는 로그와 감시 값으로 본다
+                    return string( replyBuilder.view() ); // 거절도 답이다 — 시나리오는 로그와 감시 값으로 본다
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "picked up %#", listArgument[1] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /**
              * @brief `equipment.dye <object> <slot> <parameter> <value…>` — 낀 아이템 인스턴스의 꾸미기 값 하나를 바꾼다(염색). 값의 종류는 그 아이템 외형의 스키마가 정한다
              *        (슬라이더: 수 하나, 색: `r g b [a]`, 고르기: 항목 이름).
              */
-            static bool runDye( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDye( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() < 4 )
-                    return false;
-                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], outReply );
+                    return DevCommandFailure::invalidArguments();
+                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], reply );
                 if ( pEquipment == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const hashed_string           slot      = hashed_string( listArgument[1] );
                 const InventorySlot*          pWorn     = pEquipment->getEquipment().findEquipped( slot );
                 const AppearanceDatabase*     pDatabase = game::findSubsystem<AppearanceDatabase>();
@@ -150,8 +147,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "the item in '%#' has no customization parameter '%#'", listArgument[1], listArgument[2] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 CustomizationValue value;
                 value._parameter       = pParam->_name;
@@ -175,31 +171,29 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "parameter '%#' does not take that value (slider: one number, color: r g b [a], choice: an option name)", listArgument[2] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# dyed", listArgument[2] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
-            static bool runSort( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSort( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
-                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], outReply );
+                    return DevCommandFailure::invalidArguments();
+                CharacterEquipmentComponent* pEquipment = findEquipment( listArgument[0], reply );
                 if ( pEquipment == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Sort;
                 vector<InventorySlot> listDropped;
                 (void)pEquipment->applyCommand( command, listDropped );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sorted the bag of %#", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

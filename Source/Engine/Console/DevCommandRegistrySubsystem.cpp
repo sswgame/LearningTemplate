@@ -51,9 +51,9 @@ namespace sw
     {
     }
 
-    bool DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument, string& outReply )
+    DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument )
     {
-        return command._pSceneFunc != nullptr ? command._pSceneFunc( SceneIterationKey{}, listArgument, outReply ) : command._pFunc( listArgument, outReply );
+        return command._pSceneFunc != nullptr ? command._pSceneFunc( SceneIterationKey{}, listArgument ) : command._pFunc( listArgument );
     }
 
     string DevCommandRegistrySubsystem::makeMaskedLine( const DevCommandRegistration& command, string_view line )

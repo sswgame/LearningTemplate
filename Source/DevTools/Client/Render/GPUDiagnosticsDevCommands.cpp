@@ -53,51 +53,47 @@ namespace sw
                 return true;
             }
 
-            static bool runInspect( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runInspect( const vector<string>& listArgument )
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                 {
-                    outReply = "no GPU pixel inspector in this process";
-                    return false;
+                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
                 }
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     pInspector->clearSelection();
-                    outReply = "GPU pixel selection cleared";
-                    return true;
+                    return "GPU pixel selection cleared";
                 }
                 uint32     x      = 0;
                 uint32     y      = 0;
                 const bool bValid = ( listArgument.size() == 2 || listArgument.size() == 3 ) && parseCoordinate( listArgument[0], x ) && parseCoordinate( listArgument[1], y );
                 if ( bValid == false )
-                    return false; // 사용법 줄을 낸다
+                    return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
                 const string_view attachment = listArgument.size() == 3 ? string_view( listArgument[2] ) : string_view{};
                 pInspector->requestPixelInspection( x, y, attachment );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runThread( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runThread( const vector<string>& listArgument )
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 uint32                            thread     = 0;
                 if ( pInspector == nullptr || listArgument.size() != 1 || parseCoordinate( listArgument[0], thread ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runShow( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runShow( const vector<string>& listArgument )
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr || listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const bool bOff = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -105,38 +101,34 @@ namespace sw
                     replyBuilder.append( "showing the normal output" );
                 else
                     replyBuilder.appendFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runRHIContract( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRHIContract( const vector<string>& listArgument )
             {
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr || listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 pRegistry->requestRHIContractCheck();
-                outReply = "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames";
-                return true;
+                return "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames";
             }
 
-            static bool runTimings( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTimings( const vector<string>& listArgument )
             {
                 FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr || listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     const bool bOn = listArgument[0] == "on";
                     if ( bOn == false && listArgument[0] != "off" )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     pProfiler->setEnabled( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
-                    outReply = bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off";
-                    return true;
+                    return bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off";
                 }
                 if ( pProfiler->isEnabled() == false )
                 {
-                    outReply = "the profiler is off - run gpu.timings on first";
-                    return false;
+                    return DevCommandFailure::make( "the profiler is off - run gpu.timings on first" );
                 }
                 const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
                 for ( const GPUTimingRow& row : listRow )
@@ -145,8 +137,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
 

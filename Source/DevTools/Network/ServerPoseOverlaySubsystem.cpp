@@ -95,24 +95,23 @@ namespace sw
                 }
             }
 
-            static bool runGhostReport( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runGhostReport( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( gv_serverPoseOverlayPort <= 0 )
                 {
-                    outReply = "authority ghost is off - start with -gv_serverPoseOverlayPort=<server debug channel port> -gv_serverPoseOverlayToken=<token>";
-                    return false;
+                    return DevCommandFailure::make( "authority ghost is off - start with -gv_serverPoseOverlayPort=<server debug channel port> -gv_serverPoseOverlayToken=<token>" );
                 }
                 const ServerPoseOverlaySubsystem* pGhost = engine::findSubsystem<ServerPoseOverlaySubsystem>();
                 if ( pGhost == nullptr )
                 {
-                    outReply = "authority ghost service is not running in this host";
-                    return false;
+                    return DevCommandFailure::make( "authority ghost service is not running in this host" );
                 }
-                if ( pGhost->describe( outReply ) == false )
-                    outReply = "no server poses received yet";
-                return true;
+                if ( pGhost->describe( reply ) == false )
+                    return DevCommandFailure::make( "no server poses received yet" );
+                return reply;
             }
         };
     } // namespace
@@ -427,20 +426,20 @@ namespace sw
         /** @brief `scene.poses` — 서버가 내는 포즈 글(이 고스트가 읽는 형식과 같은 파일에 둔다): 이름 있는 오브젝트의 월드 위치 · 회전 · 히트박스, 이름 순. */
         struct ServerPoseOverlayCommands
         {
-            static bool runPoses( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPoses( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
-                    outReply = "no active scene";
-                    return false;
+                    return DevCommandFailure::make( "no active scene" );
                 }
                 vector<AuthorityPose> listPose;
                 ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
-                ServerPoseOverlaySubsystem::writePoses( listPose, outReply );
-                return true;
+                ServerPoseOverlaySubsystem::writePoses( listPose, reply );
+                return reply;
             }
         };
     } // namespace

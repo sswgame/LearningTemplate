@@ -69,31 +69,21 @@ namespace sw::editor
              * @brief `netplay.inspect [<명령 줄>]` — 세션의 전용 서버 디버그 채널에 붙어, 인자가 없으면 하이어라키를 새로 읽고 있으면 그 줄을 채널로 보냅니다.
              * @details 탭이 하는 일과 같은 길이다. 시나리오는 탭을 띄우지 않으므로 이 명령과 감시 값 `Editor.NetPlayInspectorObjects` 로 확인한다.
              */
-            static bool runInspect( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runInspect( const vector<string>& listArgument )
             {
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
-                {
-                    outReply = "no editor context";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no editor context" );
                 if ( const expected<void> attached = attachToSession( *pSession ); attached.has_value() == false )
-                {
-                    outReply = describeAttachFailure( attached.error() );
-                    return true;
-                }
+                    return DevCommandFailure::make( describeAttachFailure( attached.error() ) );
                 EditorRemoteInspector& inspector = getInspector();
                 if ( listArgument.empty() )
                 {
-                    if ( inspector.refreshTree() )
-                    {
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
-                        outReply = string( replyBuilder.view() );
-                    }
-                    else
-                        outReply = inspector.getLastError();
-                    return true;
+                    if ( inspector.refreshTree() == false )
+                        return DevCommandFailure::make( inspector.getLastError() );
+                    StringBuilder<constant::buffer::kMax256> replyBuilder;
+                    replyBuilder.appendFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
+                    return string( replyBuilder.view() );
                 }
                 string line;
                 for ( const string& argument : listArgument )
@@ -102,9 +92,12 @@ namespace sw::editor
                         line += ' ';
                     line += argument;
                 }
-                (void)inspector.execute( line ); // 결과(오류 포함)는 결과 줄에 남았다 — 마지막 줄을 답으로 돌려준다
-                outReply = inspector.getConsoleLines().empty() ? string{} : inspector.getConsoleLines().back();
-                return true;
+                // 결과(오류 포함)는 결과 줄에 남았다. 마지막 줄을 답이나 까닭으로 돌려준다.
+                const bool   bExecuted = inspector.execute( line );
+                const string lastLine  = inspector.getConsoleLines().empty() ? string{} : inspector.getConsoleLines().back();
+                if ( bExecuted == false )
+                    return DevCommandFailure::make( lastLine.empty() ? string_view{ "netplay.inspect: the command failed" } : string_view{ lastLine } );
+                return lastLine;
             }
         };
     } // namespace

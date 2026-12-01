@@ -25,24 +25,24 @@ namespace sw
                 return pDebugKeys != nullptr && pDebugKeys->getInputMap() != nullptr ? pDebugKeys : nullptr;
             }
 
-            static bool runRebind( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRebind( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() < 2 || listArgument.size() > 3 )
-                    return false;
-                DebugKeyActionsSubsystem* pDebugKeys = findDebugKeyActions( outReply );
+                    return DevCommandFailure::invalidArguments();
+                DebugKeyActionsSubsystem* pDebugKeys = findDebugKeyActions( reply );
                 if ( pDebugKeys == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 InputSlot slot{};
                 if ( InputSlot::tryParse( listArgument[1], slot ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "unknown slot '%#' (e.g. Key.F2, Gamepad.Back)", listArgument[1] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 int32 bindIndex = 0;
                 if ( listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], bindIndex ) == false )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 const hashed_string action( listArgument[0].c_str() );
                 InputMap&           map             = *pDebugKeys->getInputMap();
                 const bool          bRebindRejected = bindIndex < 0 || map.hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
@@ -50,23 +50,22 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const bool                               bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputSlot::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runReset( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runReset( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() > 1 )
-                    return false;
-                DebugKeyActionsSubsystem* pDebugKeys = findDebugKeyActions( outReply );
+                    return DevCommandFailure::invalidArguments();
+                DebugKeyActionsSubsystem* pDebugKeys = findDebugKeyActions( reply );
                 if ( pDebugKeys == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 InputMap& map = *pDebugKeys->getInputMap();
                 if ( listArgument.empty() )
                 {
@@ -76,8 +75,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "unknown action '%#'", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const bool                               bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -87,8 +85,7 @@ namespace sw
                     replyBuilder.appendFormat( "%# is back to its default", listArgument[0] );
                 if ( bSaved == false )
                     replyBuilder.append( " (the user file could not be updated - see the log)" );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

@@ -36,16 +36,15 @@ namespace sw
             }
 
             /** @brief 개발 명령 `stats.add <통계> <양>` 입니다. 카운터면 더하고, 최대 · 최소면 기록으로 내고, 시간이면 초를 더한다. */
-            static bool runAdd( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAdd( const vector<string>& listArgument )
             {
                 float64 amount = 0.0;
                 if ( listArgument.size() != 2 || StringUtil::parseDouble( listArgument[1], amount ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 PlayerStatsSubsystem* const pSubsystem = findActive();
                 if ( pSubsystem == nullptr )
                 {
-                    outReply = kNoStatsReply;
-                    return true;
+                    return DevCommandFailure::make( kNoStatsReply );
                 }
                 const hashed_string  statID = hashed_string( listArgument[0] );
                 const StatDef* const pDef   = pSubsystem->findCatalog()->findStat( statID );
@@ -53,8 +52,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "stats: no stat '%#' in the stat catalog", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 PlayerStats& stats    = pSubsystem->getStats();
                 bool         bChanged = false;
@@ -73,8 +71,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "stats: %# = %# (%#)", listArgument[0].c_str(), stats.getValue( statID ), bChanged ? "changed" : "unchanged" );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

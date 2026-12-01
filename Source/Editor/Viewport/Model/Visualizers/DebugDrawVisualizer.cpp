@@ -78,14 +78,14 @@ namespace sw::editor
             /**
              * @brief 씬 뷰 카메라 앞 6 m 에 디버그 도형 네 개(상자, 화살표, 구, 글자)와 오버레이 값 하나를 둡니다. 씬 뷰 시각화와 게임 뷰 HUD 가 동작하는지 눈으로 확인할 때 씁니다.
              */
-            static bool runDebugDrawDemo( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDebugDrawDemo( const vector<string>& listArgument )
             {
                 uint32 seconds = 10;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds ) == false ) )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const CameraComponent* pCamera = EditorCamera::ensure( editor::getActiveScene() );
                 if ( pCamera == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 DebugDrawQueueSubsystem* pQueue   = &editor::getSubsystem<DebugDrawQueueSubsystem>();
                 const float4x4           world    = pCamera->getWorldMatrix();
                 const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
@@ -99,8 +99,7 @@ namespace sw::editor
                 editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "debug draw demo for %# s", seconds );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

@@ -46,11 +46,12 @@ namespace sw
             }
 
             /** @brief `grab.pick <holder> <target>` — 든 쪽이 대상을 집습니다(게임의 집기 입력과 같은 함수). */
-            static bool runPick( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPick( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 2 )
-                    return false;
-                GrabberComponent* pGrabber = findGrabber( listArgument[0], outReply );
+                    return DevCommandFailure::invalidArguments();
+                GrabberComponent* pGrabber = findGrabber( listArgument[0], reply );
                 GameObject*       pTarget  = engine::findActiveObject( hashed_string( listArgument[1] ) );
                 if ( pGrabber == nullptr || pTarget == nullptr )
                 {
@@ -58,19 +59,17 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
                         replyBuilder.appendFormat( "no object named '%#' in the active scene", listArgument[1] );
-                        outReply = string( replyBuilder.view() );
+                        reply = string( replyBuilder.view() );
                     }
-                    return false;
+                    return DevCommandFailure::make( reply );
                 }
                 if ( pGrabber->grab( *pTarget ) == false )
                 {
-                    outReply = "could not grab (already holding, the holder itself, or no scene component)";
-                    return false;
+                    return DevCommandFailure::make( "could not grab (already holding, the holder itself, or no scene component)" );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "holding %#", listArgument[1] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

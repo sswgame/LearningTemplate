@@ -29,17 +29,14 @@ namespace sw
         struct KillcamComponentInternal
         {
             /** @brief `killcam.play` — 활성 씬의 킬캠마다 마지막으로 쓰러뜨린 발을 재생합니다(시나리오 · 손 확인). */
-            static bool runPlay( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPlay( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 GameObjectManager*    pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
-                {
-                    outReply = "killcam.play: no active scene";
-                    return true;
-                }
+                    return DevCommandFailure::make( "killcam.play: no active scene" );
                 uint32 playedCount  = 0;
                 uint32 killcamCount = 0;
                 for ( KillcamComponent* pKillcam : pManager->getComponentRegistry().getAll<KillcamComponent>() )
@@ -49,8 +46,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

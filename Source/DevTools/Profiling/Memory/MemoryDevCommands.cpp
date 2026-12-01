@@ -47,66 +47,59 @@ namespace sw
             }
 
             /** @brief `memory.snapshot`: 이 프로세스의 스냅숏을 전송 글로 답합니다 — 에디터의 원격 메모리 창이 디버그 채널로 부른다. */
-            static bool runSnapshot( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSnapshot( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 MemorySnapshotPolicy policy;
                 MemorySnapshot       snapshot;
-                if ( captureLocal( policy, snapshot, outReply ) == false )
-                    return true; // 답이 이유다
-                outReply = snapshot.writeText();
-                return true;
+                if ( captureLocal( policy, snapshot, reply ) == false )
+                    return DevCommandFailure::make( reply ); // 답이 이유다
+                return snapshot.writeText();
             }
 
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
-            static bool runExport( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runExport( const vector<string>& listArgument )
             {
+                string replyText;
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 MemorySnapshotPolicy policy;
                 MemorySnapshot       snapshot;
-                if ( captureLocal( policy, snapshot, outReply ) == false )
-                    return true;
+                if ( captureLocal( policy, snapshot, replyText ) == false )
+                    return DevCommandFailure::make( replyText );
                 AbsolutePath root = MemorySnapshotExport::getDefaultRoot( policy );
-                if ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], root, outReply ) == false )
-                    return true; // 답이 이유다(절대 경로만 받는다)
+                if ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], root, replyText ) == false )
+                    return DevCommandFailure::make( replyText ); // 답이 이유다(절대 경로만 받는다)
                 const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.export: could not create a folder under '%#'", root.str() );
-                    outReply = string( reply.view() );
-                    return true;
+                    return string( reply.view() );
                 }
                 MemoryExportSubsystem* const pExport = engine::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
                 if ( pExport == nullptr )
-                {
-                    outReply = "memory.export: no memory export subsystem in this host";
-                    return true;
-                }
+                    return DevCommandFailure::make( "memory.export: no memory export subsystem in this host" );
                 pExport->writeAsync( make_shared<const MemorySnapshot>( std::move( snapshot ) ), folder );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "memory.export -> %#", folder.str() );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /**
              * @brief `memory.exportinfo [시트]`: 가장 최근 내보내기 폴더의 `<시트>.csv`(없으면 Tags)를 읽어 BOM · 머리말 · 행 수를 답합니다 — 시나리오가 파일을 확인하는 자리.
              * @details 행 수는 머리말을 뺀 줄 수다(따옴표 안 줄바꿈은 세지 않는다 — 칸의 줄바꿈은 콜스택 글에만 있고 수집이 한 줄로 접는다).
              */
-            static bool runExportInfo( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runExportInfo( const vector<string>& listArgument )
             {
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const string                   sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
                 expected<MemorySnapshotPolicy> policy    = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
-                {
-                    outReply = "memory.exportinfo: no policy";
-                    return true;
-                }
+                    return DevCommandFailure::make( "memory.exportinfo: no policy" );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
                 formatstring( fileName.data(), fileName.capacity(), "%#.csv", sheetName );
@@ -116,8 +109,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.exportinfo: no file '%#'", path.str() );
-                    outReply = string( reply.view() );
-                    return true;
+                    return string( reply.view() );
                 }
                 const string_view                         text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
                 const bool                                bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
@@ -130,47 +122,38 @@ namespace sw
                 const bool bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
                 reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( rowCount == kMemoryTagCount ? " tags=all" : " tags=missing" ) : "",
                                     body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd ), rowCount );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */
-            static bool runReport( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runReport( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
                 if ( pProfiler == nullptr )
-                {
-                    outReply = "memory: no memory profiler in this build";
-                    return true;
-                }
+                    return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 MemoryBudgetMonitor::logMemoryReport( *pProfiler, "memory.report" );
-                outReply = pProfiler->isTrackingEnabled() ? "memory: tag table logged" : "memory: tag table logged - tracking is off, the counts did not move (memory.tracking on)";
-                return true;
+                return pProfiler->isTrackingEnabled() ? "memory: tag table logged" : "memory: tag table logged - tracking is off, the counts did not move (memory.tracking on)";
             }
 
             /** @brief `memory.tracking [on|off]`: 메모리 태그 추적을 켜고 끕니다(인자가 없으면 지금 상태를 답한다). 켜거나 끄면 최고치를 다시 잰다 — 꺼진 동안의 할당은 세지 않았다. */
-            static bool runTracking( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTracking( const vector<string>& listArgument )
             {
                 MemoryProfiler* pProfiler = MemoryProfiler::getActive();
                 if ( pProfiler == nullptr )
-                {
-                    outReply = "memory: no memory profiler in this build";
-                    return true;
-                }
+                    return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
                     if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     pProfiler->setTrackingEnabled( bOn );
                     pProfiler->resetPeaks();
                 }
-                outReply = pProfiler->isTrackingEnabled() ? "memory tracking: on" : "memory tracking: off";
-                return true;
+                return pProfiler->isTrackingEnabled() ? "memory tracking: on" : "memory tracking: off";
             }
         };
     } // namespace

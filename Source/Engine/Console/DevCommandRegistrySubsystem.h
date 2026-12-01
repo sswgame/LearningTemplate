@@ -12,6 +12,7 @@
 #include "Core/Foundation/DevSourcePath.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
@@ -24,12 +25,26 @@
 namespace sw
 {
     /**
-     * @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다).
-     * @return 인자가 잘못됐으면 false 이며, 콘솔이 사용법(`_pUsage`)을 함께 알립니다. 답은 @p outReply 에 적습니다.
+     * @brief 개발 명령이 일을 못 한 까닭입니다. 까닭이 비었으면 인자가 잘못됐다는 뜻이라 콘솔 · `<DevCommand>` 단계가 사용법(`_pUsage`)을 함께 알린다.
+     * @details 본문이 bool 과 답 글을 따로 돌려주면 일을 못 하고도 까닭을 답에 적고 true 를 돌릴 수 있었다(시나리오는 답 글로 성공을 짐작했다). 실패는 이 형식으로만 낸다.
      */
-    using DevCommandFunc = bool ( * )( const vector<string>& listArgument, string& outReply );
-    /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다 — 틱 코드는 열쇠가 없다(`SceneIterationKey`). */
-    using DevSceneCommandFunc = bool ( * )( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply );
+    struct DevCommandFailure
+    {
+        string _reason; ///< 사람이 읽는 까닭(비면 인자가 잘못됐다)
+
+        /** @brief 인자가 잘못됐다. 사용법을 알린다. */
+        static unexpected<DevCommandFailure> invalidArguments() { return unexpected<DevCommandFailure>( DevCommandFailure{} ); }
+        /** @brief 일을 못 했다. @p reason 이 비면 `invalidArguments` 와 같다(인자 도우미가 까닭을 적지 않은 경우). */
+        static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
+    };
+
+    /** @brief 개발 명령 본문의 결과입니다. 값은 콘솔 · 로그에 남길 답이고, 실패는 `DevCommandFailure` 입니다. */
+    using DevCommandResult = expected<string, DevCommandFailure>;
+
+    /** @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
+    using DevCommandFunc = DevCommandResult ( * )( const vector<string>& listArgument );
+    /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
+    using DevSceneCommandFunc = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
 
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 두 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
@@ -81,6 +96,13 @@ namespace sw
          * @return 절대 경로면 구분자를 `/` 로 맞춰 @p outAbsolutePath 에 담고 true, 아니면 이유를 @p outReply 에 담고 false 입니다. 명령이 모두 같은 입구로 읽는다.
          */
         [[nodiscard]] static bool readDiskPathArgument( string_view argument, AbsolutePath& outAbsolutePath, string& outReply );
+        /** @brief bool 과 답 글을 함께 돌려주는 기능 API(`BugReport::goTo` 류)의 결과를 명령 결과로 옮깁니다. 실패면 @p reply 가 까닭입니다. */
+        [[nodiscard]] static DevCommandResult makeResult( bool bSucceeded, string reply )
+        {
+            if ( bSucceeded == false )
+                return DevCommandFailure::make( reply );
+            return reply;
+        }
         /** @brief 개수 인자(프레임 수 · 초)를 읽습니다. 숫자만으로 된 1000000 이하의 값이면 true 입니다(부호 · 공백 · 소수는 받지 않는다). */
         [[nodiscard]] static bool readCountArgument( string_view argument, uint32& outValue );
 
@@ -90,8 +112,8 @@ namespace sw
         void unregisterEntry( const DevCommandRegistration* pRegistration );
         /** @brief 이름(대소문자 무시)으로 명령을 찾습니다. */
         const DevCommandRegistration* findCommand( string_view name ) const;
-        /** @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 답 그대로입니다 — 인자가 잘못됐으면 false. */
-        [[nodiscard]] static bool run( const DevCommandRegistration& command, const vector<string>& listArgument, string& outReply );
+        /** @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 결과 그대로입니다. */
+        [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
         /**
          * @brief 로그 · 출력 줄 · 입력 기록에 남길 명령 줄입니다. @p command 의 사용법(`_pUsage`)이 비밀로 적은 자리(이름에 `password` · `secret` 이 든 인자)를 `***` 로 바꿉니다.
          * @details 비밀을 받는 명령(`net.ticketconnect`)의 줄을 그대로 남기면 로그 파일 · 크래시 묶음 · 버그 보고에 비밀번호가 실린다. 사용법이 자리 이름의 기준이라 명령이 따로 가리지 않는다.
@@ -130,7 +152,7 @@ namespace sw
  * @param pName   콘솔에 치는 이름(리터럴)
  * @param pUsage  사용법 한 줄
  * @param pHelp   설명 한 줄
- * @param pFunc   `bool( const vector<string>&, string& )` 본문
+ * @param pFunc   `DevCommandResult( const vector<string>& )` 본문
  */
     #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )                                                                                        \
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_COMMAND" );                                                                                               \
@@ -142,7 +164,7 @@ namespace sw
         }
 
 /**
- * @brief 씬 전체를 도는 개발 명령을 등록합니다(`scene.tree` 처럼). 인자는 `SW_DEV_COMMAND` 와 같고 @p pFunc 는 `bool( SceneIterationKey, const vector<string>&, string& )` 입니다.
+ * @brief 씬 전체를 도는 개발 명령을 등록합니다(`scene.tree` 처럼). 인자는 `SW_DEV_COMMAND` 와 같고 @p pFunc 는 `DevCommandResult( SceneIterationKey, const vector<string>& )` 입니다.
  */
     #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc )                                                       \
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_SCENE_COMMAND" );                                                              \

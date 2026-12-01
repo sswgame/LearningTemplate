@@ -450,10 +450,10 @@ namespace sw::editor
             }
 
             /** @brief `terrain.brush <TerrainBrushMode 열거자 이름> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
-            static bool runBrush( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runBrush( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() || listArgument.size() > 4 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 TerrainBrushOptions              options = get()._options;
                 const optional<TerrainBrushMode> mode    = tryParseEnum<TerrainBrushMode>( listArgument[0] );
                 if ( mode.has_value() )
@@ -462,8 +462,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "unknown brush mode '%#' (TerrainBrushMode enumerator name, exact spelling)", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], options._radius ) == false;
                 const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], options._strength ) == false;
@@ -471,42 +470,38 @@ namespace sw::editor
                 const bool bLayerBad    = listArgument.size() > 3 && ( StringUtil::parseFloat( listArgument[3], layer ) == false || layer < 0.0f || layer >= static_cast<float32>( TerrainBrushToolInternal::kLayerCount ) );
                 const bool bAnyBad      = bRadiusBad || bStrengthBad || bLayerBad;
                 if ( bAnyBad )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 options._layerIndex = static_cast<uint32>( layer );
                 get()._options      = options;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "terrain brush %#", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형(`findResizeTarget`)을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
-            static bool runResize( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runResize( const vector<string>& listArgument )
             {
                 float32    value{ 0.0f };
                 const bool bParsed = listArgument.size() == 1 && StringUtil::parseFloat( listArgument[0], value ) && value >= 2.0f;
                 if ( bParsed == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 TerrainBrushToolState& state    = get();
                 TerrainComponent*      pTerrain = state.findResizeTarget();
                 if ( pTerrain == nullptr )
                 {
-                    outReply = "no terrain to resize (brush or hover a terrain first)";
-                    return false;
+                    return DevCommandFailure::make( "no terrain to resize (brush or hover a terrain first)" );
                 }
                 const uint32 resolution = static_cast<uint32>( value );
                 if ( state.resizeTerrain( *pTerrain, resolution ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "terrain resize to %# failed (resolution - 1 must be a multiple of the chunk cells)", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 state._resizeResolution = resolution;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "terrain resized to %#", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
         private:

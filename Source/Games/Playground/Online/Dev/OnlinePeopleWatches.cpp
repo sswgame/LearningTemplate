@@ -33,16 +33,15 @@ namespace sw
                 return pOutSession != nullptr && pOutFlow != nullptr;
             }
 
-            static bool runFriend( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runFriend( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() || listArgument.size() > 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 if ( listArgument[0] == "request" && listArgument.size() == 2 )
                     pFlow->requestFriend( *pSession, listArgument[1] );
@@ -50,25 +49,24 @@ namespace sw
                     pFlow->requestAcceptFriends( *pSession );
                 else if ( listArgument[0] == "list" && listArgument.size() == 1 )
                 {
-                    outReply = pFlow->getFriends().refresh() ? "playground.online.friend: list sent" : "playground.online.friend: the list is busy";
-                    return true;
+                    if ( ( pFlow->getFriends().refresh() ) == false )
+                        return DevCommandFailure::make( "playground.online.friend: the list is busy" );
+                    return "playground.online.friend: list sent";
                 }
                 else
-                    return false;
-                outReply = "playground.online.friend: sent";
-                return true;
+                    return DevCommandFailure::invalidArguments();
+                return "playground.online.friend: sent";
             }
 
-            static bool runTrade( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTrade( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() || listArgument.size() > 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 TradeClient&  trade   = pSession->get<TradeClient>();
                 const uint64  tradeID = trade.getSnapshot()._tradeID;
@@ -84,7 +82,7 @@ namespace sw
                     const string&    currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<TradeLeg> listLeg;
                     if ( amount > 0 && PlaygroundOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     if ( amount > 0 )
                         listLeg.push_back( TradeLeg{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
                     (void)trade.setOffer( tradeID, listLeg );
@@ -96,9 +94,8 @@ namespace sw
                 else if ( verb == "cancel" && bAlone )
                     (void)trade.cancel( tradeID );
                 else
-                    return false;
-                outReply = "playground.online.trade: sent";
-                return true;
+                    return DevCommandFailure::invalidArguments();
+                return "playground.online.trade: sent";
             }
 
             /** @brief 흐름에서 감시 값 하나를 읽습니다. */

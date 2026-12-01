@@ -42,51 +42,49 @@ namespace sw
             static constexpr const utf8* kNotDressedReply = "the appearance is not dressed yet - wait for Appearance.Idle before editing";
 
             /** @brief `appearance.save <object> <file>` — 지금 모습을 공유 코드(플레이어 프리셋 저장소의 형식)로 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
-            static bool runSave( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSave( const vector<string>& listArgument )
             {
+                string       reply;
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
-                    return false;
-                CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], outReply );
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
+                    return DevCommandFailure::make( reply );
+                CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], reply );
                 const AppearanceDatabase*     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
                 AppearanceSelection           selection;
                 if ( pAppearance == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 pAppearance->captureSelection( selection );
                 if ( selection._basePresetID.empty() )
                 {
-                    outReply = kNotDressedReply;
-                    return false;
+                    return DevCommandFailure::make( kNotDressedReply );
                 }
                 if ( pDatabase == nullptr )
                 {
-                    outReply = "no AppearanceDatabase game service";
-                    return false;
+                    return DevCommandFailure::make( "no AppearanceDatabase game service" );
                 }
                 if ( FileUtil::writeFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not write %#", path.str() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "saved %#", path.str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `appearance.load <object> <file>` — 공유 코드를 읽어 게임 선택으로 입힌다(저장한 프리셋 불러오기). */
-            static bool runLoad( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLoad( const vector<string>& listArgument )
             {
+                string       reply;
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
-                    return false;
-                CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], outReply );
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
+                    return DevCommandFailure::make( reply );
+                CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], reply );
                 const AppearanceDatabase*     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
                 string                        code;
                 if ( pAppearance == nullptr )
-                    return false;
+                    return DevCommandFailure::make( reply );
                 if ( pDatabase == nullptr || FileUtil::readTextFile( path, code ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -94,8 +92,7 @@ namespace sw
                         replyBuilder.append( "no AppearanceDatabase game service" );
                     else
                         replyBuilder.appendFormat( "could not read %#", path.str() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 AppearanceSelection  selection;
                 const expected<void> decoded = AppearanceSelection::decode( StringUtil::trim( code ), *pDatabase, selection );
@@ -103,14 +100,12 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "bad appearance code in %#: %#", path.str(), decoded.error().message() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 pAppearance->applySelection( selection );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "loaded %#", path.str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

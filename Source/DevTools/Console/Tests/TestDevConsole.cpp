@@ -30,10 +30,9 @@ namespace
         bool isRegistered() const { return _bRegistered == SW_TRUE; }
 
     private:
-        static bool run( const vector<string>& listArgument, string& outReply )
+        static DevCommandResult run( const vector<string>& listArgument )
         {
-            outReply = listArgument.size() == 2 && listArgument[1] == "hunter2" ? "accepted" : "wrong";
-            return true;
+            return listArgument.size() == 2 && listArgument[1] == "hunter2" ? "accepted" : "wrong";
         }
 
     private:

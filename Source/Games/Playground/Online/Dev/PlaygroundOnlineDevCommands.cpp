@@ -59,17 +59,16 @@ namespace sw
                 return outSession != nullptr && outFlow != nullptr;
             }
 
-            static bool runLogin( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLogin( const vector<string>& listArgument )
             {
                 int32 number = 1;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], number ) == false ) || number < 1 || number > 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 string loginName;
                 string password;
@@ -77,125 +76,111 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax512> reply;
                     reply.appendFormat( "playground.online: %# (%#)", read.error().message(), read.error().detail() );
-                    outReply = string( reply.view() );
-                    return true; // 명령 꼴은 맞았다. 까닭은 답에 있다
+                    return DevCommandFailure::make( reply.view() );
                 }
                 pFlow->requestLogin( *pSession, loginName, password );
-                outReply = "playground.online: login sent";
-                return true;
+                return "playground.online: login sent";
             }
 
-            static bool runListMail( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runListMail( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 pFlow->requestMailList( *pSession );
-                outReply = "playground.online: mail list sent";
-                return true;
+                return "playground.online: mail list sent";
             }
 
-            static bool runClaimAll( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runClaimAll( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 pFlow->requestClaimAll( *pSession );
-                outReply = "playground.online: claim sent";
-                return true;
+                return "playground.online: claim sent";
             }
 
-            static bool runSubmitKills( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSubmitKills( const vector<string>& listArgument )
             {
                 int32 kills = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], kills ) == false || kills < 0 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 pFlow->requestSubmitKills( *pSession, kills );
-                outReply = "playground.online: score sent";
-                return true;
+                return "playground.online: score sent";
             }
 
-            static bool runJoinHub( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runJoinHub( const vector<string>& listArgument )
             {
                 NetAddress address;
                 if ( listArgument.size() != 1 || NetAddress::parse( listArgument[0], 0, address ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
-                outReply = pFlow->requestJoinHub( *pSession, address ) ? "playground.online: hub ticket sent" : "playground.online: joining the hub is refused";
-                return true;
+                if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
+                    return DevCommandFailure::make( "playground.online: joining the hub is refused" );
+                return "playground.online: hub ticket sent";
             }
 
-            static bool runTopKills( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTopKills( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 pFlow->requestTopKills( *pSession );
-                outReply = "playground.online: top scores sent";
-                return true;
+                return "playground.online: top scores sent";
             }
 
-            static bool runLiveEvents( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLiveEvents( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 PlaygroundOnlineFlow::requestLiveEvents( *pSession );
-                outReply = "playground.online: live events sent";
-                return true;
+                return "playground.online: live events sent";
             }
 
-            static bool runServiceStatus( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runServiceStatus( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
                 {
-                    outReply = kNoGameReply;
-                    return true;
+                    return DevCommandFailure::make( kNoGameReply );
                 }
                 PlaygroundOnlineFlow::requestServiceStatus( *pSession );
-                outReply = "playground.online: service status sent";
-                return true;
+                return "playground.online: service status sent";
             }
 
             [[nodiscard]] static bool readMatchFound( const GameObjectManager* pManager, float64& outValue )

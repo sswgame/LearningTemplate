@@ -49,16 +49,13 @@ namespace sw
         {
             static constexpr int32 kMinutesPerHour = 60;
 
-            static bool run( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult run( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
                 if ( pResult == nullptr )
-                {
-                    outReply = "no game services in this process";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no game services in this process" );
                 const string& folder = listArgument[0];
                 GameFlags&    flags  = pResult->_flags;
                 flags.clear();
@@ -72,8 +69,7 @@ namespace sw
                 const shared_ptr<const BehaviorTreeAsset> pTree = SharedAssetCache<BehaviorTreeAsset>::acquire( treePath.view() ).snapshot();
                 if ( pTree == nullptr )
                 {
-                    outReply = "the behavior tree could not be read (see the log)";
-                    return false;
+                    return DevCommandFailure::make( "the behavior tree could not be read (see the log)" );
                 }
                 BehaviorTreeRunner runner;
                 runner.initialize( &pTree->getTree() );
@@ -87,16 +83,14 @@ namespace sw
                 const shared_ptr<const ScheduleCatalog> pCatalog = SharedAssetCache<ScheduleCatalog>::acquire( schedulePath.view() ).snapshot();
                 if ( pCatalog == nullptr )
                 {
-                    outReply = "the schedule could not be read (see the log)";
-                    return false;
+                    return DevCommandFailure::make( "the schedule could not be read (see the log)" );
                 }
                 ScheduleSimulation schedules;
                 schedules.setFlags( &flags );
                 schedules.setActionContext( world );
                 if ( schedules.initialize( *pCatalog, ScheduleSimulationSettings{}, 7 * kMinutesPerHour ) == false )
                 {
-                    outReply = "the schedule system did not start";
-                    return false;
+                    return DevCommandFailure::make( "the schedule system did not start" );
                 }
                 schedules.advanceTo( 9 * kMinutesPerHour );
 
@@ -106,16 +100,14 @@ namespace sw
                 dialoguePath.appendFormat( "%#/report.dialogue.xml", folder );
                 if ( dialogue.loadGraphFile( AssetID{ dialoguePath.view() } ) == false )
                 {
-                    outReply = "the dialogue could not be read (see the log)";
-                    return false;
+                    return DevCommandFailure::make( "the dialogue could not be read (see the log)" );
                 }
                 dialogue.setFlags( &flags );
                 (void)dialogue.startDialogue(); // 결과는 플래그로 본다
 
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( "alarm" ), flags.getFlag( "visits" ), flags.getFlag( "reported" ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다(없으면 0). */

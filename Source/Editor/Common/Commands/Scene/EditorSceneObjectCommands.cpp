@@ -359,35 +359,33 @@ namespace sw::editor
     {
         struct EditorSceneObjectConsoleInternal
         {
-            static bool runSelectType( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSelectType( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager               = editor::getActiveObjectManager();
                 const bool         bInvalidSpawnArguments = listArgument.size() != 1 || pManager == nullptr;
                 if ( bInvalidSpawnArguments )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( listArgument[0] ) );
                 if ( pType == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "unknown type '%#'", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 vector<GameObject*> listObject;
                 EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, listObject );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
-            static bool runAddComponent( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAddComponent( const vector<string>& listArgument )
             {
                 // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
                 const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 if ( listArgument.size() != 1 || pSelection == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 vector<GameObject*> listSelected;
                 pSelection->getSelectedObjects( listSelected );
                 uint32            addedCount{ 0 };
@@ -399,21 +397,21 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "added %# to %# object(s)", listArgument[0], addedCount );
-                outReply = string( replyBuilder.view() );
-                return addedCount > 0;
+                if ( addedCount == 0 )
+                    return DevCommandFailure::make( replyBuilder.view() );
+                return string( replyBuilder.view() );
             }
 
-            static bool runSelectTag( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSelectTag( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( listArgument.size() != 1 || pManager == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 vector<GameObject*> listObject;
                 EditorSceneCommands::collectObjectsWithTag( *pManager, TagID::request( listArgument[0] ), listObject );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

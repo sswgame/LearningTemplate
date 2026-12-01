@@ -57,14 +57,11 @@ namespace sw::editor
             }
 
             /** @brief `netplay.start [dedicated|listen] [<플레이어 수>] [scene=<에셋 경로>]` — 구성을 고치고 세션을 시작합니다. 씬을 주면 모든 프로세스가 그 씬으로 시작합니다(구성에 남지 않는다). */
-            static bool runStart( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStart( const vector<string>& listArgument )
             {
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
-                {
-                    outReply = "the editor is not running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "the editor is not running" );
                 EditorNetPlayOptions& playOptions = pSession->getPlayOptions();
                 playOptions._mode                 = playOptions._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playOptions._mode;
                 string firstScenePath;
@@ -74,7 +71,7 @@ namespace sw::editor
                     {
                         firstScenePath = argument.substr( kSceneArgumentPrefix.size() );
                         if ( firstScenePath.empty() )
-                            return false;
+                            return DevCommandFailure::invalidArguments();
                         continue;
                     }
                     int32      playerCount          = 0;
@@ -86,18 +83,13 @@ namespace sw::editor
                     else if ( bPlayerCountArgument )
                         playOptions._clientCount = playerCount;
                     else
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                 }
-                const bool bStarted = pSession->start( pSession->getPlayOptions(), firstScenePath );
-                if ( bStarted )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "multiplayer session started on UDP port %#", pSession->getPort() );
-                    outReply = string( replyBuilder.view() );
-                }
-                else
-                    outReply = "multiplayer session did not start (see the log)";
-                return true;
+                if ( pSession->start( pSession->getPlayOptions(), firstScenePath ) == false )
+                    return DevCommandFailure::make( "multiplayer session did not start (see the log)" );
+                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                replyBuilder.appendFormat( "multiplayer session started on UDP port %#", pSession->getPort() );
+                return string( replyBuilder.view() );
             }
 
             /** @brief 감시 값 `Editor.NetPlayStopping` — `netplay.stop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직이면 1 입니다(시나리오가 `<WaitUntil>` 로 끝을 기다린다). */
@@ -122,48 +114,42 @@ namespace sw::editor
              * @brief `netplay.stop` — 모두에 정상 종료를 알리고 멈춤을 시작합니다(기다리지 않는다).
              * @details 끝은 감시 값 `Editor.NetPlayStopping` == 0 이고, 그때 `Multiplayer session stopped` 줄(합친 트레이스 경로)이 남는다.
              */
-            static bool runStop( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStop( const vector<string>& listArgument )
             {
                 (void)listArgument;
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                 {
-                    outReply = "no multiplayer session is running";
-                    return true;
+                    return "no multiplayer session is running";
                 }
                 pSession->requestStop();
-                outReply = "multiplayer session stopping (done when Editor.NetPlayStopping is 0)";
-                return true;
+                return "multiplayer session stopping (done when Editor.NetPlayStopping is 0)";
             }
 
             /** @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 붙을 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다). */
-            static bool runWait( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runWait( const vector<string>& listArgument )
             {
                 int32      clientCount             = 0;
                 int32      seconds                 = kDefaultWaitSeconds;
                 const bool bInvalidClientArguments = listArgument.empty() || StringUtil::parseInt( listArgument[0], clientCount ) == false ||
                                                      ( listArgument.size() > 1 && StringUtil::parseInt( listArgument[1], seconds ) == false );
                 if ( bInvalidClientArguments )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
-                    outReply = "no multiplayer session is running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no multiplayer session is running" );
                 pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
                 { return pSession->getConnectedClientCount() >= clientCount; } );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
-            static bool runServer( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runServer( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 string command;
                 for ( const string& argument : listArgument )
                 {
@@ -173,15 +159,11 @@ namespace sw::editor
                 }
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 const bool                     bSent    = pSession != nullptr && pSession->sendServerCommand( command );
-                if ( bSent )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "sent to the server: %#", command );
-                    outReply = string( replyBuilder.view() );
-                }
-                else
-                    outReply = "no server to send to";
-                return true;
+                if ( bSent == false )
+                    return DevCommandFailure::make( "no server to send to" );
+                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                replyBuilder.appendFormat( "sent to the server: %#", command );
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

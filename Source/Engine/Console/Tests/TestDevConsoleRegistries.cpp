@@ -10,9 +10,9 @@ using namespace sw;
 
 namespace
 {
-    bool doNothingCommand( const vector<string>& /*listArgument*/, string& /*outReply*/ )
+    DevCommandResult doNothingCommand( const vector<string>& /*listArgument*/ )
     {
-        return true;
+        return string{};
     }
 
     void writeNothing( DebugHUDSectionWriter& /*writer*/ )

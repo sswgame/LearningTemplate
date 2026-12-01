@@ -37,10 +37,10 @@ namespace sw
         struct CameraManagerComponentDevCommandsInternal
         {
             /** @brief `camera.shake <x> <y> <z> <amplitude> <duration> [radius]` — 활성 씬의 흔들림 채널(알림의 `CameraShake` 처리기와 같은 길)에 충격 하나를 냅니다. */
-            static bool runShake( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runShake( const vector<string>& listArgument )
             {
                 if ( listArgument.size() < 5 || listArgument.size() > 6 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 CameraShakeRequest request;
                 float32            seconds = 0.0f;
                 bool               bParsed = StringUtil::parseFloat( listArgument[0], request._origin._x ) && StringUtil::parseFloat( listArgument[1], request._origin._y ) &&
@@ -50,16 +50,12 @@ namespace sw
                 if ( listArgument.size() == 6 )
                     bParsed = bParsed && StringUtil::parseFloat( listArgument[5], request._falloffRadius );
                 if ( bParsed == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                {
-                    outReply = "no active scene";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no active scene" );
                 pManager->getCameraRegistry().getShakeChannel().broadcast( request );
-                outReply = "camera shake requested";
-                return true;
+                return "camera shake requested";
             }
         };
     } // namespace

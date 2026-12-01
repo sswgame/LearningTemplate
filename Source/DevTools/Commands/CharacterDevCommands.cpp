@@ -30,7 +30,7 @@ namespace sw
              * @brief 이름 붙은 오브젝트의 래그돌에서 뼈 @p boneName 의 바디를 맞힙니다 — 때린 쪽 없이 맞음 길(래그돌 반응 · 체력 · 절단)을 그대로 지나게 한다(시나리오).
              * @param bFatal 참이면 치명 사건과 래그돌 충격만 낸다(때린 쪽이 정한 치명, 체력은 깎지 않는다). 거짓이면 맞음으로 보내 받는 쪽의 체력이 쓰러짐을 정한다.
              */
-            static bool deliverBoneHit( const string& objectName, const string& boneName, float32 damage, bool bFatal, string& outReply )
+            static DevCommandResult deliverBoneHit( const string& objectName, const string& boneName, float32 damage, bool bFatal )
             {
                 GameObject*         pObject  = engine::findActiveObject( hashed_string( objectName ) );
                 RagdollComponent*   pRagdoll = pObject != nullptr ? pObject->getComponent<RagdollComponent>() : nullptr;
@@ -39,8 +39,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "no object named '%#' with a ragdoll physics asset in the active scene", objectName );
-                    outReply = string( builder.view() );
-                    return false;
+                    return DevCommandFailure::make( builder.view() );
                 }
                 const hashed_string bone( boneName );
                 for ( size_t bodyIndex = 0; bodyIndex < pAsset->_listBody.size(); ++bodyIndex )
@@ -62,45 +61,44 @@ namespace sw
                         CharacterRayHit::deliverHit( *pObject, hit );
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
-                    outReply = string( builder.view() );
-                    return true;
+                    return string( builder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "the ragdoll has no body on bone '%#'", boneName );
-                outReply = string( builder.view() );
-                return false;
+                return DevCommandFailure::make( builder.view() );
             }
 
             /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
-            static bool runFatalHit( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runFatalHit( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 2 )
-                    return false;
-                return deliverBoneHit( listArgument[0], listArgument[1], kFatalHitDamage, true, outReply );
+                    return DevCommandFailure::invalidArguments();
+                return deliverBoneHit( listArgument[0], listArgument[1], kFatalHitDamage, true );
             }
 
             /** @brief `combat.hit <name> <bone> <damage>` — 맞음입니다. 쓰러짐은 받는 쪽의 체력 원천이 정하고 치명 사건을 낸다(게임의 총알 길과 같다). */
-            static bool runHit( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runHit( const vector<string>& listArgument )
             {
                 float32 damage = 0.0f;
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], damage ) == false )
-                    return false;
-                return deliverBoneHit( listArgument[0], listArgument[1], damage, false, outReply );
+                    return DevCommandFailure::invalidArguments();
+                return deliverBoneHit( listArgument[0], listArgument[1], damage, false );
             }
 
             /** @brief 개발 명령 `nav.moveto <agent> <target>` · `nav.moveto <agent> <x> <y> <z>` — 이름 붙은 오브젝트의 내비메시 에이전트에 목적지를 겁니다(시나리오가 NPC 를 먼 셀로 보낸다). */
-            static bool runMoveTo( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runMoveTo( const vector<string>& listArgument )
             {
+                string replyText;
                 if ( listArgument.size() != 2 && listArgument.size() != 4 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*            pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 NavMeshAgentComponent* pAgent  = pObject != nullptr ? pObject->getComponent<NavMeshAgentComponent>() : nullptr;
                 if ( pAgent == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "no object named '%#' with a navmesh agent in the active scene", listArgument[0] );
-                    outReply.assign( reply.view() );
-                    return false;
+                    replyText.assign( reply.view() );
+                    return DevCommandFailure::make( replyText );
                 }
                 float3 destination{};
                 if ( listArgument.size() == 4 )
@@ -108,7 +106,7 @@ namespace sw
                     const bool bParsed = StringUtil::parseFloat( listArgument[1], destination._x ) && StringUtil::parseFloat( listArgument[2], destination._y ) &&
                                          StringUtil::parseFloat( listArgument[3], destination._z );
                     if ( bParsed == false )
-                        return false;
+                        return DevCommandFailure::make( replyText );
                 }
                 else
                 {
@@ -118,16 +116,16 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> reply;
                         reply.appendFormat( "no object named '%#' with a scene component in the active scene", listArgument[1] );
-                        outReply.assign( reply.view() );
-                        return false;
+                        replyText.assign( reply.view() );
+                        return DevCommandFailure::make( replyText );
                     }
                     destination = pScene->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
                 StringBuilder<constant::buffer::kMax128> reply;
                 reply.appendFormat( "moving %#", listArgument[0] );
-                outReply.assign( reply.view() );
-                return true;
+                replyText.assign( reply.view() );
+                return replyText;
             }
         };
     } // namespace

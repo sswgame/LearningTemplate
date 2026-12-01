@@ -99,60 +99,55 @@ namespace sw
             }
 
             /** @brief `housing.preview <plot> <part> <x> <z> <level> <yawDegrees> [free]` — 고스트를 세우고 까닭을 답한다. */
-            static bool runPreview( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPreview( const vector<string>& listArgument )
             {
                 HousingCandidate candidate;
                 if ( listArgument.size() < 2 || readTransform( listArgument, 2, candidate._transform, candidate._mode ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
-                    outReply = makeNoPlotReply( listArgument[0] );
-                    return true;
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
                 }
                 candidate._partID                              = hashed_string( listArgument[1] );
                 const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]` */
-            static bool runPlace( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPlace( const vector<string>& listArgument )
             {
                 HousingCandidate candidate;
                 if ( listArgument.size() < 2 || readTransform( listArgument, 2, candidate._transform, candidate._mode ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
-                    outReply = makeNoPlotReply( listArgument[0] );
-                    return true;
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
                 }
                 candidate._partID                               = hashed_string( listArgument[1] );
                 uint32                                   newID  = 0;
                 const HousingPlaceResult                 result = pPlot->place( candidate, newID );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "id %# - %#", newID, describe( *pPlot, result ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /**
              * @brief `housing.fill <plot> <part> <level>` — 층 @p level 의 칸마다(가운데, 격자 · 요 0) 부품을 놓아 본다. 대량 가구 부하 시나리오의 입력이다.
              * @details 놓인 수와 마지막 결과를 답한다. 겹침 · 받침 · 값이 막은 칸은 건너뛴다(규칙은 `place` 그대로 — 우회하지 않는다).
              */
-            static bool runFill( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runFill( const vector<string>& listArgument )
             {
                 int32 level = 0;
                 if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[2], level ) == false || level < 0 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
-                    outReply = makeNoPlotReply( listArgument[0] );
-                    return true;
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
                 }
                 const HousingPlotSettings& settings = pPlot->getLayout().getSettings();
                 const HousingPartCatalog&  catalog  = *pPlot->getLayout().getCatalog(); // 열린 부지는 카탈로그가 있다(findPlot 이 본다)
@@ -161,8 +156,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 const float32    cellSize = catalog.getRoot()._cellSize;
                 HousingCandidate candidate;
@@ -185,78 +179,71 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "filled %# - %#", placed, describe( *pPlot, result ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `housing.remove <plot> <placementID>` */
-            static bool runRemove( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRemove( const vector<string>& listArgument )
             {
                 uint32 placementID = 0;
                 if ( listArgument.size() != 2 || readPlacementID( listArgument[1], placementID ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
-                outReply                    = pPlot != nullptr ? string( describe( *pPlot, pPlot->remove( placementID ) ) ) : makeNoPlotReply( listArgument[0] );
-                return true;
+                if ( pPlot == nullptr )
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
+                return string( describe( *pPlot, pPlot->remove( placementID ) ) );
             }
 
             /** @brief `housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]` */
-            static bool runMove( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runMove( const vector<string>& listArgument )
             {
                 uint32               placementID = 0;
                 HousingTransform     transform;
                 HousingPlacementMode mode = HousingPlacementMode::Grid;
                 if ( listArgument.size() < 2 || readPlacementID( listArgument[1], placementID ) == false || readTransform( listArgument, 2, transform, mode ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
-                outReply                    = pPlot != nullptr ? string( describe( *pPlot, pPlot->move( placementID, transform, mode ) ) ) : makeNoPlotReply( listArgument[0] );
-                return true;
+                if ( pPlot == nullptr )
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
+                return string( describe( *pPlot, pPlot->move( placementID, transform, mode ) ) );
             }
 
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
-            static bool runSave( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSave( const vector<string>& listArgument )
             {
+                string       reply;
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
-                    return false;
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
-                    outReply = makeNoPlotReply( listArgument[0] );
-                    return true;
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
                 }
                 if ( pPlot->saveToFile( path ) == false )
-                {
-                    outReply = "housing: save failed (see the log)";
-                    return true;
-                }
+                    return DevCommandFailure::make( "housing: save failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
                 replyBuilder.appendFormat( "housing: saved %#", path.str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
-            static bool runLoad( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLoad( const vector<string>& listArgument )
             {
+                string       reply;
                 AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, outReply ) == false )
-                    return false;
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
+                    return DevCommandFailure::make( reply );
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
-                    outReply = makeNoPlotReply( listArgument[0] );
-                    return true;
+                    return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
                 }
                 if ( pPlot->loadFromFile( path ) == false )
-                {
-                    outReply = "housing: load failed (see the log)";
-                    return true;
-                }
+                    return DevCommandFailure::make( "housing: load failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
                 replyBuilder.appendFormat( "housing: loaded %#", path.str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             static const HousingPlotComponent* findTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )

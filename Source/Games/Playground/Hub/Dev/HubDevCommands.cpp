@@ -56,62 +56,54 @@ namespace sw
             }
 
             /** @brief 하나의 번호를 받는 행동 명령입니다. */
-            static bool runIDCommand( const vector<string>& listArgument, string& outReply, const utf8* pFunctionName )
+            static DevCommandResult runIDCommand( const vector<string>& listArgument, const utf8* pFunctionName )
             {
                 uint32 targetID = 0;
                 if ( listArgument.size() != 1 || parseID( listArgument[0], targetID ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
-                {
-                    outReply = kNoHubReply;
-                    return true;
-                }
+                    return DevCommandFailure::make( kNoHubReply );
                 const uint32                             sequence = pHub->getClient().callServerFunction( pFunctionName, { ReflectedValue::make( targetID ) } );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: %# %# sent (call %#)", pFunctionName, targetID, sequence );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runAttack( const vector<string>& listArgument, string& outReply ) { return runIDCommand( listArgument, outReply, "attackCreature" ); }
-            static bool runGather( const vector<string>& listArgument, string& outReply ) { return runIDCommand( listArgument, outReply, "gatherHerb" ); }
-            static bool runInvite( const vector<string>& listArgument, string& outReply ) { return runIDCommand( listArgument, outReply, "inviteToParty" ); }
-            static bool runAccept( const vector<string>& listArgument, string& outReply ) { return runIDCommand( listArgument, outReply, "acceptPartyInvite" ); }
+            static DevCommandResult runAttack( const vector<string>& listArgument ) { return runIDCommand( listArgument, "attackCreature" ); }
+            static DevCommandResult runGather( const vector<string>& listArgument ) { return runIDCommand( listArgument, "gatherHerb" ); }
+            static DevCommandResult runInvite( const vector<string>& listArgument ) { return runIDCommand( listArgument, "inviteToParty" ); }
+            static DevCommandResult runAccept( const vector<string>& listArgument ) { return runIDCommand( listArgument, "acceptPartyInvite" ); }
 
-            static bool runLeave( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLeave( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                 {
-                    outReply = kNoHubReply;
-                    return true;
+                    return DevCommandFailure::make( kNoHubReply );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runStatus( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStatus( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                 {
-                    outReply = kNoHubReply;
-                    return true;
+                    return DevCommandFailure::make( kNoHubReply );
                 }
                 const HubAvatarAgent&                    agent = pHub->getClient().getAgent();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel, agent._shownExperience,
                                            agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize, pHub->getClient().getView().getNetObjectCount() );
-                outReply = string( replyBuilder.view() );
-                SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", outReply.c_str() );
-                return true;
+                SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", replyBuilder.view() );
+                return string( replyBuilder.view() );
             }
 
             /** @brief 클라이언트가 서버의 값을 받았을 때만 값이 있습니다(받기 전에는 "값 없음" — 0 과 구분한다). */
@@ -232,16 +224,13 @@ namespace sw
                 return pManager != nullptr ? HubCardTableComponent::findClientTable( *pManager ) : nullptr;
             }
 
-            static bool runCards( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runCards( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 || ( listArgument[0] != "join" && listArgument[0] != "leave" && listArgument[0] != "play" && listArgument[0] != "draw" ) )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();
                 if ( pTable == nullptr )
-                {
-                    outReply = "hub.cards: no connected card table in the active scene";
-                    return true;
-                }
+                    return DevCommandFailure::make( "hub.cards: no connected card table in the active scene" );
                 bool bSent = false;
                 if ( listArgument[0] == "join" )
                     bSent = pTable->requestSeat();
@@ -249,8 +238,9 @@ namespace sw
                     bSent = pTable->requestLeave();
                 else
                     bSent = pTable->requestPlay( listArgument[0] == "draw" );
-                outReply = bSent ? "hub.cards: sent" : "hub.cards: refused - already seated, not seated, or no game yet";
-                return true;
+                if ( bSent == false )
+                    return DevCommandFailure::make( "hub.cards: refused - already seated, not seated, or no game yet" );
+                return "hub.cards: sent";
             }
         };
     } // namespace
