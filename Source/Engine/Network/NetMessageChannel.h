@@ -25,6 +25,7 @@
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 
+#include "Engine/Network/NetObjectTypeID.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
@@ -57,14 +58,14 @@ namespace sw
          * @brief 엔티티 타입 @p kind 에 타입 @p T 의 복제 스키마(`Replicated` 칸)를 등록합니다. 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 타입 번호가 이미 있으면 false 입니다.
          */
         template <typename T>
-        [[nodiscard]] bool registerReplicatedType( uint8 kind )
+        [[nodiscard]] bool registerReplicatedType( NetObjectTypeID kind )
         {
             if ( const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>(); schema.has_value() == false )
             {
                 logMissingSchema( typeFqn<T>(), schema.error() );
                 return false;
             }
-            return addEntry( EntryRole::Replicated, kind, ReplicatedLayout::getSchemaHash<T>() );
+            return addEntry( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash<T>() ); // 표가 1 ~ 255 를 지킨다
         }
 
         /**
@@ -103,18 +104,18 @@ namespace sw
 
         /** @brief 엔티티 타입 @p kind 의 복제 상태(`Replicated` 칸)를 씁니다. 봉인 전이거나, 그 번호에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
         template <typename T>
-        [[nodiscard]] bool writeReplicated( uint8 kind, const T& value, BitWriter& outWriter ) const
+        [[nodiscard]] bool writeReplicated( NetObjectTypeID kind, const T& value, BitWriter& outWriter ) const
         {
-            if ( isRegisteredForUse( EntryRole::Replicated, kind, ReplicatedLayout::getSchemaHash<T>() ) == false )
+            if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash<T>() ) == false )
                 return false;
             return ReplicatedLayout::writeFull( value, outWriter );
         }
 
         /** @brief 받은 복제 상태를 읽습니다. 봉인 전이거나 그 번호에 @p T 를 등록하지 않았으면 `SchemaMismatch` 입니다. `Ok` 일 때만 @p inoutValue 를 바꿉니다. */
         template <typename T>
-        [[nodiscard]] LayoutReadResult readReplicated( uint8 kind, BitReader& body, T& inoutValue, DynamicBitset* pOutChanged ) const
+        [[nodiscard]] LayoutReadResult readReplicated( NetObjectTypeID kind, BitReader& body, T& inoutValue, DynamicBitset* pOutChanged ) const
         {
-            if ( isRegisteredForUse( EntryRole::Replicated, kind, ReplicatedLayout::getSchemaHash<T>() ) == false )
+            if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash<T>() ) == false )
                 return LayoutReadResult::SchemaMismatch;
             return ReplicatedLayout::readFull( body, inoutValue, pOutChanged );
         }

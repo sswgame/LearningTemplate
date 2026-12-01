@@ -18,6 +18,7 @@
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Network/NetObjectTypeID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
@@ -108,7 +109,7 @@ namespace sw
          * @return 그 시각에 없거나(아직 생기지 않음 포함) 종류가 다르거나 깨졌으면 비어 있습니다.
          */
         template <typename TState>
-        [[nodiscard]] optional<NetStateSample<TState>> sampleState( uint32 entityID, uint32 typeID ) const
+        [[nodiscard]] optional<NetStateSample<TState>> sampleState( uint32 entityID, NetObjectTypeID typeID ) const
         {
             const NetEntityState* pFrom = nullptr;
             const NetEntityState* pTo   = nullptr;
@@ -144,7 +145,7 @@ namespace sw
         void resetHistory();
         void findBracket( const NetSnapshot*& pOutFrom, const NetSnapshot*& pOutTo, NetSampleRatio& outRatio ) const;
         /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 엔티티를 찾습니다. 그 시각에 없으면 false 입니다. */
-        [[nodiscard]] bool findSample( uint32 entityID, uint32 typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const;
+        [[nodiscard]] bool findSample( uint32 entityID, NetObjectTypeID typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
         KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다

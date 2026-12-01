@@ -31,7 +31,7 @@ namespace sw
 
 namespace sw
 {
-    uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID )
+    uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& bundle, uint32 firstEntityID, NetObjectTypeID typeID )
     {
         uint32        notSent = 0;
         vector<uint8> chunk;
@@ -70,7 +70,7 @@ namespace sw
         return notSent;
     }
 
-    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle )
+    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, NetObjectTypeID typeID, GimmickStateSnapshot& outBundle )
     {
         outBundle._listEntry.clear();
         const uint64 rangeEnd = static_cast<uint64>( firstEntityID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
@@ -129,14 +129,14 @@ namespace sw
         return skipped;
     }
 
-    void GimmickSnapshotCodec::encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstEntityID, uint32 typeID )
+    void GimmickSnapshotCodec::encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstEntityID, NetObjectTypeID typeID )
     {
         GimmickStateSnapshot bundle;
         bundle.collect( manager );
         (void)encode( server, bundle, firstEntityID, typeID ); // 싣지 못한 회로는 encode 가 알렸다
     }
 
-    uint32 GimmickSnapshotCodec::applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstEntityID, uint32 typeID )
+    uint32 GimmickSnapshotCodec::applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstEntityID, NetObjectTypeID typeID )
     {
         GimmickStateSnapshot bundle;
         (void)decode( snapshot, firstEntityID, typeID, bundle );

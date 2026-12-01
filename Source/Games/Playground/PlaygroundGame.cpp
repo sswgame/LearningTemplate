@@ -133,14 +133,15 @@ namespace sw
 
     bool PlaygroundGame::onRegisterReplicatedTypes( NetMessageChannel& outChannel )
     {
-        return outChannel.registerReplicatedType<HubEntityNetState>( static_cast<uint8>( HubEntityType::kAvatar ) ) &&
-               outChannel.registerReplicatedType<HubEntityNetState>( static_cast<uint8>( HubEntityType::kCreature ) ) &&
-               outChannel.registerReplicatedType<HubEntityNetState>( static_cast<uint8>( HubEntityType::kHerb ) ) &&
-               outChannel.registerReplicatedType<HubPawnState>( static_cast<uint8>( HubPawnReplicationComponent::kOwnerStateSchemaID ) ) &&
-               outChannel.registerReplicatedType<HubPawnPose>( static_cast<uint8>( HubPawnReplicationComponent::kPawnTypeID ) ) &&
-               outChannel.registerReplicatedType<ShooterPawnNetState>( static_cast<uint8>( ShooterNetPawnComponent::kPawnTypeID ) ) &&
-               outChannel.registerReplicatedType<ShooterEnemyNetState>( static_cast<uint8>( ShooterNetPawnComponent::kEnemyTypeID ) ) &&
-               outChannel.registerReplicatedType<ShooterOwnerNetState>( static_cast<uint8>( ShooterNetPawnComponent::kOwnerStateSchemaID ) );
+        using Type = PlaygroundNetObjectKind;
+        return outChannel.registerReplicatedType<HubEntityNetState>( PlaygroundNetTypes::get<Type::HubAvatar>() ) &&
+               outChannel.registerReplicatedType<HubEntityNetState>( PlaygroundNetTypes::get<Type::HubCreature>() ) &&
+               outChannel.registerReplicatedType<HubEntityNetState>( PlaygroundNetTypes::get<Type::HubHerb>() ) &&
+               outChannel.registerReplicatedType<HubPawnState>( HubPawnReplicationComponent::kOwnerStateSchemaID ) &&
+               outChannel.registerReplicatedType<HubPawnPose>( HubPawnReplicationComponent::kPawnTypeID ) &&
+               outChannel.registerReplicatedType<ShooterPawnNetState>( ShooterNetPawnComponent::kPawnTypeID ) &&
+               outChannel.registerReplicatedType<ShooterEnemyNetState>( ShooterNetPawnComponent::kEnemyTypeID ) &&
+               outChannel.registerReplicatedType<ShooterOwnerNetState>( ShooterNetPawnComponent::kOwnerStateSchemaID );
     }
 
     void PlaygroundGame::onBeforeStateSerialize()

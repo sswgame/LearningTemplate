@@ -158,7 +158,7 @@ namespace sw
         outRatio = NetSampleRatio::make( pOutFrom->_tick, pOutTo->_tick, renderTick );
     }
 
-    bool ReplicationClient::findSample( uint32 entityID, uint32 typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const
+    bool ReplicationClient::findSample( uint32 entityID, NetObjectTypeID typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const
     {
         const NetSnapshot* pFrom = nullptr;
         const NetSnapshot* pTo   = nullptr;

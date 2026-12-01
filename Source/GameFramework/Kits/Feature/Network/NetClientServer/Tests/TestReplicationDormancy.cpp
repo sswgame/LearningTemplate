@@ -6,6 +6,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
 // 복제 휴면 — 판이 오르지 않은 엔티티는 연결마다의 평가에서 빠지고(평가 수가 깨어 있는 수에 비례), 받는 쪽에는 그대로 남으며, 바뀌면 깨어 다음 스냅샷에 실린다.
 
@@ -81,7 +82,7 @@ namespace
             {
                 const bool  bChanged = entityID <= kChangedCount || entityID == wokenEntityID;
                 const uint8 value    = static_cast<uint8>( bChanged ? tick : entityID );
-                _server.setEntity( entityID, 1, vector<uint8>{ value, static_cast<uint8>( entityID ) } );
+                _server.setEntity( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::First>(), vector<uint8>{ value, static_cast<uint8>( entityID ) } );
             }
             _server.endTick();
             const size_t before = _policy._evaluateCount;

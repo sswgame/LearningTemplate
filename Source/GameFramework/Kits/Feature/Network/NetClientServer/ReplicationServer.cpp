@@ -104,7 +104,7 @@ namespace sw
         _pendingEntityCount = 0; // 항목은 지우지 않는다. `setEntity` 가 덮어쓰고 `endTick` 이 남는 항목을 자르므로 버퍼 용량을 재사용한다
     }
 
-    void ReplicationServer::setEntity( uint32 entityID, uint32 typeID, const vector<uint8>& buffer )
+    void ReplicationServer::setEntity( uint32 entityID, NetObjectTypeID typeID, const vector<uint8>& buffer )
     {
         if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxEntityBytes )
         {
@@ -118,7 +118,7 @@ namespace sw
             _listPendingEntity.emplace_back();
         NetEntityState& entity = _listPendingEntity[_pendingEntityCount++];
         entity._entityID       = entityID;
-        entity._typeID         = typeID;
+        entity._typeID         = typeID.getValue();
         entity._buffer         = buffer; // 복사 대입으로 항목의 용량을 재사용한다
     }
 

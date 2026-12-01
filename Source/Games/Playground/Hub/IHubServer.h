@@ -113,9 +113,10 @@ namespace sw
     /** @brief 복제 엔티티의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
     struct HubEntityType
     {
-        static constexpr uint32 kAvatar   = PlaygroundNetIDs::kHubAvatarType;
-        static constexpr uint32 kCreature = PlaygroundNetIDs::kHubCreatureType;
-        static constexpr uint32 kHerb     = PlaygroundNetIDs::kHubHerbType;
+        // MMO 엔티티 칸(`MMOEntity::_typeID`)과 상태 칸이 와이어 값으로 들므로 수로 둔다. 값은 표에서만 나온다.
+        static constexpr uint32 kAvatar   = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubAvatar>().getValue();
+        static constexpr uint32 kCreature = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubCreature>().getValue();
+        static constexpr uint32 kHerb     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubHerb>().getValue();
     };
 
     /**

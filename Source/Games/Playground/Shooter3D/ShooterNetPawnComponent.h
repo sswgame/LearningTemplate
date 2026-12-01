@@ -170,15 +170,15 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterNetPawnComponent );
 
-        // 번호 · 범위는 `PlaygroundNetIDs` 표에서 받는다(겹침은 그 표의 static_assert 가 막는다).
-        static constexpr uint32 kPawnEntityID        = PlaygroundNetIDs::kShooterPawnIDs._first;     ///< 자리 0 의 몸 엔티티 id. 자리 n 의 몸은 이 수 + n 이다
-        static constexpr uint32 kMaxSeat             = PlaygroundNetIDs::kShooterPawnIDs.getCount(); ///< 한 서버의 자리 상한
-        static constexpr uint32 kEnemyEntityIDBase   = PlaygroundNetIDs::kShooterEnemyIDs._first;
-        static constexpr uint32 kGimmickEntityIDBase = PlaygroundNetIDs::kShooterGimmickIDs._first;
-        static constexpr uint32 kPawnTypeID          = PlaygroundNetIDs::kShooterPawnType;    ///< 플레이어 몸의 복제 엔티티 타입
-        static constexpr uint32 kEnemyTypeID         = PlaygroundNetIDs::kShooterEnemyType;   ///< 적의 복제 엔티티 타입
-        static constexpr uint32 kOwnerStateSchemaID  = PlaygroundNetIDs::kShooterOwnerSchema; ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(엔티티 타입이 아니다)
-        static constexpr uint32 kGimmickTypeID       = PlaygroundNetIDs::kShooterGimmickType; ///< 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)
+        // 번호는 `PlaygroundNetTypes`, 범위는 `PlaygroundNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
+        static constexpr uint32          kPawnEntityID        = PlaygroundNetIDs::kShooterPawnIDs._first;     ///< 자리 0 의 몸 엔티티 id. 자리 n 의 몸은 이 수 + n 이다
+        static constexpr uint32          kMaxSeat             = PlaygroundNetIDs::kShooterPawnIDs.getCount(); ///< 한 서버의 자리 상한
+        static constexpr uint32          kEnemyEntityIDBase   = PlaygroundNetIDs::kShooterEnemyIDs._first;
+        static constexpr uint32          kGimmickEntityIDBase = PlaygroundNetIDs::kShooterGimmickIDs._first;
+        static constexpr NetObjectTypeID kPawnTypeID          = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterPawn>();        ///< 플레이어 몸의 복제 엔티티 타입
+        static constexpr NetObjectTypeID kEnemyTypeID         = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterEnemy>();       ///< 적의 복제 엔티티 타입
+        static constexpr NetObjectTypeID kOwnerStateSchemaID  = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterOwnerSchema>(); ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(엔티티 타입이 아니다)
+        static constexpr NetObjectTypeID kGimmickTypeID       = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterGimmick>();     ///< 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)
         /** @brief 조종을 맡고 아직 입력을 받지 못했다. 클라이언트 입력 틱은 1 부터다. */
         static constexpr uint32 kInputTickUnknown = 0;
 

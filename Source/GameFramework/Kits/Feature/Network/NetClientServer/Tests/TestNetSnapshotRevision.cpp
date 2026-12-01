@@ -8,6 +8,7 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
 #include <type_traits>
 
@@ -86,7 +87,7 @@ namespace
             for ( uint32 entityID = 1; entityID <= 10; ++entityID )
             {
                 const uint8 value = entityID == changedEntityID ? changedValue : static_cast<uint8>( entityID );
-                _server.setEntity( entityID, 7, NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
+                _server.setEntity( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
             }
             _server.endTick();
             _server.sendSnapshots();
@@ -98,36 +99,38 @@ namespace
 /** @brief [NetSnapshotRevisionTest] 종류 · 바이트가 같으면 판을 물려받고, 바뀌거나 지웠다 다시 만든 엔티티는 겹치지 않는 새 판을 받는다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedEntities )
 {
-    ReplicationServer server;
+    static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
+    static constexpr NetObjectTypeID kSecond = test::ReplicationTestTypes::get<test::ReplicationTestKind::Second>();
+    ReplicationServer                server;
     SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerConfig{} ) );
-    const auto setTick = [&server]( uint32 tick, uint8 secondValue, uint32 secondType, bool bWithThird )
+    const auto setTick = [&server]( uint32 tick, uint8 secondValue, NetObjectTypeID secondType, bool bWithThird )
     {
         server.beginTick( tick );
-        server.setEntity( 3, 1, NetSnapshotRevisionTestInternal::makeBytes( 30, 8 ) );
+        server.setEntity( 3, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 30, 8 ) );
         server.setEntity( 2, secondType, NetSnapshotRevisionTestInternal::makeBytes( secondValue, 8 ) );
         if ( bWithThird )
-            server.setEntity( 1, 1, NetSnapshotRevisionTestInternal::makeBytes( 10, 8 ) );
+            server.setEntity( 1, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 10, 8 ) );
         server.endTick();
     };
-    setTick( 1, 20, 1, true );
+    setTick( 1, 20, kFirst, true );
     const uint64 first  = NetSnapshotRevisionTestInternal::findRevision( server, 1 );
     const uint64 second = NetSnapshotRevisionTestInternal::findRevision( server, 2 );
     const uint64 third  = NetSnapshotRevisionTestInternal::findRevision( server, 3 );
     SW_EXPECT_TRUE( first != 0 && second != 0 && third != 0 );
     SW_EXPECT_TRUE( first != second && second != third && first != third );
 
-    setTick( 2, 21, 1, true ); // 2 의 바이트만 바뀐다
+    setTick( 2, 21, kFirst, true ); // 2 의 바이트만 바뀐다
     SW_EXPECT_EQUAL( first, NetSnapshotRevisionTestInternal::findRevision( server, 1 ) );
     SW_EXPECT_EQUAL( third, NetSnapshotRevisionTestInternal::findRevision( server, 3 ) );
     const uint64 secondChanged = NetSnapshotRevisionTestInternal::findRevision( server, 2 );
     SW_EXPECT_TRUE( secondChanged > second );
 
-    setTick( 3, 21, 2, true ); // 2 의 종류만 바뀐다
+    setTick( 3, 21, kSecond, true ); // 2 의 종류만 바뀐다
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 2 ) > secondChanged );
 
-    setTick( 4, 21, 2, false ); // 1 이 사라진다
+    setTick( 4, 21, kSecond, false ); // 1 이 사라진다
     SW_EXPECT_TRUE( server.getWorldSnapshot().findEntity( 1 ) == nullptr );
-    setTick( 5, 21, 2, true ); // 같은 바이트로 다시 만들어도 옛 판과 겹치지 않는다
+    setTick( 5, 21, kSecond, true ); // 같은 바이트로 다시 만들어도 옛 판과 겹치지 않는다
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 1 ) > first );
 }
 
@@ -190,7 +193,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     const auto                 send  = [&rig, &bytes]( uint32 tick )
     {
         rig._server.beginTick( tick );
-        rig._server.setEntity( 1, 7, bytes );
+        rig._server.setEntity( 1, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), bytes );
         rig._server.endTick();
         rig._server.sendSnapshots();
         rig.pollUntilDelivered();
@@ -211,7 +214,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     // 보내지 않은 틱 사이에 다른 조각 둘이 차례로 바뀌어도 기준 뒤에 바뀐 조각을 모두 싣는다.
     bytes[0] = 1;
     rig._server.beginTick( 4 );
-    rig._server.setEntity( 1, 7, bytes );
+    rig._server.setEntity( 1, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), bytes );
     rig._server.endTick();
     bytes[20] = 2;
     send( 5 );

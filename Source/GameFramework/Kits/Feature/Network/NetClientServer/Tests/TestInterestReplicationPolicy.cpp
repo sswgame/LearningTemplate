@@ -10,6 +10,7 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
 // 관심 영역 정책이 관찰자의 보이는 목록만 돌아도(collectRelevantEntities 재정의) 모든 엔티티에 묻는 기본 구현과 같은 스냅샷을 내는가 —
 // 같은 판을 두 정책으로 돌려 클라이언트가 받은 바이트를 비교한다(네트 바이트가 같아야 한다).
@@ -106,7 +107,7 @@ namespace
                 {
                     BitWriter writer;
                     writer.writeVarUint( ( entityID * 31u + tick * ( entityID % 5u ) ) % 1000u );
-                    server.setEntity( entityID, entityID % 4u, writer.getBytes() );
+                    server.setEntity( entityID, test::kArrIndexedTestType[entityID % 4u], writer.getBytes() );
                     // 자리를 알린 엔티티 몇은 중간에 자리를 지운다 — 보이는 목록에 남은 채 자리 없는 엔티티가 되는 길까지 같아야 한다.
                     const bool bDropped = entityID % 11u == 0u && tick >= 20u;
                     if ( entityID < kPositioned && bDropped == false )

@@ -15,7 +15,49 @@ using namespace sw;
 
 namespace
 {
-    constexpr uint8 kPawnTypeForTest = 1;
+    enum class NetMessageChannelTestKind : uint8
+    {
+        Pawn    = 1,
+        Enemy   = 2,
+        Other   = 3,
+        Gimmick = 255,
+    };
+    using NetMessageChannelTestTypes    = NetObjectTypeTable<NetMessageChannelTestKind, NetMessageChannelTestKind::Pawn, NetMessageChannelTestKind::Enemy, NetMessageChannelTestKind::Gimmick>;
+    using NetMessageChannelOtherTypes   = NetObjectTypeTable<NetMessageChannelTestKind, NetMessageChannelTestKind::Other>;
+    using NetMessageChannelOverlapTypes = NetObjectTypeTable<NetMessageChannelTestKind, NetMessageChannelTestKind::Other, NetMessageChannelTestKind::Enemy>;
+
+    constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<NetMessageChannelTestKind::Pawn>();
+
+    // 표 하나 안의 겹침 · 0 · 256 이상은 표를 쓰는 순간 static_assert 로 멈추므로 여기서는 판정 함수를 직접 본다.
+    constexpr uint32 kArrDistinct[]  = { 1, 2, 255 };
+    constexpr uint32 kArrDuplicate[] = { 1, 2, 1 };
+    constexpr uint32 kArrZero[]      = { 0, 2 };
+    constexpr uint32 kArrTooLarge[]  = { 1, 256 };
+    static_assert( NetObjectTypeID::isValidTable( kArrDistinct ) );
+    static_assert( NetObjectTypeID::isValidTable( kArrDuplicate ) == false );
+    static_assert( NetObjectTypeID::isValidTable( kArrZero ) == false );
+    static_assert( NetObjectTypeID::isValidTable( kArrTooLarge ) == false );
+    static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOtherTypes>() );
+    static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOverlapTypes>() == false );
+    static_assert( NetMessageChannelTestTypes::contains( 3u ) == false );
+    static_assert( kPawnTypeForTest == 1u && kPawnTypeForTest != 2u );
+
+    constexpr NetObjectIDRange kArrDisjointRange[] = {
+        {  1,  10},
+        { 10,  20},
+        {100, 101}
+    };
+    constexpr NetObjectIDRange kArrOverlapRange[] = {
+        {1, 10},
+        {9, 20}
+    };
+    constexpr NetObjectIDRange kArrEmptyRange[] = {
+        { 5, 5 }
+    };
+    static_assert( NetObjectIDRange::areDisjoint( kArrDisjointRange ) );
+    static_assert( NetObjectIDRange::areDisjoint( kArrOverlapRange ) == false );
+    static_assert( NetObjectIDRange::areDisjoint( kArrEmptyRange ) == false );
+    static_assert( kArrDisjointRange[0].contains( 9 ) && kArrDisjointRange[0].contains( 10 ) == false && kArrDisjointRange[1].getCount() == 10 );
 } // namespace
 
 /**
