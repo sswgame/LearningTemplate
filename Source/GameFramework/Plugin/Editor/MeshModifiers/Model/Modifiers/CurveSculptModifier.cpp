@@ -19,10 +19,10 @@ namespace sw::editor
         CurveSculptModifier()
             : MeshModifier()
             , _curveParam{
-                  addParam( MeshModifierParamDef{ "Curve", MeshModifierParamKind::Curve, -10.0f, 10.0f, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Curve", MeshModifierParamKind::Curve, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Sculpt", "Push height by distance from the main axis (0 = axis, 1 = bounds edge)" ) )
         },
-            _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, -100.0f, 100.0f, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Sculpt", "Multiplier applied to the curve height" ) ) }
+            _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Sculpt", "Multiplier applied to the curve height" ) ) }
         {
         }
 
