@@ -52,7 +52,7 @@ SW_TEST_CASE( InputMapBundleTest, SettingsFileStacksMapsInOrder )
     SW_REQUIRE_TRUE( InputMapBundle::loadFromSettings( map, AssetID{ "game/playground/input/bundletest/data/gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 3 }, map.getSourceCount() );
-    SW_EXPECT_NEAR( 0.5f, map.getHoldThreshold(), 0.0001f );
+    SW_EXPECT_NEAR( 0.5, map.getHoldThreshold().toSeconds(), 0.0001 );
     SW_EXPECT_TRUE( map.getDefaultLayerName() == hashed_string( "Gameplay" ) );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
     SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu" ) ) );

@@ -364,8 +364,8 @@ namespace sw
         void setSuppressBaseActionOnChord( bool bSuppress ) { _bSuppressBaseActionOnChord = bSuppress ? SW_TRUE : SW_FALSE; }
         bool isSuppressBaseActionOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
 
-        void setNavRepeatDelay( float32 delay ) { _triggerRules._navRepeatDelay = delay; }
-        void setNavRepeatRate( float32 rate ) { _triggerRules._navRepeatRate = rate; }
+        void setNavRepeatDelay( Duration delay ) { _triggerRules._navRepeatDelaySeconds = delay; }
+        void setNavRepeatRate( Duration rate ) { _triggerRules._navRepeatRateSeconds = rate; }
 
         // ------------------------------------------------------------------------------
         // 6) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
@@ -439,7 +439,7 @@ namespace sw
          */
         void               setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
         bool               isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
-        [[nodiscard]] bool setDoubleClickTime( float32 seconds );
+        [[nodiscard]] bool setDoubleClickTime( Duration time );
         [[nodiscard]] bool setDoubleClickMaxDistance( float32 pixels );
         /** @brief 클릭과 끌기를 가르는 포인터 이동 거리(픽셀)입니다. `Click` · `Drag` 트리거가 씁니다. [0, `kDragThresholdMax`] 밖이면 거절합니다. */
         [[nodiscard]] bool setDragThreshold( float32 pixels );
@@ -454,24 +454,24 @@ namespace sw
          */
         void               setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
         bool               isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
-        void               setDoubleTapTime( float32 seconds ) { _triggerRules._doubleTapTime = seconds; }
-        [[nodiscard]] bool setHoldThreshold( float32 seconds );
-        void               setNavRepeatTiming( float32 delaySeconds, float32 rateSeconds )
+        void               setDoubleTapTime( Duration time ) { _triggerRules._doubleTapSeconds = time; }
+        [[nodiscard]] bool setHoldThreshold( Duration threshold );
+        void               setNavRepeatTiming( Duration delay, Duration rate )
         {
-            _triggerRules._navRepeatDelay = delaySeconds;
-            _triggerRules._navRepeatRate  = rateSeconds;
+            _triggerRules._navRepeatDelaySeconds = delay;
+            _triggerRules._navRepeatRateSeconds  = rate;
         }
         /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _def._virtualCursorStick = stick; }
         InputSubsystem*       getInputManager() const { return _pInput; }
-        float32               getDoubleClickTime() const { return _triggerRules._doubleClickTime; }
+        Duration              getDoubleClickTime() const { return _triggerRules._doubleClickSeconds; }
         float32               getDragThreshold() const { return _triggerRules._dragThreshold; }
         float32               getDoubleClickMaxDistance() const { return _triggerRules._doubleClickMaxDistance; }
-        float32               getDoubleTapTime() const { return _triggerRules._doubleTapTime; }
-        float32               getHoldThreshold() const { return _triggerRules._holdThreshold; }
-        float32               getNavRepeatDelay() const { return _triggerRules._navRepeatDelay; }
-        float32               getNavRepeatRate() const { return _triggerRules._navRepeatRate; }
+        Duration              getDoubleTapTime() const { return _triggerRules._doubleTapSeconds; }
+        Duration              getHoldThreshold() const { return _triggerRules._holdThresholdSeconds; }
+        Duration              getNavRepeatDelay() const { return _triggerRules._navRepeatDelaySeconds; }
+        Duration              getNavRepeatRate() const { return _triggerRules._navRepeatRateSeconds; }
 
         /** @brief 실시간 액션 평가 상태를 덤프합니다(HUD, 에디터 인스펙터용). */
         void getDebugActionStates( vector<DebugActionState>& outListState ) const;

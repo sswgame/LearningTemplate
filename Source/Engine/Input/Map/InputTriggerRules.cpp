@@ -13,8 +13,8 @@ namespace sw
         const bool    bHoldTrigger   = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
         const uint32  requiredTaps   = getRequiredTapCount( binding );
         const bool    bDoubleTrigger = requiredTaps > 0;
-        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : _holdThreshold;
-        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _doubleClickTime;
+        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : static_cast<float32>( _holdThresholdSeconds.toSeconds() );
+        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : static_cast<float32>( _doubleClickSeconds.toSeconds() );
 
         state._bWasDown = state._bDown;
         state._bDown    = sample._bDown ? SW_TRUE : SW_FALSE;
@@ -57,7 +57,7 @@ namespace sw
     float32 InputTriggerRules::getHoldTime( const ActionBinding& binding ) const
     {
         const bool bHoldTrigger = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
-        return bHoldTrigger ? getEffectiveTriggerTime( binding ) : _holdThreshold;
+        return bHoldTrigger ? getEffectiveTriggerTime( binding ) : static_cast<float32>( _holdThresholdSeconds.toSeconds() );
     }
 
     void InputTriggerRules::endFrame( InputBindingState& state )
@@ -86,7 +86,7 @@ namespace sw
             case ActionTrigger::HoldThreshold:
             case ActionTrigger::HoldAndRelease:
             {
-                mapTime = _holdThreshold;
+                mapTime = static_cast<float32>( _holdThresholdSeconds.toSeconds() );
                 break;
             }
             case ActionTrigger::Tap:
@@ -103,7 +103,7 @@ namespace sw
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {
-                mapTime = _doubleClickTime;
+                mapTime = static_cast<float32>( _doubleClickSeconds.toSeconds() );
                 break;
             }
             case ActionTrigger::Pressed:
@@ -227,14 +227,16 @@ namespace sw
             {
                 if ( state._bPressed == SW_TRUE )
                     return true;
-                if ( state._bDown == SW_TRUE && state._holdDuration >= _navRepeatDelay )
+                const float32 navDelay = static_cast<float32>( _navRepeatDelaySeconds.toSeconds() );
+                const float32 navRate  = static_cast<float32>( _navRepeatRateSeconds.toSeconds() );
+                if ( state._bDown == SW_TRUE && state._holdDuration >= navDelay )
                 {
-                    const float32 repeatTime     = state._holdDuration - _navRepeatDelay;
-                    const float32 prevRepeatTime = ( state._holdDuration - deltaSeconds ) - _navRepeatDelay;
+                    const float32 repeatTime     = state._holdDuration - navDelay;
+                    const float32 prevRepeatTime = ( state._holdDuration - deltaSeconds ) - navDelay;
                     if ( prevRepeatTime < 0.0f )
                         return true;
-                    const int32 stepNow  = static_cast<int32>( repeatTime / _navRepeatRate );
-                    const int32 stepPrev = static_cast<int32>( prevRepeatTime / _navRepeatRate );
+                    const int32 stepNow  = static_cast<int32>( repeatTime / navRate );
+                    const int32 stepPrev = static_cast<int32>( prevRepeatTime / navRate );
                     return stepNow > stepPrev;
                 }
                 return false;
