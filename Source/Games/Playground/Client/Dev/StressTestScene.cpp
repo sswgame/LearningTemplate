@@ -2142,8 +2142,8 @@ namespace sw
         (void)column->addChild( std::move( name ) );
         unique_ptr<ProgressBarWidget> health = make_unique<ProgressBarWidget>();
         health->setPercent( 0.2f + 0.8f * static_cast<float32>( ( index * 7u ) % 10u ) / 10.0f );
-        health->setFillColor( _settings._nameplateFillColor );
-        health->setBackgroundColor( _settings._nameplateBackgroundColor );
+        health->setFillColor( _settings._nameplateFillColor.toEncoded() ); // UI 는 감마 공간이다
+        health->setBackgroundColor( _settings._nameplateBackgroundColor.toEncoded() );
         StressTestSceneInternal::setFixedSize( *health, _settings._nameplateWidth, _settings._nameplateBarHeight );
         (void)column->addChild( std::move( health ) );
         pPlate->setSpace( WidgetSpace::Screen );

@@ -38,7 +38,7 @@ namespace sw
             if ( pOwner != nullptr )
             {
                 pOwner->forEachComponentOfType<SpriteComponent>( [this]( SpriteComponent* pSprite )
-                { _listBaseAlpha.push_back( pSprite->getTint()._w ); } );
+                { _listBaseAlpha.push_back( pSprite->getTint()._a ); } );
             }
         }
         applyAlphaToSprites();
@@ -96,8 +96,8 @@ namespace sw
         {
             const float32 baseAlpha = ( spriteIndex < _listBaseAlpha.size() ) ? _listBaseAlpha[spriteIndex] : 1.0f;
             ++spriteIndex;
-            float4 tint = pSprite->getTint();
-            tint._w     = baseAlpha * fade;
+            SRGBColor tint = pSprite->getTint();
+            tint._a        = baseAlpha * fade;
             pSprite->setTint( tint );
         } );
     }

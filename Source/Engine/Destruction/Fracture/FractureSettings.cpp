@@ -6,7 +6,7 @@ namespace sw
 {
     FractureSettings::FractureSettings()
         : _listLevelCount{}
-        , _interiorColor{ 0.62f, 0.58f, 0.52f, 1.0f }
+        , _interiorColor{ 0.809f, 0.786f, 0.748f, 1.0f }
         , _impactPoint{}
         , _clusterRadius{ 0.5f }
         , _clusterFraction{ 0.7f }

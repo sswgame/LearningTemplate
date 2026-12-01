@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
@@ -311,10 +312,10 @@ namespace sw
         float32 _nameplateSpacing{};
         PROPERTY( Category = "UI", Tooltip = "Height of the nameplate above a cube", Units = m )
         float32 _nameplateHeight{};
-        PROPERTY( Category = "UI", Meta = "Color" )
-        float4 _nameplateFillColor{};
-        PROPERTY( Category = "UI", Meta = "Color" )
-        float4 _nameplateBackgroundColor{};
+        PROPERTY( Category = "UI" )
+        SRGBColor _nameplateFillColor{ 0.0f, 0.0f, 0.0f, 0.0f };
+        PROPERTY( Category = "UI" )
+        SRGBColor _nameplateBackgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "UI", Tooltip = "Width of the Hangul probe text (its height follows the wrapped lines)", Min = 0.0 )
         float32 _hangulTextWidth{};
     };

@@ -110,8 +110,8 @@ namespace sw
             SkeletalMeshComponent* pMesh = pGhost->getComponent<SkeletalMeshComponent>();
             if ( pMesh != nullptr )
             {
-                const float32 opacity = computeOpacity( _opacityOverLife, ghost._age / lifetime, _color._w );
-                pMesh->setCustomData( 0, float4{ _color._x, _color._y, _color._z, opacity } );
+                const float3 tint = _color.toLinearRGB();
+                pMesh->setCustomData( 0, float4{ tint._x, tint._y, tint._z, computeOpacity( _opacityOverLife, ghost._age / lifetime, _color._a ) } );
             }
         }
         if ( _bCapturing == SW_FALSE )
@@ -189,7 +189,8 @@ namespace sw
         if ( pGhostMesh->applyRewindPose( pSource->getLocalPose() ) == false )
             return;
         pGhostMesh->setWorldTransform( pSource->getWorldMatrix() );
-        pGhostMesh->setCustomData( 0, float4{ _color._x, _color._y, _color._z, computeOpacity( _opacityOverLife, 0.0f, _color._w ) } );
+        const float3 tint = _color.toLinearRGB(); // 사용자 값 0 은 셰이더가 선형 색으로 그대로 쓴다
+        pGhostMesh->setCustomData( 0, float4{ tint._x, tint._y, tint._z, computeOpacity( _opacityOverLife, 0.0f, _color._a ) } );
         pGhostMesh->getOwner()->setActive( true );
         pPick->_age      = 0.0f;
         pPick->_bVisible = true;

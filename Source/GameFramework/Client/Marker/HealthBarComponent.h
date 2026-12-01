@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -123,12 +124,12 @@ namespace sw
         float32 _targetRatio;
         PROPERTY( Category = "Animation", DisplayName = "Lerp Speed", Tooltip = "How fast the trail shrinks and the fill refills (per second)", Min = 0.1, Max = 20.0 )
         float32 _lerpSpeed;
-        PROPERTY( Required, Category = "Style", DisplayName = "Fill Color", Meta = "Color", Tooltip = "Color of the current HP" )
-        float4 _fillColor;
-        PROPERTY( Required, Category = "Style", DisplayName = "Trail Color", Meta = "Color", Tooltip = "Color of the HP just lost" )
-        float4 _trailColor;
-        PROPERTY( Required, Category = "Style", DisplayName = "Background Color", Meta = "Color", Tooltip = "Color of the missing HP" )
-        float4 _backgroundColor;
+        PROPERTY( Required, Category = "Style", DisplayName = "Fill Color", Tooltip = "Color of the current HP" )
+        SRGBColor _fillColor;
+        PROPERTY( Required, Category = "Style", DisplayName = "Trail Color", Tooltip = "Color of the HP just lost" )
+        SRGBColor _trailColor;
+        PROPERTY( Required, Category = "Style", DisplayName = "Background Color", Tooltip = "Color of the missing HP" )
+        SRGBColor _backgroundColor;
         PROPERTY( Category = "Layout", DisplayName = "Visible", Tooltip = "Toggle HP bar visibility" )
         bool _bVisible;
         PROPERTY( Category = "Layout", DisplayName = "Show When Hurt", Tooltip = "Show the bar the first time health drops" )

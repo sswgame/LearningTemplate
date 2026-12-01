@@ -42,13 +42,13 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, SpriteTintIsDecodedIntoTheInstanceFrame
     SW_REQUIRE_NOT_NULL( pObject );
     SpriteComponent* pSprite = pObject->addComponent<SpriteComponent>();
     SW_REQUIRE_NOT_NULL( pSprite );
-    pSprite->setTint( float4{ 0.5f, 0.5f, 1.0f, 0.5f } );
+    pSprite->setTint( SRGBColor{ 0.5f, 0.5f, 1.0f, 0.5f } );
 
     const float4& tint = pSprite->getSpriteFrame()._tint;
     SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, tint._x, AuthoredColorBoundaryTestUtil::kTolerance );
     SW_EXPECT_NEAR( 1.0f, tint._z, AuthoredColorBoundaryTestUtil::kTolerance );
     SW_EXPECT_NEAR( 0.5f, tint._w, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5f, pSprite->getTint()._x, 1.0e-6f ); // 적은 값은 그대로 남는다(편집기 · 페이드가 읽는 값)
+    SW_EXPECT_NEAR( 0.5f, pSprite->getTint()._r, 1.0e-6f ); // 적은 값은 그대로 남는다(편집기 · 페이드가 읽는 값)
 }
 
 /** @brief [AuthoredColorBoundaryTest] 리플렉션은 `SRGBColor` 칸을 XML 의 `r,g,b,a` 로 적은 값 그대로 읽고, 선형 값은 `toLinear` 로만 나온다(지형 레이어 색) */

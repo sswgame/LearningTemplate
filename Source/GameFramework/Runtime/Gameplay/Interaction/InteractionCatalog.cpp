@@ -105,7 +105,7 @@ namespace sw
         , _maxAngle{}
         , _cooldownSeconds{}
         , _highlight{ InstanceHighlightStyle::Outline }
-        , _highlightColor{ 1.0f, 0.85f, 0.3f }
+        , _highlightColor{ 1.0f, 0.9309f, 0.5838f }
         , _authority{ GameplayAuthority::Local }
         , _startEffect{}
         , _completeEffect{}

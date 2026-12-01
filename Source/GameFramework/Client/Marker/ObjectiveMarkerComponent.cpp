@@ -34,7 +34,7 @@ namespace sw
     ObjectiveMarkerComponent::ObjectiveMarkerComponent()
         : WidgetComponent{}
         , _label{}
-        , _arrowColor{}
+        , _arrowColor{ 0.0f, 0.0f, 0.0f, 0.0f }
         , _arrowSize{ 6.0f, 20.0f }
         , _fontSize{ 16.0f }
         , _arrowWidget{ kInvalidWidgetID }
@@ -65,7 +65,7 @@ namespace sw
             return false;
         }
         UIBrush brush = pArrow->getBackground();
-        brush._color  = _arrowColor;
+        brush._color  = _arrowColor.toEncoded(); // UI 는 감마 공간이라 적은 sRGB 그대로 넘긴다
         pArrow->setBackground( brush );
         WidgetLayoutSlot arrowSlot = pArrow->getLayoutSlot();
         arrowSlot._widthOverride   = _arrowSize._x;

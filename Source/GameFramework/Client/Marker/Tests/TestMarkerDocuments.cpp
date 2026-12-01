@@ -25,7 +25,7 @@ namespace sw
     struct ObjectiveMarkerComponentTestAccess
     {
         [[nodiscard]] static bool onDocumentCreated( ObjectiveMarkerComponent& marker, Widget& content ) { return marker.onDocumentCreated( content ); }
-        static const float4&      getArrowColor( const ObjectiveMarkerComponent& marker ) { return marker._arrowColor; }
+        static const SRGBColor&   getArrowColor( const ObjectiveMarkerComponent& marker ) { return marker._arrowColor; }
         static const float2&      getArrowSize( const ObjectiveMarkerComponent& marker ) { return marker._arrowSize; }
         static float32            getFontSize( const ObjectiveMarkerComponent& marker ) { return marker._fontSize; }
     };
@@ -56,7 +56,7 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     const TextWidget*  pDistance = castTo<TextWidget>( content->findDescendant( hashed_string( "Distance" ) ) );
     SW_REQUIRE_TRUE( pArrow != nullptr && pLabel != nullptr && pDistance != nullptr );
     SW_EXPECT_TRUE( pArrow->getVisibility() == WidgetVisibility::Hidden );
-    SW_EXPECT_TRUE( pArrow->getBackground()._color == Access::getArrowColor( *pMarker ) );
+    SW_EXPECT_TRUE( pArrow->getBackground()._color == Access::getArrowColor( *pMarker ).toEncoded() );
     SW_EXPECT_EQUAL( Access::getArrowSize( *pMarker )._x, pArrow->getLayoutSlot()._widthOverride );
     SW_EXPECT_EQUAL( Access::getArrowSize( *pMarker )._y, pArrow->getLayoutSlot()._heightOverride );
     SW_EXPECT_EQUAL( string( "Reach the mill" ), pLabel->getText() );

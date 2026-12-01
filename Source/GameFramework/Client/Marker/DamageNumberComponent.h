@@ -2,6 +2,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -57,9 +58,9 @@ namespace sw
         /** @brief 보일 값입니다. */
         int32 getDamageValue() const { return _damageValue; }
         /** @brief 글자 색(알파 포함)을 정합니다. 그리는 불투명도는 이 알파에 `getAlpha()` 를 곱한 값입니다. */
-        void setColor( const float4& color );
+        void setColor( const SRGBColor& color );
         /** @brief 글자 색입니다. */
-        const float4& getColor() const { return _color; }
+        const SRGBColor& getColor() const { return _color; }
         /** @brief 지금 흐림 정도입니다. 1 에서 0 으로 줄어듭니다. */
         float32 getAlpha() const { return _alpha; }
         /** @brief 사라지기까지의 시간입니다. 0 이면 지우지 않고 그대로 두며, 씬에 놓은 견본 숫자가 그렇습니다. */
@@ -101,8 +102,8 @@ namespace sw
         float32 _floatSpeed;
         PROPERTY( Category = "Animation", DisplayName = "Alpha", Tooltip = "Current fade (1 to 0)", Min = 0.0, Max = 1.0, ReadOnly )
         float32 _alpha;
-        PROPERTY( Category = "Style", DisplayName = "Color", Meta = "Color", Tooltip = "Text color; alpha is multiplied by the fade" )
-        float4            _color;
+        PROPERTY( Category = "Style", DisplayName = "Color", Tooltip = "Text color; alpha is multiplied by the fade" )
+        SRGBColor         _color;
         SW_TRANSIENT bool _bWarnedNoWidgetComponent; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
     };
 } // namespace sw
