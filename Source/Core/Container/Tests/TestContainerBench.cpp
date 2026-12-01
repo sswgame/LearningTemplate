@@ -142,7 +142,7 @@ using namespace sw;
 /**
  * @brief [ContainerBenchTest] 정수(int32 · uint64) · 포인터 · 열거형 키의 `DefaultHash` 한 번 비용입니다(1000 번의 ns).
  */
-SW_TEST_CASE( ContainerBenchTest, DefaultHashCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( ContainerBenchTest, DefaultHashCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ContainerBenchInternal;
     Internal::measureDefaultHash<int32>( "int32", []( uint32 index )
@@ -161,7 +161,7 @@ SW_TEST_CASE( ContainerBenchTest, DefaultHashCost, ._tags = "bench", ._disabledR
 /**
  * @brief [ContainerBenchTest] `unordered_map` 의 넣기 · 찾기 · 지우기(키 10 만 개)와 작은 표 채우고 비우기 · 빈 표 clear 의 비용입니다. 정수 · 포인터 키입니다.
  */
-SW_TEST_CASE( ContainerBenchTest, HashTableCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( ContainerBenchTest, HashTableCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ContainerBenchInternal;
     Internal::measureHashTable<uint32>( "uint32", []( uint32 index )
@@ -178,7 +178,7 @@ SW_TEST_CASE( ContainerBenchTest, HashTableCost, ._tags = "bench", ._disabledRea
 /**
  * @brief [ContainerBenchTest] `vector<uint32>` 복사 · 이동(원소 16 · 1024 · 65536 개)과 가운데 넣기 · 지우기(원소를 밀고 당기는 바이트 이동)의 비용입니다.
  */
-SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ContainerBenchInternal;
     SW_EXPECT_TRUE( Internal::measureVectorCopy<vector<uint32>>( "vector<uint32>", 16, Internal::kRepeatCount ) > 0 );
@@ -202,7 +202,7 @@ SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledRe
 /**
  * @brief [ContainerBenchTest] `small_vector` 복사 · 이동의 비용입니다 — 인라인 버퍼 안(원소 4 개, N = 8 · 32)과 넘친 것(원소 64 개, N = 8). std 구성은 인라인 버퍼 없는 vector 다.
  */
-SW_TEST_CASE( ContainerBenchTest, SmallVectorCopyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( ContainerBenchTest, SmallVectorCopyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal     = ContainerBenchInternal;
     using SmallVector8 = small_vector<uint32, 8>;

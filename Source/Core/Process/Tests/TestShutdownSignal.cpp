@@ -15,7 +15,7 @@
 
 using namespace sw;
 
-SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeoutSeconds = 60.0f, ._bIsolated = true )
+SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
     SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
     ShutdownSignal::request( ShutdownCause::Terminate );
@@ -48,7 +48,7 @@ SW_TEST_CASE( ShutdownSignalTest, ConsoleControlDecisions )
 }
 #elif defined( SW_PLATFORM_POSIX )
 /** @brief 실제 SIGTERM 을 이 프로세스에 보낸다 — 처리기가 없으면 프로세스가 죽는다. 깃발을 건드리므로 격리로 돈다. */
-SW_TEST_CASE( ShutdownSignalTest, TerminateSignalSetsTheFlag, ._timeoutSeconds = 60.0f, ._bIsolated = true )
+SW_TEST_CASE( ShutdownSignalTest, TerminateSignalSetsTheFlag, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
     SW_REQUIRE_TRUE( ShutdownSignal::install() );
     SW_EXPECT_EQUAL( 0, std::raise( SIGTERM ) );

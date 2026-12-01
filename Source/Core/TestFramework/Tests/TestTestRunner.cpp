@@ -159,7 +159,7 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, SkipChildWithoutAReason )
 /**
  * @brief [TestRunnerTest] 건너뛴 케이스는 통과로 세지 않고 건너뜀 줄 · 수 · 까닭이 따로 남으며, 단언 0 건 규칙에 걸리지 않는다(실행은 성공). 까닭 없는 건너뜀은 실패다
  */
-SW_TEST_CASE( TestRunnerTest, SkippedCaseIsReportedApartFromPassAndFail, ._tags = "slow", ._timeoutSeconds = 240.0f )
+SW_TEST_CASE( TestRunnerTest, SkippedCaseIsReportedApartFromPassAndFail, ._tags = "slow", ._timeout = Duration::fromSeconds( 240 ) )
 {
     constexpr sw::Duration         kChildTimeout = sw::Duration::fromSeconds( 120 );
     const sw::test::ChildRunResult skipped       = sw::test::runChildRole( "TestRunnerTest.SkipChildSkipsWithAReason", {}, kChildTimeout );
@@ -218,7 +218,7 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, LateExpectLogChild )
  * @brief [TestRunnerTest] 로그보다 늦은 `SW_EXPECT_LOG` 는 선언 자리에서 알림을 한 번 내고, 끝의 "never appeared" 실패에도 같은 까닭이 붙는다(실패는 그대로다)
  * @details 늦은 선언은 "unexpected" 와 "never appeared" 로 함께 져서 순서가 까닭인 줄 몰랐다(2026-11-30 `AutomationHotReloadStepsTest.VariantTableNeedsABaseline`).
  */
-SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slow", ._timeoutSeconds = 180.0f )
+SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.LateExpectLogChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
@@ -231,7 +231,7 @@ SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slo
  * @brief [TestRunnerTest] 진 실행의 끝 줄은 `TEST_RESULT=FAILED` 이고, 선언하지 않은 로그 실패는 붙일 `SW_EXPECT_LOG` 글과 보고의 실패 종류를 낸다
  * @details 끝 줄은 표준 출력의 마지막 줄이다 — 출력을 잘라 본 쪽도 결과를 읽는다(`WINDOWS_OK=` 와 같은 꼴).
  */
-SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, ._tags = "slow", ._timeoutSeconds = 180.0f )
+SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.UndeclaredWarningChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );

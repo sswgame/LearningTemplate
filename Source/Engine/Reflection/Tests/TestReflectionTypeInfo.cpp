@@ -2137,7 +2137,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
  *          지금은 쓰기가 독점 잠금 안에서 링크 · 표를 새 값으로 바로 바꾸고(`relinkAffectedLocked`) 읽기는 잠그지 않는다.
  *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummyActor`(자손)를 매번 다시 잇게 하고, 읽기는 그 사이 파생 검사가 늘 참인지 본다.
  */
-SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistryLock, ._tags = "slow", ._timeoutSeconds = 60.0f )
+SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistryLock, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
     sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo* const pBase    = registry.findType<sw::DummyBase>();
@@ -2175,7 +2175,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
  *          "짓지 않았다" 로 멈추거나 반쯤 찬 목록을 읽었다. 지금은 잠금 안에서 새 판을 지어 원자 교체하고 옛 판은 레지스트리 수명 동안 산다(`TypeInheritedPropertySlot`).
  *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummyActor`(자손, 프로퍼티 셋)를 매번 다시 잇게 하고, 읽기는 그 사이 목록 크기와 이름 조회가 늘 맞는지 본다.
  */
-SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDescendantsRelink, ._tags = "slow", ._timeoutSeconds = 60.0f )
+SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDescendantsRelink, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
     sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo* const pDerived = registry.findType<sw::DummyActor>();
@@ -2261,7 +2261,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRet
  * @details 읽기는 (1) 첫 판을 든 포인터로 목록을 읽고 (2) 이름으로 찾은 지금 판의 목록 크기와 판정(세이브 옵트인)을 본다. 제자리 교체였으면 (1) 이 옮겨지는 벡터를,
  *          잠금 밖 판정이었으면 (2) 가 판정 없는 타입을 봤다.
  */
-SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeIsRegisteredAgain, ._tags = "slow", ._timeoutSeconds = 60.0f )
+SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeIsRegisteredAgain, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
     const sw::test::ScopedTestModule scopedModule( "TestReregister" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();

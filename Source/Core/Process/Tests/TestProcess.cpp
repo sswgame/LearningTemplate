@@ -286,7 +286,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     {
         // 표식이 생기기 전에는 읽지 않는다 — 없는 파일을 읽으면 읽는 쪽이 Error 를 남기고, 기다리는 동안 그 줄이 쌓인다.
         return sw::FileUtil::exists( markerPath ) && sw::FileUtil::readTextFile( markerPath, text ).has_value() && text.find( '\n' ) != sw::string::npos;
-    }, 20.0 );
+    }, sw::Duration::fromSeconds( 20 ) );
     SW_EXPECT_TRUE_MSG( bFinished, "분리 실행한 명령이 표식을 남기지 않았다 — 띄우지 못했거나 돌지 않았다" );
     SW_EXPECT_TRUE_MSG( text.find( "done" ) != sw::string::npos, "분리 실행이 명령이 끝나기를 기다렸다 — 자식이 놓아 주기를 받지 못하고 timeout 을 썼다" );
     // 셸이 작업 폴더(케이스 폴더)를 놓을 때까지 — 표식 뒤에 끝나는 그 프로세스(POSIX 는 손자)를 id 로 기다린다.

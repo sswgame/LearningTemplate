@@ -236,7 +236,7 @@ SW_TEST_CHILD_ROLE( StateIOReflectedTest, HandleStateChild )
 /**
  * @brief [StateIOReflectedTest] 오브젝트 핸들 칸은 상태 바이트에 실리지 않고 멈춘다 — 세이브에 실린 런타임 id 는 다른 실행에서 남의 오브젝트를 가리킨다
  */
-SW_TEST_CASE( StateIOReflectedTest, ObjectHandlesAreRefused, ._tags = "slow", ._timeoutSeconds = 180.0f )
+SW_TEST_CASE( StateIOReflectedTest, ObjectHandlesAreRefused, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
     const sw::test::ChildRunResult child = sw::test::runChildRole( "StateIOReflectedTest.HandleStateChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );

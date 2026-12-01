@@ -459,7 +459,7 @@ namespace sw::test
                         continue;
                     // 할당 · 잠금 없이 바로 쓴다 — 멈춘 케이스가 잠금을 쥐고 있을 수 있다.
                     const utf8* pName = watchdog._pCaseName.load( std::memory_order_acquire );
-                    std::fprintf( stdout, "\n[ TIMEOUT  ] %s did not finish within %lld ms - the run stops here (a stuck case cannot be resumed; raise ._timeoutSeconds if it is just slow)\n",
+                    std::fprintf( stdout, "\n[ TIMEOUT  ] %s did not finish within %lld ms - the run stops here (a stuck case cannot be resumed; raise ._timeout if it is just slow)\n",
                                   pName != nullptr ? pName : "(unknown)", static_cast<long long>( watchdog._timeoutMilliseconds.load() ) );
                     // 끝 줄 — 멈춘 케이스도 돈 것으로 센다.
                     utf8 arrResultLine[constant::buffer::kMax256];
@@ -492,7 +492,7 @@ namespace sw::test
             [[nodiscard]] static string makeChildModuleArgument( const TestCaseRegistration& testCase );
             static void                 launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult );
             /** @brief 격리 케이스(`._bIsolated`) 하나를 자식에서 돌리고 결과를 지금 케이스에 적습니다. 자식이 0 이 아닌 종료 코드면 출력 꼬리와 함께 실패다. */
-            static void runIsolated( const TestCaseRegistration& testCase, float32 timeoutSeconds );
+            static void runIsolated( const TestCaseRegistration& testCase, Duration timeout );
         };
     } // namespace
 } // namespace sw::test
@@ -811,7 +811,7 @@ namespace sw::test
         result._bTimedOut = bTimedOut.load( std::memory_order_acquire ); // 실패로 적지 않는다 — 시한에 죽이는 것을 보는 케이스도 있다. 죽은 자식은 종료 코드가 0 이 아니다
     }
 
-    void TestRunnerInternal::runIsolated( const TestCaseRegistration& testCase, float32 timeoutSeconds )
+    void TestRunnerInternal::runIsolated( const TestCaseRegistration& testCase, Duration timeout )
     {
         // 자식은 이 케이스 하나만 같은 판정 규칙으로 돈다(`--test-isolated-case`). 크래시 · 교착 · 강제 종료는 종료 코드로 이 케이스의 실패가 되고 부모 실행은 이어진다.
         StringBuilder<constant::buffer::kMax256> caseArgument;
@@ -833,7 +833,7 @@ namespace sw::test
         else if ( recording == BaselineWriteMode::All )
             listArgument.push_back( "-update-snapshots" );
         ChildRunResult child;
-        launchSelf( std::move( listArgument ), Duration::fromSeconds( timeoutSeconds ), child );
+        launchSelf( std::move( listArgument ), timeout, child );
         countAssertion();
         if ( child._bLaunched == false )
             return; // 띄우지 못한 까닭은 위에서 적었다
@@ -1232,13 +1232,15 @@ namespace sw::test
                 Internal::writeLine( arrBuffer );
                 if ( options._pCrashHandler != nullptr )
                     options._pCrashHandler->setContextValue( "TestCase", pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
-                const float32 timeoutSeconds = pCase->_options._timeoutSeconds > 0.0f ? pCase->_options._timeoutSeconds : kDefaultCaseTimeoutSeconds;
-                const bool    bIsolate       = pCase->_options._bIsolated && bIsolatedRun == false;
+                const Duration timeout  = pCase->_options._timeout > Duration::zero() ? pCase->_options._timeout : kDefaultCaseTimeout;
+                const bool     bIsolate = pCase->_options._bIsolated && bIsolatedRun == false;
                 // 격리 케이스의 부모는 자식 기동(Debug 에서 몇 초)까지 기다린다 — 자식 시한은 케이스 시한이고 부모 시한은 그 두 배에 기동 몫을 더한다.
-                const float32 parentSeconds = bIsolate ? timeoutSeconds * 2.0f + 60.0f : timeoutSeconds;
+                constexpr int64    kIsolatedTimeoutScale  = 2;
+                constexpr Duration kChildStartupAllowance = Duration::fromSeconds( 60 );
+                const Duration     parentTimeout          = bIsolate ? timeout * kIsolatedTimeoutScale + kChildStartupAllowance : timeout;
                 if ( options._onCaseBegin.isBound() )
                     options._onCaseBegin();
-                const int64                timeoutNanos = Duration::fromSeconds( static_cast<float64>( parentSeconds ) ).toNanoseconds();
+                const int64                timeoutNanos = parentTimeout.toNanoseconds();
                 const MonotonicNanoseconds caseStart    = MonotonicClock::now();
                 Internal::Watchdog&        watchdog     = Internal::getWatchdog();
                 watchdog._pCaseName.store( pCase->_pName, std::memory_order_release );
@@ -1248,7 +1250,7 @@ namespace sw::test
                 watchdog._deadlineNanoseconds.store( bStepped ? 0 : ( caseStart + Duration::fromNanoseconds( timeoutNanos ) ).count(), std::memory_order_release ); // 원자 칸이라 정수로 둔다(0 = 보는 케이스 없음)
                 uint32 stepCount = 0;
                 if ( bIsolate )
-                    Internal::runIsolated( *pCase, timeoutSeconds );
+                    Internal::runIsolated( *pCase, timeout );
                 else
                     stepCount = Internal::runBody( *pCase, options._frameDriver );
                 vector<string> listLeak;

@@ -302,7 +302,7 @@ SW_TEST_CASE( GlobalVariableTest, NonExistentVariableHandling )
  *          읽는 쪽이 돌기 시작한 뒤에 쓰고, 쓰는 동안 겹친 읽기를 세어 모자라면 더 쓰며, 겹친 횟수를 단언한다(`FileTest.ReadersNeverObserveHalfWrittenFile` 와 같은 모양).
  */
 // 안쪽 대기(읽기 시작 10 초 + 겹친 읽기 60 초)보다 케이스 시한이 길어야 한다 — 기본 30 초면 부하에서 제 시한에 닿기 전에 실행기가 끊었다.
-SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._tags = "slow", ._timeoutSeconds = 120.0f )
+SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 120 ) )
 {
     GlobalVariableFixture   fixture;
     sw::GlobalVariableInfo* pStrInfo = fixture._manager.findVariable( "gv_testString" );
@@ -359,7 +359,7 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
  * @details 코드가 전역 글 변수를 읽는 길은 `get` 하나다(참조 · 뷰를 내주지 않는다 — 직접 참조는 컴파일이 막는다). 두 값은 작은 글 최적화를 넘는 길이라
  *          쓸 때마다 버퍼를 다시 잡는다 — 잠금 없이 읽으면 해제된 버퍼나 반쯤 쓴 글을 본다. 쓰는 스레드가 돈 뒤에 읽고, 읽는 동안 쓰기가 겹친 횟수를 단언한다.
  */
-SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWrites, ._timeoutSeconds = 120.0f )
+SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWrites, ._timeout = sw::Duration::fromSeconds( 120 ) )
 {
     const sw::string kFirst( 96, 'A' );
     const sw::string kSecond( 160, 'B' );

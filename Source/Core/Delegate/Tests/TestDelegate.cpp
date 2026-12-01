@@ -648,7 +648,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideBroadcastDoesNotWaitForI
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastOverlappingReleasesWaitForEarlierBroadcast )
 {
-    constexpr float64                          kReleaseReturnedEarlySeconds = 0.2;
+    constexpr sw::Duration                     kReleaseReturnedEarly = sw::Duration::fromMilliseconds( 200 );
     sw::LockedMulticastDelegate<void( int32 )> multiDel;
     sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 방송이 이어 간다
     sw::atomic<bool>                           bBlocked{ false };
@@ -701,7 +701,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastOverlappingReleasesWaitForEarlierBroa
         bSecondAlive.store( false );
     } };
     const bool  bSecondReturnedEarly = sw::test::waitUntil( [&bSecondAlive]()
-    { return bSecondAlive.load() == false; }, kReleaseReturnedEarlySeconds );
+    { return bSecondAlive.load() == false; }, kReleaseReturnedEarly );
     SW_EXPECT_FALSE( bSecondReturnedEarly );
     SW_EXPECT_TRUE( bFirstAlive.load() );
 
@@ -725,7 +725,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastOverlappingReleasesWaitForEarlierBroa
  */
 SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsForThatSource )
 {
-    constexpr float64                          kReleaseReturnedEarlySeconds = 0.2;
+    constexpr sw::Duration                     kReleaseReturnedEarly = sw::Duration::fromMilliseconds( 200 );
     sw::LockedMulticastDelegate<void( int32 )> outer;
     sw::LockedMulticastDelegate<void( int32 )> other;
     sw::atomic<uint32>                         latch{ 0 }; // 1 이 되면 멈춘 방송이 이어 간다
@@ -752,7 +752,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsFor
     std::thread            unblockWorker{ [&]()
     {
         (void)sw::test::waitUntil( [&bReleaseReturned]()
-        { return bReleaseReturned.load(); }, kReleaseReturnedEarlySeconds );
+        { return bReleaseReturned.load(); }, kReleaseReturnedEarly );
         latch.store( 1 );
         sw::Futex::wakeAll( latch );
     } };
@@ -832,7 +832,7 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
  */
 SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 {
-    constexpr float64                       kCloseFinishedEarlySeconds = 0.2;
+    constexpr sw::Duration                  kCloseFinishedEarly = sw::Duration::fromMilliseconds( 200 );
     ReleaseProbe                            probe;
     sw::unique_ptr<ProbeSubscriptionSource> pSource      = sw::make_unique<ProbeSubscriptionSource>( probe );
     sw::Subscription                        subscription = pSource->issue();
@@ -854,7 +854,7 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
     SW_EXPECT_TRUE( sw::test::waitUntil( [&bCloseStarted]()
     { return bCloseStarted.load(); } ) );
     const bool bClosedWhileReleasing = sw::test::waitUntil( [&bCloseFinished]()
-    { return bCloseFinished.load(); }, kCloseFinishedEarlySeconds );
+    { return bCloseFinished.load(); }, kCloseFinishedEarly );
     SW_EXPECT_FALSE( bClosedWhileReleasing );
 
     probe._bReleaseHeld.store( false );
@@ -895,7 +895,7 @@ SW_TEST_CHILD_ROLE( DelegateTest, OpenSourceChild )
 /**
  * @brief [DelegateTest] 파생 소멸자에서 닫지 않은 출처는 기반 소멸자가 멈춘다(빠뜨린 파생은 그 형식을 지우는 첫 테스트에서 드러난다)
  */
-SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._tags = "slow", ._timeoutSeconds = 180.0f )
+SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
     const sw::test::ChildRunResult child = sw::test::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );

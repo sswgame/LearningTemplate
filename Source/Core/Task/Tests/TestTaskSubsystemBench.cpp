@@ -181,7 +181,7 @@ using namespace sw;
  * @brief [TaskSubsystemBenchTest] 사슬(빈 본문 2 만 개) · 팬아웃(뿌리 1 → 1 us 후속 256 개 × 64 회) · 중첩 대기(바깥 512 개가 안쪽 1 us 태스크 8 개를 waitStage)의 태스크당 ns 입니다.
  * @details 워커 수는 기본(코어 수 - 2)이다. 메인 스레드는 `waitAll` 로 기다리며 돕는다(helper runs).
  */
-SW_TEST_CASE( TaskSubsystemBenchTest, Shape, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( TaskSubsystemBenchTest, Shape, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 0 ) );

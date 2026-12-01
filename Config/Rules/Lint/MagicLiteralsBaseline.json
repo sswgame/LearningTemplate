@@ -86,7 +86,7 @@
     "Source/Core/Task/TaskSubsystem.cpp": {"minus-one": 8, "integer": 1},
     "Source/Core/Task/TaskSubsystem.h": {"integer": 9},
     "Source/Core/TestFramework/TestCaseRegistration.h": {"integer": 1},
-    "Source/Core/TestFramework/TestRunner.cpp": {"minus-one": 1, "float": 1, "integer": 3},
+    "Source/Core/TestFramework/TestRunner.cpp": {"minus-one": 1, "integer": 3},
     "Source/Core/Time/FixedStepTimer.h": {"float": 1},
     "Source/Core/Time/MonotonicClock.cpp": {"minus-one": 1, "integer": 2},
     "Source/Core/Time/WallClock.cpp": {"integer": 1},

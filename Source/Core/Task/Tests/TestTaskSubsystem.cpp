@@ -1,5 +1,5 @@
 // TaskSubsystem — 실행 · 의존성 · 병렬 분할 · 스테이지 · 메인 스레드 친화도 · 취소 · 동시 제출 · 사이클 거부 · 태그 상속 · 비용 분할(스케줄러가 지킬 약속만 본다).
-// 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeoutSeconds`)이 이름과 함께 끊는다.
+// 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
 #include "pch.h"
 
 #include "Core/Concurrency/Futex.h"
@@ -537,8 +537,8 @@ SW_TEST_CASE( TaskManagerTest, WhenAnyOnAStoppedManagerReturnsAnEmptyHandle )
  */
 SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnAStageWakesForJobSubmittedLater )
 {
-    constexpr float64 kFinishSeconds = 5.0; // 진단 간격(10 초)보다 짧다
-    sw::TaskSubsystem manager;
+    constexpr sw::Duration kFinish = sw::Duration::fromSeconds( 5 ); // 진단 간격(10 초)보다 짧다
+    sw::TaskSubsystem      manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
     sw::TaskStageHandle stage = manager.createStage();
@@ -558,7 +558,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnAStageWakesForJobSubmittedLater )
     { return bWaiting.load() && manager.getBroadcastParkedWorkerCount() == 1; } ) );
     inner.submit();
     SW_EXPECT_TRUE( sw::test::waitUntil( [&bOuterDone]()
-    { return bOuterDone.load(); }, kFinishSeconds ) );
+    { return bOuterDone.load(); }, kFinish ) );
 
     manager.waitAll( "TaskManagerTest" );
     manager.shutdown();
