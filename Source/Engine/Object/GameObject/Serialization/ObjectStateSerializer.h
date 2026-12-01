@@ -353,7 +353,7 @@ namespace sw
         [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options );
 
         /**
-         * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)이 있으면 읽지 않습니다.
+         * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`), 타입에 없는 속성 · 자식, 읽지 못한 값이 있으면 읽지 않습니다.
          * @param context 원래 id 를 복원할지(`_pIdentity`), 여러 오브젝트를 함께 읽는 배치인지(`_pBatch`) 정합니다. 기본값은 새 id 의 단독 로드입니다.
          * @details 적용하기 전에 기존 컴포넌트를 비운다. 배치 없이 읽으면 부착은 이 오브젝트 하나짜리 배치로 바로 연결한다(다른 오브젝트는
          *          매니저의 런타임 id 로 찾는다). 여러 오브젝트를 읽을 때는 배치를 주고 모두 읽은 뒤 `ObjectStateBatch::finish` 를 부른다.
@@ -361,7 +361,7 @@ namespace sw
          */
         [[nodiscard]] static bool load( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context );
         /**
-         * @brief 이 프로세스가 떠 둔 글 상태(되돌리기 스냅샷, 프리팹 인스턴스 갱신, 내렸다 올리는 셀)를 다시 읽습니다. 필수 칸은 보지 않고, 나머지는 글 `load` 와 같습니다.
+         * @brief 이 프로세스가 떠 둔 글 상태(되돌리기 스냅샷, 프리팹 인스턴스 갱신, 내렸다 올리는 셀)를 다시 읽습니다. 필수 칸은 보지 않고, 타입에 없는 칸 · 읽지 못한 값은 경고하고 버립니다(떠 둔 뒤 PROPERTY 를 지웠어도 돌아간다). 나머지는 글 `load` 와 같습니다.
          * @details 떠 둔 상태는 편집 · 실행 중인 상태다. 막 더한 컴포넌트의 필수 칸은 비어 있을 수 있고, 그 상태로 돌아가지 못하면 되돌리기가 빠진다
          *          (언리얼 트랜잭션도 저장 검증 없이 속성 상태를 되돌린다). 빈 필수 칸은 에디터 검증(`ObjectValidation`)과 플레이 시작 검사가 따로 알린다.
          *          바이너리 읽기(버퍼 `load`)는 처음부터 필수 칸을 보지 않는다. 쿠킹 바이너리는 쿠커가, 나머지는 메모리 상태다.
