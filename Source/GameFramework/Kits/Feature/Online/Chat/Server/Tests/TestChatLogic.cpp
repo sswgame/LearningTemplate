@@ -24,15 +24,15 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID   kAlice        = 11;
-    constexpr AccountID   kBob          = 12;
-    constexpr AccountID   kCarol        = 13;
-    constexpr int64       kNowMs        = 1700000000000ll;
-    constexpr int32       kChannelLimit = 16;                             ///< 서버 설정 `_maxChannelPerMember` 와 같은 값
-    constexpr Duration    kChatDay      = Duration::fromSeconds( 86400 ); ///< 기록 TTL 색인의 날짜 폭과 같다
-    constexpr uint64      kServerA      = 1;
-    constexpr uint64      kServerB      = 2;
-    constexpr const utf8* kWorld        = "world.kr";
+    constexpr AccountID        kAlice = 11;
+    constexpr AccountID        kBob   = 12;
+    constexpr AccountID        kCarol = 13;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr int32            kChannelLimit = 16;                             ///< 서버 설정 `_maxChannelPerMember` 와 같은 값
+    constexpr Duration         kChatDay      = Duration::fromSeconds( 86400 ); ///< 기록 TTL 색인의 날짜 폭과 같다
+    constexpr uint64           kServerA      = 1;
+    constexpr uint64           kServerB      = 2;
+    constexpr const utf8*      kWorld        = "world.kr";
 
     /** @brief 접속한 계정을 손으로 넣는 디렉터리입니다. */
     class FakeDirectory final : public IAccountDirectory
@@ -162,7 +162,7 @@ namespace
             _directory._listOnline = vector<AccountID>{ kAlice, kBob, kCarol };
         }
 
-        void poll( int64 nowMs = kNowMs )
+        void poll( UnixMilliseconds nowMs = kNow )
         {
             while ( true )
             {
@@ -192,9 +192,9 @@ namespace
         }
 
         /** @brief 저장 시간이 된 기록을 씁니다. */
-        void flush( int64 nowMs = kNowMs )
+        void flush( UnixMilliseconds nowMs = kNow )
         {
-            _service.update( UnixMilliseconds{ nowMs } );
+            _service.update( nowMs );
             poll();
         }
 
@@ -213,21 +213,21 @@ namespace
         ChatServiceResult join( AccountID accountID, string_view channelID = kWorld )
         {
             const uint64 tag = _nextTag++;
-            _service.joinChannel( accountID, channelID, UnixMilliseconds{ kNowMs }, tag );
+            _service.joinChannel( accountID, channelID, kNow, tag );
             return take( tag )._result;
         }
 
-        ChatCompletion send( AccountID accountID, string_view text, string_view channelID = kWorld, int64 nowMs = kNowMs )
+        ChatCompletion send( AccountID accountID, string_view text, string_view channelID = kWorld, UnixMilliseconds nowMs = kNow )
         {
             const uint64 tag = _nextTag++;
-            _service.sendMessage( accountID, channelID, text, UnixMilliseconds{ nowMs }, tag );
+            _service.sendMessage( accountID, channelID, text, nowMs, tag );
             return take( tag );
         }
 
         ChatCompletion whisper( AccountID accountID, AccountID recipientID, string_view text )
         {
             const uint64 tag = _nextTag++;
-            _service.sendWhisper( accountID, recipientID, text, UnixMilliseconds{ kNowMs }, tag );
+            _service.sendWhisper( accountID, recipientID, text, kNow, tag );
             return take( tag );
         }
 
@@ -238,7 +238,7 @@ namespace
             return take( tag );
         }
 
-        ChatServiceResult report( AccountID accountID, const ChatMessage& message, string_view reason = "abuse", int64 nowMs = kNowMs )
+        ChatServiceResult report( AccountID accountID, const ChatMessage& message, string_view reason = "abuse", UnixMilliseconds nowMs = kNow )
         {
             ChatReportRequest request;
             request._channelID = message._channelID;
@@ -247,7 +247,7 @@ namespace
             request._serverID  = message._serverID;
             request._sequence  = message._sequence;
             const uint64 tag   = _nextTag++;
-            _service.reportMessage( accountID, request, UnixMilliseconds{ nowMs }, tag );
+            _service.reportMessage( accountID, request, nowMs, tag );
             return take( tag )._result;
         }
 
@@ -263,11 +263,11 @@ namespace
     /** @brief 제재 레코드를 씁니다. */
     struct ChatTestUtil
     {
-        static void muteUntil( MemoryServiceDatabase& database, AccountID accountID, int64 untilMs )
+        static void muteUntil( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
         {
             ServiceSanctionState state;
             SW_EXPECT_TRUE( ServiceSanction::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-            state._arrUntil[ServiceSanctionKind::ChatMute] = UnixMilliseconds{ untilMs };
+            state._arrUntil[ServiceSanctionKind::ChatMute] = until;
             ServiceTransaction transaction;
             ServiceSanction::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -332,7 +332,7 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
         SW_REQUIRE_TRUE( rig.join( kAlice, channelID.view() ) == ChatResult::Ok );
     }
     SW_EXPECT_TRUE( rig.join( kAlice, "custom.over" ) == ChatResult::TooManyChannels );
-    SW_EXPECT_TRUE( rig._service.addMember( kAlice, "whisper.x", UnixMilliseconds{ kNowMs } ).hasError( OnlineError::kInvalidRequest ) ); // 서버 시스템도 귓속말 채널은 못 넣는다
+    SW_EXPECT_TRUE( rig._service.addMember( kAlice, "whisper.x", kNow ).hasError( OnlineError::kInvalidRequest ) ); // 서버 시스템도 귓속말 채널은 못 넣는다
 
     rig._service.leaveChannel( kAlice, "guild.1", 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == ChatResult::NotJoinable );
@@ -355,7 +355,7 @@ SW_TEST_CASE( ChatLogicTest, SendDeliversToMembers )
     SW_EXPECT_EQUAL( ChatMethod::Send::kID, sent._method );
     SW_EXPECT_EQUAL( string( "hello" ), sent._message._text );
     SW_EXPECT_EQUAL( string( "user11" ), sent._message._senderName );
-    SW_EXPECT_EQUAL( kNowMs, sent._message._sent.count() );
+    SW_EXPECT_EQUAL( kNow.count(), sent._message._sent.count() );
     SW_EXPECT_EQUAL( kServerA, sent._message._serverID );
     SW_EXPECT_TRUE( sent._message._kind == ChatChannelKind::World );
 
@@ -377,19 +377,19 @@ SW_TEST_CASE( ChatLogicTest, MuteBlocksSending )
 {
     MemoryServiceDatabase database;
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
-    ChatTestUtil::muteUntil( database, kAlice, kNowMs + 5000 );
-    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, UnixMilliseconds{ kNowMs } ) == ChatResult::Ok );
+    ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 5000 ) );
+    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, kNow ) == ChatResult::Ok );
 
     const ChatCompletion muted = rig.send( kAlice, "hi" );
     SW_EXPECT_TRUE( muted._result == ChatResult::Muted );
     SW_EXPECT_EQUAL( int64( 5000 ), muted._retryAfter.toMilliseconds() );
     SW_EXPECT_TRUE( rig.takeDeliveries().empty() );
-    SW_EXPECT_TRUE( rig.send( kAlice, "hi", kWorld, kNowMs + 5000 )._result == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig.send( kAlice, "hi", kWorld, kNow + Duration::fromMilliseconds( 5000 ) )._result == ChatResult::Ok );
 
-    ChatTestUtil::muteUntil( database, kAlice, kNowMs + 90000 );
-    SW_EXPECT_TRUE( rig.send( kAlice, "again", kWorld, kNowMs + 5001 )._result == ChatResult::Ok ); // 캐시가 아직 살아 있다
+    ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 90000 ) );
+    SW_EXPECT_TRUE( rig.send( kAlice, "again", kWorld, kNow + Duration::fromMilliseconds( 5001 ) )._result == ChatResult::Ok ); // 캐시가 아직 살아 있다
     rig._service.refreshSanction( kAlice );
-    SW_EXPECT_TRUE( rig.send( kAlice, "after", kWorld, kNowMs + 5002 )._result == ChatResult::Muted );
+    SW_EXPECT_TRUE( rig.send( kAlice, "after", kWorld, kNow + Duration::fromMilliseconds( 5002 ) )._result == ChatResult::Muted );
 }
 
 /** @brief [ChatLogicTest] 제재를 읽는 도중 GM 이 바꾸면 그 읽기(이전 값)를 믿지 않고 다시 읽는다 — 금지 직후 말이 새지 않는다 */
@@ -397,10 +397,10 @@ SW_TEST_CASE( ChatLogicTest, RefreshDuringSanctionReadReadsAgain )
 {
     MemoryServiceDatabase database;
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
-    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, UnixMilliseconds{ kNowMs } ) == ChatResult::Ok ); // 읽기를 맡겼다. 메모리 저장소는 이미 읽었고 완료만 남았다
-    rig._service.sendMessage( kAlice, kWorld, "leak", UnixMilliseconds{ kNowMs }, 7 );
+    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, kNow ) == ChatResult::Ok ); // 읽기를 맡겼다. 메모리 저장소는 이미 읽었고 완료만 남았다
+    rig._service.sendMessage( kAlice, kWorld, "leak", kNow, 7 );
 
-    ChatTestUtil::muteUntil( database, kAlice, kNowMs + 5000 );
+    ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 5000 ) );
     rig._service.refreshSanction( kAlice );
     SW_EXPECT_TRUE( rig.take( 7 )._result == ChatResult::Muted );
     SW_EXPECT_TRUE( rig.takeDeliveries().empty() );
@@ -413,10 +413,10 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
     ChatLogicConfig       settings    = ChatTestUtil::makeOpenSettings();
     settings._maxPendingSendPerMember = 2;
     ChatFixture rig( database, nullptr, kServerA, settings );
-    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, UnixMilliseconds{ kNowMs } ) == ChatResult::Ok );
-    rig._service.sendMessage( kAlice, kWorld, "a", UnixMilliseconds{ kNowMs }, 1 );
-    rig._service.sendMessage( kAlice, kWorld, "b", UnixMilliseconds{ kNowMs }, 2 );
-    rig._service.sendMessage( kAlice, kWorld, "c", UnixMilliseconds{ kNowMs }, 3 );
+    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, kNow ) == ChatResult::Ok );
+    rig._service.sendMessage( kAlice, kWorld, "a", kNow, 1 );
+    rig._service.sendMessage( kAlice, kWorld, "b", kNow, 2 );
+    rig._service.sendMessage( kAlice, kWorld, "c", kNow, 3 );
     vector<ChatCompletion> listCompletion;
     rig._service.takeCompletions( listCompletion );
     SW_REQUIRE_EQUAL( size_t( 1 ), listCompletion.size() );
@@ -429,12 +429,12 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
     SW_EXPECT_EQUAL( size_t( 2 ), listCompletion.size() );
 
     database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_TRUE( rig._service.addMember( kBob, kWorld, UnixMilliseconds{ kNowMs } ) == ChatResult::Ok ); // 읽기가 진다
-    rig._service.sendMessage( kBob, kWorld, "x", UnixMilliseconds{ kNowMs }, 4 );
+    SW_EXPECT_TRUE( rig._service.addMember( kBob, kWorld, kNow ) == ChatResult::Ok ); // 읽기가 진다
+    rig._service.sendMessage( kBob, kWorld, "x", kNow, 4 );
     SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kUnavailable ) ); // 막을 수 있는지 모르면 내보내지 않는다
 
-    SW_EXPECT_TRUE( rig._service.addMember( kCarol, kWorld, UnixMilliseconds{ kNowMs } ) == ChatResult::Ok );
-    rig._service.sendMessage( kCarol, kWorld, "y", UnixMilliseconds{ kNowMs }, 5 );
+    SW_EXPECT_TRUE( rig._service.addMember( kCarol, kWorld, kNow ) == ChatResult::Ok );
+    rig._service.sendMessage( kCarol, kWorld, "y", kNow, 5 );
     rig._service.removeAccount( kCarol );
     SW_EXPECT_TRUE( rig.take( 5 )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 2, rig._service.getLocalMemberCount( kWorld ) );
@@ -505,9 +505,9 @@ SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
 
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDay );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs } + 29 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 29 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs } + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( historyTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
 }
@@ -534,10 +534,10 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
 
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDay );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs } + 29 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 29 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs } + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( historyTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( expiryTable ) );
 }
@@ -606,7 +606,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
     rigA.poll();
     rigB.poll();
 
-    rigA._service.sendWhisper( kAlice, kBob, "psst", UnixMilliseconds{ kNowMs }, 1 );
+    rigA._service.sendWhisper( kAlice, kBob, "psst", kNow, 1 );
     rigA.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rigA._presence._listFind.size() );
     SW_EXPECT_EQUAL( 1, rigA._service.getPendingCount() );
@@ -616,17 +616,17 @@ SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
     SW_REQUIRE_EQUAL( size_t( 1 ), listB.size() );
     SW_EXPECT_EQUAL( kBob, listB[0]._recipientID );
 
-    rigA._service.sendWhisper( kAlice, kBob, "gone", UnixMilliseconds{ kNowMs }, 2 );
+    rigA._service.sendWhisper( kAlice, kBob, "gone", kNow, 2 );
     rigA.poll();
     rigA._presence.answer( 0 );
     SW_EXPECT_TRUE( rigA.take( 2 )._result == ChatResult::TargetOffline );
-    rigA._service.sendWhisper( kAlice, kBob, "self", UnixMilliseconds{ kNowMs }, 3 );
+    rigA._service.sendWhisper( kAlice, kBob, "self", kNow, 3 );
     rigA.poll();
     rigA._presence.answer( kServerA );
     SW_EXPECT_TRUE( rigA.take( 3 )._result == ChatResult::TargetOffline );
 
     rigB._policy._listBlocked.push_back( make_pair( kBob, kAlice ) );
-    rigA._service.sendWhisper( kAlice, kBob, "blocked", UnixMilliseconds{ kNowMs }, 4 );
+    rigA._service.sendWhisper( kAlice, kBob, "blocked", kNow, 4 );
     rigA.poll();
     rigA._presence.answer( kServerB );
     SW_EXPECT_TRUE( rigA.take( 4 )._result == ChatResult::Ok );
@@ -642,7 +642,7 @@ SW_TEST_CASE( ChatLogicTest, SanctionChangeOverBusRefreshes )
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.send( kAlice, "before" )._result == ChatResult::Ok );
 
-    ChatTestUtil::muteUntil( database, kAlice, kNowMs + 5000 );
+    ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 5000 ) );
     LocalServerBus         gmTransport( &hub, kServerB );
     ServerBus              gmBus( gmTransport );
     ServiceSanctionChanged changed;
@@ -662,7 +662,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryPagesNewestFirst )
     {
         fixed_string<constant::buffer::kMax32> text;
         formatstring( text.data(), text.capacity(), "m%#", index );
-        SW_REQUIRE_TRUE( rig.send( kAlice, text.view(), kWorld, kNowMs + index )._result == ChatResult::Ok );
+        SW_REQUIRE_TRUE( rig.send( kAlice, text.view(), kWorld, kNow + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
     SW_EXPECT_EQUAL( 5, rig._service.getQueuedHistoryCount() );
     SW_EXPECT_TRUE( rig.history( kAlice )._listHistory.empty() ); // 아직 쓰지 않았다
@@ -699,13 +699,13 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
 
     SW_EXPECT_TRUE( rig.send( kAlice, "old" )._result == ChatResult::Ok );
     rig.flush();
-    const int64 laterMs = kNowMs + ( 2 * kChatDay ).toMilliseconds(); // 다른 날짜다 - 색인 줄이 따로 있다
-    SW_EXPECT_TRUE( rig.send( kAlice, "new", kWorld, laterMs )._result == ChatResult::Ok );
-    rig.flush( laterMs );
+    const UnixMilliseconds later = kNow + 2 * kChatDay; // 다른 날짜다 - 색인 줄이 따로 있다
+    SW_EXPECT_TRUE( rig.send( kAlice, "new", kWorld, later )._result == ChatResult::Ok );
+    rig.flush( later );
     SW_EXPECT_EQUAL( 2, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ ( kNowMs / kChatDay.toMilliseconds() + 1 ) * kChatDay.toMilliseconds() + 1000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ ( kNow.count() / kChatDay.toMilliseconds() + 1 ) * kChatDay.toMilliseconds() + 1000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
     const ChatCompletion trimmed = rig.history( kAlice );
@@ -713,15 +713,15 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_EXPECT_EQUAL( string( "new" ), trimmed._listHistory[0]._text );
 
     database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.send( kAlice, "lost", kWorld, laterMs )._result == ChatResult::Ok );
-    rig.flush( laterMs );
+    SW_EXPECT_TRUE( rig.send( kAlice, "lost", kWorld, later )._result == ChatResult::Ok );
+    rig.flush( later );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kAlice )._listHistory.size() );
 
     for ( int32 index = 0; index < 3; ++index )
     {
         fixed_string<constant::buffer::kMax32> text;
         formatstring( text.data(), text.capacity(), "q%#", index );
-        SW_EXPECT_TRUE( rig.send( kAlice, text.view(), kWorld, laterMs + index )._result == ChatResult::Ok );
+        SW_EXPECT_TRUE( rig.send( kAlice, text.view(), kWorld, later + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
     SW_EXPECT_EQUAL( 2, rig._service.getQueuedHistoryCount() );
 }
@@ -736,9 +736,9 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
 
-    const ChatMessage before = rig.send( kAlice, "context", kWorld, kNowMs )._message;
-    const ChatMessage target = rig.send( kAlice, "abusive", kWorld, kNowMs + 1 )._message;
-    const ChatMessage mine   = rig.send( kBob, "mine", kWorld, kNowMs + 2 )._message;
+    const ChatMessage before = rig.send( kAlice, "context", kWorld, kNow )._message;
+    const ChatMessage target = rig.send( kAlice, "abusive", kWorld, kNow + Duration::fromMilliseconds( 1 ) )._message;
+    const ChatMessage mine   = rig.send( kBob, "mine", kWorld, kNow + Duration::fromMilliseconds( 2 ) )._message;
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::NotFound ); // 아직 쓰지 않았다 — 도배 몫을 하나 쓴다
 
     rig.flush();
@@ -746,7 +746,7 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
     SW_EXPECT_TRUE( rig.report( kBob, target, "Bad Reason!" ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::RateLimited );
-    SW_EXPECT_TRUE( rig.report( kBob, mine, "abuse", kNowMs + settings._reportRefillIntervalMs.toMilliseconds() ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.report( kBob, mine, "abuse", kNow + settings._reportRefillIntervalMs ).hasError( OnlineError::kInvalidRequest ) );
 
     vector<ServiceReport> listReport;
     string                nextCursor;
@@ -769,8 +769,8 @@ SW_TEST_CASE( ChatLogicTest, HistoryHidesBlockedSenders )
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
-    SW_REQUIRE_TRUE( rig.send( kAlice, "from alice", kWorld, kNowMs )._result == ChatResult::Ok );
-    SW_REQUIRE_TRUE( rig.send( kBob, "from bob", kWorld, kNowMs + 1 )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( kAlice, "from alice", kWorld, kNow )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( kBob, "from bob", kWorld, kNow + Duration::fromMilliseconds( 1 ) )._result == ChatResult::Ok );
     rig.flush();
     rig._policy._listBlocked.push_back( make_pair( kBob, kAlice ) ); // 밥이 앨리스를 차단했다
 
@@ -790,7 +790,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryWaitsForUnknownRelations )
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
-    SW_REQUIRE_TRUE( rig.send( kAlice, "from alice", kWorld, kNowMs )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( kAlice, "from alice", kWorld, kNow )._result == ChatResult::Ok );
     rig.flush();
     rig._policy._listUnknownOwner.push_back( kBob );
 
@@ -815,7 +815,7 @@ SW_TEST_CASE( ChatLogicTest, GroupRemovalReachesTheMembersServer )
     rigA.poll();
     rigB.poll();
     const string guildChannel = ChatChannelID::makeGuild( 7 );
-    SW_REQUIRE_TRUE( rigB._service.addMember( kBob, guildChannel, UnixMilliseconds{ kNowMs } ) == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rigB._service.addMember( kBob, guildChannel, kNow ) == ChatResult::Ok );
     SW_EXPECT_TRUE( rigB.history( kBob, guildChannel )._result == ChatResult::Ok );
 
     rigA._service.removeGroupMember( kBob, guildChannel ); // 추방을 처리한 서버는 A 다
@@ -847,7 +847,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_REQUIRE_EQUAL( 4, database.countRecords( historyTable ) );
     SW_REQUIRE_EQUAL( 4, database.countRecords( senderTable ) );
 
-    SW_REQUIRE_TRUE( ChatLogic::eraseAccount( database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ChatLogic::eraseAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob 의 월드 글만 남는다
     const ChatCompletion left = rig.history( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), left._listHistory.size() );
@@ -857,12 +857,12 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     senderPrefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( kAlice ) );
     SW_REQUIRE_TRUE( ServiceRecordReader::readPage( database, senderTable, senderPrefix.view(), "", 100, SortOrder::Ascending, listSender ).isOk() );
     SW_EXPECT_TRUE( listSender.empty() );
-    SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                                                    // Bob 의 줄만 남는다
-    SW_EXPECT_TRUE( ChatLogic::eraseAccount( database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                              // Bob 의 줄만 남는다
+    SW_EXPECT_TRUE( ChatLogic::eraseAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
 
     ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDay );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, senderRule, UnixMilliseconds{ kNowMs } + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, senderRule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderExpiryTable ) );
 }

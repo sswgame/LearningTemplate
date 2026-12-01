@@ -15,9 +15,9 @@ using namespace sw;
 namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr int64            kExpiresMs = ( kNow + 60000 ).count();
-    constexpr uint64           kAccount   = 42;
-    constexpr uint64           kSession   = 7;
+    constexpr UnixMilliseconds kExpires = kNow + Duration::fromMilliseconds( 60000 );
+    constexpr uint64           kAccount = 42;
+    constexpr uint64           kSession = 7;
 
     const span<const IConnectAdmission* const> kAcceptAll{}; ///< 받아들이기 정책이 없는 서버다(티켓이 맞는 계정은 모두 받는다)
 
@@ -101,7 +101,7 @@ namespace
             _authority.initialize( &_crypto, arrKey );
         }
 
-        bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, hashed_string( pServerID ), kExpiresMs, _ticket ); }
+        bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, hashed_string( pServerID ), kExpires, _ticket ); }
     };
 } // namespace
 
@@ -132,7 +132,7 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, ExpiredOtherServerOrOtherKeyIsRej
     uint64           principalID = 0;
 
     AccountConnectAuthenticator expired( &rig._authority, hashed_string( "game-1" ), kAcceptAll );
-    expired.setNow( UnixMilliseconds{ kExpiresMs } ); // 시한과 같은 시각부터 지난 것이다
+    expired.setNow( kExpires ); // 시한과 같은 시각부터 지난 것이다
     SW_EXPECT_FALSE( expired.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
 
     AccountConnectAuthenticator otherServer( &rig._authority, hashed_string( "game-2" ), kAcceptAll );

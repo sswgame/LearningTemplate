@@ -314,7 +314,7 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
     registration.update( start + sw::Duration::fromMilliseconds( 400 ) );
     SW_EXPECT_EQUAL( ( kNow + sw::Duration::fromMilliseconds( 400 ) ).count(), registration.getStatus()._heartbeat.count() );
 
-    registration.update( start + sw::Duration::fromMilliseconds( 400 ) + sw::ServerRegistration::kHeartbeatPeriod - 1 );
+    registration.update( start + sw::Duration::fromMilliseconds( 400 ) + sw::ServerRegistration::kHeartbeatPeriod - sw::Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_EQUAL( ( kNow + sw::Duration::fromMilliseconds( 400 ) ).count(), registration.getStatus()._heartbeat.count() );
     registration.update( start + sw::Duration::fromMilliseconds( 400 ) + sw::ServerRegistration::kHeartbeatPeriod );
     SW_EXPECT_EQUAL( ( start + sw::Duration::fromMilliseconds( 400 ) + sw::ServerRegistration::kHeartbeatPeriod ).count(), registration.getStatus()._heartbeat.count() );
@@ -368,12 +368,12 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     SW_EXPECT_EQUAL( uint64( 2 ), picked._descriptor._serverID );
 
     // 주기 전에는 다시 읽지 않는다
-    reader.update( now + 1999 );
+    reader.update( now + sw::Duration::fromMilliseconds( 1999 ) );
     SW_EXPECT_FALSE( reader.isRefreshing() );
 
     second.shutdown();
     reader.requestRefresh();
-    reader.update( now + 2000 );
+    reader.update( now + sw::Duration::fromMilliseconds( 2000 ) );
     rig.pollAll();
     SW_EXPECT_EQUAL( uint64( 2 ), reader.getRefreshCount().get() );
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
@@ -437,7 +437,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderShutdownCancelsPendingReads )
         SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
         SW_EXPECT_TRUE( reader.getSnapshot().empty() );
         SW_EXPECT_FALSE( reader.isRefreshing() );
-        reader.update( now + 10000 ); // 내린 뒤에는 읽지 않는다
+        reader.update( now + sw::Duration::fromMilliseconds( 10000 ) ); // 내린 뒤에는 읽지 않는다
         SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
     }
     rig.pollAll(); // 지워진 읽는 쪽의 답이 와도 부르지 않는다

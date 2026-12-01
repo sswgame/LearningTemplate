@@ -17,8 +17,7 @@ namespace
 {
     constexpr uint64           kRecipient = 22;
     constexpr uint64           kStranger  = 33;
-    constexpr int64            kNowMs     = 1700000000000ll;
-    constexpr UnixMilliseconds kNow{ kNowMs };
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kClaimed = Duration::fromMilliseconds( 1000000 ); ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
 
     /** @brief 자산마다 같은 상한입니다(0 이하면 상한 없음). */
@@ -36,7 +35,7 @@ namespace
         int64 _cap;
     };
 
-    string sendReward( MemoryServiceDatabase& database, string_view idempotencyKey, string_view assetID, int64 amount, int64 expiresMs = 0, int64 createdMs = kNowMs )
+    string sendReward( MemoryServiceDatabase& database, string_view idempotencyKey, string_view assetID, int64 amount, UnixMilliseconds expires = UnixMilliseconds{}, UnixMilliseconds created = kNow )
     {
         ServiceMailMessage message;
         if ( amount > 0 )
@@ -45,8 +44,8 @@ namespace
         message._idempotencyKey     = string( idempotencyKey );
         message._fundingHolder      = LedgerHolder::makeMint();
         message._recipientAccountID = kRecipient;
-        message._created            = UnixMilliseconds{ createdMs };
-        message._expires            = UnixMilliseconds{ expiresMs };
+        message._created            = created;
+        message._expires            = expires;
         ServiceTransaction transaction;
         string             mailKey;
         bool               bReplayed = false;
@@ -68,7 +67,7 @@ namespace
         input._mailKey          = mailKey;
         input._pPolicy          = &policy;
         input._accountID        = accountID;
-        input._now              = kNow + 1000;
+        input._now              = kNow + Duration::fromMilliseconds( 1000 );
         input._claimedRetention = kClaimed;
         MailboxClaimReply reply;
         return MailboxStoreLogic::claim( database, input, reply );
@@ -130,7 +129,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
     (void)sendReward( batch, "batch.b", "gold", 90 );
     (void)sendReward( batch, "batch.c", "gems", 3 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + 1000, kClaimed, 16, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, &policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 2 ); // 금 하나 + 보석, 남은 금 우편은 상한에 걸린다
     SW_EXPECT_TRUE( readBalance( batch, kRecipient, "gold" ) <= 100 );
     SW_EXPECT_EQUAL( readBalance( batch, kRecipient, "gems" ), int64( 3 ) );
@@ -141,18 +140,18 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
 {
     MemoryServiceDatabase database;
     const FixedCapPolicy  policy{ 0 };
-    const string          expiring = sendReward( database, "reward.expiring", "gold", 5, kNowMs + 100000 );
+    const string          expiring = sendReward( database, "reward.expiring", "gold", 5, kNow + Duration::fromMilliseconds( 100000 ) );
     const string          forever  = sendReward( database, "reward.forever", "gold", 7 );
     SW_EXPECT_TRUE( claim( database, kRecipient, expiring, policy ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( claim( database, kRecipient, forever, policy ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 2 ); // 둘 다 "받은 뒤 보관 기간" 색인 하나씩이다
 
-    const int64       purgeMs = kNowMs + 1000 + kClaimed.toMilliseconds();
-    MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, UnixMilliseconds{ purgeMs - 1 }, 16, stats );
+    const UnixMilliseconds purge = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
+    MailboxSweepStats      stats;
+    MailboxStoreLogic::sweepExpired( database, purge - Duration::fromMilliseconds( 1 ), 16, stats );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
 
-    MailboxStoreLogic::sweepExpired( database, UnixMilliseconds{ purgeMs }, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, purge, 16, stats );
     SW_EXPECT_EQUAL( stats._removedCount, 2 );
     SW_EXPECT_EQUAL( stats._failedCount, 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
@@ -172,7 +171,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
     input._mailKey   = mailKey;
     input._pPolicy   = &policy;
     input._accountID = kRecipient;
-    input._now       = kNow + 1000;
+    input._now       = kNow + Duration::fromMilliseconds( 1000 );
     MailboxClaimReply reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::claim( database, input, reply ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 0 ) );
@@ -186,7 +185,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
 namespace
 {
     /** @brief @p senderID 의 금 @p amount 를 맡겨 @p recipientID 에게 보냅니다(만료 때 돌려주기). 보낸 계정에는 먼저 같은 양을 발행합니다. */
-    string sendFromPlayer( MemoryServiceDatabase& database, uint64 senderID, uint64 recipientID, string_view idempotencyKey, int64 amount, int64 expiresMs )
+    string sendFromPlayer( MemoryServiceDatabase& database, uint64 senderID, uint64 recipientID, string_view idempotencyKey, int64 amount, UnixMilliseconds expires )
     {
         LedgerTransferRequest grant;
         grant.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( senderID ), LedgerAssetID::parseOrEmpty( "gold" ), amount );
@@ -194,7 +193,7 @@ namespace
         journalKey.appendFormat( "test/grant.%#", idempotencyKey );
         grant._journalKey = string( journalKey.view() );
         grant._reason     = "test.grant";
-        grant._time       = UnixMilliseconds{ kNowMs };
+        grant._time       = kNow;
         LedgerTransferResult grantResult;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, grant, grantResult ) == LedgerResult::Ok );
         ServiceMailMessage message;
@@ -205,8 +204,8 @@ namespace
         message._recipientAccountID = recipientID;
         message._actorID            = senderID;
         message._actorKind          = LedgerActorKind::Player;
-        message._created            = UnixMilliseconds{ kNowMs };
-        message._expires            = UnixMilliseconds{ expiresMs };
+        message._created            = kNow;
+        message._expires            = expires;
         message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;
         ServiceTransaction transaction;
         string             mailKey;
@@ -232,10 +231,10 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
 {
     MemoryServiceDatabase database;
     (void)sendReward( database, "reward.kept", "gold", 10 );
-    (void)sendReward( database, "reward.expiring", "gold", 20, kNowMs + 5000 );
-    const string playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.gift", 30, kNowMs + 5000 );
+    (void)sendReward( database, "reward.expiring", "gold", 20, kNow + Duration::fromMilliseconds( 5000 ) );
+    const string playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.gift", 30, kNow + Duration::fromMilliseconds( 5000 ) );
 
-    SW_REQUIRE_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, UnixMilliseconds{ kNowMs + 100 } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 100 ) ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getMailTable() ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getSentTable() ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getExpiryTable() ) );
@@ -243,8 +242,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
     vector<LedgerBalance> listEscrow;
     SW_REQUIRE_TRUE( Ledger::listBalances( database, ServiceMail::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listEscrow.empty() );
-    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kStranger, "gold" ) );                                                             // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
-    SW_EXPECT_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, UnixMilliseconds{ kNowMs + 200 } ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kStranger, "gold" ) );                                                                     // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
+    SW_EXPECT_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 200 ) ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /**
@@ -253,13 +252,13 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
 SW_TEST_CASE( MailboxStoreLogicTest, ExpiryBurnsWhenTheSenderIsDeleted )
 {
     MemoryServiceDatabase database;
-    const string          playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.orphan", 30, kNowMs + 5000 );
+    const string          playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.orphan", 30, kNow + Duration::fromMilliseconds( 5000 ) );
     ServiceTransaction    deletion;
-    Ledger::stageAccountDeletion( kStranger, kNowMs + 1, deletion );
+    Ledger::stageAccountDeletion( kStranger, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
     SW_REQUIRE_TRUE( database.commit( deletion ) == ServiceStoreResult::Ok );
 
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, kNow + 6000, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 6000 ), 16, stats );
     SW_EXPECT_EQUAL( 0, stats._failedCount );
     SW_EXPECT_EQUAL( 0, stats._returnedCount );
     SW_EXPECT_EQUAL( 1, stats._discardedCount );
@@ -278,16 +277,16 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
     {
         fixed_string<constant::buffer::kMax32> key;
         formatstring( key.data(), key.capacity(), "old.reward.%#", index );
-        (void)sendReward( database, key.view(), "gold", 10, 0, kNowMs - 100000 + index );
+        (void)sendReward( database, key.view(), "gold", 10, UnixMilliseconds{}, kNow - Duration::fromMilliseconds( 100000 ) + Duration::fromMilliseconds( index ) );
     }
     for ( int32 index = 0; index < 60; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
         formatstring( key.data(), key.capacity(), "notice.%#", index );
-        (void)sendReward( database, key.view(), "gold", 0, 0, kNowMs + index ); // 첨부 없는 최근 알림
+        (void)sendReward( database, key.view(), "gold", 0, UnixMilliseconds{}, kNow + Duration::fromMilliseconds( index ) ); // 첨부 없는 최근 알림
     }
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + 1000, kClaimed, 16, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, &policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 3, reply._claimedCount );
     SW_EXPECT_FALSE( reply._bMoreRemaining );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 30 ) );
@@ -297,13 +296,13 @@ namespace
 {
     constexpr uint64 kCampaignID = 0x51;
 
-    ServiceMailCampaign makeCampaign( int64 endMs )
+    ServiceMailCampaign makeCampaign( UnixMilliseconds end )
     {
         ServiceMailCampaign campaign;
         campaign._campaignID = kCampaignID;
         campaign._titleKey   = "mail.campaign";
-        campaign._start      = UnixMilliseconds{ kNowMs };
-        campaign._end        = UnixMilliseconds{ endMs };
+        campaign._start      = kNow;
+        campaign._end        = end;
         campaign._listAttachment.push_back( ServiceMailAttachment{ "gold", 10 } );
         return campaign;
     }
@@ -331,7 +330,7 @@ namespace
             {
                 ++_cutCount;
                 ServiceTransaction ending;
-                ending.put( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( kCampaignID ), makeCampaign( kNowMs + 500 ) );
+                ending.put( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( kCampaignID ), makeCampaign( kNow + Duration::fromMilliseconds( 500 ) ) );
                 SW_EXPECT_TRUE( _database.commit( ending ) == ServiceStoreResult::Ok );
             }
             return _database.commit( transaction, pOutInfo );
@@ -348,7 +347,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
 {
     MemoryServiceDatabase database;
     ServiceTransaction    create;
-    SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( makeCampaign( kNowMs + 100000 ), create ) );
+    SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( makeCampaign( kNow + Duration::fromMilliseconds( 100000 ) ), create ) );
     SW_REQUIRE_TRUE( database.commit( create ) == ServiceStoreResult::Ok );
 
     CampaignEndingConnection                 connection( database );
@@ -357,7 +356,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     mailKey.appendFormat( "%#%#", MailboxProtocol::kCampaignPrefix, ServiceKeyUtil::makeHex64( kCampaignID ) );
     input._mailKey          = string( mailKey.view() );
     input._accountID        = kRecipient;
-    input._now              = kNow + 1000; // 끼운 일이 끝 시각을 kNowMs + 500 으로 당긴다
+    input._now              = kNow + Duration::fromMilliseconds( 1000 ); // 끼운 일이 끝 시각을 kNow + Duration::fromMilliseconds( 500 ) 으로 당긴다
     input._claimedRetention = kClaimed;
     MailboxClaimReply reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::claim( connection, input, reply ) == MailboxResult::Expired );
@@ -374,7 +373,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllCountComesFromSettings )
     (void)sendReward( database, "one.a", "gems", 1 );
     (void)sendReward( database, "one.b", "gems", 1 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + 1000, kClaimed, 1, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 500, &policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 1 );
     SW_EXPECT_TRUE( reply._bMoreRemaining == SW_TRUE );
 }

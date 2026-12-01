@@ -345,7 +345,7 @@ SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
 SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
 {
     AdminFixture       rig;
-    const AdminRequest suspend = makeSanction( ServiceSanctionKind::Suspend, kNow + 1000 );
+    const AdminRequest suspend = makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
     SW_EXPECT_EQUAL( kPlayer, rig._sessions._listRevoked[0] );
@@ -353,7 +353,7 @@ SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::ChatMute, kNow + 1000 ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 }
@@ -380,7 +380,7 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     maintenance._scope       = "game";
     maintenance._messageKey  = "maint.key";
     maintenance._start       = kNow;
-    maintenance._end         = kNow + 10;
+    maintenance._end         = kNow + Duration::fromMilliseconds( 10 );
     maintenance._listAccountID.push_back( kPlayer );
 
     SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );
@@ -538,17 +538,17 @@ SW_TEST_CASE( AdminServiceTest, RetryableReplyReachesTheServiceAgain )
 SW_TEST_CASE( AdminServiceTest, SanctionLengthIsCappedByRole )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanctionMs + kDayMs ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( kOperatorMaxSanctionMs + kDayMs ) ) )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanctionMs ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 3650 * kDayMs ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( kOperatorMaxSanctionMs ) ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 3650 * kDayMs ) ) )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 없는 계정을 대상으로 한 정지는 UnknownAccount 다 — 오타 계정이 Ok 로 끝나지 않는다 */
 SW_TEST_CASE( AdminServiceTest, SanctionOnUnknownAccountIsRefused )
 {
     AdminFixture rig;
-    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNow + kDayMs );
+    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( kDayMs ) );
     request._accountID   = kPlayer + 1;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
 }

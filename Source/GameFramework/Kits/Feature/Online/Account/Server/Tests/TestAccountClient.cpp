@@ -61,7 +61,7 @@ namespace
         static vector<uint8> makeTicketBody()
         {
             AccountTicketReply reply;
-            reply._ticket._expiresAt = kNow + 1000;
+            reply._ticket._expiresAt = kNow + Duration::fromMilliseconds( 1000 );
             BitWriter writer;
             SW_EXPECT_TRUE( AccountProtocol::MessageTypes::write( writer, reply ) );
             return toBytes( writer );
@@ -282,7 +282,7 @@ SW_TEST_CASE( AccountClientTest, TicketAndLinkRepliesFillTheirProperties )
     AccountClientFixture rig;
     rig._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeTicketBody() );
     (void)rig._account.issueGameTicket( "game" );
-    SW_EXPECT_TRUE( rig.take()._ticket._expiresAt == kNow + 1000 );
+    SW_EXPECT_TRUE( rig.take()._ticket._expiresAt == kNow + Duration::fromMilliseconds( 1000 ) );
 
     rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
     (void)rig._account.listLinks();

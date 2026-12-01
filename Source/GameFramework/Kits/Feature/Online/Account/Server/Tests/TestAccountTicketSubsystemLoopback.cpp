@@ -63,7 +63,7 @@ namespace
             {
                 AccountTicketReply reply;
                 reply._ticket._arrToken[0] = kTicketMarker;
-                reply._ticket._expiresAt   = kNow + 60000;
+                reply._ticket._expiresAt   = kNow + Duration::fromMilliseconds( 60000 );
                 reply._result              = _ticketResult;
                 (void)host.respondReply<AccountProtocol::MessageTypes>( context._token, reply );
                 return;

@@ -857,7 +857,7 @@ namespace sw
         const LoginServiceResult state = validateSession( token, nowMs, identity );
         if ( state != LoginResult::Ok )
             return state;
-        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, ( nowMs + _settings._ticketLifetimeMs ).count(), outTicket );
+        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, nowMs + _settings._ticketLifetimeMs, outTicket );
         return bIssued ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 

@@ -351,7 +351,7 @@ namespace sw
         {
             const int32 waitMs = _random.nextInt( static_cast<int32>( step._minMs ), static_cast<int32>( step._maxMs ) );
             const int64 wakeUs = _schedule.addWait( static_cast<int64>( waitMs ) * constant::time::kMicrosecondsPerMillisecond, nowUs );
-            _waitUntilMs       = LoadBotRunner::kRunStart + wakeUs / constant::time::kMicrosecondsPerMillisecond; // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
+            _waitUntilMs       = LoadBotRunner::kRunStart + Duration::fromMicroseconds( wakeUs ); // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
             advance();
             return;
         }
@@ -371,7 +371,7 @@ namespace sw
             case LoadBotAction::WaitMatch:
             {
                 _awaitKind   = AwaitKind::Match;
-                _waitUntilMs = nowMs + step._minMs;
+                _waitUntilMs = nowMs + Duration::fromMilliseconds( step._minMs );
                 return;
             }
             case LoadBotAction::Disconnect:
@@ -691,7 +691,7 @@ namespace sw
         _bTradeCallPending = SW_FALSE;
         _bTradeInvited     = SW_FALSE;
         _awaitKind         = AwaitKind::Trade;
-        _waitUntilMs       = nowMs + step._minMs;
+        _waitUntilMs       = nowMs + Duration::fromMilliseconds( step._minMs );
     }
 
     void LoadBot::pollTrade( MonotonicMilliseconds nowMs )

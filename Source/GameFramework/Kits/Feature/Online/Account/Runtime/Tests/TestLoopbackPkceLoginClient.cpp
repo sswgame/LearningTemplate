@@ -303,9 +303,9 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, FailuresEndTheLoginOnce )
     {
         PkceFixture rig;
         (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
-        rig.poll( kNow + 4999 );
+        rig.poll( kNow + Duration::fromMilliseconds( 4999 ) );
         SW_EXPECT_TRUE( rig.takeResults().empty() );
-        rig.poll( kNow + 5000 );
+        rig.poll( kNow + Duration::fromMilliseconds( 5000 ) );
         const vector<PlatformLoginClientResult> listResult = rig.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
         SW_EXPECT_TRUE( listResult[0]._bCancelled == SW_TRUE );

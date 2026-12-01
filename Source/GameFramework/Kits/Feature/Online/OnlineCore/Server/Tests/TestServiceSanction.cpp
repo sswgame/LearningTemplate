@@ -29,7 +29,7 @@ SW_TEST_CASE( ServiceSanctionTest, SanctionsBlockLogin )
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
     state._reasonCode                                  = "sanction.spam";
-    state._arrUntil[sw::ServiceSanctionKind::ChatMute] = kNow + 1000;
+    state._arrUntil[sw::ServiceSanctionKind::ChatMute] = kNow + sw::Duration::fromMilliseconds( 1000 );
     sw::ServiceTransaction transaction;
     sw::ServiceSanction::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
@@ -38,11 +38,11 @@ SW_TEST_CASE( ServiceSanctionTest, SanctionsBlockLogin )
     SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( state._reasonCode, read._reasonCode );
     SW_EXPECT_TRUE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow ) );
-    SW_EXPECT_FALSE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow + 1000 ) );
+    SW_EXPECT_FALSE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow + sw::Duration::fromMilliseconds( 1000 ) ) );
     SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == sw::UnixMilliseconds{} );
 
-    read._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + 5000;
-    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == kNow + 5000 );
+    read._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + sw::Duration::fromMilliseconds( 5000 );
+    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == kNow + sw::Duration::fromMilliseconds( 5000 ) );
     read._arrUntil[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanent;
     SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == sw::ServiceSanctionState::kPermanent );
 
@@ -61,7 +61,7 @@ SW_TEST_CASE( ServiceSanctionTest, ReasonAtTheStateLimitRoundTrips )
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
     state._reasonCode.assign( static_cast<size_t>( sw::ServiceSanctionState::kMaxReasonCodeSize ), 'r' );
-    state._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + 1000;
+    state._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + sw::Duration::fromMilliseconds( 1000 );
     sw::ServiceTransaction transaction;
     sw::ServiceSanction::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
@@ -69,7 +69,7 @@ SW_TEST_CASE( ServiceSanctionTest, ReasonAtTheStateLimitRoundTrips )
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( state._reasonCode, read._reasonCode );
-    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == kNow + 1000 );
+    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == kNow + sw::Duration::fromMilliseconds( 1000 ) );
 }
 
 /** @brief [ServiceSanctionTest] 저장소 바이트는 믿지 않는다: 모르는 형식 · 잘린 몸 · 상한을 넘는 사유는 빈 제재(Ok)가 아니라 Unavailable 이고, 계정 0 은 Invalid 다 */

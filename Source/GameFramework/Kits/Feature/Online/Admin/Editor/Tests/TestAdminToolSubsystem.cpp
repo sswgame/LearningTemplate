@@ -308,9 +308,9 @@ SW_TEST_CASE( AdminToolSubsystemTest, SanctionStates )
     constexpr UnixMilliseconds kNow{ 1000000 };
     SW_EXPECT_EQUAL( string( "none" ), AdminToolSubsystem::formatSanction( UnixMilliseconds{}, kNow ) );
     SW_EXPECT_EQUAL( string( "permanent" ), AdminToolSubsystem::formatSanction( ServiceSanctionState::kPermanent, kNow ) );
-    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNow - 1, kNow ) );
-    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNow + 999, kNow ) ); // 1 초가 안 남으면 끝난 것으로 보인다
-    SW_EXPECT_EQUAL( string( "60 s left" ), AdminToolSubsystem::formatSanction( kNow + 60000, kNow ) );
+    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNow - Duration::fromMilliseconds( 1 ), kNow ) );
+    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNow + Duration::fromMilliseconds( 999 ), kNow ) ); // 1 초가 안 남으면 끝난 것으로 보인다
+    SW_EXPECT_EQUAL( string( "60 s left" ), AdminToolSubsystem::formatSanction( kNow + Duration::fromMilliseconds( 60000 ), kNow ) );
 }
 
 /** @brief 결함: 칸의 음수를 그대로 보내 Grant 가 회수하고 Revoke 가 지급했다(`-INT64_MIN` 은 정의되지 않은 동작이었다). */

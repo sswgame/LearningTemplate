@@ -19,12 +19,12 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kNowMs    = 1700000000000ll;
-    constexpr AccountID kPlayer   = 22;
-    constexpr AccountID kTester   = 23;
-    constexpr uint64    kServerID = 5;
-    constexpr AccountID kGM       = 7;
-    constexpr AccountID kStranger = 8;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kPlayer   = 22;
+    constexpr AccountID        kTester   = 23;
+    constexpr uint64           kServerID = 5;
+    constexpr AccountID        kGM       = 7;
+    constexpr AccountID        kStranger = 8;
 
     /** @brief 늘 허락하는 가드입니다(등급 읽기는 Admin 키트의 테스트가 본다). */
     class AllowGuard final : public IServiceWriteGuard
@@ -59,23 +59,23 @@ namespace
         return descriptor;
     }
 
-    MaintenanceWindow makeWindow( string_view scope = "game", int64 startMs = kNowMs - 1, int64 endMs = kNowMs + 1000 )
+    MaintenanceWindow makeWindow( string_view scope = "game", UnixMilliseconds start = kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds end = kNow + Duration::fromMilliseconds( 1000 ) )
     {
         MaintenanceWindow window;
         window._scope      = string( scope );
         window._messageKey = "maint.key";
-        window._start      = UnixMilliseconds{ startMs };
-        window._end        = UnixMilliseconds{ endMs };
+        window._start      = start;
+        window._end        = end;
         return window;
     }
 
-    ServiceAnnouncement makeAnnouncement( uint64 announcementID = 1, int64 startMs = kNowMs - 1, int64 endMs = kNowMs + 1000, int32 priority = 0 )
+    ServiceAnnouncement makeAnnouncement( uint64 announcementID = 1, UnixMilliseconds start = kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds end = kNow + Duration::fromMilliseconds( 1000 ), int32 priority = 0 )
     {
         ServiceAnnouncement announcement;
         announcement._text           = "notice.key";
         announcement._announcementID = announcementID;
-        announcement._start          = UnixMilliseconds{ startMs };
-        announcement._end            = UnixMilliseconds{ endMs };
+        announcement._start          = start;
+        announcement._end            = end;
         announcement._priority       = priority;
         return announcement;
     }
@@ -131,11 +131,11 @@ namespace
         }
 
         /** @brief 서비스와 등록을 한 번 돌리고 캐시 · 저장소 답을 끝까지 나눠 줍니다. */
-        void update( int64 nowMs )
+        void update( UnixMilliseconds nowMs )
         {
-            _service.update( UnixMilliseconds{ nowMs } );
+            _service.update( nowMs );
             if ( _registration.getStatus()._descriptor._serverID != 0 )
-                _registration.update( UnixMilliseconds{ nowMs } );
+                _registration.update( nowMs );
             poll();
         }
 
@@ -159,12 +159,12 @@ namespace
             refreshRegistry();
         }
 
-        void refreshRegistry( int64 nowMs = kNowMs )
+        void refreshRegistry( UnixMilliseconds nowMs = kNow )
         {
             // 색인 → 기록 두 왕복과 읽기 주기를 지나게 시각을 조금씩 민다
             for ( int64 offset = 0; offset < 4; ++offset )
             {
-                update( nowMs + offset );
+                update( nowMs + Duration::fromMilliseconds( offset ) );
             }
         }
 
@@ -172,7 +172,7 @@ namespace
         ServerDirectoryServiceResult assign( AccountID accountID, const ServerAssignmentRequest& request, ServerAssignment* pOutAssignment = nullptr )
         {
             ServerAssignment                   assignment;
-            const ServerDirectoryServiceResult result = _service.assignServer( accountID, request, UnixMilliseconds{ kNowMs }, assignment );
+            const ServerDirectoryServiceResult result = _service.assignServer( accountID, request, kNow, assignment );
             if ( pOutAssignment != nullptr )
                 *pOutAssignment = assignment;
             return result;
@@ -189,13 +189,13 @@ namespace
 
         ServerDirectoryServiceResult setMaintenance( const MaintenanceWindow& window )
         {
-            _service.setMaintenance( window, makeGM(), "memo", UnixMilliseconds{ kNowMs }, 1 );
+            _service.setMaintenance( window, makeGM(), "memo", kNow, 1 );
             return finishOne();
         }
 
         ServerDirectoryServiceResult postAnnouncement( const ServiceAnnouncement& announcement )
         {
-            _service.postAnnouncement( announcement, makeGM(), UnixMilliseconds{ kNowMs }, 1 );
+            _service.postAnnouncement( announcement, makeGM(), kNow, 1 );
             return finishOne();
         }
 
@@ -234,14 +234,14 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ListServersSkipsStale )
     rig.startServer( ServerState::Open, 25 );
 
     vector<ServerListEntry> listEntry;
-    SW_EXPECT_TRUE( rig._service.listServers( "unknown", UnixMilliseconds{ kNowMs }, listEntry ).hasError( ServerDirectoryError::kUnknownKind ) );
-    SW_EXPECT_TRUE( rig._service.listServers( "game", UnixMilliseconds{ kNowMs }, listEntry ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( rig._service.listServers( "unknown", kNow, listEntry ).hasError( ServerDirectoryError::kUnknownKind ) );
+    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow, listEntry ) == ServerDirectoryResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
     SW_EXPECT_EQUAL( uint8( 25 ), listEntry[0]._fillPercent );
     SW_EXPECT_EQUAL( string( "kr" ), listEntry[0]._region );
 
     listEntry.clear();
-    SW_EXPECT_TRUE( rig._service.listServers( "game", UnixMilliseconds{ kNowMs + 60000 }, listEntry ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow + Duration::fromMilliseconds( 60000 ), listEntry ) == ServerDirectoryResult::Ok );
     SW_EXPECT_TRUE( listEntry.empty() );
 }
 
@@ -250,27 +250,27 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBlocksAssignment )
 {
     DirectoryServiceFixture rig;
     rig.startServer();
-    const UnixMilliseconds nowMs{ kNowMs };
+    const UnixMilliseconds nowMs{ kNow };
 
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
     SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Ok ); // 아직 다시 읽기 전이다
-    rig.update( kNowMs );
+    rig.update( kNow );
 
     ServerAssignment blocked;
     SW_EXPECT_FALSE( rig.assign( kPlayer, makeAssignment(), &blocked ).isFailed() );
     SW_EXPECT_TRUE( blocked._result == ServerDirectoryResult::Maintenance );
-    SW_EXPECT_EQUAL( kNowMs + 1000, blocked._maintenanceEnd.count() );
+    SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 1000 ) ).count(), blocked._maintenanceEnd.count() );
     SW_EXPECT_EQUAL( string( "maint.key" ), blocked._messageKey );
 
     MaintenanceWindow window;
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs, &window ) );
     SW_EXPECT_EQUAL( string( "game" ), window._scope );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, UnixMilliseconds{ kNowMs + 1000 } ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, kNow + Duration::fromMilliseconds( 1000 ) ) );
 
     rig._service.clearMaintenance( "game", makeGM(), "memo", nowMs, 2 );
     SW_REQUIRE_TRUE( rig.finishOne() == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
 }
 
@@ -284,7 +284,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AllowedAccountPassesMaintenance )
     MaintenanceWindow window = makeWindow( MaintenanceWindow::kScopeAll );
     window._listAllowedAccount.push_back( kTester );
     SW_REQUIRE_TRUE( rig.setMaintenance( window ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
 
     SW_EXPECT_TRUE( rig.assign( kTester, makeAssignment() ) == ServerDirectoryResult::Ok );
     SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Maintenance );
@@ -297,18 +297,18 @@ SW_TEST_CASE( ServerDirectoryLogicTest, InvalidChangesTouchNothing )
     const uint64            hashBefore = rig._database.computeContentHash();
 
     SW_EXPECT_TRUE( rig.setMaintenance( makeWindow( "Bad.Scope" ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.setMaintenance( makeWindow( "game", 10, 10 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.setMaintenance( makeWindow( "game", UnixMilliseconds{ 10 }, UnixMilliseconds{ 10 } ) ).hasError( OnlineError::kInvalidRequest ) );
     MaintenanceWindow tooMany = makeWindow();
     tooMany._listAllowedAccount.assign( static_cast<size_t>( ServerDirectoryLimit::kMaxAllowedAccountCount ) + 1, kPlayer );
     SW_EXPECT_TRUE( rig.setMaintenance( tooMany ).hasError( OnlineError::kInvalidRequest ) );
-    rig._service.clearMaintenance( "Bad.Scope", makeGM(), "memo", UnixMilliseconds{ kNowMs }, 1 );
+    rig._service.clearMaintenance( "Bad.Scope", makeGM(), "memo", kNow, 1 );
     SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 0 ) ).hasError( OnlineError::kInvalidRequest ) );
     ServiceAnnouncement emptyText = makeAnnouncement();
     emptyText._text.clear();
     SW_EXPECT_TRUE( rig.postAnnouncement( emptyText ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 1, 10, 5 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 1, UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ).hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
 }
@@ -317,13 +317,13 @@ SW_TEST_CASE( ServerDirectoryLogicTest, InvalidChangesTouchNothing )
 SW_TEST_CASE( ServerDirectoryLogicTest, RemoveAndAudit )
 {
     DirectoryServiceFixture rig;
-    rig._service.removeAnnouncement( 9, makeGM(), UnixMilliseconds{ kNowMs }, 1 );
+    rig._service.removeAnnouncement( 9, makeGM(), kNow, 1 );
     SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::NotFound );
-    rig._service.clearMaintenance( "game", makeGM(), "memo", UnixMilliseconds{ kNowMs }, 2 );
+    rig._service.clearMaintenance( "game", makeGM(), "memo", kNow, 2 );
     SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::NotFound );
 
     SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 9 ) ) == ServerDirectoryResult::Ok );
-    rig._service.removeAnnouncement( 9, makeGM(), UnixMilliseconds{ kNowMs }, 3 );
+    rig._service.removeAnnouncement( 9, makeGM(), kNow, 3 );
     SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::Ok );
 
     vector<ServiceAuditEntry> listEntry;
@@ -337,7 +337,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 {
     SW_EXPECT_LOG( "ServiceAuditLog.WriteWithoutGuard" ); // 권한 확인 없는 운영자 쓰기는 감사 기록이 거절하며 오류로 남긴다
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNowMs };
+    const UnixMilliseconds  nowMs{ kNow };
     const ServiceOperator   stranger{ kStranger, make_shared<const DenyGuard>() };
     const ServiceOperator   withoutGuard{ kStranger, nullptr };
 
@@ -387,7 +387,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 
     // 운영자는 통과하고 효과 줄이 남는다
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
     listEntry.clear();
     SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
@@ -399,19 +399,19 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 SW_TEST_CASE( ServerDirectoryLogicTest, StoreFailuresKeepPreviousState )
 {
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNowMs };
+    const UnixMilliseconds  nowMs{ kNow };
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_REQUIRE_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
 
     rig._database.armFault( ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( rig.setMaintenance( makeWindow( "chat" ) ).hasError( OnlineError::kUnavailable ) );
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
 
     rig._database.armFault( ServiceStoreFault::RejectRead );
     rig._service.notifyChanged();
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
@@ -421,13 +421,13 @@ SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
 {
     SW_EXPECT_LOG( "ServerDirectoryLogic.ServerDirectoryMaintenanceRecord" );
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNowMs };
+    const UnixMilliseconds  nowMs{ kNow };
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
 
-    rig.writeMaintenanceDirectly( makeWindow( "chat", 10, 5 ) ); // 기간이 뒤집혔다
+    rig.writeMaintenanceDirectly( makeWindow( "chat", UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ); // 기간이 뒤집혔다
     rig._service.notifyChanged();
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
 }
@@ -441,28 +441,28 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceRejectsDirectGameConnects )
     DirectoryServiceFixture  rig;
     const IConnectAdmission& admission = rig._service.getConnectAdmission();
     SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) ); // 아직 점검 표를 읽지 않았다
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) );
 
     rig.writeMaintenanceDirectly( makeWindow( "chat" ) );
     rig._service.notifyChanged();
-    rig.update( kNowMs + 1 );
+    rig.update( kNow + Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) ); // 다른 종류의 점검이다
 
     MaintenanceWindow window = makeWindow( "game" );
     window._listAllowedAccount.push_back( kTester );
     rig.writeMaintenanceDirectly( window );
     rig._service.notifyChanged();
-    rig.update( kNowMs + 2 );
+    rig.update( kNow + Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
     SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
 
-    rig.update( kNowMs + 1000 ); // 점검 끝 시각부터 열린다(다시 읽지 않아도)
+    rig.update( kNow + Duration::fromMilliseconds( 1000 ) ); // 점검 끝 시각부터 열린다(다시 읽지 않아도)
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) );
 
-    rig.writeMaintenanceDirectly( makeWindow( MaintenanceWindow::kScopeAll, kNowMs + 1000, kNowMs + 5000 ) );
+    rig.writeMaintenanceDirectly( makeWindow( MaintenanceWindow::kScopeAll, kNow + Duration::fromMilliseconds( 1000 ), kNow + Duration::fromMilliseconds( 5000 ) ) );
     rig._service.notifyChanged();
-    rig.update( kNowMs + 1001 );
+    rig.update( kNow + Duration::fromMilliseconds( 1001 ) );
     SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
     SW_EXPECT_FALSE( admission.isAccepted( kTester ) ); // 허용 목록은 창마다다
 }
@@ -478,14 +478,14 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
         MaintenanceWindow       window = makeWindow( "game" );
         window._listAllowedAccount.push_back( kTester );
         rig.writeMaintenanceDirectly( window );
-        SW_REQUIRE_TRUE( rig._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ) ) );
+        SW_REQUIRE_TRUE( rig._service.loadNow( kNow, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ) ) );
         const IConnectAdmission& admission = rig._service.getConnectAdmission();
         SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
         SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
     }
     DirectoryServiceFixture failing;
     failing._database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_FALSE( failing._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ) ) );
+    SW_EXPECT_FALSE( failing._service.loadNow( kNow, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ) ) );
     SW_EXPECT_FALSE( failing._service.getConnectAdmission().isAccepted( kPlayer ) );
 }
 
@@ -493,20 +493,20 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
 SW_TEST_CASE( ServerDirectoryLogicTest, ReloadOnNotifyAndPeriod )
 {
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNowMs };
-    rig.update( kNowMs );
+    const UnixMilliseconds  nowMs{ kNow };
+    rig.update( kNow );
 
     rig.writeMaintenanceDirectly( makeWindow( "game" ) );
-    rig.update( kNowMs + 1 );
+    rig.update( kNow + Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
     rig._service.notifyChanged();
-    rig.update( kNowMs + 2 );
+    rig.update( kNow + Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
 
     rig.writeMaintenanceDirectly( makeWindow( "chat" ) );
-    rig.update( kNowMs + 3 );
+    rig.update( kNow + Duration::fromMilliseconds( 3 ) );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
-    rig.update( kNowMs + 2 + 30000 );
+    rig.update( kNow + Duration::fromMilliseconds( 2 + 30000 ) );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
 }
 
@@ -514,13 +514,13 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ReloadOnNotifyAndPeriod )
 SW_TEST_CASE( ServerDirectoryLogicTest, StatusShowsActiveByPriority )
 {
     DirectoryServiceFixture rig;
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNowMs - 1, 0, 1 ) ) == ServerDirectoryResult::Ok );
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 2, kNowMs - 1, 0, 9 ) ) == ServerDirectoryResult::Ok );
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 3, kNowMs + 500, 0, 99 ) ) == ServerDirectoryResult::Ok ); // 아직 시작 전이다
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{}, 1 ) ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 2, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{}, 9 ) ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 3, kNow + Duration::fromMilliseconds( 500 ), UnixMilliseconds{}, 99 ) ) == ServerDirectoryResult::Ok ); // 아직 시작 전이다
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
 
-    const ServerDirectoryStatus status = rig._service.makeStatus( UnixMilliseconds{ kNowMs } );
+    const ServerDirectoryStatus status = rig._service.makeStatus( kNow );
     SW_REQUIRE_EQUAL( size_t( 2 ), status._listAnnouncement.size() );
     SW_EXPECT_EQUAL( uint64( 2 ), status._listAnnouncement[0]._announcementID );
     SW_EXPECT_EQUAL( uint64( 1 ), status._listAnnouncement[1]._announcementID );
@@ -532,19 +532,19 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StatusShowsActiveByPriority )
 SW_TEST_CASE( ServerDirectoryLogicTest, StatusChangeMarksOnVisibleChange )
 {
     DirectoryServiceFixture rig;
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_FALSE( rig._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNowMs + 100, kNowMs + 200 ) ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow + Duration::fromMilliseconds( 100 ), kNow + Duration::fromMilliseconds( 200 ) ) ) == ServerDirectoryResult::Ok );
+    rig.update( kNow );
     SW_EXPECT_FALSE( rig._service.takeStatusChange() ); // 아직 기간 전이라 보이지 않는다
 
-    rig.update( kNowMs + 100 );
+    rig.update( kNow + Duration::fromMilliseconds( 100 ) );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
     SW_EXPECT_FALSE( rig._service.takeStatusChange() );
     const uint64 revision = rig._service.getStatusRevision();
 
-    rig.update( kNowMs + 200 );
+    rig.update( kNow + Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
     SW_EXPECT_EQUAL( revision + 1, rig._service.getStatusRevision() );
 }
@@ -553,27 +553,27 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StatusChangeMarksOnVisibleChange )
 SW_TEST_CASE( ServerDirectoryLogicTest, StatusChangeCoversEveryVisibleField )
 {
     DirectoryServiceFixture rig;
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNowMs - 1, kNowMs + 1000 ) ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), kNow + Duration::fromMilliseconds( 1000 ) ) ) == ServerDirectoryResult::Ok );
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNowMs - 1, kNowMs + 2000 ) ) == ServerDirectoryResult::Ok ); // 끝 시각만 늘렸다
-    rig.update( kNowMs );
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), kNow + Duration::fromMilliseconds( 2000 ) ) ) == ServerDirectoryResult::Ok ); // 끝 시각만 늘렸다
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNowMs - 2, kNowMs + 2000 ) ) == ServerDirectoryResult::Ok ); // 시작 시각만 바꿨다
-    rig.update( kNowMs );
+    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 2 ), kNow + Duration::fromMilliseconds( 2000 ) ) ) == ServerDirectoryResult::Ok ); // 시작 시각만 바꿨다
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
 
-    ServiceAnnouncement literal = makeAnnouncement( 1, kNowMs - 2, kNowMs + 2000 );
+    ServiceAnnouncement literal = makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 2 ), kNow + Duration::fromMilliseconds( 2000 ) );
     literal._bLiteralText       = SW_TRUE;
     SW_REQUIRE_TRUE( rig.postAnnouncement( literal ) == ServerDirectoryResult::Ok );
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow( "game", kNowMs - 2 ) ) == ServerDirectoryResult::Ok ); // 점검 시작 시각만 바꿨다
-    rig.update( kNowMs );
+    SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow( "game", kNow - Duration::fromMilliseconds( 2 ) ) ) == ServerDirectoryResult::Ok ); // 점검 시작 시각만 바꿨다
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
 }
 
@@ -582,12 +582,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
 {
     DirectoryServiceFixture  rig;
     IServerDirectoryControl& control = rig._service;
-    const UnixMilliseconds   nowMs{ kNowMs };
+    const UnixMilliseconds   nowMs{ kNow };
 
     ServerDirectoryMaintenanceChange maintenance;
     maintenance._scope      = "game";
     maintenance._messageKey = "maint.key";
-    maintenance._start      = UnixMilliseconds{ kNowMs - 1 };
+    maintenance._start      = kNow - Duration::fromMilliseconds( 1 );
     control.setMaintenance( maintenance, makeGM(), "memo", nowMs, 11 );
     ServerDirectoryMaintenanceChange badScope;
     badScope._scope = "Bad.Scope";
@@ -596,7 +596,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     ServerDirectoryAnnouncementChange announcement;
     announcement._text           = "literal";
     announcement._announcementID = 3;
-    announcement._start          = UnixMilliseconds{ kNowMs - 1 };
+    announcement._start          = kNow - Duration::fromMilliseconds( 1 );
     announcement._priority       = 2;
     announcement._bLiteralText   = SW_TRUE;
     control.postAnnouncement( announcement, makeGM(), nowMs, 14 );
@@ -622,7 +622,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     SW_EXPECT_TRUE( getResultOf( 14 ) == ServerDirectoryControlResult::Ok );
     SW_EXPECT_TRUE( getResultOf( 15 ) == ServerDirectoryControlResult::Unavailable );
 
-    rig.update( kNowMs );
+    rig.update( kNow );
     const ServerDirectoryStatus status = rig._service.makeStatus( nowMs );
     SW_REQUIRE_EQUAL( size_t( 1 ), status._listAnnouncement.size() );
     SW_EXPECT_EQUAL( string( "literal" ), status._listAnnouncement[0]._text );
@@ -635,7 +635,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
 SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks )
 {
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNowMs };
+    const UnixMilliseconds  nowMs{ kNow };
     for ( int32 index = 0; index < 70; ++index )
     {
         fixed_string<constant::buffer::kMax16> scope;
@@ -644,6 +644,6 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks
     }
     rig.writeMaintenanceDirectly( makeWindow( "game" ) );
     rig._service.notifyChanged();
-    rig.update( kNowMs );
+    rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
 }

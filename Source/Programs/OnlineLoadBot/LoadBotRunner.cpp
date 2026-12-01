@@ -108,7 +108,7 @@ namespace sw
 
     MonotonicMilliseconds LoadBotRunner::getNowMs() const
     {
-        return kRunStart + getNowUs() / constant::time::kMicrosecondsPerMillisecond;
+        return kRunStart + Duration::fromMicroseconds( getNowUs() );
     }
 
     int64 LoadBotRunner::computeLaunchMs( int32 botIndex ) const
@@ -137,7 +137,7 @@ namespace sw
         const bool  bArrival  = _scenario._executor == LoadBotExecutor::ConstantArrivalRate;
         const int64 endMs     = bArrival ? _scenario._durationMs + _scenario._gracefulStopMs : _scenario._rampUpMs + _scenario._durationMs;
         const bool  bAllDone  = bArrivalsDone && runningCount == 0;
-        const bool  bTimedOut = nowMs >= kRunStart + endMs;
+        const bool  bTimedOut = nowMs >= kRunStart + Duration::fromMilliseconds( endMs );
         return bAllDone == false && bTimedOut == false;
     }
 
@@ -145,7 +145,7 @@ namespace sw
     {
         if ( _scenario._executor == LoadBotExecutor::PerUserIterations )
         {
-            while ( _launchedCount < getBotCount() && kRunStart + computeLaunchMs( _launchedCount ) <= nowMs )
+            while ( _launchedCount < getBotCount() && kRunStart + Duration::fromMilliseconds( computeLaunchMs( _launchedCount ) ) <= nowMs )
             {
                 _listBot[static_cast<size_t>( _launchedCount )]->start();
                 ++_launchedCount;
