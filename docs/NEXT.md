@@ -43,7 +43,6 @@
 - `Set` 접미 18 개(RHILiveCommandListSet · RHISwapChainSet · JoltSoftBodySet · JoltVehicleSet · PostProcessMaterialSet · MaterialPSOVariantSet · DeferredTileLightingPSOSet · MaterialFallbackBufferSet · UIBindingSet · UIStyleSet · PreloadSet · AnimationComponentSet · AnimationPoseNodeSet · FractureLeafShapeSet · NetEndpointShardSet · BodyShapeSet · PluralRuleSet · CustomizationValueSet)를 기전 이름으로 바꾸고, GameObjectStore 를 SlotHandleTable · 컴포넌트 풀 · beginPlay 대기열로 나눈 뒤 남는 소유자를 GameObjectRegistry 로 한다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
 - 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680).
-- 에디터 Job 파일 · Commands 값 형식을 층 껍데기에 맞는 자리로 옮긴다.
 - 원장 자산 id string 칸(`LedgerBalance` · `GuildStorageItem` 과 그 아래 칸 · `TradeSessionRecord` · 리더보드 보상 등급 · `LedgerAuditReport` · `Ledger.h` 레코드)을 `LedgerAssetID` 로, SRPG 리터럴을 상수로 옮긴다(R6).
 
 ## 4. 리플레이
