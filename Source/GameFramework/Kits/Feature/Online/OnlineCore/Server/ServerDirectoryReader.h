@@ -27,7 +27,7 @@
 namespace sw
 {
     /** @brief 고르기 질의입니다. */
-    struct SW_KIT_SERVER_API ServerSelectionQuery
+    struct SW_ONLINE_CORE_SERVER_API ServerSelectionQuery
     {
         string _kind{};
         string _region{};
@@ -55,7 +55,7 @@ namespace sw
      * @class ServerDirectoryReader
      * @brief 종류 하나의 서버 목록 읽기 캐시입니다.
      */
-    class SW_KIT_SERVER_API ServerDirectoryReader
+    class SW_ONLINE_CORE_SERVER_API ServerDirectoryReader
     {
     public:
         static constexpr int32 kMaxServerCount = 1024;

@@ -29,7 +29,7 @@ namespace sw
 {
     /** @brief push 중계 봉투입니다(주제 `push.<서버 id>`). */
     REFLECT()
-    struct SW_KIT_SERVER_API OnlinePushRelay
+    struct SW_ONLINE_CORE_SERVER_API OnlinePushRelay
     {
         REFLECT_BODY();
         static constexpr uint32 kBusVersion      = 0;   ///< 의미 버전
@@ -95,7 +95,7 @@ namespace sw
      * @class OnlinePushRelayEntry
      * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 만들면 등록되고 파괴되면 제거됩니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
      */
-    class SW_KIT_SERVER_API OnlinePushRelayEntry final
+    class SW_ONLINE_CORE_SERVER_API OnlinePushRelayEntry final
     {
     public:
         /**

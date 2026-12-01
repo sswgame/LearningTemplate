@@ -23,7 +23,7 @@ namespace sw
     class INetSecurityProvider;
 
     /** @brief 서비스 계정 자격입니다. */
-    struct SW_KIT_SERVER_API ServiceAccountCredentials
+    struct SW_ONLINE_CORE_SERVER_API ServiceAccountCredentials
     {
         static constexpr const utf8* kDefaultTokenURL = "https://oauth2.googleapis.com/token";
 
@@ -54,7 +54,7 @@ namespace sw
      * @class ServiceAccountTokenSource
      * @brief 액세스 토큰 하나와 그 요청 상태입니다.
      */
-    class SW_KIT_SERVER_API ServiceAccountTokenSource
+    class SW_ONLINE_CORE_SERVER_API ServiceAccountTokenSource
     {
     public:
         /** @brief `handleResponse` 의 결과입니다. */
