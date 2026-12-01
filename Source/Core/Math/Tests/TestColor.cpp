@@ -93,6 +93,25 @@ SW_TEST_CASE( ColorTest, SrgbConversionRoundTrips )
 }
 
 /**
+ * @brief [ColorTest] 적는 색(SRGBColor)은 toLinear 로 Color 와 같은 선형 값이 되고, 그 값을 toSRGB 로 되돌리면 적은 값이다. 적은 값 자체는 toEncoded 로 그대로 나온다
+ */
+SW_TEST_CASE( ColorTest, AuthoredSrgbColorDecodesAndRoundTrips )
+{
+    const SRGBColor authored( 0.5f, 0.25f, 1.0f, 0.3f );
+    const float4    linear = authored.toLinear();
+    SW_EXPECT_NEAR( 0.2140f, linear._x, 1e-3f );
+    SW_EXPECT_NEAR( 0.3f, linear._w, 1e-6f ); // 알파는 풀지 않는다
+    const float3 linearRGB = authored.toLinearRGB();
+    SW_EXPECT_NEAR( linear._y, linearRGB._y, 1e-7f );
+    const Color back = Color( linear._x, linear._y, linear._z, linear._w ).toSRGB();
+    SW_EXPECT_NEAR( authored._r, back._r, 1e-4f );
+    SW_EXPECT_NEAR( authored._g, back._g, 1e-4f );
+    SW_EXPECT_NEAR( authored._b, back._b, 1e-4f );
+    SW_EXPECT_NEAR( 0.25f, authored.toEncoded()._y, 1e-7f );
+    SW_EXPECT_TRUE( SRGBColor::lerp( SRGBColor( 0.0f, 0.0f, 0.0f, 0.0f ), SRGBColor{}, 0.5f ) == SRGBColor( 0.5f, 0.5f, 0.5f, 0.5f ) );
+}
+
+/**
  * @brief [ColorTest] 알파 · 보간 · 미리 곱한 알파 · 밝기 가공
  */
 SW_TEST_CASE( ColorTest, ModifiersKeepTheOtherChannels )

@@ -92,6 +92,8 @@ SW_REFLECT_BUILTIN_TYPE( Radians, sw::Radians, packed, sw, Packed, angle, Interp
 SW_REFLECT_BUILTIN_TYPE( EulerAngles, sw::EulerAngles, packed, sw, Packed, f32(_pitchRadians,_yawRadians,_rollRadians), None, _ )
 // 정수 2 성분(`Core/Math/VectorMath.h` int2 — 타일 · 셀 좌표). 성분은 float32 로 정확한 정수 범위(±(2^24 - 1))까지만 받는다.
 SW_REFLECT_BUILTIN_TYPE( int2, sw::int2, packed, sw, Packed, i32(_x,_y), State, _ )
+// 사람이 적는 sRGB 색(`Core/Math/Color.h`). 글은 `r,g,b,a`(0~1)이고 인스펙터는 색 선택기다(`PropertyDrawerSubsystem`). 선형 값은 `SRGBColor::toLinear` 로만 얻는다.
+SW_REFLECT_BUILTIN_TYPE( SRGBColor, sw::SRGBColor, packed, sw, Packed, f32(_r,_g,_b,_a), Interp|State, _ )
 
 // -----------------------------------------------------------------------------
 // std:: / 서드파티 컨테이너

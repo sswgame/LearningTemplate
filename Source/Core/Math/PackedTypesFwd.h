@@ -21,6 +21,7 @@ namespace sw
     struct RGB10A2;
     struct EulerAngles;
     struct Radians;
+    struct SRGBColor;
     template <typename TStorage>
     struct snorm;
     template <typename TStorage>
