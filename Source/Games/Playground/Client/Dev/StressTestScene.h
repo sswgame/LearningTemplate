@@ -209,8 +209,8 @@ namespace sw
         /** @brief `-gv_stressTestRigView` 값입니다(스위치는 StressTestScene.cpp 가 선언하므로 StressTestScene.cpp 의 맞춤 입력은 이 함수로 읽습니다). */
         static int32 getRigView();
 
-        /** @brief 인덱스로부터 결정적인 밝은 색을 만듭니다. */
-        static float4 makeBenchColor( uint32 index );
+        /** @brief 인덱스로부터 결정적인 밝은 색(적은 sRGB)을 만듭니다. */
+        static SRGBColor makeBenchColor( uint32 index );
         /** @brief 인덱스가 투명 큐브인지 반환합니다(결정적 해시이므로 실행마다 같은 이미지가 나와 비교할 수 있습니다). */
         static bool isBenchTransparent( uint32 index, uint32 percent );
         /** @brief 격자 한 변의 절반 크기입니다. */
