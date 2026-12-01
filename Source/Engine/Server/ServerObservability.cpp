@@ -69,7 +69,7 @@ namespace sw
     {
         _pServerConfig       = &config;
         _metricRegistry      = make_unique<MetricRegistry>();
-        _healthRegistry      = make_unique<ServiceHealthRegistry>( static_cast<int64>( config._ops._livenessTimeoutMs ) );
+        _healthRegistry      = make_unique<ServiceHealthRegistry>( config._ops._livenessTimeoutMs.toMilliseconds() );
         _pTickHistogram      = _metricRegistry->registerHistogram( "server_tick_seconds", "Dedicated server tick body duration", MetricRegistry::makeLatencyBounds() );
         _pDroppedTickCounter = _metricRegistry->registerCounter( "server_dropped_ticks_total", "Ticks dropped because the server fell too far behind" );
         _pServiceConnectionGauge =
@@ -102,8 +102,8 @@ namespace sw
         StreamTransportConfig transportSettings;
         transportSettings._ioThreadCount      = 1;
         transportSettings._maxConnections     = config._ops._maxConnections;
-        transportSettings._idleTimeoutSeconds = static_cast<float64>( config._ops._idleTimeoutSeconds );
-        opsSettings._requestTimeoutMs         = static_cast<int64>( config._ops._requestTimeoutMs );
+        transportSettings._idleTimeoutSeconds = config._ops._idleTimeoutSeconds;
+        opsSettings._requestTimeoutMs         = config._ops._requestTimeoutMs;
         _opsEndpoint                          = make_unique<OpsHTTPEndpoint>( engine::getSubsystem<DeterministicRunSubsystem>().getClock() );
         if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, _metricRegistry.get(), _healthRegistry.get() ) == false )
         {
@@ -149,9 +149,9 @@ namespace sw
         sample._connectionCount  = static_cast<uint32>( connectionCount );
         sample._droppedTickTotal = droppedTickTotal;
         _frameHistory->record( sample );
-        const int64 slowNanoseconds = static_cast<int64>( _pServerConfig->_slowTickDumpMs ) * constant::time::kNanosecondsPerMillisecond;
+        const int64 slowNanoseconds = _pServerConfig->_slowTickDumpMs.toNanoseconds();
         const bool  bSlowTick       = slowNanoseconds > 0 && tickNanoseconds >= slowNanoseconds;
-        const bool  bDumpDue        = monotonicMs - _lastFrameDumpMs >= static_cast<int64>( _pServerConfig->_ops._minFrameDumpIntervalMs );
+        const bool  bDumpDue        = monotonicMs - _lastFrameDumpMs >= _pServerConfig->_ops._minFrameDumpIntervalMs.toMilliseconds();
         if ( bSlowTick && bDumpDue )
         {
             _lastFrameDumpMs = monotonicMs;
@@ -206,7 +206,7 @@ namespace sw
             _pTickUtilizationGauge->set( utilization );
         const float64 warnRatio   = static_cast<float64>( _pServerConfig->_tickLoadWarnPercent ) * 0.01;
         const bool    bOverloaded = warnRatio > 0.0 && utilization > warnRatio;
-        const bool    bWarnDue    = monotonicMs - _lastLoadWarningMs >= static_cast<int64>( _pServerConfig->_ops._loadWarningIntervalMs );
+        const bool    bWarnDue    = monotonicMs - _lastLoadWarningMs >= _pServerConfig->_ops._loadWarningIntervalMs.toMilliseconds();
         if ( bOverloaded && bWarnDue )
         {
             _lastLoadWarningMs = monotonicMs;
@@ -219,7 +219,7 @@ namespace sw
     {
         if ( monotonicMs < _nextProcessSampleMs )
             return;
-        _nextProcessSampleMs = monotonicMs + static_cast<int64>( _pServerConfig->_ops._processSampleIntervalMs );
+        _nextProcessSampleMs = monotonicMs + _pServerConfig->_ops._processSampleIntervalMs.toMilliseconds();
         updateLoad( monotonicMs );
         if ( _opsEndpoint != nullptr )
             _opsEndpoint->update(); // 요청 마감을 본다. 마감 단위가 초라 이 간격이면 된다

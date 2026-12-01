@@ -7,6 +7,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -31,16 +32,16 @@ namespace sw
      */
     struct SW_API NetEmulationConditions
     {
-        float64                _latency{ 0.0 };               ///< 한쪽 방향 지연(초).
-        float64                _jitter{ 0.0 };                ///< ± 흔들림(초). 지연보다 크면 순서도 바뀐다.
-        float64                _reorderDelay{ 0.05 };         ///< 순서를 뒤바꿀 때 그 패킷에 더하는 지연(초).
-        float32                _lossRate{ 0.0f };             ///< 0~1.
-        float32                _duplicateRate{ 0.0f };        ///< 0~1. 같은 패킷이 한 번 더 간다.
-        float32                _reorderRate{ 0.0f };          ///< 0~1. 그 패킷을 `_reorderDelay` 만큼 늦춰 뒤 패킷이 앞지르게 한다.
-        float32                _corruptRate{ 0.0f };          ///< 0~1. 그 패킷의 한 바이트를 뒤집는다(받는 쪽 체크섬이 걸러 내야 한다).
-        int32                  _bandwidthBytesPerSecond{ 0 }; ///< 0보다 크면 회선 속도다. 넘치는 만큼 줄을 선다.
-        int32                  _maxQueuedBytes{ 256 * 1024 }; ///< 대역폭 큐가 이만큼을 넘으면 새 패킷을 버린다(라우터 큐 넘침).
-        NetEmulationDropFilter _pDropFilter{ nullptr };       ///< 있으면 보낼 때마다 먼저 묻는다. true 면 버린다.
+        Duration               _latency{};                                        ///< 한쪽 방향 지연.
+        Duration               _jitter{};                                         ///< ± 흔들림. 지연보다 크면 순서도 바뀐다.
+        Duration               _reorderDelay{ Duration::fromMilliseconds( 50 ) }; ///< 순서를 뒤바꿀 때 그 패킷에 더하는 지연.
+        float32                _lossRate{ 0.0f };                                 ///< 0~1.
+        float32                _duplicateRate{ 0.0f };                            ///< 0~1. 같은 패킷이 한 번 더 간다.
+        float32                _reorderRate{ 0.0f };                              ///< 0~1. 그 패킷을 `_reorderDelay` 만큼 늦춰 뒤 패킷이 앞지르게 한다.
+        float32                _corruptRate{ 0.0f };                              ///< 0~1. 그 패킷의 한 바이트를 뒤집는다(받는 쪽 체크섬이 걸러 내야 한다).
+        int32                  _bandwidthBytesPerSecond{ 0 };                     ///< 0보다 크면 회선 속도다. 넘치는 만큼 줄을 선다.
+        int32                  _maxQueuedBytes{ 256 * 1024 };                     ///< 대역폭 큐가 이만큼을 넘으면 새 패킷을 버린다(라우터 큐 넘침).
+        NetEmulationDropFilter _pDropFilter{ nullptr };                           ///< 있으면 보낼 때마다 먼저 묻는다. true 면 버린다.
         void*                  _pDropFilterContext{ nullptr };
 
         /** @brief 회선을 나쁘게 하는 조건이 하나라도 켜져 있으면 true 를 반환합니다(꺼져 있으면 에뮬레이션은 그대로 통과시킵니다). 필터는 별개이며, 지연 없이 거르기만 합니다. */
@@ -139,8 +140,8 @@ namespace sw
          */
         void                   setIncomingConditions( const NetEmulationConditions& conditions );
         NetEmulationConditions getIncomingConditions() const;
-        /** @brief 지금(마지막 `update` 시각)부터 @p durationSeconds 동안 보내고 받는 것을 모두 버립니다. 회선 조절의 "스파이크"(터널 · 엘리베이터)입니다. 0 이하면 끝냅니다. */
-        void startOutage( float64 durationSeconds );
+        /** @brief 지금(마지막 `update` 시각)부터 @p duration 동안 보내고 받는 것을 모두 버립니다. 회선 조절의 "스파이크"(터널 · 엘리베이터)입니다. 0 이하면 끝냅니다. */
+        void startOutage( Duration duration );
         bool isInOutage() const;
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;

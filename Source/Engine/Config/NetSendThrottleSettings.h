@@ -5,6 +5,7 @@
  *          엔진 설정 서비스가 없는 개발 도구(넷 시뮬레이션 하네스 · 부하 봇)는 `loadFromEngineConfigFile` 로 디스크의 바탕 층에서 받는다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetSendThrottle.h"
@@ -36,9 +37,9 @@ namespace sw
         PROPERTY( Required, Tooltip = "Packet loss ratio above which the link counts as congested, in (0, 1)" )
         float64 _lossThreshold{ 0.0 };
         PROPERTY( Required, Tooltip = "RTT above the smallest seen RTT by more than this many seconds counts as congestion (queueing delay, > 0)" )
-        float64 _maxQueueDelaySeconds{ 0.0 };
+        Duration _maxQueueDelaySeconds{};
         PROPERTY( Required, Tooltip = "Seconds between adjustments (> 0, connection stats refresh every 0.25 s)" )
-        float64 _adjustIntervalSeconds{ 0.0 };
+        Duration _adjustIntervalSeconds{};
 
         /** @brief @p inoutSettings 의 송신 상한과 계수를 이 값으로 채웁니다. 값은 엔진 설정을 읽을 때 검사했다(`EngineConfig::validate`). */
         void applyTo( NetEndpointConfig& inoutSettings ) const;

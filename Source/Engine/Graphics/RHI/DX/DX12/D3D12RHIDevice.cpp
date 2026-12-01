@@ -1023,7 +1023,7 @@ namespace sw
 
         if ( createGlobalResources() == false )
             return false;
-        if ( deviceDesc._pipelineCacheSaveIntervalSeconds <= 0.0 )
+        if ( deviceDesc._pipelineCacheSaveIntervalSeconds <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "D3D12.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveIntervalSeconds must be > 0 - the D3D12 backend does not start" );
             return false;
@@ -1170,7 +1170,7 @@ namespace sw
         };
     } // namespace
 
-    void D3D12RHIDevice::initializePipelineLibrary( IDXGIAdapter1& adapter, float64 saveIntervalSeconds )
+    void D3D12RHIDevice::initializePipelineLibrary( IDXGIAdapter1& adapter, Duration saveInterval )
     {
         D3D12_FEATURE_DATA_SHADER_CACHE       shaderCache{};
         Microsoft::WRL::ComPtr<ID3D12Device1> device1;
@@ -1187,7 +1187,7 @@ namespace sw
         (void)adapter.CheckInterfaceSupport( __uuidof( IDXGIDevice ), &driverVersion ); // 못 물으면(WARP) 0 — 드라이버가 바뀌면 아래 CreatePipelineLibrary 가 거절한다
         const AbsolutePath path = ProcessRoots::get()._saved.join(
             RHIPipelineCacheFile::makeRelativePath( "d3d12_pipeline_library", adapterDesc.VendorId, adapterDesc.DeviceId, static_cast<uint64>( driverVersion.QuadPart ) ) );
-        _pipelineCacheFile.open( path, saveIntervalSeconds, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &D3D12RHIDevice::serializePipelineLibrary, this ), _listPipelineLibraryBlob );
+        _pipelineCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &D3D12RHIDevice::serializePipelineLibrary, this ), _listPipelineLibraryBlob );
 
         HRESULT hr = device1->CreatePipelineLibrary( _listPipelineLibraryBlob.data(), _listPipelineLibraryBlob.size(), IID_PPV_ARGS( _pipelineLibrary.GetAddressOf() ) );
         if ( FAILED( hr ) && _listPipelineLibraryBlob.empty() == false )

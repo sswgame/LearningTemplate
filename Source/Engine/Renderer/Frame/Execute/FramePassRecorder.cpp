@@ -656,7 +656,7 @@ namespace sw
         // 간격이 길어도(정지 · 히치) 한 프레임에 끝내지 않도록 0.1 초로 막는다.
         constexpr float32 kMaxFrameSeconds = 0.1f;
         const float32     frameSeconds     = _state._frameClock.getFrameSeconds();
-        const float32     fadeSeconds      = _state._gpuScene.getLODCrossfadeSeconds();
+        const float32     fadeSeconds      = static_cast<float32>( _state._gpuScene.getLODCrossfadeSeconds().toSeconds() );
         if ( fadeSeconds <= 0.0f )
         {
             _lodFadeStep = 0;

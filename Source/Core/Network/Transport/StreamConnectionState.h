@@ -278,7 +278,7 @@ namespace sw
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
             _remote                 = remote;
             _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
-            _deadlineNanoseconds    = _lastReceiveNanoseconds + Duration::fromSeconds( settings._connectTimeoutSeconds ).toNanoseconds();
+            _deadlineNanoseconds    = _lastReceiveNanoseconds + settings._connectTimeoutSeconds.toNanoseconds();
             _closeReason            = StreamCloseReason::None;
             _phase                  = phase;
             _bReceivePaused         = SW_FALSE;

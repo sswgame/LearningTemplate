@@ -187,8 +187,8 @@ namespace
             }
             SW_REQUIRE_TRUE( _cluster.connectClients( 60 ) );
             NetEmulationConditions conditions; // 한쪽 60 ms · 흔들림 10 ms · 손실 3 %
-            conditions._latency  = 0.06;
-            conditions._jitter   = 0.01;
+            conditions._latency  = Duration::fromSeconds( 0.06 );
+            conditions._jitter   = Duration::fromSeconds( 0.01 );
             conditions._lossRate = 0.03f;
             _cluster.setConditions( conditions );
             for ( Side& side : _arrSide )

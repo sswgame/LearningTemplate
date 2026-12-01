@@ -149,7 +149,7 @@ namespace sw
         settings._bindAddress = NetAddress::makeLoopback( port );
         settings._token       = SecretText( gv_debugChannelToken.get() );
         StreamTransportConfig transportSettings;
-        transportSettings._idleTimeoutSeconds = 0.0; // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
+        transportSettings._idleTimeoutSeconds = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
         const bool bStarted                   = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
                                                                              SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line, string& outReply )
                           {

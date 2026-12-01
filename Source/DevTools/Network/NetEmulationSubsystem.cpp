@@ -102,7 +102,7 @@ namespace sw
                         return false;
                     for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                     {
-                        pTool->find( *pSession, shardIndex )->startOutage( static_cast<float64>( seconds ) );
+                        pTool->find( *pSession, shardIndex )->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
                     }
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );

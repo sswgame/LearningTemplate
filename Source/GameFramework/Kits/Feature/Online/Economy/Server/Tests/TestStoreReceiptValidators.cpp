@@ -58,7 +58,7 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._requestTimeoutMs = 60000;
+            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientConfig{} ) );
         }

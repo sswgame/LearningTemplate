@@ -539,7 +539,7 @@ namespace sw
                 bool                         bRetry = false;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    bRetry = connection.finishReadLocked( received, error, Duration::fromSeconds( _settings->_closeLingerSeconds ).toNanoseconds(), flush );
+                    bRetry = connection.finishReadLocked( received, error, _settings->_closeLingerSeconds.toNanoseconds(), flush );
                 }
                 (void)addFlushStats( flush );
                 if ( bRetry == false )
@@ -684,7 +684,7 @@ namespace sw
                         listIndex.push_back( index );
                 }
             }
-            const int64 idleNanoseconds = Duration::fromSeconds( _settings->_idleTimeoutSeconds ).toNanoseconds();
+            const int64 idleNanoseconds = _settings->_idleTimeoutSeconds.toNanoseconds();
             const bool  bStopping       = _stop.isStopRequested();
             for ( const uint32 index : listIndex )
             {
@@ -993,7 +993,7 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ pConnection->getMutex() };
-            if ( pConnection->requestCloseLocked( handle, mode, Duration::fromSeconds( _state->_settings->_closeLingerSeconds ).toNanoseconds() ) == false )
+            if ( pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds.toNanoseconds() ) == false )
                 return;
         }
         _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() );

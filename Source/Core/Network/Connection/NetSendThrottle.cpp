@@ -20,9 +20,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be in (0, 1)", "_decreaseFactor" } );
         if ( ( config._lossThreshold > 0.0 && config._lossThreshold < 1.0 ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be in (0, 1)", "_lossThreshold" } );
-        if ( ( config._maxQueueDelaySeconds > 0.0 ) == false )
+        if ( config._maxQueueDelaySeconds <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_maxQueueDelaySeconds" } );
-        if ( ( config._adjustIntervalSeconds > 0.0 ) == false )
+        if ( config._adjustIntervalSeconds <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_adjustIntervalSeconds" } );
         return {};
     }
@@ -47,12 +47,12 @@ namespace sw
             _lastAdjustTime = nowSeconds;
             return;
         }
-        if ( nowSeconds - _lastAdjustTime < config._adjustIntervalSeconds )
+        if ( nowSeconds - _lastAdjustTime < config._adjustIntervalSeconds.toSeconds() )
             return;
         _lastAdjustTime             = nowSeconds;
         const bool    bLossy        = static_cast<float64>( stats._packetLoss ) > config._lossThreshold;
         const float64 baseRtt       = _previousMinRtt > 0.0 ? MathUtil::min( _minRtt, _previousMinRtt ) : _minRtt;
-        const bool    bQueueGrowing = _minRtt > 0.0 && rtt - baseRtt > config._maxQueueDelaySeconds;
+        const bool    bQueueGrowing = _minRtt > 0.0 && rtt - baseRtt > config._maxQueueDelaySeconds.toSeconds();
         if ( bLossy || bQueueGrowing )
             _bytesPerSecond = MathUtil::max( static_cast<float64>( config._minBytesPerSecond ), _bytesPerSecond * config._decreaseFactor );
         else

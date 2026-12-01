@@ -715,7 +715,7 @@ namespace sw
         _bDraining = SW_TRUE;
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
         const bool  bWait  = ServerAppInternal::shouldDrainFor( cause );
-        const int64 waitMs = bWait ? static_cast<int64>( _pServerConfig->_drainWaitSeconds ) * constant::time::kMillisecondsPerSecond : 0;
+        const int64 waitMs = bWait ? _pServerConfig->_drainWaitSeconds.toMilliseconds() : 0;
         _drainDeadlineMs   = monotonicMs + waitMs;
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotice notification;
@@ -727,7 +727,7 @@ namespace sw
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( waitMs > 0 )
-            SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", _pServerConfig->_drainWaitSeconds, countDrainBlockers(),
+            SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", waitMs / constant::time::kMillisecondsPerSecond, countDrainBlockers(),
                             ShutdownSignal::getCauseName( cause ) );
     }
 

@@ -29,7 +29,7 @@ namespace sw
         const bool bCannotStart = transport == nullptr || onRequest.isBound() == false || _bInitialized.load( std::memory_order_acquire ) == true;
         if ( bCannotStart )
             return false;
-        if ( settings._requestTimeoutMs <= 0 )
+        if ( settings._requestTimeoutMs <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "HTTPServer.RequestTimeoutMissing", "HTTP server needs _requestTimeoutMs above 0 (the request deadline is a policy value from config)" );
             return false;
@@ -136,7 +136,7 @@ namespace sw
             return;
         }
         peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
-        peer->_deadlineNanoseconds = _pClock->nowNanoseconds() + _settings->_requestTimeoutMs * constant::time::kNanosecondsPerMillisecond;
+        peer->_deadlineNanoseconds = _pClock->nowNanoseconds() + _settings->_requestTimeoutMs.toNanoseconds();
         _mapPeer[handle.packed()]  = std::move( peer );
     }
 

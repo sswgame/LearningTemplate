@@ -183,7 +183,7 @@ SW_TEST_CASE( PlainHTTPClientTest, SendRefusesWithoutNetworkForNonGETOrBadURL )
     FileServeConfig settings;
     settings._maxResponseHeaderBytes = kHeaderLimit;
     settings._maxResponseBodyBytes   = kBodyLimit;
-    settings._requestTimeoutMs       = 1;
+    settings._requestTimeoutMs       = Duration::fromMilliseconds( 1 );
     PlainHTTPClient client{ settings };
     HTTPRequest     request;
     request._method         = "POST";

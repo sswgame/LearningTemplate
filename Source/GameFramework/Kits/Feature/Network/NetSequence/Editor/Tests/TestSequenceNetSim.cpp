@@ -161,7 +161,7 @@ SW_TEST_CASE( SequenceNetSimTest, StartsCatchUpWithTheServerClock, ._timeoutSeco
     SequenceHarnessFixture fixture;
     NetSimHarness&         harness = fixture._harness;
     NetEmulationConditions slow;
-    slow._latency = 0.2; // 30 fps 로 여섯 프레임
+    slow._latency = Duration::fromSeconds( 0.2 ); // 30 fps 로 여섯 프레임
     harness.setLinkConditions( fixture._firstClient, NetSimLinkConditions::makeSymmetric( slow ) );
     RttQuery rttQuery{ fixture._firstClient, 0.39f }; // 왕복 시간의 평활값이 새 지연(한쪽 0.2 초)에 자리를 잡는다
     SW_REQUIRE_TRUE( harness.stepUntil( &SequenceNetSimTestUtil::hasMeasuredRtt, &rttQuery, 3600 ).has_value() );

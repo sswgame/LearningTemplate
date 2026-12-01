@@ -151,8 +151,8 @@ namespace
 SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs )
 {
     NetEmulationConditions conditions;
-    conditions._latency  = 0.03;
-    conditions._jitter   = 0.01;
+    conditions._latency  = Duration::fromSeconds( 0.03 );
+    conditions._jitter   = Duration::fromSeconds( 0.01 );
     conditions._lossRate = 0.05f;
     test::LoopbackCluster cluster( 31u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 2, conditions );
@@ -242,8 +242,8 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
 SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
 {
     NetEmulationConditions conditions;
-    conditions._latency  = 0.05;
-    conditions._jitter   = 0.015;
+    conditions._latency  = Duration::fromSeconds( 0.05 );
+    conditions._jitter   = Duration::fromSeconds( 0.015 );
     conditions._lossRate = 0.05f;
     test::LoopbackCluster cluster( 31u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, conditions );
