@@ -233,7 +233,9 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     ModelImporter::collectImportedFiles( heroMesh, listImported );
     SW_EXPECT_EQUAL( size_t{ 3 }, listImported.size() );
     for ( const AbsolutePath& file : listImported )
+    {
         SW_EXPECT_TRUE( file.str().find( "sword" ) == string::npos );
+    }
 
     SW_EXPECT_TRUE( ModelImporter::clearSideFiles( heroMesh ) );
     SW_EXPECT_FALSE( FileUtil::exists( root.join( "models/hero/hero.animset.xml" ) ) );

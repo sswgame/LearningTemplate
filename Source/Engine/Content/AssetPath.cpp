@@ -17,7 +17,9 @@ namespace sw
             {
                 size_t end = begin;
                 while ( end < text.size() && text[end] != '/' && text[end] != '\\' )
+                {
                     ++end;
+                }
 
                 const string_view part = text.substr( begin, end - begin );
                 if ( part == ".." || part.find( ':' ) != string_view::npos || part.find( '\0' ) != string_view::npos )
@@ -27,7 +29,9 @@ namespace sw
                     if ( outResult.empty() == false )
                         outResult += '/';
                     for ( const utf8 ch : part )
+                    {
                         outResult += StringUtil::toLowerChar( ch );
+                    }
                 }
                 begin = end + 1;
             }
@@ -79,8 +83,10 @@ namespace sw
         for ( const Entry& entry : _listEntry )
         {
             size_t position = result.size();
-            while ( position > 0 && entry._priority < result[position - 1]->_priority ) // 같은 우선순위는 등록 순서를 지킨다
+            while ( position > 0 && entry._priority < result[position - 1]->_priority )
+            { // 같은 우선순위는 등록 순서를 지킨다
                 --position;
+            }
             result.insert( result.begin() + position, &entry );
         }
         return result;

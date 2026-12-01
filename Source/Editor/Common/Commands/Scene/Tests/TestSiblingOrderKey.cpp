@@ -41,8 +41,10 @@ SW_TEST_CASE( SiblingOrderKeyTest, ExhaustedGapAsksRespace )
     Key::spread( 5u, listKey );
     SW_REQUIRE_EQUAL( static_cast<uint32>( listKey.size() ), 5u );
     for ( size_t index = 1; index < listKey.size(); ++index )
+    {
         SW_EXPECT_TRUE( listKey[index] - listKey[index - 1] >= 2u ); // 다시 편 뒤에는 이웃 사이마다 틈이 있다
-    SW_EXPECT_TRUE( listKey.front() > 0u );                          // 맨 앞에도 넣을 틈이 있다
+    }
+    SW_EXPECT_TRUE( listKey.front() > 0u ); // 맨 앞에도 넣을 틈이 있다
 }
 
 /**

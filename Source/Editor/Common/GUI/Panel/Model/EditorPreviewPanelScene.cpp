@@ -148,7 +148,9 @@ namespace sw::editor
         if ( _pModuleState != nullptr )
         {
             for ( const ScenePlaySnapshot::ObjectSnapshot& held : _pModuleState->_listSnapshot )
+            {
                 uniqueHeldID.insert( held._identity._objectID );
+            }
         }
         const hashed_string hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
         vector<GameObject*> listObject;

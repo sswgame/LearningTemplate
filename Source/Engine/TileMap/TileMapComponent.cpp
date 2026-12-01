@@ -639,7 +639,9 @@ namespace sw
         for ( int32 y = 0; y < chunk._height; ++y )
         {
             for ( int32 x = 0; x < chunk._width; ++x )
+            {
                 listChunkSolid[static_cast<size_t>( y * chunk._width + x )] = listSolid[getIndexOf( chunk._x + x, chunk._y + y )];
+            }
         }
         vector<TileRect> listRect;
         TileGridUtil::mergeSolidRectangles( listChunkSolid, chunk._width, chunk._height, listRect );

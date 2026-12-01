@@ -1439,20 +1439,26 @@ namespace sw::editor
     EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleColor> listColor )
     {
         for ( const EditorStyleColor& color : listColor )
+        {
             push( color );
+        }
     }
 
     EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleVar> listVar )
     {
         for ( const EditorStyleVar& var : listVar )
+        {
             push( var );
+        }
     }
 
     EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
         : EditorStyleScope( listColor )
     {
         for ( const EditorStyleVar& var : listVar )
+        {
             push( var );
+        }
     }
 
     EditorStyleScope::EditorStyleScope( const EditorStyleFont& font )
@@ -1468,9 +1474,13 @@ namespace sw::editor
     EditorStyleScope::~EditorStyleScope()
     {
         for ( uint8 index = 0; index < _wrapCount; ++index )
+        {
             ImGui::PopTextWrapPos();
+        }
         for ( uint8 index = 0; index < _fontCount; ++index )
+        {
             ImGui::PopFont();
+        }
         popDetached( Pushed{ _colorCount, _varCount } );
     }
 

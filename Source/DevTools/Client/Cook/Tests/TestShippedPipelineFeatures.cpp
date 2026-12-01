@@ -93,8 +93,10 @@ SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricFog ) );
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::DepthOfField ) ); // 모바일 파일은 피사계 심도 · 모션 블러 패스를 지운다
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::MotionBlur ) );
-    for ( const SceneRenderFeatureGap& gap : listGap ) // 바탕 층(데스크톱 계열)은 자리가 없다
+    for ( const SceneRenderFeatureGap& gap : listGap )
+    { // 바탕 층(데스크톱 계열)은 자리가 없다
         SW_EXPECT_TRUE( gap._layerName == pAndroid->_sourceName );
+    }
     // 층에 칸이 없는 화면 효과는 모바일 파일이 뺐다고 적어 자리가 아니다. 칸이 있는 위 넷은 파일이 뺐다고 적어도 층이 꺼야 한다.
     SW_EXPECT_TRUE( pAndroid->_render.findFeatureEnabledFlag( RenderPipelineFeature::ContactShadow ) == nullptr );
     SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::ContactShadow ) );
@@ -121,7 +123,9 @@ SW_TEST_CASE( SceneRenderFeatureTest, DecalWithoutPackRequirementIsAGap )
     SW_REQUIRE_TRUE( Util::findMissingFeatures( listLayer, span<const RenderPipelineFeature>{}, listGap ) );
     size_t decalGapCount = 0;
     for ( const SceneRenderFeatureGap& gap : listGap )
+    {
         decalGapCount += gap._feature == RenderPipelineFeature::DBufferDecal ? 1u : 0u;
+    }
     SW_EXPECT_EQUAL( listLayer.size(), decalGapCount ); // 층마다 하나(기본 파일에는 Decal 패스가 없다)
 
     listGap.clear();

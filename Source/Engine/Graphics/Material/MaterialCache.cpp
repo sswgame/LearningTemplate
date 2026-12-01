@@ -213,10 +213,14 @@ namespace sw
             _impl->_qualityLevel = level;
             _impl->_maxShaderLOD = maxShaderLOD;
             for ( const auto& [key, entry] : _impl->_mapEntry )
+            {
                 listMaterial.push_back( entry._material );
+            }
         }
         for ( const shared_ptr<Material>& material : listMaterial )
+        {
             material->setQualityCap( level, maxShaderLOD );
+        }
     }
 
     void MaterialCache::release( string_view relativePath )

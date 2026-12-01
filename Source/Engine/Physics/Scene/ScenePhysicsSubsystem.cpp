@@ -936,7 +936,9 @@ namespace sw
         for ( const PhysicsContactEvent3D& event : listEvent3D )
         {
             while ( _listStepEventEnd3D[stepIndex] <= eventIndex )
+            {
                 ++stepIndex;
+            }
             ++eventIndex;
             recordLog( event._userDataA, event._userDataB, event._point, event._normal, event._impulse, event._phase, event.isOverlap(), false );
             const bool bTriggerA = event._bTriggerA == SW_TRUE;
@@ -967,7 +969,9 @@ namespace sw
         for ( const PhysicsContactEvent2D& event : listEvent2D )
         {
             while ( _listStepEventEnd2D[stepIndex] <= eventIndex )
+            {
                 ++stepIndex;
+            }
             ++eventIndex;
             const float3 point{ event._point._x, event._point._y, 0.0f };
             const float3 normal{ event._normal._x, event._normal._y, 0.0f };

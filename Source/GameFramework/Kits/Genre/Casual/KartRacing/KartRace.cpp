@@ -857,7 +857,7 @@ namespace sw
         const float32 behind = leaderProgress - kart._progress;
         if ( behind > 0.0f )
             return 1.0f + _settings._rubberBandMaxBonus * MathUtil::saturate( behind / _settings._rubberBandDistance );
-        const bool bHumanBehind = bestHumanProgress > MathUtil::kMinFloat && bestHumanProgress < kart._progress;
+        const bool bHumanBehind = MathUtil::kMinFloat < bestHumanProgress && bestHumanProgress < kart._progress;
         if ( bHumanBehind )
             return 1.0f - _settings._rubberBandLeadPenalty * MathUtil::saturate( ( kart._progress - bestHumanProgress ) / _settings._rubberBandDistance );
         return 1.0f;

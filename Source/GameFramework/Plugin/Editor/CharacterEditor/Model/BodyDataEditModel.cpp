@@ -89,7 +89,9 @@ namespace sw::editor
                 return XMLNode{};
             XMLNode found = node.findChild( key._element.c_str() );
             while ( found.isValid() && key._keyAttribute.empty() == false && StringUtil::equals( found.getAttributeText( key._keyAttribute.c_str() ), key._keyValue ) == false )
+            {
                 found = found.findNextSibling( key._element.c_str() );
+            }
             if ( found.isValid() == false && bCreate )
             {
                 found = node.appendChild( key._element.c_str() );
@@ -133,13 +135,17 @@ namespace sw::editor
         const XMLNode existing = findElement( path, false );
         bool          bChange  = existing.isValid() == false;
         for ( const BodyDataAttribute& attribute : listAttribute )
+        {
             bChange = bChange || existing.hasAttribute( attribute._pName ) == false || StringUtil::equals( existing.getAttributeText( attribute._pName ), attribute._value ) == false;
+        }
         if ( bChange == false )
             return false;
         const string  before = _text;
         const XMLNode node   = findElement( path, true );
         for ( const BodyDataAttribute& attribute : listAttribute )
+        {
             node.setAttribute( attribute._pName, string_view( attribute._value ) );
+        }
         commit( before, string_view{} );
         return true;
     }

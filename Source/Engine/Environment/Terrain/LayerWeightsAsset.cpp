@@ -23,7 +23,7 @@ namespace sw
 {
     bool LayerWeightsAsset::isValid() const
     {
-        const bool bSizeInRange = _width >= 1 && _width <= kMaxResolution && _height >= 1 && _height <= kMaxResolution;
+        const bool bSizeInRange = 1 <= _width && _width <= kMaxResolution && 1 <= _height && _height <= kMaxResolution;
         return bSizeInRange && _bytes.size() == static_cast<size_t>( _width ) * _height * kLayerCount;
     }
 
@@ -37,7 +37,7 @@ namespace sw
         const uint32 width      = reader.readUint32();
         const uint32 height     = reader.readUint32();
         const uint32 layerCount = reader.readUint32();
-        const bool   bSizeOk    = width >= 1 && width <= kMaxResolution && height >= 1 && height <= kMaxResolution;
+        const bool   bSizeOk    = 1 <= width && width <= kMaxResolution && 1 <= height && height <= kMaxResolution;
         if ( bSizeOk == false || layerCount != kLayerCount )
         {
             SW_LOG_ERROR_ID( "LayerWeightsAsset.XLayersExpectedPer", "'%#' is %#x%# with %# layers - expected 1..%# per side and %# layers", sourceName, width, height, layerCount, kMaxResolution, kLayerCount );

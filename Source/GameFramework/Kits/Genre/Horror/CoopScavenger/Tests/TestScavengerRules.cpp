@@ -333,7 +333,7 @@ SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
     SW_EXPECT_EQUAL( 0, quota.getFulfilled() );
     SW_EXPECT_EQUAL( 1, quota.getDaysLeft() );
     const int32 raised = quota.getQuota();
-    SW_EXPECT_TRUE( raised >= 180 && raised <= 233 ); // 100 + 106 × 0.75..1.25
+    SW_EXPECT_TRUE( 180 <= raised && raised <= 233 ); // 100 + 106 × 0.75..1.25
 
     quota.addFulfilled( raised + 12 );
     SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.endDay( random, bonus ) );

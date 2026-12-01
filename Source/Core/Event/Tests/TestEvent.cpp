@@ -369,7 +369,9 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
         } );
     }
     for ( sw::thread& worker : arrWorker )
+    {
         worker.join();
+    }
 
     SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kEventsPerThread ), dispatcher.getPendingEventCount() );
 

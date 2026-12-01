@@ -176,7 +176,9 @@ namespace sw::editor
         outState                             = BodyCustomizationViewState{};
         const AppearanceSelection& selection = model.getSelection();
         for ( const AppearanceSlotRequest& request : selection._listSlot )
+        {
             outState._listSlot.push_back( BodyCustomizationViewState::SlotRow{ request._slot, request._itemID, request._bHiddenByPlayer } );
+        }
         for ( const SkinLayerValue& value : selection._listSkinLayer )
         {
             BodyCustomizationViewState::LayerRow row;
@@ -194,7 +196,9 @@ namespace sw::editor
             outState._listLayer.push_back( row );
         }
         for ( const SkinLayerDef& def : database.getSkinLayers().getLayers() )
+        {
             outState._listAvailableLayer.push_back( def._id );
+        }
 
         const CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( pAppearance == nullptr )
@@ -218,11 +222,17 @@ namespace sw::editor
         {
             outState._wrinkleIntensity = pProfile->_wrinkleIntensity;
             for ( const RigJiggleGroupParams& jiggle : pProfile->_listJiggle )
+            {
                 outState._listJiggle.push_back( BodyCustomizationViewState::JiggleRow{ jiggle } );
+            }
             for ( const WrinkleRegionDef& wrinkle : pProfile->_listWrinkle )
+            {
                 outState._listWrinkle.push_back( BodyCustomizationViewState::WrinkleRow{ wrinkle } );
+            }
             for ( const BodyFluidDef& fluid : pProfile->_listFluid )
+            {
                 outState._listFluid.push_back( BodyCustomizationViewState::FluidRow{ fluid._name, fluid._listPathPoint, fluid._ratePerSecond, fluid._speed, fluid._radius } );
+            }
             for ( const BodyActionScaleDef& action : pProfile->_listActionScale )
             {
                 const bool bActive = pBody->hasTag( TagID::request( action._tag.c_str() ), TagMatch::Exact );

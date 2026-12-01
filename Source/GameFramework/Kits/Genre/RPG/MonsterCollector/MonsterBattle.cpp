@@ -724,7 +724,7 @@ namespace sw
 
     int32 MonsterBattle::computeStatWithStage( int32 team, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const
     {
-        int32 stage = team >= 0 && team < kTeamCount ? getStage( team, stat ) : 0;
+        int32 stage = 0 <= team && team < kTeamCount ? getStage( team, stat ) : 0;
         // 급소는 쓰는 쪽의 떨어진 공격과 받는 쪽의 오른 방어를 무시한다.
         if ( bCritical && ( ( bAttacker && stage < 0 ) || ( bAttacker == false && stage > 0 ) ) )
             stage = 0;

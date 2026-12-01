@@ -85,7 +85,9 @@ namespace sw
         const float32 binCount = static_cast<float32>( listBinCount.size() );
         float32       total    = 0.0f;
         for ( const uint32 count : listBinCount )
+        {
             total += static_cast<float32>( count );
+        }
         if ( total <= 0.0f )
             return 0.5f * ( logMin + logMax );
         const float32 lowCount     = TemporalMath::computeHistogramLowCount( total, lowPercent );

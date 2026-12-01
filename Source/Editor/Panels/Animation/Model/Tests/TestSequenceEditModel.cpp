@@ -895,8 +895,10 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
     document.bindDocumentEditRecorder( recorder );
 
     SequenceKeyTrack& track = document._asset._listTrack[0];
-    for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex ) // 끄는 프레임마다 값이 바뀐다
+    for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex )
+    { // 끄는 프레임마다 값이 바뀐다
         (void)document.setChannelValue( track, 0, 0.0f, static_cast<float32>( frameIndex ) );
+    }
     SW_EXPECT_TRUE( notifyCount >= 5u );
     SW_EXPECT_EQUAL( stepCount, 0u );      // 끄는 동안은 쥔다
     interaction = EditInteraction::Commit; // 놓았다(`flushDocumentInteraction`)

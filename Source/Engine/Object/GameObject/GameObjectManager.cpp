@@ -346,7 +346,7 @@ namespace sw
             {
                 const SceneSubsystemRegistration& other         = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
-                const bool                        bInsideWindow = other._frameStep > registration._frameStep && other._frameStep < registration._completeStep;
+                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < registration._completeStep;
                 if ( otherIndex == serviceIndex || ( bAfterLaunch == false && bInsideWindow == false ) || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",

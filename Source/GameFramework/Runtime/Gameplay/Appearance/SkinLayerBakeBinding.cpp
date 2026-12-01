@@ -179,7 +179,9 @@ namespace sw
 
         vector<uint32> listSmearRevision( listLayer.size(), 0u );
         for ( uint32 index = 0; index < listLayer.size() && index < listSmear.size(); ++index )
+        {
             listSmearRevision[index] = syncSmearTexture( *pCache, ownerKey, index, listSmear[index] );
+        }
         const uint64 key = computeStackKey( listLayer, listSmearRevision, basePath, resolution, ownerKey );
 
         // 1) 맡긴 굽기가 그려졌으면 머티리얼을 새 결과로 바꾼다 — 그 전에는 옛 결과를 그린다.

@@ -108,7 +108,9 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ParticlesSpawnInsideTheBox )
     SW_EXPECT_TRUE( Util::makeEmitter( VFXSimulationSpace::Local ).computeSupportedTargets().has( ProcessorKind::GPU ) );
     VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
     for ( uint32 step = 0; step < 10; ++step )
+    {
         simulation.step( Util::kStep, nullptr );
+    }
     vector<GPUParticle> listParticle;
     simulation.writeParticles( listParticle );
     SW_REQUIRE_FALSE( listParticle.empty() );
@@ -190,12 +192,16 @@ SW_TEST_CASE( VFXSimulationSpaceTest, OpenSkyEmitterIsNotBornUnderARoof )
     const Util::HalfRoofScene scene;
     VFXCPUSimulation          simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
     for ( uint32 step = 0; step < 10; ++step )
+    {
         simulation.step( Util::kStep, &scene );
+    }
     vector<GPUParticle> listParticle;
     simulation.writeParticles( listParticle );
     SW_REQUIRE_FALSE( listParticle.empty() );
     for ( const GPUParticle& particle : listParticle )
+    {
         SW_EXPECT_TRUE( particle._positionSize._x >= 0.0f );
+    }
     vector<uint32> listSlot;
     simulation.writeInstanceSlots( listSlot );
     SW_EXPECT_EQUAL( listParticle.size(), listSlot.size() ); // 태어나지 않은 입자는 칸을 쓰지 않는다

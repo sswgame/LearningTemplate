@@ -73,7 +73,9 @@ namespace sw
             {
                 bool bAllReached = true;
                 for ( const string& originAsset : *pGroup )
+                {
                     bAllReached = bAllReached && ContainerUtil::contains( setReachedAsset, originAsset );
+                }
                 if ( bAllReached )
                     return true;
             }

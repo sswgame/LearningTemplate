@@ -229,7 +229,9 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, BeginInfoFactoriesKeepColorCountAndBin
     SW_EXPECT_LOG( "RHI.RenderPassColorOverflow" );
     RHIRenderPassColorTarget arrColor[kMaxColorAttachments + 1]{};
     for ( uint32 colorIndex = 0; colorIndex <= kMaxColorAttachments; ++colorIndex )
+    {
         arrColor[colorIndex]._texture = RHITextureHandle{ 10u + colorIndex };
+    }
     const RHIRenderPassBeginInfo many = RHIRenderPassBeginInfo::colors( arrColor, kMaxColorAttachments + 1 );
     SW_EXPECT_EQUAL( kMaxColorAttachments, many.getInfo()._colorTargetCount );
 }

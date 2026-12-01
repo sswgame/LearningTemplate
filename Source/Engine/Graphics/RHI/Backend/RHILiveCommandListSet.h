@@ -39,7 +39,9 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             for ( TCommandList* pList : _listLive )
+            {
                 function( *pList );
+            }
         }
 
         /** @brief 리스트를 모두 디바이스에서 끊고(`detachFromDevice`) 목록을 비웁니다(`IRHIDevice::detachCommandRecordingInternal`). 끊은 리스트는 소멸할 때 반납하지 않는다. */

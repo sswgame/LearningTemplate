@@ -58,7 +58,9 @@ SW_TEST_CASE( MaterialChangeLogTest, UnknownOwnerOrOverflowAsksForFullRefresh )
 
     const uint64 beforeOverflow = log.getGeneration();
     for ( uint32 index = 0; index < MaterialChangeLog::kCapacity + 1u; ++index )
+    {
         log.record( &owner );
+    }
     SW_EXPECT_FALSE( log.collectChangedOwners( beforeOverflow, log.getGeneration(), listOwner ) );
     SW_EXPECT_TRUE( log.collectChangedOwners( log.getGeneration() - 1u, log.getGeneration(), listOwner ) );
 }

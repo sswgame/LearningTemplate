@@ -648,7 +648,9 @@ SW_TEST_CASE( VectorTest, FrameVectorGrowsInArenaAndReusesAfterReset )
         listValue.emplace_back( 0 );
         pFirstBuffer = listValue.data();
         for ( int32 index = 1; index < 100; ++index )
+        {
             listValue.emplace_back( index );
+        }
         SW_REQUIRE_EQUAL( size_t( 100 ), listValue.size() );
         SW_EXPECT_EQUAL( 99, listValue.back()._value );
         const vector<TrackedValue, FrameAllocator<TrackedValue>> listCopy{ listValue };
@@ -805,10 +807,14 @@ SW_TEST_CASE( VectorTest, RangeInsertMovesTheTailOnce )
     sw::vector<MoveCountedValue> list;
     list.reserve( kTail + kInsert );
     for ( int32 index = 0; index < kTail; ++index )
+    {
         list.emplace_back( 1000 + index );
+    }
     sw::vector<MoveCountedValue> listSource;
     for ( int32 index = 0; index < kInsert; ++index )
+    {
         listSource.emplace_back( index );
+    }
 
     MoveCountedValue::s_moveCount = 0;
     const auto iter               = list.insert( list.begin() + 2, listSource.begin(), listSource.end() );
@@ -818,9 +824,13 @@ SW_TEST_CASE( VectorTest, RangeInsertMovesTheTailOnce )
     SW_EXPECT_EQUAL( 1000, list[0]._value );
     SW_EXPECT_EQUAL( 1001, list[1]._value );
     for ( int32 index = 0; index < kInsert; ++index )
+    {
         SW_EXPECT_EQUAL( index, list[2 + index]._value );
+    }
     for ( int32 index = 2; index < kTail; ++index )
+    {
         SW_EXPECT_EQUAL( 1000 + index, list[kInsert + index]._value );
+    }
 }
 
 /**
@@ -875,7 +885,9 @@ SW_TEST_CASE( VectorTest, RangeInsertHandlesSelfRangeAndInputIterators )
         const int32 arrExpected[] = { 1, 1, 2, 3, 2, 3 };
         SW_REQUIRE_EQUAL( size_t( 6 ), list.size() );
         for ( size_t index = 0; index < list.size(); ++index )
+        {
             SW_EXPECT_EQUAL( arrExpected[index], list[index] );
+        }
     }
     {
         const int32       arrSource[] = { 7, 8, 9 };
@@ -884,7 +896,9 @@ SW_TEST_CASE( VectorTest, RangeInsertHandlesSelfRangeAndInputIterators )
         const int32 arrExpected[] = { 1, 7, 8, 9, 2 };
         SW_REQUIRE_EQUAL( size_t( 5 ), list.size() );
         for ( size_t index = 0; index < list.size(); ++index )
+        {
             SW_EXPECT_EQUAL( arrExpected[index], list[index] );
+        }
     }
     {
         sw::vector<string> list{ "a", "d" };

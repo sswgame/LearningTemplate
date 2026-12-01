@@ -134,7 +134,9 @@ namespace sw
         // 칸은 아틀라스 반 ÷ 2ⁿ 이다 — 하한은 그 꼴 가운데 하한 값 이상인 가장 작은 것.
         uint32 minTile = maxTile;
         while ( minTile / 2u >= MathUtil::max( minTileResolution, 1u ) )
+        {
             minTile /= 2u;
+        }
         _minTileResolution = minTile;
 
         const size_t requestCount = listRequest.size();
@@ -145,7 +147,9 @@ namespace sw
             const uint32 desired = listRequest[requestIndex]._desiredSize;
             uint32       size    = maxTile;
             while ( size / 2u >= minTile && size / 2u >= desired )
+            {
                 size /= 2u;
+            }
             _listSize[requestIndex] = size;
         }
         // 넓이가 넘치면 하한보다 큰 칸을 모두 반으로 — 크기 차례(우선순위 차례)가 그대로 남는다.
@@ -466,7 +470,9 @@ namespace sw
         using Internal                = ShadowSetupInternal;
         outFrame._contactShadowLights = kNoContactShadowLights;
         for ( float4& bound : outFrame._arrContactShadowBound )
+        {
             bound = float4{};
+        }
         float32 arrLight[kContactShadowChannelCount] = { -1.0f, -1.0f, -1.0f, -1.0f };
         uint32  channelCount                         = 0;
         // 두 바퀴 — 방향광(대개 해, 화면 전체에 닿는다)이 먼저 채널을 받는다.
@@ -548,14 +554,18 @@ namespace sw
     {
         outListView.clear();
         for ( const ShadowTileDraw& tile : listLocalTile )
+        {
             outListView.push_back( tile._viewProj );
+        }
     }
 
     uint32 FrameShadowData::appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutListView )
     {
         const uint32 first = static_cast<uint32>( inoutListView.size() );
         for ( const ShadowTileDraw& tile : view._arrCascadeTile )
+        {
             inoutListView.push_back( tile._viewProj );
+        }
         return first;
     }
 } // namespace sw

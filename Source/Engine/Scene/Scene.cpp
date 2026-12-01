@@ -1660,9 +1660,13 @@ namespace sw
         };
         remapPath( _baseScenePath );
         for ( auto& [objectID, prefabPath] : _mapPrefabSource )
+        {
             remapPath( prefabPath );
+        }
         for ( auto& [objectID, scenePath] : _mapSceneInstancePath )
+        {
             remapPath( scenePath );
+        }
         for ( SceneDocument::SceneObjectNode& node : _listUnresolvedEntity )
         {
             remapPath( node._prefab );

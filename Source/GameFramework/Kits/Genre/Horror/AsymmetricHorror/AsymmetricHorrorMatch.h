@@ -361,7 +361,7 @@ namespace sw
         uint32            getTick() const { return _tick; }
 
     private:
-        bool isValidSurvivor( int32 survivor ) const { return survivor >= 0 && survivor < static_cast<int32>( _listSurvivor.size() ); }
+        bool isValidSurvivor( int32 survivor ) const { return 0 <= survivor && survivor < static_cast<int32>( _listSurvivor.size() ); }
         bool isNear( const float3& from, const float3& to, float32 range ) const;
         void step( StepSeconds step );
         void stepKiller( StepSeconds step );

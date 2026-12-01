@@ -87,7 +87,7 @@ namespace sw
 
     hashed_string MonsterHuntMutagens::getMutagen( int32 group ) const
     {
-        return group >= 0 && group < getGroupCount() ? _listGroup[static_cast<size_t>( group )]._mutagenID : hashed_string{};
+        return 0 <= group && group < getGroupCount() ? _listGroup[static_cast<size_t>( group )]._mutagenID : hashed_string{};
     }
 
     int32 MonsterHuntMutagens::countMatches( int32 group ) const
@@ -136,7 +136,7 @@ namespace sw
 
     bool MonsterHuntMutagens::isValidSlot( int32 group, int32 slot ) const
     {
-        return group >= 0 && group < getGroupCount() && slot >= 0 && slot < static_cast<int32>( _listGroup[static_cast<size_t>( group )]._listSkill.size() );
+        return 0 <= group && group < getGroupCount() && 0 <= slot && slot < static_cast<int32>( _listGroup[static_cast<size_t>( group )]._listSkill.size() );
     }
 
     void MonsterHuntMutagens::serializeState( StateIO& io )

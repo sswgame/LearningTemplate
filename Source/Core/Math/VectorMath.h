@@ -100,7 +100,7 @@ namespace sw
     template <typename TVector, typename TScalar, size_t N>
     struct VectorBase
     {
-        static_assert( N >= 2 && N <= 4, "a vector has two to four components" );
+        static_assert( 2 <= N && N <= 4, "a vector has two to four components" );
 
         /** @brief 두 벡터 사이의 거리(유클리드)를 구합니다. */
         static TScalar getDistance( const TVector& from, const TVector& to ) noexcept { return MathUtil::sqrt( getDistanceSquared( from, to ) ); }

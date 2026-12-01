@@ -97,7 +97,9 @@ namespace sw
             FrameRenderState& state = renderer._state;
             FrameShadowData::collectLocalTileViews( state._frameShadow._listLocalTile, state._listShadowTileView );
             for ( const unique_ptr<FrameViewTarget>& pView : state._listView )
+            {
                 pView->_cascadeTileView = FrameShadowData::appendCascadeTileViews( pView->_shadow, state._listShadowTileView );
+            }
             constexpr RHIBufferUsage kReadUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
             constexpr uint32         kStride    = static_cast<uint32>( sizeof( float4x4 ) );
             const uint32             count      = static_cast<uint32>( state._listShadowTileView.size() );

@@ -88,7 +88,9 @@ namespace sw
                 for ( int32 bucketX = minBucketX; bucketX <= maxBucketX; ++bucketX )
                 {
                     for ( int32 slot = _listHead[static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) )]; slot >= 0; slot = _listNext[static_cast<size_t>( slot )] )
+                    {
                         function( slot );
+                    }
                 }
             }
         }

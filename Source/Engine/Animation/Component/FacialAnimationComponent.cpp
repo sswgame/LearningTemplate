@@ -559,12 +559,16 @@ namespace sw
             return;
         vector<hashed_string> listName;
         for ( const FacialPose& pose : getFacialRig().getExpressions() )
+        {
             listName.push_back( pose._name );
+        }
         vector<hashed_string> listMissing;
         if ( _pWrinkleMap->validateExpressions( span<const hashed_string>( listName.data(), listName.size() ), &listMissing ) )
             return;
         for ( const hashed_string& missing : listMissing )
+        {
             SW_LOG_ERROR_ID( "Facial.WrinkleExpressionUnknown", "Facial rig '%#': wrinkle source expression '%#' is not one of its expressions - it adds nothing", getFacialRigPath().c_str(), missing.c_str() );
+        }
     }
 
     void FacialAnimationComponent::computeWrinkles( const SkeletalAnimatorComponent* pAnimator, bool bDriving )

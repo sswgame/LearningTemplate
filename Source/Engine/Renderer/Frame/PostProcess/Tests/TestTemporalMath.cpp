@@ -26,7 +26,9 @@ namespace
 SW_TEST_CASE( TemporalMathTest, CatmullRomWeightsSumToOneAndInterpolateTexelCenters )
 {
     for ( uint32 step = 0; step < 10; ++step )
+    {
         SW_EXPECT_NEAR( 1.0f, TemporalMathTestUtil::sumCatmullRom( static_cast<float32>( step ) * 0.1f ), 1.0e-5f );
+    }
     SW_EXPECT_NEAR( 0.0f, TemporalMath::computeCatmullRomWeight0( 0.0f ), 1.0e-7f );
     SW_EXPECT_NEAR( 1.0f, TemporalMath::computeCatmullRomWeight1( 0.0f ), 1.0e-7f );
     SW_EXPECT_NEAR( 0.0f, TemporalMath::computeCatmullRomWeight2( 0.0f ), 1.0e-7f );

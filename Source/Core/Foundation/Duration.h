@@ -89,7 +89,7 @@ namespace sw
             {
                 const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
                 constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다
-                bInRange                      = nanoseconds > -kLimit && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
+                bInRange                      = -kLimit < nanoseconds && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
             }
             if ( bInRange == false )
                 return false;

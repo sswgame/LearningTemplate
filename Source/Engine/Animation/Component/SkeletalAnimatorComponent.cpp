@@ -951,7 +951,7 @@ namespace sw
         }
         const float32 playLength = pPlaying->getPlayLength();
         const bool    bFinite    = MathUtil::isNan( seconds ) == false && MathUtil::isInfinite( seconds ) == false;
-        const bool    bInRange   = seconds >= 0.0f && seconds <= playLength;
+        const bool    bInRange   = 0.0f <= seconds && seconds <= playLength;
         if ( bFinite == false || bInRange == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.CannotSeekTimeMust", "Cannot seek to %# s - the time must be within 0..%# s", seconds, playLength );

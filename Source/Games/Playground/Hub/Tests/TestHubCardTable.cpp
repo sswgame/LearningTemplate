@@ -117,7 +117,9 @@ SW_TEST_CASE( HubCardTableTest, SeatViewHidesTheOtherHand )
             SW_EXPECT_FALSE( game.getHand( 1 - seat ).containsID( cardID ) );
         }
         for ( const uint16 cardID : view._listPlayableCardID )
+        {
             SW_EXPECT_TRUE( game.getHand( seat ).containsID( cardID ) );
+        }
         SW_EXPECT_EQUAL( 7, view._opponentCardCount );
         SW_EXPECT_EQUAL( game.getTopCard()._id, view._topCardID );
         SW_EXPECT_TRUE( seat == game.getCurrentPlayer() || view._listPlayableCardID.empty() );
@@ -200,14 +202,20 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
             {
                 const vector<FakeNetPeers::Sent> listSent = arrClient[index]._peers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : listSent )
+                {
                     server.receive( index, sent._bytes );
+                }
             }
             server._manager.update( 1.0f / 60.0f );
             const vector<FakeNetPeers::Sent> listOut = server._peers.takeSent();
             for ( const FakeNetPeers::Sent& sent : listOut )
+            {
                 arrClient[sent._connectionID].receive( 0, sent._bytes );
+            }
             for ( HubCardTestWorld& client : arrClient )
+            {
                 client._manager.update( 1.0f / 60.0f );
+            }
         }
     };
 

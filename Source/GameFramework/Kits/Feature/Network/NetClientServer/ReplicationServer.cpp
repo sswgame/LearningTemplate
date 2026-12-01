@@ -132,7 +132,9 @@ namespace sw
         for ( NetEntityState& entity : _listPendingEntity )
         {
             while ( oldIndex < listOld.size() && listOld[oldIndex]._entityID < entity._entityID )
+            {
                 ++oldIndex;
+            }
             NetEntityState* const pOld       = oldIndex < listOld.size() && listOld[oldIndex]._entityID == entity._entityID ? &listOld[oldIndex] : nullptr;
             const bool            bUnchanged = pOld != nullptr && pOld->_typeID == entity._typeID && pOld->_buffer == entity._buffer;
             entity._revision                 = bUnchanged ? pOld->_revision : ++_lastRevision;
@@ -219,11 +221,15 @@ namespace sw
                 continue; // 사라졌거나, 깨어 있어 후보로 다시 물었다
             const uint32 worldIndex = static_cast<uint32>( worldIt - world._listEntity.begin() );
             while ( evaluatedCursor < listEvaluated.size() && listEvaluated[evaluatedCursor]._worldIndex < worldIndex )
+            {
                 listMerged.push_back( listEvaluated[evaluatedCursor++] );
+            }
             listMerged.push_back( NetRelevantEntity{ worldIndex, record._priority } );
         }
         while ( evaluatedCursor < listEvaluated.size() )
+        {
             listMerged.push_back( listEvaluated[evaluatedCursor++] );
+        }
         client._bFullyEvaluated = SW_TRUE;
 
         // 받는 쪽이 이미 지금 판을 가진 휴면 엔티티는 기준에서 그대로 둔다 — 받는 쪽이 가질 목록(사라짐 판정)에는 들지만 우선도 · 델타 후보에서는 빠진다.

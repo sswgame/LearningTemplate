@@ -160,7 +160,9 @@ namespace sw::editor
                 unordered_map<string, size_t> mapMoveIndex;
                 mapMoveIndex.reserve( inoutPlan._listOldID.size() );
                 for ( size_t moveIndex = 0; moveIndex < inoutPlan._listOldID.size(); ++moveIndex )
+                {
                     mapMoveIndex.emplace( inoutPlan._listOldID[moveIndex], moveIndex );
+                }
                 // 참조자 파일 목록(지금 id) — 파일 하나가 여러 원본을 적어도 한 번 고친다
                 vector<string>        listReferrerID;
                 unordered_set<string> uniqueReferrerID;
@@ -240,7 +242,9 @@ namespace sw::editor
                 // 옮기기마다 목록을 훑지 않는다(폴더를 옮기면 옮기는 파일 수의 제곱) — 곁 파일 경로는 원본 경로에 접미를 붙인 것이라 구분자만 맞추면 같은 글이다.
                 unordered_set<string> uniqueSource;
                 for ( const EditorAssetMove& move : listMove )
+                {
                     uniqueSource.insert( move._sourceAbs.str() );
+                }
                 for ( const EditorAssetMove& move : listMove )
                 {
                     const AbsolutePath sidecar = AssetMeta::makePath( move._sourceAbs );
@@ -778,7 +782,9 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax1024> stuckText;
                 for ( const string& stuck : listStuck )
+                {
                     stuckText.appendFormat( "%#%#", stuckText.size() == 0 ? "" : ", ", stuck );
+                }
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and %# file(s) could not be put back - fix by hand: %#", outPlan._failure, listStuck.size(),
                                  stuckText.view() );
             }
@@ -795,11 +801,15 @@ namespace sw::editor
         vector<string> listChanged = outPlan._listOldID;
         listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
         for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : listRewrite )
+        {
             listChanged.push_back( rewrite._referrerID );
+        }
         inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
         for ( size_t index = 0; index < outPlan._listOldID.size(); ++index )
+        {
             (void)AssetRegistry::move( outPlan._listOldID[index], outPlan._listNewID[index] );
+        }
         outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
@@ -808,7 +818,9 @@ namespace sw::editor
             EditorAssetMoveEvent event{ outPlan._listOldID, outPlan._listNewID, {} };
             event._listRewrittenID.reserve( referrerRewriteCount );
             for ( size_t index = 0; index < referrerRewriteCount; ++index )
+            {
                 event._listRewrittenID.push_back( listRewrite[index]._referrerID );
+            }
             pWorkspace->notifyAssetsMoved( event );
         }
         if ( outPlan._listMove.size() == 1 )

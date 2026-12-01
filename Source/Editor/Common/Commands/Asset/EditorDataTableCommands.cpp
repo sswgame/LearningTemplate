@@ -223,9 +223,13 @@ namespace sw::editor
     void EditorDataTableCommands::collectLocalizationFiles( const LocalizationSheet& sheet, vector<DiskPath>& outListPath )
     {
         for ( const DiskPath& tablePath : sheet._listTablePath )
+        {
             outListPath.push_back( tablePath );
+        }
         for ( const string& culture : sheet._listCulture )
+        {
             outListPath.push_back( LocalizationProject::makeTranslationPath( sheet._projectPath, culture ) );
+        }
     }
 
     bool EditorDataTableCommands::saveLocalizationProject( AssetWriter& writer, LocalizationSheet& inoutSheet )

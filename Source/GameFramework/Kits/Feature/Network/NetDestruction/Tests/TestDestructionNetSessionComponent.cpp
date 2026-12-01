@@ -174,7 +174,9 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonF
     writer.writeVarUint( 5u );
     writer.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
     for ( int32 index = 0; index < 6; ++index )
+    {
         writer.writeFloat( index == 5 ? 1.0f : 0.0f ); // 나머지 자리 · 회전(w = 1)
+    }
     writer.writeBool( false );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
 }

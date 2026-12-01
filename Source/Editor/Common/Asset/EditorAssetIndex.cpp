@@ -457,7 +457,9 @@ namespace sw::editor
         else
         {
             for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
+            {
                 job( fileIndex, listRead[fileIndex] );
+            }
         }
 
         outData._mapEntry.reserve( fileCount );

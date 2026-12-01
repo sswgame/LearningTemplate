@@ -190,7 +190,7 @@ namespace sw
         bool bCheckpointsValid = _checkpoints.isConsistent();
         for ( const CheckpointRecord& record : _checkpoints.getActivated() )
         {
-            const bool bInStage = _pStage != nullptr && record._order >= 0 && record._order < static_cast<int32>( _pStage->_listCheckpoint.size() );
+            const bool bInStage = _pStage != nullptr && 0 <= record._order && record._order < static_cast<int32>( _pStage->_listCheckpoint.size() );
             bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_listCheckpoint[static_cast<size_t>( record._order )] == record._id;
         }
         if ( io.check( bCheckpointsValid && ( _state == ActionStageState::NotStarted || _pStage != nullptr ) ) == false )

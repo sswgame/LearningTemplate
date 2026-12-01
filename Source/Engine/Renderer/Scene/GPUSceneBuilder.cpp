@@ -437,7 +437,9 @@ namespace sw
         _listScratchBatchCount.resize( opaqueBatchCount );
         const vector<GPUMeshBatch>& listBatchBefore = _snapshot.getAllBatches();
         for ( uint32 batchIndex = 0; batchIndex < opaqueBatchCount; ++batchIndex )
+        {
             _listScratchBatchCount[batchIndex] = listBatchBefore[batchIndex]._instanceCount;
+        }
         for ( const uint32 candidateIndex : _listMembershipLeave )
         {
             const uint32 order     = candidateIndex < _listCandidateToInstance.size() ? _listCandidateToInstance[candidateIndex] : kInvalidCandidateIndex;
@@ -551,7 +553,9 @@ namespace sw
         _bInstanceOrderChanged = SW_TRUE;
         // 새 배치의 머리 원소는 첫 구성원의 것이다(`emitBatch` 와 같다 — 렌더 스레드가 상수 버퍼 · 텍스처 슬롯을 그 원소의 사본으로 채운다).
         for ( uint32 batchIndex = opaqueBatchCount; batchIndex < patchedBatchCount; ++batchIndex )
+        {
             listBatch[batchIndex]._materialIndex = pendingJob[_listInstanceSrcIndex[listBatch[batchIndex]._instanceBase]]._materialIndex;
+        }
         // 원소 표는 배치 구간과 나란하다 — 회수 스탬프가 지금 구성원의 원소를 보도록 새 구간으로 다시 쓴다(투명 꼬리는 재방출이 붙인다).
         _batchElementTable.clear();
         for ( uint32 batchIndex = 0; batchIndex < patchedBatchCount; ++batchIndex )
@@ -559,7 +563,9 @@ namespace sw
             const GPUMeshBatch& batch = listBatch[batchIndex];
             _batchElementTable.beginBatch();
             for ( uint32 order = batch._instanceBase; order < batch._instanceBase + batch._instanceCount; ++order )
+            {
                 _batchElementTable.appendElement( pendingJob[_listInstanceSrcIndex[order]]._materialIndex );
+            }
         }
 
         // 4) 움직인 칸(들고 나지 않은 더티)은 제자리 갱신, 투명 꼬리는 새 차례 뒤에 다시 방출한다(불투명 차례 수가 바뀌었을 수 있다).
@@ -730,7 +736,7 @@ namespace sw
         // 불투명 메시만이다 — 투명은 정렬이 배치 안 인스턴스 번호 순서(`instance_sort.hlsl`)라 단계 배치로 나누면 단계 사이 블렌딩 순서가 깨지고 디더 대상도 아니다.
         // 스킨 칸 · 구간 메시는 컴포넌트가 고른 단계를 그린다(`MeshLODSubsystem::isGPUSelectable` — CPU 선택과 같은 규칙). LOD 를 가진 메시에 VAT 는 없다(`Mesh::setLODs` 가 거절한다).
         const uint32 levelCount     = pMesh->getLODCount();
-        const bool   bGroupableMesh = levelCount > 1 && levelCount <= kGPULODMaxLevels && MeshLODSubsystem::isGPUSelectable( *pMesh, candidate._skinSlot );
+        const bool   bGroupableMesh = 1 < levelCount && levelCount <= kGPULODMaxLevels && MeshLODSubsystem::isGPUSelectable( *pMesh, candidate._skinSlot );
         const bool   bOpaque        = static_cast<BlendMode>( candidate._blendMode ) != BlendMode::Transparent;
         if ( bGroupableMesh == false || bOpaque == false )
             return;
@@ -2216,7 +2222,9 @@ namespace sw
                     // 구성원 고치기가 키로 배치를 찾는다. LOD 단계 배치(머리 뒤에 붙었다)는 메시가 널인 키라 어떤 후보와도 같지 않다.
                     _opaqueBatchKey.append( key );
                     while ( _opaqueBatchKey.size() < _snapshot.getAllBatches().size() )
+                    {
                         _opaqueBatchKey.append( SortKey{} );
+                    }
                     batchStart = entryIndex;
                 }
             }

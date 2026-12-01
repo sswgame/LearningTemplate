@@ -138,7 +138,9 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> note;
                 for ( const string& word : listArgument )
+                {
                     note.appendFormat( "%#%#", note.size() == 0 ? "" : " ", word );
+                }
                 AbsolutePath directory;
                 if ( BugReport::capture( BugReport::makeInputs( note.view() ), directory ) == false )
                 {
@@ -207,7 +209,9 @@ namespace sw
                     return false;
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
+                {
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
+                }
                 if ( pHost->playSessionInput( engine::getSubsystem<InputSubsystem>(), folder.join( BugReport::kInputFileName ) ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;

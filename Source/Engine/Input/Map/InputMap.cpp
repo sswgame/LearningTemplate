@@ -366,7 +366,9 @@ namespace sw
         outListLayer.clear();
         outListLayer.reserve( _listLayerStack.size() );
         for ( const LayerStackEntry& entry : _listLayerStack )
+        {
             outListLayer.push_back( entry._name );
+        }
     }
 
     void InputMap::collectEnabledLayers( vector<hashed_string>& outListLayer ) const
@@ -685,7 +687,7 @@ namespace sw
     bool InputMap::setDoubleClickTime( Duration time )
     {
         const float32 seconds = time.toSecondsFloat32();
-        const bool    bValid  = time >= InputMapDefaults::kDoubleClickMinSeconds && time <= InputMapDefaults::kDoubleClickMaxSeconds;
+        const bool    bValid  = InputMapDefaults::kDoubleClickMinSeconds <= time && time <= InputMapDefaults::kDoubleClickMaxSeconds;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick", "InputMap: refused double click time %# - it must be within [%#, %#]", seconds, InputMapDefaults::kDoubleClickMinSeconds.toSeconds(), InputMapDefaults::kDoubleClickMaxSeconds.toSeconds() );
@@ -697,7 +699,7 @@ namespace sw
 
     bool InputMap::setDoubleClickMaxDistance( float32 pixels )
     {
-        const bool bValid = pixels >= 0.0f && pixels <= InputMapDefaults::kDoubleClickDistanceMax;
+        const bool bValid = 0.0f <= pixels && pixels <= InputMapDefaults::kDoubleClickDistanceMax;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick2", "InputMap: refused double click distance %# - it must be within [0, %#]", pixels, InputMapDefaults::kDoubleClickDistanceMax );
@@ -709,7 +711,7 @@ namespace sw
 
     bool InputMap::setDragThreshold( float32 pixels )
     {
-        const bool bValid = pixels >= 0.0f && pixels <= InputMapDefaults::kDragThresholdMax;
+        const bool bValid = 0.0f <= pixels && pixels <= InputMapDefaults::kDragThresholdMax;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDragThreshold", "InputMap: refused drag threshold %# - it must be within [0, %#]", pixels, InputMapDefaults::kDragThresholdMax );
@@ -722,7 +724,7 @@ namespace sw
     bool InputMap::setHoldThreshold( Duration threshold )
     {
         const float32 seconds = threshold.toSecondsFloat32();
-        const bool    bValid  = threshold >= InputMapDefaults::kHoldThresholdMinSeconds && threshold <= InputMapDefaults::kHoldThresholdMaxSeconds;
+        const bool    bValid  = InputMapDefaults::kHoldThresholdMinSeconds <= threshold && threshold <= InputMapDefaults::kHoldThresholdMaxSeconds;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "InputMap.InputMapRefusedHoldThreshold", "InputMap: refused hold threshold %# - it must be within [%#, %#]", seconds, InputMapDefaults::kHoldThresholdMinSeconds.toSeconds(), InputMapDefaults::kHoldThresholdMaxSeconds.toSeconds() );

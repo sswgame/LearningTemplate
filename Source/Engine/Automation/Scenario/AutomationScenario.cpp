@@ -273,7 +273,7 @@ namespace sw
     {
         for ( const AdvanceSpan& span : _listAdvanceSpan )
         {
-            if ( frameIndex >= span._firstFrame && frameIndex < span._firstFrame + span._frameCount )
+            if ( span._firstFrame <= frameIndex && frameIndex < span._firstFrame + span._frameCount )
                 return true;
         }
         return false;
@@ -319,7 +319,9 @@ namespace sw
         for ( AutomationStep& step : _listStep )
         {
             for ( AutomationAttribute& attribute : step._listAttribute )
+            {
                 attribute._value = StringUtil::replace( attribute._value, kAutomationOutputToken, outputDirectory );
+            }
         }
     }
 
@@ -377,7 +379,7 @@ namespace sw
             float32    seconds = 0.0f;
             Duration   timeout{};
             const bool bParsed  = StringUtil::parseFloat( string_view{ pText }, seconds ) && Duration::parseKeyUnit( "wallTimeoutSeconds", seconds, timeout );
-            const bool bInRange = bParsed && timeout > Duration::zero() && timeout < AutomationTimeLimits::kClockHoldTimeout;
+            const bool bInRange = bParsed && Duration::zero() < timeout && timeout < AutomationTimeLimits::kClockHoldTimeout;
             if ( bInRange == false )
                 return unexpected( Internal::makeValueError( "must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)", name, pText ) );
             _wallTimeout = timeout;

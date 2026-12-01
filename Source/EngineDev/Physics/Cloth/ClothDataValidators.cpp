@@ -20,7 +20,7 @@ namespace sw
             {
                 for ( const uint32 count : static_cast<const ClothComponent*>( pInstance )->getLODIterationCounts() )
                 {
-                    if ( count >= ClothComponent::kMinIterationCount && count <= ClothComponent::kMaxIterationCount )
+                    if ( ClothComponent::kMinIterationCount <= count && count <= ClothComponent::kMaxIterationCount )
                         continue;
                     context.addError( string( "_listLODIterationCount has a value outside 1..32 - solver iterations must be 1 to 32" ) );
                     return;

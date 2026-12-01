@@ -115,7 +115,9 @@ namespace sw::editor
         if ( writer.validateSave( listPath ) == false || saveDocument( writer ) == false )
             return false;
         for ( const DiskPath& path : listPath )
+        {
             writer.capture( path );
+        }
         clearDocumentDirty();
         onDocumentSaved();
         return true;
@@ -126,7 +128,9 @@ namespace sw::editor
         vector<DiskPath> listPath;
         collectFilesToSave( listPath );
         for ( const DiskPath& path : listPath )
+        {
             getAssetWriter().capture( path );
+        }
     }
 
     void EditorDocumentPanelBase::applyCloseChoice( EditorUnsavedChoice choice )

@@ -143,7 +143,9 @@ namespace
             {
                 const vector<FakeNetPeers::Sent> listSent = _listClient[index]->_peers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : listSent )
+                {
                     (void)_server.handleMessage( static_cast<int32>( index ), sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered );
+                }
             }
             _server.update( vector<HousingNetPlotRef>{ _pServerPlot->makeNetPlot() } );
             const vector<FakeNetPeers::Sent> listOut = _serverPeers.takeSent();

@@ -38,5 +38,5 @@ SW_TEST_CASE( WeatherShelterTest, RoofClosesTheSky )
     SW_EXPECT_NEAR( 0.0f, WeatherShelter::computeSkyOpenness( manager, inside, WeatherShelter::kShelterDistance ), 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, WeatherShelter::computeSkyOpenness( manager, outside, WeatherShelter::kShelterDistance ), 1.0e-6f );
     const float32 edgeOpenness = WeatherShelter::computeSkyOpenness( manager, edge, WeatherShelter::kShelterDistance );
-    SW_EXPECT_TRUE( edgeOpenness > 0.0f && edgeOpenness < 1.0f );
+    SW_EXPECT_TRUE( 0.0f < edgeOpenness && edgeOpenness < 1.0f );
 }

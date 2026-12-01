@@ -525,8 +525,8 @@ SW_TEST_CASE( GeometryCutTest, CapClosesHoleFacingOutward )
     for ( uint32 vertex = 0; vertex < cap.getVertexCount(); ++vertex )
     {
         Util::expectNear( float3::UnitY, cap._listNormal[vertex], 1.0e-5f );
-        SW_EXPECT_TRUE( cap._listUV[vertex]._x >= -1.0e-5f && cap._listUV[vertex]._x <= 1.0f + 1.0e-5f );
-        SW_EXPECT_TRUE( cap._listUV[vertex]._y >= -1.0e-5f && cap._listUV[vertex]._y <= 1.0f + 1.0e-5f );
+        SW_EXPECT_TRUE( -1.0e-5f <= cap._listUV[vertex]._x && cap._listUV[vertex]._x <= 1.0f + 1.0e-5f );
+        SW_EXPECT_TRUE( -1.0e-5f <= cap._listUV[vertex]._y && cap._listUV[vertex]._y <= 1.0f + 1.0e-5f );
     }
     for ( uint32 triangle = 0; triangle < cap.getTriangleCount(); ++triangle )
     {

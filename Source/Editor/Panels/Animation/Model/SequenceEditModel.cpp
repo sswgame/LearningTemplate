@@ -67,9 +67,9 @@ namespace sw::editor
                     return index;
                 if ( index == fromIndex )
                     return toIndex;
-                if ( fromIndex < toIndex && index > fromIndex && index <= toIndex )
+                if ( fromIndex < toIndex && fromIndex < index && index <= toIndex )
                     return index - 1;
-                if ( toIndex < fromIndex && index >= toIndex && index < fromIndex )
+                if ( toIndex < fromIndex && toIndex <= index && index < fromIndex )
                     return index + 1;
                 return index;
             }
@@ -836,7 +836,7 @@ namespace sw::editor
 
     bool SequenceEditModel::isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex )
     {
-        const bool bTransformRotation = track._kind == SequenceTrackKind::Transform && channelIndex >= 3 && channelIndex < 6;
+        const bool bTransformRotation = track._kind == SequenceTrackKind::Transform && 3 <= channelIndex && channelIndex < 6;
         const bool bLensFieldOfView   = track._kind == SequenceTrackKind::CameraLens && channelIndex == 0;
         return bTransformRotation || bLensFieldOfView;
     }

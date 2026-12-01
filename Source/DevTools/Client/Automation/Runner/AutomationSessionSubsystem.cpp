@@ -267,7 +267,9 @@ namespace sw
         vector<GlobalVariableInfo*> listVariable;
         engine::getSubsystem<GlobalVariableManager>().collectVariables( listVariable );
         for ( const GlobalVariableInfo* pVariable : listVariable )
+        {
             _listStartVariable.emplace_back( pVariable->_name, pVariable->getValueAsString() );
+        }
         // 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
@@ -321,7 +323,9 @@ namespace sw
             (void)AutomationStageResetRegistry::resetAll();
             // 앞 단계의 사본 폴더를 거둔다 — 패널 · 문서를 새로 만든 뒤라 연 파일이 없다. 남기면 이 프로세스의 색인 · Quick Open 이 원본과 같은 이름의 사본을 집는다.
             for ( const AutomationScratchFolder& folder : _pRunner->getScenario().getTestOptions()._listScratchFolder )
+            {
                 (void)AutomationScratchWorkspace::discard( folder ); // 못 지우면 경고가 남는다 — 다음 단계의 prepare 는 자기 사본만 새로 만든다
+            }
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
             SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( SystemMonotonicClock::get().now() - resetStart ).toMilliseconds() ) );
@@ -335,7 +339,9 @@ namespace sw
         if ( const vector<string> listRejected = collectRejectedStaticRegistrations(); listRejected.empty() == false && _pRunner->isActive() )
         {
             for ( const string& rejectedLine : listRejected )
+            {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.RejectedRegistration", "[Scenario] %#", rejectedLine.c_str() );
+            }
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( "a static registration was rejected at startup: %#", listRejected.front() );
             _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
@@ -354,7 +360,9 @@ namespace sw
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
             vector<string> listStageGlobal;
             for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestOptions()._listLaunchVariable )
+            {
                 listStageGlobal.push_back( variable._name );
+            }
             engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( listStageGlobal ) );
             for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestOptions()._listLaunchVariable )
             {
@@ -607,7 +615,9 @@ namespace sw
                             static_cast<uint32>( _pChain->getSkippedResultCount() ), static_cast<uint32>( _pChain->getSkippedStageCount() ) );
             // 체인 끝 표 — 진 단계마다 판정 값 한 줄(실행기의 끝 줄 · 보고와 같은 값이다).
             for ( const string& failedLine : _pChain->describeFailedStages() )
+            {
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainFailedStage", "[Scenario] chain failed stage %#", failedLine.c_str() );
+            }
         }
         return getAutomationExitCode( _pChain->getFinalResult() );
     }

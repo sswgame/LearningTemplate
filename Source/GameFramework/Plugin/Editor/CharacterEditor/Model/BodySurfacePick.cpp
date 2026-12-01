@@ -18,7 +18,9 @@ namespace sw::editor
         outSurface._listPosition.resize( listVertex.size() );
         // 모프는 레스트(바인드) 자리에 먼저 더한다 — 스키닝 컴퓨트와 같은 차례다. 그 자리를 _listPosition 에 잠시 둔다.
         for ( size_t index = 0; index < listVertex.size(); ++index )
+        {
             outSurface._listPosition[index] = float3{ listVertex[index]._arrPosition[0], listVertex[index]._arrPosition[1], listVertex[index]._arrPosition[2] };
+        }
         if ( listMorphWeight.size() == listMorphTarget.size() )
         {
             for ( size_t target = 0; target < listMorphTarget.size(); ++target )
@@ -52,7 +54,7 @@ namespace sw::editor
         for ( uint32 index = 0; index < static_cast<uint32>( listSection.size() ); ++index )
         {
             const MeshSection& section = listSection[index];
-            if ( firstIndex >= section._firstIndex && firstIndex < section._firstIndex + section._indexCount )
+            if ( section._firstIndex <= firstIndex && firstIndex < section._firstIndex + section._indexCount )
                 return index;
         }
         return nullopt;

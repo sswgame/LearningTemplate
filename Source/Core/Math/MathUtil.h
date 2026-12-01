@@ -271,7 +271,7 @@ namespace sw
          */
         [[nodiscard]] static SW_INLINE float32 wrapAngle( const float32 radians ) noexcept
         {
-            if ( radians >= -kPi && radians <= kPi )
+            if ( -kPi <= radians && radians <= kPi )
                 return radians;
             return ::remainderf( radians, kTwoPi );
         }

@@ -57,7 +57,9 @@ namespace sw
                     appendMember( slot );
             }
             for ( ; enterCursor < _listEnter.size() && _listEnter[enterCursor]._batchIndex == batchIndex; ++enterCursor )
+            {
                 appendMember( _listEnter[enterCursor]._slot );
+            }
             batch._instanceCount = static_cast<uint32>( outListOrder.size() ) - batch._instanceBase;
             const bool bLODLevel = bFresh == false && oldCount == 0u && batch._lodLevelCount == 0u;
             if ( bLODLevel == false )

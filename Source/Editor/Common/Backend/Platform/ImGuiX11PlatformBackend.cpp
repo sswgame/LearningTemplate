@@ -387,7 +387,7 @@ namespace sw::editor
         /** @brief ImGui 커서의 X 커서입니다(처음 쓸 때 만든다). 주 창 몫만 다루는 `GenericWindow::setCursorShape` 대신 쓰는 까닭은 떼어 낸 창에도 걸어야 해서다 - X 커서는 창마다 걸린다(GLFW 백엔드도 뷰포트마다 건다). */
         Cursor getOrCreateCursor( ImGuiMouseCursor cursor )
         {
-            const int32 index = cursor >= 0 && cursor < ImGuiMouseCursor_COUNT ? cursor : ImGuiMouseCursor_Arrow;
+            const int32 index = 0 <= cursor && cursor < ImGuiMouseCursor_COUNT ? cursor : ImGuiMouseCursor_Arrow;
             if ( _arrCursor[index] == 0 )
                 _arrCursor[index] = XCreateFontCursor( _pDisplay, kArrFontCursorID[static_cast<ImGuiMouseCursor_>( index )] );
             return static_cast<Cursor>( _arrCursor[index] );

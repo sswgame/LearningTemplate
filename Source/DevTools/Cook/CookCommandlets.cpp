@@ -309,7 +309,9 @@ namespace sw
                 if ( bCommandLineBackend == false )
                 {
                     for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                    {
                         listFormat.push_back( info._backend );
+                    }
                 }
                 IShaderCookService* const pService    = requireShaderCookService( "--verify-shaders" );
                 const bool                bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat );

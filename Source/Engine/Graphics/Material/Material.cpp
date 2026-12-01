@@ -87,7 +87,9 @@ namespace sw
                 for ( uint32 combo = 0; combo < comboCount; ++combo )
                 {
                     for ( size_t bit = 0; bit < listRuntimeSwitch.size(); ++bit )
+                    {
                         variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0 ? 1 : 0;
+                    }
                     Material::computeShaderDefines( desc, listProperty, variantDesc, qualityLevel, maxShaderLOD, listDefine );
                     if ( VectorUtil::contains( outListDefine, listDefine ) == false )
                         outListDefine.push_back( listDefine );
@@ -1121,7 +1123,9 @@ namespace sw
         MaterialInternal::collectRuntimeSwitchDefines( _desc, _data._listProperty, _qualityLevel, _maxShaderLOD, outListDefine );
         outListPermutationHash.clear();
         for ( const vector<string>& listDefine : outListDefine )
+        {
             outListPermutationHash.push_back( computePermutationHash( listDefine ) );
+        }
     }
 
     void Material::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
@@ -1139,7 +1143,9 @@ namespace sw
         MaterialPermutationDef baseDesc     = _desc._permutations;
         uint32                 runtimeCount = 0;
         for ( const MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+        {
             runtimeCount += entry._bShaderFeature == SW_FALSE ? 1u : 0u;
+        }
         // 상한을 넘은 머티리얼은 끈 조합이 쿠킹되지 않는다(`collectRuntimeSwitchVariants`) — 에셋 상태를 기본으로 둔다.
         if ( runtimeCount <= kMaxRuntimeStaticSwitchCount )
         {

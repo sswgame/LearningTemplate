@@ -70,6 +70,8 @@ SW_TEST_CASE( ID128Test, HashContainerKey )
     unordered_set<sw::GUID> setGUID;
     constexpr int32         kCount = 100;
     for ( int32 index = 0; index < kCount; ++index )
+    {
         SW_EXPECT_TRUE( setGUID.insert( sw::GUID::create() ).second );
+    }
     SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), setGUID.size() );
 }

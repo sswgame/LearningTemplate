@@ -86,7 +86,7 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
     const uint64 builtBeforeFar = pTerrain->getChunkMeshBuildCount().get();
     (void)pTerrain->updateLODs( farPosition );
     const uint64 builtByFar = pTerrain->getChunkMeshBuildCount().get() - builtBeforeFar;
-    SW_EXPECT_TRUE( builtByFar > 0 && builtByFar < chunkCount );
+    SW_EXPECT_TRUE( 0 < builtByFar && builtByFar < chunkCount );
 }
 
 /**

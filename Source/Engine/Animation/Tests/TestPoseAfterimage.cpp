@@ -82,7 +82,9 @@ SW_TEST_CASE( PoseAfterimageTest, FrozenPoseSurvivesTheNextEvaluation )
 
     SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1 ) );
     for ( uint32 phase = 0; phase < static_cast<uint32>( AnimationPhase::Count ); ++phase )
+    {
         pMesh->runAnimationPhase( static_cast<AnimationPhase>( phase ) );
+    }
     pMesh->finishAnimationFrame();
     SW_EXPECT_NEAR( 0.7f, pMesh->getLocalPose().getBoneTransform( 1 )._translation._y, 1e-6f );
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2 ) ); // 더러움이 풀려 다음 프레임은 쉰다

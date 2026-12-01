@@ -689,7 +689,7 @@ namespace
             vector<const map<string, Row>::value_type*> listMatch;
             for ( const auto& entry : _mapRow )
             {
-                const bool bInRange = entry.first >= first && entry.first < last && ( bDescending || entry.first > cursor );
+                const bool bInRange = first <= entry.first && entry.first < last && ( bDescending || entry.first > cursor );
                 if ( bInRange )
                     listMatch.push_back( &entry );
             }

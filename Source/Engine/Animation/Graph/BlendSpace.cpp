@@ -109,7 +109,9 @@ namespace sw
                             continue; // 이 변의 안쪽(또는 연장선 위)이라 보이지 않는다
                         bool bInner = false;
                         for ( size_t otherIndex = 0; otherIndex < triangleCount && bInner == false; ++otherIndex )
+                        {
                             bInner = hasDirectedEdge( inoutListTriangle[otherIndex], arrTo[edge], arrFrom[edge] );
+                        }
                         if ( bInner == false )
                             inoutListTriangle.push_back( GridTriangle{ arrTo[edge], arrFrom[edge], pointIndex } );
                     }
@@ -176,16 +178,22 @@ namespace sw
                 }
                 uint32 apex = 2;
                 while ( apex < listUnique.size() && orient( listUnique[0], listUnique[1], listUnique[apex] ) == 0 )
+                {
                     ++apex;
+                }
                 if ( apex >= listUnique.size() )
                     return; // 모두 한 줄이다
                 vector<GridTriangle> listTriangle;
                 addFan( listUnique, apex, listTriangle );
                 for ( uint32 pointIndex = apex + 1; pointIndex < static_cast<uint32>( listUnique.size() ); ++pointIndex )
+                {
                     addOutsidePoint( listUnique, pointIndex, listTriangle );
+                }
                 makeDelaunay( listUnique, listTriangle );
                 for ( const GridTriangle& triangle : listTriangle )
+                {
                     outListTriangle.push_back( BlendSpaceTriangle{ listUnique[triangle._a]._sample, listUnique[triangle._b]._sample, listUnique[triangle._c]._sample } );
+                }
             }
 
             /** @brief 1D 가중치입니다. 표본은 x 오름차순입니다. */

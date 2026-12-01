@@ -124,17 +124,25 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
     {
         sw::StateIO io( written );
         for ( sw::Duration duration : listDuration )
+        {
             io.value( duration );
+        }
         for ( sw::MonotonicNanoseconds time : listMonotonic )
+        {
             io.value( time );
+        }
         sw::UnixMilliseconds copy = unixTime;
         io.value( copy );
     }
     sw::Archive byHand;
     for ( const sw::Duration& duration : listDuration )
+    {
         byHand << duration.toNanoseconds();
+    }
     for ( const sw::MonotonicNanoseconds& time : listMonotonic )
+    {
         byHand << time.count();
+    }
     byHand << unixTime.count(); // 밀리초 틱 수 그대로다(나노초로 바꾸지 않는다)
     SW_REQUIRE_TRUE( written.getSize() == byHand.getSize() );
     SW_EXPECT_TRUE( std::memcmp( written.getData(), byHand.getData(), written.getSize() ) == 0 );

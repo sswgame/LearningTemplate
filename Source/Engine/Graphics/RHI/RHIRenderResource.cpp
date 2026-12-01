@@ -98,7 +98,9 @@ namespace sw
         void broadcastInternal( FnNotify&& notify )
         {
             for ( RHIRenderResource* pResource : copyResourcesInternal() )
+            {
                 notifyOneInternal( pResource, notify );
+            }
         }
     } // namespace
 
@@ -114,7 +116,9 @@ namespace sw
         const std::thread::id thisThread              = std::this_thread::get_id();
         bool                  bDestroyedWhileNotified = false;
         for ( const RenderResourceRegistry::NotifiedEntry& entry : getRegistryInternal()._listNotified )
+        {
             bDestroyedWhileNotified = bDestroyedWhileNotified || ( entry._pResource == this && entry._thread != thisThread );
+        }
         SW_LOG_ASSERT( bDestroyedWhileNotified == false,
                        "A render resource was destroyed on another thread while the device notified it (release · init) - drain asset loading before swapping or shutting down the device" );
         unordered_set<RHIRenderResource*>& registry = getRegistryInternal()._uniqueSetResource;
@@ -172,7 +176,9 @@ namespace sw
                     const auto prepare = []( RHIRenderResource* pResource )
                     { pResource->prepareRHI(); };
                     for ( uint32 index = start; index < end; ++index )
+                    {
                         notifyOneInternal( _pResource[index], prepare );
+                    }
                 }
             };
             PrepareJob job{ listResource.data() };

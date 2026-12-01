@@ -209,7 +209,9 @@ namespace sw
             _listLocalBound.clear();
             _contactShadowLights = kNoContactShadowLights;
             for ( float4& bound : _arrContactShadowBound )
+            {
                 bound = float4{};
+            }
         }
 
         /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).

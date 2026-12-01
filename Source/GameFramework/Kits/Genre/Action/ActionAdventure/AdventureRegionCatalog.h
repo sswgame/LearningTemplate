@@ -53,7 +53,7 @@ namespace sw
         vector<AdventureSpawnDef> _listBossSpawn{};
         vector<hashed_string>     _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(조건이 맞을 때 받는다)
 
-        bool contains( const float2& position ) const { return position._x >= _min._x && position._x <= _max._x && position._y >= _min._y && position._y <= _max._y; }
+        bool contains( const float2& position ) const { return _min._x <= position._x && position._x <= _max._x && _min._y <= position._y && position._y <= _max._y; }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }
     };
 

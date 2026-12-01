@@ -103,7 +103,9 @@ namespace sw::internal
         void clear() noexcept
         {
             for ( size_t index = 0; index < _size; ++index )
+            {
                 AllocTraits::destroy( _allocator, slotAt( index ) );
+            }
             _size = 0;
             _head = 0;
         }
@@ -167,17 +169,25 @@ namespace sw::internal
             {
                 // 앞쪽이 짧다 — 앞 원소를 뒤로 당기고 앞에서 지운다(앞에서 빼는 FIFO 는 옮김이 0).
                 for ( size_t moved = index; moved > 0; --moved )
+                {
                     *slotAt( moved - 1 + count ) = std::move( *slotAt( moved - 1 ) );
+                }
                 for ( size_t removed = 0; removed < count; ++removed )
+                {
                     AllocTraits::destroy( _allocator, slotAt( removed ) );
+                }
                 _head = ( _head + count ) & ( _capacity - 1 );
             }
             else
             {
                 for ( size_t moved = index; moved < index + tailCount; ++moved )
+                {
                     *slotAt( moved ) = std::move( *slotAt( moved + count ) );
+                }
                 for ( size_t removed = _size - count; removed < _size; ++removed )
+                {
                     AllocTraits::destroy( _allocator, slotAt( removed ) );
+                }
             }
             _size -= count;
         }
@@ -186,18 +196,26 @@ namespace sw::internal
         {
             reserve( count );
             while ( _size > count )
+            {
                 AllocTraits::destroy( _allocator, slotAt( --_size ) );
+            }
             for ( ; _size < count; ++_size )
+            {
                 AllocTraits::construct( _allocator, slotAt( _size ) );
+            }
         }
 
         void resize( size_t count, const T& value )
         {
             reserve( count );
             while ( _size > count )
+            {
                 AllocTraits::destroy( _allocator, slotAt( --_size ) );
+            }
             for ( ; _size < count; ++_size )
+            {
                 AllocTraits::construct( _allocator, slotAt( _size ), value );
+            }
         }
 
         /**
@@ -477,7 +495,9 @@ namespace sw
             : _storage{ alloc }
         {
             for ( ; first != last; ++first )
+            {
                 emplace_back( *first );
+            }
         }
 
         deque( std::initializer_list<T> init, const Allocator& alloc = Allocator() )
@@ -716,7 +736,9 @@ namespace sw
             // 범위가 이 deque 안일 수 있고 입력 반복자는 개수를 모른다 — 연속 버퍼로 먼저 뜬다(가운데 범위 삽입은 드물다).
             vector<T> listGathered;
             for ( ; first != last; ++first )
+            {
                 listGathered.emplace_back( *first );
+            }
             return insertGap( pos._index, listGathered.size(), [&listGathered]( size_t index ) -> T&&
             { return std::move( listGathered[index] ); } );
         }

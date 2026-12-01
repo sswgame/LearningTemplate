@@ -157,7 +157,7 @@ namespace sw
             step._bRoad                = node.isNamed( "Road" );
             const bool bKnownKind      = step._bRoad || node.isNamed( "Building" );
             const bool bPropertiesRead = bKnownKind && XMLFields::readProperties( node, step._def, context );
-            const bool bBlockInPlan    = step._def._block >= 1 && step._def._block <= 3;
+            const bool bBlockInPlan    = 1 <= step._def._block && step._def._block <= 3;
             // 도로는 건물 id 가 없고 건물은 있어야 한다.
             const bool bShapeValid = bPropertiesRead && bBlockInPlan && ( step._bRoad == step._def._id.empty() );
             if ( bShapeValid == false )

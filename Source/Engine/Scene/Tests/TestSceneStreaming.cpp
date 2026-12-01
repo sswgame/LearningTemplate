@@ -189,7 +189,9 @@ namespace
             return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
             {
                 while ( _latch.load() == 0 )
+                {
                     Futex::wait( _latch, 0 );
+                }
                 if ( onComplete.isBound() )
                     onComplete( result );
             } ) );

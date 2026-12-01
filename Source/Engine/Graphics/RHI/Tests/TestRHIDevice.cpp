@@ -76,7 +76,9 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
             NotifyLatch* const pLatch = _pLatch; // 아래 기다림 동안 이 객체가 파괴된다 — 래치 주소만 쥔다
             pLatch->_stage.store( 1 );
             while ( pLatch->_stage.load() != 2 )
+            {
                 ThreadUtil::yield();
+            }
         }
         void clearRHI( IRHIDevice* ) override {}
 
@@ -90,7 +92,9 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
     std::thread               destroyThread( [&latch, pResource]()
     {
         while ( latch._stage.load() != 1 )
+        {
             ThreadUtil::yield();
+        }
         sw_delete( pResource );
         latch._stage.store( 2 );
     } );

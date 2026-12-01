@@ -316,7 +316,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
     const uint32           arrStart[3]      = { 0, 0, 0 };
     const float32          refineHysteresis = MeshLODSettings::getDefault()._refineHysteresis;
     SW_REQUIRE_NOT_NULL( mesh.get() );
-    SW_REQUIRE_TRUE( refineHysteresis > 0.0f && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
+    SW_REQUIRE_TRUE( 0.0f < refineHysteresis && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
 
     vector<MeshLODSubsystem::SkinBudgetCandidate> listFits = Internal::makeCandidates( *mesh, arrStart );
     SW_EXPECT_EQUAL( 30u, MeshLODSubsystem::fitSkinDeformBudget( listFits, 30 ) ); // 12 + 12 + 6

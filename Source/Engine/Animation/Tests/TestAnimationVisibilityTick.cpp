@@ -149,7 +149,9 @@ namespace AnimationVisibilityTickTestInternal
         if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )
             return;
         for ( uint32 phase = 0; phase < static_cast<uint32>( AnimationPhase::Count ); ++phase )
+        {
             mesh.runAnimationPhase( static_cast<AnimationPhase>( phase ) );
+        }
         mesh.finishAnimationFrame();
     }
 

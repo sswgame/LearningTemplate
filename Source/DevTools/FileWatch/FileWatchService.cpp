@@ -324,7 +324,9 @@ namespace sw
     {
         // 감시자의 소멸자가 워커를 멈추고 합류한다. 훑기 잡은 일감을 함께 들고 있어 먼저 사라져도 되지만, 모듈이 내려가기 전에 끝내게 멈추라고 알리고 기다린다.
         for ( Root& root : _listRoot )
+        {
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
+        }
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 호스트 종료 끝이라 작업 시스템이 먼저 내려갔으면 도는 잡도 없다
         if ( pTaskManager != nullptr && _scanStage.isValid() )
             pTaskManager->waitStage( _scanStage, "FileWatchService::~FileWatchService" );

@@ -20,7 +20,7 @@ namespace sw
                 return false;
             for ( const utf8 character : text )
             {
-                const bool bAlphaNumeric = ( character >= '0' && character <= '9' ) || ( character >= 'a' && character <= 'z' ) || ( character >= 'A' && character <= 'Z' );
+                const bool bAlphaNumeric = ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' );
                 if ( bAlphaNumeric == false && marks.find( character ) == string_view::npos )
                     return false;
             }

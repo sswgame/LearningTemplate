@@ -437,7 +437,9 @@ namespace sw
             pOutListCrossedEvent->clear();
         applyFrame( pManager, asset, bindings, step._frame, inoutCameraCut );
         for ( uint32 segmentIndex = 0; segmentIndex < step._segmentCount; ++segmentIndex )
+        {
             appendCrossedEvents( asset, step._arrSegment[segmentIndex], pOutListCrossedEvent );
+        }
     }
 
     GameObject* SequenceTimelineUtil::findTarget( GameObjectManager* pManager, const SequenceBindingView& bindings, uint32 bindingID )

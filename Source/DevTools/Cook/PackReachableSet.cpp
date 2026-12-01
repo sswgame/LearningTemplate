@@ -476,12 +476,16 @@ namespace sw
         for ( const string& assetID : files._setPackable )
         {
             for ( size_t slash = assetID.rfind( '/' ); slash != string::npos && slash > 0; slash = assetID.rfind( '/', slash - 1 ) )
+            {
                 _mapPackableUnder[assetID.substr( 0, slash )].push_back( assetID );
+            }
         }
         for ( const string& assetID : files._setExisting )
         {
             for ( size_t slash = assetID.rfind( '/' ); slash != string::npos && slash > 0; slash = assetID.rfind( '/', slash - 1 ) )
+            {
                 _setExistingFolder.insert( assetID.substr( 0, slash ) );
+            }
         }
         for ( const string& field : rules._listUnfollowedField )
         {

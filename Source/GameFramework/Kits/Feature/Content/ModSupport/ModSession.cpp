@@ -112,7 +112,9 @@ namespace sw
                     const expected<AssetPackIndex> identity =
                         AssetPackIndex::parseText( string_view( reinterpret_cast<const utf8*>( identityBytes.data() ), identityBytes.size() ), packPath );
                     for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_listEntry.size(); ++entryIndex )
+                    {
                         uniqueOwnReference.insert( AssetRegistry::makeReferenceText( identity->_listEntry[entryIndex]._guid ) );
+                    }
                 }
                 for ( const MaterialTagEntry& entry : index->_listEntry )
                 {

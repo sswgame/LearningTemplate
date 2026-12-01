@@ -714,7 +714,7 @@ namespace sw
             saveState( state );
         io.value( state._stepIndex );
         io.value( state._accumulator );
-        io.check( state._accumulator >= 0.0f && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
+        io.check( 0.0f <= state._accumulator && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
         io.list( state._listNode, GimmickInternal::kNodeStateMinBytes, [&io]( GimmickNodeState& node )
         {
             io.value( node._id );

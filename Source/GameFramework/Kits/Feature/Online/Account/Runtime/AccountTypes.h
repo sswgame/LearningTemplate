@@ -64,7 +64,7 @@ namespace sw
                 return false;
             for ( const utf8 character : text )
             {
-                const bool bHex = ( character >= '0' && character <= '9' ) || ( character >= 'a' && character <= 'f' );
+                const bool bHex = ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'f' );
                 if ( bHex == false )
                     return false;
             }

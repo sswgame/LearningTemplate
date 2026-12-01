@@ -75,7 +75,9 @@ namespace sw
                 {
                     size_t to = from;
                     while ( to < text.size() && isIdentifierChar( text[to] ) )
+                    {
                         ++to;
+                    }
                     const bool bIdentifier = to > from;
                     const bool bQualifier  = bIdentifier && text.substr( to, 2 ) == "::";
                     if ( bIdentifier == false )

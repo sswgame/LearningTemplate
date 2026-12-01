@@ -74,7 +74,9 @@ namespace sw
                 return false;
 
             for ( int32 stepIndex = 0; stepIndex < savedStep; ++stepIndex )
+            {
                 step( *pSaved, stepIndex );
+            }
             if ( roundTrips( *pSaved, *pRestored ) == false )
                 return false;
             for ( int32 stepIndex = savedStep; stepIndex < stepCount; ++stepIndex )

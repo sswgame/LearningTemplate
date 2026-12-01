@@ -35,7 +35,7 @@ namespace sw
             return false;
         const float32 depth = request._bDirectional != SW_FALSE ? 1.0f : clip._z / clip._w;
         outNdcDepth         = float3{ clip._x / clip._w, clip._y / clip._w, depth };
-        const bool bInside  = MathUtil::abs( outNdcDepth._x ) <= 1.0f && MathUtil::abs( outNdcDepth._y ) <= 1.0f && depth >= 0.0f && depth <= 1.0f;
+        const bool bInside  = MathUtil::abs( outNdcDepth._x ) <= 1.0f && MathUtil::abs( outNdcDepth._y ) <= 1.0f && 0.0f <= depth && depth <= 1.0f;
         return bInside;
     }
 

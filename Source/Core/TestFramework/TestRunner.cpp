@@ -1413,7 +1413,9 @@ namespace sw::test
             writer.key( AutomationReportKey::kUnmatchedPatterns );
             writer.beginArray();
             for ( const string& pattern : listUnmatched )
+            {
                 writer.valueString( pattern );
+            }
             writer.endArray();
             writer.key( AutomationReportKey::kFailureKinds );
             writer.beginObject();
@@ -1426,7 +1428,9 @@ namespace sw::test
             writer.key( AutomationReportKey::kUpdatedSnapshots );
             writer.beginArray();
             for ( const string& path : listUpdatedSnapshot )
+            {
                 writer.valueString( path );
+            }
             writer.endArray();
             reportWriter.beginItems();
             for ( const CaseRecord& record : listCaseRecord )

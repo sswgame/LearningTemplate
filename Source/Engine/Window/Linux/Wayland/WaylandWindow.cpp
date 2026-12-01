@@ -1430,7 +1430,9 @@ namespace sw
         vector<WindowFileDropEvent> listFileDrop;
         listFileDrop.swap( state._listPendingFileDrop );
         for ( const WindowFileDropEvent& fileDrop : listFileDrop )
+        {
             dispatchFileDrop( fileDrop );
+        }
 
         // 입력은 X11 과 같이 처리기(입력 관리자 · 에디터)에 하나씩 넘긴다.
         vector<WaylandQueuedInput> listInput;

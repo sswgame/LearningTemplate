@@ -122,7 +122,9 @@ namespace sw
                                 {
                                     listKeyName.clear();
                                     for ( auto it = parsed.cbegin(); it != parsed.cend(); ++it )
+                                    {
                                         listKeyName.push_back( toStringView( it.key() ) );
+                                    }
                                     string_view first;
                                     string_view second;
                                     if ( hashed_string::findCaseVariantPair( listKeyName.data(), listKeyName.size(), first, second ) )
@@ -777,7 +779,9 @@ namespace sw
             if ( pValue->is_array() )
             {
                 for ( JSONImpl& element : *pValue )
+                {
                     listPending.push_back( &element );
+                }
             }
         }
         _impl->root = nullptr;

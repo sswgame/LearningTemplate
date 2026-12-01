@@ -254,7 +254,7 @@ SW_TEST_CASE( SceneVoxelizerTest, VoxelizesOpaqueVisibleMeshesOnly )
 
     sw::test::SceneVoxelHit hit;
     SW_REQUIRE_TRUE( solid.traceRay( sw::float3{ -1.9f, 0.1f, 0.1f }, sw::float3{ 1.0f, 0.0f, 0.0f }, 100.0f, hit ) );
-    SW_EXPECT_TRUE( hit._distance > 1.1f && hit._distance < 1.45f );
+    SW_EXPECT_TRUE( 1.1f < hit._distance && hit._distance < 1.45f );
     SW_EXPECT_NEAR( -1.0f, hit._normal._x, 0.0f );
 }
 

@@ -46,7 +46,9 @@ namespace sw
                 }
                 size_t upper = 1;
                 while ( listAngle[upper] < angle )
+                {
                     ++upper;
+                }
                 outLower           = upper - 1;
                 const float32 span = listAngle[upper] - listAngle[outLower];
                 outFraction        = span > 0.0f ? ( angle - listAngle[outLower] ) / span : 0.0f;

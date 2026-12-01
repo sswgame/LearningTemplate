@@ -71,7 +71,9 @@ namespace sw
         void reset()
         {
             for ( uint32 index = 0; index < constant::render::kVertexAttributeCount; ++index )
+            {
                 _arrKnown[index] = SW_FALSE;
+            }
         }
 
     private:

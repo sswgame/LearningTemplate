@@ -1480,7 +1480,7 @@ namespace sw
                 pushEvent( MechArenaEvent::Kind::SkillEnded, pilotIndex, nullopt, 0.0f, pilot._listSkill[static_cast<size_t>( index )]->_id );
         }
         const int32 slot                       = pilot._input._skillSlot;
-        const bool  bPressedManual             = slot >= 0 && slot < count && slot != pilot._previousInput._skillSlot;
+        const bool  bPressedManual             = 0 <= slot && slot < count && slot != pilot._previousInput._skillSlot;
         const bool  bShouldActivateManualSkill = bPressedManual && pilot.canAct() && pilot._listSkill[static_cast<size_t>( slot )]->_trigger == MechSkillTrigger::Manual;
         if ( bShouldActivateManualSkill )
             activateSkill( pilotIndex, slot );

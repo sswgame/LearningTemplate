@@ -227,12 +227,16 @@ namespace sw::editor
         if ( pSceneManager != nullptr )
         {
             for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )
+            {
                 (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *preview._scene, mapOldToNew );
+            }
         }
         if ( _pEditorSelection != nullptr )
             _pEditorSelection->remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
         for ( EditorSelectionSubsystem* const pPreviewSelection : editor::getPreviewSelections() )
+        {
             pPreviewSelection->remapAssets( mapOldToNew ); // 미리보기 창의 선택도 같은 글이다(창마다 선택이 따로다)
+        }
         _assetsMoved.broadcast( event );
     }
 
@@ -452,7 +456,9 @@ namespace sw::editor
                 vector<hashed_string> listChanged;
                 changedCount += remapComponentAssetPaths( *pComponent, mapOldToNew, listChanged );
                 for ( const hashed_string& propertyName : listChanged )
+                {
                     pComponent->onPropertyChanged( propertyName ); // 자원을 새 id 로 다시 잡는다(인스펙터 편집과 같은 알림)
+                }
             }
         } );
         return changedCount;

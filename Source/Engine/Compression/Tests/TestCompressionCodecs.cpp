@@ -91,7 +91,7 @@ SW_TEST_CASE( CompressionCodecTest, ExternalCodecRoundTrip )
     {
         const CodecRoundTrip result = roundTrip( *pCodec, listOriginal );
         SW_EXPECT_TRUE_MSG( result._bRoundTripOk, pCodec->getCodecName() );
-        SW_EXPECT_TRUE_MSG( result._compressedSize > 0 && result._compressedSize < listOriginal.size(), pCodec->getCodecName() );
+        SW_EXPECT_TRUE_MSG( 0 < result._compressedSize && result._compressedSize < listOriginal.size(), pCodec->getCodecName() );
     }
 }
 

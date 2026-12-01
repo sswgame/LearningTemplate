@@ -102,7 +102,9 @@ namespace sw
             {
                 uint32 key = lod;
                 for ( uint32 side = 0; side < 4; ++side )
+                {
                     key |= MathUtil::max( arrNeighborLOD[side], lod ) << ( 4u * ( side + 1u ) );
+                }
                 return key;
             }
 
@@ -512,7 +514,9 @@ namespace sw
                     _listStaleChunk.push_back( chunkIndex );
                 chunk._bMeshStale = true;
                 for ( ChunkMeshCacheEntry& cached : chunk._arrCachedMesh )
+                {
                     cached = ChunkMeshCacheEntry{}; // 옛 높이로 만든 메시다
+                }
             }
         }
         // 큰 사각형은 청크 메시를 프레임마다 나눠 다시 만든다(남은 것은 틱이 이어서). 브러시 한 번(청크 넷 이하)은 바로 끝난다.

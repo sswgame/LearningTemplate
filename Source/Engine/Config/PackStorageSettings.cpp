@@ -14,7 +14,9 @@ namespace sw
     {
         bool bValid = _listStoredExtension.empty() == false;
         for ( const string& extension : _listStoredExtension )
+        {
             bValid = bValid && extension.size() > 1 && extension[0] == '.';
+        }
         if ( bValid == false )
             context.addError( "PackStorageSettings.Invalid", "Pack storage settings name no stored extension, or name one that does not start with '.'" );
     }

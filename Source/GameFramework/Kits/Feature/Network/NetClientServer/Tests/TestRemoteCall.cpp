@@ -91,7 +91,7 @@ namespace sw
 
         /** @brief `attackTarget` 의 검증 짝 — 힘은 0 ~ 50 이어야 합니다(밖이면 조작이다). */
         FUNCTION()
-        bool validateAttackTarget( int32 targetID, int32 power ) const { return targetID > 0 && power >= 0 && power <= 50; }
+        bool validateAttackTarget( int32 targetID, int32 power ) const { return targetID > 0 && 0 <= power && power <= 50; }
 
         /** @brief 비신뢰 이동 — 잃어도 되는 호출입니다. */
         FUNCTION( Server, Validate )

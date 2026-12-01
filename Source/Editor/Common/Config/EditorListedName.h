@@ -32,7 +32,9 @@ namespace sw::editor
                 const utf8* pListed = TList::kArrName[index];
                 uint32      cursor{ 0 };
                 while ( pListed[cursor] != 0 && pListed[cursor] == pName[cursor] )
+                {
                     ++cursor;
+                }
                 if ( pListed[cursor] == pName[cursor] )
                     return index;
             }

@@ -327,7 +327,7 @@ namespace sw
             } );
 
             const bool bCodecKnown    = codecValue < static_cast<uint32>( AnimationCodecID::Count );
-            const bool bRootInRange   = staged._rootMotionTrack >= constant::invalid_index::kInt32 && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+            const bool bRootInRange   = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
             const bool bValidHeader   = staged._duration >= 0.0f;
             const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false;
             if ( bMalformedClip )

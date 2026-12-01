@@ -107,12 +107,12 @@ SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
         for ( uint32 section = 0; section < 2u; ++section )
         {
             const MeshLODSectionRange& range = lod._listSectionRange[section];
-            SW_EXPECT_TRUE( range._indexCount > 0u && range._indexCount < sectionIndexCount );
+            SW_EXPECT_TRUE( 0u < range._indexCount && range._indexCount < sectionIndexCount );
             for ( uint32 index = range._firstIndex; index < range._firstIndex + range._indexCount; ++index )
             {
                 // 인덱스 값은 정점 흐름 번호다 — 이 단계의 정점 범위 안이고, 그 정점은 같은 구간의 것이다(스킨 뼈도 따라왔다).
                 const uint32 vertex = mesh->getLODIndices()[index - lod0IndexCount];
-                SW_REQUIRE_TRUE( vertex >= lod._firstVertex && vertex < lod._firstVertex + lod._vertexCount );
+                SW_REQUIRE_TRUE( lod._firstVertex <= vertex && vertex < lod._firstVertex + lod._vertexCount );
                 const uint32 local = vertex - lod0VertexCount;
                 SW_EXPECT_EQUAL( section == 0u, mesh->getCPUView().getLODVertices()[local]._arrPosition[0] < static_cast<float>( Internal::kGrid + 1u ) );
                 SW_EXPECT_EQUAL( static_cast<uint16>( section ), mesh->getLODSkinVertices()[local]._arrJoint[0] );

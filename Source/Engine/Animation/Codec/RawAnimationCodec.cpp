@@ -22,7 +22,9 @@ namespace sw
                 ByteReader reader( pData, kFloatPerTransform * sizeof( float32 ) );
                 float32    arrValue[kFloatPerTransform]{};
                 for ( float32& value : arrValue )
+                {
                     value = reader.readFloat32();
+                }
                 BoneTransform transform{};
                 transform._translation = float3{ arrValue[0], arrValue[1], arrValue[2] };
                 transform._rotation    = quaternion{ arrValue[3], arrValue[4], arrValue[5], arrValue[6] };

@@ -1649,7 +1649,9 @@ SW_TEST_CASE( UnorderedMapTest, FindOrInsertHashesTheKeyOnce )
 
     static constexpr int32 kKeyCount = 40; // 최소 버킷 수(16)를 넘겨 버킷 다시 만들기를 두 번 지난다
     for ( int32 value = 0; value < kKeyCount; ++value )
+    {
         mapValue.try_emplace( HashCountingKey{ value, &hashCount }, value );
+    }
     SW_EXPECT_EQUAL( static_cast<uint32>( kKeyCount ), hashCount );
     SW_EXPECT_EQUAL( static_cast<size_t>( kKeyCount ), mapValue.size() );
 
@@ -1687,7 +1689,9 @@ SW_TEST_CASE( UnorderedMapTest, EraseByIteratorDoesNotHashTheKey )
     sw::unordered_map<HashCountingKey, int32> mapValue;
     static constexpr int32                    kKeyCount = 100;
     for ( int32 value = 0; value < kKeyCount; ++value )
+    {
         mapValue.try_emplace( HashCountingKey{ value, &hashCount }, value );
+    }
 
     hashCount = 0;
     for ( auto it = mapValue.begin(); it != mapValue.end(); )
@@ -1707,12 +1711,18 @@ SW_TEST_CASE( UnorderedMapTest, EraseByIteratorDoesNotHashTheKey )
 
     sw::unordered_set<int32> setValue;
     for ( int32 value = 0; value < kKeyCount; ++value )
+    {
         setValue.insert( value );
+    }
     for ( auto it = setValue.begin(); it != setValue.end(); )
+    {
         it = *it % 2 == 0 ? setValue.erase( it ) : ++it;
+    }
     SW_EXPECT_EQUAL( static_cast<size_t>( kKeyCount / 2 ), setValue.size() );
     for ( int32 value = 0; value < kKeyCount; ++value )
+    {
         SW_EXPECT_EQUAL( value % 2 != 0, ContainerUtil::contains( setValue, value ) );
+    }
 }
 
 /**
@@ -1722,13 +1732,19 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
 {
     sw::unordered_set<int32> setValue;
     for ( int32 value = 0; value < 100; ++value )
+    {
         setValue.insert( value );
+    }
     for ( int32 value = 10; value < 100; ++value )
+    {
         setValue.erase( value );
+    }
     setValue.shrink_to_fit();
     SW_EXPECT_EQUAL( size_t( 10 ), setValue.size() );
     for ( int32 value = 0; value < 10; ++value )
+    {
         SW_EXPECT_TRUE( ContainerUtil::contains( setValue, value ) );
+    }
     SW_EXPECT_FALSE( ContainerUtil::contains( setValue, 50 ) );
 
     setValue.clear();

@@ -47,7 +47,9 @@ namespace
             constexpr int32 kSamples = 4096;
             float64         sum      = 0.0;
             for ( int32 sample = 0; sample < kSamples; ++sample )
+            {
                 sum += ShadingMath::computeLineCoverage( ( sample + 0.5f ) / kSamples, halfWidth, footprint );
+            }
             return sum / kSamples;
         }
 
@@ -285,7 +287,7 @@ SW_TEST_CASE( ShadingMathTest, ThinFilmReducesToBaseFresnelAndIridesces )
         for ( const float32 cosine : { 1.0f, 0.5f, 0.1f } )
         {
             const float32 reflectance = ShadingMath::computeThinFilmReflectance( cosine, thickness, 1.33f, baseIor, 532.0f );
-            SW_EXPECT_TRUE( reflectance >= 0.0f && reflectance <= 1.0f );
+            SW_EXPECT_TRUE( 0.0f <= reflectance && reflectance <= 1.0f );
         }
     }
     const float32 red  = ShadingMath::computeThinFilmReflectance( 1.0f, 250.0f, 1.33f, baseIor, 650.0f );
@@ -302,7 +304,9 @@ SW_TEST_CASE( ShadingMathTest, LineCoverageIsStableAcrossFootprints )
     SW_EXPECT_NEAR( 1.0, ShadingMath::computeLineCoverage( 0.0f, halfWidth, 0.001f ), 1e-4 );
     SW_EXPECT_NEAR( 0.0, ShadingMath::computeLineCoverage( 0.5f, halfWidth, 0.001f ), 1e-4 );
     for ( const float32 footprint : { 0.002f, 0.03f, 0.2f, 0.7f } )
+    {
         SW_EXPECT_NEAR( 2.0f * halfWidth, ShadingMathTestUtil::computeAverageCoverage( halfWidth, footprint ), 2e-3 );
+    }
 }
 
 /** @brief [ShadingMathTest] 시엔 가시성은 양수이고 유한하다(털의 머리결 엽은 Marschner — TestHairShading 이 본다) */

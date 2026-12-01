@@ -206,7 +206,9 @@ namespace sw
             }
             float3 offset{};
             for ( size_t column = 0; column < columns; ++column )
+            {
                 offset += listVertex[listVertex.size() - columns + column] - listVertex[column];
+            }
             outValue.setNumber( static_cast<float64>( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) ) );
             return true;
         }

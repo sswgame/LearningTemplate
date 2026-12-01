@@ -111,7 +111,9 @@ namespace sw
                         if ( bLineStart && character == '#' )
                         {
                             while ( index < _text.size() && _text[index] != '\n' )
+                            {
                                 ++index;
+                            }
                             addDirective( _text.substr( begin, index - begin ) );
                             bAttached = SW_FALSE;
                             continue;
@@ -132,20 +134,26 @@ namespace sw
                     if ( CharUtil::isIdentifierStart( character ) )
                     {
                         while ( inoutIndex < _text.size() && CharUtil::isIdentifierChar( _text[inoutIndex] ) )
+                        {
                             ++inoutIndex;
+                        }
                         return TokenKind::Identifier;
                     }
                     if ( CharUtil::isDigit( character ) || bFraction )
                     {
                         while ( inoutIndex < _text.size() && ( CharUtil::isIdentifierChar( _text[inoutIndex] ) || _text[inoutIndex] == '.' || isExponentSign( begin, inoutIndex ) ) )
+                        {
                             ++inoutIndex;
+                        }
                         return TokenKind::Number;
                     }
                     ++inoutIndex;
                     if ( character != '"' )
                         return TokenKind::Punctuation;
                     while ( inoutIndex < _text.size() && _text[inoutIndex] != '"' && _text[inoutIndex] != '\n' )
+                    {
                         ++inoutIndex;
+                    }
                     inoutIndex += inoutIndex < _text.size() && _text[inoutIndex] == '"' ? 1 : 0;
                     return TokenKind::String;
                 }
@@ -160,10 +168,14 @@ namespace sw
                 void addDirective( string_view line )
                 {
                     while ( line.empty() == false && ( line.back() == '\r' || line.back() == ' ' || line.back() == '\t' ) )
+                    {
                         line.remove_suffix( 1 );
+                    }
                     size_t name = 1;
                     while ( name < line.size() && ( line[name] == ' ' || line[name] == '\t' ) )
+                    {
                         ++name;
+                    }
                     if ( line.substr( name, 4 ) != "line" )
                         _listToken.push_back( Token{ line, TokenKind::Directive, SW_FALSE } );
                 }
@@ -350,7 +362,9 @@ namespace sw
                         {
                             uint32 open = index;
                             while ( open < end && isPunctuation( open, '{' ) == false )
+                            {
                                 ++open;
+                            }
                             const uint32 blockEnd = open < end ? findBlockEnd( open, end ) : end + 1;
                             if ( blockEnd > end )
                                 return false;
@@ -432,7 +446,9 @@ namespace sw
                     {
                         const size_t begin = index;
                         while ( index < text.size() && CharUtil::isIdentifierChar( text[index] ) )
+                        {
                             ++index;
+                        }
                         if ( index > begin )
                             useName( text.substr( begin, index - begin ) );
                         else
@@ -458,7 +474,9 @@ namespace sw
                     for ( uint32 pieceIndex = 0; pieceIndex < static_cast<uint32>( _listPiece.size() ); ++pieceIndex )
                     {
                         for ( const uint32 name : _listPiece[pieceIndex]._listNameAny )
+                        {
                             listWaiting[name].push_back( pieceIndex * 2 );
+                        }
                         if ( _listPiece[pieceIndex]._ownerName != kNoName )
                             listWaiting[_listPiece[pieceIndex]._ownerName].push_back( pieceIndex * 2 + 1 );
                     }

@@ -124,9 +124,13 @@ namespace sw
             return false;
         bool bInDeck = view._topCardID < SheddingCardGame::kDeckCardCount;
         for ( const uint16 cardID : view._listHandCardID )
+        {
             bInDeck = bInDeck && cardID < SheddingCardGame::kDeckCardCount;
+        }
         for ( const uint16 cardID : view._listPlayableCardID )
+        {
             bInDeck = bInDeck && cardID < SheddingCardGame::kDeckCardCount;
+        }
         if ( bInDeck )
             outView = std::move( view );
         return bInDeck;

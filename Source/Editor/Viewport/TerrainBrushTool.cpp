@@ -188,8 +188,8 @@ namespace sw::editor
 
                 // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
                 const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bInsideX     = mouse.x >= args._canvasPos._x && mouse.x <= args._canvasPos._x + args._canvasSize._x;
-                const bool   bInsideY     = mouse.y >= args._canvasPos._y && mouse.y <= args._canvasPos._y + args._canvasSize._y;
+                const bool   bInsideX     = args._canvasPos._x <= mouse.x && mouse.x <= args._canvasPos._x + args._canvasSize._x;
+                const bool   bInsideY     = args._canvasPos._y <= mouse.y && mouse.y <= args._canvasPos._y + args._canvasSize._y;
                 const bool   bMouseInside = bInsideX && bInsideY && ImGui::IsWindowHovered();
                 const bool   bClaim       = state._bEditable && ( state._bStroking || ( bMouseInside && state._bHit && args._bGizmoDragging == false ) );
                 if ( bClaim )

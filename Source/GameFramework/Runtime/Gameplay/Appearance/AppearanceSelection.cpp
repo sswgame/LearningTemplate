@@ -773,7 +773,9 @@ namespace sw
         }
         vector<hashed_string> listLayerID;
         for ( const SkinLayerDef& layer : database.getSkinLayers().getLayers() )
+        {
             listLayerID.push_back( layer._id );
+        }
         uint32 layerCount = 0;
         if ( Internal::readVarCount( reader, layerCount ) == false )
             return false;

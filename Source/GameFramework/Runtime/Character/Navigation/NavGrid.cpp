@@ -86,7 +86,7 @@ namespace sw
         for ( int32 stepIndex = 0; stepIndex < deltaX + deltaY; ++stepIndex )
         {
             const int32 doubled = 2 * error;
-            if ( doubled > -deltaY && doubled < deltaX )
+            if ( -deltaY < doubled && doubled < deltaX )
             {
                 // 정확히 모서리 — 대각선 한 걸음 대신 두 이웃이 다 열려 있어야 한다.
                 if ( isWalkable( x + stepX, y ) == false || isWalkable( x, y + stepY ) == false )

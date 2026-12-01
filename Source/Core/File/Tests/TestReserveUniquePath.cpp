@@ -46,20 +46,26 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
             listThread.emplace_back( ThreadTestAccess::getKey(), [&base, &listPerThread, threadIndex]
             {
                 for ( int32 call = 0; call < kCallCount; ++call )
+                {
                     listPerThread[threadIndex].push_back( FileUtil::reserveUniquePath( base, ".txt", FileEntryKind::File ).str() );
+                }
             } );
         }
     }
     vector<string> listName;
     for ( const vector<string>& listOfThread : listPerThread )
+    {
         listName.insert( listName.end(), listOfThread.begin(), listOfThread.end() );
+    }
     SW_REQUIRE_EQUAL( static_cast<size_t>( kThreadCount * kCallCount ), listName.size() );
     bool bAllDistinct = true;
     for ( size_t index = 0; index < listName.size(); ++index )
     {
         bAllDistinct = bAllDistinct && listName[index].empty() == false;
         for ( size_t other = index + 1; other < listName.size(); ++other )
+        {
             bAllDistinct = bAllDistinct && listName[index] != listName[other];
+        }
     }
     SW_EXPECT_TRUE( bAllDistinct );
 }

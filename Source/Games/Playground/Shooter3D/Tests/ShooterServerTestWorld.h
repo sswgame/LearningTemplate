@@ -154,7 +154,9 @@ namespace sw
         void advance()
         {
             for ( int32 frame = 0; frame < 4; ++frame )
+            {
                 advanceFrame();
+            }
         }
 
         /** @brief 서버가 지난 넷 틱(30 Hz)입니다. */

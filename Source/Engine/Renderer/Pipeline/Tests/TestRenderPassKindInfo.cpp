@@ -20,7 +20,7 @@ namespace sw
             /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
             static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
-            static bool isIdentifierChar( char c ) { return ( c >= 'A' && c <= 'Z' ) || ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) || c == '_'; }
+            static bool isIdentifierChar( char c ) { return ( 'A' <= c && c <= 'Z' ) || ( 'a' <= c && c <= 'z' ) || ( '0' <= c && c <= '9' ) || c == '_'; }
 
             /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
             static bool containsToken( string_view text, string_view name )
@@ -60,7 +60,9 @@ namespace sw
                     string_view  line( text.data() + begin, end - begin );
                     begin = end + 1;
                     while ( line.empty() == false && ( line.back() == '\r' || line.back() == ' ' || line.back() == '\t' ) )
+                    {
                         line.remove_suffix( 1 );
+                    }
                     const size_t      first   = line.find_first_not_of( " \t" );
                     const string_view trimmed = first == string_view::npos ? string_view{} : line.substr( first );
                     if ( bContinued || ( trimmed.empty() == false && trimmed.front() == '#' ) )

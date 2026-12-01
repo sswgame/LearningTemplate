@@ -621,7 +621,7 @@ namespace sw
 
     optional<int32> JRPGBattle::findLivingEnemy( int32 preferred ) const
     {
-        const bool bPreferredEnemyAlive = preferred >= 0 && preferred < static_cast<int32>( _listEnemy.size() ) && _listEnemy[static_cast<size_t>( preferred )].isAlive();
+        const bool bPreferredEnemyAlive = 0 <= preferred && preferred < static_cast<int32>( _listEnemy.size() ) && _listEnemy[static_cast<size_t>( preferred )].isAlive();
         if ( bPreferredEnemyAlive )
             return preferred;
         for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )

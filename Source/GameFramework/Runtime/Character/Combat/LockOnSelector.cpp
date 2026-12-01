@@ -83,7 +83,7 @@ namespace sw
             if ( bSkipCandidate )
                 continue;
             const float32 gap = ( computeYawOffset( eye, forward, candidate._position ) - currentYaw ) * static_cast<float32>( direction >= 0 ? 1 : -1 );
-            if ( gap > 0.0f && gap < bestGap )
+            if ( 0.0f < gap && gap < bestGap )
             {
                 bestGap = gap;
                 bestID  = candidate._id;

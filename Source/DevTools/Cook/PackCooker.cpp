@@ -220,7 +220,9 @@ namespace sw
                     }
                     vector<string>& listRoot = outListGameLayerRoot.emplace_back();
                     for ( const string& root : settings._listAssetLayer )
+                    {
                         listRoot.push_back( PathText::normalizePath( root ).str() );
+                    }
                 }
                 return true;
             }
@@ -728,9 +730,13 @@ namespace sw
                     return unexpected( configText.error() );
                 string canonical = std::move( *configText );
                 for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+                {
                     canonical.append( "\nraw=" ).append( imported._sourceFolder ).append( imported._bSourcePacked ? ";packed" : "" );
+                }
                 for ( const string& extension : params._listStoredExtension )
+                {
                     canonical.append( "\nstored=" ).append( extension );
+                }
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( params._buildTarget );
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
                 utf8 arrFormat[constant::buffer::kMax32];

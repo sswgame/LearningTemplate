@@ -385,7 +385,9 @@ namespace sw
             {
                 _listScratchIdentityOrder.resize( orderCount );
                 for ( uint32 orderIndex = 0; orderIndex < orderCount; ++orderIndex )
+                {
                     _listScratchIdentityOrder[orderIndex] = orderIndex;
+                }
                 _bInstanceOrderUploadPending = SW_TRUE;
             }
             pListOrder = &_listScratchIdentityOrder;
@@ -766,7 +768,9 @@ namespace sw
             // 배치 인자만 옮긴다. 압축 구간 · 통계 칸은 0 이고 압축 커널이 옮긴 배치 인자를 베낀다.
             const uint32 visibleBase = _cullLayout.getVisibleBase( slot );
             for ( uint32 argIndex = 0; argIndex < batchCount; ++argIndex )
+            {
                 pSlotArgs[argIndex]._startInstanceLocation += visibleBase;
+            }
         }
     }
 
@@ -799,7 +803,9 @@ namespace sw
         }
         bool bSame = _listSlotVisibility.size() == listSlot.size();
         for ( uint32 slot = 0; bSame && slot < count; ++slot )
+        {
             bSame = _listSlotVisibility[slot] == listSlot[slot];
+        }
         if ( bSame )
             return;
         _listSlotVisibility = listSlot;
@@ -841,7 +847,9 @@ namespace sw
                 continue;
             uint32 key = 0;
             while ( key < outLists._listKey.size() && outLists._listKey[key] != visibility )
+            {
                 ++key;
+            }
             outLists._listSlotKey[slotIndex] = key;
             if ( key < outLists._listKey.size() )
                 continue;
@@ -851,7 +859,9 @@ namespace sw
             {
                 outLists._listEntry.reserve( orderCount * 2u );
                 for ( uint32 order = 0; order < orderCount; ++order )
+                {
                     outLists._listEntry.push_back( findSlot( order ) );
+                }
             }
             for ( const GPUMeshBatch& batch : listBatch )
             {

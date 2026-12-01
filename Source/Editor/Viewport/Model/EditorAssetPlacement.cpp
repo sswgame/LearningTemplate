@@ -38,7 +38,7 @@ namespace sw::editor
             // 콜라이더 없는 오브젝트(메시 · 스프라이트) — 피킹 경계에 닿은 점. 콜라이더 면보다 가까울 때만 쓴다(앞에 선 메시 위에 놓는다)
             EditorPickResult pickResult{};
             const bool       bPicked = EditorViewportRayPick::pick( query._pManager, ray, ViewDimension::Scene3D, pickResult );
-            if ( bPicked && pickResult._distance >= 0.0f && pickResult._distance < best._distance && pickResult._distance <= maxReach )
+            if ( bPicked && 0.0f <= pickResult._distance && pickResult._distance < best._distance && pickResult._distance <= maxReach )
             {
                 best._position = ray.getPoint( pickResult._distance );
                 best._normal   = float3{ 0.0f, 1.0f, 0.0f }; // 경계는 면 법선이 없다 — 고스트는 바닥처럼 눕힌다

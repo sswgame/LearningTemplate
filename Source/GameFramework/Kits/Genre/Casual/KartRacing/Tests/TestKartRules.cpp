@@ -245,7 +245,7 @@ SW_TEST_CASE( KartTrackTest, DistanceMath )
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
     const float32 length = track.getLength();
-    SW_EXPECT_TRUE( length > 500.0f && length < 800.0f );
+    SW_EXPECT_TRUE( 500.0f < length && length < 800.0f );
 
     SW_EXPECT_NEAR( 10.0f, track.wrapDistance( 10.0f ), kKartTolerance );
     SW_EXPECT_NEAR( length - 10.0f, track.wrapDistance( -10.0f ), 0.01f );
@@ -410,7 +410,9 @@ SW_TEST_CASE( KartTrackTest, SlopeAndSurfaceZonesChangeTheKart )
         input._throttle = 1.0f;
         input._steer    = steer;
         for ( int32 stepIndex = 0; stepIndex < static_cast<int32>( seconds * 60.0f + 0.5f ); ++stepIndex )
+        {
             motor.update( input, sw::StepSeconds{ 1.0f / 60.0f } );
+        }
         outLateral = sw::MathUtil::abs( motor.getLateralSpeed() );
         return motor.getForwardSpeed();
     };

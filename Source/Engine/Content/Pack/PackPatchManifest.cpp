@@ -41,7 +41,7 @@ namespace sw
                 // 서명한 글은 소문자 하나로 정한다 — 대문자를 받으면 같은 바이트가 두 글로 서명된다.
                 for ( const utf8 letter : text )
                 {
-                    if ( letter >= 'A' && letter <= 'F' )
+                    if ( 'A' <= letter && letter <= 'F' )
                     {
                         outBytes.clear();
                         return false;

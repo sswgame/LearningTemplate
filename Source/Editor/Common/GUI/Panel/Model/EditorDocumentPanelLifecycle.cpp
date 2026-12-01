@@ -80,7 +80,9 @@ namespace sw::editor
                 SW_DELEGATE_LAMBDA( EditorAssetsMovedDelegate, [this]( const EditorAssetMoveEvent& event )
             {
                 for ( size_t index = 0; index < event._listOldID.size(); ++index )
+                {
                     onAssetMoved( event._listOldID[index], event._listNewID[index] );
+                }
                 const string previousPath       = _loadedAssetPath;
                 const bool   bRewrittenReferrer = EditorDocumentPanel::applyAssetMove( event, _loadedAssetPath, _listRecentPath );
                 if ( previousPath != _loadedAssetPath )

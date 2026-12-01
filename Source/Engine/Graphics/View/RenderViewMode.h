@@ -179,7 +179,7 @@ namespace sw
     // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
     inline bool RenderViewModeInfo::isValidMode( int32 value )
     {
-        return value >= 0 && value < static_cast<int32>( RenderViewMode::Count );
+        return 0 <= value && value < static_cast<int32>( RenderViewMode::Count );
     }
 
     inline const RenderViewModeInfo& RenderViewModeInfo::find( RenderViewMode viewMode )

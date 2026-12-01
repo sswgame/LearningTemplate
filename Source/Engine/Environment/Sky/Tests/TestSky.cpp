@@ -303,7 +303,9 @@ SW_TEST_CASE( SkyTest, MultiScatteringBrightensTheSunsetSky )
     SW_REQUIRE_NOT_NULL( sky._pAtmosphereTables.get() );
     SkyAtmosphereTables singleOnly = *sky._pAtmosphereTables;
     for ( float3& texel : singleOnly._listMultiScattering )
+    {
         texel = float3{};
+    }
     const float3 arrDirection[] = {
         float3{ 0.0f, 1.0f, 0.0f},
         float3{-0.9f, 0.3f, 0.3f}

@@ -33,11 +33,11 @@ namespace sw
             /** @brief 방향 낱말 → 넘패드(앞 = 6). 모르면 0 입니다. */
             static uint8 parseDirection( string_view word, bool& outHold )
             {
-                outHold = word.empty() == false && word[0] >= 'A' && word[0] <= 'Z';
+                outHold = word.empty() == false && 'A' <= word[0] && word[0] <= 'Z';
                 string lower( word );
                 for ( utf8& letter : lower )
                 {
-                    letter = static_cast<utf8>( letter >= 'A' && letter <= 'Z' ? letter - 'A' + 'a' : letter );
+                    letter = static_cast<utf8>( 'A' <= letter && letter <= 'Z' ? letter - 'A' + 'a' : letter );
                 }
                 if ( lower == "f" )
                     return 6;

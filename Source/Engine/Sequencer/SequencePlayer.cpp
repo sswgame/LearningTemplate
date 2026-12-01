@@ -164,7 +164,7 @@ namespace sw
         const bool  bReversed = isReversed();
         const int64 position  = _positionTicks + ( bReversed ? -advance : advance );
         // 반복하지 않으면 끝에 닿는 순간이 끝이다. 반복은 끝을 넘어야 되감는다(끝 프레임을 한 번 적용한 뒤).
-        const bool bInside = _loopMode == LoopMode::Once ? ( position > startTicks && position < endTicks ) : ( position >= startTicks && position <= endTicks );
+        const bool bInside = _loopMode == LoopMode::Once ? ( startTicks < position && position < endTicks ) : ( startTicks <= position && position <= endTicks );
         if ( bInside )
         {
             _positionTicks = position;

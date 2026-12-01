@@ -156,7 +156,9 @@ namespace sw::editor
                 outListEntry.clear();
                 vector<AbsolutePath> listSlot;
                 for ( const AbsolutePath& sessionFolder : listSessionFolder )
+                {
                     (void)FileUtil::collectFolders( sessionFolder, listSlot, ScanDepth::TopOnly ); // 붙여 모은다. 없는 폴더(그새 지운 세션)는 사본이 없다
+                }
                 const AbsolutePath projectRoot = ProcessRoots::get()._project;
                 for ( const AbsolutePath& slotFolder : listSlot )
                 {
@@ -774,7 +776,7 @@ namespace sw::editor
         for ( const utf8 ch : identity )
         {
             const utf8 lower    = StringUtil::toLowerChar( ch );
-            const bool bAllowed = ( lower >= 'a' && lower <= 'z' ) || ( lower >= '0' && lower <= '9' ) || lower == '_' || lower == '-' || lower == '.';
+            const bool bAllowed = ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '-' || lower == '.';
             slot.push_back( bAllowed ? lower : '_' );
         }
         return slot;

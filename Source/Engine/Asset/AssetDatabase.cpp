@@ -337,7 +337,9 @@ namespace sw
         // (editor.importsettings 되돌리기), 린트의 글 비교가 에디터가 쓴 서술을 바뀐 것으로 보지 않는다.
         string text = XMLSerializer::serialize( this, *StaticType() );
         while ( text.empty() == false && ( text.back() == '\n' || text.back() == '\r' ) )
+        {
             text.pop_back();
+        }
         return text;
     }
 
@@ -691,7 +693,9 @@ namespace sw
                         const optional<string>   outputID = rules.makeOutputID( sourceID, output._name );
                         bool                     bTwice   = false;
                         for ( size_t earlierIndex = 0; earlierIndex < rowIndex; ++earlierIndex )
+                        {
                             bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, TextCase::IgnoreCase );
+                        }
                         if ( outputID.has_value() == false || bTwice || AssetGUID::tryParse( output._guid ).has_value() == false )
                         {
                             bRowsValid = false;
@@ -707,7 +711,9 @@ namespace sw
                     const AssetIdentityIssue metaTaken{ AssetIdentityIssueKind::InvalidMeta, assetID, {} };
                     Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, metaTaken, outListIssue );
                     for ( size_t rowIndex = 0; rowIndex < listRowID.size(); ++rowIndex )
+                    {
                         Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), listRowID[rowIndex], metaTaken, outListIssue );
+                    }
                     mapSourceMeta.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
                     break;
                 }
@@ -722,7 +728,9 @@ namespace sw
             }
         }
         for ( const DerivedHeader& derived : listDerivedHeader )
+        {
             Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, derived._guid, *derived._pAssetID, headerTaken( *derived._pAssetID ), outListIssue );
+        }
         vector<AssetImportedSource> listSource;
         for ( const string* pOutputID : listOutputID )
         {

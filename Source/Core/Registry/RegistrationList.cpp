@@ -194,7 +194,9 @@ namespace sw
         // 수보다 앞의 칸은 다시 쓰지 않는다 — 잠금 밖에서 읽어도 된다(잠금 안에서 할당하지 않는다).
         vector<string> listLine;
         for ( uint32 slot = 0; slot < count && slot < StaticRegistrationState::kKeptLineCount; ++slot )
+        {
             listLine.emplace_back( s_staticRegistration._arrRejectedLine[slot] );
+        }
         if ( count > StaticRegistrationState::kKeptLineCount )
         {
             StringBuilder<constant::buffer::kMax128> moreBuilder;

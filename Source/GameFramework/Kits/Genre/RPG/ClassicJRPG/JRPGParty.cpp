@@ -264,7 +264,7 @@ namespace sw
     {
         for ( const JRPGManualStage& stage : manual._listStage )
         {
-            if ( stage._proficiency > before && stage._proficiency <= after )
+            if ( before < stage._proficiency && stage._proficiency <= after )
                 pushEvent( JRPGPartyEvent::Kind::TechniqueUnlocked, memberIndex, stage._proficiency, stage._techniqueID );
         }
     }

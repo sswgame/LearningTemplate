@@ -73,10 +73,14 @@ SW_TEST_CASE( LiveEventRulesTest, AudienceMatchesRegionBuildAndRollout )
     definition._listRegion.clear();
     definition._rolloutBasisPoints = 0;
     for ( AccountID accountID = 1; accountID <= 64; ++accountID )
+    {
         SW_EXPECT_FALSE( LiveEventRules::isAudienceMatch( definition, accountID, "us", 9 ) );
+    }
     definition._rolloutBasisPoints = 10000;
     for ( AccountID accountID = 1; accountID <= 64; ++accountID )
+    {
         SW_EXPECT_TRUE( LiveEventRules::isAudienceMatch( definition, accountID, "us", 9 ) );
+    }
 }
 
 /** @brief [LiveEventRulesTest] 정의 검사: id 형식 · 끝이 시작 뒤 · 반복이면 회차 길이 · 출시 비율 범위를 본다 */

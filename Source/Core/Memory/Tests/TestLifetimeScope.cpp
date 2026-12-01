@@ -174,16 +174,22 @@ SW_TEST_CASE( LifetimeScopeTest, ConcurrentFirstUseCreatesOnce )
             {
                 readyCount.fetch_add( 1 );
                 while ( readyCount.load() < kThreadCount )
+                {
                     ThreadUtil::yield();
+                }
                 arrSeen[threadIndex] = owned.getOrCreate();
             } );
         }
         for ( thread& worker : arrWorker )
+        {
             worker.join();
+        }
     }
 
     SW_EXPECT_EQUAL( 1u, LifetimeScopeTestValue::s_createdCount.load() );
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+    {
         SW_EXPECT_TRUE( arrSeen[threadIndex] == owned.find() );
+    }
     scope.close();
 }

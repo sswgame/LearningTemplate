@@ -140,7 +140,9 @@ namespace sw::internal
         {
             const size_t oldSize = _data.size();
             for ( ; first != last; ++first )
+            {
                 _data.emplace_back( *first );
+            }
 
             mergeAppendedRange( _data, oldSize, _less );
         }
@@ -198,7 +200,9 @@ namespace sw::internal
                 const auto runFirst = middle + static_cast<container_difference_type>( runStart );
                 const auto runLast  = middle + static_cast<container_difference_type>( std::min( runStart + kRunLength, tailCount ) );
                 for ( auto it = runFirst; it != runLast; ++it )
+                {
                     std::rotate( std::upper_bound( runFirst, it, *it, less ), it, it + 1 ); // upper_bound — 같은 키 뒤에 둬 안정
+                }
             }
 
             Container buffer( data.get_allocator() ); // 필요할 때만 잡는다 — 짧은 꼬리를 정렬된 채 붙이면 할당이 없다

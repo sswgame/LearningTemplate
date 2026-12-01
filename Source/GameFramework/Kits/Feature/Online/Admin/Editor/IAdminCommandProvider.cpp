@@ -259,7 +259,7 @@ namespace sw::editor
 
     AdminServiceResult FakeAdminProvider::executeListAudit( const AdminRequest& request, AdminReply& outReply ) const
     {
-        const int32 limit = request._maxCount > 0 && request._maxCount <= AdminProtocol::kMaxListCount ? request._maxCount : AdminProtocol::kMaxListCount;
+        const int32 limit = 0 < request._maxCount && request._maxCount <= AdminProtocol::kMaxListCount ? request._maxCount : AdminProtocol::kMaxListCount;
         // 최근 기록이 먼저 온다.
         for ( vector<ServiceAuditEntry>::const_reverse_iterator it = _listAudit.rbegin(); it != _listAudit.rend(); ++it )
         {

@@ -183,7 +183,9 @@ namespace sw
             for ( const NetSentEntity& old : pBaseline->_listEntity )
             {
                 while ( relevantCursor < listRelevant.size() && listWorld[listRelevant[relevantCursor]]._entityID < old._entityID )
+                {
                     ++relevantCursor;
+                }
                 const bool bStillRelevant = relevantCursor < listRelevant.size() && listWorld[listRelevant[relevantCursor]]._entityID == old._entityID;
                 if ( bStillRelevant == false )
                     listRemoved.push_back( old._entityID );

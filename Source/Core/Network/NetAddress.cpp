@@ -110,7 +110,7 @@ namespace sw
             /** @brief 포트 글을 읽습니다(1 ~ `constant::network::kMaxPort`). */
             [[nodiscard]] static bool parsePort( string_view text, int32& outPort )
             {
-                return StringUtil::parseInt( text, outPort ) && outPort > 0 && outPort <= constant::network::kMaxPort;
+                return StringUtil::parseInt( text, outPort ) && 0 < outPort && outPort <= constant::network::kMaxPort;
             }
 
             /** @brief IPv6 주소 16 바이트를 RFC 5952 로 씁니다(소문자, 앞 0 없음, 0 이 둘 이상 이어진 가장 긴 첫 구간을 `::` 로). */

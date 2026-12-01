@@ -390,7 +390,9 @@ namespace sw
     {
         size_t firstInvalid = 0;
         while ( firstInvalid < listDesc.size() && listDesc[firstInvalid].validate() )
+        {
             ++firstInvalid;
+        }
         if ( firstInvalid == listDesc.size() )
         {
             createValidBodies( listDesc, outListBody );

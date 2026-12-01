@@ -63,7 +63,9 @@ SW_TEST_CASE( FrustumTest, PerspectiveKeepsStraddlingAndCullsOutside )
 {
     const Frustum frustum = Frustum::fromViewProjection( makePerspective90() );
     for ( const float4& plane : frustum._arrPlane )
+    {
         SW_EXPECT_NEAR( 1.0f, MathUtil::sqrt( plane._x * plane._x + plane._y * plane._y + plane._z * plane._z ), 1.0e-5f );
+    }
     expectPerspectiveCases( frustum );
 }
 
@@ -111,8 +113,8 @@ SW_TEST_CASE( FrustumTest, TransformedBoxCoversRotatedCorners )
     for ( uint32 corner = 0; corner < 8; ++corner )
     {
         const float3 point = float3::transform( float3{ ( corner & 1u ) != 0u ? 1.0f : -1.0f, ( corner & 2u ) != 0u ? 1.0f : -1.0f, ( corner & 4u ) != 0u ? 1.0f : -1.0f }, world );
-        SW_EXPECT_TRUE( point._x >= box._min._x - 1.0e-4f && point._x <= box._max._x + 1.0e-4f );
-        SW_EXPECT_TRUE( point._z >= box._min._z - 1.0e-4f && point._z <= box._max._z + 1.0e-4f );
+        SW_EXPECT_TRUE( box._min._x - 1.0e-4f <= point._x && point._x <= box._max._x + 1.0e-4f );
+        SW_EXPECT_TRUE( box._min._z - 1.0e-4f <= point._z && point._z <= box._max._z + 1.0e-4f );
     }
     // 45° 로 돈 모서리가 x = -11.3 + √2 ≈ -9.89 까지 나와 z = 10 의 왼쪽 면(-10) 안으로 들어온다.
     SW_EXPECT_NEAR( -11.3f + MathUtil::sqrt( 2.0f ), box._max._x, 1.0e-4f );

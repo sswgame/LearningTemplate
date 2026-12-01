@@ -74,7 +74,9 @@ namespace sw
             {
                 uint8 difference = 0;
                 for ( int32 index = 0; index < size; ++index )
+                {
                     difference = static_cast<uint8>( difference | ( pLeft[index] ^ pRight[index] ) );
+                }
                 return difference == 0;
             }
         };

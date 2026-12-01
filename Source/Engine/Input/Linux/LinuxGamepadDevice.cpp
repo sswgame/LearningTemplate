@@ -24,9 +24,9 @@ namespace sw
         for ( uint32 index = 0; index < buttonCount; ++index )
         {
             const uint16 code = pButtonCode[index];
-            if ( code >= kButtonJoystickFirst && code < kButtonDigitizerFirst )
+            if ( kButtonJoystickFirst <= code && code < kButtonDigitizerFirst )
                 return true;
-            if ( code >= kButtonTriggerHappyFirst && code <= kButtonTriggerHappyLast )
+            if ( kButtonTriggerHappyFirst <= code && code <= kButtonTriggerHappyLast )
                 return true;
         }
         return false;

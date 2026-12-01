@@ -68,7 +68,9 @@ namespace
         {
             const int32 stepCount = static_cast<int32>( seconds / kStep + 0.5f );
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+            {
                 motor.update( KinematicVehicleInput{}, sw::StepSeconds{ kStep } );
+            }
         }
 
         /** @brief @p rise 비탈 위에서 @p yaw 로 놓고 @p speed 로 밀어 @p seconds 뒤의 앞 속도입니다. */
@@ -278,7 +280,9 @@ SW_TEST_CASE( KinematicVehicleMotorTest, RailRollsDownAndStopsAtTheEnd )
     SW_EXPECT_NEAR( 0.0f, motor.getForwardSpeed(), 1.0e-4f );
     bool bEnded = false;
     for ( const KinematicVehicleEvent& event : listEvent )
+    {
         bEnded = bEnded || event._kind == KinematicVehicleEvent::Kind::RailEnded;
+    }
     SW_EXPECT_TRUE( bEnded );
 }
 

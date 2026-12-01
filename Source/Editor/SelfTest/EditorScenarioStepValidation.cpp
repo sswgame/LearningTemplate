@@ -15,7 +15,7 @@ namespace sw::editor
             /** @brief 레이블 안의 위치(0..1)인지 봅니다. 아니면 그 이유입니다. */
             [[nodiscard]] static expected<void> validateAnchor( const float2& anchor )
             {
-                if ( anchor._x >= 0.0f && anchor._x <= 1.0f && anchor._y >= 0.0f && anchor._y <= 1.0f )
+                if ( 0.0f <= anchor._x && anchor._x <= 1.0f && 0.0f <= anchor._y && anchor._y <= 1.0f )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "anchor must be 'x,y' in 0..1 (0.5,0.5 is the centre)" } );
             }

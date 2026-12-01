@@ -306,7 +306,9 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
             SW_REQUIRE_TRUE( range._start + range._count <= lists._listEntry.size() );
             SW_REQUIRE_EQUAL( listExpected.size(), static_cast<size_t>( range._count ) );
             for ( uint32 entryIndex = 0; entryIndex < range._count; ++entryIndex )
+            {
                 SW_EXPECT_EQUAL( listExpected[entryIndex], lists._listEntry[range._start + entryIndex] );
+            }
         }
     }
 }
@@ -328,7 +330,9 @@ SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
     GPUScene::collectCPUFilteredSlotLists( listInstance, nullptr, 3u, listBatch, listSlot, lists );
     SW_EXPECT_TRUE( lists._listEntry.empty() );
     for ( const uint32 key : lists._listSlotKey )
+    {
         SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, key );
+    }
     // 그림자 타일 · 빛의 기본 채널은 메시의 기본 채널과 같다. 채널을 정하지 않은 빛은 기본 메시의 그림자를 받는다.
     SW_EXPECT_EQUAL( GPUInstance::kDefaultChannelMask, ShadowTileDraw{}._lightingChannels );
     SW_EXPECT_EQUAL( GPUInstance::kDefaultChannelMask, LocalShadowLight{}._lightingChannels );
@@ -349,7 +353,9 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullSlotPlanSetsCountAndVisibilityTogether )
     scene.setCullSlots( listSlot );
     SW_REQUIRE_EQUAL( 3u, scene.getCullLayout()._slotCount );
     for ( uint32 slot = 0; slot < 3u; ++slot )
+    {
         SW_EXPECT_TRUE( scene.getCullSlotVisibility( slot ) == listSlot[slot] );
+    }
 
     const test::ScopedAssertCapture assertCapture;
     scene.setCullSlots( vector<GPUCullSlotVisibility>( 1 ) );
@@ -383,5 +389,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFiltere
     SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, lists._listSlotKey[0] );
     SW_REQUIRE_TRUE( lists._listSlotKey[1] != CPUFilteredSlotLists::kUnfiltered );
     for ( const CPUFilteredSlotLists::Range& range : lists._listKeyBatch )
+    {
         SW_EXPECT_EQUAL( 0u, range._count );
+    }
 }

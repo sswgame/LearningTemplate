@@ -91,7 +91,7 @@ namespace sw
     struct NetLimitedMessageDesc : TMessage
     {
         static_assert( TMessage::kDirection != NetMessageDirection::ToClient, "only messages that travel to the server have a request limit" );
-        static_assert( MaxPerPoll > 0 && MaxPerPoll <= 0xFFFF, "a request limit is 1 to 65535" );
+        static_assert( 0 < MaxPerPoll && MaxPerPoll <= 0xFFFF, "a request limit is 1 to 65535" );
         static constexpr uint32 kMaxPerPoll = MaxPerPoll;
     };
 

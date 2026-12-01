@@ -158,7 +158,7 @@ SW_TEST_CASE( ScheduleConditionTest, AffinityRangeAndDeterministicChance )
         SW_EXPECT_EQUAL( bFirst, bSecond );
         passedDays += bFirst ? 1u : 0u;
     }
-    SW_EXPECT_TRUE_MSG( passedDays > 400u && passedDays < 600u, "chance 0.5 over 1000 days should pass about half" );
+    SW_EXPECT_TRUE_MSG( 400u < passedDays && passedDays < 600u, "chance 0.5 over 1000 days should pass about half" );
 
     const sw::ScheduleCondition never = readCondition( R"(chance="0")" );
     SW_EXPECT_FALSE( never.matches( context ) );

@@ -167,7 +167,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedNamesAreUnique )
     {
         SW_EXPECT_TRUE( listReserved[indexA]._name.empty() == false );
         for ( size_t indexB = indexA + 1; indexB < listReserved.size(); ++indexB )
+        {
             SW_EXPECT_FALSE( listReserved[indexA]._name == listReserved[indexB]._name );
+        }
     }
 }
 
@@ -288,7 +290,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineFiel
     passCb._name      = shaderslot::cbname::kPass;
     passCb._bindPoint = shaderslot::kPassConstantBuffer;
     for ( const PassConstant constant : EnumRange<PassConstant>{} )
+    {
         Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
+    }
     full._listConstantBuffer.push_back( passCb );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, RHIBackend::DirectX12, "", "Test" ) );
 
@@ -341,7 +345,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMe
     passCb._name      = shaderslot::cbname::kPass;
     passCb._bindPoint = shaderslot::kPassConstantBuffer;
     for ( const PassConstant constant : EnumRange<PassConstant>{} )
+    {
         Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
+    }
     Util::addElementMember( passCb, "g_SceneDepthIndex", "uint", 0 );
     Util::addElementMember( passCb, "g_SwInstancesIndex", "uint", 0 );
     full._listConstantBuffer.push_back( passCb );
@@ -655,9 +661,13 @@ SW_TEST_CASE( ShaderBindingValidatorTest, VertexInputLocations )
 
     ShaderReflectionData matching;
     for ( const RHIVertexAttribute& attribute : constant::render::arrPackedMeshVertexAttribute )
+    {
         Util::addVertexInput( matching, attribute._pSemanticName, 0, attribute._location );
+    }
     for ( const RHIBackend format : Util::kArrFormat )
+    {
         SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( matching, format, "", "Test" ) );
+    }
 
     const RHIVertexAttribute& first = constant::render::arrPackedMeshVertexAttribute[0];
     ShaderReflectionData      shifted;
@@ -807,7 +817,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
 
     // 표의 (셰이더, 이름) 쌍은 겹치지 않는다(find 가 첫 줄만 돌려주므로 뒤 줄이 조용히 묻힌다)
     for ( const shaderslot::GPUStructSize& row : shaderslot::kGPUStructSizes )
+    {
         SW_EXPECT_TRUE( shaderslot::GPUStructSize::find( row._pShader, row._pName ) == &row );
+    }
     SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( "g_TestUnknown" ) );
     SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kPass ) );
     SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kRootConstants ) ); // 루트 상수 줄은 셰이더를 함께 줘야 찾는다
@@ -920,7 +932,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
         SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( makeRoot( bytes + 4, format ), format, "engine/shaders/compute_pass_test.hlsl", "Test" ) );
     }
     for ( const RHIBackend format : { RHIBackend::Vulkan, RHIBackend::OpenGL } )
+    {
         SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( makeRoot( bytes + 4, format ), format, pShader, "Test" ) );
+    }
 }
 
 /**
@@ -974,7 +988,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
     for ( const RHIBackend format : Util::kArrFormat )
+    {
         SW_EXPECT_FALSE( ShaderBindingValidatorIssue::findStageStorageBufferLimit( format ).has_value() );
+    }
     const RHIBackend       format = RHIBackend::WebGPU;
     const optional<uint32> limit  = ShaderBindingValidatorIssue::findStageStorageBufferLimit( format );
     SW_REQUIRE_TRUE( limit.has_value() );

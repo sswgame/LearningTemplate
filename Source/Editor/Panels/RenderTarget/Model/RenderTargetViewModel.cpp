@@ -218,7 +218,9 @@ namespace sw::editor
         const GBufferAttachmentDesc* pDesc = GBufferLayout::findAttachment( pSelected->_name );
         outProbe._channelCount             = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
+        {
             outProbe._arrMeaning[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_arrChannel[channelIndex]._pMeaning : nullptr;
+        }
         if ( pDesc != nullptr )
         {
             outProbe._bGBuffer = SW_TRUE;

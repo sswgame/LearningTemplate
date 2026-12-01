@@ -73,7 +73,9 @@ namespace sw
             manager.template forEachComponentOfType<TComponent>( key, [&listComponent]( TComponent* pComponent )
             { listComponent.push_back( pComponent ); } );
             for ( TComponent* pComponent : listComponent )
+            {
                 pComponent->despawnViews();
+            }
         }
 
         ComponentStateCodec          _codec;     ///< 표에 오르는 줄(이 등록자와 수명이 같다)

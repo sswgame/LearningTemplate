@@ -136,7 +136,7 @@ SW_TEST_CASE( TickIntervalTest, SameIntervalSpreadsOverFrames )
     }
     for ( const uint32 count : arrCount )
     {
-        SW_EXPECT_TRUE( count > 0 && count <= kMaxTicksPerFrame );
+        SW_EXPECT_TRUE( 0 < count && count <= kMaxTicksPerFrame );
     }
 }
 

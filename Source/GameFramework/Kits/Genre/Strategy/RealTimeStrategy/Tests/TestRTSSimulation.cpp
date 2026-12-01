@@ -48,7 +48,9 @@ namespace
             if ( _world.initialize( catalog, kMapSize, kMapSize ) == false )
                 return false;
             for ( int32 y = 20; y < 28; ++y )
+            {
                 _world.setTerrainBlocked( 24, y, true ); // 가운데 벽 — 무리 이동이 돌아간다
+            }
             for ( int32 player = 0; player < 2; ++player )
             {
                 _arrWallet[player].add( _world.getSettings()._mineralCurrency, 600 );
@@ -60,11 +62,17 @@ namespace
                 { return player == 0 ? sw::float3{ x, 0.0f, z } : sw::float3{ kMapSize - x, 0.0f, kMapSize - z }; };
                 _arrDepot[player] = _world.spawnUnit( kDepot, player, at( 4.5f, 4.5f ) );
                 for ( int32 index = 0; index < 4; ++index )
+                {
                     (void)_world.spawnUnit( kMinerals, sw::RTSSimulation::kNoOwner, at( 12.5f, 3.5f + static_cast<float32>( index ) ) );
+                }
                 for ( int32 index = 0; index < 4; ++index )
+                {
                     _arrWorker[player].push_back( _world.spawnUnit( kWorker, player, at( 9.5f, 3.5f + static_cast<float32>( index ) ) ) );
+                }
                 for ( int32 index = 0; index < 8; ++index )
+                {
                     _arrArmy[player].push_back( _world.spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( index / 4 ) ) ) );
+                }
             }
             return _arrDepot[0].isValid() && _arrDepot[1].isValid();
         }
@@ -88,7 +96,9 @@ namespace
                     {
                         const sw::RTSUnitID mineral = _world.findNearestResource( _world.findUnit( _arrWorker[player][0] )->_position, sw::RTSResourceKind::Minerals, 20.0f );
                         for ( size_t index = 1; index < _arrWorker[player].size(); ++index )
+                        {
                             (void)_world.issueGather( _arrWorker[player][index], mineral );
+                        }
                         (void)_world.train( _arrDepot[player], kWorker );
                         (void)_world.train( _arrDepot[player], kMarine );
                         const sw::int2 site = player == 0 ? sw::int2{ 3, 12 } : sw::int2{ kMapSize - 5, kMapSize - 14 };
@@ -100,7 +110,9 @@ namespace
                         (void)_world.issueGroupMove( _arrArmy[player], _world.findUnit( _arrDepot[1 - player] )->_position, true, true );
                 }
                 for ( int32 tick = 0; tick < 30; ++tick )
+                {
                     (void)_world.update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+                }
             }
         }
     };
@@ -140,7 +152,9 @@ namespace
             for ( int32 y = 0; y < kMapSize; ++y )
             {
                 for ( int32 x = 0; x < kMapSize; ++x )
+                {
                     digest.add( world.getVisibility( player, sw::int2{ x, y } ) );
+                }
             }
         }
         world.forEachUnit(
@@ -161,7 +175,9 @@ namespace
         sw::vector<sw::RTSUnitID> listNear;
         world.queryUnits( sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, listNear );
         for ( const sw::RTSUnitID& unitID : listNear )
+        {
             digest.add( unitID.packed() );
+        }
         return digest._value;
     }
 
@@ -306,11 +322,13 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
     for ( int32 y = 0; y < kMapSize; ++y )
     {
         for ( int32 x = 0; x < kMapSize; ++x )
+        {
             exploredCount += match._world.getVisibility( 0, sw::int2{ x, y } ) != sw::RTSVisibility::Unexplored ? 1 : 0;
+        }
     }
     SW_EXPECT_TRUE( damagedCount > 0 );
     SW_EXPECT_TRUE( match._world.getMinerals( 0 ) != 600 );
-    SW_EXPECT_TRUE( exploredCount > 0 && exploredCount < kMapSize * kMapSize );
+    SW_EXPECT_TRUE( 0 < exploredCount && exploredCount < kMapSize * kMapSize );
     // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 962e297a37 — 땅 유닛의 새 경로가 요청한 걸음 끝에 붙는다).
     SW_EXPECT_EQUAL( 8708104897650782380ull, digestMatch( match ) );
 }
@@ -347,7 +365,9 @@ SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
     sw::Archive readingAgain( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( again._world.readState( readingAgain ) );
     for ( int32 player = 0; player < 2; ++player )
+    {
         again._arrWallet[player] = restored._arrWallet[player];
+    }
     restored.run( 20, 20 );
     again.run( 20, 20 );
     SW_EXPECT_EQUAL( digestMatch( restored ), digestMatch( again ) );
@@ -446,7 +466,9 @@ namespace
             if ( _world.initialize( catalog, kMapSize, kMapSize ) == false )
                 return false;
             for ( int32 player = 0; player < 2; ++player )
+            {
                 (void)_world.addPlayer( player, _arrWallet[player], sw::float3{} );
+            }
             // 보급고 0 은 x 4..6, 보급고 1 은 x 20..22 를 덮는다. 해병은 겨누는 보급고 가장자리에서 같은 거리(2.5)에 선다.
             const sw::RTSUnitID depot0  = _world.spawnUnit( kSupply, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
             const sw::RTSUnitID depot1  = _world.spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
@@ -459,7 +481,9 @@ namespace
         void runUntilOver()
         {
             for ( int32 step = 0; step < 4000 && _world.isMatchOver() == false; ++step )
+            {
                 (void)_world.update( sw::GameSeconds{ 0.05f }, 1.0f );
+            }
         }
     };
 } // namespace
@@ -715,7 +739,9 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
             {
                 const sw::RTSUnitID mineral = world.findNearestResource( world.findUnit( match._arrWorker[player][0] )->_position, sw::RTSResourceKind::Minerals, 20.0f );
                 for ( size_t index = 1; index < match._arrWorker[player].size(); ++index )
+                {
                     (void)world.issueGather( match._arrWorker[player][index], mineral );
+                }
                 const sw::int2 site = player == 0 ? sw::int2{ 3, 12 } : sw::int2{ kMapSize - 5, kMapSize - 14 };
                 (void)world.issueBuild( match._arrWorker[player][0], kSupply, site );
             }
@@ -727,7 +753,9 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
                 (void)world.issueGroupMove( match._arrArmy[player], world.findUnit( match._arrDepot[1 - player] )->_position, true, true );
         }
         for ( int32 tick = 0; tick < 10; ++tick )
+        {
             (void)world.update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+        }
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScriptedMatch>( setup, step, kStepCount ) );
 }

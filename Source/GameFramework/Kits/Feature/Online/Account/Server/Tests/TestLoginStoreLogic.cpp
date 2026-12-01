@@ -45,7 +45,9 @@ namespace
         bool fillRandom( uint8* pOut, int32 size ) override
         {
             for ( int32 index = 0; index < size; ++index )
+            {
                 pOut[index] = static_cast<uint8>( ++_counter );
+            }
             return true;
         }
         bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
@@ -59,9 +61,13 @@ namespace
             for ( int32 index = 0; index < outSize; ++index )
             {
                 for ( int32 a = 0; a < aSize; ++a )
+                {
                     hasher.add( pA[a] );
+                }
                 for ( int32 b = 0; b < bSize; ++b )
+                {
                     hasher.add( pB[b] );
+                }
                 hasher.add( static_cast<uint8>( index ) );
                 pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
             }
@@ -189,7 +195,9 @@ SW_TEST_CASE( LoginStoreLogicTest, FailuresLockTheAccount )
     SW_REQUIRE_TRUE( fixture.registerAccount( "Dave_05", "correct horse" ) == LoginResult::Ok );
     LoginGrant grant;
     for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount; ++attempt )
+    {
         (void)fixture.login( "Dave_05", "wrong horse!", grant );
+    }
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::AccountLocked );
     SW_EXPECT_TRUE( grant._retryAfterMs > sw::Duration::zero() );
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant, kNow + fixture.settings._lockoutMs + Duration::fromMilliseconds( 1 ) ) == LoginResult::Ok );

@@ -37,8 +37,8 @@ SW_TEST_CASE( TemporalJitterSequenceTest, SamplesStayInsidePixelWithNearZeroMean
     for ( uint32 sampleIndex = 0; sampleIndex < TemporalJitterSequence::kSampleCount; ++sampleIndex )
     {
         const float2 offset = TemporalJitterSequence::getPixelOffset( sampleIndex );
-        SW_EXPECT_TRUE( offset._x >= -0.5f && offset._x <= 0.5f );
-        SW_EXPECT_TRUE( offset._y >= -0.5f && offset._y <= 0.5f );
+        SW_EXPECT_TRUE( -0.5f <= offset._x && offset._x <= 0.5f );
+        SW_EXPECT_TRUE( -0.5f <= offset._y && offset._y <= 0.5f );
         for ( uint32 otherIndex = 0; otherIndex < sampleIndex; ++otherIndex )
         {
             const float2 other = TemporalJitterSequence::getPixelOffset( otherIndex );
@@ -101,7 +101,9 @@ SW_TEST_CASE( TemporalJitterSequenceTest, RestartBeginsAtFirstSample )
     TemporalJitterSequence fresh;
     TemporalJitterSequence used;
     for ( uint32 frame = 0; frame < 5u; ++frame )
+    {
         (void)used.advance( 640u, 360u, TemporalJitterSequence::kSampleCount );
+    }
     used.restart();
     for ( uint32 frame = 0; frame < TemporalJitterSequence::kSampleCount; ++frame )
     {
@@ -127,7 +129,9 @@ SW_TEST_CASE( TemporalJitterSequenceTest, LongerCycleWrapsAtPhaseCount )
     TemporalJitterSequence jitter;
     const float2           first = jitter.advance( 640u, 360u, 32u );
     for ( uint32 frame = 1; frame < 32u; ++frame )
+    {
         (void)jitter.advance( 640u, 360u, 32u );
+    }
     const float2 wrapped = jitter.advance( 640u, 360u, 32u );
     SW_EXPECT_NEAR( first._x, wrapped._x, 1.0e-7f );
     SW_EXPECT_NEAR( first._y, wrapped._y, 1.0e-7f );

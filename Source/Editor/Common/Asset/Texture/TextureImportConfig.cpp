@@ -326,7 +326,9 @@ namespace sw::editor
             for ( const pair<const utf8*, const vector<string>*>& list : arrList )
             {
                 for ( const string& value : *list.second )
+                {
                     text.appendFormat( "%#=%#\n", list.first, value );
+                }
             }
         }
         return string( text.view() );

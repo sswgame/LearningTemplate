@@ -82,12 +82,16 @@ namespace sw
             static void copyNode( const XMLBinaryNode& source, const XMLNode& target )
             {
                 for ( const XMLBinaryAttribute* pAttribute = XMLBinary::findAttribute( source ); pAttribute != nullptr; pAttribute = XMLBinary::findNextAttribute( *pAttribute ) )
+                {
                     target.appendAttribute( XMLBinary::getText( *pAttribute, pAttribute->_name ), XMLBinary::getText( *pAttribute, pAttribute->_value ) );
+                }
                 const utf8* pText = XMLBinary::getText( source, source._text );
                 if ( pText[0] != 0 )
                     target.setValue( pText );
                 for ( const XMLBinaryNode* pChild = XMLBinary::findNode( source, source._firstChild ); pChild != nullptr; pChild = XMLBinary::findNode( *pChild, pChild->_nextSibling ) )
+                {
                     copyNode( *pChild, target.appendChild( XMLBinary::getText( *pChild, pChild->_name ) ) );
+                }
             }
         };
     } // namespace
@@ -117,9 +121,13 @@ namespace sw
         const size_t nodeBytes      = builder._listNode.size() * sizeof( XMLBinaryNode );
         const size_t attributeBytes = builder._listAttribute.size() * sizeof( XMLBinaryAttribute );
         for ( size_t index = 0; index < builder._listNode.size(); ++index )
+        {
             builder._listNode[index]._headerDistance = static_cast<uint32>( sizeof( XMLBinaryHeader ) + index * sizeof( XMLBinaryNode ) );
+        }
         for ( size_t index = 0; index < builder._listAttribute.size(); ++index )
+        {
             builder._listAttribute[index]._headerDistance = static_cast<uint32>( sizeof( XMLBinaryHeader ) + nodeBytes + index * sizeof( XMLBinaryAttribute ) );
+        }
         const XMLBinaryHeader header{ kFormat._tag, kFormat._version, static_cast<uint32>( builder._listNode.size() ), static_cast<uint32>( builder._listAttribute.size() ),
                                       static_cast<uint32>( builder._strings.size() ) };
         outBytes.resize( sizeof( header ) + nodeBytes + attributeBytes + builder._strings.size() );

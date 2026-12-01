@@ -80,7 +80,9 @@ namespace sw::editor
         EditorAssetImportResult result;
         result._listItem.resize( input._listItem.size() );
         for ( size_t index = 0; index < input._listItem.size(); ++index )
+        {
             result._listItem[index]._relativePath = input._listItem[index]._relativePath;
+        }
 
         // 바뀐 파일을 입력으로 적은 원본(곁 파일 · 팩 입력 · 외부 버퍼를 읽는 원본)은 가져간 쪽이 그 원본의 임포터로 올린다. 역참조는 첫 잡에서 한 번 짓는다(트리의 스탬프를 읽는다).
         AssetImportInputIndex& inputIndex = *input._pInputIndex;
@@ -102,11 +104,15 @@ namespace sw::editor
             batch._control._cancel   = cancel;
             batch._control._shutdown = stopToken;
             for ( const uint32 itemIndex : listBatchItem )
+            {
                 batch._listItem.push_back( AssetSourceBatchItem{ input._listItem[itemIndex]._relativePath } );
+            }
             if ( batch._control.isCanceled() == false )
                 input._listItem[listBatchItem[0]]._pfnImport( batch );
             for ( const AbsolutePath& digestPath : batch._listDigestPath )
+            {
                 inputIndex.refreshRecord( *input._pAssetPaths, digestPath ); // 이 묶음이 고쳐 쓴 기록만 다시 읽는다
+            }
             for ( size_t index = 0; index < listBatchItem.size(); ++index )
             {
                 result._listItem[listBatchItem[index]]._bRan     = batch._listItem[index]._bRan; // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
@@ -114,7 +120,9 @@ namespace sw::editor
             }
         }
         for ( const EditorAssetImportItemResult& itemResult : result._listItem )
+        {
             result._bCanceled = result._bCanceled || itemResult._bRan == false;
+        }
 
         publish( pState, generation, std::move( result ) );
     }

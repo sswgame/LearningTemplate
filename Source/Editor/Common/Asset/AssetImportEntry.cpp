@@ -98,7 +98,9 @@ namespace sw::editor
                         if ( TextureFormatFamily::resolveEngineCookFamilies( listFamily ) == false )
                             return AssetImportEntryInternal::kFailed; // 까닭은 표를 푸는 쪽이 남겼다
                         for ( const TextureFormatFamily& family : listFamily )
+                        {
                             summary.append( TextureImporter::cookTextureVariants( assetPaths.getRootFolderPath(), config, family, mode ) );
+                        }
                         pKindLabel = "Texture variant";
                         break;
                     }

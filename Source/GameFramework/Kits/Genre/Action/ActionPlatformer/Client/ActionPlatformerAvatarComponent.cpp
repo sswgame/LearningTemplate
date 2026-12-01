@@ -133,7 +133,9 @@ namespace sw
                     continue;
                 int32 endX = x + 1;
                 while ( endX < map.getWidth() && map.getTile( endX, y ) == PlatformTile::Solid )
+                {
                     ++endX;
+                }
                 const float32 width = static_cast<float32>( endX - x ) * size;
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + half, 0.0f ) }, float3( width, size, size ), 0.0f,
                                        _tileColor );

@@ -364,7 +364,7 @@ namespace sw
     void NetConnection::recycleBuffer( vector<uint8>& buffer )
     {
         const size_t capacity    = buffer.capacity();
-        const bool   bReusable   = capacity > 0 && capacity <= static_cast<size_t>( kMaxSingleMessageSize );
+        const bool   bReusable   = 0 < capacity && capacity <= static_cast<size_t>( kMaxSingleMessageSize );
         const bool   bRoomInList = _listSpareBuffer.size() < static_cast<size_t>( kMaxSpareBuffers );
         if ( bReusable && bRoomInList )
         {
