@@ -6174,6 +6174,11 @@
     "OnlineServiceClientConfig": "OnlineServiceClientDesc — 코드가 지어 initialize · create 에 넘기는 값은 Desc 다(사용자 2026-11-28 초기화 인자 = Desc). Config 는 설정 파일 뿌리 · 배포 구성만(2026-12-02)",
     "OnlineServiceHostConfig": "OnlineServiceHostDesc — 코드가 지어 initialize · create 에 넘기는 값은 Desc 다(사용자 2026-11-28 초기화 인자 = Desc). Config 는 설정 파일 뿌리 · 배포 구성만(2026-12-02)",
     "InteractionConfig": "InteractionDesc — 코드가 지어 initialize · create 에 넘기는 값은 Desc 다(사용자 2026-11-28 초기화 인자 = Desc). Config 는 설정 파일 뿌리 · 배포 구성만(2026-12-02)",
+    "runLoginCommit": "runPasswordLogin — 저장소 동사 commit 을 업무 이름에 쓰지 않는다. 저장소 계약(ServiceCommitAttempt · commitOnce) 밖에서는 업무 낱말로(2026-12-02)",
+    "LoginCommitResult": "PasswordLoginResult — 저장소 동사 commit 을 업무 이름에 쓰지 않는다. 저장소 계약(ServiceCommitAttempt · commitOnce) 밖에서는 업무 낱말로(2026-12-02)",
+    "runNewPasswordCommit": "runPasswordRegisterOrLink — 저장소 동사 commit 을 업무 이름에 쓰지 않는다. 저장소 계약(ServiceCommitAttempt · commitOnce) 밖에서는 업무 낱말로(2026-12-02)",
+    "commitGrant": "changeGrant — 저장소 동사 commit 을 업무 이름에 쓰지 않는다. 저장소 계약(ServiceCommitAttempt · commitOnce) 밖에서는 업무 낱말로(2026-12-02)",
+    "commitRedeem": "grantReceipt — 저장소 동사 commit 을 업무 이름에 쓰지 않는다. 저장소 계약(ServiceCommitAttempt · commitOnce) 밖에서는 업무 낱말로(2026-12-02)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

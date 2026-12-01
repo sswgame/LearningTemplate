@@ -110,12 +110,12 @@ namespace sw
         };
 
         /** @brief 비밀번호 로그인의 커밋 단계가 넘기는 값입니다. `_bHashStale` 이면 그사이 솔트 · 매개변수가 바뀌어 읽기부터 다시 한다. */
-        struct LoginCommitResult
+        struct PasswordLoginResult
         {
             LoginCallResult _done{};
             uint8           _bHashStale : 1;
 
-            LoginCommitResult()
+            PasswordLoginResult()
                 : _bHashStale{ SW_FALSE }
             {
             }
@@ -264,8 +264,8 @@ namespace sw
             }
 
             /** @brief 가입 · 이름 연동의 커밋 단계입니다(저장소 스레드). @p input 의 비밀번호는 이미 지웠다 — 해시를 마친 @p prepared 만 쓴다. */
-            static LoginCallResult runNewPasswordCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
-                                                         const LoginTicketAuthority& authority, const LoginCallInput& input, const PasswordHashRecord& prepared )
+            static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
+                                                              const LoginTicketAuthority& authority, const LoginCallInput& input, const PasswordHashRecord& prepared )
             {
                 LoginCallResult done;
                 done._completion._operation  = input._operation;
@@ -284,10 +284,10 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 커밋 단계입니다(저장소 스레드). */
-            static LoginCommitResult runLoginCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
-                                                     const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
+            static PasswordLoginResult runPasswordLogin( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
+                                                         const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
             {
-                LoginCommitResult commit;
+                PasswordLoginResult commit;
                 commit._done._completion._operation  = input._operation;
                 commit._done._completion._requestTag = input._requestTag;
                 LoginStoreLogic logic{ connection, crypto, settings, authority, commit._done._serviceResult };
@@ -982,7 +982,7 @@ namespace sw
         {
             Memory::copy( call._prepared._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
             _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input ), prepared = call._prepared]( IServiceStoreConnection& connection )
-            { return LoginStoreRun::runNewPasswordCommit( connection, *pCrypto, settings, *pAuthority, input, prepared ); },
+            { return LoginStoreRun::runPasswordRegisterOrLink( connection, *pCrypto, settings, *pAuthority, input, prepared ); },
                            [this, callID]( LoginCallResult& done )
             { finishPasswordCall( callID, std::move( done._completion ), done._serviceResult ); } );
             return;
@@ -996,8 +996,8 @@ namespace sw
             hashResult._bHasRehash = SW_TRUE;
         }
         _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runLoginCommit( connection, *pCrypto, settings, *pAuthority, input, challenge, hashResult ); },
-                       [this, callID]( LoginCommitResult& commit )
+        { return LoginStoreRun::runPasswordLogin( connection, *pCrypto, settings, *pAuthority, input, challenge, hashResult ); },
+                       [this, callID]( PasswordLoginResult& commit )
         {
             const auto commitIt = _mapPasswordCall.find( callID );
             if ( commitIt == _mapPasswordCall.end() )

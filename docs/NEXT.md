@@ -40,7 +40,7 @@
 - GameDataXML 곡선 키의 `findFieldAttribute`(`time` · `value`) 손 확인을 지운다. `FloatCurveKey` 를 다른 형식이 기본값으로 쓰므로 `Required` 를 둘 수 없다.
 - GameObjectRegistry 에서 컴포넌트 풀(ComponentPoolEntry 맵 · 목록)과 id 표(ObjectSlotTable · 넘침 맵 → SlotHandleTable)를 뗀다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
-- 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 갱신 · 등록 · set/apply · 설정 접미 · folder 대 directory · 줄임말 약 680).
+- 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 갱신 · 등록 · set/apply · folder 대 directory · 줄임말 약 680). 설정 접미는 Config 를 NamingCpp 끝말 표의 경계대로 나눴고 남은 것은 셋이다: `AbilityConfig`(Def 에서 펼친 값 — `AbilitySpec` 과 합칠지), `GamePackConfig`(팩 데이터를 쥔 주인), `…Settings` · `…Data` 접미 형식 약 40 을 같은 표로 가르기. 갱신(update · refresh · sync) · 등록(register · add) 겹침 바꾸기와 `_concepts` 줄도 남았다.
 
 ## 4. 리플레이
 
