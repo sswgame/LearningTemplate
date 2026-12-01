@@ -14,7 +14,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 모듈 창의 미리보기에서 새로 꺼지는 모듈 수입니다. */
-        [[nodiscard]] bool readModulePreviewNewlyInactive( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetModulePreviewNewlyInactive( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( ModulesPanel::getPreviewNewlyInactiveCount() );
             return true;
@@ -22,5 +22,5 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorModulePreviewNewlyInactive, "Editor.ModulePreviewNewlyInactive", "Modules the Modules window's preview would turn off (0 when not asking)",
-                         &readModulePreviewNewlyInactive, Simulation );
+                         &tryGetModulePreviewNewlyInactive, Simulation );
 } // namespace sw::editor

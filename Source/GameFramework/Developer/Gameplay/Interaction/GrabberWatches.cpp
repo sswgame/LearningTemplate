@@ -32,7 +32,7 @@ namespace sw
         struct GrabberWatchesInternal
         {
             /** @brief 감시 값 `Grab.Held` 입니다. 대상의 집기 컴포넌트가 든 오브젝트 이름이고, 든 것이 없으면 `none` 입니다. */
-            [[nodiscard]] static bool readHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GrabberComponent* pGrabber = query.findTargetComponent<GrabberComponent>( "grabber", outValue );
                 if ( pGrabber == nullptr )
@@ -44,5 +44,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( grabHeld, "Grab.Held", "Name of the object the target's GrabberComponent holds; none when it holds nothing", &GrabberWatchesInternal::readHeld, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( grabHeld, "Grab.Held", "Name of the object the target's GrabberComponent holds; none when it holds nothing", &GrabberWatchesInternal::tryGetHeld, true, false, Simulation );
 } // namespace sw

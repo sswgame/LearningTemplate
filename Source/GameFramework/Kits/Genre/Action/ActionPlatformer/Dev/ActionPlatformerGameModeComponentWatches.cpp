@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `ActionPlatformer.LastRespawnPolicy` 입니다. 아직 부활하지 않았으면 값이 없습니다. */
-            [[nodiscard]] static bool readLastRespawnPolicy( const ActionPlatformerGameModeComponent& gameMode, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastRespawnPolicy( const ActionPlatformerGameModeComponent& gameMode, AutomationWatchValue& outValue )
             {
                 RespawnPolicyKind policy = RespawnPolicyKind::LastCheckpoint;
                 if ( gameMode.findLastRespawnPolicy( policy ) == false )
@@ -91,7 +91,7 @@ namespace sw
                                 &ActionPlatformerGameModeComponent::getRespawnPhase, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerRespawns, "ActionPlatformer.Respawns", "Times the player stood up again", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRespawnCount, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( actionPlatformerLastRespawnPolicy, "ActionPlatformer.LastRespawnPolicy", "RespawnPolicyKind name of the last respawn (no value before the first one)",
-                                   ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponentWatchesInternal::readLastRespawnPolicy, Simulation );
+                                   ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponentWatchesInternal::tryGetLastRespawnPolicy, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerLastRespawnShift, "ActionPlatformer.LastRespawnShift", "Distance between where the player died and where it stood up last time (m)",
                                 ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getLastRespawnShift, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerInPlaceUses, "ActionPlatformer.InPlaceUses", "Respawns used by the in-place policy", ActionPlatformerGameModeComponent,

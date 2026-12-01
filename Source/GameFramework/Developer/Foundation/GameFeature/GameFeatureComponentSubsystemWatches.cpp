@@ -18,7 +18,7 @@ namespace sw
     {
         struct GameFeatureComponentSubsystemDevInternal
         {
-            [[nodiscard]] static bool readAddedComponents( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetAddedComponents( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const GameFeatureComponentSubsystem* const pComponents = game::findSubsystem<GameFeatureComponentSubsystem>();
                 if ( pComponents == nullptr )
@@ -29,5 +29,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( gameFeatureAddedComponents, "GameFeature.AddedComponents", "Components the active game features added to their receivers", &GameFeatureComponentSubsystemDevInternal::readAddedComponents, Simulation );
+    SW_AUTOMATION_WATCH( gameFeatureAddedComponents, "GameFeature.AddedComponents", "Components the active game features added to their receivers", &GameFeatureComponentSubsystemDevInternal::tryGetAddedComponents, Simulation );
 } // namespace sw

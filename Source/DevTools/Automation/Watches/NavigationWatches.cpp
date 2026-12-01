@@ -91,7 +91,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.PathLength` 입니다. 대상에서 `key` 오브젝트까지 다듬은 경로의 길이(m)이고, 끝까지 가는 경로가 없으면 값이 없습니다. */
-            [[nodiscard]] static bool readPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 NavPath path;
                 if ( findQueryPath( query, outValue, path ) == false )
@@ -101,7 +101,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.AreaCost` 입니다. key `<에이전트 종류>:<영역>` 의 비용 배율이고, 통행 금지면 -1 입니다(지역 프로필의 내비 비용 모듈이 정한 값). */
-            [[nodiscard]] static bool readAreaCost( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetAreaCost( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const size_t colon = query._key.find( ':' );
                 if ( query._pManager == nullptr || colon == string_view::npos )
@@ -123,7 +123,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.CompletedPathRequests` — 수확한 비동기 경로 요청 수(누적)입니다. */
-            [[nodiscard]] static bool readCompletedPathRequests( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetCompletedPathRequests( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -132,7 +132,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.AgentCount` — 씬에 등록된 내비메시 에이전트 수입니다. */
-            [[nodiscard]] static bool readAgentCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetAgentCount( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -141,7 +141,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.AgentStatus` — 대상의 내비메시 에이전트 이동 상태 글(`Idle` · `Moving` · `Arrived` · `Failed`)입니다. 에이전트가 없으면 값이 없습니다. */
-            [[nodiscard]] static bool readAgentStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetAgentStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const NavMeshAgentComponent* pAgent = query.findTargetComponent<NavMeshAgentComponent>( "navmesh agent", outValue );
                 if ( pAgent == nullptr )
@@ -190,14 +190,14 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.RouteReplanCount` — 먼 경로(중간 목표 · 가상 이동)를 새로 정한 수(누적, 모든 종류)입니다. */
-            [[nodiscard]] static bool readRouteReplanCount( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_replanCount, outValue ); }
+            [[nodiscard]] static bool tryGetRouteReplanCount( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_replanCount, outValue ); }
             /** @brief 감시 값 `Nav.StreamLoadedTiles` — 끼운 스트리밍 타일(내비 데이터 청크) 수입니다. */
-            [[nodiscard]] static bool readStreamLoadedTiles( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_loadedTileCount, outValue ); }
+            [[nodiscard]] static bool tryGetStreamLoadedTiles( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_loadedTileCount, outValue ); }
             /** @brief 감시 값 `Nav.VirtualAgents` — 내려간 타일 위를 가상 이동하는 에이전트 수입니다. */
-            [[nodiscard]] static bool readVirtualAgents( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_virtualAgentCount, outValue ); }
+            [[nodiscard]] static bool tryGetVirtualAgents( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_virtualAgentCount, outValue ); }
 
             /** @brief 감시 값 `Nav.PathLinkCount` 입니다. 그 경로가 건너는 오프 메시 링크 수입니다. */
-            [[nodiscard]] static bool readPathLinkCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPathLinkCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 NavPath path;
                 if ( findQueryPath( query, outValue, path ) == false )
@@ -209,17 +209,17 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( navCompletedPathRequests, "Nav.CompletedPathRequests", "Async navmesh path requests harvested so far (cancelled ones are not counted)",
-                         &SceneNavigationWatchesInternal::readCompletedPathRequests, Simulation );
-    SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &SceneNavigationWatchesInternal::readAgentCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( navAgentStatus, "Nav.AgentStatus", "Move status of the target's navmesh agent: Idle, Moving, Arrived or Failed", &SceneNavigationWatchesInternal::readAgentStatus, true, false, Simulation );
+                         &SceneNavigationWatchesInternal::tryGetCompletedPathRequests, Simulation );
+    SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &SceneNavigationWatchesInternal::tryGetAgentCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( navAgentStatus, "Nav.AgentStatus", "Move status of the target's navmesh agent: Idle, Moving, Arrived or Failed", &SceneNavigationWatchesInternal::tryGetAgentStatus, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navAreaCost, "Nav.AreaCost", "Path cost multiplier of a navigation area for an agent type (key = <agent type>:<area>; empty agent = default); -1 when the area is closed to it",
-                               &SceneNavigationWatchesInternal::readAreaCost, false, true, Simulation );
+                               &SceneNavigationWatchesInternal::tryGetAreaCost, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLength, "Nav.PathLength", "Length (m) of the navmesh path from the target to the object named by key (coarse points past streamed-out tiles included); absent without one reaching it",
-                               &SceneNavigationWatchesInternal::readPathLength, true, true, Simulation );
+                               &SceneNavigationWatchesInternal::tryGetPathLength, true, true, Simulation );
     SW_AUTOMATION_WATCH( navRouteReplanCount, "Nav.RouteReplanCount", "Long routes over streamed-out tiles planned so far (intermediate targets and virtual moves, all agent types)",
-                         &SceneNavigationWatchesInternal::readRouteReplanCount, Simulation );
-    SW_AUTOMATION_WATCH( navStreamLoadedTiles, "Nav.StreamLoadedTiles", "Cooked navmesh tiles (navigation data chunks) streamed in around the streaming sources", &SceneNavigationWatchesInternal::readStreamLoadedTiles, Simulation );
-    SW_AUTOMATION_WATCH( navVirtualAgents, "Nav.VirtualAgents", "Navmesh agents moving virtually over streamed-out tiles along the coarse cluster graph", &SceneNavigationWatchesInternal::readVirtualAgents, Simulation );
+                         &SceneNavigationWatchesInternal::tryGetRouteReplanCount, Simulation );
+    SW_AUTOMATION_WATCH( navStreamLoadedTiles, "Nav.StreamLoadedTiles", "Cooked navmesh tiles (navigation data chunks) streamed in around the streaming sources", &SceneNavigationWatchesInternal::tryGetStreamLoadedTiles, Simulation );
+    SW_AUTOMATION_WATCH( navVirtualAgents, "Nav.VirtualAgents", "Navmesh agents moving virtually over streamed-out tiles along the coarse cluster graph", &SceneNavigationWatchesInternal::tryGetVirtualAgents, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLinkCount, "Nav.PathLinkCount", "Off-mesh links the fine part of the navmesh path from the target to the object named by key crosses (links past streamed-out tiles are not counted)",
-                               &SceneNavigationWatchesInternal::readPathLinkCount, true, true, Simulation );
+                               &SceneNavigationWatchesInternal::tryGetPathLinkCount, true, true, Simulation );
 } // namespace sw

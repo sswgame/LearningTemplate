@@ -17,14 +17,14 @@ namespace sw
     {
         struct GPUTimingWatchesInternal
         {
-            [[nodiscard]] static bool readFrameMilliseconds( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetFrameMilliseconds( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
                 const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 return pProfiler != nullptr && GPUTimingRow::findMilliseconds( *pProfiler, "Frame", outValue );
             }
 
-            [[nodiscard]] static bool readPassMilliseconds( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPassMilliseconds( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 float64                             milliseconds{ 0 };
@@ -36,6 +36,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &GPUTimingWatchesInternal::readFrameMilliseconds, Render );
-    SW_AUTOMATION_QUERY_WATCH( gpuPassMs, "GPU.PassMs", "GPU time of the pipeline pass named key in the last measured frame (milliseconds)", &GPUTimingWatchesInternal::readPassMilliseconds, false, true, Render );
+    SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &GPUTimingWatchesInternal::tryGetFrameMilliseconds, Render );
+    SW_AUTOMATION_QUERY_WATCH( gpuPassMs, "GPU.PassMs", "GPU time of the pipeline pass named key in the last measured frame (milliseconds)", &GPUTimingWatchesInternal::tryGetPassMilliseconds, false, true, Render );
 } // namespace sw

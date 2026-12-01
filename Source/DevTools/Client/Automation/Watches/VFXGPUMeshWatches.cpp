@@ -28,7 +28,7 @@ namespace sw
                 return readback.hasValue() ? &readback : nullptr;
             }
 
-            [[nodiscard]] static bool readEmitters( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetEmitters( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const VFXGPUMeshReadback* const pReadback = findReadback();
                 if ( pReadback == nullptr )
@@ -37,7 +37,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readAlive( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetAlive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const VFXGPUMeshReadback* const pReadback = findReadback();
                 if ( pReadback == nullptr )
@@ -49,7 +49,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readDrawn( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetDrawn( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const VFXGPUMeshReadback* const pReadback = findReadback();
                 if ( pReadback == nullptr )
@@ -61,7 +61,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readDrawnOverAlive( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetDrawnOverAlive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const VFXGPUMeshReadback* const pReadback = findReadback();
                 if ( pReadback == nullptr )
@@ -76,10 +76,10 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( vfxGPUMeshEmitters, "VFX.GPUMeshEmitters", "GPU mesh emitters counted by the last GPU readback (frames late; no value before the first readback)",
-                         &VFXGPUMeshWatchesInternal::readEmitters, Render );
-    SW_AUTOMATION_WATCH( vfxGPUMeshAlive, "VFX.GPUMeshAlive", "Live particles of the GPU mesh emitters in the last GPU readback (the simulation's alive count)", &VFXGPUMeshWatchesInternal::readAlive, Render );
+                         &VFXGPUMeshWatchesInternal::tryGetEmitters, Render );
+    SW_AUTOMATION_WATCH( vfxGPUMeshAlive, "VFX.GPUMeshAlive", "Live particles of the GPU mesh emitters in the last GPU readback (the simulation's alive count)", &VFXGPUMeshWatchesInternal::tryGetAlive, Render );
     SW_AUTOMATION_WATCH( vfxGPUMeshDrawn, "VFX.GPUMeshDrawn", "Instances the main view drew for the GPU mesh emitters' batches in the last GPU readback (culled indirect instance count)",
-                         &VFXGPUMeshWatchesInternal::readDrawn, Render );
+                         &VFXGPUMeshWatchesInternal::tryGetDrawn, Render );
     SW_AUTOMATION_WATCH( vfxGPUMeshDrawnOverAlive, "VFX.GPUMeshDrawnOverAlive", "Drawn minus alive from the same GPU readback - above 0 means dead slots were drawn",
-                         &VFXGPUMeshWatchesInternal::readDrawnOverAlive, Render );
+                         &VFXGPUMeshWatchesInternal::tryGetDrawnOverAlive, Render );
 } // namespace sw

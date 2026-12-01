@@ -28,7 +28,7 @@ namespace sw
         struct ParkGameModeComponentWatchesInternal
         {
             /** @brief 시나리오 프로브입니다. 첫 공원 디렉터의 손님 수를 반환하며, 그림자 장면이 비어 있지 않다는 전제를 확인합니다. */
-            [[nodiscard]] static bool readGuestCount( const ParkGameModeComponent& gameMode, float64& outValue )
+            [[nodiscard]] static bool tryGetGuestCount( const ParkGameModeComponent& gameMode, float64& outValue )
             {
                 outValue = static_cast<float64>( gameMode.getSimulation().getGuestCount() );
                 return true;
@@ -36,5 +36,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( parkGuestCount, "ThemePark.GuestCount", "Guests in the park of the first park game mode", ParkGameModeComponent, &ParkGameModeComponentWatchesInternal::readGuestCount, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( parkGuestCount, "ThemePark.GuestCount", "Guests in the park of the first park game mode", ParkGameModeComponent, &ParkGameModeComponentWatchesInternal::tryGetGuestCount, Simulation );
 } // namespace sw

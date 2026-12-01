@@ -30,7 +30,7 @@ namespace sw
         struct OnlineSessionSubsystemWatchesInternal
         {
             // 개발 명령 - 게임 코드 없이 세션을 시나리오와 스크립트가 움직인다.
-            [[nodiscard]] static bool readState( const GameObjectManager* pManager, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetState( const GameObjectManager* pManager, AutomationWatchValue& outValue )
             {
                 (void)pManager;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
@@ -40,7 +40,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readClientCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetClientCount( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
@@ -52,6 +52,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( onlineSessionState, "Online.SessionState", "OnlineClientState name of the online session", &OnlineSessionSubsystemWatchesInternal::readState, Simulation );
-    SW_AUTOMATION_WATCH( onlineSessionClientCount, "Online.SessionClientCount", "Kit clients the online session built from the loaded kits", &OnlineSessionSubsystemWatchesInternal::readClientCount, Simulation );
+    SW_AUTOMATION_WATCH( onlineSessionState, "Online.SessionState", "OnlineClientState name of the online session", &OnlineSessionSubsystemWatchesInternal::tryGetState, Simulation );
+    SW_AUTOMATION_WATCH( onlineSessionClientCount, "Online.SessionClientCount", "Kit clients the online session built from the loaded kits", &OnlineSessionSubsystemWatchesInternal::tryGetClientCount, Simulation );
 } // namespace sw

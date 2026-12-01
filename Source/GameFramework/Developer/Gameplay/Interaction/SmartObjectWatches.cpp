@@ -24,7 +24,7 @@ namespace sw
         struct SmartObjectWatchesInternal
         {
             /** @brief 감시 값 `SmartObject.FreeSlots` — 대상의 빈 슬롯 수입니다. */
-            [[nodiscard]] static bool readFreeSlots( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFreeSlots( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SmartObjectComponent* pSmart = query.findTargetComponent<SmartObjectComponent>( "smart object", outValue );
                 if ( pSmart == nullptr )
@@ -34,7 +34,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `SmartObject.SlotOf` — 대상에서 `key` 이름의 오브젝트가 차지한 슬롯 번호입니다. 차지하지 않았으면 `none` 입니다. */
-            [[nodiscard]] static bool readSlotOf( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSlotOf( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SmartObjectComponent* pSmart = query.findTargetComponent<SmartObjectComponent>( "smart object", outValue );
                 if ( pSmart == nullptr )
@@ -53,6 +53,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( smartObjectFreeSlots, "SmartObject.FreeSlots", "Free slots of the smart object on target", &SmartObjectWatchesInternal::readFreeSlots, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( smartObjectSlotOf, "SmartObject.SlotOf", "Slot of the target's smart object held by the object named key; none without one", &SmartObjectWatchesInternal::readSlotOf, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( smartObjectFreeSlots, "SmartObject.FreeSlots", "Free slots of the smart object on target", &SmartObjectWatchesInternal::tryGetFreeSlots, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( smartObjectSlotOf, "SmartObject.SlotOf", "Slot of the target's smart object held by the object named key; none without one", &SmartObjectWatchesInternal::tryGetSlotOf, true, true, Simulation );
 } // namespace sw

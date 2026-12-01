@@ -23,7 +23,7 @@ namespace sw
              * @details 시간 구간(`SW_PROFILE_SCOPE`)과 카운터는 이름 공간을 나누지 않으므로 종류도 맞춰 찾는다.
              */
             template <typename FnRead>
-            [[nodiscard]] static bool readSlot( const AutomationWatchQuery& query, bool bCounter, FnRead&& fnRead, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSlot( const AutomationWatchQuery& query, bool bCounter, FnRead&& fnRead, AutomationWatchValue& outValue )
             {
                 const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr )
@@ -41,29 +41,29 @@ namespace sw
                 return true;
             }
             /** @brief 카운터의 지난 프레임 합입니다. */
-            [[nodiscard]] static bool readCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readSlot( query, true, []( const FrameProfilerSubsystem& profiler, uint32 slot )
+                return tryGetSlot( query, true, []( const FrameProfilerSubsystem& profiler, uint32 slot )
                 { return static_cast<float64>( profiler.getLastFrameCount( slot ) ); }, outValue );
             }
             /** @brief 시간 구간의 지난 프레임 합(마이크로초)입니다. 잠금 대기(`RT.Bindless.lockWait`)처럼 드물게 열리는 구간을 시나리오가 남긴다. */
-            [[nodiscard]] static bool readScopeMicros( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetScopeMicros( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readSlot( query, false, []( const FrameProfilerSubsystem& profiler, uint32 slot )
+                return tryGetSlot( query, false, []( const FrameProfilerSubsystem& profiler, uint32 slot )
                 { return static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMicrosecond; }, outValue );
             }
             /** @brief 시간 구간이 지난 프레임에 열린 횟수입니다. */
-            [[nodiscard]] static bool readScopeCalls( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetScopeCalls( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readSlot( query, false, []( const FrameProfilerSubsystem& profiler, uint32 slot )
+                return tryGetSlot( query, false, []( const FrameProfilerSubsystem& profiler, uint32 slot )
                 { return static_cast<float64>( profiler.getLastFrameCount( slot ) ); }, outValue );
             }
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( profileCount, "Profile.Count", "Last folded frame's sum of the profile counter named key (0 while the profiler is off - gpu.timings on)", &ProfileCounterWatchesInternal::readCount, false, true, Render );
+    SW_AUTOMATION_QUERY_WATCH( profileCount, "Profile.Count", "Last folded frame's sum of the profile counter named key (0 while the profiler is off - gpu.timings on)", &ProfileCounterWatchesInternal::tryGetCount, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( profileScopeMicros, "Profile.ScopeMicros", "Last folded frame's total microseconds of the profile time scope named key (0 while the profiler is off - gpu.timings on)",
-                               &ProfileCounterWatchesInternal::readScopeMicros, false, true, Render );
+                               &ProfileCounterWatchesInternal::tryGetScopeMicros, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( profileScopeCalls, "Profile.ScopeCalls", "Last folded frame's number of times the profile time scope named key opened (0 while the profiler is off - gpu.timings on)",
-                               &ProfileCounterWatchesInternal::readScopeCalls, false, true, Render );
+                               &ProfileCounterWatchesInternal::tryGetScopeCalls, false, true, Render );
 } // namespace sw

@@ -32,7 +32,7 @@ namespace sw
         struct WesternRiderViewComponentWatchesInternal
         {
             /** @brief 감시 값 `Western.OutlawStatus` 입니다. 대상 디렉터 오브젝트의 뷰가 HUD 에 쓰는 무법자 글입니다. 아무 일도 없으면 빈 글입니다. */
-            [[nodiscard]] static bool readOutlawStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetOutlawStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const WesternRiderViewComponent* const pView     = query.findTargetComponent<WesternRiderViewComponent>( "Western Rider View", outValue );
                 const WesternGameModeComponent* const  pDirector = pView != nullptr ? query.findTargetComponent<WesternGameModeComponent>( "Western Game Mode", outValue ) : nullptr;
@@ -45,5 +45,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( westernOutlawStatus, "Western.OutlawStatus", "Outlaw line the rider view on target writes to the HUD (empty when nothing happened)",
-                               &WesternRiderViewComponentWatchesInternal::readOutlawStatus, true, false, Simulation );
+                               &WesternRiderViewComponentWatchesInternal::tryGetOutlawStatus, true, false, Simulation );
 } // namespace sw

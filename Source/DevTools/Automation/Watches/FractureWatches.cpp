@@ -21,7 +21,7 @@ namespace sw
                 return query.findTargetComponent<FractureBaseComponent>( "Fracture", outValue );
             }
 
-            [[nodiscard]] static bool readFractured( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFractured( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const FractureBaseComponent* pFracture = findTargetFracture( query, outValue );
                 if ( pFracture == nullptr )
@@ -30,7 +30,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readDynamicBodies( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetDynamicBodies( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const FractureBaseComponent* pFracture = findTargetFracture( query, outValue );
                 if ( pFracture == nullptr )
@@ -39,7 +39,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readStaticBodies( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetStaticBodies( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const FractureBaseComponent* pFracture = findTargetFracture( query, outValue );
                 if ( pFracture == nullptr )
@@ -50,7 +50,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( fractureFractured, "Fracture.Fractured", "1 once the fracture component on target has broken", &FractureWatchesInternal::readFractured, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( fractureDynamicBodies, "Fracture.DynamicBodies", "Flying piece bodies of the fracture component on target", &FractureWatchesInternal::readDynamicBodies, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( fractureStaticBodies, "Fracture.StaticBodies", "Static bodies of the pieces still anchored on the fracture component on target", &FractureWatchesInternal::readStaticBodies, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( fractureFractured, "Fracture.Fractured", "1 once the fracture component on target has broken", &FractureWatchesInternal::tryGetFractured, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( fractureDynamicBodies, "Fracture.DynamicBodies", "Flying piece bodies of the fracture component on target", &FractureWatchesInternal::tryGetDynamicBodies, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( fractureStaticBodies, "Fracture.StaticBodies", "Static bodies of the pieces still anchored on the fracture component on target", &FractureWatchesInternal::tryGetStaticBodies, true, false, Simulation );
 } // namespace sw

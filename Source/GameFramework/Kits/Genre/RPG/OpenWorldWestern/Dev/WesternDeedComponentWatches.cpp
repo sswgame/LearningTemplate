@@ -37,7 +37,7 @@ namespace sw
 
             /** @brief 디렉터의 값 하나를 수로 읽습니다. */
             template <typename TRead>
-            [[nodiscard]] static bool readNumber( const AutomationWatchQuery& query, AutomationWatchValue& outValue, TRead read )
+            [[nodiscard]] static bool tryGetNumber( const AutomationWatchQuery& query, AutomationWatchValue& outValue, TRead read )
             {
                 const WesternOutlaw* pOutlaw = findTargetOutlaw( query, outValue );
                 if ( pOutlaw == nullptr )
@@ -46,69 +46,69 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readHonor( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHonor( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getHonorValue(); } );
             }
 
-            [[nodiscard]] static bool readBounty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBounty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getBounty(); } );
             }
 
-            [[nodiscard]] static bool readWanted( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetWanted( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getWantedLevel(); } );
             }
 
-            [[nodiscard]] static bool readPendingReports( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPendingReports( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.countPendingReports(); } );
             }
 
-            [[nodiscard]] static bool readMoney( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetMoney( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getMoney(); } );
             }
 
-            [[nodiscard]] static bool readCarcasses( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetCarcasses( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getCarcassCount(); } );
             }
 
-            [[nodiscard]] static bool readPelts( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPelts( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getPeltCount(); } );
             }
 
-            [[nodiscard]] static bool readStaminaCore( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetStaminaCore( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getSurvival().getCore( WesternCore::Stamina ); } );
             }
 
-            [[nodiscard]] static bool readWarmth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetWarmth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return readNumber( query, outValue, []( const WesternOutlaw& outlaw )
+                return tryGetNumber( query, outValue, []( const WesternOutlaw& outlaw )
                 { return outlaw.getSurvival().computeWarmth(); } );
             }
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( westernHonor, "Western.Honor", "Honor of the western game mode on target", &WesternDeedComponentWatchesInternal::readHonor, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernBounty, "Western.Bounty", "Bounty in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::readBounty, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernWanted, "Western.Wanted", "Wanted level in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::readWanted, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernPendingReports, "Western.PendingReports", "Witnesses waiting to report on the western game mode on target", &WesternDeedComponentWatchesInternal::readPendingReports, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernMoney, "Western.Money", "Money in the catalog currency of the western game mode on target", &WesternDeedComponentWatchesInternal::readMoney, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernCarcasses, "Western.Carcasses", "Carcasses held by the western game mode on target", &WesternDeedComponentWatchesInternal::readCarcasses, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernPelts, "Western.Pelts", "Pelts held by the western game mode on target", &WesternDeedComponentWatchesInternal::readPelts, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernStaminaCore, "Western.StaminaCore", "Stamina core (0..100) of the western game mode on target", &WesternDeedComponentWatchesInternal::readStaminaCore, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( westernWarmth, "Western.Warmth", "Warmth of the clothes worn on the western game mode on target", &WesternDeedComponentWatchesInternal::readWarmth, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernHonor, "Western.Honor", "Honor of the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetHonor, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernBounty, "Western.Bounty", "Bounty in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetBounty, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernWanted, "Western.Wanted", "Wanted level in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetWanted, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernPendingReports, "Western.PendingReports", "Witnesses waiting to report on the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetPendingReports, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernMoney, "Western.Money", "Money in the catalog currency of the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetMoney, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernCarcasses, "Western.Carcasses", "Carcasses held by the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetCarcasses, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernPelts, "Western.Pelts", "Pelts held by the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetPelts, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernStaminaCore, "Western.StaminaCore", "Stamina core (0..100) of the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetStaminaCore, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernWarmth, "Western.Warmth", "Warmth of the clothes worn on the western game mode on target", &WesternDeedComponentWatchesInternal::tryGetWarmth, true, false, Simulation );
 } // namespace sw

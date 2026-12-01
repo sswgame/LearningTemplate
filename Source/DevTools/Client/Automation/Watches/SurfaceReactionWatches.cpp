@@ -25,7 +25,7 @@ namespace sw
             static constexpr float32 kProbeLength = 0.1f; ///< 데칼 자리에서 위 축으로 띄운 뒤 되쏘는 거리(m). 면 앞의 다른 물체를 맞히지 않을 만큼 짧다
 
             /** @brief 감시 값 `Decal.HitSpawned` 입니다. 이 씬에서 세운 반응 데칼 누계입니다. */
-            [[nodiscard]] static bool readDecalSpawned( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetDecalSpawned( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -34,7 +34,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Decal.HitActive` 입니다. 지금 살아 있는 반응 데칼 수입니다(수명 · 상한으로 준다). */
-            [[nodiscard]] static bool readDecalActive( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetDecalActive( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -47,7 +47,7 @@ namespace sw
              * @details 면의 법선은 데칼을 세운 쪽이 넘긴 값을 쓰지 않고 물리 씬에 다시 쏜 광선(위 축으로 `kProbeLength` 띄운 자리에서 아래로)에서 얻는다. 맞음 법선을 잘못 구해
              *          데칼과 넘긴 법선이 함께 틀려도 오차가 난다. 데칼이 없거나 사라졌거나 광선이 면에 닿지 않으면 값이 없다.
              */
-            [[nodiscard]] static bool readDecalAngleError( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetDecalAngleError( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -79,7 +79,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Surface.ReactionLoops` 입니다. 지금 잡은 끌림 · 구름 반복 소리 수입니다. */
-            [[nodiscard]] static bool readLoopCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLoopCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -88,7 +88,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Surface.LastReaction` 입니다. 마지막에 낸 반응 소리(충돌 · 반복 시작)의 이벤트 이름이고, 낸 적이 없으면 "none" 입니다. */
-            [[nodiscard]] static bool readLastReaction( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastReaction( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -99,11 +99,11 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &SurfaceReactionWatchesInternal::readDecalSpawned, false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &SurfaceReactionWatchesInternal::readDecalActive, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &SurfaceReactionWatchesInternal::tryGetDecalSpawned, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &SurfaceReactionWatchesInternal::tryGetDecalActive, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( decalHitAngleError, "Decal.HitAngleError", "Angle (degrees) between the last reaction decal's up axis and the normal a physics ray finds on the surface under it",
-                               &SurfaceReactionWatchesInternal::readDecalAngleError, false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &SurfaceReactionWatchesInternal::readLoopCount, false, false, Simulation );
+                               &SurfaceReactionWatchesInternal::tryGetDecalAngleError, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &SurfaceReactionWatchesInternal::tryGetLoopCount, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastReaction, "Surface.LastReaction", "Audio event of the last impact or loop start the surface reactions played (none before the first)",
-                               &SurfaceReactionWatchesInternal::readLastReaction, false, false, Simulation );
+                               &SurfaceReactionWatchesInternal::tryGetLastReaction, false, false, Simulation );
 } // namespace sw

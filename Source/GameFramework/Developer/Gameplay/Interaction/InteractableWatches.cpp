@@ -34,7 +34,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Interaction.HeldMaxDistance` — 쥔 정의의 사거리(m)입니다. */
-            [[nodiscard]] static bool readHeldMaxDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHeldMaxDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const InteractionDef* pDef = findHeldDefinition( query, outValue );
                 if ( pDef == nullptr )
@@ -44,7 +44,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Interaction.HeldDefinition` — 쥔 정의 객체의 주소입니다. 같은 경로를 쥔 둘이 같은 값이면 한 벌을 나눈다(사본이면 다르다). */
-            [[nodiscard]] static bool readHeldDefinition( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHeldDefinition( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const InteractionDef* pDef = findHeldDefinition( query, outValue );
                 if ( pDef == nullptr )
@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Interaction.Focus` — 하는 쪽(target)이 고른 대상 오브젝트의 이름이고, 없으면 `none` 입니다. */
-            [[nodiscard]] static bool readFocus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFocus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const InteractorComponent* pInteractor = query.findTargetComponent<InteractorComponent>( "interactor", outValue );
                 if ( pInteractor == nullptr )
@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Interaction.StepMode` — 하는 쪽(target)이 진행 중인 단계의 입력 방식이고, 진행 중이 아니면 `none` 입니다. */
-            [[nodiscard]] static bool readStepMode( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetStepMode( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const InteractorComponent* pInteractor = query.findTargetComponent<InteractorComponent>( "interactor", outValue );
                 if ( pInteractor == nullptr )
@@ -80,7 +80,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Interaction.ReactionOpen` — 하는 쪽(target)의 반응 단계가 열려 있으면 1 입니다. */
-            [[nodiscard]] static bool readReactionOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetReactionOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const InteractorComponent* pInteractor = query.findTargetComponent<InteractorComponent>( "interactor", outValue );
                 if ( pInteractor == nullptr )
@@ -91,12 +91,12 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( interactionFocus, "Interaction.Focus", "Name of the object the interactor on target focuses, none without one", &InteractableWatchesInternal::readFocus, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( interactionStepMode, "Interaction.StepMode", "Input mode of the interaction step the interactor on target is in, none when idle", &InteractableWatchesInternal::readStepMode, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( interactionFocus, "Interaction.Focus", "Name of the object the interactor on target focuses, none without one", &InteractableWatchesInternal::tryGetFocus, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( interactionStepMode, "Interaction.StepMode", "Input mode of the interaction step the interactor on target is in, none when idle", &InteractableWatchesInternal::tryGetStepMode, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionReactionOpen, "Interaction.ReactionOpen", "1 while the reaction step of the interactor on target is open (press now)",
-                               &InteractableWatchesInternal::readReactionOpen, true, false, Simulation );
+                               &InteractableWatchesInternal::tryGetReactionOpen, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionHeldMaxDistance, "Interaction.HeldMaxDistance", "Max distance (m) of the interaction definition the interactable on target holds",
-                               &InteractableWatchesInternal::readHeldMaxDistance, true, false, Simulation );
+                               &InteractableWatchesInternal::tryGetHeldMaxDistance, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionHeldDefinition, "Interaction.HeldDefinition", "Address of the interaction definition the interactable on target holds (equal on two holders = one shared copy)",
-                               &InteractableWatchesInternal::readHeldDefinition, true, false, Simulation );
+                               &InteractableWatchesInternal::tryGetHeldDefinition, true, false, Simulation );
 } // namespace sw

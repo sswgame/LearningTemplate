@@ -39,7 +39,7 @@ namespace sw
     namespace
     {
         /** @brief 질의 감시 값의 대상 오브젝트 월드 위치입니다. 대상이 없으면 이유를 적고 false 입니다. */
-        [[nodiscard]] bool readTargetPosition( const AutomationWatchQuery& query, float3& outPosition, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetTargetPosition( const AutomationWatchQuery& query, float3& outPosition, AutomationWatchValue& outValue )
         {
             const GameObject*     pTarget = query.findTargetObject();
             const SceneComponent* pScene  = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
@@ -53,32 +53,32 @@ namespace sw
         }
 
         /** @brief 감시 값 `Object.X` · `Object.Y` · `Object.Z` 의 몸통입니다. */
-        [[nodiscard]] bool readObjectAxis( const AutomationWatchQuery& query, uint32 axis, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectAxis( const AutomationWatchQuery& query, uint32 axis, AutomationWatchValue& outValue )
         {
             float3 position{};
-            if ( readTargetPosition( query, position, outValue ) == false )
+            if ( tryGetTargetPosition( query, position, outValue ) == false )
                 return false;
             outValue.setNumber( static_cast<float64>( axis == 0 ? position._x : ( axis == 1 ? position._y : position._z ) ) );
             return true;
         }
 
-        [[nodiscard]] bool readObjectX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            return readObjectAxis( query, 0, outValue );
+            return tryGetObjectAxis( query, 0, outValue );
         }
 
-        [[nodiscard]] bool readObjectY( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectY( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            return readObjectAxis( query, 1, outValue );
+            return tryGetObjectAxis( query, 1, outValue );
         }
 
-        [[nodiscard]] bool readObjectZ( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectZ( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            return readObjectAxis( query, 2, outValue );
+            return tryGetObjectAxis( query, 2, outValue );
         }
 
         /** @brief 감시 값 `Object.Exists` 입니다. 활성 씬에 그 오브젝트가 있으면 1, 없으면 0 입니다. 고를 수 없는 대상(같은 이름 여럿, 틀린 번호 글)은 값이 없습니다. */
-        [[nodiscard]] bool readObjectExists( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectExists( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             if ( query._pManager == nullptr )
                 return false;
@@ -96,7 +96,7 @@ namespace sw
          * @details 수(float32 · int32 · uint32)와 글(string)을 읽는다. 선택과 무관하게 이름으로 고르므로 여러 오브젝트를 한 프레임에 비교할 수 있다
          *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로 읽는다. 비트필드 bool 은 PROPERTY 주소가 없어 읽지 못한다.
          */
-        [[nodiscard]] bool readObjectProperty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectProperty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const GameObject* pTarget = query.findTargetObject( outValue );
             if ( pTarget == nullptr )
@@ -152,21 +152,21 @@ namespace sw
         }
 
         /** @brief 감시 값 `Object.DistanceTo` 입니다. 대상과 `key` 이름의 오브젝트 사이 월드 거리(m)입니다. */
-        [[nodiscard]] bool readObjectDistanceTo( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetObjectDistanceTo( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             float3 position{};
-            if ( readTargetPosition( query, position, outValue ) == false )
+            if ( tryGetTargetPosition( query, position, outValue ) == false )
                 return false;
             const AutomationWatchQuery otherQuery = AutomationWatchQuery::make( query._pManager, query._key, string_view{} );
             float3                     otherPosition{};
-            if ( readTargetPosition( otherQuery, otherPosition, outValue ) == false )
+            if ( tryGetTargetPosition( otherQuery, otherPosition, outValue ) == false )
                 return false;
             outValue.setNumber( static_cast<float64>( float3::getDistance( position, otherPosition ) ) );
             return true;
         }
 
         /** @brief 감시 값 `Camera.FrameObject` 입니다. 이번 프레임에 화면을 그리는 게임 카메라의 오브젝트 이름입니다(시퀀서 컷이 덮으면 컷 카메라). 카메라가 없으면 값이 없습니다. */
-        [[nodiscard]] bool readFrameCameraObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetFrameCameraObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->getFrameCamera() : nullptr;
             const GameObject*      pOwner  = pCamera != nullptr ? pCamera->getOwner() : nullptr;
@@ -179,7 +179,7 @@ namespace sw
             return true;
         }
         /** @brief 감시 값 `Camera.DrawnAspect` 입니다. 대상 오브젝트의 카메라가 마지막으로 그린 뷰의 가로세로 비이고, 그린 적이 없으면 0 입니다. */
-        [[nodiscard]] bool readCameraDrawnAspect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetCameraDrawnAspect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const CameraComponent* pCamera = query.findTargetComponent<CameraComponent>( "CameraComponent", outValue );
             if ( pCamera == nullptr )
@@ -193,7 +193,7 @@ namespace sw
          * @details 카메라가 그린 가로세로 비(`getDrawnAspect`)로 묻는다 — 아직 그린 적이 없으면 화면이 없으니 값이 없다(가짜 비율로 답하지 않는다).
          */
         template <typename Fn>
-        [[nodiscard]] bool readFrameCameraObjectQuery( const AutomationWatchQuery& query, AutomationWatchValue& outValue, Fn&& readValue )
+        [[nodiscard]] bool tryGetFrameCameraObjectQuery( const AutomationWatchQuery& query, AutomationWatchValue& outValue, Fn&& readValue )
         {
             const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->getFrameCamera() : nullptr;
             if ( pCamera == nullptr || pCamera->getDrawnAspect() <= 0.0f )
@@ -209,35 +209,35 @@ namespace sw
         }
 
         /** @brief 감시 값 `Camera.ObjectInFrustum` 입니다. 대상의 렌더 경계가 화면 카메라의 절두체에 걸치면 1, 아니면(렌더 경계가 없어도) 0 입니다. 가림은 보지 않습니다. */
-        [[nodiscard]] bool readCameraObjectInFrustum( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetCameraObjectInFrustum( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            return readFrameCameraObjectQuery( query, outValue, []( const SceneViewQuery& view, const GameObject& object )
+            return tryGetFrameCameraObjectQuery( query, outValue, []( const SceneViewQuery& view, const GameObject& object )
             { return CameraComponent::isObjectInFrustum( view, object ) ? 1.0f : 0.0f; } );
         }
 
         /** @brief 감시 값 `Camera.ObjectScreenSize` 입니다. 대상 렌더 경계의 화면 크기(지름 / 화면 높이, LOD 와 같은 식)이고 절두체 밖이면 0 입니다. */
-        [[nodiscard]] bool readCameraObjectScreenSize( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetCameraObjectScreenSize( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            return readFrameCameraObjectQuery( query, outValue, []( const SceneViewQuery& view, const GameObject& object )
+            return tryGetFrameCameraObjectQuery( query, outValue, []( const SceneViewQuery& view, const GameObject& object )
             { return CameraComponent::computeObjectScreenSize( view, object ); } );
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &readObjectX, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &readObjectY, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &readObjectZ, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &readObjectExists, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &tryGetObjectX, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &tryGetObjectY, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &tryGetObjectZ, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &tryGetObjectExists, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers and strings)",
-                               &readObjectProperty, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &readObjectDistanceTo, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &readCameraDrawnAspect, true, false, Simulation );
+                               &tryGetObjectProperty, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &tryGetCameraDrawnAspect, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraObjectInFrustum, "Camera.ObjectInFrustum",
                                "1 when the target object's render bounds touch the frustum of the camera drawing this frame (geometry only - occlusion is not checked)",
-                               &readCameraObjectInFrustum, true, false, Simulation );
+                               &tryGetCameraObjectInFrustum, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraObjectScreenSize, "Camera.ObjectScreenSize",
                                "On-screen size (bounds diameter / screen height, as LOD uses) of the target object for the camera drawing this frame; 0 outside the frustum",
-                               &readCameraObjectScreenSize, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &readFrameCameraObject, false, false, Simulation );
+                               &tryGetCameraObjectScreenSize, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );
 } // namespace sw
 
 // Engine/Behavior/ActionRegistry.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).

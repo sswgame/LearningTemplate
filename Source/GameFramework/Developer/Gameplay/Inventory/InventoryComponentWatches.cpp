@@ -24,7 +24,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Inventory.ItemCount` — 가방(target = 조종자 오브젝트)에 든 아이템 key 의 수입니다. */
-        [[nodiscard]] bool readInventoryItemCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetInventoryItemCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const InventoryComponent* pBag = query.findTargetComponent<InventoryComponent>( "inventory", outValue );
             if ( pBag == nullptr )
@@ -34,5 +34,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( inventoryItemCount, "Inventory.ItemCount", "Count of the item (key) in the bag of the InventoryComponent on target", &readInventoryItemCount, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( inventoryItemCount, "Inventory.ItemCount", "Count of the item (key) in the bag of the InventoryComponent on target", &tryGetInventoryItemCount, true, true, Simulation );
 } // namespace sw

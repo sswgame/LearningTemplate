@@ -24,7 +24,7 @@ namespace sw
 {
     namespace
     {
-        [[nodiscard]] bool readClockHour( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetClockHour( const GameObjectManager* pManager, float64& outValue )
         {
             const GameStateComponent* pState = GameStateComponent::findOpen( pManager );
             if ( pState == nullptr )
@@ -33,7 +33,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readClockDay( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetClockDay( const GameObjectManager* pManager, float64& outValue )
         {
             const GameStateComponent* pState = GameStateComponent::findOpen( pManager );
             if ( pState == nullptr )
@@ -43,7 +43,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Session.Money` 입니다. 활성 씬의 플레이어 지갑의 기본 화폐 잔액입니다. */
-        [[nodiscard]] bool readSessionMoney( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetSessionMoney( const GameObjectManager* pManager, float64& outValue )
         {
             const WalletComponent* pWallet = PlayerComponentUtil::findOpen<WalletComponent>( pManager );
             if ( pWallet == nullptr )
@@ -53,7 +53,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Session.Flag` 입니다. 월드 상태의 플래그(key) 값이고, 적은 적 없으면 0 입니다(규칙 신호 — 지역 · 대화 · 행동 트리의 `flag.set` · `flag.add`). */
-        [[nodiscard]] bool readSessionFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetSessionFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const GameStateComponent* pState = GameStateComponent::findOpen( query._pManager );
             if ( pState == nullptr )
@@ -66,7 +66,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Quest.Status` 입니다. 플레이어 퀘스트 일지에서 퀘스트 id `target` 의 상태(`NotStarted` · `Active` · `Completed` · `Failed`)입니다. */
-        [[nodiscard]] bool readQuestStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetQuestStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const QuestLogComponent* pQuestLog = PlayerComponentUtil::findOpen<QuestLogComponent>( query._pManager );
             if ( pQuestLog == nullptr )
@@ -101,10 +101,10 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( clockHour, "Clock.Hour", "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)", &readClockHour, Simulation );
-    SW_AUTOMATION_WATCH( clockDay, "Clock.Day", "Day counted from 0 of the active scene's game clock (GameStateComponent)", &readClockDay, Simulation );
-    SW_AUTOMATION_WATCH( sessionMoney, "Session.Money", "Default-currency balance of the active scene's player wallet (WalletComponent)", &readSessionMoney, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( sessionFlag, "Session.Flag", "Value of the flag named by key in the active scene's shared flags (0 when never set)", &readSessionFlag, false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( questStatus, "Quest.Status", "NotStarted, Active, Completed or Failed for quest id target in the active scene's player quest log", &readQuestStatus, true,
+    SW_AUTOMATION_WATCH( clockHour, "Clock.Hour", "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)", &tryGetClockHour, Simulation );
+    SW_AUTOMATION_WATCH( clockDay, "Clock.Day", "Day counted from 0 of the active scene's game clock (GameStateComponent)", &tryGetClockDay, Simulation );
+    SW_AUTOMATION_WATCH( sessionMoney, "Session.Money", "Default-currency balance of the active scene's player wallet (WalletComponent)", &tryGetSessionMoney, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sessionFlag, "Session.Flag", "Value of the flag named by key in the active scene's shared flags (0 when never set)", &tryGetSessionFlag, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( questStatus, "Quest.Status", "NotStarted, Active, Completed or Failed for quest id target in the active scene's player quest log", &tryGetQuestStatus, true,
                                false, Simulation );
 } // namespace sw

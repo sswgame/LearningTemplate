@@ -18,7 +18,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 렌더 타깃 창 값 하나를 읽습니다. 열려 있지 않으면 값을 내지 않으며, 픽셀 값은 읽은 적이 없으면 내지 않습니다. */
-        [[nodiscard]] bool readRenderTargetPanelValue( uint32 which, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetPanelValue( uint32 which, AutomationWatchValue& outValue )
         {
             const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             const RenderTargetPanel*            pPanel  = pPanels != nullptr ? pPanels->findPanel<RenderTargetPanel>() : nullptr;
@@ -72,68 +72,68 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readRenderTargetSnapshotReady( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetSnapshotReady( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 0, outValue );
+            return tryGetRenderTargetPanelValue( 0, outValue );
         }
 
         /** @brief `Editor.RenderTargetSnapshotReady` 의 활동 수, 곧 그린 프레임 수입니다. 되읽기는 GPU 가 프레임을 넘겨야 도착하므로 그리기가 멈추면 스냅숏도 오지 않는다. */
-        [[nodiscard]] uint64 readRenderTargetActivity( const GameObjectManager* /*pManager*/ )
+        [[nodiscard]] uint64 getRenderTargetActivity( const GameObjectManager* /*pManager*/ )
         {
             return RenderPresentCounter::read();
         }
 
-        [[nodiscard]] bool readRenderTargetSelectedDepth( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetSelectedDepth( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 1, outValue );
+            return tryGetRenderTargetPanelValue( 1, outValue );
         }
 
-        [[nodiscard]] bool readRenderTargetChannel( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetChannel( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 2, outValue );
+            return tryGetRenderTargetPanelValue( 2, outValue );
         }
 
-        [[nodiscard]] bool readRenderTargetLinearized( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetLinearized( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 3, outValue );
+            return tryGetRenderTargetPanelValue( 3, outValue );
         }
 
-        [[nodiscard]] bool readRenderTargetPixelRed( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetPixelRed( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 4, outValue );
+            return tryGetRenderTargetPanelValue( 4, outValue );
         }
 
-        [[nodiscard]] bool readRenderTargetPassUses( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetPassUses( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 5, outValue );
+            return tryGetRenderTargetPanelValue( 5, outValue );
         }
 
-        [[nodiscard]] bool readRenderTargetHistogramCount( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetHistogramCount( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 6, outValue );
+            return tryGetRenderTargetPanelValue( 6, outValue );
         }
 
-        [[nodiscard]] bool readRenderTargetFixedRange( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderTargetFixedRange( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderTargetPanelValue( 7, outValue );
+            return tryGetRenderTargetPanelValue( 7, outValue );
         }
     } // namespace
 
     SW_AUTOMATION_WALL_WATCH( editorRenderTargetSnapshotReady, "Editor.RenderTargetSnapshotReady", "1 when the Render Targets panel holds a CPU snapshot of the picked target",
-                              &readRenderTargetSnapshotReady, &readRenderTargetActivity, Render );
+                              &tryGetRenderTargetSnapshotReady, &getRenderTargetActivity, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetSelectedDepth, "Editor.RenderTargetSelectedDepth", "1 when the Render Targets panel shows a depth attachment",
-                         &readRenderTargetSelectedDepth, Render );
+                         &tryGetRenderTargetSelectedDepth, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetChannel, "Editor.RenderTargetChannel", "RenderTargetChannel name of the channel the Render Targets panel shows",
-                         &readRenderTargetChannel, Render );
+                         &tryGetRenderTargetChannel, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetLinearized, "Editor.RenderTargetLinearized", "1 when the Render Targets panel linearizes depth",
-                         &readRenderTargetLinearized, Render );
+                         &tryGetRenderTargetLinearized, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetPixelRed, "Editor.RenderTargetPixelRed",
                          "First channel (depth for a depth target) of the pixel last read under the mouse in the Render Targets panel; no value before one is read",
-                         &readRenderTargetPixelRed, Render );
+                         &tryGetRenderTargetPixelRed, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetPassUses, "Editor.RenderTargetPassUses", "Passes that write plus passes that read the target the Render Targets panel shows (producers and consumers)",
-                         &readRenderTargetPassUses, Render );
+                         &tryGetRenderTargetPassUses, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetHistogramCount, "Editor.RenderTargetHistogramCount", "Values counted in the histogram of the Render Targets panel snapshot (0 without one)",
-                         &readRenderTargetHistogramCount, Render );
+                         &tryGetRenderTargetHistogramCount, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetFixedRange, "Editor.RenderTargetFixedRange", "1 when the Render Targets panel shows a fixed value range",
-                         &readRenderTargetFixedRange, Render );
+                         &tryGetRenderTargetFixedRange, Render );
 } // namespace sw::editor

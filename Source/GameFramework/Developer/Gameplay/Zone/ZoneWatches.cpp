@@ -58,7 +58,7 @@ namespace sw
             }
 
             /** @brief 위치 값 이름의 값입니다. 모르는 이름이면 false 입니다. */
-            static bool readSampleValue( const ZoneSample& sample, string_view name, float32& outValue )
+            static bool tryGetSampleValue( const ZoneSample& sample, string_view name, float32& outValue )
             {
                 if ( name == "zoneDepth01" )
                     outValue = sample._zoneDepth01;
@@ -76,13 +76,13 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.Value` 입니다. 대상이 든 지역들의 위치 값 중 가장 큰 것이고, 어느 지역에도 없으면 0 입니다. */
-            [[nodiscard]] static bool readValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || query._pManager == nullptr )
                     return false;
                 float32 probe = 0.0f;
-                if ( readSampleValue( ZoneSample{}, query._key, probe ) == false )
+                if ( tryGetSampleValue( ZoneSample{}, query._key, probe ) == false )
                 {
                     outValue.setText( "key must be zoneDepth01, distanceToCenter, immersion, timeInside or impactSpeed" );
                     return false;
@@ -91,7 +91,7 @@ namespace sw
                 forEachZone( *query._pManager, *pTarget, [&]( const hashed_string& /*source*/, const ZoneSample& sample )
                 {
                     float32 value = 0.0f;
-                    (void)readSampleValue( sample, query._key, value ); // 이름은 위에서 봤다
+                    (void)tryGetSampleValue( sample, query._key, value ); // 이름은 위에서 봤다
                     best = MathUtil::max( best, value );
                 } );
                 outValue.setNumber( static_cast<float64>( best ) );
@@ -99,7 +99,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.Sources` 입니다. 대상이 든 지역의 출처를 이름 순으로 `,` 로 이은 글이고, 없으면 `None` 입니다. */
-            [[nodiscard]] static bool readSources( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSources( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || query._pManager == nullptr )
@@ -133,7 +133,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.Modules` 입니다. 대상 볼륨이 도는 모듈 이름(프리셋 · 변형 · 배치 덮어쓰기를 합친 결과)을 차례대로 `,` 로 이은 글입니다. */
-            [[nodiscard]] static bool readModules( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetModules( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const ZoneVolumeComponent* pVolume = findVolume( query, outValue );
                 if ( pVolume == nullptr )
@@ -150,7 +150,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.Param` 입니다. 대상 볼륨이 도는 모듈 매개변수(key `<모듈>.<매개변수>`)의 글(합친 결과 — 배치가 바꾼 값이 보인다)입니다. */
-            [[nodiscard]] static bool readParam( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetParam( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const ZoneVolumeComponent* pVolume = findVolume( query, outValue );
                 const size_t               dot     = query._key.find( '.' );
@@ -177,7 +177,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.SinkVisual` 입니다. 대상의 외형을 내린 깊이(m)입니다. */
-            [[nodiscard]] static bool readSinkVisual( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSinkVisual( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SinkOffsetComponent* pReaction = query.findTargetComponent<SinkOffsetComponent>( "SinkOffsetComponent", outValue );
                 if ( pReaction == nullptr )
@@ -187,7 +187,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.ScreenWeight` 입니다. 대상의 화면 반응 가중치(0..1)입니다. */
-            [[nodiscard]] static bool readScreenWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetScreenWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const TagPostProcessComponent* pReaction = query.findTargetComponent<TagPostProcessComponent>( "TagPostProcessComponent", outValue );
                 if ( pReaction == nullptr )
@@ -197,7 +197,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Zone.EscapeCount` 입니다. 대상이 뛰어서 스택을 줄인 수입니다. */
-            [[nodiscard]] static bool readEscapeCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetEscapeCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const RemoveStacksOnJumpComponent* pReaction = query.findTargetComponent<RemoveStacksOnJumpComponent>( "RemoveStacksOnJumpComponent", outValue );
                 if ( pReaction == nullptr )
@@ -207,7 +207,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Character.MovementMode` 입니다. 대상 캐릭터(3D · 2D)의 이동 방식(`Walking` · `Falling` · `Swimming` · `Floating` · `Climbing`)입니다. */
-            [[nodiscard]] static bool readMovementMode( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetMovementMode( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject*                     pTarget       = query.findTargetObject();
                 const CharacterController2DComponent* pController2D = pTarget != nullptr ? pTarget->getComponent<CharacterController2DComponent>() : nullptr;
@@ -224,7 +224,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Physics.Field` 입니다. 대상(캐릭터 · 강체)이 지난 물리 프레임에 받은 필드 칸(key: gravityScale · drag · fluidDensity · friction · immersion · flowSpeed)입니다. */
-            [[nodiscard]] static bool readField( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetField( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject*                   pTarget     = query.findTargetObject();
                 const CharacterControllerComponent* pController = pTarget != nullptr ? pTarget->getComponent<CharacterControllerComponent>() : nullptr;
@@ -258,18 +258,18 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( zoneValue, "Zone.Value", "Largest zone value (key: zoneDepth01, distanceToCenter, immersion, timeInside, impactSpeed) over the zones the target is in; 0 outside every zone",
-                               &ZoneWatchesInternal::readValue, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneSources, "Zone.Sources", "Zones the target is in (volume:<name>, surface:<kind>) sorted and joined by ','; None outside every zone", &ZoneWatchesInternal::readSources,
+                               &ZoneWatchesInternal::tryGetValue, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneSources, "Zone.Sources", "Zones the target is in (volume:<name>, surface:<kind>) sorted and joined by ','; None outside every zone", &ZoneWatchesInternal::tryGetSources,
                                true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneModules, "Zone.Modules", "Modules the target zone volume runs (preset, variant and placement overrides merged) joined by ','", &ZoneWatchesInternal::readModules,
+    SW_AUTOMATION_QUERY_WATCH( zoneModules, "Zone.Modules", "Modules the target zone volume runs (preset, variant and placement overrides merged) joined by ','", &ZoneWatchesInternal::tryGetModules,
                                true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneParam, "Zone.Param", "Text of a module parameter the target zone volume runs (key = <module>.<parameter>)", &ZoneWatchesInternal::readParam, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneSinkVisual, "Zone.SinkVisual", "Metres the target's look is lowered by its SinkOffsetComponent", &ZoneWatchesInternal::readSinkVisual, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneParam, "Zone.Param", "Text of a module parameter the target zone volume runs (key = <module>.<parameter>)", &ZoneWatchesInternal::tryGetParam, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneSinkVisual, "Zone.SinkVisual", "Metres the target's look is lowered by its SinkOffsetComponent", &ZoneWatchesInternal::tryGetSinkVisual, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( zoneScreenWeight, "Zone.ScreenWeight", "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it",
-                               &ZoneWatchesInternal::readScreenWeight, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneEscapeCount, "Zone.EscapeCount", "Jumps that removed stacks through the target's RemoveStacksOnJumpComponent", &ZoneWatchesInternal::readEscapeCount, true, false, Simulation );
+                               &ZoneWatchesInternal::tryGetScreenWeight, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneEscapeCount, "Zone.EscapeCount", "Jumps that removed stacks through the target's RemoveStacksOnJumpComponent", &ZoneWatchesInternal::tryGetEscapeCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( characterMovementMode, "Character.MovementMode", "Movement mode the target's character controller picked from its physics field (Walking, Falling, Swimming, Floating)",
-                               &ZoneWatchesInternal::readMovementMode, true, false, Simulation );
+                               &ZoneWatchesInternal::tryGetMovementMode, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( physicsField, "Physics.Field", "Physics field the target received last physics frame (key: gravityScale, drag, fluidDensity, friction, immersion, flowSpeed)",
-                               &ZoneWatchesInternal::readField, true, true, Simulation );
+                               &ZoneWatchesInternal::tryGetField, true, true, Simulation );
 } // namespace sw

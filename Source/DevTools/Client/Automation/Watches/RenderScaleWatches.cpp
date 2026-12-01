@@ -23,7 +23,7 @@ namespace sw
             return engine::findSubsystem<FrameRendererSubsystem>();
         }
 
-        [[nodiscard]] bool readAutoRenderScale( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetAutoRenderScale( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -33,7 +33,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readViewRectWidth( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetViewRectWidth( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -43,7 +43,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readViewRectHeight( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetViewRectHeight( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -53,7 +53,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readViewPoolWidth( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetViewPoolWidth( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -63,7 +63,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readViewTransientRebuildCount( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetViewTransientRebuildCount( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -73,7 +73,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readOcclusionTilesBuilt( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetOcclusionTilesBuilt( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -83,7 +83,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readOcclusionTwoPhase( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetOcclusionTwoPhase( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -93,7 +93,7 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readOcclusionLatePhase( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetOcclusionLatePhase( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
@@ -113,31 +113,31 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readPSOBaseFallbackBatches( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPSOBaseFallbackBatches( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedPSOBaseFallbackBatches(); } );
         }
 
-        [[nodiscard]] bool readPSOBaseFallbackBatchesTotal( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPSOBaseFallbackBatchesTotal( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedPSOBaseFallbackBatchesTotal().get(); } );
         }
 
-        [[nodiscard]] bool readVisibilitySkippedPasses( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetVisibilitySkippedPasses( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedVisibilitySkippedPasses(); } );
         }
 
-        [[nodiscard]] bool readUnreadCulledPasses( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetUnreadCulledPasses( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedUnreadCulledPasses(); } );
         }
 
-        [[nodiscard]] bool readSkyLUTBakedPasses( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSkyLUTBakedPasses( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPublishedSkyLUTBakedPasses(); } );
@@ -145,7 +145,7 @@ namespace sw
 
         /** @brief 주 시점 컬링 통계 하나를 읽습니다. 읽을 때마다 빠진 수 나누기를 요청한다(렌더 디버거와 같은 길 — 요청한 동안만 컬링이 센다). 아직 값이 없으면 false 다. */
         template <typename TRead>
-        [[nodiscard]] bool readCullStats( float64& outValue, TRead read )
+        [[nodiscard]] bool tryGetCullStats( float64& outValue, TRead read )
         {
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
             if ( pSubsystem == nullptr )
@@ -159,35 +159,35 @@ namespace sw
             return true;
         }
 
-        [[nodiscard]] bool readCullFrustumCulled( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetCullFrustumCulled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+            return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
             { return stats._frustumCulled; } );
         }
 
-        [[nodiscard]] bool readCullOccluded( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetCullOccluded( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+            return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
             { return stats._occluded; } );
         }
 
-        [[nodiscard]] bool readCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             // 후보 - 그린 수 - (절두체 밖 + 가림). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 0 이다.
-            return readCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+            return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
             {
                 return static_cast<int64>( stats._candidateInstances ) - static_cast<int64>( stats._visibleInstances ) - static_cast<int64>( stats._frustumCulled ) -
                        static_cast<int64>( stats._occluded );
             } );
         }
 
-        [[nodiscard]] bool readVisibilityFrustumOverrides( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetVisibilityFrustumOverrides( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPassVisibility().getFrustumOverrideFrames().get(); } );
         }
 
-        [[nodiscard]] bool readVisibilityHiddenDrawnFrames( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetVisibilityHiddenDrawnFrames( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             return readPublished( outValue, []( const FrameRenderer& renderer )
             { return renderer.getPassVisibility().getHiddenDrawnFrames().get(); } );
@@ -195,39 +195,39 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatches, "Render.PSOBaseFallbackBatches",
-                         "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)", &readPSOBaseFallbackBatches, Render );
+                         "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)", &tryGetPSOBaseFallbackBatches, Render );
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatchesTotal, "Render.PSOBaseFallbackBatchesTotal", "Batch groups drawn with the base material variant since start (cumulative)",
-                         &readPSOBaseFallbackBatchesTotal, Render );
+                         &tryGetPSOBaseFallbackBatchesTotal, Render );
     SW_AUTOMATION_WATCH( renderVisibilitySkippedPasses, "Render.VisibilitySkippedPasses",
                          "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
-                         &readVisibilitySkippedPasses, Render );
-    SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses, Render );
+                         &tryGetVisibilitySkippedPasses, Render );
+    SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &tryGetUnreadCulledPasses, Render );
     SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
-                         "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)", &readSkyLUTBakedPasses, Render );
+                         "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)", &tryGetSkyLUTBakedPasses, Render );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
-                         &readCullFrustumCulled, Render );
-    SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)", &readCullOccluded, Render );
+                         &tryGetCullFrustumCulled, Render );
+    SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)", &tryGetCullOccluded, Render );
     SW_AUTOMATION_WATCH( renderCullReasonGap, "Render.CullReasonGap",
                          "Candidates minus drawn minus (frustum + occluded) for the main view cull - 0 when no LOD crossfade or empty GPU mesh particle slot is in the scene",
-                         &readCullReasonGap, Render );
+                         &tryGetCullReasonGap, Render );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
                          "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
-                         &readVisibilityFrustumOverrides, Render );
+                         &tryGetVisibilityFrustumOverrides, Render );
     SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
-                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)", &readVisibilityHiddenDrawnFrames, Render );
+                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)", &tryGetVisibilityHiddenDrawnFrames, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
-                         &readAutoRenderScale, Render );
-    SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame", &readViewRectWidth, Render );
-    SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame", &readViewRectHeight, Render );
+                         &tryGetAutoRenderScale, Render );
+    SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame", &tryGetViewRectWidth, Render );
+    SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame", &tryGetViewRectHeight, Render );
     SW_AUTOMATION_WATCH( renderViewPoolWidth, "Render.ViewPoolWidth", "Width (px) of the main view attachment pool last frame (an auto scale step must not change it)",
-                         &readViewPoolWidth, Render );
+                         &tryGetViewPoolWidth, Render );
     SW_AUTOMATION_WATCH( renderViewTransientRebuildCount, "Render.ViewTransientRebuildCount",
-                         "Times the main view attachment pool was rebuilt since start (an auto scale step must not add one)", &readViewTransientRebuildCount, Render );
+                         "Times the main view attachment pool was rebuilt since start (an auto scale step must not add one)", &tryGetViewTransientRebuildCount, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTilesBuilt, "Render.OcclusionTilesBuilt", "1 when the main view built occlusion tiles last frame (stays on below auto scale 1)",
-                         &readOcclusionTilesBuilt, Render );
+                         &tryGetOcclusionTilesBuilt, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTwoPhase, "Render.OcclusionTwoPhase",
                          "1 when two-phase HZB occlusion was usable last frame (occlusion on, EngineConfig _render._occlusionCulling, culling and multi-draw-indirect backend)",
-                         &readOcclusionTwoPhase, Render );
+                         &tryGetOcclusionTwoPhase, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
-                         &readOcclusionLatePhase, Render );
+                         &tryGetOcclusionLatePhase, Render );
 } // namespace sw

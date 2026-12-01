@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Pawn.Seat` 입니다. 폰이 앉은 좌석의 탈것 오브젝트 이름이고, 앉지 않았으면 `none` 입니다. */
-        [[nodiscard]] bool readPawnSeat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetPawnSeat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const PawnComponent* pPawn = query.findTargetComponent<PawnComponent>( "pawn", outValue );
             if ( pPawn == nullptr )
@@ -37,7 +37,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Mount.Gait` 입니다. 대상 탈것의 걸음새 번호(0 서기 .. 4 질주)입니다. */
-        [[nodiscard]] bool readGait( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetGait( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const MountMovementComponent* pMovement = findTargetMovement( query, outValue );
             if ( pMovement == nullptr )
@@ -47,7 +47,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Mount.Speed` 입니다. 대상 탈것이 몸 방향으로 가는 속도(m/s)입니다. */
-        [[nodiscard]] bool readSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const MountMovementComponent* pMovement = findTargetMovement( query, outValue );
             if ( pMovement == nullptr )
@@ -57,7 +57,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Vehicle.ForwardSpeed` 입니다. 대상 차가 앞으로 가는 속도(m/s)입니다. 물리 차면 마지막 물리 프레임의 값, 키네마틱 차(바디 없는 차)면 모터의 값입니다. */
-        [[nodiscard]] bool readVehicleForwardSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetVehicleForwardSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const GameObject*                pTarget    = query.findTargetObject();
             const WheeledVehicleComponent*   pWheels    = pTarget != nullptr ? pTarget->getComponent<WheeledVehicleComponent>() : nullptr;
@@ -77,7 +77,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Vehicle.GroundedWheels` 입니다. 대상 물리 차의 바퀴 가운데 땅에 닿은 수입니다. 차가 아직 서지 않았으면 0 입니다. */
-        [[nodiscard]] bool readVehicleGroundedWheels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetVehicleGroundedWheels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const WheeledVehicleComponent* pWheels = query.findTargetComponent<WheeledVehicleComponent>( "Wheeled Vehicle", outValue );
             if ( pWheels == nullptr )
@@ -105,7 +105,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Vehicle.RideAcceleration` 입니다. 앉은 좌석이 잰 앞 가속도(m/s², 탈것 기준, 매끄럽게 한 값 — 급정거면 음수)입니다. */
-        [[nodiscard]] bool readRideAcceleration( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRideAcceleration( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const VehicleSeatComponent* pSeat = findOccupiedSeat( query, outValue );
             if ( pSeat == nullptr )
@@ -115,7 +115,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Vehicle.RiderLean` 입니다. 앉은 탑승자의 앞으로 숙인 각(rad, + 는 앞으로 급정거, − 는 뒤로 가속)입니다. */
-        [[nodiscard]] bool readRiderLean( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRiderLean( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const VehicleSeatComponent* pSeat = findOccupiedSeat( query, outValue );
             if ( pSeat == nullptr )
@@ -125,7 +125,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Vehicle.RailDistance` 입니다. 바디 없는 탈것이 레일 위에서 간 거리(m)입니다. */
-        [[nodiscard]] bool readRailDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRailDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const KinematicVehicleComponent* pKinematic = query.findTargetComponent<KinematicVehicleComponent>( "Kinematic Vehicle", outValue );
             if ( pKinematic == nullptr )
@@ -135,12 +135,12 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( mountGait, "Mount.Gait", "MountGait name of the mount on target", &readGait, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( mountSpeed, "Mount.Speed", "Forward speed (m/s) of the mount on target", &readSpeed, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vehicleForwardSpeed, "Vehicle.ForwardSpeed", "Forward speed (m/s) of the physics or kinematic car on target", &readVehicleForwardSpeed, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vehicleGroundedWheels, "Vehicle.GroundedWheels", "Wheels of the physics car on target that touch the ground", &readVehicleGroundedWheels, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vehicleRideAcceleration, "Vehicle.RideAcceleration", "Smoothed forward acceleration (m/s2) the occupied seat of the vehicle on target measures", &readRideAcceleration, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vehicleRiderLean, "Vehicle.RiderLean", "Forward lean (rad) of the rider in the occupied seat of the vehicle on target (+ forward on braking)", &readRiderLean, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vehicleRailDistance, "Vehicle.RailDistance", "Distance (m) the kinematic vehicle on target has run along its rail", &readRailDistance, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( pawnSeat, "Pawn.Seat", "Name of the vehicle the pawn on target sits in, none when on foot", &readPawnSeat, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( mountGait, "Mount.Gait", "MountGait name of the mount on target", &tryGetGait, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( mountSpeed, "Mount.Speed", "Forward speed (m/s) of the mount on target", &tryGetSpeed, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleForwardSpeed, "Vehicle.ForwardSpeed", "Forward speed (m/s) of the physics or kinematic car on target", &tryGetVehicleForwardSpeed, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleGroundedWheels, "Vehicle.GroundedWheels", "Wheels of the physics car on target that touch the ground", &tryGetVehicleGroundedWheels, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleRideAcceleration, "Vehicle.RideAcceleration", "Smoothed forward acceleration (m/s2) the occupied seat of the vehicle on target measures", &tryGetRideAcceleration, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleRiderLean, "Vehicle.RiderLean", "Forward lean (rad) of the rider in the occupied seat of the vehicle on target (+ forward on braking)", &tryGetRiderLean, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleRailDistance, "Vehicle.RailDistance", "Distance (m) the kinematic vehicle on target has run along its rail", &tryGetRailDistance, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( pawnSeat, "Pawn.Seat", "Name of the vehicle the pawn on target sits in, none when on foot", &tryGetPawnSeat, true, false, Simulation );
 } // namespace sw

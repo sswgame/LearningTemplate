@@ -52,7 +52,7 @@ namespace sw
             static constexpr int32 kSectionOrder = 52;
 
             /** @brief 지난 프레임에 일한 유닛 가운데 군중 방식이 @p mode 인 수를 담습니다. 씬이 없으면 false 입니다. */
-            [[nodiscard]] static bool readCrowdModeCount( const GameObjectManager* pManager, AnimationCrowdMode mode, float64& outValue )
+            [[nodiscard]] static bool tryGetCrowdModeCount( const GameObjectManager* pManager, AnimationCrowdMode mode, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -60,22 +60,22 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readCrowdSharedMeshes( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetCrowdSharedMeshes( const GameObjectManager* pManager, float64& outValue )
             {
-                return readCrowdModeCount( pManager, AnimationCrowdMode::Shared, outValue );
+                return tryGetCrowdModeCount( pManager, AnimationCrowdMode::Shared, outValue );
             }
 
-            [[nodiscard]] static bool readCrowdSoloMeshes( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetCrowdSoloMeshes( const GameObjectManager* pManager, float64& outValue )
             {
-                return readCrowdModeCount( pManager, AnimationCrowdMode::Solo, outValue );
+                return tryGetCrowdModeCount( pManager, AnimationCrowdMode::Solo, outValue );
             }
 
-            [[nodiscard]] static bool readCrowdVertexAnimationMeshes( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetCrowdVertexAnimationMeshes( const GameObjectManager* pManager, float64& outValue )
             {
-                return readCrowdModeCount( pManager, AnimationCrowdMode::VertexAnimation, outValue );
+                return tryGetCrowdModeCount( pManager, AnimationCrowdMode::VertexAnimation, outValue );
             }
 
-            [[nodiscard]] static bool readActiveUnits( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetActiveUnits( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -83,7 +83,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readPoseEvaluatedUnits( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetPoseEvaluatedUnits( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -92,7 +92,7 @@ namespace sw
             }
 
             /** @brief 씬의 애니메이터마다 블렌드 스페이스가 지금 샘플하는 표본 수를 더합니다. 부하 시나리오가 파라미터가 표본 위가 아니라 삼각형 안에 있는지 본다. */
-            [[nodiscard]] static bool readBlendSpaceActiveSamples( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetBlendSpaceActiveSamples( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -104,7 +104,7 @@ namespace sw
             }
 
             /** @brief 씬에 등록된 스켈레탈 메시 수입니다. 부하 시나리오가 잴 캐릭터가 다 섰는지 본다. */
-            [[nodiscard]] static bool readSkeletalMeshes( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetSkeletalMeshes( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -112,7 +112,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readEvaluatedBones( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetEvaluatedBones( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -121,7 +121,7 @@ namespace sw
             }
 
             /** @brief 질의 감시 값 `Animation.BoneX` 입니다. 대상 오브젝트의 스켈레탈 메시에서 본 `key` 의 월드 X(m)입니다(지난 포즈의 모델 공간 × 유닛의 월드). */
-            [[nodiscard]] static bool readBoneX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBoneX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( "SkeletalMeshComponent", outValue );
                 if ( pMesh == nullptr )
@@ -138,7 +138,7 @@ namespace sw
             }
 
             /** @brief 질의 감시 값 `Animation.MorphWeight` 입니다. 대상 오브젝트가 그리는 메시의 모프 타깃 `key` 의 지난 프레임 가중치입니다(표정 · 비즘 · 커브가 더해진 값). */
-            [[nodiscard]] static bool readMorphWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetMorphWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( "SkeletalMeshComponent", outValue );
                 if ( pMesh == nullptr )
@@ -154,7 +154,7 @@ namespace sw
             }
 
             /** @brief 질의 감시 값 `Facial.Speaking` 입니다. 대상 오브젝트의 얼굴이 말하는 중이면 1 입니다. */
-            [[nodiscard]] static bool readSpeaking( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSpeaking( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const FacialAnimationComponent* pFace = query.findTargetComponent<FacialAnimationComponent>( "FacialAnimationComponent", outValue );
                 if ( pFace == nullptr )
@@ -217,7 +217,7 @@ namespace sw
             }
 
             /** @brief 질의 감시 값 `Animation.State` 입니다. 대상 오브젝트의 애니메이터가 지금 재생하는 상태(클립) 이름입니다. */
-            [[nodiscard]] static bool readState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalAnimatorComponent* pAnimator = query.findTargetComponent<SkeletalAnimatorComponent>( "SkeletalAnimatorComponent", outValue );
                 if ( pAnimator == nullptr )
@@ -252,26 +252,26 @@ namespace sw
 namespace sw
 {
     SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
-    SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame", &AnimationWatchesInternal::readCrowdSharedMeshes, Render );
+    SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame", &AnimationWatchesInternal::tryGetCrowdSharedMeshes, Render );
     SW_AUTOMATION_WATCH( animationCrowdSoloMeshes, "Animation.CrowdSoloMeshes", "Crowd-sharing skeletalMeshes that evaluated alone last frame (a state that cannot be shared)",
-                         &AnimationWatchesInternal::readCrowdSoloMeshes, Render );
+                         &AnimationWatchesInternal::tryGetCrowdSoloMeshes, Render );
     SW_AUTOMATION_WATCH( animationCrowdVertexAnimationMeshes, "Animation.CrowdVertexAnimationMeshes", "Units drawn with vertex animation last frame (very far crowd skeletalMeshes)",
-                         &AnimationWatchesInternal::readCrowdVertexAnimationMeshes, Render );
-    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AnimationWatchesInternal::readActiveUnits, Simulation );
+                         &AnimationWatchesInternal::tryGetCrowdVertexAnimationMeshes, Render );
+    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AnimationWatchesInternal::tryGetActiveUnits, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
-                         &AnimationWatchesInternal::readPoseEvaluatedUnits, Render );
-    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::readBoneX, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::readMorphWeight, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( facialSpeaking, "Facial.Speaking", "1 while the target object's face speaks", &AnimationWatchesInternal::readSpeaking, true, false, Simulation );
+                         &AnimationWatchesInternal::tryGetPoseEvaluatedUnits, Render );
+    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneX, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::tryGetMorphWeight, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( facialSpeaking, "Facial.Speaking", "1 while the target object's face speaks", &AnimationWatchesInternal::tryGetSpeaking, true, false, Simulation );
     SW_DEV_COMMAND( FaceExpression, "face.expression", "face.expression <object> <expression> <weight>", "Set an expression weight of a named object's face", &AnimationWatchesInternal::runExpression );
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );
-    SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::readState, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::tryGetState, true, false, Simulation );
     SW_AUTOMATION_WATCH( animationEvaluatedBones, "Animation.EvaluatedBones", "Bones the skeletalMeshes that built their own pose evaluated last frame (bone LOD skips the rest)",
-                         &AnimationWatchesInternal::readEvaluatedBones, Render );
-    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AnimationWatchesInternal::readSkeletalMeshes, Simulation );
+                         &AnimationWatchesInternal::tryGetEvaluatedBones, Render );
+    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AnimationWatchesInternal::tryGetSkeletalMeshes, Simulation );
     SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
                                "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
-                               &AnimationWatchesInternal::readBlendSpaceActiveSamples, Simulation );
+                               &AnimationWatchesInternal::tryGetBlendSpaceActiveSamples, Simulation );
 } // namespace sw
 
 // Engine/Animation/Component/PoseAfterimageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).

@@ -14,7 +14,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Terrain.WrittenEditCount` — 디스크에서 다시 읽은 뒤 높이나 스플랫을 쓴 지형 수입니다(저장하지 않은 편집이 교체 · 리로드를 넘었는지 본다). */
-        [[nodiscard]] bool readTerrainWrittenEditCount( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetTerrainWrittenEditCount( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
@@ -30,5 +30,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( terrainWrittenEditCount, "Terrain.WrittenEditCount", "Terrains whose heights or splat were written since they were last read from disk",
-                         &readTerrainWrittenEditCount, Simulation );
+                         &tryGetTerrainWrittenEditCount, Simulation );
 } // namespace sw

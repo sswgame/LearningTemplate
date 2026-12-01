@@ -45,7 +45,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Schedule.Activity` 입니다. NPC 가 지금(가는 중이면 가서 할) 블록의 활동 이름이고, 없으면 `none` 입니다. */
-        [[nodiscard]] bool readScheduleActivity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetScheduleActivity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
             int32                     npcIndex = -1;
@@ -57,7 +57,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Schedule.Phase` 입니다. `Traveling` · `Performing` · `Interrupted` 입니다. */
-        [[nodiscard]] bool readSchedulePhase( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetSchedulePhase( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
             int32                     npcIndex = -1;
@@ -85,7 +85,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Schedule.DistanceToPlace` 입니다. NPC 의 일정상 위치에서 카탈로그 장소 `key` 까지의 지면 거리(m)입니다. */
-        [[nodiscard]] bool readScheduleDistanceToPlace( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetScheduleDistanceToPlace( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
             int32                     npcIndex = -1;
@@ -104,7 +104,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Schedule.DistanceToTarget` 입니다. NPC 의 일정상 위치에서 지금 블록의 목표 위치까지 지면 거리(m)이며, 닿았으면 0 입니다. */
-        [[nodiscard]] bool readScheduleDistanceToTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetScheduleDistanceToTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
             int32                     npcIndex = -1;
@@ -116,7 +116,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `Schedule.MinuteOfDay` 입니다. 첫 일정 시스템의 그날 분(0..1439)입니다. */
-        [[nodiscard]] bool readScheduleMinuteOfDay( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetScheduleMinuteOfDay( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             vector<const ScheduleSimulation*> listSystem;
             ScheduleSimulation::collectLiveSystems( listSystem );
@@ -127,11 +127,11 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( scheduleMinuteOfDay, "Schedule.MinuteOfDay", "Minute of day (0..1439) of the first live schedule system", &readScheduleMinuteOfDay, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( scheduleActivity, "Schedule.Activity", "Activity of the schedule NPC with id target (none between blocks)", &readScheduleActivity, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( schedulePhase, "Schedule.Phase", "Traveling, Performing or Interrupted for the schedule NPC with id target", &readSchedulePhase, true, false, Simulation );
+    SW_AUTOMATION_WATCH( scheduleMinuteOfDay, "Schedule.MinuteOfDay", "Minute of day (0..1439) of the first live schedule system", &tryGetScheduleMinuteOfDay, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( scheduleActivity, "Schedule.Activity", "Activity of the schedule NPC with id target (none between blocks)", &tryGetScheduleActivity, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( schedulePhase, "Schedule.Phase", "Traveling, Performing or Interrupted for the schedule NPC with id target", &tryGetSchedulePhase, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( scheduleDistanceToPlace, "Schedule.DistanceToPlace", "Ground distance (m) from the schedule NPC target to the catalog place key",
-                               &readScheduleDistanceToPlace, true, true, Simulation );
+                               &tryGetScheduleDistanceToPlace, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( scheduleDistanceToTarget, "Schedule.DistanceToTarget", "Ground distance (m) from the schedule NPC target to its current block's spot (0 once there)",
-                               &readScheduleDistanceToTarget, true, false, Simulation );
+                               &tryGetScheduleDistanceToTarget, true, false, Simulation );
 } // namespace sw

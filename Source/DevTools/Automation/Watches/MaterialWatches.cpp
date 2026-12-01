@@ -20,7 +20,7 @@ namespace sw
             static constexpr utf8 kArrChannel[] = { 'x', 'y', 'z', 'w' };
 
             /** @brief 대상은 묶음 경로, 키는 `<이름>.<x|y|z|w>` 입니다. 쥔 묶음만 읽습니다(파일을 새로 읽지 않는다 — 핫 리로드가 쥔 묶음을 바꿨는지 본다). */
-            [[nodiscard]] static bool readCollectionValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetCollectionValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const size_t dot = query._key.rfind( '.' );
                 if ( dot == string_view::npos || dot + 2 != query._key.size() )
@@ -51,5 +51,5 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( materialCollectionValue, "Material.CollectionValue",
                                "Value channel of a material parameter collection a material holds (target = collection path, key = <parameter>.<x|y|z|w>)",
-                               &MaterialWatchesInternal::readCollectionValue, true, true, Simulation );
+                               &MaterialWatchesInternal::tryGetCollectionValue, true, true, Simulation );
 } // namespace sw

@@ -44,7 +44,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Weather.SoundPlaying` 입니다. 이벤트 key 의 날씨 소리를 내는 중이면 1 입니다. */
-            [[nodiscard]] static bool readSoundPlaying( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSoundPlaying( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameStateComponent* pState = findState( query, outValue );
                 if ( pState == nullptr )
@@ -54,7 +54,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Weather.SkyOpenness` 입니다. 듣는 자리의 하늘 열림(0 실내 .. 1 트임)입니다. */
-            [[nodiscard]] static bool readSkyOpenness( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSkyOpenness( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameStateComponent* pState = findState( query, outValue );
                 if ( pState == nullptr )
@@ -65,8 +65,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( weatherSoundPlaying, "Weather.SoundPlaying", "1 while the weather sound event named key plays", &GameStateWeatherWatchesDevInternal::readSoundPlaying, false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( weatherSkyOpenness, "Weather.SkyOpenness", "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)", &GameStateWeatherWatchesDevInternal::readSkyOpenness,
+    SW_AUTOMATION_QUERY_WATCH( weatherSoundPlaying, "Weather.SoundPlaying", "1 while the weather sound event named key plays", &GameStateWeatherWatchesDevInternal::tryGetSoundPlaying, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( weatherSkyOpenness, "Weather.SkyOpenness", "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)", &GameStateWeatherWatchesDevInternal::tryGetSkyOpenness,
                                false, false, Simulation );
     // 지갑 · 가방 명령(`cheat.money` · `cheat.give`)은 플레이어 상태 개발 도구(GameFrameworkDev 의 `PlayerStateDevTools.cpp`)에 있다.
 } // namespace sw

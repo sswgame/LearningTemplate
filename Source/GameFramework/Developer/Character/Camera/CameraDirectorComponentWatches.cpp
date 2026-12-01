@@ -50,7 +50,7 @@ namespace sw
                 return query.findTargetComponent<CameraDirectorComponent>( "camera director", outValue );
             }
 
-            [[nodiscard]] static bool readActivePreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetActivePreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraDirectorComponent* pDirector = findDirector( query, outValue );
                 if ( pDirector == nullptr )
@@ -59,7 +59,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readSelectedPreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSelectedPreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraDirectorComponent* pDirector = findDirector( query, outValue );
                 if ( pDirector == nullptr )
@@ -68,7 +68,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readBlendWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBlendWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraDirectorComponent* pDirector = findDirector( query, outValue );
                 if ( pDirector == nullptr )
@@ -77,7 +77,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readFieldOfView( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFieldOfView( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraDirectorComponent* pDirector = findDirector( query, outValue );
                 if ( pDirector == nullptr )
@@ -87,7 +87,7 @@ namespace sw
             }
 
             /** @brief 포즈 자리에서 대상 오브젝트 자리까지의 거리(m)입니다. 1인칭은 0 에 가깝고 3인칭은 암 길이다. 대상이 없으면 까닭을 적고 false 입니다. */
-            [[nodiscard]] static bool readTargetDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetTargetDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraDirectorComponent* pDirector = findDirector( query, outValue );
                 if ( pDirector == nullptr )
@@ -106,13 +106,13 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorActivePreset, "CameraDirector.ActivePreset", "Preset the target's camera director shows (selected preset with contexts applied); none without one",
-                               &CameraDirectorWatchDevInternal::readActivePreset, true, false, Simulation );
+                               &CameraDirectorWatchDevInternal::tryGetActivePreset, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorSelectedPreset, "CameraDirector.SelectedPreset", "Preset the player or code chose on the target's camera director (before contexts); none without one",
-                               &CameraDirectorWatchDevInternal::readSelectedPreset, true, false, Simulation );
+                               &CameraDirectorWatchDevInternal::tryGetSelectedPreset, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorBlendWeight, "CameraDirector.BlendWeight", "Blend weight of the target's camera director toward its active preset (1 when not blending)",
-                               &CameraDirectorWatchDevInternal::readBlendWeight, true, false, Simulation );
+                               &CameraDirectorWatchDevInternal::tryGetBlendWeight, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorFieldOfView, "CameraDirector.FieldOfView", "Vertical field of view of the target's camera director pose in degrees (blended)",
-                               &CameraDirectorWatchDevInternal::readFieldOfView, true, false, Simulation );
+                               &CameraDirectorWatchDevInternal::tryGetFieldOfView, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorTargetDistance, "CameraDirector.TargetDistance", "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)",
-                               &CameraDirectorWatchDevInternal::readTargetDistance, true, false, Simulation );
+                               &CameraDirectorWatchDevInternal::tryGetTargetDistance, true, false, Simulation );
 } // namespace sw

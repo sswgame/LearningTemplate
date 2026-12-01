@@ -17,7 +17,7 @@ namespace sw::editor
     namespace
     {
         /** @brief Input Map Editor 값 하나를 읽습니다. 0 은 선택한 액션의 바인딩 수, 1 은 그 0번 바인딩의 발화 규칙, 2 는 충돌 수입니다. 패널이 없거나 선택한 액션이 없으면 값을 내지 않습니다. */
-        [[nodiscard]] bool readInputMapValue( uint32 which, float64& outValue )
+        [[nodiscard]] bool tryGetInputMapValue( uint32 which, float64& outValue )
         {
             const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             const InputMapPanel*                pPanel  = pPanels != nullptr ? pPanels->findPanel<InputMapPanel>() : nullptr;
@@ -32,26 +32,26 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readInputMapBindingCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetInputMapBindingCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readInputMapValue( 0, outValue );
+            return tryGetInputMapValue( 0, outValue );
         }
 
-        [[nodiscard]] bool readInputMapSelectedTrigger( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetInputMapSelectedTrigger( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readInputMapValue( 1, outValue );
+            return tryGetInputMapValue( 1, outValue );
         }
 
-        [[nodiscard]] bool readInputMapConflicts( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetInputMapConflicts( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readInputMapValue( 2, outValue );
+            return tryGetInputMapValue( 2, outValue );
         }
     } // namespace
 
     SW_AUTOMATION_WATCH( editorInputMapBindingCount, "Editor.InputMapBindingCount", "Bindings of the action selected in the Input Map Editor",
-                         &readInputMapBindingCount, Simulation );
+                         &tryGetInputMapBindingCount, Simulation );
     SW_AUTOMATION_WATCH( editorInputMapSelectedTrigger, "Editor.InputMapSelectedTrigger", "ActionTrigger number of binding 0 of the selected Input Map action",
-                         &readInputMapSelectedTrigger, Simulation );
+                         &tryGetInputMapSelectedTrigger, Simulation );
     SW_AUTOMATION_WATCH( editorInputMapConflicts, "Editor.InputMapConflicts", "Binding conflicts the Input Map Editor found (same key, same layer, two actions)",
-                         &readInputMapConflicts, Simulation );
+                         &tryGetInputMapConflicts, Simulation );
 } // namespace sw::editor

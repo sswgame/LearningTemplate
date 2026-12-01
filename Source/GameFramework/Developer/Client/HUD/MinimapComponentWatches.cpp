@@ -35,7 +35,7 @@ namespace sw
         struct MinimapComponentDevInternal
         {
             /** @brief 감시 값 `Minimap.ShownCount` — 미니맵(target) 패널에 보이는 점의 수입니다. */
-            [[nodiscard]] static bool readShownCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetShownCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( "minimap", outValue );
                 if ( pMinimap == nullptr )
@@ -56,7 +56,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Minimap.MarkerX` · `MarkerY` — 미니맵(target)에서 표시 오브젝트 key 가 놓일 자리(패널 반 크기의 비율, 오른쪽 · 아래 +)입니다. */
-            [[nodiscard]] static bool readMarker( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bVertical )
+            [[nodiscard]] static bool tryGetMarker( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bVertical )
             {
                 const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( "minimap", outValue );
                 if ( pMinimap == nullptr )
@@ -73,15 +73,15 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readMarkerX( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return readMarker( query, outValue, false ); }
+            [[nodiscard]] static bool tryGetMarkerX( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return tryGetMarker( query, outValue, false ); }
 
-            [[nodiscard]] static bool readMarkerY( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return readMarker( query, outValue, true ); }
+            [[nodiscard]] static bool tryGetMarkerY( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return tryGetMarker( query, outValue, true ); }
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( minimapShownCount, "Minimap.ShownCount", "Dots the minimap on target shows on its HUD panel", &MinimapComponentDevInternal::readShownCount, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( minimapShownCount, "Minimap.ShownCount", "Dots the minimap on target shows on its HUD panel", &MinimapComponentDevInternal::tryGetShownCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minimapMarkerX, "Minimap.MarkerX", "Horizontal place of the marker object key on the minimap on target (-1..1, right is +)",
-                               &MinimapComponentDevInternal::readMarkerX, true, true, Simulation );
+                               &MinimapComponentDevInternal::tryGetMarkerX, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minimapMarkerY, "Minimap.MarkerY", "Vertical place of the marker object key on the minimap on target (-1..1, down is +)",
-                               &MinimapComponentDevInternal::readMarkerY, true, true, Simulation );
+                               &MinimapComponentDevInternal::tryGetMarkerY, true, true, Simulation );
 } // namespace sw

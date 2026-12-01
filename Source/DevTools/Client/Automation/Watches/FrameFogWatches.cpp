@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        [[nodiscard]] bool readFogVolumeState( const GameObjectManager* pManager, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetFogVolumeState( const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
             (void)pManager;
             outValue.setEnum( FrameFog::getLastMainVolumeState() );
@@ -22,5 +22,5 @@ namespace sw
 
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState",
                          "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)",
-                         &readFogVolumeState, Render );
+                         &tryGetFogVolumeState, Render );
 } // namespace sw

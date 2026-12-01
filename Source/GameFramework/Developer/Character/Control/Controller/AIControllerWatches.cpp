@@ -30,7 +30,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `AI.State` 입니다. AI 조종자의 판단 상태 이름(`setStateName`)이고, 없으면 `none` 입니다. */
-        [[nodiscard]] bool readAIState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetAIState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const AIControllerComponent* pAI = findTargetAI( query, outValue );
             if ( pAI == nullptr )
@@ -40,7 +40,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `AI.BehaviorTask` 입니다. 행동 트리 실행기가 도는 잎 노드 이름입니다(실행기가 없으면 값이 없다). */
-        [[nodiscard]] bool readAIBehaviorTask( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetAIBehaviorTask( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const AIControllerComponent* pAI = findTargetAI( query, outValue );
             if ( pAI == nullptr )
@@ -58,7 +58,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `AI.MoveStatus` 입니다. `Idle` · `Moving` · `Arrived` · `Failed` 입니다. */
-        [[nodiscard]] bool readAIMoveStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetAIMoveStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const AIControllerComponent* pAI = findTargetAI( query, outValue );
             if ( pAI == nullptr )
@@ -90,7 +90,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `AI.DistanceToDestination` 입니다. 조종하는 폰에서 목적지까지 거리(m)이고, 목적지가 없으면 0 입니다. */
-        [[nodiscard]] bool readAIDistanceToDestination( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetAIDistanceToDestination( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const AIControllerComponent* pAI = findTargetAI( query, outValue );
             if ( pAI == nullptr )
@@ -109,7 +109,7 @@ namespace sw
         }
 
         /** @brief 감시 값 `AI.Blackboard` 입니다. 키 `key` 의 수치(실수 · 정수 · 참거짓은 0/1 · 오브젝트는 0/1)이고, 벡터는 길이입니다. 없는 키는 값이 없습니다. */
-        [[nodiscard]] bool readAIBlackboard( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetAIBlackboard( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const AIControllerComponent* pAI = findTargetAI( query, outValue );
             if ( pAI == nullptr )
@@ -127,10 +127,10 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( aiState, "AI.State", "State name the AI controller on target reports (setStateName), none when unset", &readAIState, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( aiBehaviorTask, "AI.BehaviorTask", "Active leaf of the behavior tree the AI controller on target runs", &readAIBehaviorTask, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( aiMoveStatus, "AI.MoveStatus", "Idle, Moving, Arrived or Failed for the AI controller on target", &readAIMoveStatus, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiState, "AI.State", "State name the AI controller on target reports (setStateName), none when unset", &tryGetAIState, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiBehaviorTask, "AI.BehaviorTask", "Active leaf of the behavior tree the AI controller on target runs", &tryGetAIBehaviorTask, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiMoveStatus, "AI.MoveStatus", "Idle, Moving, Arrived or Failed for the AI controller on target", &tryGetAIMoveStatus, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( aiDistanceToDestination, "AI.DistanceToDestination", "Metres from the controlled pawn to the AI destination (0 without one)",
-                               &readAIDistanceToDestination, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( aiBlackboard, "AI.Blackboard", "Numeric value of blackboard key on the AI controller on target (vector: length)", &readAIBlackboard, true, true, Simulation );
+                               &tryGetAIDistanceToDestination, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiBlackboard, "AI.Blackboard", "Numeric value of blackboard key on the AI controller on target (vector: length)", &tryGetAIBlackboard, true, true, Simulation );
 } // namespace sw

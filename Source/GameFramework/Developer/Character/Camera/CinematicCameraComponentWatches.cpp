@@ -32,7 +32,7 @@ namespace sw
         struct CinematicCameraComponentDevInternal
         {
             /** @brief 감시 값 `Cinematic.CutCamera` 입니다. 대상의 시네마틱 컴포넌트가 지금 화면을 덮는다고 아는 컷 카메라의 오브젝트 이름이고, 덮지 않으면 `none` 입니다. */
-            [[nodiscard]] static bool readCutCamera( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetCutCamera( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CinematicCameraComponent* pCinematic = query.findTargetComponent<CinematicCameraComponent>( "cinematic camera", outValue );
                 if ( pCinematic == nullptr )
@@ -45,5 +45,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( cinematicCutCamera, "Cinematic.CutCamera", "Name of the cut camera the target's cinematic component knows covers the screen; none between cinematics",
-                               &CinematicCameraComponentDevInternal::readCutCamera, true, false, Simulation );
+                               &CinematicCameraComponentDevInternal::tryGetCutCamera, true, false, Simulation );
 } // namespace sw

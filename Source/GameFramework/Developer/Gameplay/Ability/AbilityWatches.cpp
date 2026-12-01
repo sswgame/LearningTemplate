@@ -24,7 +24,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Ability.Attribute` 입니다. 대상 속성(key)의 current 값입니다. */
-            [[nodiscard]] static bool readAttribute( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetAttribute( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const AbilitySystemComponent* pAbility = findAbility( query, outValue );
                 if ( pAbility == nullptr )
@@ -42,7 +42,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Ability.HasTag` 입니다. 대상이 태그(key, 하위 태그 포함)를 가졌으면 1, 아니면 0 입니다. */
-            [[nodiscard]] static bool readHasTag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHasTag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const AbilitySystemComponent* pAbility = findAbility( query, outValue );
                 if ( pAbility == nullptr )
@@ -52,7 +52,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Ability.StackCount` 입니다. 대상에 걸린 이펙트(key = 정의 id)의 스택 수이고, 걸려 있지 않으면 0 입니다. */
-            [[nodiscard]] static bool readStackCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetStackCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const AbilitySystemComponent* pAbility = findAbility( query, outValue );
                 if ( pAbility == nullptr )
@@ -64,8 +64,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( abilityAttribute, "Ability.Attribute", "Current value of the target's ability attribute (key = attribute name)", &AbilityWatchesInternal::readAttribute, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( abilityHasTag, "Ability.HasTag", "1 when the target owns the tag (key, child tags match), else 0", &AbilityWatchesInternal::readHasTag, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( abilityStackCount, "Ability.StackCount", "Stacks of the active effect (key = effect id) on the target; 0 when it is not applied", &AbilityWatchesInternal::readStackCount,
+    SW_AUTOMATION_QUERY_WATCH( abilityAttribute, "Ability.Attribute", "Current value of the target's ability attribute (key = attribute name)", &AbilityWatchesInternal::tryGetAttribute, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( abilityHasTag, "Ability.HasTag", "1 when the target owns the tag (key, child tags match), else 0", &AbilityWatchesInternal::tryGetHasTag, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( abilityStackCount, "Ability.StackCount", "Stacks of the active effect (key = effect id) on the target; 0 when it is not applied", &AbilityWatchesInternal::tryGetStackCount,
                                true, true, Simulation );
 } // namespace sw

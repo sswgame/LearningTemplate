@@ -17,21 +17,21 @@ namespace sw
         struct SocketPartPoolWatchesInternal
         {
             /** @brief 첫 씬이 아니라 지금 활성 씬의 풀을 읽는다 — 시나리오 감시 값이 부릅니다. */
-            [[nodiscard]] static bool readTakeHitCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetTakeHitCount( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
                 outValue = static_cast<float64>( pManager->getSubsystem<SocketPartPoolSubsystem>().getTakeHitCount().get() );
                 return true;
             }
-            [[nodiscard]] static bool readTakeMissCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetTakeMissCount( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
                 outValue = static_cast<float64>( pManager->getSubsystem<SocketPartPoolSubsystem>().getTakeMissCount().get() );
                 return true;
             }
-            [[nodiscard]] static bool readStoredCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetStoredCount( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -42,8 +42,8 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( socketPartPoolTakeHits, "SocketPartPoolSubsystem.TakeHits", "Appearance parts the socket part pool handed out from rest (cumulative)",
-                         &SocketPartPoolWatchesInternal::readTakeHitCount, Simulation );
+                         &SocketPartPoolWatchesInternal::tryGetTakeHitCount, Simulation );
     SW_AUTOMATION_WATCH( socketPartPoolTakeMisses, "SocketPartPoolSubsystem.TakeMisses", "Appearance part requests the socket part pool could not serve (the part was spawned new, cumulative)",
-                         &SocketPartPoolWatchesInternal::readTakeMissCount, Simulation );
-    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &SocketPartPoolWatchesInternal::readStoredCount, Simulation );
+                         &SocketPartPoolWatchesInternal::tryGetTakeMissCount, Simulation );
+    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &SocketPartPoolWatchesInternal::tryGetStoredCount, Simulation );
 } // namespace sw
