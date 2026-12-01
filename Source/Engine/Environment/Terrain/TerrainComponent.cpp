@@ -4,6 +4,7 @@
 
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/AABB.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
@@ -884,7 +885,7 @@ namespace sw
             const bool              bListed = layerIndex < _listLayer.size();
             const TerrainLayer&     layer   = bListed ? _listLayer[layerIndex] : defaultLayer;
             const TerrainLayerRule& rule    = layer._rule;
-            _material.setVector( Internal::getLayerColorName( layerIndex ), layer._color );
+            _material.setVector( Internal::getLayerColorName( layerIndex ), Color::decodeSRGB( layer._color ) ); // 적은 sRGB 를 셰이더 상수(선형)로 넘기는 자리
             _material.setVector( Internal::getLayerRuleName( layerIndex ), float4{ rule._slopeMin.radians(), rule._slopeMax.radians(), rule._altitudeRange._x, rule._altitudeRange._y } );
             _material.setVector( Internal::getLayerParamsName( layerIndex ), float4{ rule._slopeFade.radians(), rule._altitudeFade, rule._strength, layer._sparkle } );
             arrDetail[layerIndex]    = bListed ? layer._detailStrength : 0.0f;

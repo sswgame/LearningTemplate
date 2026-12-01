@@ -72,23 +72,23 @@ namespace sw
         AssetRef<PrefabAsset> _spherePrefab;
         PROPERTY( Category = "View", DisplayName = "Tile Half Extent", Tooltip = "Half size of one drawn cell; its top is the floor", Units = m )
         float3 _tileHalfExtent;
-        PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Tile Color", Meta = "Color" )
         float4 _tileColor;
         PROPERTY( Category = "View", DisplayName = "Unit Radius", Min = 0.01, Units = m )
         float32 _unitRadius;
         PROPERTY( Category = "View", DisplayName = "Unit Height", Tooltip = "Height of a unit's center above the floor", Units = m )
         float32 _unitHeight;
-        PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color", Meta = "Color" )
         float4 _playerColor;
-        PROPERTY( Required, Category = "View", DisplayName = "Selected Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Selected Color", Meta = "Color" )
         float4 _selectedColor;
-        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color", Meta = "Color" )
         float4 _enemyColor;
         PROPERTY( Category = "View", DisplayName = "Cursor Half Extent", Units = m )
         float3 _cursorHalfExtent;
         PROPERTY( Category = "View", DisplayName = "Cursor Height", Units = m )
         float32 _cursorHeight;
-        PROPERTY( Required, Category = "View", DisplayName = "Cursor Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Cursor Color", Meta = "Color" )
         float4 _cursorColor;
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;

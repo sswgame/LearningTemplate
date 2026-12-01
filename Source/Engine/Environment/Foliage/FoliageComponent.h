@@ -80,7 +80,7 @@ namespace sw
         vector<FoliageMesh> _listMesh{};
         PROPERTY( Tooltip = "Material of section-less meshes: foliage.material (casts shadows) or grass.material (no shadows). Empty uses the engine default foliage material" )
         AssetRef<Material> _materialPath{}; ///< 구간 없는 메시의 머티리얼. 비면 엔진 기본 에셋 표의 `_foliageMaterial` 이다
-        PROPERTY( Tooltip = "Linear RGB tint" )
+        PROPERTY( Meta = "Color", Tooltip = "Tint (sRGB)" )
         float4 _tint{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Per-instance brightness variation" )
         float32 _tintVariation{ 0.15f };

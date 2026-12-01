@@ -27,10 +27,10 @@
 					                  _chunkCells="32"
 					                  _lodDistance="48">
 						<_listLayer>
-							<TerrainLayer _name="Grass" _color="0.2,0.36,0.1,1" _detailStrength="0.45" _bTriplanar="false" />
-							<TerrainLayer _name="Dirt" _color="0.33,0.24,0.15,1" _detailStrength="0.5" _bTriplanar="false" />
-							<TerrainLayer _name="Rock" _color="0.4,0.39,0.37,1" _detailStrength="0.7" _bTriplanar="true" />
-							<TerrainLayer _name="Sand" _color="0.66,0.58,0.4,1" _detailStrength="0.4" _bTriplanar="false" />
+							<TerrainLayer _name="Grass" _color="0.484529,0.634253,0.34919,1" _detailStrength="0.45" _bTriplanar="false" />
+							<TerrainLayer _name="Dirt" _color="0.609712,0.527113,0.423583,1" _detailStrength="0.5" _bTriplanar="false" />
+							<TerrainLayer _name="Rock" _color="0.665185,0.657628,0.642167,1" _detailStrength="0.7" _bTriplanar="true" />
+							<TerrainLayer _name="Sand" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.4" _bTriplanar="false" />
 						</_listLayer>
 					</TerrainComponent>
 					<TerrainColliderComponent _localID="13188084309070950590" _componentName="TerrainColliderComponent" _bActive="true" _layer="Default" _material="" />

@@ -20,11 +20,11 @@ namespace sw
     struct SW_KIT_API ActionCombatRoomLook
     {
         REFLECT_BODY();
-        PROPERTY( DisplayName = "Hall Actor Color" )
+        PROPERTY( DisplayName = "Hall Actor Color", Meta = "Color" )
         float4 _hallActorColor{ 1.0f, 0.55f, 0.2f, 1.0f };
-        PROPERTY( DisplayName = "Boss Actor Color" )
+        PROPERTY( DisplayName = "Boss Actor Color", Meta = "Color" )
         float4 _bossActorColor{ 1.0f, 0.25f, 0.2f, 1.0f };
-        PROPERTY( DisplayName = "Projectile Color" )
+        PROPERTY( DisplayName = "Projectile Color", Meta = "Color" )
         float4 _projectileColor{ 1.0f, 0.9f, 0.2f, 1.0f };
         PROPERTY( DisplayName = "Actor Height", Tooltip = "Height of an actor's center above the floor", Units = m )
         float32 _actorHeight{ 0.5f };

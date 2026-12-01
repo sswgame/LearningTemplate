@@ -102,7 +102,7 @@
 				<_listComponent>
 					<FoliageComponent _localID="17998239760615883236" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _regionSize="8,8" _cellSize="8" _regrowSeconds="3">
 						<_listLayer>
-							<FoliageLayer _name="Grass" _materialPath="guid:1259c59255193befd5cea3a0fd0b9676" _tint="0.42,0.7,0.26,1" _tintVariation="0.3" _fadeStart="50" _fadeEnd="70" _windResponse="1" _swayHeight="0.6" _bendStrength="1" _bAllowCut="true">
+							<FoliageLayer _name="Grass" _materialPath="guid:1259c59255193befd5cea3a0fd0b9676" _tint="0.679976,0.854306,0.546854,1" _tintVariation="0.3" _fadeStart="50" _fadeEnd="70" _windResponse="1" _swayHeight="0.6" _bendStrength="1" _bAllowCut="true">
 								<_rule _density="4" _minDistance="0.3" _scaleMin="0.8" _scaleMax="1.2" _yawMin="0" _yawMax="360" _alignToNormal="0" _slopeMin="0" _slopeMax="90" _heightMin="-100" _heightMax="100" _heightOffset="0" _layerMinWeight="0" _layerIndex="-1" _densityLayerIndex="-1" _seed="11" />
 								<_listMesh>
 									<FoliageMesh _meshID="GrassClump" _weight="1" />
