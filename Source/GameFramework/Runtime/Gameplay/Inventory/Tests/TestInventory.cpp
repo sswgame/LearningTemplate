@@ -5,6 +5,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
@@ -405,6 +406,26 @@ SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
     sw::ItemStackList itemsOnly;
     SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, random, itemsOnly ) );
     SW_EXPECT_EQUAL( 1, itemsOnly.getItemCount( sw::hashed_string{ "gem" } ) );
+}
+
+/**
+ * @brief [LootCatalogTest] 적었는지 보는 칸(`max` · `rollsMax`)은 칸 멤버로 찾는다(`XMLFields::findFieldAttribute`). 적지 않은 `max` 는 검사하지 않고, `min` 보다 작게 적은 `max` 는 그 줄을 뺀다
+ * @details 결함: 적었는지를 속성 이름 글자로 찾던 곳은 칸을 개명해도 따라오지 않아 검사가 조용히 꺼졌다.
+ */
+SW_TEST_CASE( LootCatalogTest, WrittenFieldIsFoundByMember )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Entry item="gem" max="3"/>)", "LootCatalogTest" ) );
+    const sw::LootEntryRowDef row;
+    SW_EXPECT_EQUAL( sw::string( "3" ), sw::string( sw::XMLFields::findFieldAttribute( document.getRoot(), row, row._max ) ) );
+    SW_EXPECT_TRUE( sw::XMLFields::findFieldAttribute( document.getRoot(), row, row._min ) == nullptr );
+
+    SW_EXPECT_LOG( "LootTable.MaxLessMin" );
+    sw::LootCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/><Entry item="coin" min="5" max="1"/></Table></LootCatalog>)", "LootCatalogTest" ) );
+    const sw::LootTableDef* pTable = catalog.find( sw::hashed_string{ "chest" } );
+    SW_REQUIRE_TRUE( pTable != nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pTable->_listEntry.size() );
 }
 
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */

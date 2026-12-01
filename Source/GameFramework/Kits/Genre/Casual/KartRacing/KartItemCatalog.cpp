@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
@@ -24,7 +25,7 @@ namespace sw
             return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다
         if ( isProjectile() && _projectileID.empty() )
         {
-            context.addError( "KartItems.ItemNeedsProjectile", "<KartItem kind=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", node.findAttribute( "kind" ) );
+            context.addError( "KartItems.ItemNeedsProjectile", "<KartItem kind=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", getEnumName( _kind ) );
             return false;
         }
         return true;

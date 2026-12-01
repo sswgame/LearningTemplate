@@ -23,7 +23,7 @@ namespace sw
             [[nodiscard]] static bool readWeapon( const XMLNode& node, ValidationContext& context, MechWeaponSlotDef& outSlot )
             {
                 bool bValid = XMLFields::readProperties( node, outSlot, context );
-                if ( outSlot._kind == MechWeaponKind::Melee && node.findAttribute( "range" ) == nullptr )
+                if ( outSlot._kind == MechWeaponKind::Melee && XMLFields::findFieldAttribute( node, outSlot, outSlot._range ) == nullptr )
                 {
                     context.addError( "MechCatalog.WeaponIdKindMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", outSlot._id.c_str() );
                     bValid = false;

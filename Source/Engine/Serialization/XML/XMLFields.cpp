@@ -56,6 +56,17 @@ namespace sw
         return makePropertyAttributeName( prop._name.view() );
     }
 
+    const utf8* XMLFields::findFieldAttribute( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField )
+    {
+        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+        {
+            if ( prop.getRawPtr( pInstance ) == pField )
+                return node.findAttribute( XMLFields::getAttributeName( prop ).c_str() );
+        }
+        SW_ASSERT( false && "XMLFields::findFieldAttribute: the field is not a PROPERTY of the type" );
+        return nullptr;
+    }
+
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, std::initializer_list<string_view> listHandRead,
                                     AcceptAttributeFunction pfnHandRead )
     {

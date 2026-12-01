@@ -25,17 +25,17 @@ namespace sw
             /** @brief `<Requires>` 하나를 읽습니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
             [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
             {
-                const utf8* pSet          = node.findAttribute( "set" );
-                const utf8* pEquippedTag  = node.findAttribute( "equippedTag" );
-                const utf8* pCharacterTag = node.findAttribute( "characterTag" );
-                const utf8* pBodyShape    = node.findAttribute( "bodyShape" );
-                const int32 kindCount     = ( pSet != nullptr ? 1 : 0 ) + ( pEquippedTag != nullptr ? 1 : 0 ) + ( pCharacterTag != nullptr ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
+                EquipmentRequiresParams params;
+                const utf8*             pSet          = XMLFields::findFieldAttribute( node, params, params._set );
+                const utf8*             pEquippedTag  = XMLFields::findFieldAttribute( node, params, params._equippedTag );
+                const utf8*             pCharacterTag = XMLFields::findFieldAttribute( node, params, params._characterTag );
+                const utf8*             pBodyShape    = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
+                const int32             kindCount     = ( pSet != nullptr ? 1 : 0 ) + ( pEquippedTag != nullptr ? 1 : 0 ) + ( pCharacterTag != nullptr ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
                 if ( kindCount != 1 )
                 {
                     context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
                     return false;
                 }
-                EquipmentRequiresParams params;
                 if ( XMLFields::readProperties( node, params, context, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
                 // 속성은 공통 조건 · 동작의 줄임말이다. 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽는다.

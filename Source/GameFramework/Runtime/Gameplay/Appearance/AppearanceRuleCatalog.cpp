@@ -9,6 +9,7 @@
 
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
@@ -63,10 +64,10 @@ namespace sw
                 (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "bodyShape", "bodyType" } ); // 오류는 보고서에 쌓인다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
                 outCondition._target       = params._target; // 태그 조건에서만 쓰는 선택 이름
-                const utf8* pTag           = node.findAttribute( "tag" );
-                const utf8* pCharacterTag  = node.findAttribute( "characterTag" );
-                const utf8* pOccupied      = node.findAttribute( "occupied" );
-                const utf8* pBodyShape     = node.findAttribute( "bodyShape" );
+                const utf8* pTag           = XMLFields::findFieldAttribute( node, params, params._tag );
+                const utf8* pCharacterTag  = XMLFields::findFieldAttribute( node, params, params._characterTag );
+                const utf8* pOccupied      = XMLFields::findFieldAttribute( node, params, params._occupied );
+                const utf8* pBodyShape     = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
                 const utf8* pBodyType      = node.findAttribute( "bodyType" );
                 const int32 predicateCount = ( pTag != nullptr ? 1 : 0 ) + ( pCharacterTag != nullptr ? 1 : 0 ) + ( pOccupied != nullptr ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
                 const bool  bTargetUsed    = pTag != nullptr;
@@ -153,8 +154,8 @@ namespace sw
                 outAction._section = params._section; // SwapMaterial · MaterialValue 만 받는다(kArrActionField)
                 if ( XMLNode::isSameName( pName, "Hide" ) )
                 {
-                    const bool  bItemTag  = node.findAttribute( "itemTag" ) != nullptr;
-                    const bool  bRegion   = node.findAttribute( "region" ) != nullptr;
+                    const bool  bItemTag  = XMLFields::findFieldAttribute( node, params, params._itemTag ) != nullptr;
+                    const bool  bRegion   = XMLFields::findFieldAttribute( node, params, params._region ) != nullptr;
                     const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
                     if ( kindCount != 1 )
                     {

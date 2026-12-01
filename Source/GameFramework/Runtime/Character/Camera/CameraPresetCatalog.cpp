@@ -66,7 +66,8 @@ namespace sw
             [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, ValidationContext& context )
             {
                 bool       bValid      = XMLFields::readProperties( node, outConfiner, context );
-                const bool bBothCorner = node.findAttribute( "boundsMin" ) != nullptr && node.findAttribute( "boundsMax" ) != nullptr;
+                const bool bBothCorner = XMLFields::findFieldAttribute( node, outConfiner, outConfiner._boundsMin ) != nullptr &&
+                                         XMLFields::findFieldAttribute( node, outConfiner, outConfiner._boundsMax ) != nullptr;
                 if ( outConfiner._bBounds && bBothCorner == false )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
