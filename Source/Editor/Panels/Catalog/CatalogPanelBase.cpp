@@ -36,7 +36,7 @@ namespace sw::editor
 
         EditorSectionDesc listDesc{};
         listDesc._pID       = "##CatalogList";
-        listDesc._childSize = float2{ _listWidth, 0.0f };
+        listDesc._childSize = EditorSize{ _listWidth, EditorHeight::inherit() };
         listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
         if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
             drawCatalogList();

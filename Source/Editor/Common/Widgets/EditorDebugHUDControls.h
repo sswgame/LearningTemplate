@@ -5,6 +5,11 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+namespace sw
+{
+    class DebugHUDSubsystem;
+} // namespace sw
+
 namespace sw::editor
 {
     /**
@@ -25,5 +30,9 @@ namespace sw::editor
         static void drawPreferencesPage();
         /** @brief 바로 앞 위젯을 오른쪽 클릭하면 섹션 팝업(@p pPopupID)을 열고, 열려 있으면 그립니다. */
         static void drawSectionPopupOnRightClick( const utf8* pPopupID );
+
+    private:
+        /** @brief 게임 디버그 HUD 입니다(개발 도구의 기동 단계 서브시스템). 없으면(UI 없는 실행 · 테스트 호스트) nullptr 입니다. 찾기는 Model 반쪽(`Widgets/Model/EditorDebugHUDControlsTarget.cpp`)이다. */
+        static DebugHUDSubsystem* findTarget();
     };
 } // namespace sw::editor

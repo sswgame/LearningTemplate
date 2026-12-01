@@ -107,13 +107,13 @@ namespace sw::editor
         ruler._viewEnd          = range;
         ruler._rangeEnd         = range;
         ruler._time             = static_cast<float64>( history - _scrubSecondsAgo );
-        ruler._labelWidth       = ImGui::CalcTextSize( "000.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        ruler._labelWidth       = EditorWidth::measured( ImGui::CalcTextSize( "000.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f );
         ruler._pValueFormat     = "%.2f";
         ruler._pTimeLabelFormat = "%.2f s";
         ruler._pMark            = "animationRewind.timeline";
         ruler._pTooltip         = SW_LOCKEY( "EditorAnimationRewind", "TimelineTip" );
         EditorChrome::setNextItemWidthColumns( -12.0f );
-        ruler._width                      = ImGui::CalcItemWidth(); // 오른쪽 12 칸은 Resume 단추 자리
+        ruler._width                      = EditorWidth::measured( ImGui::CalcItemWidth() ); // 오른쪽 12 칸은 Resume 단추 자리
         const EditorTimelineResult result = ruler.drawRuler( _timelineState );
         if ( result._bTimeChanged != SW_FALSE )
         {

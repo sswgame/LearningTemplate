@@ -930,76 +930,77 @@ namespace sw::editor
                     _document.seekReplay( MathUtil::roundToInt<uint32>( result._time ) );
             }
         }
+    }
 
-        void InputMapPanel::drawViewportOverlayTab()
-        {
-            ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GameViewportOnScreenControllerOverlayHUDSettings" ) );
-            ImGui::Separator();
+    void InputMapPanel::drawViewportOverlayTab()
+    {
+        ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GameViewportOnScreenControllerOverlayHUDSettings" ) );
+        ImGui::Separator();
 
-            ViewportInputOverlay& config = InputMapViewModel::editViewportOverlay();
+        ViewportInputOverlay& config = InputMapViewModel::editViewportOverlay();
 
-            bool bEnabled = ( config._bEnabled == SW_TRUE );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )
-                config._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayEnableTip" ) );
+        bool bEnabled = ( config._bEnabled == SW_TRUE );
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )
+            config._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayEnableTip" ) );
 
-            ImGui::Separator();
+        ImGui::Separator();
 
-            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "ScreenAnchorPosition" ) );
-            (void)EditorWidgets::comboEnum( SW_WIDGET_ID( "##ScreenAnchorPosition" ), config._position );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayAnchorTip" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "ScreenAnchorPosition" ) );
+        (void)EditorWidgets::comboEnum( SW_WIDGET_ID( "##ScreenAnchorPosition" ), config._position );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayAnchorTip" ) );
 
-            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDOpacity" ) );
-            EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDOpacity" ), &config._opacity, 0.1f, 1.0f );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayOpacityTip" ) );
-            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDScale" ) );
-            EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDScale" ), &config._scale, 0.5f, 2.0f );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayScaleTip" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDOpacity" ) );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDOpacity" ), &config._opacity, 0.1f, 1.0f );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayOpacityTip" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDScale" ) );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDScale" ), &config._scale, 0.5f, 2.0f );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayScaleTip" ) );
 
-            ImGui::Separator();
-            ImGui::TextUnformatted( SW_LOCKEY( "EdText", "VisibleHUDElements" ) );
+        ImGui::Separator();
+        ImGui::TextUnformatted( SW_LOCKEY( "EdText", "VisibleHUDElements" ) );
 
-            bool bStick = ( config._bShowStick == SW_TRUE );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Show2DStickTriggerGauges" ), &bStick } ) )
-                config._bShowStick = bStick ? SW_TRUE : SW_FALSE;
+        bool bStick = ( config._bShowStick == SW_TRUE );
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Show2DStickTriggerGauges" ), &bStick } ) )
+            config._bShowStick = bStick ? SW_TRUE : SW_FALSE;
 
-            bool bButtons = ( config._bShowButtons == SW_TRUE );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowFaceButtonsABXY" ), &bButtons } ) )
-                config._bShowButtons = bButtons ? SW_TRUE : SW_FALSE;
+        bool bButtons = ( config._bShowButtons == SW_TRUE );
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowFaceButtonsABXY" ), &bButtons } ) )
+            config._bShowButtons = bButtons ? SW_TRUE : SW_FALSE;
 
-            bool bShowHistory = ( config._bShowCommandHistory == SW_TRUE );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowLiveActionTriggerStream" ), &bShowHistory } ) )
-                config._bShowCommandHistory = bShowHistory ? SW_TRUE : SW_FALSE;
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayHistoryTip" ) );
-        }
+        bool bShowHistory = ( config._bShowCommandHistory == SW_TRUE );
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowLiveActionTriggerStream" ), &bShowHistory } ) )
+            config._bShowCommandHistory = bShowHistory ? SW_TRUE : SW_FALSE;
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayHistoryTip" ) );
+    }
 
-        bool InputMapPanel::canAcceptDocumentPath( string_view assetPath ) const
-        {
-            return InputMapViewModel::isDocumentPath( assetPath );
-        }
+    bool InputMapPanel::canAcceptDocumentPath( string_view assetPath ) const
+    {
+        return InputMapViewModel::isDocumentPath( assetPath );
+    }
 
-        ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
-        {
-            return _document.loadDocument( path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
-        }
+    ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
+    {
+        return _document.loadDocument( path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
+    }
 
-        string InputMapPanel::getDefaultDocumentPath() const
-        {
-            return InputMapViewModel::getDefaultDocument();
-        }
+    string InputMapPanel::getDefaultDocumentPath() const
+    {
+        return InputMapViewModel::getDefaultDocument();
+    }
 
-        string InputMapPanel::captureDocumentText() const
-        {
-            return _document.captureText( getLoadedAssetPath() );
-        }
+    string InputMapPanel::captureDocumentText() const
+    {
+        return _document.captureText( getLoadedAssetPath() );
+    }
 
-        void InputMapPanel::applyDocumentText( string_view text )
-        {
-            (void)_document.applyText( getLoadedAssetPath(), text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
-        }
+    void InputMapPanel::applyDocumentText( string_view text )
+    {
+        (void)_document.applyText( getLoadedAssetPath(), text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
+    }
 
-        bool InputMapPanel::saveDocument( AssetWriter & writer )
-        {
-            return _document.saveDocument( writer, getLoadedAssetPath() );
-        }
-    } // namespace sw::editor
+    bool InputMapPanel::saveDocument( AssetWriter& writer )
+    {
+        return _document.saveDocument( writer, getLoadedAssetPath() );
+    }
+} // namespace sw::editor

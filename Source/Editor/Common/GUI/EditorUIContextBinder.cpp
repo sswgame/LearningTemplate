@@ -205,9 +205,9 @@ namespace sw::editor
                     replyBuilder.appendFormat( "'%#' has no file to save - open or edit its document first", listArgument[0] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                {
+                const expected<void> locked = EditorSaveFileLock::lock( listPath );
+                if ( locked.has_value() == false )
                     return DevCommandFailure::make( AutomationStep::describeReason( locked.error() ) );
-                }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "locked %# file(s) of %#", listPath.size(), listArgument[0] );
                 return string( replyBuilder.view() );

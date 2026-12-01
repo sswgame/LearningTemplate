@@ -19,7 +19,6 @@
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -33,23 +32,6 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 가장 최근에 그린 그래프의 노드 수 — 감시 값이 읽는다(그래프 패널은 RTTI 없이 찾을 수 없다). 에디터 범위의 상태 저장소가 소유한다. */
-        struct EditorNodeGraphDrawnState
-        {
-            uint32 _nodeCount{ 0 };
-            uint32 _autoLinkCount{ 0 };    ///< 핀을 끌어 만든 노드에 이은 링크 수(누적)
-            uint32 _alignedNodeCount{ 0 }; ///< 마지막 정렬이 옮긴 노드 수
-            bool   _bMinimapShown{ false };
-            uint32 _commentCount{ 0 }; ///< 가장 최근에 그린 캔버스의 주석 상자 수
-        };
-
-        /** @brief 그래프 복사 버퍼 — 마지막으로 복사한 노드 조각과 그 애셋 종류입니다(유니티처럼 편집기 프로세스 안에 둔다). */
-        struct EditorNodeGraphClipboardState
-        {
-            string _kind;
-            string _text;
-        };
-
         struct EditorNodeGraphInternal
         {
             /** @brief 노드를 놓을 캔버스 위치입니다 — 노드 편집기는 노드 위치를 정수로 내려 든다. 내리지 않은 위치를 데이터에 실으면 다음 프레임에 편집기 위치와 달라 "옮기기" 편집이 하나 더 쌓였다(되돌리기가 추가 대신 그것을 되돌렸다). */
@@ -218,22 +200,6 @@ namespace sw::editor
         return command;
     }
 
-    void EditorNodeGraph::storeClipboard( string_view kind, string text )
-    {
-        EditorNodeGraphClipboardState& state = getEditorState<EditorNodeGraphClipboardState>();
-        state._kind                          = string{ kind };
-        state._text                          = std::move( text );
-    }
-
-    bool EditorNodeGraph::readClipboard( string_view kind, string& outText )
-    {
-        const EditorNodeGraphClipboardState& state = getEditorState<EditorNodeGraphClipboardState>();
-        if ( state._text.empty() || string_view{ state._kind } != kind )
-            return false;
-        outText = state._text;
-        return true;
-    }
-
     void EditorNodeGraph::reportUnreadableClipboard( string_view kind )
     {
         SW_LOG_WARNING_ID( "EditorNodeGraph.ClipboardUnreadable", "Copied '%#' graph nodes could not be read - nothing pasted", kind );
@@ -281,7 +247,7 @@ namespace sw::editor
         drawViewBar();
         if ( _bMinimapVisible )
             drawMinimap();
-        getEditorState<EditorNodeGraphDrawnState>()._bMinimapShown = _bMinimapVisible;
+        recordMinimapShown( _bMinimapVisible );
         ed::SetCurrentEditor( nullptr );
     }
 
@@ -360,8 +326,8 @@ namespace sw::editor
             }
             alignedCount = static_cast<uint32>( listRect.size() );
         }
-        getEditorState<EditorNodeGraphDrawnState>()._alignedNodeCount = alignedCount;
-        _pendingAlign                                                 = EditorGraphAlign::Count;
+        recordAlignedNodeCount( alignedCount );
+        _pendingAlign = EditorGraphAlign::Count;
     }
 
     bool EditorNodeGraph::drawComments( vector<GraphCommentBox>& listComment, bool bSeed )
@@ -386,7 +352,7 @@ namespace sw::editor
             ed::EndNode();
         }
         ed::PopStyleColor( 2 );
-        getEditorState<EditorNodeGraphDrawnState>()._commentCount = static_cast<uint32>( listComment.size() );
+        recordCommentCount( static_cast<uint32>( listComment.size() ) );
 
         // 머리줄을 두 번 누르면 이름 바꾸기(언리얼 Comment 의 제목 고치기).
         const uint32 doubleClicked = static_cast<uint32>( ed::GetDoubleClickedNode().Get() );
@@ -547,11 +513,6 @@ namespace sw::editor
         applyContentFitIfNeeded();
         recordDrawnNodeCount( drawnNodeCount );
         endCanvas();
-    }
-
-    uint32 EditorNodeGraph::getDrawnCommentCount()
-    {
-        return getEditorState<EditorNodeGraphDrawnState>()._commentCount;
     }
 
     void EditorNodeGraph::measureCommentRequest()
@@ -915,7 +876,7 @@ namespace sw::editor
             if ( findPin( pin._pinID, candidate ) == false || EditorNodeGraphRules::canConnect( _autoLinkPin, sourceInfo, pin._pinID, candidate, outFromPin, outToPin, pReason ) == false )
                 continue;
             _autoLinkPin = 0;
-            ++getEditorState<EditorNodeGraphDrawnState>()._autoLinkCount;
+            addAutoLinkCount();
             return true;
         }
         // 새 노드가 아직 없거나(다음 프레임에 그린다) 맞는 핀이 없다 — 기다릴 프레임이 다하면 요청을 버린다.
@@ -967,31 +928,6 @@ namespace sw::editor
                 ed::Resume();
             }
         }
-    }
-
-    void EditorNodeGraph::recordDrawnNodeCount( uint32 nodeCount )
-    {
-        getEditorState<EditorNodeGraphDrawnState>()._nodeCount = nodeCount;
-    }
-
-    uint32 EditorNodeGraph::getDrawnNodeCount()
-    {
-        return getEditorState<EditorNodeGraphDrawnState>()._nodeCount;
-    }
-
-    uint32 EditorNodeGraph::getAutoLinkCount()
-    {
-        return getEditorState<EditorNodeGraphDrawnState>()._autoLinkCount;
-    }
-
-    uint32 EditorNodeGraph::getAlignedNodeCount()
-    {
-        return getEditorState<EditorNodeGraphDrawnState>()._alignedNodeCount;
-    }
-
-    bool EditorNodeGraph::isMinimapShown()
-    {
-        return getEditorState<EditorNodeGraphDrawnState>()._bMinimapShown;
     }
 
     bool EditorNodeGraph::bind() const

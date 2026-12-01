@@ -13,28 +13,20 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
 
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief 게임 디버그 HUD 입니다(개발 도구의 기동 단계 서브시스템). 없으면(UI 없는 실행 · 테스트 호스트) nullptr 입니다. */
-        DebugHUDSubsystem* findEditorDebugHUDControlsTarget()
-        {
-            return editor::findSubsystem<DebugHUDSubsystem>();
-        }
-    } // namespace
-
     SW_EDITOR_PREFERENCES_PAGE( DebugHUDSubsystem, "debug_hud", "Editor/Debug HUD", 360, &EditorDebugHUDControls::drawPreferencesPage );
 
     void EditorDebugHUDControls::drawMasterToggle( const utf8* pMark )
     {
-        DebugHUDSubsystem* pHUD   = findEditorDebugHUDControlsTarget();
+        DebugHUDSubsystem* pHUD   = findTarget();
         const bool         bShown = pHUD != nullptr && pHUD->isShown();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pHUD == nullptr );
@@ -49,13 +41,13 @@ namespace sw::editor
 
     void EditorDebugHUDControls::drawSectionChecklist()
     {
-        DebugHUDSubsystem* pHUD = findEditorDebugHUDControlsTarget();
+        DebugHUDSubsystem* pHUD = findTarget();
         if ( pHUD == nullptr )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "DebugHUDNotRunning" ) );
             return;
         }
-        for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
+        for ( const DebugHUDSectionRegistration* pSection : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             bool                bShown = DebugHUDSubsystem::isSectionShown( *pSection );
             const EditorIDScope idScope( pSection->_pName );
@@ -70,7 +62,7 @@ namespace sw::editor
 
     void EditorDebugHUDControls::drawLayoutParams()
     {
-        DebugHUDSubsystem* pHUD = findEditorDebugHUDControlsTarget();
+        DebugHUDSubsystem* pHUD = findTarget();
         if ( pHUD == nullptr )
             return;
         int32 corner = static_cast<int32>( DebugHUDSubsystem::getCorner() );
@@ -95,7 +87,7 @@ namespace sw::editor
 
     void EditorDebugHUDControls::drawPreferencesPage()
     {
-        DebugHUDSubsystem* pHUD = findEditorDebugHUDControlsTarget();
+        DebugHUDSubsystem* pHUD = findTarget();
         if ( pHUD == nullptr )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "DebugHUDNotRunningHost" ) );

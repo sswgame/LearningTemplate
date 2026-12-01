@@ -11,6 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
@@ -22,9 +23,9 @@ namespace sw::editor
     /** @brief 카탈로그 창 하나의 틀 설정입니다. */
     struct CatalogPanelDesc
     {
-        EditorPanelSize _initialSize{};         ///< 떠 있는 창으로 처음 열 때의 크기
-        const utf8*     _pMarkPrefix = nullptr; ///< 툴바 단추 표식의 앞말(`<앞말>.save` · `.revert` · `.undo`)
-        float32         _listWidth   = 300.0f;  ///< 왼쪽 목록의 처음 폭(96 DPI 기준)
+        EditorPanelSize _initialSize{};                               ///< 떠 있는 창으로 처음 열 때의 크기
+        const utf8*     _pMarkPrefix = nullptr;                       ///< 툴바 단추 표식의 앞말(`<앞말>.save` · `.revert` · `.undo`)
+        EditorWidth     _listWidth   = EditorWidth::columns( 43.0f ); ///< 왼쪽 목록의 처음 폭(글자 칸 수)
     };
 
     /**
@@ -91,6 +92,6 @@ namespace sw::editor
     private:
         DataInheritanceAssetSource _inheritanceSource; ///< 항목 상속의 부모 파일을 읽는 곳
         const utf8*                _pMarkPrefix;
-        float32                    _listWidth;
+        EditorWidth                _listWidth;
     };
 } // namespace sw::editor
