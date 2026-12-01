@@ -329,9 +329,9 @@ namespace sw::editor
         sendToTargets( targetIndex, bApplyToAll, "net.reconnect" );
     }
 
-    void MultiplayerConditionsViewModel::spike( float32 seconds, int32 targetIndex, bool bApplyToAll )
+    void MultiplayerConditionsViewModel::spike( Duration duration, int32 targetIndex, bool bApplyToAll )
     {
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makeSpikeCommand( seconds ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makeSpikeCommand( duration ) );
     }
 
     void MultiplayerConditionsViewModel::refreshStats( int32 targetIndex, bool bApplyToAll )

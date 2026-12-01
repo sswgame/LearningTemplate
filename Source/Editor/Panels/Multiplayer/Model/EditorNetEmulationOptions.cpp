@@ -73,10 +73,10 @@ namespace sw::editor
         return string( commandBuilder.view() );
     }
 
-    string EditorNetEmulationOptions::makeSpikeCommand( float32 seconds )
+    string EditorNetEmulationOptions::makeSpikeCommand( Duration spike )
     {
         utf8 arrBuffer[constant::buffer::kMax32];
-        (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, MathUtil::max( 0.0f, seconds ) );
+        (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, spike > Duration::zero() ? static_cast<float32>( spike.toSeconds() ) : 0.0f );
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "net.emulation spike %#", arrBuffer );
         return string( commandBuilder.view() );

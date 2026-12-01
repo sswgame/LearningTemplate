@@ -174,7 +174,7 @@ namespace sw
         if ( _bStartTried == SW_TRUE || bHubReady == false )
             return; // 티켓 없는 서버 세션에는 허브 서버가 없다 — 폰도 세우지 않는다
         _bStartTried                  = SW_TRUE;
-        const optional<uint32> stride = NetClock::computeStride( getTickSeconds() );
+        const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickSeconds(), NetClock::kTickSeconds );

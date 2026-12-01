@@ -134,7 +134,7 @@ namespace
         vector<uint32> _listShown{};
         uint32         _nextID{ 1 };
 
-        uint32 postSubtitle( string_view /*speaker*/, string_view /*text*/, float32 /*durationSeconds*/ ) override
+        uint32 postSubtitle( string_view /*speaker*/, string_view /*text*/, Duration /*duration*/ ) override
         {
             _listShown.push_back( _nextID );
             return _nextID++;

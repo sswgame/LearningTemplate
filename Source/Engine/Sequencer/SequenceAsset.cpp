@@ -729,7 +729,7 @@ namespace sw
                 const SequenceBinding* pBinding = context._pAsset != nullptr ? context._pAsset->findBinding( context._pItem->_binding ) : nullptr;
                 const string           speaker  = pBinding != nullptr && pBinding->_name.empty() == false ? LocalizedMessage( pBinding->_name ).str() : string{};
                 // 보이는 시간은 벽시계다 — 2 배속이면 구간이 반 시간에 지나간다(속도 0 은 플레이어가 거절한다).
-                context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, computeSpanSeconds( context ) / MathUtil::abs( context._playRate ) );
+                context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, Duration::fromSeconds( computeSpanSeconds( context ) / MathUtil::abs( context._playRate ) ) );
             }
 
             static void leaveSubtitle( const SequenceSpanContext& context )

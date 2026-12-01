@@ -37,8 +37,13 @@ namespace sw
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientRefusedStartSettings", "ReplicationClient: refused to start - settings '%#'", rangeError.c_str() );
             return false;
         }
+<<<<<<< HEAD
         const float32          tickIntervalSeconds = settings._tickIntervalSeconds.toSecondsFloat32();
         const optional<uint32> stride              = NetClock::computeStride( tickIntervalSeconds );
+=======
+        const float32          tickIntervalSeconds = static_cast<float32>( settings._tickIntervalSeconds.toSeconds() );
+        const optional<uint32> stride              = NetClock::computeStride( settings._tickIntervalSeconds );
+>>>>>>> w-dur-tools
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickSeconds );

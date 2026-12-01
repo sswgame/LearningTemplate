@@ -4,6 +4,7 @@
     "kDefaultBufferSeconds": "InputActionBuffer::kDefaultBuffer. 길이 상수는 Duration 이다(2026-12-01)",
     "kDefaultSequenceWindowSeconds": "InputActionBuffer::kDefaultSequenceWindow. 길이 상수는 Duration 이다(2026-12-01)",
     "kDefaultPatternWindowSeconds": "InputActionBuffer::kDefaultPatternWindow. 길이 상수는 Duration 이다(2026-12-01)",
+    "_rigStillTime": "StressTestSceneSettings::_rigStillSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_doubleClickTime": "InputTriggerRules::_doubleClickSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_doubleTapTime":"InputTriggerRules::_doubleTapSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_holdThreshold": "InputTriggerRules::_holdThresholdSeconds. 길이 칸은 Duration 이다(2026-12-01)",

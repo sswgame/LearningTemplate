@@ -152,7 +152,7 @@ namespace sw
             {
             }
 
-            uint32 postSubtitle( string_view speaker, string_view text, float32 durationSeconds ) override { return _owner.post( speaker, text, Duration::fromSeconds( durationSeconds ) ); }
+            uint32 postSubtitle( string_view speaker, string_view text, Duration duration ) override { return _owner.post( speaker, text, duration ); }
             void   removeSubtitle( uint32 lineID ) override { _owner.remove( lineID ); }
             void   clearSubtitles() override { _owner.clear(); }
 

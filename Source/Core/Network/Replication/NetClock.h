@@ -35,14 +35,14 @@ namespace sw
     class SW_API NetClock
     {
     public:
-        static constexpr float32 kTickSeconds        = constant::time::kDefaultFixedStepSeconds;
-        static constexpr float32 kMaxLeadSeconds     = 0.25f; ///< 클라이언트 추정은 받은 가장 새 틱보다 이만큼까지만 앞선다
-        static constexpr uint32  kMaxTicksPerAdvance = 15;    ///< 서버: 한 번에 흐르는 상한(0.25 초). 넘는 시간은 버려 몰아 돌린 틱이 다음 프레임을 또 밀지 않게 한다
+        static constexpr float32  kTickSeconds        = constant::time::kDefaultFixedStepSeconds;
+        static constexpr Duration kMaxLeadSeconds     = Duration::fromMilliseconds( 250 ); ///< 클라이언트 추정은 받은 가장 새 틱보다 이만큼까지만 앞선다
+        static constexpr uint32   kMaxTicksPerAdvance = 15;                                ///< 서버: 한 번에 흐르는 상한(0.25 초). 넘는 시간은 버려 몰아 돌린 틱이 다음 프레임을 또 밀지 않게 한다
 
         NetClock();
 
-        /** @brief 간격 @p intervalSeconds 가 서버 틱 몇 개인지입니다. 정수 배수가 아니면 없음입니다 — 그 간격의 기능은 이 수열 위에서 돌 수 없다. */
-        static optional<uint32> computeStride( float32 intervalSeconds );
+        /** @brief 간격 @p interval 이 서버 틱 몇 개인지입니다. 정수 배수가 아니면 없음입니다 — 그 간격의 기능은 이 수열 위에서 돌 수 없다. */
+        static optional<uint32> computeStride( Duration interval );
 
         /** @brief 시각을 처음으로 되돌립니다(새 월드 · 새 연결). */
         void reset( NetClockSide side );

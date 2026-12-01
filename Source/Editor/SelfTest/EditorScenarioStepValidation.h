@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -205,7 +206,7 @@ namespace sw::editor
          * @details 캡처 수에 상한이 따라가지 않으면 패널마다 찍는 감사(uiaudit, 40 장 넘게)가 부하 걸린 기계에서 기본 150 초를 넘겨 졌다
          *          (백엔드 교체의 `kSwapBackendWallSeconds` 와 같은 모양). 한가한 기계에서 한 장은 1.5 초 안팎이다.
          */
-        static constexpr float32 kCaptureWallSeconds = 4.0f;
+        static constexpr Duration kCaptureWallSeconds = Duration::fromSeconds( 4 );
 
         /** @brief 수정자 글(`ctrl` · `shift` · `ctrl+shift` 등)을 `EditorModifierBit` 마스크로 읽습니다. 비면 0 이고, 모르는 낱말이면 false 입니다. */
         [[nodiscard]] static bool parseModifiers( string_view mods, uint8& outMask );
