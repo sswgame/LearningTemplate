@@ -30,7 +30,10 @@ namespace sw
 
         static constexpr bool kTickReadSafe = true;
 
-        ClimbZoneComponent()           = default;
+        ClimbZoneComponent()
+            : _bSwing{ SW_FALSE }
+        {
+        }
         ~ClimbZoneComponent() override = default;
 
         /** @brief 오르는 축이 있는지 봅니다(0 이면 오류). */
@@ -56,6 +59,6 @@ namespace sw
         PROPERTY( Category = "Climb", DisplayName = "Lateral Speed", Min = 0.0, Tooltip = "Sideways climb speed (climbable wall); 0 = ladder or rope", Units = "m/s" )
         float32 _lateralSpeed{ 0.0f };
         PROPERTY( Category = "Climb", DisplayName = "Swing", Tooltip = "Rope: can swing and jump off sideways" )
-        bool _bSwing{ false };
+        uint8 _bSwing : 1;
     };
 } // namespace sw

@@ -601,17 +601,17 @@ namespace sw
         uint32 _tickPrerequisiteCount;
         /** @brief 틱 멤버십이 바뀌어 레지스트리의 더티 목록에 올라 있는지 나타냅니다. 워커에서 표시하므로 원자값입니다. */
         atomic<uint8> _bTickDirty;
-        bool          _bKeptWhenParentDestroyed; ///< 부모가 파괴돼도 루트로 남는다(`setKeptWhenParentDestroyed`)
-        bool          _bBeingDestroyed;          ///< 소멸자 안이다. 컴포넌트를 새로 붙이지 않는다(`allocateComponentStorage`). 소유 스레드만 읽고 쓴다
-        bool          _bTransient;               ///< 실행 중에 세운 파생 오브젝트다 — 스냅샷 · 상태 해시가 건너뛴다(`setTransient`)
         /**
          * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(설계 E-6 이 8 바이트까지 받아들였다).
          */
         PROPERTY( HideInInspector )
         uint32 _siblingOrder{ 0 };
+        uint8  _bKeptWhenParentDestroyed : 1; ///< 부모가 파괴돼도 루트로 남는다(`setKeptWhenParentDestroyed`)
+        uint8  _bBeingDestroyed          : 1; ///< 소멸자 안이다. 컴포넌트를 새로 붙이지 않는다(`allocateComponentStorage`). 소유 스레드만 읽고 쓴다
+        uint8  _bTransient               : 1; ///< 실행 중에 세운 파생 오브젝트다 — 스냅샷 · 상태 해시가 건너뛴다(`setTransient`)
         /** @brief 월드 스트리밍이 셀에 넣지 않고 늘 올려 둔다(`setAlwaysLoaded`). 쿠커만 읽는다 — 틱 · 렌더는 보지 않는다. */
         PROPERTY( Tooltip = "World streaming keeps this object loaded instead of placing it in a cell" )
-        bool _bAlwaysLoaded{ false };
+        uint8 _bAlwaysLoaded : 1;
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
     };

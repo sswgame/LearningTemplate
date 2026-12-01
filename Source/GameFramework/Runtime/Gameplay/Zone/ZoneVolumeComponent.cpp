@@ -43,6 +43,7 @@ namespace sw
         , _listKeyScratch{}
         , _bReady{ SW_FALSE }
         , _bOpened{ SW_FALSE }
+        , _bIgnoreSpawnInside{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

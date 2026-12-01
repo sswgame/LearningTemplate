@@ -87,7 +87,7 @@ namespace sw
                   Units = m )
         float32 _normalMapHeight{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light" )
-        bool _bCastShadows{ true };
+        uint8 _bCastShadows : 1;
         PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows, larger values widen the penumbra",
                   Units = m )
         float32 _shadowSoftness{ 0.0f };
@@ -150,7 +150,7 @@ namespace sw
                   Units = m )
         float32 _normalMapHeight{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light (seen from the component origin)" )
-        bool _bCastShadows{ false };
+        uint8 _bCastShadows : 1;
         PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows", Units = m )
         float32 _shadowSoftness{ 0.0f };
         PROPERTY( Category = "Light", DisplayName = "Blend Style", Tooltip = "How this light combines with the other 2D lights" )
@@ -223,6 +223,7 @@ namespace sw
         : LightComponent( shaderslot::kLightTypePoint2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
         , _innerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
         , _outerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
+        , _bCastShadows{ SW_TRUE }
     {
     }
 
@@ -276,7 +277,8 @@ namespace sw
                                                                                                                                                                   float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
                                                                                                                                                                   float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
                                                                                                                                                                   float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
-    }
+    },
+        _bCastShadows{ SW_FALSE }
     {
     }
 

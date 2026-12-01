@@ -64,8 +64,10 @@ namespace sw
         : _listEnterCall{}
         , _spawnWindow{}
         , _authority{ authority }
-        , _bActivatorInside{ false }
-        , _bEnterActionsBroken{ false }
+        , _bActivatorInside{ SW_FALSE }
+        , _bOnce{ SW_TRUE }
+        , _bIgnoreSpawnInside{ SW_FALSE }
+        , _bEnterActionsBroken{ SW_FALSE }
     {
     }
 

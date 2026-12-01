@@ -27,7 +27,8 @@ namespace sw
     } // namespace
 
     KartGameModeComponent::KartGameModeComponent()
-        : _pTrackCatalog{}
+        : _bSceneSpline{ SW_FALSE }
+        , _pTrackCatalog{}
         , _pItemCatalog{}
         , _pRankTableCatalog{}
         , _pProjectileCatalog{}

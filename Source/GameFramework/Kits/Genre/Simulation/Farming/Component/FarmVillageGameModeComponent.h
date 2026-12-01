@@ -116,9 +116,9 @@ namespace sw
         SW_TRANSIENT GridPathfinder         _pathfinder;
         SW_TRANSIENT NavGridSchedulePathing _finePathing; ///< 화면 안 경로(`_navGrid` · `_pathfinder` 를 빌린다 — 위 두 멤버보다 뒤에 선언한다)
         SW_CODEC_STATE ScheduleSimulation   _schedule;
-        SW_CODEC_STATE ScheduleSaveState    _pendingSave;     ///< 일정이 서기 전에 읽은 저장 상태(`startGame` 이 건다)
-        SW_CODEC_STATE bool                 _bHasPendingSave; ///< `_pendingSave` 를 아직 걸지 않았다
-        SW_TRANSIENT vector<float3> _listPosition;            ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
-        SW_TRANSIENT vector<float32> _listBodySpeed;          ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
+        SW_CODEC_STATE ScheduleSaveState    _pendingSave;         ///< 일정이 서기 전에 읽은 저장 상태(`startGame` 이 건다)
+        SW_CODEC_STATE uint8                _bHasPendingSave : 1; ///< `_pendingSave` 를 아직 걸지 않았다
+        SW_TRANSIENT vector<float3> _listPosition;                ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
+        SW_TRANSIENT vector<float32> _listBodySpeed;              ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
     };
 } // namespace sw

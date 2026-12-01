@@ -44,6 +44,8 @@ namespace sw
         , _dragStartLocal{}
         , _dragStartOffset{ 0.0f }
         , _dragAxis{ UIOrientation::Vertical }
+        , _bScrollHorizontal{ SW_FALSE }
+        , _bScrollVertical{ SW_TRUE }
     {
         setClipChildren( true );
     }

@@ -30,10 +30,13 @@ namespace sw
 namespace sw
 {
     HealthBarComponent::HealthBarComponent()
-        : _bWarnedNoWidgetComponent{ false }
-        , _spawnRatio{ 0.0f }
-        , _bSpawnVisible{ false }
-        , _bRatioResyncPending{ false }
+        : _spawnRatio{ 0.0f }
+        , _bSpawnVisible{ SW_FALSE }
+        , _bVisible{ SW_FALSE }
+        , _bShowWhenHurt{ SW_FALSE }
+        , _bHideWhenDead{ SW_FALSE }
+        , _bWarnedNoWidgetComponent{ SW_FALSE }
+        , _bRatioResyncPending{ SW_FALSE }
     {
     }
 

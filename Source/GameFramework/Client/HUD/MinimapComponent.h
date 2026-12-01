@@ -77,7 +77,7 @@ namespace sw
         PROPERTY( Category = "Minimap", DisplayName = "Range", Min = 1.0, Tooltip = "World radius shown", Units = m )
         float32 _range{ 30.0f };
         PROPERTY( Category = "Minimap", DisplayName = "Rotate With View", Tooltip = "Up is the pawn's control yaw; off: up is world +Z" )
-        bool _bRotateWithView{ false };
+        uint8 _bRotateWithView : 1;
         PROPERTY( Category = "Minimap", DisplayName = "Capture Camera", Tooltip = "Object with a capture camera that paints the map picture; kept above this object, its height is authored on the camera" )
         GameObjectHandle              _captureCamera{};
         SW_TRANSIENT GameObjectHandle _followTarget; ///< 빙의를 따라가 지금 보는 폰(무효면 이 오브젝트)

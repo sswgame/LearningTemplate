@@ -141,6 +141,7 @@ namespace sw
         , _worldSpaceFrame{}
         , _pPrimitiveRegistry{ nullptr }
         , _spawnScale{ 1.0f }
+        , _bPlayOnBegin{ SW_TRUE }
         , _bPlaying{ SW_FALSE }
     {
         setCanEverTick( true );

@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Category = "Interaction", DisplayName = "Priority", Tooltip = "Higher wins over nearer candidates" )
         int32 _priority{ 0 };
         PROPERTY( Category = "Interaction", DisplayName = "Enabled" )
-        bool _bEnabled{ SW_TRUE };
+        uint8 _bEnabled : 1;
 
         shared_ptr<const InteractionDef>     _pOverrideDef;
         shared_ptr<const InteractionCatalog> _pCatalog; ///< `_pDef` 가 든 공유 테이블(쥔 동안 산다)

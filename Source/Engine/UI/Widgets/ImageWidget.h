@@ -68,6 +68,6 @@ namespace sw
         PROPERTY( DisplayName = "Image Size", Tooltip = "Desired size; 0 uses the texture size", Meta = "Units=ui" )
         float2 _imageSize{};
         PROPERTY( DisplayName = "Mirror In Right To Left", Tooltip = "Flip horizontally when the flow direction is right to left" )
-        bool _bMirrorInRTL{ false };
+        uint8 _bMirrorInRTL : 1;
     };
 } // namespace sw

@@ -70,9 +70,9 @@ namespace sw
 
     private:
         SelectionDelegate _onSelectionChanged;
-        TextWidget*       _pLabel;           ///< 고른 항목을 그리는 자식입니다(이 위젯이 만들고 소유합니다).
-        float32           _releaseLocalX;    ///< 마지막으로 뗀 위치의 가로(로컬)입니다. `handleClick` 이 어느 쪽을 눌렀는지 읽습니다.
-        bool              _bHasReleasePoint; ///< `_releaseLocalX` 가 이번 클릭의 것인지 나타냅니다(`UI.Accept` 클릭에는 위치가 없다).
+        TextWidget*       _pLabel;               ///< 고른 항목을 그리는 자식입니다(이 위젯이 만들고 소유합니다).
+        float32           _releaseLocalX;        ///< 마지막으로 뗀 위치의 가로(로컬)입니다. `handleClick` 이 어느 쪽을 눌렀는지 읽습니다.
+        uint8             _bHasReleasePoint : 1; ///< `_releaseLocalX` 가 이번 클릭의 것인지 나타냅니다(`UI.Accept` 클릭에는 위치가 없다).
         PROPERTY( DisplayName = "Options" )
         vector<string> _listOption{};
         PROPERTY( DisplayName = "Selected Index" )

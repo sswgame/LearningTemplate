@@ -240,7 +240,7 @@ namespace sw
         PrimitiveRenderFlags _renderFlags{};
         SW_TRANSIENT float32 _spawnScale; ///< 지금 시뮬레이션을 지은 이펙트 품질 배율 — 다음 재생(`play`)이 지금 값과 견준다
         PROPERTY( Category = "Playback", DisplayName = "Play On Begin", Tooltip = "Start playing when gameplay begins" )
-        bool              _bPlayOnBegin{ true };
-        SW_TRANSIENT bool _bPlaying;
+        uint8              _bPlayOnBegin : 1;
+        SW_TRANSIENT uint8 _bPlaying     : 1;
     };
 } // namespace sw

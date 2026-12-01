@@ -31,7 +31,8 @@ namespace sw
 namespace sw
 {
     GimmickTriggerComponent::GimmickTriggerComponent()
-        : _pendingDamage{ 0.0f }
+        : _bCountTriggers{ SW_FALSE }
+        , _pendingDamage{ 0.0f }
         , _pendingUse{ 0.0f }
         , _seenCompletedCount{ 0 }
         , _signal{ 0.0f }

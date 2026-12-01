@@ -165,8 +165,6 @@ namespace sw
         float32 _canterTurnRate{ 1.4f };
         PROPERTY( Category = "Mount", DisplayName = "Gallop Turn Rate", Min = 0.0, Units = "rad/s" )
         float32 _gallopTurnRate{ 1.0f };
-        PROPERTY( Category = "Mount", DisplayName = "Use Root Motion", Tooltip = "Animation root motion moves the mount; this component only sets the animator parameters" )
-        bool _bUseRootMotion{ false };
         PROPERTY( Category = "Mount", DisplayName = "Inertia", Tooltip = "Slope pull and air drag on top of the gait speed (same model as kinematic vehicles)" )
         InertiaSettings _inertia{};
 
@@ -181,8 +179,10 @@ namespace sw
         MountGait           _maxGait{ MountGait::Gallop };
         SW_TRANSIENT float3 _netPosition; ///< 네트가 움직이는 동안의 시뮬레이션 자리(트랜스폼은 그릴 자리다)
         PROPERTY( RuntimeState )
-        uint8                  _bGallopAllowed : 1;
-        SW_TRANSIENT uint8     _bNetDriven     : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
-        [[maybe_unused]] uint8 _reserved       : 6;
+        uint8              _bGallopAllowed : 1;
+        SW_TRANSIENT uint8 _bNetDriven     : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
+        PROPERTY( Category = "Mount", DisplayName = "Use Root Motion", Tooltip = "Animation root motion moves the mount; this component only sets the animator parameters" )
+        uint8                  _bUseRootMotion : 1;
+        [[maybe_unused]] uint8 _reserved       : 5;
     };
 } // namespace sw

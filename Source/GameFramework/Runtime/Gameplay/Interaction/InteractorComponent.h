@@ -125,7 +125,7 @@ namespace sw
         PROPERTY( Category = "Interaction", DisplayName = "Interact Button", Tooltip = "Intent button of this object's pawn that interacts (empty: the game feeds the input)" )
         hashed_string _interactButton{};
         PROPERTY( Category = "Interaction", DisplayName = "Line Of Sight", Tooltip = "Ask the physics world whether the target is visible" )
-        bool _bUseLineOfSight{ true };
+        uint8 _bUseLineOfSight : 1;
         PROPERTY( Category = "Interaction", DisplayName = "Keep Distance Scale", Tooltip = "A focused target stays focused until it is this many times its reach away (hysteresis)", Min = 1.0 )
         float32 _keepDistanceScale{ 1.25f };
 

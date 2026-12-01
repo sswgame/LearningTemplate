@@ -15,7 +15,8 @@ namespace sw
         : _listIntent{}
         , _returnController{}
         , _cursor{ 0 }
-        , _bReturnPending{ false }
+        , _bReleaseWhenDone{ SW_FALSE }
+        , _bReturnPending{ SW_FALSE }
     {
     }
 

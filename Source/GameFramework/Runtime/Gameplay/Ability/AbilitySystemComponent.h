@@ -597,7 +597,7 @@ namespace sw
         PROPERTY( Category = "Feedback", DisplayName = "Damage Number Offset", Tooltip = "Where damage numbers appear, relative to the owner", Units = m )
         float3 _damageNumberOffset{ 0.0f, 0.6f, 0.0f };
         PROPERTY( Category = "Feedback", DisplayName = "Show Damage Numbers", Tooltip = "Spawn a floating number whenever health goes down" )
-        bool _bShowDamageNumbers{ false };
+        uint8 _bShowDamageNumbers : 1;
 
     private:
         /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

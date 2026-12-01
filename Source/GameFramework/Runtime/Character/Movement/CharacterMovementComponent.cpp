@@ -50,6 +50,7 @@ namespace sw
         , _sprintIndex{}
         , _jumpIndex{}
         , _bNetDriven{ SW_FALSE }
+        , _bClimbing{ SW_FALSE }
         , _reserved{ 0 }
     {
         setCanEverTick( true );

@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
         float32 _climbReleaseLeft{ 0.0f };
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
-        bool _bClimbing{ false };
+        uint8 _bClimbing : 1;
 
         SW_TRANSIENT optional<int32> _jumpIndex;
     };

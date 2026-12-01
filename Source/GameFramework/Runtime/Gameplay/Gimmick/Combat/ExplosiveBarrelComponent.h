@@ -59,7 +59,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Damage Taken", Tooltip = "Runtime" )
         float32 _damageTaken{ 0.0f };
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Exploded", Tooltip = "Runtime" )
-        bool _bExploded{ false };
+        uint8 _bExploded : 1;
 
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Fuse Steps Left", Tooltip = "Runtime: steps until the fuse burns down (-1: not counting yet)" )
         int32               _fuseStepsLeft{ constant::invalid_index::kInt32 };

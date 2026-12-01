@@ -19,7 +19,7 @@
 namespace sw
 {
     DamageNumberComponent::DamageNumberComponent()
-        : _bWarnedNoWidgetComponent{ false }
+        : _bWarnedNoWidgetComponent{ SW_FALSE }
     {
     }
 

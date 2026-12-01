@@ -71,7 +71,11 @@ namespace sw
         , _kinematicStartRotation{}
         , _kinematicTargetRotation{}
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
-        , _bRestPoseWritten{ false }
+        , _bTrigger{ SW_FALSE }
+        , _bContinuous{ SW_FALSE }
+        , _bLockRotation{ SW_FALSE }
+        , _bInterpolate{ SW_TRUE }
+        , _bRestPoseWritten{ SW_FALSE }
     {
         _poseSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<PhysicsDimension3D>().allocateSlot( this, _pPosePage );
     }

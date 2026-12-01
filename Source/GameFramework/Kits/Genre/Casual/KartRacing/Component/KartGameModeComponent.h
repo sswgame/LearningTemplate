@@ -97,7 +97,7 @@ namespace sw
          *          길 메시(`SplineRoadComponent`)도 같은 스플라인을 읽으므로 그린 길과 달리는 길이 같다.
          */
         PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
-        bool _bSceneSpline{ false };
+        uint8 _bSceneSpline : 1;
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
         AssetRef<KartItemCatalog> _itemCatalog{};
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )

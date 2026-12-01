@@ -283,8 +283,6 @@ namespace sw
         PROPERTY( Category = "Photo Mode", DisplayName = "Hidden UI Layers",
                   Tooltip = "UI layers hidden while photo mode is on (HUD, in-game menus, notifications by default); the engine only provides the layer visibility request, the game data decides which layers" )
         UILayerMask _photoHiddenUILayers;
-        PROPERTY( Category = "Camera", DisplayName = "Read Input", Tooltip = "Feed the look, zoom, pan and rotate actions to presets with an <Input> section" )
-        bool _bReadInput{ true };
         PROPERTY( Category = "Camera", DisplayName = "Override Blend", Tooltip = "Blend into and out of a view override (ride camera)" )
         BlendCurveDef _overrideBlend{};
         PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = 179.9,
@@ -299,12 +297,9 @@ namespace sw
         SW_TRANSIENT CameraPresetDef    _overrideDef;          ///< 덮어쓴 시점의 고정 프리셋
         SW_TRANSIENT hashed_string      _presetBeforeOverride; ///< 덮어쓰기를 풀 때 돌아갈 프리셋
         SW_TRANSIENT CameraViewOverride _viewRequest;          ///< 이번 틱까지 받은 시점 요청(`requestViewOverride`)
-        SW_TRANSIENT bool               _bViewRequested;       ///< 지난 틱 뒤에 시점 요청이 왔다
-        SW_TRANSIENT bool               _bViewOverride;
 
         SW_TRANSIENT PhotoModeCamera _photoMode;
         SW_TRANSIENT unique_ptr<InputMap> _photoInputMap;   ///< 포토 모드 동안만 있는 엔진 포토 모드 입력 맵(`enterPhotoMode` 가 읽고 `exitPhotoMode` 가 버린다)
-        SW_TRANSIENT bool                 _bPhotoModeCut;   ///< 포토 모드를 켜거나 끈 뒤 첫 쓰기에 컷 표시를 넣는다(TAA 기록을 버린다)
         Subscription                      _photoPause;      ///< 포토 모드가 건 게임 시간 정지 요청
         Subscription                      _photoLayerHide;  ///< 포토 모드가 건 UI 레이어 숨김 요청(`IUILayerVisibility`)
         Subscription                      _photoCut;        ///< 포토 모드가 시퀀스 컷 · 킬캠 위에 쥔 컷 자리(`CameraRegistry::setCutCamera`)
@@ -329,6 +324,11 @@ namespace sw
         SW_TRANSIENT GameObjectHandle      _teleportTarget;               ///< `_targetTeleport` 이 마지막에 본 대상
         SW_TRANSIENT SceneTeleportCursor   _targetTeleport;               ///< 대상이 순간이동했는지 읽는 자리
         SW_TRANSIENT float32               _pendingDeltaTime;             ///< 틱이 모은 시간. 미룬 계산이 쓴다
-        SW_TRANSIENT bool                  _bResolvePending;              ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        PROPERTY( Category = "Camera", DisplayName = "Read Input", Tooltip = "Feed the look, zoom, pan and rotate actions to presets with an <Input> section" )
+        uint8              _bReadInput      : 1;
+        SW_TRANSIENT uint8 _bViewRequested  : 1; ///< 지난 틱 뒤에 시점 요청이 왔다
+        SW_TRANSIENT uint8 _bViewOverride   : 1;
+        SW_TRANSIENT uint8 _bPhotoModeCut   : 1; ///< 포토 모드를 켜거나 끈 뒤 첫 쓰기에 컷 표시를 넣는다(TAA 기록을 버린다)
+        SW_TRANSIENT uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
     };
 } // namespace sw

@@ -294,12 +294,12 @@ namespace sw
         PROPERTY( DisplayName = "Reference Distance", Tooltip = "Distance at which a distance-scaled marker has scale 1", Min = 0.01, Units = m )
         float32 _referenceDistance{ 10.0f };
         PROPERTY( DisplayName = "Clamp To Screen Edge", Tooltip = "Keep off-screen markers on the screen edge instead of hiding them" )
-        bool _bClampToScreenEdge{ false };
+        uint8 _bClampToScreenEdge : 1;
         PROPERTY( DisplayName = "Scale With Distance" )
-        bool _bScaleWithDistance{ false };
+        uint8 _bScaleWithDistance : 1;
         PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UISubsystem) reach the widgets; they are not drawn differently" )
-        bool _bAcceptsInput{ false };
+        uint8 _bAcceptsInput : 1;
         PROPERTY( DisplayName = "Occluded By Physics", Tooltip = "World input: a physics body in front of the quad blocks the ray. Screen: hide the marker while a body is between the camera and the marker point" )
-        bool _bOccludedByPhysics{ false };
+        uint8 _bOccludedByPhysics : 1;
     };
 } // namespace sw

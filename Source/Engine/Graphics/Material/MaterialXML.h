@@ -57,13 +57,13 @@ namespace sw
         PROPERTY()
         float32 _max{ 1.0f };
         PROPERTY( Name = "bHdr" )
-        bool _bHdr{ false };
+        uint8 _bHdr : 1;
         PROPERTY( Name = "bSrgb" )
-        bool _bSrgb{ true };
+        uint8 _bSrgb : 1;
         PROPERTY( Name = "bHidden" )
-        bool _bHidden{ false };
+        uint8 _bHidden : 1;
         PROPERTY( Name = "bAdvanced" )
-        bool _bAdvanced{ false };
+        uint8 _bAdvanced : 1;
 
         MaterialPropertyParams(); // 텍스처 · 묶음이 완전한 자리(.cpp)에서 짓는다
     };

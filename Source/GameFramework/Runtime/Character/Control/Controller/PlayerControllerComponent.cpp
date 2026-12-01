@@ -29,6 +29,7 @@ namespace sw
         , _previousPawn{}
         , _warnedPawn{}
         , _bMouseLockRequested{ SW_FALSE }
+        , _bManageViewTarget{ SW_TRUE }
         , _reserved{ 0 }
     {
     }

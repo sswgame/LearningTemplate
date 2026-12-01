@@ -13,6 +13,9 @@ namespace sw
     AudioEmitterComponent::AudioEmitterComponent()
         : _lastAudioPosition{}
         , _seenTransformVersion{ 0 }
+        , _bPlayOnBeginPlay{ SW_TRUE }
+        , _bStopOnEndPlay{ SW_TRUE }
+        , _bOcclusion{ SW_TRUE }
         , _sceneAudioSubscription{}
     {
     }

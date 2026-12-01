@@ -314,7 +314,7 @@ namespace sw
         , _fitTablesReload{}
         , _fitPartReload{}
         , _bodyPart{ constant::invalid_index::kInt32 }
-        , _bPartsVisible{ true }
+        , _bPartsVisible{ SW_TRUE }
         , _bMergeParts{ SW_FALSE }
         , _bAssembleScheduled{ SW_FALSE }
         , _bStarted{ SW_FALSE }

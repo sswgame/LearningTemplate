@@ -361,9 +361,6 @@ namespace sw
         void compactSpawned( const GameObjectManager& manager );
 
     private:
-        PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
-        bool _bAutoPlay{ false };
-
         PROPERTY( Category = "Game Mode", DisplayName = "Tick After",
                   Tooltip = "Run this game mode's rules after the game mode on that object (cross-object order; same-object order is the component order)" )
         GameObjectHandle _tickAfter{};
@@ -383,6 +380,8 @@ namespace sw
         SW_TRANSIENT uint8          _bViewsSpawned   : 1; ///< 지금 상태의 뷰 오브젝트가 스폰돼 있다(정리하면 다음 틱이 다시 스폰한다)
         SW_TRANSIENT uint8          _bFlushScheduled : 1;
         SW_TRANSIENT uint8          _bRuleOnSubTick  : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
-        [[maybe_unused]] uint8      _reserved        : 4;
+        PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
+        uint8                  _bAutoPlay : 1;
+        [[maybe_unused]] uint8 _reserved  : 3;
     };
 } // namespace sw

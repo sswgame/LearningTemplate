@@ -84,6 +84,7 @@ namespace sw
         , _bRouteIntermediate{ SW_FALSE }
         , _bVirtualMove{ SW_FALSE }
         , _bVirtualOverLoaded{ SW_FALSE }
+        , _bUpdateRotation{ SW_TRUE }
         , _reserved{ 0 }
     {
     }

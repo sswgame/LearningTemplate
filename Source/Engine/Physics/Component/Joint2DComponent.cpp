@@ -72,13 +72,13 @@ namespace sw
         PROPERTY( Category = "Motor", Min = 0.0, Tooltip = "Largest force / torque the motor applies" )
         float32 _motorMaxForce{ 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Hinge / slider / distance limits are applied" )
-        bool _bLimitsEnabled{ false };
+        uint8 _bLimitsEnabled : 1;
         PROPERTY( Category = "Joint", Tooltip = "The two connected bodies collide with each other" )
-        bool _bCollideConnectedBodies{ false };
+        uint8 _bCollideConnectedBodies : 1;
         PROPERTY( Category = "Joint", Tooltip = "Connect to the world instead of the parent's body" )
-        bool _bConnectToWorld{ false };
+        uint8 _bConnectToWorld : 1;
         /// 이 바디 쌍으로 만들기가 실패했다(Cone 등) — 바디 · 설정이 바뀔 때까지 다시 시도하지 않는다(실패는 프레임마다 오류 로그를 남긴다)
-        SW_TRANSIENT bool _bJointCreateFailed;
+        SW_TRANSIENT uint8 _bJointCreateFailed : 1;
 
         SW_TRANSIENT PhysicsJointHandle _joint;
         SW_TRANSIENT PhysicsBodyHandle  _jointBodyA; ///< 관절을 만들 때의 바디(바뀌면 다시 짓는다)
@@ -87,7 +87,10 @@ namespace sw
 
     Joint2DComponent::Joint2DComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _bJointCreateFailed{ false }
+        , _bLimitsEnabled{ SW_FALSE }
+        , _bCollideConnectedBodies{ SW_FALSE }
+        , _bConnectToWorld{ SW_FALSE }
+        , _bJointCreateFailed{ SW_FALSE }
         , _joint{}
         , _jointBodyA{}
         , _jointBodyB{}

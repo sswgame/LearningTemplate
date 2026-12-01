@@ -90,7 +90,7 @@ namespace sw
         PROPERTY( Category = "Item Box", DisplayName = "Max Open Count", Min = 0, Tooltip = "How many times it opens in all (0: no limit)" )
         int32 _maxOpenCount{ 0 };
         PROPERTY( Category = "Item Box", DisplayName = "Hide When Opened", Tooltip = "Hide the body until it respawns (off: the body stays, as an opened chest)" )
-        bool _bHideWhenOpened{ true };
+        uint8 _bHideWhenOpened : 1;
         PROPERTY( Category = "Item Box", DisplayName = "Choices" )
         vector<ItemBoxChoice> _listChoice{};
         PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0 )

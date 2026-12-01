@@ -17,8 +17,9 @@ namespace sw
 {
     InterpToMovementComponent::InterpToMovementComponent()
         : _boundTickSource{}
-        , _bWarnedNoTick{ false }
-        , _bPlaced{ false }
+        , _bWarnedNoTick{ SW_FALSE }
+        , _bStarted{ SW_FALSE }
+        , _bPlaced{ SW_FALSE }
     {
     }
 

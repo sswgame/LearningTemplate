@@ -166,7 +166,7 @@ namespace sw
         PROPERTY( Category = "Physics", DisplayName = "Collider Material", Tooltip = "Physics material of the solid tile bodies; also the surface kind footsteps read. Empty: the first material", NameSource = PhysicsMaterial )
         hashed_string _colliderMaterial{};
         PROPERTY( Category = "Physics", DisplayName = "Generate Colliders", Tooltip = "Turn solid tiles into merged rectangle bodies" )
-        bool _bGenerateColliders{ true };
+        uint8 _bGenerateColliders : 1;
 
         SW_TRANSIENT TileMapXMLData    _map;                                    ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
         shared_ptr<const TileSetAsset> _pTileSet;                               ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr

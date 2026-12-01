@@ -52,6 +52,7 @@ namespace sw
         , _bRotationRequested{ false }
         , _inputPeer{ 0 }
         , _bAutoPossessDone{ SW_FALSE }
+        , _bLockMouse{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

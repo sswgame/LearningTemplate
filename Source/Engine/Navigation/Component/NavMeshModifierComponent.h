@@ -29,7 +29,10 @@ namespace sw
         /** @brief 풀 반환: 영역 표시는 데이터뿐이라 되돌릴 실행 상태가 없습니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; }
 
-        NavMeshModifierComponent()           = default;
+        NavMeshModifierComponent()
+            : _bIgnoreFromBuild{ SW_FALSE }
+        {
+        }
         ~NavMeshModifierComponent() override = default;
 
         void onPropertyChanged( hashed_string propertyName ) override;
@@ -43,6 +46,6 @@ namespace sw
         PROPERTY( Category = "Modifier", DisplayName = "Area", Tooltip = "Navigation area of this object's geometry (empty = keep)", NameSource = NavArea )
         hashed_string _areaName{};
         PROPERTY( Category = "Modifier", DisplayName = "Ignore From Build", Tooltip = "Leave this object and its children out of the bake" )
-        bool _bIgnoreFromBuild{ false };
+        uint8 _bIgnoreFromBuild : 1;
     };
 } // namespace sw

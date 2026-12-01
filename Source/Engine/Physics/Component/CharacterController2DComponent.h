@@ -106,8 +106,6 @@ namespace sw
         float32 _gravityScale{ 1.0f };
         PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Character" };
-        PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
-        bool _bInnerBody{ true };
         // 이어받는 운동 상태 — 상태 칸이라 스냅샷 복원 · 상태 해시가 싣는다(3D 컨트롤러와 같다).
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: vertical speed" )
         float32 _verticalSpeed{ 0.0f };
@@ -115,8 +113,6 @@ namespace sw
         float32 _airVelocity{ 0.0f }; ///< 발사 · 떠난 바닥이 실어 나르던 수평 속도 — 땅에 다시 닿으면 0
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
         CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
-        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
-        bool _bGrounded{ false };
 
         SW_TRANSIENT PhysicsCharacterHandle     _character;
         SW_TRANSIENT PhysicsCharacterState2D    _state;
@@ -128,6 +124,10 @@ namespace sw
         SW_TRANSIENT float3                     _worldScale;         ///< 마지막으로 읽은 월드 배율
         SW_TRANSIENT float2                     _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
         SW_TRANSIENT uint8                      _bFrameClimb : 1;    ///< 이번 물리 프레임에 오르기 요청이 있다
-        [[maybe_unused]] uint8                  _reserved    : 7;
+        PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
+        uint8 _bInnerBody : 1;
+        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
+        uint8                  _bGrounded : 1;
+        [[maybe_unused]] uint8 _reserved  : 5;
     };
 } // namespace sw

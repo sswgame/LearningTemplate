@@ -13,7 +13,9 @@
 namespace sw
 {
     TagGateComponent::TagGateComponent()
-        : _listTagged{}
+        : _bStaysOpen{ SW_TRUE }
+        , _bPlanar{ SW_FALSE }
+        , _listTagged{}
     {
     }
 

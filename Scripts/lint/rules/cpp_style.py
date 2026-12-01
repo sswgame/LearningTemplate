@@ -189,7 +189,6 @@ class ClassInfo:
         self.bases = bases or []  # 기반 클래스 이름(꺾쇠 인자를 지운 것)
         self.items: list[tuple[str, str, int, str]] = []  # (종류, 접근, 줄, 문장)
         self.has_friend = False  # 몸통에 friend 선언이 있다(패스키 꼴 판정)
-        self.is_reflected = False  # 머리에 `REFLECT( … )` 가 붙었다
 
 
 def parse_bases(after_name: str) -> list[str]:
@@ -219,7 +218,6 @@ def parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: l
             if match and "(" not in type_head[:match.start()] and match.group(1).startswith(("class", "struct", "union")) and "=" not in type_head[match.end():]:
                 close = match_brace(code, index)
                 nested = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]))
-                nested.is_reflected = REFLECT_HEAD.search(head) is not None
                 parse_class(code, index + 1, close, nested, out_classes)
                 out_classes.append(nested)
                 index = close + 1
@@ -282,7 +280,6 @@ def parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo]) -
             close = match_brace(code, index)
             if match and match.group(1).startswith(("class", "struct", "union")) and "(" not in type_head[:match.start()] and "=" not in type_head[match.end():] and match.group(2):
                 info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), parse_bases(type_head[match.end():]))
-                info.is_reflected = REFLECT_HEAD.search(head) is not None
                 parse_class(code, index + 1, close, info, out_classes)
                 out_classes.append(info)
             elif re.search(r"\bnamespace\b[^()]*$|\bextern\s*$", head.strip() and head or ""):
@@ -352,9 +349,6 @@ def find_bool_flag_problems(info: ClassInfo, raw_lines: list[str]) -> list[tuple
     problems: list[tuple[int, str]] = []
     if not has_constructor(info):
         return problems   # 생성자가 없으면 비트필드에 기본값을 줄 자리가 없다(C++17) — `bool _bX{ false }` 가 맞다
-    if info.is_reflected:
-        # shortcut: 리플렉션 클래스의 bool 칸 176 개(89 파일)가 아직 남아 판정을 미룬다. 칸을 `uint8 _bX : 1` 로 옮기고 생성자 초기화 목록을 고친 뒤 이 줄을 지운다
-        return problems
     for kind, _, line, statement in info.items:
         if kind != "var":
             continue

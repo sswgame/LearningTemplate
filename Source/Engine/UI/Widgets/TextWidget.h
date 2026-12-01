@@ -116,23 +116,23 @@ namespace sw
         float4 _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
         PROPERTY( DisplayName = "Outline Width", Min = 0.0, Meta = "Units=ui" )
         float32 _outlineWidth{ 0.0f };
-        PROPERTY( DisplayName = "Rich Text", Tooltip = "Read [b] [i] [color=] [size=] markup" )
-        bool _bRichText{ false };
-        PROPERTY( DisplayName = "Localized", Tooltip = "Resolve the text as a localization key (off for text the player typed)" )
-        bool _bLocalized{ true };
 
         mutable string _displayText;     ///< 해석한 보이는 텍스트입니다(`_bDisplayValid` 일 때 유효).
         mutable uint32 _displayRevision; ///< 그 해석의 텍스트 버전입니다.
-        mutable bool   _bDisplayValid;   ///< `_displayText` 가 지금 텍스트와 버전의 것인지 나타냅니다.
-        mutable bool   _bHasActionTag;   ///< 해석한 텍스트에 액션 태그가 있었는지 나타냅니다(입력 장치가 바뀌면 다시 해석합니다).
 
-        mutable RichTextParseResult _richText;       ///< 리치 텍스트 파싱 결과입니다(`_bRichParsed` 일 때 유효).
-        mutable TextLayoutResult    _layoutCache;    ///< 마지막 칠하기의 배치입니다.
-        mutable float32             _layoutWidth;    ///< 그 배치의 너비입니다.
-        mutable float32             _layoutFontSize; ///< 그 배치의 폰트 크기입니다(글자 배율 포함).
-        mutable const void*         _pLayoutStyle;   ///< 그 배치를 만든 계산된 스타일입니다(바뀌면 폰트가 바뀌므로 다시 배치합니다).
-        mutable bool                _bLayoutValid;   ///< 배치 캐시가 지금 텍스트와 스타일의 것인지 나타냅니다.
-        mutable bool                _bLayoutRTL;     ///< 그 배치의 문단 방향입니다.
-        mutable bool                _bRichParsed;    ///< `_richText` 가 지금 텍스트의 것인지 나타냅니다.
+        mutable RichTextParseResult _richText;         ///< 리치 텍스트 파싱 결과입니다(`_bRichParsed` 일 때 유효).
+        mutable TextLayoutResult    _layoutCache;      ///< 마지막 칠하기의 배치입니다.
+        mutable float32             _layoutWidth;      ///< 그 배치의 너비입니다.
+        mutable float32             _layoutFontSize;   ///< 그 배치의 폰트 크기입니다(글자 배율 포함).
+        mutable const void*         _pLayoutStyle;     ///< 그 배치를 만든 계산된 스타일입니다(바뀌면 폰트가 바뀌므로 다시 배치합니다).
+        mutable uint8               _bLayoutValid : 1; ///< 배치 캐시가 지금 텍스트와 스타일의 것인지 나타냅니다.
+        mutable uint8               _bLayoutRTL   : 1; ///< 그 배치의 문단 방향입니다.
+        PROPERTY( DisplayName = "Rich Text", Tooltip = "Read [b] [i] [color=] [size=] markup" )
+        uint8 _bRichText : 1;
+        PROPERTY( DisplayName = "Localized", Tooltip = "Resolve the text as a localization key (off for text the player typed)" )
+        uint8         _bLocalized    : 1;
+        mutable uint8 _bDisplayValid : 1; ///< `_displayText` 가 지금 텍스트와 버전의 것인지 나타냅니다.
+        mutable uint8 _bHasActionTag : 1; ///< 해석한 텍스트에 액션 태그가 있었는지 나타냅니다(입력 장치가 바뀌면 다시 해석합니다).
+        mutable uint8 _bRichParsed   : 1; ///< `_richText` 가 지금 텍스트의 것인지 나타냅니다.
     };
 } // namespace sw

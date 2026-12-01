@@ -89,15 +89,15 @@ namespace sw
         hashed_string _areaName{};
         PROPERTY( Category = "Link", DisplayName = "Link Type", Tooltip = "Name agents report while crossing (Ladder, Jump, Door) - the animation picks its move from it" )
         hashed_string _linkType{};
-        PROPERTY( Category = "Link", Tooltip = "Agents can also cross from the end to the start" )
-        bool _bBidirectional{ true };
-        PROPERTY( Category = "Link", DisplayName = "Enabled", Tooltip = "A disabled link is not crossed (a closed door)" )
-        bool _bLinkEnabled{ true };
 
-        SW_TRANSIENT AABB      _reportedBounds; ///< 마지막으로 다시 베이크하게 한 영역(로컬 월드 — 원점을 옮기면 `SceneNavigationSubsystem` 이 함께 옮긴다)
-        SW_TRANSIENT uint32    _navIndex;
-        Subscription           _navRegistration;   ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
-        SW_TRANSIENT uint8     _bEnabledDirty : 1; ///< 막기 · 풀기를 아직 내비메시에 넣지 않았다
-        [[maybe_unused]] uint8 _reserved      : 7;
+        SW_TRANSIENT AABB   _reportedBounds; ///< 마지막으로 다시 베이크하게 한 영역(로컬 월드 — 원점을 옮기면 `SceneNavigationSubsystem` 이 함께 옮긴다)
+        SW_TRANSIENT uint32 _navIndex;
+        Subscription        _navRegistration;   ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        SW_TRANSIENT uint8  _bEnabledDirty : 1; ///< 막기 · 풀기를 아직 내비메시에 넣지 않았다
+        PROPERTY( Category = "Link", Tooltip = "Agents can also cross from the end to the start" )
+        uint8 _bBidirectional : 1;
+        PROPERTY( Category = "Link", DisplayName = "Enabled", Tooltip = "A disabled link is not crossed (a closed door)" )
+        uint8                  _bLinkEnabled : 1;
+        [[maybe_unused]] uint8 _reserved     : 5;
     };
 } // namespace sw

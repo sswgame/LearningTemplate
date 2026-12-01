@@ -16,7 +16,7 @@ namespace sw
         : _agent{}
         , _listGoal{ float3{} }
         , _listNeighbor{}
-        , _bPlaced{ false }
+        , _bPlaced{ SW_FALSE }
     {
         setCanEverTick( true );
     }

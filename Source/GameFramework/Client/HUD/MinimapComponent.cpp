@@ -61,7 +61,8 @@ namespace sw
     } // namespace
 
     MinimapComponent::MinimapComponent()
-        : _followTarget{}
+        : _bRotateWithView{ SW_FALSE }
+        , _followTarget{}
         , _possessionSubscription{}
         , _listDotMarker{}
     {

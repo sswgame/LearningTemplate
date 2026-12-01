@@ -30,10 +30,11 @@ namespace sw
         PROPERTY( Category = "One Way", DisplayName = "Normal", Tooltip = "Side you can stand on (world)" )
         float3 _normal{ 0.0f, 1.0f, 0.0f };
         PROPERTY( Category = "One Way", DisplayName = "Drop Through", Tooltip = "Pressing down drops through" )
-        bool _bDropThrough{ true };
+        uint8 _bDropThrough : 1;
     };
 
     OneWayPlatformComponent::OneWayPlatformComponent()
+        : _bDropThrough{ SW_TRUE }
     {
     }
 

@@ -152,14 +152,6 @@ namespace sw
         float32 _angularDamping{ 0.0f };
         PROPERTY( Category = "Body", Tooltip = "Multiplier on gravity (0 floats)" )
         float32 _gravityFactor{ 1.0f };
-        PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
-        bool _bTrigger{ false };
-        PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
-        bool _bContinuous{ false };
-        PROPERTY( Category = "Body", Tooltip = "Never rotates (platformer characters)" )
-        bool _bLockRotation{ false };
-        PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
-        bool _bInterpolate{ true };
 
         PhysicsBodyPage<PhysicsDimension2D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)
         SW_TRANSIENT uint32                  _poseSlot;  ///< 강체 칸 번호
@@ -170,7 +162,15 @@ namespace sw
         SW_TRANSIENT float3                  _worldScale;    ///< 마지막으로 읽은 월드 배율
         SW_TRANSIENT float32                 _kinematicStartAngle;
         SW_TRANSIENT float32                 _kinematicTargetAngle;
-        SW_TRANSIENT PhysicsBodyType         _appliedBodyType;  ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
-        SW_TRANSIENT bool                    _bRestPoseWritten; ///< 잠든 자세를 트랜스폼에 이미 썼다 — 깨기 전까지 다시 쓰지 않는다
+        SW_TRANSIENT PhysicsBodyType         _appliedBodyType; ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
+        PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
+        uint8 _bTrigger : 1;
+        PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
+        uint8 _bContinuous : 1;
+        PROPERTY( Category = "Body", Tooltip = "Never rotates (platformer characters)" )
+        uint8 _bLockRotation : 1;
+        PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
+        uint8              _bInterpolate     : 1;
+        SW_TRANSIENT uint8 _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다 — 깨기 전까지 다시 쓰지 않는다
     };
 } // namespace sw

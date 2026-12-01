@@ -171,9 +171,9 @@ namespace sw
         , _heightfieldGeneration{ 0 }
         , _splatRevision{ 0 }
         , _bOriginDirty{ false }
-        , _bHeightsWritten{ false }
-        , _bHolesWritten{ false }
-        , _bResolutionReplaced{ false }
+        , _bHeightsWritten{ SW_FALSE }
+        , _bHolesWritten{ SW_FALSE }
+        , _bResolutionReplaced{ SW_FALSE }
         , _loadedHeightfieldPath{}
     {
         setCanEverTick( true );

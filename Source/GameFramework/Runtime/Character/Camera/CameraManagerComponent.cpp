@@ -36,7 +36,7 @@ namespace sw
         , _impulseListener{}
         , _shakeSubscription{}
         , _pendingDeltaTime{ 0.0f }
-        , _bResolvePending{ false }
+        , _bResolvePending{ SW_FALSE }
     {
         setCanEverTick( true );
     }

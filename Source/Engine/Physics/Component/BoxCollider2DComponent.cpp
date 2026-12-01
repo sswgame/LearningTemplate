@@ -160,8 +160,10 @@ namespace sw
         , _bodyHalfExtents{}
         , _bodyLayerName{}
         , _bodyLayer{ 0 }
-        , _bBodyTrigger{ false }
-        , _bSweepOriginValid{ false }
+        , _bBodyTrigger{ SW_FALSE }
+        , _bContinuous{ SW_FALSE }
+        , _bTrigger{ SW_FALSE }
+        , _bSweepOriginValid{ SW_FALSE }
         , _colliderIndex{ kNotRegistered }
     {
     }

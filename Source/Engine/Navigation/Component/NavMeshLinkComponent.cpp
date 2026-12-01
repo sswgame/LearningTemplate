@@ -36,6 +36,8 @@ namespace sw
         : _reportedBounds{ AABB::empty() }
         , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _bEnabledDirty{ SW_FALSE }
+        , _bBidirectional{ SW_TRUE }
+        , _bLinkEnabled{ SW_TRUE }
         , _reserved{ 0 }
     {
     }

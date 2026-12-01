@@ -69,6 +69,6 @@ namespace sw
         SW_TRANSIENT ControlIntent                  _lastIntent; ///< 마지막으로 받은 의도(발동 비트는 지운 채)
         SW_TRANSIENT uint32                         _nextInputTick;
         DevCounter                                  _missingTickCount;
-        SW_TRANSIENT bool                           _bHasLastIntent;
+        SW_TRANSIENT uint8                          _bHasLastIntent : 1;
     };
 } // namespace sw

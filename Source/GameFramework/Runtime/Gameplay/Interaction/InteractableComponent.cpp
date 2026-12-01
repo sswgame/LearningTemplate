@@ -22,7 +22,8 @@
 namespace sw
 {
     InteractableComponent::InteractableComponent()
-        : _pOverrideDef{}
+        : _bEnabled{ SW_TRUE }
+        , _pOverrideDef{}
         , _pCatalog{}
         , _pDef{ nullptr }
         , _catalogReload{}

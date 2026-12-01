@@ -429,9 +429,9 @@ namespace sw
         SW_TRANSIENT uint32              _heightfieldGeneration;                             ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)
         SW_CODEC_STATE uint32            _splatRevision;                                     ///< `writeLayerWeights` 마다 오른다(`getSplatRevision`)
         SW_TRANSIENT atomic<bool> _bOriginDirty;                                             ///< 오너가 움직여 지형 원점이 낡았다
-        SW_CODEC_STATE bool       _bHeightsWritten;                                          ///< 마지막 `reloadTerrain` 뒤에 `writeHeights` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        SW_CODEC_STATE bool       _bHolesWritten;                                            ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
-        SW_TRANSIENT bool         _bResolutionReplaced;                                      ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
+        SW_CODEC_STATE uint8      _bHeightsWritten     : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `writeHeights` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
+        SW_CODEC_STATE uint8      _bHolesWritten       : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
+        SW_TRANSIENT uint8        _bResolutionReplaced : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
         SW_TRANSIENT string       _loadedHeightfieldPath;                                    ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
     };
 } // namespace sw

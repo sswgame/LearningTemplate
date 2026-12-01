@@ -35,7 +35,7 @@ namespace sw
         , _onSelectionChanged{}
         , _pLabel{ nullptr }
         , _releaseLocalX{ 0.0f }
-        , _bHasReleasePoint{ false }
+        , _bHasReleasePoint{ SW_FALSE }
         , _arrowColor{ UIWidgetSkin::get()._rotator._arrow._color }
     {
         setContentPadding( UIWidgetSkin::get()._rotator._padding );

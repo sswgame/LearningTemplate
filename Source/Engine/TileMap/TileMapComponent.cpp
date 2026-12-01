@@ -39,7 +39,8 @@ namespace sw
     } // namespace
 
     TileMapComponent::TileMapComponent()
-        : _map{}
+        : _bGenerateColliders{ SW_TRUE }
+        , _map{}
         , _pTileSet{}
         , _chunkGrid{}
         , _listPaintedFlag{}

@@ -291,7 +291,7 @@ namespace sw
         float2              _lensShift{ 0.0f, 0.0f };
         SW_TRANSIENT float4 _occlusionHole; ///< 카메라 가림 구멍(저장하지 않는다, `setOcclusionHole`)
         PROPERTY( Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
-        bool                _bOrthographic{ SW_FALSE };
+        uint8               _bOrthographic : 1;
         SW_TRANSIENT uint64 _cutFrame;                                       ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)
         SW_TRANSIENT uint32 _cutSequence;                                    ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
         SW_TRANSIENT EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다

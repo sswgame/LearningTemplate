@@ -36,7 +36,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WesternWitnessComponent );
 
-        WesternWitnessComponent()           = default;
+        WesternWitnessComponent()
+            : _bLawman{ SW_FALSE }
+        {
+        }
         ~WesternWitnessComponent() override = default;
 
         /** @brief 씬의 목격자 후보를 오브젝트 id 순서로 모읍니다(방문 순서를 결과에 내지 않는다). */
@@ -44,7 +47,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Witness", DisplayName = "Lawman", Tooltip = "Reports what he sees at once and keeps the wanted level from cooling while he sees the player" )
-        bool _bLawman{ false };
+        uint8 _bLawman : 1;
     };
 } // namespace sw
 
@@ -64,7 +67,11 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WesternDeedComponent );
 
-        WesternDeedComponent()           = default;
+        WesternDeedComponent()
+            : _bOnce{ SW_FALSE }
+            , _bHideWhenUsed{ SW_FALSE }
+        {
+        }
         ~WesternDeedComponent() override = default;
 
         /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리를 @p outlaw 에게 행하게 합니다. 게임 스레드에서 부릅니다. 행했으면 그 자리이고, 없거나 거절되면 nullptr 입니다. */
@@ -105,8 +112,8 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Deed", DisplayName = "Use Count", Tooltip = "Runtime" )
         int32 _useCount{ 0 };
         PROPERTY( Category = "Deed", DisplayName = "Once", Tooltip = "Usable only the first time" )
-        bool _bOnce{ false };
+        uint8 _bOnce : 1;
         PROPERTY( Category = "Deed", DisplayName = "Hide When Used", Tooltip = "Turn the object off after it is used (a hunted animal)" )
-        bool _bHideWhenUsed{ false };
+        uint8 _bHideWhenUsed : 1;
     };
 } // namespace sw

@@ -124,8 +124,6 @@ namespace sw
         float3 _pullCenterOffset{};
         PROPERTY( Category = "Shape", DisplayName = "Flow Points", Units = m, Tooltip = "Path of the flow relative to the owner (Flow fields follow the nearest segment)", Meta = "Shape=Points,ShapeScale=Transform" )
         vector<float3> _listFlowPoint{};
-        PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )
-        bool _bIgnoreSpawnInside{ false };
         PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields" )
         Duration _lifetimeSeconds{};
         PROPERTY( Category = "Runtime", DisplayName = "Growth Rate", Min = 0.0, Units = "m/s", Tooltip = "How fast the size grows (added to the half extents and radius)" )
@@ -141,8 +139,10 @@ namespace sw
         SW_TRANSIENT ZoneTracker         _tracker;
         SW_TRANSIENT vector<ZoneOccupantCandidate> _listCandidateScratch; ///< 격자 질의 결과 재사용 버퍼
         SW_TRANSIENT vector<Component*> _listKeyScratch;                  ///< 색인 질의의 열쇠 버퍼(재사용)
-        SW_TRANSIENT uint8              _bReady   : 1;
-        SW_TRANSIENT uint8              _bOpened  : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
-        [[maybe_unused]] uint8          _reserved : 6;
+        SW_TRANSIENT uint8              _bReady  : 1;
+        SW_TRANSIENT uint8              _bOpened : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
+        PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )
+        uint8                  _bIgnoreSpawnInside : 1;
+        [[maybe_unused]] uint8 _reserved           : 5;
     };
 } // namespace sw

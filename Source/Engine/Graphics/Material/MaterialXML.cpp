@@ -75,7 +75,13 @@ namespace sw
 
 namespace sw
 {
-    MaterialPropertyParams::MaterialPropertyParams() = default;
+    MaterialPropertyParams::MaterialPropertyParams()
+        : _bHdr{ SW_FALSE }
+        , _bSrgb{ SW_TRUE }
+        , _bHidden{ SW_FALSE }
+        , _bAdvanced{ SW_FALSE }
+    {
+    }
 
     bool MaterialXML::parsePropertyNode( XMLNode item, MaterialProperty& outProp )
     {
