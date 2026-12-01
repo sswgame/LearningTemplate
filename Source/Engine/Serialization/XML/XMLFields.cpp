@@ -199,10 +199,14 @@ namespace sw
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
         {
-            if ( prop._bIsContainer == SW_TRUE || ValueSerializer::canCarryValueType( prop._typeName, context ) == false )
+            // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
+            const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
+            if ( ( prop._bIsContainer == SW_TRUE && bOptional == false ) || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
+                continue;
+            if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;
             const string text         = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, context );
-            const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->_bRequired == SW_FALSE;
+            const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->_bRequired == SW_FALSE && PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pDefaults } ) == false;
             if ( bOmitDefault && text == PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context ) )
                 continue;
             node.appendAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );

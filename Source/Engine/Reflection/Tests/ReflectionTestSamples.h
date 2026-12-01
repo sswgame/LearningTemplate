@@ -14,7 +14,9 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
@@ -1130,5 +1132,19 @@ namespace sw
 
         PROPERTY( Required )
         EnumArray<TestTrailingCountEnum, hashed_string> _arrName{};
+    };
+
+    /** @brief optional 칸 샘플입니다(`ReflectionContainersTest.Optional…`). 빈 값 · 0 · 값이 세 형식 모두에서 서로 다르게 왕복해야 한다. */
+    REFLECT()
+    struct OptionalFieldActor
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0 )
+        optional<Duration> _delaySeconds{};
+        PROPERTY()
+        optional<TestTrailingCountEnum> _pick{};
+        PROPERTY()
+        int32 _after{ 0 }; ///< optional 뒤의 칸 — 칸을 읽다 스트림이 어긋나면 여기가 틀린다
     };
 } // namespace sw

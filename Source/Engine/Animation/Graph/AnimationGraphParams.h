@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    /** @brief `<node>` 입니다. `loopMode` 는 적지 않음 · Once · Loop 셋이라 칸이 아니라 손으로 읽는다(`AnimationGraphNode::_loopMode`). */
+    /** @brief `<node>` 입니다. */
     REFLECT()
     struct SW_API AnimationGraphNodeParams
     {
@@ -36,6 +36,9 @@ namespace sw
         /** @brief 블렌드 스페이스 상태가 모든 표본을 섞는 가장 높은 LOD 등급입니다. 넘으면 가장 무거운 표본 하나로 접는다(-1 = 항상 섞는다, 블렌드 스페이스 상태만). */
         PROPERTY( Name = "max_lod", Min = -1 )
         int32 _maxLod{ -1 };
+        /** @brief 적었을 때만 클립의 반복 설정을 덮는다(`AnimationGraphNode::_loopMode`). PingPong 은 로드가 거절한다. */
+        PROPERTY()
+        optional<LoopMode> _loopMode{};
     };
 
     /**
@@ -122,9 +125,9 @@ namespace sw
         uint32 _from{ 0 };
         PROPERTY( Required )
         uint32 _to{ 0 };
-        /** @brief 크로스페이드 길이입니다. 적지 않으면 플레이어 기본값이라 읽는 쪽이 속성이 있는지 따로 본다(`AnimationGraphLink::_blendSeconds`). */
+        /** @brief 크로스페이드 길이입니다. 적지 않으면 비어 플레이어 기본값을 쓰고, 적은 0 은 바로 바꾼다. */
         PROPERTY( Min = 0.0 )
-        Duration _blendSeconds{};
+        optional<Duration> _blendSeconds{};
         PROPERTY( Name = "blend_mode" )
         AnimationBlendMode _blendMode{ AnimationBlendMode::Crossfade };
         PROPERTY( Min = 0.0 )

@@ -9,7 +9,11 @@
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 // ReflectionContainersTest · ReflectionInnerTypesTest · ReflectionBitfieldTest — 리플렉션이 보는 메모리 배치(컨테이너 래퍼 · 중첩 타입 · 비트필드).
 
@@ -749,4 +753,138 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     sw::RequiredEnumArrayActor fromMissingJSON;
     SW_EXPECT_FALSE_MSG( sw::JSONSerializer::deserialize( &fromMissingJSON, *pType, jsonMissing ).isRead(), jsonMissing.c_str() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 파서가 `optional<T>` 칸을 원소 0 · 1 개인 시퀀스(`OptionalWrapper`)로 등록한다
+ * @details 원소 형식은 별칭을 벗긴 T 이고, 시간 길이 원소는 칸 이름의 단위를 받는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSequence )
+{
+    const sw::TypeInfo* pType = sw::OptionalFieldActor::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delaySeconds" );
+    SW_REQUIRE_NOT_NULL( pDelay );
+    SW_REQUIRE_NOT_NULL( pDelay->_containerWrapper );
+    const sw::ISequenceContainerWrapper* pSequence = pDelay->_containerWrapper->asSequence();
+    SW_REQUIRE_NOT_NULL( pSequence );
+    SW_EXPECT_TRUE( pSequence->isOptional() );
+    SW_EXPECT_FALSE( pSequence->isFixedSize() );
+    SW_EXPECT_TRUE( pDelay->_elementTypeName == sw::hashed_string( "Duration" ) );
+    SW_EXPECT_TRUE( pDelay->getDurationKeyUnit() != 0 );
+    SW_EXPECT_TRUE( sw::PropertySerializer::findOptional( *pDelay ) == pSequence );
+
+    // 래퍼는 둘째 원소를 받지 않는다 — 마지막 값으로 덮어쓰면 "적은 값 둘" 이 조용히 하나가 된다.
+    sw::OptionalFieldActor actor;
+    SW_EXPECT_EQUAL( size_t( 0 ), pSequence->getSize( &actor._delaySeconds ) );
+    SW_EXPECT_TRUE( pSequence->appendElement( &actor._delaySeconds, 0, [&]( void* pElement ) -> bool
+    {
+        *static_cast<sw::Duration*>( pElement ) = sw::Duration::fromSeconds( 2 );
+        return true;
+    } ) );
+    SW_EXPECT_FALSE( pSequence->appendElement( &actor._delaySeconds, 1, [&]( void* ) -> bool
+    { return true; } ) );
+    SW_EXPECT_TRUE( actor._delaySeconds == sw::Duration::fromSeconds( 2 ) );
+    SW_EXPECT_TRUE( pSequence->eraseAt( &actor._delaySeconds, 0 ) );
+    SW_EXPECT_FALSE( actor._delaySeconds.has_value() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] optional 칸은 빈 값 · 0 · 값이 XML · JSON · 바이너리 · 스키마 속성(`XMLFields`)에서 서로 다르게 왕복한다
+ * @details 글 형식은 원소를 칸의 값 하나로 쓰고 빈 값은 칸을 적지 않는다. 읽기는 없는 칸을 빈 값으로 받아 읽기 전 값이 남지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue )
+{
+    const sw::TypeInfo* pType = sw::OptionalFieldActor::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    sw::OptionalFieldActor listCase[3];
+    listCase[1]._delaySeconds = sw::Duration::zero();
+    listCase[2]._delaySeconds = sw::Duration::fromMilliseconds( 250 );
+    listCase[2]._pick         = sw::TestTrailingCountEnum::Gamma;
+    for ( sw::OptionalFieldActor& actor : listCase )
+    {
+        actor._after = 42;
+    }
+
+    for ( const sw::OptionalFieldActor& source : listCase )
+    {
+        const auto isSame = [&source]( const sw::OptionalFieldActor& actor )
+        { return actor._delaySeconds == source._delaySeconds && actor._pick == source._pick && actor._after == 42; };
+        // 읽기 전 값을 채워 둔다 — 없는 칸이 빈 값으로 읽히지 않으면 이 값이 남는다.
+        const auto makeDirty = []()
+        {
+            sw::OptionalFieldActor dirty;
+            dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
+            dirty._pick         = sw::TestTrailingCountEnum::Alpha;
+            return dirty;
+        };
+
+        const sw::string xml = sw::XMLSerializer::serialize( &source, *pType );
+        SW_EXPECT_TRUE_MSG( source._delaySeconds.has_value() == ( xml.find( "_delaySeconds" ) != sw::string::npos ), xml.c_str() ); // 빈 값은 속성을 쓰지 않는다
+        sw::OptionalFieldActor fromXML = makeDirty();
+        SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
+        SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
+
+        const sw::string json = sw::JSONSerializer::serialize( &source, *pType ).value();
+        SW_EXPECT_TRUE_MSG( source._delaySeconds.has_value() == ( json.find( "_delaySeconds" ) != sw::string::npos ), json.c_str() );
+        sw::OptionalFieldActor fromJSON = makeDirty();
+        SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
+        SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
+
+        sw::vector<uint8> bytes;
+        SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, bytes ) );
+        sw::OptionalFieldActor fromBinary = makeDirty();
+        SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ).isRead() );
+        SW_EXPECT_TRUE( isSame( fromBinary ) );
+
+        // 스키마 속성은 기본값(빈 값)을 생략하고, 적은 0 은 쓴다.
+        sw::XMLDocument   document;
+        const sw::XMLNode root = document.appendRoot( "Row" );
+        sw::XMLFields::writeProperties( root, source );
+        const utf8* const pDelayText = root.findAttribute( "delaySeconds" );
+        SW_EXPECT_TRUE( source._delaySeconds.has_value() == ( pDelayText != nullptr ) );
+        if ( source._delaySeconds == sw::Duration::zero() && pDelayText != nullptr )
+            SW_EXPECT_EQUAL( sw::string( "0" ), sw::string( pDelayText ) );
+        sw::OptionalFieldActor fromParams;
+        SW_EXPECT_TRUE( sw::XMLFields::tryReadProperties( root, fromParams, "OptionalFieldActor" ).has_value() );
+        SW_EXPECT_TRUE( isSame( fromParams ) );
+    }
+
+    // 범위(Min = 0)는 적은 원소에 걸린다.
+    sw::XMLDocument   negative;
+    const sw::XMLNode negativeRoot = negative.appendRoot( "Row" );
+    negativeRoot.appendAttribute( "delaySeconds", "-1" );
+    sw::OptionalFieldActor fromNegative;
+    SW_EXPECT_FALSE( sw::XMLFields::tryReadProperties( negativeRoot, fromNegative, "OptionalFieldActor" ).has_value() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 차이 저장이 견주는 값 비교는 optional 의 빈 값과 0 을 다르게 본다
+ * @details 프리팹 덮어쓰기 · 기본값 생략이 이 비교 하나를 쓴다(`PropertySerializer::arePropertyValuesEqual`). 빈 값과 0 이 같다고 보면 적은 0 이 저장에서 빠진다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDifferent )
+{
+    const sw::TypeInfo* pType = sw::OptionalFieldActor::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delaySeconds" );
+    SW_REQUIRE_NOT_NULL( pDelay );
+    const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Authoring );
+
+    sw::OptionalFieldActor empty;
+    sw::OptionalFieldActor zero;
+    zero._delaySeconds = sw::Duration::zero();
+    sw::OptionalFieldActor zeroAgain;
+    zeroAgain._delaySeconds = sw::Duration::zero();
+    sw::OptionalFieldActor quarter;
+    quarter._delaySeconds = sw::Duration::fromMilliseconds( 250 );
+
+    SW_EXPECT_FALSE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &empty }, sw::ObjectAddress{ &zero }, context ) );
+    SW_EXPECT_TRUE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &zeroAgain }, context ) );
+    SW_EXPECT_FALSE( sw::PropertySerializer::arePropertyValuesEqual( *pDelay, sw::ObjectAddress{ &zero }, sw::ObjectAddress{ &quarter }, context ) );
+
+    // 값 옮기기도 빈 값을 옮긴다(덮어쓰기를 지우는 길).
+    sw::OptionalFieldActor target = quarter;
+    SW_EXPECT_TRUE( sw::PropertySerializer::copyPropertyValue( *pDelay, sw::ObjectAddress{ &empty }, sw::MutableObjectAddress{ &target }, context ) );
+    SW_EXPECT_FALSE( target._delaySeconds.has_value() );
 }
