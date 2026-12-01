@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -31,6 +32,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
+        , _timelineState{}
         , _scrubSecondsAgo{ 0.0f }
         , _bDrawSkeleton{ SW_TRUE }
         , _bAllTracks{ SW_FALSE }
@@ -98,16 +100,26 @@ namespace sw::editor
         const float32 history = static_cast<float32>( _viewState._historySeconds );
         if ( _viewState._bScrubbing == SW_FALSE )
             _scrubSecondsAgo = 0.0f;
+        // 왼쪽이 과거다. 값은 "가장 늦은 기록에서 몇 초 전" 이라 눈금자 시각(0 = 가장 이른 기록)으로 뒤집어 준다.
+        const float64  range = static_cast<float64>( MathUtil::max( history, 0.001f ) );
+        EditorTimeline ruler;
+        ruler._pID              = "##RewindTimeline";
+        ruler._viewEnd          = range;
+        ruler._rangeEnd         = range;
+        ruler._time             = static_cast<float64>( history - _scrubSecondsAgo );
+        ruler._labelWidth       = ImGui::CalcTextSize( "000.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        ruler._pValueFormat     = "%.2f";
+        ruler._pTimeLabelFormat = "%.2f s";
+        ruler._pMark            = "animationRewind.timeline";
+        ruler._pTooltip         = SW_LOCKEY( "EditorAnimationRewind", "TimelineTip" );
         EditorChrome::setNextItemWidthColumns( -12.0f );
-        // 왼쪽이 과거다 — 값은 "가장 늦은 기록에서 몇 초 전" 이라 막대를 뒤집어 그린다.
-        float32 position = history - _scrubSecondsAgo;
-        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##RewindTimeline" ), &position, 0.0f, MathUtil::max( history, 0.001f ), "%.2f s" ) )
+        ruler._width                      = ImGui::CalcItemWidth(); // 오른쪽 12 칸은 Resume 단추 자리
+        const EditorTimelineResult result = ruler.drawRuler( _timelineState );
+        if ( result._bTimeChanged != SW_FALSE )
         {
-            _scrubSecondsAgo = MathUtil::clamp( history - position, 0.0f, history );
+            _scrubSecondsAgo = MathUtil::clamp( history - static_cast<float32>( result._time ), 0.0f, history );
             _viewModel.scrubTo( _scrubSecondsAgo );
         }
-        EditorAutomationMarks::record( "animationRewind.timeline" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "TimelineTip" ) );
         ImGui::SameLine();
         if ( _viewState._bScrubbing != SW_FALSE )
         {

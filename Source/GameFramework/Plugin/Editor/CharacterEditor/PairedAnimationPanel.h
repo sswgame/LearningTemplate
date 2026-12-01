@@ -20,6 +20,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
+#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
@@ -62,6 +63,7 @@ namespace sw::editor
         /** @brief 공유 시간축을 그 시각으로 옮깁니다(모든 역할이 따른다). */
         void seekPreviewTimeline( float32 seconds ) override;
 
+        /** @brief 길이 칸과 역할 트랙(역할 구간 · 그 역할의 알림 키)을 그립니다. 키를 끌면 알림 시각이 옮겨 간다. */
         void drawTimeline();
         void drawRoleRows();
         void drawNotifyRows();
@@ -70,6 +72,8 @@ namespace sw::editor
         void reportEdit( const expected<void>& result );
 
     private:
+        struct RoleTracks;
+
         PairedAnimationEditModel               _model;
         EditorPreviewGizmo                     _gizmo;
         PairedAnimationPreviewDriver           _previewDriver;   ///< 역할마다 미리보기 오브젝트(씬 동기화는 Model/ 이 한다)
@@ -78,5 +82,7 @@ namespace sw::editor
         string                                 _editError;
         fixed_string<constant::buffer::kMax64> _newNotifyName;
         float32                                _previousScrubTime;
+        EditorTimelineState                    _timelineState;  ///< 역할 트랙(`EditorTimeline`)의 키 끌기 · 입력 칸 상태
+        int32                                  _selectedNotify; ///< 트랙에서 고른 알림(`_listNotify` 번호, 없으면 -1)
     };
 } // namespace sw::editor

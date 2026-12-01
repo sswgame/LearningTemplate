@@ -95,6 +95,17 @@ namespace sw::editor
             {
                 float64 minStep = computeSpan( desc ) * static_cast<float64>( kMinTickSpacing * EditorThemeUtil::getDPIScale() / strip._width );
                 minStep         = MathUtil::max( minStep, desc._snap );
+                if ( desc._pScale != nullptr && desc._pScale->_tickStepCount > 0 )
+                {
+                    const EditorTimelineScale& scale = *desc._pScale;
+                    for ( uint32 index = 0; index < scale._tickStepCount; ++index )
+                    {
+                        if ( scale._pArrTickStep[index] >= minStep )
+                            return scale._pArrTickStep[index];
+                    }
+                    const float64 largest = scale._pArrTickStep[scale._tickStepCount - 1];
+                    return MathUtil::ceil( minStep / largest ) * largest;
+                }
                 float64 magnitude{ 1.0 };
                 while ( magnitude > minStep )
                     magnitude /= kTickBase;
@@ -128,7 +139,10 @@ namespace sw::editor
                     {
                         drawList.AddLine( ImVec2( x, bottom - height * kMajorTickRatio ), ImVec2( x, bottom ), color );
                         utf8 arrText[kTextCapacity]{};
-                        ImFormatString( arrText, sizeof( arrText ), desc._pValueFormat, time );
+                        if ( desc._pScale != nullptr && desc._pScale->_pFormat != nullptr )
+                            desc._pScale->_pFormat( time, arrText, sizeof( arrText ) );
+                        else
+                            ImFormatString( arrText, sizeof( arrText ), desc._pValueFormat, time );
                         drawList.AddText( ImVec2( x + padding, textY ), color, arrText );
                     }
                     if ( bMinor == false )

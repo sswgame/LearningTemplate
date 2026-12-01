@@ -71,6 +71,13 @@ SW_TEST_CASE( ScheduleDebugViewModelTest, GathersTheSelectedNPC )
     SW_EXPECT_EQUAL( 10 * 60, state._previewMinute );
     SW_EXPECT_TRUE( state._bFollowClock == SW_FALSE );
     SW_EXPECT_EQUAL( static_cast<uint32>( state._listRow.size() ), model.getPublished()._timelineRowCount );
+    // 시간축 트랙의 구간은 행의 분 범위다. 미리 보는 시각을 덮는 행이 그 시각을 품는다
+    for ( const ScheduleTimelineRow& row : state._listRow )
+    {
+        SW_EXPECT_TRUE( row._startMinute <= row._endMinute );
+        if ( row._bActive )
+            SW_EXPECT_TRUE( row._startMinute <= state._previewMinute && state._previewMinute < row._endMinute );
+    }
 
     model.setTextShown( false, false );
     model.setFollowClock( true );

@@ -3,9 +3,10 @@
  * @brief 시간축 위젯입니다. 눈금자 · 재생 머리 · 문지르기 · 확대/이동 몸짓 · 구간 선택 · 트랙 행을 그리고, 행 내용은 패널이 주는 트랙 자료(`IEditorTimelineTrackSource`)로 받습니다.
  * @details 언리얼 STimeSlider(눈금자 · 재생 머리)와 SSequencer 트랙 영역(행마다 키 · 섹션)의 자리다. 시각 단위는 부르는 쪽이 정한다(시퀀서는 프레임, 미리보기 재생 막대는 초).
  *          보이는 범위는 패널 모델이 들고(`EditorTimeline::_viewBegin` · `_viewEnd`) 위젯은 확대 · 이동 요청만 결과로 돌려준다. 시퀀서의 정수 프레임 보기처럼 범위 규칙이 패널마다 다르기 때문이다.
- *          쓰는 곳: 시퀀서(눈금자 · 컷 차선 · 키 트랙), 미리보기 창 재생 막대(`EditorPreviewPanel`, 눈금자만).
- *          프로파일러 타임라인은 옮기지 않는다. 재생 머리 · 문지르기가 없고 끌기가 이동이며, 나노초 범위의 구간 수십만 개를 ViewModel 이 잘라 배치한다(언리얼도 Insights 타이밍 뷰를 Sequencer 와 다른 위젯으로 둔다).
- *          시퀀서의 구간 항목(ImSequencer)은 아직 제 눈금자를 그린다.
+ *          쓰는 곳: 시퀀서(눈금자 · 컷 차선 · 키 트랙), 미리보기 창 재생 막대(`EditorPreviewPanel`), 애니메이션 되감기 · UI 미리보기 애니메이션 · 입력 리플레이 막대(눈금자만),
+ *          NPC 일정(분 단위 시계 눈금 · 계획 구간 트랙), 페어드 애니메이션(역할 구간 · 알림 키 트랙).
+ *          패널마다 다른 몫은 정책으로 받는다: 트랙 종류(`IEditorTimelineTrackSource`), 눈금 단위(`EditorTimelineScale`), 맞춤 걸음(`_snap`), 보이는 범위 규칙(결과의 확대 · 이동 요청을 패널이 적용하거나 버린다).
+ *          프로파일러 타임라인과 시퀀서의 구간 항목(ImSequencer)은 아직 제 시간축을 그린다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -112,25 +113,39 @@ namespace sw::editor
     };
 
     /**
+     * @brief 눈금 단위 정책입니다. 눈금 글 꼴과 눈금 걸음 후보를 패널이 정한다(언리얼 Sequencer 의 표시 형식 · 격자 간격 계산 자리).
+     * @details 없으면 printf `_pValueFormat` 과 1 · 2 · 5 × 10^n 걸음이다. 시계(분 단위)처럼 60 진수 눈금이 맞는 단위가 이것을 준다.
+     */
+    struct EditorTimelineScale
+    {
+        using FormatFn = void ( * )( float64 time, utf8* pOut, size_t capacity );
+
+        FormatFn       _pFormat{};      ///< 눈금 글을 쓴다. 없으면 `_pValueFormat`
+        const float64* _pArrTickStep{}; ///< 눈금 걸음 후보(오름차순). 가장 큰 것보다 넓어야 하면 그 걸음의 정수배
+        uint32         _tickStepCount{ 0 };
+    };
+
+    /**
      * @brief 시간축 위젯 한 번 그리기의 범위 · 재생 머리 · 배치와 그 그리기입니다. 시각은 모두 패널 단위다. 프레임 사이 값(키 끌기 · 구간 선택 · 시각 입력 칸)은 패널이 든 `EditorTimelineState` 다.
      * @details 눈금자를 누르거나 끌면 재생 머리가 따라오고(문지르기), Shift+끌기는 구간을 고르고, Ctrl+누름은 시각을 쳐 넣는 칸을 연다(ImGui 슬라이더의 Ctrl+누름과 같다).
      *          눈금자와 행 위의 Ctrl+휠은 포인터 자리를 두고 확대 · 축소, Shift+휠(가로 휠)은 이동이다(언리얼 Sequencer · 유니티 Timeline).
      */
     struct SW_EDITOR_API EditorTimeline
     {
-        const utf8* _pID{ "##timeline" };    ///< ImGui id 범위
-        float64     _viewBegin{ 0.0 };       ///< 보이는 범위 시작
-        float64     _viewEnd{ 1.0 };         ///< 보이는 범위 끝
-        float64     _rangeBegin{ 0.0 };      ///< 재생 머리가 갈 수 있는 범위 시작
-        float64     _rangeEnd{ 1.0 };        ///< 재생 머리가 갈 수 있는 범위 끝
-        float64     _time{ 0.0 };            ///< 재생 머리
-        float64     _snap{ 0.0 };            ///< 누르고 끈 시각을 이 걸음에 맞춘다(0 이면 연속)
-        float32     _labelWidth{ 0.0f };     ///< 이름 열 폭(픽셀, 0 이면 없음). 눈금자와 행이 같은 값이어야 시각 열이 맞는다
-        float32     _width{ 0.0f };          ///< 전체 폭(픽셀, 0 이면 남은 폭)
-        const utf8* _pValueFormat{ "%.0f" }; ///< 눈금 글과 Ctrl+누름 입력 칸의 숫자 형식(printf)
-        const utf8* _pTimeLabelFormat{};     ///< 눈금자 이름 열에 적는 지금 시각(printf). 없으면 적지 않는다
-        const utf8* _pMark{};                ///< 눈금자의 자체 시험 표시
-        const utf8* _pTooltip{};             ///< 눈금자 툴팁
+        const utf8*                _pID{ "##timeline" };    ///< ImGui id 범위
+        float64                    _viewBegin{ 0.0 };       ///< 보이는 범위 시작
+        float64                    _viewEnd{ 1.0 };         ///< 보이는 범위 끝
+        float64                    _rangeBegin{ 0.0 };      ///< 재생 머리가 갈 수 있는 범위 시작
+        float64                    _rangeEnd{ 1.0 };        ///< 재생 머리가 갈 수 있는 범위 끝
+        float64                    _time{ 0.0 };            ///< 재생 머리
+        float64                    _snap{ 0.0 };            ///< 누르고 끈 시각을 이 걸음에 맞춘다(0 이면 연속)
+        float32                    _labelWidth{ 0.0f };     ///< 이름 열 폭(픽셀, 0 이면 없음). 눈금자와 행이 같은 값이어야 시각 열이 맞는다
+        float32                    _width{ 0.0f };          ///< 전체 폭(픽셀, 0 이면 남은 폭)
+        const utf8*                _pValueFormat{ "%.0f" }; ///< 눈금 글과 Ctrl+누름 입력 칸의 숫자 형식(printf)
+        const utf8*                _pTimeLabelFormat{};     ///< 눈금자 이름 열에 적는 지금 시각(printf). 없으면 적지 않는다
+        const utf8*                _pMark{};                ///< 눈금자의 자체 시험 표시
+        const utf8*                _pTooltip{};             ///< 눈금자 툴팁
+        const EditorTimelineScale* _pScale{};               ///< 눈금 단위 정책. 없으면 기본(`EditorTimelineScale` 참고)
 
         /** @brief 눈금자(이름 열의 지금 시각 · 눈금 · 고른 구간 · 재생 머리)를 그립니다. */
         [[nodiscard]] EditorTimelineResult drawRuler( EditorTimelineState& state ) const;

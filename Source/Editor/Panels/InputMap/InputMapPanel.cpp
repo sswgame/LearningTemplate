@@ -14,6 +14,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
@@ -66,6 +67,7 @@ namespace sw::editor
         , _arrActionFilter{}
         , _listVisibleAction{}
         , _listActionConflictView{}
+        , _replayTimeline{}
         , _testComboPattern{ "236P" }
         , _testVibrationLeft{ 0.5f }
         , _testVibrationRight{ 0.5f }
@@ -907,12 +909,17 @@ namespace sw::editor
                 _document.seekReplay( currentFrame + 1 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) );
 
-            int32       frameIdx  = static_cast<int32>( currentFrame );
-            const int32 maxFrames = static_cast<int32>( replay._frameCount );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TimelineFrame" ) );
-            if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##TimelineFrame" ), &frameIdx, 0, maxFrames ) )
-                _document.seekReplay( static_cast<uint32>( frameIdx ) );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TimelineFrameTip" ) );
+            EditorTimeline ruler;
+            ruler._pID                        = "##TimelineFrame";
+            ruler._viewEnd                    = static_cast<float64>( replay._frameCount );
+            ruler._rangeEnd                   = static_cast<float64>( replay._frameCount );
+            ruler._time                       = static_cast<float64>( currentFrame );
+            ruler._snap                       = 1.0; // 정수 프레임
+            ruler._pTooltip                   = SW_LOCKEY( "EditorInputMap", "TimelineFrameTip" );
+            const EditorTimelineResult result = ruler.drawRuler( _replayTimeline );
+            if ( result._bTimeChanged != SW_FALSE )
+                _document.seekReplay( static_cast<uint32>( MathUtil::round( result._time ) ) );
         }
     }
 
