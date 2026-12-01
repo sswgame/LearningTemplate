@@ -107,7 +107,16 @@ namespace sw
 
     void PropertySerializer::applyPropertyDefault( const PropertyInfo& prop, MutableObjectAddress instance )
     {
-        if ( instance.get() == nullptr || prop._bIsContainer != SW_FALSE )
+        if ( instance.get() == nullptr )
+            return;
+        if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )
+        {
+            void* const pContainer = prop.getRawPtr( instance.get() );
+            if ( pContainer != nullptr )
+                pOptional->clear( pContainer );
+            return;
+        }
+        if ( prop._bIsContainer != SW_FALSE )
             return;
         // 기본값은 생성된 타입 있는 대입이다 — 글을 읽다 실패하는 경로가 없다.
         if ( prop._metadata->_pApplyDefault != nullptr )
@@ -166,10 +175,33 @@ namespace sw
         return PropertySerializerInternal::areValuesEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._typeName, prop.findValueBinding(), context );
     }
 
+    bool PropertySerializer::restorePropertyValue( const PropertyInfo& prop, ObjectAddress defaults, MutableObjectAddress instance, const SerializeContext& context )
+    {
+        if ( canCarryProperty( prop, context ) == false || arePropertyValuesEqual( prop, ObjectAddress{ instance.get() }, defaults, context ) )
+            return true;
+        return copyPropertyValue( prop, defaults, instance, context );
+    }
+
     bool PropertySerializer::applyPropertyText( const PropertyInfo& prop, MutableObjectAddress instance, string_view text, const SerializeContext& context )
     {
         void* const pInstance = instance.get();
-        if ( pInstance == nullptr || prop._bIsContainer == SW_TRUE )
+        if ( pInstance == nullptr )
+            return false;
+        if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )
+        {
+            void* const pContainer = prop.getRawPtr( pInstance );
+            if ( pContainer == nullptr )
+                return false;
+            pOptional->clear( pContainer );
+            pOptional->addElementDefault( pContainer );
+            void* const pElement = pOptional->getElement( pContainer, 0 );
+            const bool  bRead    = prop.getDurationKeyUnit() != 0 ? readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text )
+                                                                  : ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._elementTypeName, text, context );
+            if ( bRead == false )
+                pOptional->clear( pContainer ); // 읽지 못한 글은 값이 아니다 — 기본값으로 채운 원소를 남기지 않는다
+            return bRead;
+        }
+        if ( prop._bIsContainer == SW_TRUE )
             return false;
         if ( prop._bIsBitField == SW_TRUE )
         {
@@ -192,7 +224,12 @@ namespace sw
 
     bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText )
     {
-        void* const pValue = instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
+        return readKeyUnitDuration( prop, MutableValueAddress{ instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr }, numberText );
+    }
+
+    bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableValueAddress value, string_view numberText )
+    {
+        void* const pValue = value.get();
         float64     number{ 0.0 };
         if ( pValue == nullptr || StringUtil::parseDouble( StringUtil::trim( numberText ), number ) == false )
             return false;
@@ -201,7 +238,12 @@ namespace sw
 
     string PropertySerializer::formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance )
     {
-        const void* const pValue = instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
+        return formatKeyUnitDuration( prop, ValueAddress{ instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr } );
+    }
+
+    string PropertySerializer::formatKeyUnitDuration( const PropertyInfo& prop, ValueAddress value )
+    {
+        const void* const pValue = value.get();
         float64           number{ 0.0 };
         if ( prop.readNumber( ReflectBuiltinOf<Duration>::kIndex, pValue, number ) == false )
             return string();
@@ -254,9 +296,23 @@ namespace sw
     const ISequenceContainerWrapper* PropertySerializer::findTextList( const PropertyInfo& prop, const SerializeContext& context )
     {
         const bool bSequence = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && ( prop._nestedContainer == nullptr || prop._nestedContainer->_elementNested == nullptr );
-        if ( bSequence == false || ValueSerializer::canCarryValueType( prop._elementTypeName, context ) == false )
-            return nullptr;
+        if ( bSequence == false || findOptional( prop ) != nullptr || ValueSerializer::canCarryValueType( prop._elementTypeName, context ) == false )
+            return nullptr; // optional 은 목록이 아니라 값 하나다(`applyPropertyText`)
         return prop._containerWrapper->asSequence();
+    }
+
+    const ISequenceContainerWrapper* PropertySerializer::findOptional( const PropertyInfo& prop )
+    {
+        const bool                             bFlat     = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && ( prop._nestedContainer == nullptr || prop._nestedContainer->_elementNested == nullptr );
+        const ISequenceContainerWrapper* const pSequence = bFlat ? prop._containerWrapper->asSequence() : nullptr;
+        return pSequence != nullptr && pSequence->isOptional() ? pSequence : nullptr;
+    }
+
+    bool PropertySerializer::isOptionalEmpty( const PropertyInfo& prop, ObjectAddress instance )
+    {
+        const ISequenceContainerWrapper* const pOptional  = findOptional( prop );
+        const void* const                      pContainer = pOptional != nullptr && instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
+        return pContainer != nullptr && pOptional->getSize( pContainer ) == 0;
     }
 
     bool PropertySerializer::canCarryProperty( const PropertyInfo& prop, const SerializeContext& context )
@@ -313,6 +369,14 @@ namespace sw
         const void* pValue = prop.getRawPtr( pInstance );
         if ( pValue == nullptr )
             return {};
+        if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )
+        {
+            const void* const pElement = pOptional->getSize( pValue ) != 0 ? pOptional->getElementConst( pValue, 0 ) : nullptr;
+            if ( pElement == nullptr )
+                return {};
+            return prop.getDurationKeyUnit() != 0 ? formatKeyUnitDuration( prop, ValueAddress{ pElement } )
+                                                  : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._elementTypeName, context );
+        }
         StringBuilder<constant::buffer::kMax8192> ss;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
         {

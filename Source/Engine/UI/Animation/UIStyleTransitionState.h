@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -30,9 +31,9 @@ namespace sw
         struct Entry
         {
             UIStyleField _field{ UIStyleField::Count };
-            float32      _duration{ 0.0f };
+            Duration     _duration{};
             BlendCurve   _curve{ BlendCurve::EaseOut };
-            float32      _delay{ 0.0f }; ///< 시작을 늦추는 시간(초)입니다.
+            Duration     _delay{}; ///< 시작을 늦추는 시간입니다.
         };
 
         vector<Entry> _listEntry{}; ///< 필드마다 하나입니다(필드 순서).
@@ -60,8 +61,8 @@ namespace sw
             float32      _arrFrom[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
             float32      _arrTo[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
             float32      _elapsed{ 0.0f };
-            float32      _duration{ 0.0f };
-            float32      _delay{ 0.0f }; ///< 이 시간이 지나야 보간이 시작합니다(`_elapsed` 가 지연 + 길이에 닿으면 끝).
+            Duration     _duration{};
+            Duration     _delay{}; ///< 이 시간이 지나야 보간이 시작합니다(`_elapsed` 가 지연 + 길이에 닿으면 끝).
             UIStyleField _field{ UIStyleField::Count };
             BlendCurve   _curve{ BlendCurve::EaseOut };
         };

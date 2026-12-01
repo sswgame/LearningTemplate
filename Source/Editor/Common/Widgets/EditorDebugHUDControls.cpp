@@ -10,8 +10,8 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -43,7 +43,7 @@ namespace sw::editor
                  pHUD != nullptr )
                 pHUD->setShown( bShown == false );
         }
-        EditorSelfTestMarks::record( pMark );
+        EditorAutomationMarks::record( pMark );
         drawSectionPopupOnRightClick( "##debugHUDSections" );
     }
 
@@ -62,7 +62,7 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pSection->_pTitle, &bShown } ) && pHUD->setSectionShown( pSection->_pName, bShown ) == false )
                 SW_LOG_WARNING_ID( "EditorDebugHUD.DebugHUDSectionNot", "Debug HUD section '%#' is not registered any more", pSection->_pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDSection" ) );
-            EditorSelfTestMarks::recordFormat( "debugHUD.section.%#", pSection->_pName );
+            EditorAutomationMarks::recordFormat( "debugHUD.section.%#", pSection->_pName );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", pSection->_pName );
         }
@@ -106,7 +106,7 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowDebugHUDCtrlF3" ), &bShown } ) )
             pHUD->setShown( bShown );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DebugHUDShow" ) );
-        EditorSelfTestMarks::record( "preferences.debugHUD.shown" );
+        EditorAutomationMarks::record( "preferences.debugHUD.shown" );
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Sections" ) );
         drawSectionChecklist();
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Layout" ) );

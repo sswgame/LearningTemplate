@@ -9,9 +9,6 @@
  */
 #include "lighting.hlsli"
 
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
-
 SW_MATERIAL_BEGIN
 {
     float4 _tint;
@@ -38,8 +35,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo    = material._tint * float4( 1.0f, 1.0f, 1.0f, context._color.a );
     surface._normal    = context._normal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     return surface;
 }
 

@@ -42,10 +42,6 @@ class EngineLayerTableTest(unittest.TestCase):
                 self._assign("Automation/Scenario/AutomationScenario.cpp", relative)
             self.assertIn(relative, str(context.exception))
 
-    def test_automation_root_keeps_only_runner_interface_headers(self) -> None:
-        self.assertEqual(self._assign_existing("Automation/AutomationResult.h", "Automation/IAutomationRuntime.h"),
-                         {"Automation/AutomationResult.h": 11, "Automation/IAutomationRuntime.h": 11})
-
     def test_longest_key_wins(self) -> None:
         layers = self._assign_existing("Automation/Watch/AutomationWatchRegistry.h", "Automation/Scenario/AutomationCaptureUtil.cpp", "Module/ModuleRegistrarHeads.h", "Module/ModuleRegistrarHeads.cpp")
         self.assertEqual(layers, {"Automation/Watch/AutomationWatchRegistry.h": 5, "Automation/Scenario/AutomationCaptureUtil.cpp": 6, "Module/ModuleRegistrarHeads.h": 1,

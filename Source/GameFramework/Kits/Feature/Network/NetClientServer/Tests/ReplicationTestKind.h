@@ -1,0 +1,28 @@
+/**
+ * @file ReplicationTestKind.h
+ * @brief 복제 키트 테스트가 쓰는 복제 타입 번호 표입니다. 테스트도 번호를 표(`NetObjectTypeTable`)에서만 받는다.
+ */
+#pragma once
+#include "Core/Foundation/TypeAliases.h"
+
+#include "Engine/Network/NetTableID.h"
+
+namespace sw::test
+{
+    enum class ReplicationTestKind : uint8
+    {
+        First   = 1,
+        Second  = 2,
+        Third   = 3,
+        Fourth  = 4,
+        Gimmick = 7,
+        Other   = 8,
+    };
+
+    using ReplicationTestTypes = NetObjectTypeTable<ReplicationTestKind, ReplicationTestKind::First, ReplicationTestKind::Second, ReplicationTestKind::Third, ReplicationTestKind::Fourth,
+                                                    ReplicationTestKind::Gimmick, ReplicationTestKind::Other>;
+
+    /** @brief 오브젝트 id 로 종류를 돌려 가며 고를 때 쓰는 네 종류입니다(`kArrIndexedTestType[id % 4]`). */
+    inline constexpr NetObjectTypeID kArrIndexedTestType[] = { ReplicationTestTypes::get<ReplicationTestKind::First>(), ReplicationTestTypes::get<ReplicationTestKind::Second>(),
+                                                               ReplicationTestTypes::get<ReplicationTestKind::Third>(), ReplicationTestTypes::get<ReplicationTestKind::Fourth>() };
+} // namespace sw::test

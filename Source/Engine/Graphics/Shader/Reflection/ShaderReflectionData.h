@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    enum class ShaderTargetFormat : uint8;
+    enum class RHIBackend : uint32;
 
     /**
      * @brief 바인딩 하나가 가리키는 리소스 종류입니다. 리플렉터(DX · SPIR-V · WebGPU)가 바로 이 열거로 내고, 바인딩 레이아웃 · 계약 검사가 그대로 읽는다.
@@ -132,6 +132,6 @@ namespace sw
          * @brief 바이트코드에서 리플렉션 데이터를 뽑습니다(DXC · FXC · SPIR-V · WebGPU 꾸러미).
          * @return 빈 바이트코드 · 읽을 수 없는 형식 · 이 플랫폼에 없는 리플렉터는 오류입니다 — 빈 결과로 물러나지 않는다(빈 레이아웃으로 PSO 가 서면 슬롯이 조용히 빠진다).
          */
-        [[nodiscard]] static expected<ShaderReflectionData> reflect( const vector<uint8>& bytecode, ShaderTargetFormat targetFormat );
+        [[nodiscard]] static expected<ShaderReflectionData> reflect( const vector<uint8>& bytecode, RHIBackend targetFormat );
     };
 } // namespace sw

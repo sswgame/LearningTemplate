@@ -108,6 +108,36 @@ SW_TEST_CASE( GPUTransparentSorterTest, InsertionAndFallbackSortAgree )
 }
 
 /**
+ * @brief [GPUTransparentSorterTest] 레이어 · 깊이가 같은 키는 키를 채운 순서(지난 프레임 순서 · 후보 순서)와 상관없이 후보 번호 순으로 선다
+ * @details 같은 깊이를 셋씩 묶은 키 열둘을 앞에서부터, 뒤에서부터, 섞어서 채운다. 뒤집은 입력은 이동 예산을 넘어 std::sort 로 간다.
+ *          변이: 깊이가 같을 때 후보 번호로 가르지 않으면 채운 순서에 따라 결과가 갈린다.
+ */
+SW_TEST_CASE( GPUTransparentSorterTest, TiesIgnoreFillOrder )
+{
+    constexpr uint32         kCount = 12;
+    sw::GPUTransparentSorter sorter;
+    const auto               makeKey = []( uint32 candidateIndex )
+    { return sw::GPUTransparentSortKey{ 0u, static_cast<float32>( 10u - candidateIndex / 3u ), candidateIndex }; };
+    const uint32 arrUnordered[kCount] = { 5, 0, 11, 3, 8, 1, 10, 6, 2, 9, 4, 7 };
+
+    for ( uint32 fillOrder = 0; fillOrder < 3; ++fillOrder )
+    {
+        sw::vector<sw::GPUTransparentSortKey>& listKey = sorter.resizeKeys( kCount );
+        for ( uint32 index = 0; index < kCount; ++index )
+        {
+            const uint32 candidateIndex = fillOrder == 0 ? index : ( fillOrder == 1 ? kCount - 1 - index : arrUnordered[index] );
+            listKey[index]              = makeKey( candidateIndex );
+        }
+        sw::vector<uint32> listOrder( kCount, sw::constant::invalid_index::kUint32 );
+        sorter.sortKeys( listOrder );
+        for ( uint32 index = 0; index < kCount; ++index )
+        {
+            SW_EXPECT_EQUAL( listOrder[index], index );
+        }
+    }
+}
+
+/**
  * @brief [GPUTransparentSorterTest] 추가 뷰 순서: 꼬리마다 순번, 배치 안은 순번 순 슬롯, 배치는 가장 먼저 그릴 순번 순이다
  */
 SW_TEST_CASE( GPUTransparentSorterTest, ViewOrderRanksTailAndBatches )

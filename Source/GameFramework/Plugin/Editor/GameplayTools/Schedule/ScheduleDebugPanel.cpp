@@ -14,8 +14,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -141,7 +141,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( npcIndex ) );
             if ( EditorWidgets::drawSelectable( { npcID.c_str(), bSelected } ) )
                 _model.selectNPC( npcID );
-            EditorSelfTestMarks::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리
+            EditorAutomationMarks::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리
         }
     }
 

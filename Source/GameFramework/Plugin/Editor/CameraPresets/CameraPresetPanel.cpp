@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
@@ -153,7 +153,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "%#  [%#]", preset._id.c_str(), getEnumName( preset._view._mode ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) )
                     _model.selectPreset( index );
-                EditorSelfTestMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camerapresets)
+                EditorAutomationMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camerapresets)
             }
         }
 
@@ -175,7 +175,7 @@ namespace sw::editor
                 _model.editTargetYawDegrees() = CameraPresetViewModel::kDefaultTargetYawDegrees;
                 _model.markViewportDirty();
             }
-            EditorSelfTestMarks::record( "camerapreset.targetYaw" );
+            EditorAutomationMarks::record( "camerapreset.targetYaw" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "DirectionTheTargetFacesFollowFirstPersonAnd" ) );
         }
 

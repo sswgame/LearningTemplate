@@ -55,8 +55,8 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     FractureLeafShapeTableSubsystem& table = manager.getSubsystem<FractureLeafShapeTableSubsystem>();
     const hashed_string              stone{ "Stone" };
 
-    shared_ptr<FractureLeafShapeSet> first  = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
-    shared_ptr<FractureLeafShapeSet> second = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
+    shared_ptr<FractureLeafShapeManager> first  = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
+    shared_ptr<FractureLeafShapeManager> second = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_EXPECT_TRUE( first == second );
     SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 2.0f, 0.0f, stone ) );
@@ -81,11 +81,11 @@ SW_TEST_CASE( FractureLeafShapeTableTest, ShapesAreBuiltOncePerSet )
     SW_REQUIRE_TRUE( asset != nullptr );
     const unique_ptr<IPhysicsScene2D> pScene2D = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene2D.get() );
-    GameObjectManager                      manager;
-    FractureLeafShapeTableSubsystem&       table     = manager.getSubsystem<FractureLeafShapeTableSubsystem>();
-    const uint32                           leafCount = asset->getPieceCount();
-    const shared_ptr<FractureLeafShapeSet> first     = table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
-    const shared_ptr<FractureLeafShapeSet> second    = table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
+    GameObjectManager                          manager;
+    FractureLeafShapeTableSubsystem&           table     = manager.getSubsystem<FractureLeafShapeTableSubsystem>();
+    const uint32                               leafCount = asset->getPieceCount();
+    const shared_ptr<FractureLeafShapeManager> first     = table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
+    const shared_ptr<FractureLeafShapeManager> second    = table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_REQUIRE_NOT_NULL( second.get() );
     SW_EXPECT_EQUAL( first->getPendingCount(), leafCount );

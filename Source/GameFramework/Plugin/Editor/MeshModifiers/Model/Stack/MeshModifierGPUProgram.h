@@ -32,8 +32,8 @@ namespace sw::editor
     {
         /** @brief 머리 float4 수입니다(x = 모디파이어 수, y = 시간, z = UV 표 시작 float4 번호 · 없으면 0, w = UV 표의 정점 수). */
         static constexpr uint32 kHeaderFloat4Count = 1;
-        /** @brief 모디파이어 기록 하나의 고정 float4 수입니다(`SW_MODIFIER_RECORD_FLOAT4`). 그 뒤에 매개변수가 붙습니다. */
-        static constexpr uint32 kRecordFloat4Count = 17;
+        /** @brief 모디파이어 기록 하나의 고정 float4 수입니다. 그 뒤에 매개변수가 붙습니다. */
+        static constexpr uint32 kRecordFloat4Count = SW_MODIFIER_RECORD_FLOAT4;
 
         /** @brief 종류 id 의 셰이더 종류 번호입니다. GPU 표에 없으면 비어 있습니다. */
         static optional<uint32> findKind( string_view typeID );

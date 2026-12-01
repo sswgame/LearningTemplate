@@ -46,8 +46,8 @@ namespace
             return true;
         }
 
-        /** @brief 클라이언트(엔드포인트 1)가 64 KB 신뢰 메시지 @p count 개를 보내고 서버가 모두 받기까지의 손 시각(초)입니다 — 1/60 초마다, @p maxSeconds 를 넘으면 −1. */
-        static float64 measureArrivalSeconds( test::LoopbackCluster& cluster, int32 count, float64 maxSeconds )
+        /** @brief 클라이언트(엔드포인트 1)가 64 KB 신뢰 메시지 @p count 개를 보내고 서버가 모두 받기까지의 손 시각(초)입니다 — 1/60 초마다, @p maxDuration 을 넘으면 −1. */
+        static float64 measureArrivalSeconds( test::LoopbackCluster& cluster, int32 count, Duration maxDuration )
         {
             for ( int32 index = 0; index < count; ++index )
             {
@@ -57,7 +57,7 @@ namespace
             }
             vector<vector<uint8>> listReceived;
             const float64         step = 1.0 / 60.0;
-            for ( float64 elapsed = step; elapsed <= maxSeconds; elapsed += step )
+            for ( float64 elapsed = step; elapsed <= maxDuration.toSeconds(); elapsed += step )
             {
                 cluster.step( step );
                 NetTestUtil::pollServerMessages( cluster, listReceived );
@@ -829,7 +829,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         test::LoopbackCluster cluster( 51u );
         NetTestUtil::addServerAndClient( cluster, NetEndpointConfig{} );
         SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
-        const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, 10.0 );
+        const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, Duration::fromSeconds( 10 ) );
         SW_EXPECT_TRUE_MSG( seconds > 1.5 && seconds < 3.5, "the default cap moves 192 KB at about 100 KB/s, several packets per send turn" );
     }
     // 상한 20 KB/s — 192 KB 는 머리 몫까지 10 초 남짓. 타임아웃(5 초)보다 오래 포화돼도 확인 · 유지가 가 연결이 산다.
@@ -839,7 +839,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         test::LoopbackCluster cluster( 52u );
         NetTestUtil::addServerAndClient( cluster, settings );
         SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
-        const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, 20.0 );
+        const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, Duration::fromSeconds( 20 ) );
         SW_EXPECT_TRUE_MSG( seconds > 9.0 && seconds < 12.5, "a 20 KB/s cap paces 192 KB to about ten seconds" );
         SW_EXPECT_TRUE( cluster.areClientsConnected() );
         SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );

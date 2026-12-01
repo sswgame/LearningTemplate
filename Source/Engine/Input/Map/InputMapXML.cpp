@@ -360,19 +360,17 @@ namespace sw
     void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         using Internal = InputMapXMLInternal;
-        // `valueType` 은 적지 않음이 뜻이다(바인딩이 정한다) — 스키마 칸이 아니라 적었을 때만 읽는다.
-        InputMapActionParams           params;
-        optional<InputActionValueType> valueType;
-        const bool                     bProperties = XMLFields::readProperties( actionNode, params, context, { "valueType" } ) && XMLFields::readOptionalEnum( actionNode, "valueType", valueType, context );
-        const bool                     bChildren   = actionNode.reportUnknownChildren( Internal::kArrBindingElement, context );
+        InputMapActionParams params;
+        const bool           bProperties = XMLFields::readProperties( actionNode, params, context );
+        const bool           bChildren   = actionNode.reportUnknownChildren( Internal::kArrBindingElement, context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
             return;
         }
         // 값 종류를 적은 액션은 바인딩보다 먼저 만든다. 바인딩 없이 이름만 있는 액션(에디터의 "Add Action")도 다시 읽혀야 하기 때문이다.
-        if ( valueType.has_value() )
-            map.createAction( params._name, *valueType );
+        if ( params._valueType.has_value() )
+            map.createAction( params._name, *params._valueType );
         const hashed_string actionLayer = params._layer.empty() ? ( inheritedLayer.empty() ? map.getDefaultLayerName() : inheritedLayer ) : params._layer;
         map.ensureLayer( actionLayer );
 
@@ -404,9 +402,9 @@ namespace sw
     {
         InputMapActionParams params;
         params._name             = action;
+        params._valueType        = valueType; // 값 종류는 늘 쓴다 — 다시 읽을 때 바인딩이 정한 값과 어긋나지 않게
         const XMLNode actionNode = parent.appendChild( pElementName );
         XMLFields::writeProperties( actionNode, params );
-        actionNode.appendAttribute( "valueType", getEnumName( valueType ) );
         bool bAllWritten = true;
         for ( const ActionBinding& binding : listBinding )
         {

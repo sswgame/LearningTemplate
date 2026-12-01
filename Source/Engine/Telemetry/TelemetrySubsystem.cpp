@@ -716,7 +716,7 @@ namespace sw
         job._listLine.swap( _listPendingLine );
         const uint32 lineCount = static_cast<uint32>( job._listLine.size() );
         // 넘기기는 워커 큐의 잠금 한 번이다 — `_mutex` 를 쥔 채 넘겨 일 id 순서와 큐 순서가 같다.
-        if ( _spoolWorker.submit( std::move( job ) ) == false )
+        if ( _spoolWorker.submit( job ) == false )
         {
             // 워커는 생성자에서 소멸자까지 돈다 — 받지 않았다면 소멸 중의 호출이다(계약 위반).
             SW_LOG_ERROR_ID( "Telemetry.SpoolWorkerRefusedJob", "Telemetry spool worker is not running - %# events dropped", lineCount );

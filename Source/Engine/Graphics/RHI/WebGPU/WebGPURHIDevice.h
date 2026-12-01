@@ -25,9 +25,9 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
+#include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
-#include "Engine/Graphics/RHI/Backend/RHISwapChainSet.h"
+#include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -507,8 +507,8 @@ namespace sw
         WGPUQueue    _queue;
         WGPULimits   _limits;
 
-        WebGPURHISwapChain                  _swapChain;
-        RHISwapChainSet<WebGPURHISwapChain> _windowSwapChains; ///< 다른 창과 이번 프레임에 그린 창(endFrame 이 표시한다)
+        WebGPURHISwapChain                      _swapChain;
+        RHISwapChainManager<WebGPURHISwapChain> _windowSwapChains; ///< 다른 창과 이번 프레임에 그린 창(endFrame 이 표시한다)
 
         WGPUCommandEncoder        _frameEncoder;
         uint8                     _bFrameEncoderUsed{ SW_FALSE }; ///< 지금 프레임 인코더에 기록한 것이 있다
@@ -549,7 +549,7 @@ namespace sw
         RHIPendingReadbackTable<WebGPUTextureReadback>         _readbackTable;
         vector<RHIBufferHandle>                                _listQueuedReadbackBuffer;
 
-        RHILiveCommandListSet<WebGPURHICommandContext> _liveCommandLists;
+        RHILiveCommandListTracker<WebGPURHICommandContext> _liveCommandLists;
 
         /// @brief 칸마다의 프레임 완료(`RHIFrameFenceRing::getSlot`). 콜백 userdata 라 자리가 움직이지 않는 고정 배열이다.
         WebGPUFrameFence _arrFrameFence[RHIFrameFenceRing::kSlotCount];

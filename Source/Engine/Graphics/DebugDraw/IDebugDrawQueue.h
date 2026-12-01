@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/BuildConfig.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -28,27 +29,27 @@ namespace sw
 
         virtual ~IDebugDrawQueue() = default;
 
-        void drawLine( const float3& from, const float3& to, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} )
+        void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )
         {
             if constexpr ( kEnabled )
                 drawLineInternal( from, to, color, durationSeconds, category );
         }
-        void drawSphere( const float3& center, float32 radius, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} )
+        void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )
         {
             if constexpr ( kEnabled )
                 drawSphereInternal( center, radius, color, durationSeconds, category );
         }
-        void drawBox( const float3& center, const float3& halfExtent, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} )
+        void drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )
         {
             if constexpr ( kEnabled )
                 drawBoxInternal( center, halfExtent, color, durationSeconds, category );
         }
-        void drawArrow( const float3& from, const float3& to, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} )
+        void drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )
         {
             if constexpr ( kEnabled )
                 drawArrowInternal( from, to, color, durationSeconds, category );
         }
-        void drawText( const float3& position, string_view text, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} )
+        void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )
         {
             if constexpr ( kEnabled )
                 drawTextInternal( position, text, color, durationSeconds, category );
@@ -68,13 +69,13 @@ namespace sw
         }
 
     protected:
-        virtual void drawLineInternal( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category )          = 0;
-        virtual void drawSphereInternal( const float3& center, float32 radius, const float4& color, float32 durationSeconds, const hashed_string& category )        = 0;
-        virtual void drawBoxInternal( const float3& center, const float3& halfExtent, const float4& color, float32 durationSeconds, const hashed_string& category ) = 0;
-        virtual void drawArrowInternal( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category )         = 0;
-        virtual void drawTextInternal( const float3& position, string_view text, const float4& color, float32 durationSeconds, const hashed_string& category )      = 0;
-        virtual void endFrameInternal( float32 deltaSeconds )                                                                                                       = 0;
-        virtual void shiftOriginInternal( const float3& delta )                                                                                                     = 0;
+        virtual void drawLineInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )          = 0;
+        virtual void drawSphereInternal( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )        = 0;
+        virtual void drawBoxInternal( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category ) = 0;
+        virtual void drawArrowInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )         = 0;
+        virtual void drawTextInternal( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )      = 0;
+        virtual void endFrameInternal( float32 deltaSeconds )                                                                                                        = 0;
+        virtual void shiftOriginInternal( const float3& delta )                                                                                                      = 0;
 
     private:
         SW_SUBSYSTEM_SLOT( IDebugDrawQueue, Optional );

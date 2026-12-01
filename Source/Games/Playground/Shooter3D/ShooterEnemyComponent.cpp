@@ -68,7 +68,7 @@ namespace sw
         , _speed{ 3.0f }
         , _phaseTime{ 0.0f }
         , _attackCooldown{}
-        , _netEntityID{ 0 }
+        , _netObjectID{ 0 }
         , _phase{ ShooterEnemyPhase::Rising }
         , _autoPossessBeforeReplica{ PawnAutoPossess::None }
         , _bLaunched{ SW_FALSE }
@@ -168,7 +168,7 @@ namespace sw
         _healthMachine.discardEvents();
         _phaseTime                = 0.0f;
         _attackCooldown           = Countdown{};
-        _netEntityID              = 0;
+        _netObjectID              = 0;
         _phase                    = ShooterEnemyPhase::Rising;
         _bLaunched                = SW_FALSE;
         _bHitPending              = SW_FALSE;

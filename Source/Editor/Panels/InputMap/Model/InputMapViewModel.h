@@ -171,7 +171,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief @p path 가 맵 파일 하나가 아니라 게임의 입력 맵 묶음(게임 설정 파일)을 가리키면 true 입니다. */
-        [[nodiscard]] static bool isBundlePath( string_view path );
+        [[nodiscard]] static bool isSourceListPath( string_view path );
         /** @brief 액션을 정한 파일의 에셋 경로입니다. 파일에서 읽지 않은 액션이면 빈 글입니다. */
         string describeActionSource( const hashed_string& action ) const;
 
@@ -183,7 +183,7 @@ namespace sw::editor
         /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 false 입니다(그때는 파일 @p path 에서 다시 읽는다). */
         bool applyText( string_view path, string_view text );
         /** @brief 묶음의 되돌리기 글(`captureText`)을 파일마다 나눕니다. 틀이 깨졌거나 비었으면 false 입니다. */
-        [[nodiscard]] static bool parseBundleText( string_view text, vector<InputMapSourceText>& outListSource );
+        [[nodiscard]] static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource );
 
         EditableAssetPath& editReplayFilePath() { return _replayFilePath; }
 
@@ -319,12 +319,12 @@ namespace sw::editor
         static InputSubsystem& getInputManager();
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
         void sampleInput( InputSubsystem& input );
-        /** @brief @p path 의 맵을 새 맵에 읽습니다. 묶음 읽기는 실패하면 맵을 비우므로(`InputMap::loadBundle`) 열린 맵에는 읽지 않는다. */
+        /** @brief @p path 의 맵을 새 맵에 읽습니다. 묶음 읽기는 실패하면 맵을 비우므로(`InputMap::loadSources`) 열린 맵에는 읽지 않는다. */
         ToolAssetLoadResult readDocument( string_view path, std::unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵을 받고, 키 잡기를 그만두고, 새 맵에 없는 액션의 고름을 풉니다. */
         void applyDocument( string_view path, std::unique_ptr<InputMap>&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. */
-        [[nodiscard]] bool saveBundle( AssetWriter& writer, string_view path ) const;
+        [[nodiscard]] bool saveSources( AssetWriter& writer, string_view path ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */
         bool recordEdit( bool bChanged );
         /** @brief 이 바인딩의 발화 칸을 고쳐도 저장에 남으면 true 입니다(`canSaveTriggerProperties`). */

@@ -15,6 +15,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
+#include "Engine/Presentation/InstanceCameraFade.h"
 #include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Presentation/InstanceSpriteFrame.h"
@@ -180,13 +181,19 @@ namespace sw
         void setStatic( bool bStatic );
 
         /**
-         * @brief 강조(상호작용 외곽선 · 감각 모드)를 정합니다. 빌더가 `GPUInstance::_highlight` 로 옮기고 강조 패스(highlight_outline.hlsl)가 그립니다.
-         * @details 배치 키가 아니라 인스턴스 내용이라 켜고 꺼도 배치를 다시 나누지 않는다. 저장하지 않는 런타임 값이다 — 상호작용 쪽(`InteractionHighlightComponent`)이 매 프레임 정한다.
-         *          불투명 배치만 그린다(반투명 메시는 강조 패스가 보지 않는다).
+         * @brief 잠깐 거는 강조(상호작용 외곽선 · 감각 모드)를 정합니다. 빌더가 `GPUInstance::_highlight` 로 옮기고 강조 패스(highlight_outline.hlsl)가 그립니다.
+         * @details 배치 키가 아니라 인스턴스 내용이라 켜고 꺼도 배치를 다시 나누지 않는다. 저장하지 않는 런타임 값이고 상호작용 쪽(`InteractableComponent`)이 정한다.
+         *          None 으로 끄면 실루엣 칸(`setSilhouette`)이 다시 보인다. @p color 는 선형이다. 불투명 배치만 그린다(반투명 메시는 강조 패스가 보지 않는다).
          */
-        void setHighlight( InstanceHighlightStyle style, const float3& color );
-        /** @brief `setHighlight` 로 정한 값입니다. GPU 칸으로 담는 일은 렌더러가 한다(`GPUInstanceHighlight::pack`). */
-        const InstanceHighlight& getHighlight() const { return _highlight; }
+        void setHighlight( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f );
+        /**
+         * @brief 늘 거는 실루엣 강조를 정합니다(`OcclusionSilhouetteComponent`). `setHighlight` 가 None 일 때만 보인다.
+         * @details 칸을 나눠 두어 상호작용 강조가 꺼지면 누가 다시 걸지 않아도 실루엣이 돌아온다(언리얼은 CustomDepth 와 오버레이 강조가 서로 다른 칸이다).
+         *          메시가 플레이 뒤에 붙으면 시작(`onBeginPlay`)에서 같은 오브젝트의 실루엣 컴포넌트 값을 받는다.
+         */
+        void setSilhouette( const InstanceHighlight& silhouette );
+        /** @brief 실제로 그리는 강조입니다. `setHighlight` 가 None 이 아니면 그 값, 아니면 실루엣 칸입니다. GPU 칸으로 담는 일은 렌더러가 한다(`GPUInstanceHighlight::pack`). */
+        const InstanceHighlight& getHighlight() const { return _highlight._style != InstanceHighlightStyle::None ? _highlight : _silhouette; }
 
         /**
          * @brief 그림자 · 메인 패스 · 캡처에서 그릴지와 렌더 레이어 · 조명 채널입니다(`PrimitiveRenderFlags`, 인스턴스 배치와 같은 형식).
@@ -267,6 +274,14 @@ namespace sw
          * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
          */
         static bool stepAppearanceRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
+        /**
+         * @brief 카메라 가림 값을 정합니다(카메라 디렉터가 가린 물체에 프레임마다 준다). 값이 바뀔 때만 렌더 상태를 더티로 표시합니다.
+         * @details 등장 비율과 따로 든다. 등장 디더는 그림자도 함께 버리지만 가림 디더는 카메라 뷰에서만 버려 벽의 그림자가 남는다(binding.hlsli 8-1 절).
+         */
+        void                      setCameraFade( const InstanceCameraFade& fade );
+        const InstanceCameraFade& getCameraFade() const { return _cameraFade; }
+        /** @brief 오브젝트의 모든 메시 컴포넌트에 카메라 가림 값을 정합니다. */
+        static void setCameraFadeOnObject( const GameObject& owner, const InstanceCameraFade& fade );
 
         /** @brief 가시 여부를 설정합니다. */
         void setVisible( bool bVisible );
@@ -368,12 +383,15 @@ namespace sw
         SW_TRANSIENT float32 _vertexAnimationPhase;
         /** @brief 투명 큐의 정렬 키입니다(0 = 기본). 저장하지 않습니다. */
         SW_TRANSIENT uint32 _sortKey;
-        /** @brief 강조(방식 None = 없음)입니다. 저장하지 않습니다. */
+        /** @brief 잠깐 거는 강조(방식 None = 없음)입니다. 저장하지 않습니다. */
         SW_TRANSIENT InstanceHighlight _highlight;
+        /** @brief 실루엣 강조(`setSilhouette`)입니다. `_highlight` 가 None 일 때 그린다. 저장하지 않습니다. */
+        SW_TRANSIENT InstanceHighlight _silhouette;
         PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginDisappearance); 0 shows it at once", Min = 0.0, Max = 5.0 )
-        Duration             _appearSeconds;
-        SW_TRANSIENT float32 _appearance;     ///< 등장 비율(0 ~ 1, 저장하지 않음). `getAppearance`
-        SW_TRANSIENT float32 _appearanceRate; ///< 등장 비율의 초당 변화(양수 등장 · 음수 사라지기 · 0 멈춤, 저장하지 않음)
+        Duration                        _appearSeconds;
+        SW_TRANSIENT float32            _appearance;     ///< 등장 비율(0 ~ 1, 저장하지 않음). `getAppearance`
+        SW_TRANSIENT float32            _appearanceRate; ///< 등장 비율의 초당 변화(양수 등장 · 음수 사라지기 · 0 멈춤, 저장하지 않음)
+        SW_TRANSIENT InstanceCameraFade _cameraFade;     ///< 카메라 가림 값(저장하지 않음, `setCameraFade`)
         /** @brief 순간이동이 표시한 등장 요청입니다(`onTeleported`, 워커가 쓴다). 도착 단계가 꺼내 `beginAppearance` 한다. 비트필드에 두면 이웃 비트와 레이스다. */
         SW_TRANSIENT atomic<bool> _bTeleportAppearPending;
         /** @brief 그리는 LOD 단계입니다(0 = 원본, `setLODIndex`). 저장하지 않습니다. 게임 스레드만 쓴다(렌더 수집은 그 프레임의 더티 뒤에 읽는다). */

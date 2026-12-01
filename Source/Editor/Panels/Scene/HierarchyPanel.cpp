@@ -13,9 +13,9 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorComponentMenu.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -251,7 +251,7 @@ namespace sw::editor
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
                     viewModel.createObject();
-                EditorSelfTestMarks::record( "hierarchy.create" );
+                EditorAutomationMarks::record( "hierarchy.create" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "CreateGameObject" ) );
             }
 
@@ -261,12 +261,12 @@ namespace sw::editor
             const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
-            EditorSelfTestMarks::record( "hierarchy.typeFilter" );
+            EditorAutomationMarks::record( "hierarchy.typeFilter" );
             if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##HierarchyTypeFilter" ) )
             {
                 if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EditorScene", "HierarchyAllTypes" ), activeType.empty() } ) )
                     _filterBuffer.clear();
-                EditorSelfTestMarks::record( "hierarchy.typeFilter.all" );
+                EditorAutomationMarks::record( "hierarchy.typeFilter.all" );
                 ImGui::Separator();
                 vector<string> listTypeName; // 메뉴가 열렸을 때만 씬을 훑는다
                 viewModel.collectTypeFilterNames( listTypeName );
@@ -274,7 +274,7 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) )
                         formatstring( _filterBuffer.data(), _filterBuffer.capacity(), "t:%#", typeName );
-                    EditorSelfTestMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
+                    EditorAutomationMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
             }
 
@@ -384,15 +384,15 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
                                               SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "HiddenInEditor" ), true } ) )
                 viewModel.setHiddenInEditor( entry._id, bVisible );
-            EditorSelfTestMarks::record( "hierarchy.activeToggle" );
-            EditorSelfTestMarks::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
+            EditorAutomationMarks::record( "hierarchy.activeToggle" );
+            EditorAutomationMarks::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
             ImGui::SameLine();
             // 2) 자물쇠 아이콘은 뷰포트에서 선택하지 못하게 한다. Hierarchy 에서는 선택할 수 있다. 저장하지 않는다.
             const bool bLocked = entry._bLocked != 0;
             if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
                                               SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "PickableInViewport" ), false } ) )
                 viewModel.setObjectLocked( entry._id, bLocked == false );
-            EditorSelfTestMarks::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
+            EditorAutomationMarks::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
             ImGui::SameLine();
         }
 
@@ -410,8 +410,8 @@ namespace sw::editor
         if ( entry._bScrollTo != 0 )
             ImGui::SetScrollHereY( 0.5f );
         if ( entry._bSelected != 0 )
-            EditorSelfTestMarks::record( "hierarchy.selectedRow" ); // 시나리오가 오른쪽 클릭으로 오브젝트 메뉴를 연다
-        EditorSelfTestMarks::recordFormat( "hierarchy.row.%#", entry._name.c_str() );
+            EditorAutomationMarks::record( "hierarchy.selectedRow" ); // 시나리오가 오른쪽 클릭으로 오브젝트 메뉴를 연다
+        EditorAutomationMarks::recordFormat( "hierarchy.row.%#", entry._name.c_str() );
 
         // 행 뒤의 것(클릭 · 이름 칸 · 맥락 메뉴 · 끌기)은 방금 그린 트리 노드를 본다. 열린 노드가 넣은 깊이 위에 행 id 를 얹고 바로 닫는다.
         {

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
@@ -21,7 +22,10 @@ namespace sw
     public:
         virtual ~ICacheStoreDriver() = default;
 
-        /** @brief 캐시를 만들고 초기화합니다. 실패하면 까닭입니다(대상에 비밀을 담지 않는다). */
-        virtual expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret ) = 0;
+        /**
+         * @brief 캐시를 만들고 초기화합니다. 실패하면 까닭입니다(대상에 비밀을 담지 않는다).
+         * @param linkDelay 캐시 링크에 거는 개발 지연(`ServerCacheEntry::_linkDelayMs`)입니다. 0 이면 감싸지 않고, 배포 구성에서 0 이 아니면 오류입니다.
+         */
+        virtual expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay ) = 0;
     };
 } // namespace sw

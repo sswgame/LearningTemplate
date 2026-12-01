@@ -526,11 +526,6 @@
 		<entry source="Save pose" text="ポーズを保存" />
 		<entry source="Save thumbnail" text="サムネイルを保存" />
 		<entry source="Scale" text="スケール" />
-		<entry source="Scenario" text="シナリオ" />
-		<entry source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
-		       text="開始フレームを過ぎたときに再生するシナリオです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
-		<entry source="Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser."
-		       text="開始フレームを過ぎたときに再生するシナリオです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Schedule system" text="スケジュールシステム" />
 		<entry source="Scope (all or server kind)" text="範囲(all またはサーバー種別)" />
 		<entry source="Seconds" text="秒" />

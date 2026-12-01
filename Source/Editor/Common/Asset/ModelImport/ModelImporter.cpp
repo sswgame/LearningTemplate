@@ -501,7 +501,7 @@ namespace sw::editor
                     float32                    morphDuration = 0.0f;
                     AnimationRawClip           rawClip;
                     task._bChannelsRead = ModelImportAnimation::readMorphWeightCurves( *task._pAnimation, rule._animationSampleRate, listMorphCurve, morphDuration ) &&
-                                          ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, morphDuration, rawClip );
+                                          ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, Duration::fromSeconds( morphDuration ), rawClip );
                     if ( task._bChannelsRead == false )
                         return;
                     for ( const AnimationClipCurve& curve : listMorphCurve )
@@ -1236,7 +1236,7 @@ namespace sw::editor
             if ( MeshAssetFormat::isMeshAssetPath( item._relativePath ) )
                 continue; // 원본이 아니다 — 캐시가 다시 읽는다
             item._bHandled                = true;
-            const AbsolutePath sourcePath = batch._pAssetPaths->getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 작업 도메인 사본은 실행 뿌리 아래다
+            const AbsolutePath sourcePath = batch._assetPaths.getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 작업 도메인 사본은 실행 뿌리 아래다
             if ( makeImportedModelPath( sourcePath ).empty() )
                 SW_LOG_WARNING_ID( "ModelImporter.ModelSourcesMustUnder", "Model sources must be under `%#` to be imported: %#", ModelImporter::kRawFolder, item._relativePath );
             else
@@ -1249,7 +1249,7 @@ namespace sw::editor
                             textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() );
         if ( bReady == false )
             return;
-        const ModelRawImporter importer{ *batch._pAssetPaths, config, textureConfig, batch._pTaskManager };
+        const ModelRawImporter importer{ batch._assetPaths, config, textureConfig, batch._pTaskManager };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
 
         // 다시 임포트한 원본이 놓은 옛 키의 공유 파일을 거둔다. 잡의 묶음은 차례로 돌아 이 도메인에 쓰는 다른 임포트가 지금 없다.
@@ -1257,7 +1257,7 @@ namespace sw::editor
         for ( const AssetSourceBatchEntry& entry : listEntry )
         {
             const string&      relativePath = batch._listItem[entry._itemIndex]._relativePath;
-            const AbsolutePath domain       = ImportedAssetStore::findDomainFolder( batch._pAssetPaths->getRootFolderPathFor( relativePath ).join( relativePath ) );
+            const AbsolutePath domain       = ImportedAssetStore::findDomainFolder( batch._assetPaths.getRootFolderPathFor( relativePath ).join( relativePath ) );
             if ( domain.empty() == false )
                 VectorUtil::addUnique( listDomain, domain );
         }

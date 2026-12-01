@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Memory/Memory.h"
@@ -243,12 +244,12 @@ namespace sw
         float32 _flowSpeed;
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
         Radians _flowDirection;
-        PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Meta = "Color", Tooltip = "sRGB; alpha = opacity at the shore" )
-        float4 _shallowColor;
-        PROPERTY( Category = "Shading", DisplayName = "Deep Color", Meta = "Color", Tooltip = "sRGB; alpha = opacity in deep water" )
-        float4 _deepColor;
-        PROPERTY( Category = "Shading", DisplayName = "Sky Color", Meta = "Color", Tooltip = "Reflected at grazing angles (fresnel)" )
-        float4 _skyColor;
+        PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
+        SRGBColor _shallowColor;
+        PROPERTY( Category = "Shading", DisplayName = "Deep Color", Tooltip = "Alpha = opacity in deep water" )
+        SRGBColor _deepColor;
+        PROPERTY( Category = "Shading", DisplayName = "Sky Color", Tooltip = "Reflected at grazing angles (fresnel)" )
+        SRGBColor _skyColor;
         PROPERTY( Category = "Shading", DisplayName = "Deep Depth", Min = 0.01, Units = m, Tooltip = "Depth where the deep color is reached" )
         float32 _deepDepth;
         PROPERTY( Category = "Shading", DisplayName = "Foam Width", Min = 0.0, Units = m, Tooltip = "Shore foam where the water is shallower than this" )
@@ -257,8 +258,8 @@ namespace sw
         float32 _rippleStrength;
         PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
         bool _bUnderwaterFog;
-        PROPERTY( Category = "Underwater", DisplayName = "Fog Color", Meta = "Color" )
-        float4 _fogColor;
+        PROPERTY( Category = "Underwater", DisplayName = "Fog Color" )
+        SRGBColor _fogColor;
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
         float32 _fogDensity;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Surface", Tooltip = "Surface mesh the cook baked for this water (written by the cook, empty in source scenes)" )

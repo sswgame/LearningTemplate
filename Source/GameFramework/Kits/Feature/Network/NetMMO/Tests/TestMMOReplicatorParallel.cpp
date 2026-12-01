@@ -9,6 +9,7 @@
 #include "Engine/Scene/StreamingCellGrid.h"
 
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "GameFramework/Kits/Feature/Network/NetMMO/Tests/MMOTestKind.h"
 
 // MMO 관심 영역의 관찰자별 계산을 작업 스레드에 나눠도 결과가 같은가 — 결정적인 루프백 망에서 한 스레드 · 여러 스레드로 같은 판을 돌려
 // 관찰자가 받은 바이트를 비교한다(관찰자마다 독립이라 보낸 내용이 바이트까지 같아야 한다).
@@ -63,18 +64,18 @@ namespace
             SW_EXPECT_TRUE( StreamingCellGrid::tryCreate( cellGridDef, cellGrid ) );
             SW_EXPECT_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid ) );
             server.setTaskManager( pTaskManager, 1 );
-            const auto placeEntities = [&server]( uint32 tick )
+            const auto placeNetObjects = [&server]( uint32 tick )
             {
                 for ( uint32 index = 0; index < 600; ++index )
                 {
-                    server.setEntity( MMOEntity{
-                        vector<uint8>{ static_cast<uint8>( ( index + tick ) % 7u ) },
+                    server.setNetObject( MMONetObject{
+                        test::kMMOCrateType, vector<uint8>{ static_cast<uint8>( ( index + tick ) % 7u ) },
                         AbsolutePosition{ float3{ static_cast<float32>( index % 30 ) * 15.0f, 0.0f, static_cast<float32>( index / 30 ) * 15.0f } },
-                        index, 1, 1.0f + static_cast<float32>( index % 3 ) } );
+                        index, 1.0f + static_cast<float32>( index % 3 ) } );
                 }
             };
-            placeEntities( 0 );
-            // 관찰자마다 자기 엔티티(1000 + n)가 맵 위 다른 자리에서 천천히 움직인다.
+            placeNetObjects( 0 );
+            // 관찰자마다 자기 복제 객체(1000 + n)가 맵 위 다른 자리에서 천천히 움직인다.
             for ( int32 index = 0; index < kClientCount; ++index )
             {
                 server.setObserver( index, 1000u + static_cast<uint32>( index ) );
@@ -85,13 +86,13 @@ namespace
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
                 if ( tick % 4 == 0 )
-                    placeEntities( tick );
+                    placeNetObjects( tick );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    server.setEntity( MMOEntity{
-                        vector<uint8>{},
+                    server.setNetObject( MMONetObject{
+                        test::kMMOAvatarType, vector<uint8>{},
                         AbsolutePosition{ float3{ static_cast<float32>( index % 6 ) * 70.0f + static_cast<float32>( tick ), 0.0f, static_cast<float32>( index / 6 ) * 70.0f } },
-                        1000u + static_cast<uint32>( index ), 0, 2.0f } );
+                        1000u + static_cast<uint32>( index ), 2.0f } );
                 }
                 server.update( 1.0f / 20.0f );
                 cluster.step( 1.0 / 20.0 );

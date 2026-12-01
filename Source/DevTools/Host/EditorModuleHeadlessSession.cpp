@@ -25,7 +25,7 @@
     #include "Engine/Module/ModuleCatalog.h"
     #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
-    #include "ModuleAPI/Service/IModuleStateStore.h"
+    #include "ModuleAPI/Service/IModuleStateTable.h"
 
     #include "ModuleManager/ModuleCatalogLoader.h"
 
@@ -175,7 +175,7 @@ namespace sw
         engine::bindModuleSubsystems( services, false );
         if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>() )
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
-        if ( IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>() )
+        if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
             (void)services.bind( pStateStore ); // 새 범위라 겹치지 않는다
         api.bindService( &services );
         const auto initializeHeadless = [&api]( EditorHandle editor )

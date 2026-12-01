@@ -68,9 +68,10 @@ namespace sw
         }
 
         /**
-         * @brief 일을 넣습니다. 시작 전이거나 `stop` 이 불린 뒤면 false 이고 @p job 은 옮겨지지 않습니다(부르는 쪽이 실패로 끝낸다).
+         * @brief 일을 넣습니다. 받으면 @p job 을 옮겨 가고 true, 시작 전이거나 `stop` 이 불린 뒤면 false 이고 @p job 은 그대로입니다(부르는 쪽이 실패로 끝낸다).
+         * @details 왼값 참조로 받아 "거절하면 옮기지 않는다" 를 형식이 진다. rvalue 로 받으면 그 약속이 주석에만 있어 구현이 바뀌면 부르는 쪽이 빈 값을 쓴다.
          */
-        [[nodiscard]] bool submit( TJob&& job )
+        [[nodiscard]] bool submit( TJob& job )
         {
             {
                 ScopedLock<mutex> lock{ _mutex };

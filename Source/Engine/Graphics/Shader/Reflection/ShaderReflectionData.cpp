@@ -33,7 +33,7 @@ namespace sw
             {
                 vector_reference<const uint8> spirv;
                 if ( WebGPUShaderContainer::findSpirv( bytecode, spirv ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the WGSL_WebGPU bytecode is not a WebGPU shader container" } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the WebGPU bytecode is not a WebGPU shader container" } );
                 expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( vector<uint8>( spirv.begin(), spirv.end() ) );
                 if ( reflected.has_value() == false )
                     return reflected;
@@ -55,15 +55,15 @@ namespace sw
         };
     } // namespace
 
-    expected<ShaderReflectionData> ShaderReflectionData::reflect( const vector<uint8>& bytecode, ShaderTargetFormat targetFormat )
+    expected<ShaderReflectionData> ShaderReflectionData::reflect( const vector<uint8>& bytecode, RHIBackend targetFormat )
     {
         if ( bytecode.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with empty bytecode" } );
 
         switch ( targetFormat )
         {
-            case ShaderTargetFormat::DXBC_D3D11:
-            case ShaderTargetFormat::DXIL_D3D12:
+            case RHIBackend::DirectX11:
+            case RHIBackend::DirectX12:
 #if defined( SW_PLATFORM_WINDOWS )
                 return ShaderReflectionUtil::reflectDx( bytecode, targetFormat );
 #elif defined( SW_PLATFORM_POSIX )
@@ -71,12 +71,12 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-            case ShaderTargetFormat::SPIRV_Vulkan:
-            case ShaderTargetFormat::SPIRV_OpenGL:
+            case RHIBackend::Vulkan:
+            case RHIBackend::OpenGL:
                 return ShaderReflectionUtil::reflectSPIRV( bytecode );
-            case ShaderTargetFormat::WGSL_WebGPU:
+            case RHIBackend::WebGPU:
                 return ShaderReflectionInternal::reflectWebGPU( bytecode );
-            case ShaderTargetFormat::Count:
+            case RHIBackend::Count:
                 break;
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with an unknown shader target format" } );

@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import collections
 import functools
+import json
 import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
@@ -62,7 +63,7 @@ from lint.acronyms import find_bad_words
 from common.cpp_text import strip_comments_and_strings
 from lint.cpp_code import match_brace
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, is_under, read_staged_renames
+from lint.lint_scope import LintScope, is_under, list_files_with_text, read_parent_texts, read_staged_renames, read_text
 from lint.name_collection import (
     CMAKE_FUNCTION_SHAPE, ENUM_CLASS_DECLARATION, PYTHON_SHAPES, collect_declarations, collect_path_names, collect_script_declarations, declares_names,
     is_cmake_path, is_external_name, list_file_names, list_path_names, split_lower_words, split_words,
@@ -484,6 +485,24 @@ class NamingWordsRule(LintRule):
 
     def selects(self, path: str) -> bool:
         return declares_names(path)
+
+    def find_table_reach(self, table: str) -> list[str] | None:
+        """
+        이름 이력 표는 바뀐 옛 이름이 경로나 글에 든 파일에만 닿는다 — 옛 이름은 글 · 경로의 그 철자 그대로만 맞는다(`find_banned_names` · `find_word_problem`).
+        이 표는 갈래마다 줄을 더해 커밋 훅이 저장소 전체를 돌던 가장 잦은 까닭이었다. 겹친 이름은 표 차례로 고르므로 남은 이름의 차례가 바뀌면 저장소 전체다.
+        """
+        if table != self.get_table("BannedNames"):
+            return super().find_table_reach(table)
+        try:
+            new, *list_old = [json.loads(text)["_bannedNames"] for text in [read_text(self.root / table), *read_parent_texts(self.root, table)]]
+        except (TypeError, ValueError, KeyError):
+            return None
+        set_name: set[str] = set()
+        for old in list_old:
+            if [name for name in old if name in new] != [name for name in new if name in old]:
+                return None
+            set_name.update(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
+        return list_files_with_text(self.root, set_name)
 
     def inspect(self, file: SourceFile) -> list[Row]:
         if not file.path.startswith("Source/") or not file.path.endswith(ENGINE_CPP_SUFFIXES):

@@ -34,7 +34,7 @@
 					                           _localScale="1,1,1"
 					                           _attachOwner="None"
 					                           _attachComponent="None"
-					                           _color="1,0.95,0.85"
+					                           _color="1,0.95,0.85,1"
 					                           _intensity="1.3"
 					                           _ambient="0.35"
 					                           _shadowExtent="40"

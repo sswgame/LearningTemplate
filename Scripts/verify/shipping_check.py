@@ -12,6 +12,9 @@ Scripts/verify/shipping_check.py
 | `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 를 `APP_RUN_SECONDS` 동안 돌린 뒤 창을 닫는다(WM_CLOSE) | 그동안 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(`ArgumentList.xxx` 의 쓰는 구성 Dev · Test · AndroidDev — `-test` · `-scenario=x` · `-EnableEditor` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
 | `Ninja-Shipping-Server` | `Server` 를 `SERVER_RUN_SECONDS` 동안 돌린 뒤 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그동안 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일>` 을 `APP_RUN_SECONDS` 동안 돌린 뒤 창을 닫는다 | 0 으로 끝나고 파일이 생겼다 |
+| `Ninja-Shipping` | 리플레이 재생 검증: `App -unattended -replay=<녹화 파일> -replayExit` | 스스로 0 으로 끝난다(끝까지 기록과 같은 해시) |
+| `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
 
 `Ninja-Shipping-Client` 는 띄우지 않는다 — `Ninja-Shipping` 이 대상 종류를 비워 두면 정적 모듈 구성(배포는 늘 정적)은 Client 로 풀려
 (`cmake/Modules/Config/DerivedOptions.cmake` 의 SW_TARGET_TYPE), `SW_TARGET_TYPE=Client` 하나만 더한 그 프리셋은 같은 구성을 두 번 짓는다(병합 뒤 build 단계 29 분).
@@ -37,8 +40,10 @@ import signal
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 from common import app_arguments
+from common.app_exit_codes import AppExitCode
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
@@ -58,6 +63,14 @@ SERVER_RUN_SECONDS = 6.0
 #: 등록되지 않은 철자를 받았을 때 명령줄이 남기는 오류(`CommandLine::parseArgumentLine` — 뒤에 받은 키 `-name` 이 붙는다).
 UNKNOWN_ARGUMENT_ERROR = "No argument matches"
 LOG_LINE_PATTERN = re.compile(r"\[(Error|Warning)\]")
+#: 리플레이 재생 실행이 스스로 끝나기를 기다리는 상한(초) — 녹화 길이(APP_RUN_SECONDS)와 두 번의 기동을 덮는다. 끝나면 바로 돌아온다.
+REPLAY_PLAY_TIMEOUT_SECONDS = APP_RUN_SECONDS * 2 + EXIT_TIMEOUT_SECONDS
+#: `.swreplay` 머리의 판 칸 위치(`ReplayFile` — `[표 SWRP][판 u32][빌드 id u64][CRC]`).
+REPLAY_VERSION_OFFSET = 4
+#: 잘림 줄이 녹화 파일 끝에서 떼는 바이트 수.
+REPLAY_CUT_BYTES = 5
+#: `-replay` 파일을 읽기 경계가 거절했을 때 리플레이 세션이 남기는 오류(`ReplaySubsystem::startLaunchRequest`).
+REPLAY_REFUSED_ERROR = "-replay could not read"
 #: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
 TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE\(\s*[^,]+?,\s*(gv_\w+)")
 
@@ -115,16 +128,16 @@ def close_process_window(process: subprocess.Popen[bytes]) -> None:
         process.terminate()
 
 
-def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
-    """배포 App 을 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
-    log_path = make_log_path(project_root, preset, "App")
+def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
+    """배포 App 을 @p list_extra 인자로 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
+    log_path = make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
-        return SmokeResult(f"App ({preset})", log_path, False, f"{executable} is missing")
-    process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path)], cwd=project_root)
+        return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
+    process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root)
     try:
         process.wait(timeout=APP_RUN_SECONDS)
-        return SmokeResult("App", log_path, False, f"exited early with {process.returncode}")
+        return SmokeResult(name, log_path, False, f"exited early with {process.returncode}")
     except subprocess.TimeoutExpired:
         pass
     close_process_window(process)
@@ -132,8 +145,83 @@ def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeRe
         exit_code = process.wait(timeout=EXIT_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         process.kill()
-        return SmokeResult("App", log_path, False, f"did not exit within {EXIT_TIMEOUT_SECONDS}s after close")
-    return SmokeResult("App", log_path, exit_code == 0, f"exit code {exit_code}")
+        return SmokeResult(name, log_path, False, f"did not exit within {EXIT_TIMEOUT_SECONDS}s after close")
+    return SmokeResult(name, log_path, exit_code == 0, f"exit code {exit_code}")
+
+
+def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
+    """배포 App 을 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
+    return launch_and_close_app(project_root, "App", [], preset)
+
+
+def find_replay_path(project_root: Path, suffix: str = "") -> Path:
+    """리플레이 줄의 파일. 녹화 줄이 쓰고 뒤 줄들이 읽거나(@p suffix 없음) 고친 사본을 둔다."""
+    return get_build_dir(SHIPPING_CLIENT_PRESET, project_root) / "Testing" / "Logs" / f"ShippingCheck.replay{suffix}.swreplay"
+
+
+def run_replay_record(project_root: Path) -> SmokeResult:
+    """배포 App 이 `-replayRecord` 로 첫 씬부터 기록하고, 창을 닫을 때 그 파일을 쓰는지 본다."""
+    replay_path = find_replay_path(project_root)
+    replay_path.unlink(missing_ok=True)  # 지난 실행의 파일을 이번 기록으로 읽지 않게
+    result = launch_and_close_app(project_root, "ReplayRecord", [app_arguments.option("replayRecord", replay_path)])
+    if result.passed and (replay_path.is_file() is False or replay_path.stat().st_size == 0):
+        return SmokeResult(result.name, result.log_path, False, f"{result.reason}, but {replay_path} was not written")
+    return result
+
+
+def run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, list_expected_error: list[str]) -> SmokeResult:
+    """배포 App 을 `-replay` · `-replayExit` 로 띄워 스스로 끝나기를 기다린다. 종료 코드가 @p expected_code 이고 기대한 오류 글이 모두 로그에 있으면 통과다."""
+    preset = SHIPPING_CLIENT_PRESET
+    log_path = make_log_path(project_root, preset, name)
+    executable = get_bin_dir(preset, project_root) / executable_name("App")
+    if executable.is_file() is False:
+        return SmokeResult(name, log_path, False, f"{executable} is missing")
+    if replay_path.is_file() is False:
+        return SmokeResult(name, log_path, False, f"{replay_path} is missing (the ReplayRecord line writes it)")
+    result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replay", replay_path),
+                          app_arguments.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS)
+    log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+    list_missing = [text for text in list_expected_error if text not in log_text]
+    passed = result.launched and not result.timed_out and result.return_code == expected_code and not list_missing
+    reason = "timed out" if result.timed_out else f"exit code {result.return_code} (expected {expected_code})"
+    if list_missing:
+        reason += f", log lacks: {' | '.join(list_missing)}"
+    return SmokeResult(name, log_path, passed, reason, list_expected_error)
+
+
+def run_replay_play(project_root: Path) -> SmokeResult:
+    """녹화 줄의 파일을 틀어 끝까지 기록과 같은 해시로 돌고 0 으로 끝나는지 본다."""
+    return run_replay_app(project_root, "ReplayPlay", find_replay_path(project_root), AppExitCode.Passed, [])
+
+
+def run_replay_copy(project_root: Path, name: str, suffix: str, alter: Callable[[bytearray], bytes], list_expected_error: list[str]) -> SmokeResult:
+    """녹화 파일을 @p alter 로 고친 사본을 틀어, 읽기 경계가 거절하고 `LoadError` 로 끝나는지 본다."""
+    source = find_replay_path(project_root)
+    if source.is_file() is False:
+        return SmokeResult(name, source, False, f"{source} is missing (the ReplayRecord line writes it)")
+    copy_path = find_replay_path(project_root, suffix)
+    copy_path.write_bytes(alter(bytearray(source.read_bytes())))
+    return run_replay_app(project_root, name, copy_path, AppExitCode.LoadError, list_expected_error)
+
+
+def cut_replay_end(data: bytearray) -> bytes:
+    """끝 표시(표 · 덩이 수 · CRC 12 바이트)의 가운데를 자른다."""
+    return bytes(data[:-REPLAY_CUT_BYTES])
+
+
+def raise_replay_version(data: bytearray) -> bytes:
+    """머리의 판 칸(`[표 SWRP][판 u32]`, 리틀 엔디언)을 하나 올린다 — 새 빌드가 쓴 파일이다."""
+    version = int.from_bytes(data[REPLAY_VERSION_OFFSET:REPLAY_VERSION_OFFSET + 4], "little")
+    data[REPLAY_VERSION_OFFSET:REPLAY_VERSION_OFFSET + 4] = (version + 1).to_bytes(4, "little")
+    return bytes(data)
+
+
+def run_replay_truncated(project_root: Path) -> SmokeResult:
+    return run_replay_copy(project_root, "ReplayTruncated", ".truncated", cut_replay_end, ["is not read: the end mark is cut", REPLAY_REFUSED_ERROR])
+
+
+def run_replay_newer_version(project_root: Path) -> SmokeResult:
+    return run_replay_copy(project_root, "ReplayNewerVersion", ".newer", raise_replay_version, ["is not read: the bytes were written by a newer build", REPLAY_REFUSED_ERROR])
 
 
 def send_shutdown_signal(process: subprocess.Popen) -> None:
@@ -270,7 +358,10 @@ def report_log_lines(result: SmokeResult) -> int:
 
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
-    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET))
+    # 리플레이 넷은 이 차례로 돈다 — 녹화 줄이 쓴 파일을 뒤 셋이 읽는다.
+    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
+                (run_replay_record, SHIPPING_CLIENT_PRESET), (run_replay_play, SHIPPING_CLIENT_PRESET), (run_replay_truncated, SHIPPING_CLIENT_PRESET),
+                (run_replay_newer_version, SHIPPING_CLIENT_PRESET))
     if skip_build is False:
         list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if build_preset(project_root, preset) is False]
         if list_failed_build:

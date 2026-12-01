@@ -123,7 +123,7 @@
 					                           _attachOwner="None"
 					                           _attachOwnerID="0"
 					                           _attachComponent="None"
-					                           _color="1,0.86,0.66"
+					                           _color="1,0.86,0.66,1"
 					                           _intensity="1.5"
 					                           _ambient="0.32"
 					                           _shadowExtent="30"
@@ -543,7 +543,7 @@
 					                          _weatherDataPath="guid:a22d406ba44b947011325e356b55aa55"
 					                          _regionID="frontier"
 					                          _regionBaseTemperature="22"
-					                          _secondsPerDay="1440"
+					                          _dayLengthSeconds="1440"
 					                          _witnessSightRange="12"
 					                          _startingMoney="20" _honorTierSound="WesternHonorTier">
 						<_arrEventSound>

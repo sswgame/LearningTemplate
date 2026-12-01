@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Camera/CinematicCameraComponent.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -149,12 +150,12 @@ namespace sw
         return pManager != nullptr ? pManager->getCameraRegistry().selectCamera( CameraRole::Game ) : nullptr;
     }
 
-    BlendCurveDef CinematicCameraComponent::makeCinematicBlend( float32 seconds ) const
+    BlendCurveDef CinematicCameraComponent::makeCinematicBlend( Duration duration ) const
     {
         BlendCurveDef blend;
-        SW_ASSERT( seconds > 0.0f ); // 호출부가 0 이하(끊어 바꿈)를 먼저 걸러 보낸다. 0 으로 맞춰 컷으로 돌지 않는다
+        SW_ASSERT( duration > Duration::zero() ); // 호출부가 0 이하(끊어 바꿈)를 먼저 걸러 보낸다. 0 으로 맞춰 컷으로 돌지 않는다
         blend._curve           = _cinematicBlendCurve;
-        blend._durationSeconds = Duration::fromSeconds( seconds );
+        blend._durationSeconds = duration;
         return blend;
     }
 
@@ -177,15 +178,15 @@ namespace sw
                 SW_LOG_WARNING_ID( "CinematicCamera.SequenceCutAsksCamera", "Sequence cut '%#' asks for camera preset '%#' that '%#' does not have", signal._item._name.c_str(), signal._item._preset.c_str(),
                                    pTarget->getName().c_str() );
             // 다른 카메라에서 넘어오면 그 화면에서 이 프리셋의 블렌드로 섞는다. 같은 카메라면 디렉터가 이미 지금 화면에서 섞는다. 컷이 블렌드 시간을 정했으면 그쪽이 이긴다(아래).
-            if ( bActivated && bFromOtherCamera && signal._blendSeconds <= 0.0f )
+            if ( bActivated && bFromOtherCamera && signal._blendSeconds <= Duration::zero() )
                 pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), pDirector->getCatalog().getBlend( hashed_string{}, presetID ) );
         }
         // 컷 항목의 섞임(`SequenceTrackItem::_easeInFrames` · 곡선) — 앞 컷 화면에서 섞어 들어온다(언리얼 Camera Cut 섹션의 Ease In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊는다.
-        if ( pDirector != nullptr && bFromOtherCamera && signal._blendSeconds > 0.0f )
+        if ( pDirector != nullptr && bFromOtherCamera && signal._blendSeconds > Duration::zero() )
         {
             BlendCurveDef blend{};
             blend._curve           = signal._blendCurve;
-            blend._durationSeconds = Duration::fromSeconds( signal._blendSeconds );
+            blend._durationSeconds = signal._blendSeconds;
             pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), blend );
         }
         _currentCutCamera = pTarget->getHandle();
@@ -205,7 +206,7 @@ namespace sw
         // 연출 동안 세이브를 막는다(언리얼 · 유니티 게임도 컷신 중 세이브를 받지 않는다). 게임 인스턴스가 없는 씬(에디터 미리보기)에는 막을 세이브가 없다.
         if ( SaveLock* const pSaveLock = game::findSubsystem<SaveLock>() )
             _saveBlock = pSaveLock->block( "cinematic" );
-        if ( signal._blendSeconds <= 0.0f )
+        if ( signal._blendSeconds <= Duration::zero() )
             return;
         // 게임 카메라 화면에서 첫 컷으로 섞어 들어간다(언리얼 시퀀스 Blend In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊어 바꾼다.
         const CameraComponent*   pGameCamera          = findGameCamera();
@@ -223,7 +224,7 @@ namespace sw
         const CameraComponent*   pCutCamera = pLastCut != nullptr ? pLastCut->getComponent<CameraComponent>() : nullptr;
         _currentCutCamera                   = GameObjectHandle{};
         _saveBlock.reset();
-        if ( signal._blendSeconds <= 0.0f || pCutCamera == nullptr )
+        if ( signal._blendSeconds <= Duration::zero() || pCutCamera == nullptr )
             return;
         // 마지막 컷 화면에서 게임 카메라로 섞어 나온다(언리얼 시퀀스 Blend Out). 게임 카메라를 움직이는 쪽(디렉터 · 카메라 매니저)이 섞는다.
         CameraComponent* pGameCamera = findGameCamera();

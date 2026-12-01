@@ -230,6 +230,13 @@ namespace sw
         const CameraDepthOfFieldValues& getDepthOfField() const { return _depthOfField; }
         /** @brief 피사계 심도 렌즈 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyLensToCamera`). */
         void setDepthOfField( const CameraDepthOfFieldValues& values ) { _depthOfField = values; }
+        /**
+         * @brief 카메라 가림 구멍입니다(xy 원 중심 — 뷰 UV, 왼쪽 위 원점, z 반지름 · w 가장자리 폭 — 화면 높이 비율). 반지름 0 이면 없습니다. 저장하지 않습니다.
+         * @details 카메라 디렉터의 `<Occlusion mode="Hole">` 이 대상의 화면 자리로 프레임마다 쓰고, 렌더 뷰가 패스 상수 `g_CameraOcclusionHole` 로 나른다.
+         *          구멍 방식으로 표시된 메시(`MeshComponent::setCameraFade`)만 이 원 안에서 디더로 지워진다.
+         */
+        const float4& getOcclusionHole() const { return _occlusionHole; }
+        void          setOcclusionHole( const float4& hole ) { _occlusionHole = hole; }
 
         /**
          * @brief 렌즈 시프트(투영 중심을 화면 크기 비율만큼 옮기는 값)입니다. +x 는 보는 곳을 오른쪽으로, +y 는 위로 옮긴다(유니티 `Camera.lensShift`).
@@ -281,7 +288,8 @@ namespace sw
         PROPERTY( Category = "Lens", DisplayName = "Depth Of Field", Tooltip = "Focus distance and aperture read by depth of field" )
         CameraDepthOfFieldValues _depthOfField;
         PROPERTY( Category = "Lens", DisplayName = "Lens Shift", Tooltip = "Projection centre shift as a fraction of the screen; +x moves the view right, +y up" )
-        float2 _lensShift;
+        float2              _lensShift;
+        SW_TRANSIENT float4 _occlusionHole; ///< 카메라 가림 구멍(저장하지 않는다, `setOcclusionHole`)
         PROPERTY( Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
         bool                _bOrthographic;
         SW_TRANSIENT uint64 _cutFrame;                                       ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)

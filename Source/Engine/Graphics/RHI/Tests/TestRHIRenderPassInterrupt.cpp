@@ -31,7 +31,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, TransitionInsideOpenPassIsReported )
     context.prepareTextureForShaderRead( RHITextureHandle{ 1 } );
     SW_EXPECT_FALSE( context.isRenderPassOpen() ); // 닫기는 그대로 한다
     SW_EXPECT_EQUAL( 1u, context._endNativeCount );
-    context.draw( 3 );
+    context.draw( 3, 0 );
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
 }
 
@@ -43,7 +43,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, TransitionAfterEndRenderPassIsSilent )
 
     context.prepareTextureForShaderRead( RHITextureHandle{ 1 } ); // 입력은 패스 전에 건다
     context.beginRenderPass( backBufferPass() );
-    context.draw( 3 );
+    context.draw( 3, 0 );
     context.endRenderPass();
     context.dispatchCompute( 1, 1, 1 );
     context.beginRenderPass( backBufferPass() );
@@ -63,7 +63,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullColorTargetIsRejected )
     context.beginRenderPass( RHIRenderPassBeginInfo::color( RHITextureHandle{ 0 }, RHIRenderPassLoadOp::Clear ) ); // 컬러 핸들 0
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
     SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
-    context.draw( 3 );
+    context.draw( 3, 0 );
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
 }
 
@@ -85,12 +85,12 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassResumesWithoutNativeEndAn
     test::FakeRHICommandContext context{ device };
 
     context.beginRenderPass( backBufferPass() );
-    context.draw( 3 );
+    context.draw( 3, 0 );
     context.suspendRenderPass();
     SW_EXPECT_FALSE( context.isRenderPassOpen() ); // 논리 패스는 닫혔다
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
     SW_EXPECT_TRUE( context.isRenderPassOpen() );
-    context.draw( 3 );
+    context.draw( 3, 0 );
     context.endRenderPass();
     SW_EXPECT_EQUAL( 1u, context._beginNativeCount );
     SW_EXPECT_EQUAL( 1u, context._endNativeCount );

@@ -217,7 +217,7 @@ namespace sw
 
     void ScheduleSimulation::update( const WorldClock& clock )
     {
-        const float32 minuteOfDay = MathUtil::clamp( clock.getHour() * 60.0f, 0.0f, static_cast<float32>( kScheduleMinutesPerDay - 1 ) + 0.999f );
+        const float32 minuteOfDay = MathUtil::clamp( clock.getHour() * static_cast<float32>( constant::time::kMinutesPerHour ), 0.0f, static_cast<float32>( kScheduleMinutesPerDay - 1 ) + 0.999f );
         const int32   wholeMinute = static_cast<int32>( minuteOfDay );
         advanceTo( clock.getDay() * kScheduleMinutesPerDay + wholeMinute );
         _minuteFraction = minuteOfDay - static_cast<float32>( wholeMinute );
@@ -618,7 +618,7 @@ namespace sw
             {
                 const ScheduleBlockDef&  block   = routine._listBlock[static_cast<size_t>( blockIndex )];
                 ScheduleConditionContext context = makeContext( npcIndex, day, routineKey );
-                context._phase                   = WorldClock::computePhaseAt( _settings._clock, static_cast<float32>( block._startMinute ) / 60.0f );
+                context._phase                   = WorldClock::computePhaseAt( _settings._clock, static_cast<float32>( block._startMinute ) / static_cast<float32>( constant::time::kMinutesPerHour ) );
                 if ( routine._condition.matches( context ) == false )
                     continue;
                 context._chanceKey = ScheduleHash::mixKey( routineKey, static_cast<uint32>( blockIndex ) );
@@ -675,7 +675,7 @@ namespace sw
             {
                 const ScheduleBlockDef&  block   = event._listBlock[static_cast<size_t>( blockIndex )];
                 ScheduleConditionContext context = makeContext( npcIndex, day, eventKey );
-                context._phase                   = WorldClock::computePhaseAt( _settings._clock, static_cast<float32>( block._startMinute ) / 60.0f );
+                context._phase                   = WorldClock::computePhaseAt( _settings._clock, static_cast<float32>( block._startMinute ) / static_cast<float32>( constant::time::kMinutesPerHour ) );
                 if ( event._condition.matches( context ) == false )
                     continue;
                 context._chanceKey = ScheduleHash::mixKey( eventKey, static_cast<uint32>( blockIndex ) );
@@ -763,7 +763,7 @@ namespace sw
                 // 블록 없는 시간의 활동(`idle`)은 카탈로그가 집 활동만 받는다(`ScheduleCatalog::readNPC`) — 돌아다니기는 늘 블록의 것이다.
                 SW_ASSERT( pBlock != nullptr );
                 const int32   stepMinutes = MathUtil::max( 1, pBlock->_wanderMinutes );
-                const float32 radius      = pBlock->_radius >= 0.0f ? pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
+                const float32 radius      = pBlock->_radius.has_value() ? *pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
                 const uint32  npcKey      = ScheduleHash::computeNameKey( def._id );
                 for ( int32 hopStart = startMinute; hopStart < endMinute; hopStart += stepMinutes )
                 {

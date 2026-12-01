@@ -80,7 +80,7 @@ namespace
 
     struct NavTileStreamingTestUtil
     {
-        /** @brief 씬 컴포넌트 하나짜리 엔티티입니다. */
+        /** @brief 씬 컴포넌트 하나짜리 씬 오브젝트입니다. */
         static SceneDocument::SceneObjectNode makeNode( uint64 fileID, const utf8* pName, const utf8* pPosition )
         {
             SceneDocument::SceneObjectNode node{};

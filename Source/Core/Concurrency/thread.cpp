@@ -4,6 +4,13 @@
 
 #include "Core/Concurrency/mutex.h"
 
+#include <cfenv>
+#if defined( SW_X64 )
+    #include <xmmintrin.h>
+#elif defined( SW_ARM64 ) && defined( _MSC_VER )
+    #include <float.h>
+#endif
+
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Foundation/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
@@ -124,8 +131,29 @@ namespace sw
 #endif
     }
 
+    void ThreadUtil::setSimulationFloatingPointMode()
+    {
+        (void)std::fesetround( FE_TONEAREST );
+#if defined( SW_X64 )
+        constexpr uint32 kFlushToZero      = 0x8000; // MXCSR FTZ
+        constexpr uint32 kFlushInputToZero = 0x0040; // MXCSR DAZ
+        _mm_setcsr( _mm_getcsr() & ~( kFlushToZero | kFlushInputToZero ) );
+#elif defined( SW_ARM64 ) && defined( _MSC_VER )
+        unsigned int control = 0;
+        (void)_controlfp_s( &control, _DN_SAVE, _MCW_DN );
+#elif defined( SW_ARM64 )
+        constexpr uint64 kFlushToZero = uint64{ 1 } << 24; // FPCR FZ
+        uint64           control      = 0;
+        __asm__( "mrs %0, fpcr" : "=r"( control ) );
+        control &= ~kFlushToZero;
+        __asm__( "msr fpcr, %0" : : "r"( control ) ); // 출력 없는 asm 은 GCC · Clang 이 지우지 않는다(암묵 volatile)
+#endif
+        // 웹(wasm)은 비정규 수 모드가 IEEE 그대로로 고정이다.
+    }
+
     void thread::notifyStarted()
     {
+        ThreadUtil::setSimulationFloatingPointMode();
         ThreadInternal::notifyAcquired( ThreadInternal::getJoinKey( std::this_thread::get_id() ) );
     }
 

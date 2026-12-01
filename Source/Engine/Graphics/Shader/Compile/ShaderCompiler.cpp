@@ -924,7 +924,7 @@ namespace sw
         }
     }
 
-    void ShaderCompiler::appendTargetDefines( vector<ShaderMacroDefine>& inoutList, ShaderTargetFormat targetFormat )
+    void ShaderCompiler::appendTargetDefines( vector<ShaderMacroDefine>& inoutList, RHIBackend targetFormat )
     {
         // 단계 바인딩 한도는 쿠킹 검사 · 장치 검사와 같은 CookContract 값이다. 셰이더는 API 이름 대신 이 값으로 칸을 뺀다(common.hlsli, 언리얼 Platform.ush 의 능력 매크로 자리).
         const auto appendLimitDefine = [&inoutList]( const utf8* pName, optional<uint32> limit )

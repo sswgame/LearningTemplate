@@ -151,6 +151,7 @@ namespace sw
 
     Material::Material( const CreateKey& )
         : _assetPath{}
+        , _assetIDHash{ 0 }
         , _desc{}
         , _data{}
         , _renderProxy{ MaterialRenderProxy::create() }
@@ -210,8 +211,9 @@ namespace sw
             ~InitStateFinish() { _material.setInitState( _bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); }
         } finishInitState{ *this };
 
-        _pRHIDevice = pRHI;
-        _assetPath  = assetRelativePath;
+        _pRHIDevice  = pRHI;
+        _assetPath   = assetRelativePath;
+        _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
         AssetLoadScope loadScope( "Material", assetRelativePath );
@@ -526,10 +528,10 @@ namespace sw
         syncRenderState( inputs );
         if ( _renderData == nullptr || _renderDataGeneration != _bufferGeneration.get() )
         {
-            shared_ptr<MaterialRenderData> data = sw::make_shared<MaterialRenderData>();
-            data->_bytes                        = _data._bytes;
-            data->_elementStride                = _elementStride;
-            const size_t slotCount              = MathUtil::min( _listMaterialTextureSRV.size(), static_cast<size_t>( shaderslot::kMaterialTextureCount ) );
+            shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
+            data->_bytes                            = _data._bytes;
+            data->_elementStride                    = _elementStride;
+            const size_t slotCount                  = MathUtil::min( _listMaterialTextureSRV.size(), static_cast<size_t>( shaderslot::kMaterialTextureCount ) );
             for ( size_t slot = 0; slot < slotCount; ++slot )
             {
                 data->_arrTextureSRV[slot] = _listMaterialTextureSRV[slot];
@@ -557,7 +559,7 @@ namespace sw
         _shaderLayoutCacheGeneration = inputs._shaderReflectionGeneration;
 
         ShaderReflectionData reflection{};
-        if ( reflectMaterialSchema( _desc._shaderPath, RHI::getShaderTargetFormat( backend ), reflection ) == false )
+        if ( reflectMaterialSchema( _desc._shaderPath, backend, reflection ) == false )
         {
             SW_LOG_ERROR_ID( "Material.ShaderReflectionMaterialNot", "Shader reflection for material '%#' not found ('%#') - clearing the bytes and not uploading.", _desc._name.c_str(), _desc._shaderPath.c_str() );
             discardBytesAfterLayoutError();
@@ -567,7 +569,7 @@ namespace sw
         return bAllPacked && _elementStride != 0;
     }
 
-    bool Material::reflectMaterialSchema( const string& shaderPath, ShaderTargetFormat targetFormat, ShaderReflectionData& outReflection )
+    bool Material::reflectMaterialSchema( const string& shaderPath, RHIBackend targetFormat, ShaderReflectionData& outReflection )
     {
         ShaderCompileDesc desc{};
         desc._source                      = ShaderSourceID{ shaderPath };
@@ -1264,8 +1266,13 @@ namespace sw
         rootParams._bTwoSidedLighting = _desc._bTwoSidedLighting != SW_FALSE;
         rootParams._blendPreset       = _desc._blendPreset;
         // 문턱값의 정본은 프로퍼티다(에디터가 고친다). Mask 가 아니면 칸은 쓰지 않는 값이라 기본값으로 둔다(읽을 때 다른 값은 오류다).
-        if ( _desc._alphaMode == MaterialAlphaMode::Mask && getScalarParameter( hashed_string( kAlphaCutoffProperty ), rootParams._alphaCutoff ) == false )
-            rootParams._alphaCutoff = _desc._alphaCutoff;
+        if ( _desc._alphaMode == MaterialAlphaMode::Mask )
+        {
+            float32 cutoff = _desc._alphaCutoff;
+            if ( getScalarParameter( hashed_string( kAlphaCutoffProperty ), cutoff ) == false )
+                cutoff = _desc._alphaCutoff;
+            rootParams._alphaCutoff = cutoff;
+        }
         XMLFields::writeEveryField( root, rootParams );
         MaterialXML::appendRenderProperties( root, _desc );
 
@@ -1396,7 +1403,7 @@ namespace sw
             }
 
             // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
-            if ( XMLFields::findFieldAttribute( root, rootParams, rootParams._alphaCutoff ) != nullptr )
+            if ( rootParams._alphaCutoff.has_value() )
             {
                 bool bApplied = false;
                 for ( MaterialProperty& prop : listProperty )
@@ -1406,7 +1413,7 @@ namespace sw
                     prop._value = to_string( desc._alphaCutoff );
                     bApplied    = true;
                 }
-                if ( bApplied == false && desc._alphaCutoff != MaterialRootParams{}._alphaCutoff )
+                if ( bApplied == false && desc._alphaCutoff != MaterialDef{}._alphaCutoff )
                 {
                     SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, kAlphaCutoffProperty );
                     return false;

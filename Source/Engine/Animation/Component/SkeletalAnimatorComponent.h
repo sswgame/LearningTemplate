@@ -73,9 +73,9 @@ namespace sw
     public:
         /**
          * @brief @p listClip 은 표본 순서의 클립이고 모두 있어야 합니다(빌린 포인터, 애니메이터의 클립 표가 소유).
-         * @param maxLODGrade 모든 표본을 섞는 가장 높은 LOD 등급(그래프 노드의 "max_lod")입니다. 넘으면 가장 무거운 표본 하나로 접습니다(-1 = 항상 섞는다).
+         * @param maxLODGrade 모든 표본을 섞는 가장 높은 LOD 등급(그래프 노드의 "max_lod")입니다. 넘으면 가장 무거운 표본 하나로 접습니다(비면 항상 섞는다).
          */
-        SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, int32 maxLODGrade );
+        SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade );
 
         float32  getPlayLength() const override { return _playLength; }
         LoopMode getDefaultLoopMode() const override { return LoopMode::Loop; }
@@ -109,7 +109,7 @@ namespace sw
         vector<float32>                    _listLength;
         vector<float32>                    _listWeight;
         float32                            _playLength;
-        int32                              _maxLODGrade; ///< 모든 표본을 섞는 가장 높은 LOD 등급(-1 = 항상)
+        optional<int32>                    _maxLODGrade; ///< 모든 표본을 섞는 가장 높은 LOD 등급(비면 항상)
         AnimationLODFade                   _lodFade;     ///< 섞는 가지의 LOD 가중치(0 이면 가장 무거운 표본 하나)
     };
 } // namespace sw

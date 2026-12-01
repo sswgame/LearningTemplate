@@ -7,7 +7,7 @@
  *            제공 키트 상수(`kProviderKit`)에서 나오고, 꺼내기는 그 묶음(`get` 필수 · `find` 선택)으로만 한다 — 범위는 게임 모듈에 보이지 않아(`findKitScope` 비공개)
  *            선언하지 않은 형식을 찾을 자리가 없다. 온라인 서버 키트의 `OnlineServerKit<OnlineKitRequired<…>, …>` 와 같은 꼴이다.
  *          - 기동(게임 서버를 세울 때)에 `verify` 로 필수 인터페이스를 확인해 없으면 오류로 멈춘다. 부를 때마다 `resolve` 로 묶음을 다시 받는다(들고 있지 않는다).
- *          `IModuleStateStore` 와 같은 자리다. 언리얼의 `IOnlineSubsystem::Get()` 을 서버 모듈에서 부르는 것과 같은 쓰임이다. App(클라이언트)에는 칸이 없다.
+ *          `IModuleStateTable` 와 같은 자리다. 언리얼의 `IOnlineSubsystem::Get()` 을 서버 모듈에서 부르는 것과 같은 쓰임이다. App(클라이언트)에는 칸이 없다.
  */
 #pragma once
 #include "Core/Container/span.h"

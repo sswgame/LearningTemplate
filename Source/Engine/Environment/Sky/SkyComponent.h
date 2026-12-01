@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
@@ -42,9 +43,9 @@ namespace sw
 
         /** @brief 지금 값입니다. */
         SkyGradient makeGradient() const;
-        void        setZenithColor( const float3& color ) { _zenithColor = color; }
-        void        setHorizonColor( const float3& color ) { _horizonColor = color; }
-        void        setGroundColor( const float3& color ) { _groundColor = color; }
+        void        setZenithColor( const SRGBColor& color ) { _zenithColor = color; }
+        void        setHorizonColor( const SRGBColor& color ) { _horizonColor = color; }
+        void        setGroundColor( const SRGBColor& color ) { _groundColor = color; }
         void        setIntensity( float32 intensity ) { _intensity = intensity; }
         /** @brief 적은 세기에 곱할 배율입니다(날씨 — 흐린 하늘). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setIntensityScale( float32 scale ) { _intensityScale = scale > 0.0f ? scale : 0.0f; }
@@ -60,12 +61,12 @@ namespace sw
         [[nodiscard]] static bool findSky( const GameObjectManager& manager, SkyGradient& outGradient );
 
     private:
-        PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Meta = "Color", Tooltip = "Color straight up (sRGB)" )
-        float3 _zenithColor;
-        PROPERTY( Category = "Sky", DisplayName = "Horizon Color", Meta = "Color", Tooltip = "Color at the horizon (sRGB)" )
-        float3 _horizonColor;
-        PROPERTY( Category = "Sky", DisplayName = "Ground Color", Meta = "Color", Tooltip = "Color straight down, below the horizon (sRGB)" )
-        float3 _groundColor;
+        PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Tooltip = "Color straight up (alpha unused)" )
+        SRGBColor _zenithColor;
+        PROPERTY( Category = "Sky", DisplayName = "Horizon Color", Tooltip = "Color at the horizon (alpha unused)" )
+        SRGBColor _horizonColor;
+        PROPERTY( Category = "Sky", DisplayName = "Ground Color", Tooltip = "Color straight down, below the horizon (alpha unused)" )
+        SRGBColor _groundColor;
         PROPERTY( Category = "Sky", DisplayName = "Intensity", Min = 0.0, Tooltip = "Multiplies the three colors" )
         float32 _intensity;
         PROPERTY( Category = "Sky", DisplayName = "Horizon Exponent", Min = 0.1, Tooltip = "Higher keeps the horizon color in a narrower band" )
@@ -85,8 +86,8 @@ namespace sw
         PROPERTY( Category = "Clouds", DisplayName = "Clouds", Tooltip = "Cloud layer drawn over the sky in any mode" )
         SkyClouds _clouds;
         // 구름 색은 sRGB 로 적어 여기 둔다. `SkyClouds::_color` 는 선형이라 `makeGradient` 가 풀어 채운다.
-        PROPERTY( Category = "Clouds", DisplayName = "Cloud Color", Meta = "Color", Tooltip = "Color multiplied onto the lit cloud (sRGB)" )
-        float3 _cloudColor;
+        PROPERTY( Category = "Clouds", DisplayName = "Cloud Color", Tooltip = "Color multiplied onto the lit cloud (alpha unused)" )
+        SRGBColor _cloudColor;
 
         SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         /// 지난번 `makeGradient` 가 구운 대기 LUT — 매질 · 땅 색이 같으면 다시 굽지 않는다(게임 스레드만 부른다). 캐시라 const 함수가 바꾼다.

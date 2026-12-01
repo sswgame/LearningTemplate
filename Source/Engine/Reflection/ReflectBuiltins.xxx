@@ -68,7 +68,7 @@ SW_REFLECT_BUILTIN_TYPE( MonotonicNanoseconds, sw::MonotonicNanoseconds, none, s
 // -----------------------------------------------------------------------------
 // 저장 전용 압축 타입
 // C++ 타입 칸에는 별칭(`sw::unorm8x4`)을 적습니다. 템플릿 이름(`NormalizedVector<unorm8, 4>`)의 쉼표가 매크로 인자를 나눕니다.
-// 줄을 더하면 `Core/Math/PackedValueTraits.h` 에 특수화가 있어야 합니다(없으면 SerializeContext 가 컴파일되지 않습니다).
+// 줄을 더하면 `Core/Math/PackedValues.h` 에 `PackedValueTraits` 특수화가 있어야 합니다(없으면 SerializeContext 가 컴파일되지 않습니다).
 // 줄 차례에 기대는 소비처는 없다 — 표마다 `ReflectBuiltinIndex` 로 줄을 찾고, 숫자 갈래는 형식(`ReflectBuiltinClass`) · Layout 칸이 정한다. 어디에 더해도 된다.
 // -----------------------------------------------------------------------------
 SW_REFLECT_BUILTIN_TYPE( half, sw::half, packed, sw, Packed, none, None, _ )
@@ -92,6 +92,8 @@ SW_REFLECT_BUILTIN_TYPE( Radians, sw::Radians, packed, sw, Packed, angle, Interp
 SW_REFLECT_BUILTIN_TYPE( EulerAngles, sw::EulerAngles, packed, sw, Packed, f32(_pitchRadians,_yawRadians,_rollRadians), None, _ )
 // 정수 2 성분(`Core/Math/VectorMath.h` int2 — 타일 · 셀 좌표). 성분은 float32 로 정확한 정수 범위(±(2^24 - 1))까지만 받는다.
 SW_REFLECT_BUILTIN_TYPE( int2, sw::int2, packed, sw, Packed, i32(_x,_y), State, _ )
+// 사람이 적는 sRGB 색(`Core/Math/Color.h`). 글은 `r,g,b,a`(0~1)이고 인스펙터는 색 선택기다(`PropertyDrawerSubsystem`). 선형 값은 `SRGBColor::toLinear` 로만 얻는다.
+SW_REFLECT_BUILTIN_TYPE( SRGBColor, sw::SRGBColor, packed, sw, Packed, f32(_r,_g,_b,_a), Interp|State, _ )
 
 // -----------------------------------------------------------------------------
 // std:: / 서드파티 컨테이너
@@ -108,3 +110,5 @@ SW_REFLECT_BUILTIN_CONTAINER( deque, Sequence, Deque, State )
 SW_REFLECT_BUILTIN_CONTAINER( array, Sequence, Array, State|Fixed )
 // 열거자로 색인하는 고정 배열(Core `EnumArray`)은 열거자 → 값 맵이다 — 텍스트 키가 열거자 이름이라 열거자를 끼워도 값이 밀리지 않는다(`EnumArrayWrapper`)
 SW_REFLECT_BUILTIN_CONTAINER( EnumArray, Map, EnumArray, Fixed )
+// 빈 값을 갖는 칸(`optional<T>`, `expected<T, Absent>` 의 별칭)은 원소가 0 · 1 개인 시퀀스다(`OptionalWrapper`). 글 형식은 원소를 칸의 값 하나로 쓰고, 비었으면 칸을 적지 않는다
+SW_REFLECT_BUILTIN_CONTAINER( optional, Sequence, Optional, State )

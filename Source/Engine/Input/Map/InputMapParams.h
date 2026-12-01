@@ -27,7 +27,7 @@ namespace sw
         Mouse,   ///< 마우스 버튼
     };
 
-    /** @brief `<InputMap>` 루트입니다. 더하는 파일(`appendFromAsset` · 묶음의 뒤 파일)은 `virtualCursor` 말고는 이 칸을 적지 않는다(`InputMap::loadBundle`). */
+    /** @brief `<InputMap>` 루트입니다. 더하는 파일(`appendFromAsset` · 묶음의 뒤 파일)은 `virtualCursor` 말고는 이 칸을 적지 않는다(`InputMap::loadSources`). */
     REFLECT()
     struct SW_API InputMapRootParams
     {
@@ -90,7 +90,7 @@ namespace sw
         PROPERTY()
         ActionTrigger _trigger{ ActionTrigger::Count }; ///< Count 는 "적지 않음"(단일 키 · 조합은 Pressed, 축 합성은 Down)
         PROPERTY()
-        InputActionValueType _valueType{ InputActionValueType::Boolean };
+        optional<InputActionValueType> _valueType{}; ///< 비면 바인딩이 정한다
     };
 
     /** @brief `<bind>` 입니다. `modifier` 를 적으면 단축키(수정 키 + 키)다. */

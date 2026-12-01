@@ -479,6 +479,42 @@ SW_TEST_CASE( RHITransferTest, FenceQueueRaisesWatermarkOnlyOverAContiguousPrefi
 }
 
 /**
+ * @brief [RHITransferTest] 두 큐(그래픽스 · 복사)의 작업이 한 줄에 섞여도 워터마크는 덜 끝난 큐에서 멈춘다(DX12 `retireCompletedTransfers` 의 판정 꼴)
+ * @details 작업마다 자기 큐의 펜스 값을 들고, 판정은 그 큐의 완료 값과 견준다. 복사 큐가 앞서 끝나도 먼저 낸 그래픽스 큐 작업이 끝나기 전에는 Complete 가 아니다.
+ *          변이: 판정이 큐를 가리지 않고 한 펜스 값만 보면 둘째 단언(복사만 끝남)에서 워터마크가 오른다.
+ */
+SW_TEST_CASE( RHITransferTest, FenceQueueStopsAtTheSlowerOfTwoQueues )
+{
+    struct QueueJob
+    {
+        uint64 _fenceValue;
+        bool   _bCopyQueue;
+    };
+
+    RHITransferSerials              serials{ 1u };
+    RHITransferFenceQueue<QueueJob> queue{ serials };
+    const uint64                    graphicsFirst = queue.enqueue( QueueJob{ 1, false } );
+    const uint64                    copyFirst     = queue.enqueue( QueueJob{ 1, true } );
+    const uint64                    copySecond    = queue.enqueue( QueueJob{ 2, true } );
+
+    uint64     completedGraphics{ 0 };
+    uint64     completedCopy{ 0 };
+    const auto isDone = [&]( const QueueJob& job )
+    { return job._fenceValue <= ( job._bCopyQueue ? completedCopy : completedGraphics ); };
+    const auto retire = []( QueueJob& ) {};
+
+    completedCopy = 2; // 복사 큐가 둘 다 끝냈다
+    SW_EXPECT_FALSE( queue.retireDone( isDone, retire ) );
+    SW_EXPECT_FALSE( serials.isComplete( copyFirst ) );
+
+    completedGraphics = 1;
+    SW_EXPECT_TRUE( queue.retireDone( isDone, retire ) );
+    SW_EXPECT_TRUE( serials.isComplete( graphicsFirst ) );
+    SW_EXPECT_EQUAL( copySecond, serials.getWatermark() );
+    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
+}
+
+/**
  * @brief [RHITransferTest] 읽기 보관표: 결과는 한 번만 나가고, 업로드 티켓(없는 시리얼)과 두 번째 가져가기는 false 다
  */
 SW_TEST_CASE( RHITransferTest, PendingReadbackTableGivesEachResultOnce )

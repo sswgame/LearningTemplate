@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -109,35 +110,35 @@ namespace sw
         void endFrame( float32 deltaSeconds );
 
         /** @brief 선을 예약합니다. */
-        void drawLine( const float3& from, const float3& to, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 구를 예약합니다. 2D 뷰에서는 XY 평면의 원 하나로 그려집니다. */
-        void drawSphere( const float3& center, float32 radius, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 축 정렬 상자를 선 열두 개로 예약합니다. 반 크기 중 0 인 축이 있으면 사각형(선 넷)입니다. */
-        void drawBox( const float3& center, const float3& halfExtent, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 회전한 상자를 예약합니다. */
-        void drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, float32 durationSeconds = 0.0f,
+        void drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds = Duration::zero(),
                               const hashed_string& category = {} );
         /**
          * @brief 화살표(몸통 선과 머리 선 넷)를 예약합니다.
          * @details 머리의 한 쌍은 XY 평면 안에 있어 2D 뷰에서도 화살촉으로 보입니다. 길이가 0 이면 아무것도 넣지 않습니다.
          */
-        void drawArrow( const float3& from, const float3& to, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 월드 위치에 글자를 예약합니다. */
-        void drawText( const float3& position, string_view text, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
 
         /** @brief 절대 자리의 선을 @p origin 으로 옮겨 예약합니다. */
-        void drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 절대 자리의 구를 @p origin 으로 옮겨 예약합니다. */
-        void drawSphere( const WorldOrigin& origin, const AbsolutePosition& center, float32 radius, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawSphere( const WorldOrigin& origin, const AbsolutePosition& center, float32 radius, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 절대 자리의 축 정렬 상자를 @p origin 으로 옮겨 예약합니다. */
-        void drawBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 절대 자리의 회전한 상자를 @p origin 으로 옮겨 예약합니다. */
-        void drawOrientedBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const quaternion& rotation, const float4& color, float32 durationSeconds = 0.0f,
+        void drawOrientedBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds = Duration::zero(),
                               const hashed_string& category = {} );
         /** @brief 절대 자리의 화살표를 @p origin 으로 옮겨 예약합니다. */
-        void drawArrow( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawArrow( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 절대 자리의 글자를 @p origin 으로 옮겨 예약합니다. */
-        void drawText( const WorldOrigin& origin, const AbsolutePosition& position, string_view text, const float4& color, float32 durationSeconds = 0.0f, const hashed_string& category = {} );
+        void drawText( const WorldOrigin& origin, const AbsolutePosition& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 남은 도형과 보이는 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). 지속 시간이 긴 도형이 옛 자리에 남지 않게 한다. */
         void shiftOrigin( const float3& delta );
 
@@ -173,23 +174,23 @@ namespace sw
             }
 
         protected:
-            void drawLineInternal( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category ) override
+            void drawLineInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawLine( from, to, color, durationSeconds, category );
             }
-            void drawSphereInternal( const float3& center, float32 radius, const float4& color, float32 durationSeconds, const hashed_string& category ) override
+            void drawSphereInternal( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawSphere( center, radius, color, durationSeconds, category );
             }
-            void drawBoxInternal( const float3& center, const float3& halfExtent, const float4& color, float32 durationSeconds, const hashed_string& category ) override
+            void drawBoxInternal( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawBox( center, halfExtent, color, durationSeconds, category );
             }
-            void drawArrowInternal( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category ) override
+            void drawArrowInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawArrow( from, to, color, durationSeconds, category );
             }
-            void drawTextInternal( const float3& position, string_view text, const float4& color, float32 durationSeconds, const hashed_string& category ) override
+            void drawTextInternal( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawText( position, text, color, durationSeconds, category );
             }
@@ -204,7 +205,7 @@ namespace sw
         /** @brief 빈 카테고리를 기본 이름으로 바꾸고 목록에 등록합니다. 잠근 채 부릅니다. */
         hashed_string registerCategoryLocked( const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 선 하나를 잠근 채 넣습니다. 길이가 0 인 선은 넣지 않습니다. */
-        void pushLineLocked( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
+        void pushLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠근 채 카테고리 켜짐을 읽습니다. */
         bool isCategoryEnabledLocked( const hashed_string& category ) const SW_REQUIRES_LOCK( _mutex );
 

@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw
@@ -38,7 +38,7 @@ namespace sw
     bool AssetRefBase::assign( string_view text )
     {
         // 경로 글(코드의 대입 · 사람이 적은 파일)은 색인에서 정체성을 찾아 둔다 — 다시 쓰면 GUID 로 적힌다. 내장 이름은 파일이 아니라 색인에 없다.
-        expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( text );
+        expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text );
         if ( target.has_value() == false )
         {
             if ( target.error().kind() == ErrorKind::InvalidArgument )
@@ -64,7 +64,7 @@ namespace sw
 
     string AssetRefBase::toText() const
     {
-        return AssetRegistry::makeReferenceText( _path, _guid );
+        return AssetIndex::makeReferenceText( _path, _guid );
     }
 
     void AssetRefBase::registerSerializeHandler( SerializeContext& context )

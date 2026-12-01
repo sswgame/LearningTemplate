@@ -24,15 +24,6 @@ namespace sw
         X11SplashWindow::dismiss();
     }
 
-    namespace
-    {
-        // 스플래시 팔레트. 창 배경과 픽스맵 배경이 같은 값이어야 노출 순간에 색이 튀지 않는다.
-        constexpr uint64 kSplashBackgroundColor = 0x181C24;
-        constexpr uint64 kSplashTextColor       = 0xAEC3E6;
-        constexpr uint64 kSplashBarTrackColor   = 0x202632;
-        constexpr uint64 kSplashBarFillColor    = 0x4691FF;
-    } // namespace
-
     bool X11SplashWindow::initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
     {
         _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
@@ -86,7 +77,7 @@ namespace sw
         // 그러면 창 관리자가 장식 없이, 가운데에, 위로 띄운다. 우리가 하려던 바로 그 일을
         // 창 관리자와 싸우지 않고 얻는다.
         XSetWindowAttributes attrs{};
-        attrs.background_pixel = kSplashBackgroundColor;
+        attrs.background_pixel = kBackgroundColor; // 픽스맵 바탕과 같은 값이어야 노출 순간에 색이 튀지 않는다
 
         Window win = XCreateWindow(
             pDisplay, root,
@@ -177,7 +168,7 @@ namespace sw
         if ( pixmap == 0 )
             return;
 
-        XSetForeground( pDisplay, gc, kSplashBackgroundColor );
+        XSetForeground( pDisplay, gc, kBackgroundColor );
         XFillRectangle( pDisplay, pixmap, gc, 0, 0, _width, _height );
 
         // 창 크기로 줄여 둔 것을 찍는다. `XPutImage` 는 늘리거나 줄이지 못하므로 원본을 그대로
@@ -197,18 +188,18 @@ namespace sw
             }
         }
 
-        XSetForeground( pDisplay, gc, kSplashTextColor );
+        XSetForeground( pDisplay, gc, kTextColor );
         XDrawString( pDisplay, pixmap, gc, 32, static_cast<int32>( _height ) - 50, state._status.c_str(), static_cast<int32>( state._status.length() ) );
 
         const int32   totalBarWidth   = static_cast<int32>( _width ) - 64;
         const float32 clampedProgress = ( state._progress < 0.0f ) ? 0.0f : ( ( state._progress > 1.0f ) ? 1.0f : state._progress );
         const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
 
-        XSetForeground( pDisplay, gc, kSplashBarTrackColor );
+        XSetForeground( pDisplay, gc, kBarTrackColor );
         XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( _height ) - 30, static_cast<uint32>( totalBarWidth ), 4 );
         if ( fillWidth > 0 )
         {
-            XSetForeground( pDisplay, gc, kSplashBarFillColor );
+            XSetForeground( pDisplay, gc, kBarFillColor );
             XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( _height ) - 30, static_cast<uint32>( fillWidth ), 4 );
         }
 

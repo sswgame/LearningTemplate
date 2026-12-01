@@ -87,10 +87,10 @@ namespace sw
         static constexpr float32 toRemaining( Duration duration ) { return duration.toSecondsFloat32(); }
 
         /** @brief `restart` 의 몸통입니다. */
-        constexpr void restartSeconds( float32 interval )
+        constexpr void restartSeconds( float32 startRemaining )
         {
-            const float32 lateness = _remaining < 0.0f ? ( _remaining > -interval ? _remaining : -interval ) : 0.0f;
-            _remaining             = interval + lateness;
+            const float32 lateness = _remaining < 0.0f ? ( _remaining > -startRemaining ? _remaining : -startRemaining ) : 0.0f;
+            _remaining             = startRemaining + lateness;
         }
 
         /** @brief `update` 의 몸통 — 시계를 가린 뒤의 초입니다. */
@@ -107,12 +107,12 @@ namespace sw
             return false;
         }
         /** @brief `updateRepeat` 의 몸통입니다. */
-        constexpr bool repeatSeconds( float32 deltaTime, float32 interval, bool bWant )
+        constexpr bool repeatSeconds( float32 deltaTime, float32 startRemaining, bool bWant )
         {
             (void)tickSeconds( deltaTime ); // 끝난 걸음인지는 아래 isActive 로 본다. 원하지 않는 걸음에도 시간은 흐른다.
             if ( bWant == false || isActive() )
                 return false;
-            restartSeconds( interval );
+            restartSeconds( startRemaining );
             return true;
         }
     };

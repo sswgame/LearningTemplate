@@ -413,13 +413,13 @@ namespace sw
 
 namespace sw
 {
-    expected<ShaderReflectionData> ShaderReflectionUtil::reflectDx( const vector<uint8>& bytecode, ShaderTargetFormat targetFormat )
+    expected<ShaderReflectionData> ShaderReflectionUtil::reflectDx( const vector<uint8>& bytecode, RHIBackend targetFormat )
     {
-        if ( targetFormat == ShaderTargetFormat::DXBC_D3D11 )
+        if ( targetFormat == RHIBackend::DirectX11 )
             return ShaderReflectionDxInternal::reflectDxbc( bytecode );
 
     #if defined( SW_HAS_DXC_API )
-        if ( targetFormat == ShaderTargetFormat::DXIL_D3D12 )
+        if ( targetFormat == RHIBackend::DirectX12 )
             return ShaderReflectionDxInternal::reflectDXIL( bytecode );
     #endif
 

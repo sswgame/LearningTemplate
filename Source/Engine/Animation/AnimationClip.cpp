@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -266,7 +267,7 @@ namespace sw
         {
             writer.writeString( event._name.c_str() );
             writer.writeFloat( event._time );
-            writer.writeFloat( event._duration );
+            writer.writeFloat( event._durationSeconds.toSecondsFloat32() ); // 바이트 꼴은 float 초 그대로다(쿡 판을 올리지 않는다)
         }
         writer.writeUint( static_cast<uint32>( _listCurve.size() ) );
         for ( const AnimationClipCurve& curve : _listCurve )
@@ -304,15 +305,18 @@ namespace sw
             pCodecBytes                = reader.readView( codecByteSize );
             if ( reader.hasOverflowed() == false )
                 staged.assignCodecBytes( pCodecBytes, codecByteSize );
-            const uint32 notifyCount = reader.readUint32();
+            const uint32 notifyCount        = reader.readUint32();
+            bool         bValidNotifyLength = true;
             if ( reader.canHold( notifyCount, sizeof( uint32 ) * 3 ) )
             {
                 for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasOverflowed() == false; ++notifyIndex )
                 {
                     AnimationNotifyEvent event{};
-                    event._name     = AnimationClipInternal::readName( reader );
-                    event._time     = reader.readFloat32();
-                    event._duration = reader.readFloat32();
+                    event._name                 = AnimationClipInternal::readName( reader );
+                    event._time                 = reader.readFloat32();
+                    const float32 lengthSeconds = reader.readFloat32();
+                    bValidNotifyLength          = bValidNotifyLength && lengthSeconds >= 0.0f &&
+                                         Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._durationSeconds );
                     staged._notifyTrack.addEvent( event );
                 }
             }
@@ -329,7 +333,7 @@ namespace sw
             const bool bCodecKnown    = codecValue < static_cast<uint32>( AnimationCodecID::Count );
             const bool bRootInRange   = staged._rootMotionTrack >= constant::invalid_index::kInt32 && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
             const bool bValidHeader   = staged._duration >= 0.0f;
-            const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false;
+            const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false || bValidNotifyLength == false;
             if ( bMalformedClip )
             {
                 SW_LOG_ERROR_ID( "AnimationClip.AnimationClipMalformed", "Animation clip '%#' is malformed", sourceLabel );

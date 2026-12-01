@@ -48,6 +48,7 @@ namespace sw
      *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.
      *          - `_highlight`: `GPUInstanceHighlight::pack`. `_appearance`: `MeshComponent::beginAppearance`. `_skinSlot`: `MeshComponent::getSkinSlot`.
      *          - `_customData0` · `_customData1`: `InstanceCustomData`(`setCustomData`). 스프라이트 칸처럼 내용이고 배치 키가 아니다.
+     *          - `_cameraFade`: `MeshComponent::setCameraFade`(`GPUSceneBuilder` 가 담는다). 블렌드 방식은 배치 키(`DrawCandidate::_blendMode`)라 인스턴스에 싣지 않는다.
      *          - `_motionKey`: `MeshComponent::getMotionHistoryKey`(`getMotionKey` · `setMotionKey`). 렌더 쪽(`GPUInstanceMotionHistory`)이 이 열쇠로 지난번 그린 월드 행렬을 찾는다
      *            (언리얼 프리미티브 프록시의 PreviousLocalToWorld 자리). 인스턴스 번호는 배치를 다시 나누면 바뀌므로 열쇠가 따로 있다.
      *          - `_slotSerial`: `PrimitiveRegistry::getPrimitiveSerials`. LOD 전환 상태(`gpu_cull.hlsl` 의 `g_LODState`)가 아래 8 비트를 적어 두고 다르면 전환을 처음부터 한다.
@@ -182,6 +183,12 @@ namespace sw
          *          인스턴스 플래그(`GPUInstance::_instanceFlags`)로 옮기지 않는다. 두 층이 한 그림자 슬롯의 가시 목록을 배치 단위로 나눠 그리므로, 플래그로 가르면 층마다 컬링 슬롯이 하나씩 더 든다.
          */
         uint8 _bStaticShadowCaster{ SW_FALSE };
+        /**
+         * @brief 이 배치의 인스턴스에 있는 강조 방식 비트(`1 << InstanceHighlightStyle`, None 은 세지 않는다)입니다. 불투명 배치만 세고, LOD 단계 배치는 머리의 값을 받는다.
+         * @details 강조 패스는 자기 방식의 비트가 있는 배치만 그린다(`FrameRecorder::shouldDrawHighlightBatch`, 언리얼 CustomDepth 가 그 플래그의 프리미티브만 그리는 자리).
+         *          배치 키가 아니고 인스턴스 내용의 요약이라, 강조나 구성원이 바뀐 빌드에서만 빌더가 다시 센다(`GPUSceneBuilder::computeBatchHighlightMasks`).
+         */
+        uint8 _highlightStyleMask{ 0 };
         /** @brief 머티리얼 데이터 그룹(셰이더 타입) 인덱스입니다(`GPUSceneSnapshot::getMaterialGroups`). 없으면 kInvalidMaterialGroup 입니다. */
         uint32 _materialGroup{ 0xFFFFFFFFu };
         /**
@@ -267,7 +274,7 @@ namespace sw
         string _shaderPath;
         /// @brief always-define, 정적 스위치, 멀티컴파일 선택을 합친 것입니다. 그대로 PSO 의 셰이더 define 이 됩니다.
         vector<string> _listDefine;
-        /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantSet::createMaterialPSOVariant`).
+        /// @brief 머티리얼이 패스 위에 덮는 렌더 상태입니다(`Material::getRenderStateOverride`). 패스 → 머티리얼 순서로 합쳐 변형 PSO 를 만듭니다(`MaterialPSOVariantManager::createMaterialPSOVariant`).
         RenderStateOverride _renderStateOverride{};
         /// @brief (경로, define, 렌더 상태) 해시입니다. PSO 캐시 키이자 배치 병합 키입니다.
         uint64 _hash{ 0 };
@@ -454,7 +461,7 @@ namespace sw
          *        값이 아니라 공유합니다. RT 는 읽기만 하므로 프레임마다 복사할 이유가 없습니다.
          *
          * @details 값으로 두면 `exportCPUSnapshot` 이 매 프레임 통째로 복사한다. 아무것도 움직이지 않는 정적 씬에서도
-         *          인스턴스당 55ns(엔티티 8000개면 441µs)가 들고, 그것이 정적 씬에서 게임 스레드의 유일한 실제 작업이 된다.
+         *          인스턴스당 55ns(씬 오브젝트 8000개면 441µs)가 들고, 그것이 정적 씬에서 게임 스레드의 유일한 실제 작업이 된다.
          *
          *          배치 목록도 공유한다(아래 비공개 `_pListBatch`, 불투명 · 투명은 그 구간 뷰). RT 가 쓰는 GPU 값은 `GPUScene` 이 배치 번호로 따로 든다
          *          (`GPUMeshBatchBinding`) — 예전에는 그 값을 배치에 덧써서 공유하지 못하고 패킷마다 통째로 베꼈다(배치마다 shared_ptr 원자 연산).
@@ -516,9 +523,9 @@ namespace sw
          */
         uint64 _exportSerial{ 0 };
         /**
-         * @brief 이 스냅샷의 인스턴스에 있는 강조 방식의 비트입니다(`1 << InstanceHighlightStyle`). 빌더가 인스턴스를 다시 채울 때마다 구한다.
-         * @details 강조 패스는 불투명 배치를 모두 다시 그리고 정점 셰이더가 강조 아닌 인스턴스를 버린다 — 강조된 것이 없어도 씬의 모든 정점(스키닝 포함)을 두 번 더 돌았다
-         *          (기사 200 명 부하에서 2.6 ms). 그 방식의 인스턴스가 없으면 패스가 그리지 않는다(`FrameRecorder::executeHighlightPass`).
+         * @brief 불투명 배치의 강조 방식 비트(`GPUMeshBatch::_highlightStyleMask`)를 모두 합친 값입니다. 빌더가 배치 비트를 다시 셀 때 함께 구한다.
+         * @details 그 방식의 배치가 없으면 패스가 렌더 패스를 열지 않는다(`FrameRecorder::executeHighlightPass`). 있으면 그 비트의 배치만 그린다. 불투명 배치를 모두 그리고
+         *          정점 셰이더가 버리게 두면 강조가 하나만 있어도 씬의 모든 정점(스키닝 포함)을 패스마다 다시 돈다(기사 200 명 부하에서 2.6 ms).
          */
         uint8 _highlightStyleMask{ 0 };
         /**

@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -813,13 +813,13 @@ SW_TEST_CASE( DataPathTest, TextHandlerTrimsAndEmptyTextClears )
 /** @brief [DataPathTest] 저장 꼴은 정체성이다 — GUID 글을 지금 경로로 읽고, 색인에 있는 경로 글도 GUID 로 쓴다. 색인에 없는 GUID 는 읽기 오류이고 값은 그대로다 */
 SW_TEST_CASE( DataPathTest, ReferenceIsStoredAsAGUID )
 {
-    const hashed_string           typeName( "DataPath" );
-    const AssetGUID               guid     = *AssetGUID::tryParse( "0000000000000000000000000000da7a" );
-    const expected<AssetRegistry> registry = AssetRegistry::merge( vector<AssetRegistryLayer>{
-        AssetRegistryLayer{ "one", { AssetRegistryEntry{ guid, "engine/shaders/moved/toon.hlsl" } } }
+    const hashed_string        typeName( "DataPath" );
+    const AssetGUID            guid     = *AssetGUID::tryParse( "0000000000000000000000000000da7a" );
+    const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
+        AssetIndexLayer{ "one", { AssetIndexEntry{ guid, "engine/shaders/moved/toon.hlsl" } } }
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetRegistry previous = AssetRegistry::install( *registry );
+    AssetIndex previous = AssetIndex::install( *registry );
 
     DataPath path;
     SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, typeName, "guid:0000000000000000000000000000da7a", getContext() ) );
@@ -831,7 +831,7 @@ SW_TEST_CASE( DataPathTest, ReferenceIsStoredAsAGUID )
     SW_EXPECT_FALSE( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, typeName, "guid:0000000000000000000000000000dead", getContext() ) );
     SW_EXPECT_TRUE( path == "engine/shaders/moved/toon.hlsl" );
 
-    (void)AssetRegistry::install( std::move( previous ) );
+    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [DataPathTest] 데이터 경로 칸은 세 형식(JSON · 바이너리)으로 왕복하고, 문서에 없으면 읽지 않은 칸으로 남는다 */

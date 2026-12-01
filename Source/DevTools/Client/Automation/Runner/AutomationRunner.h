@@ -22,14 +22,15 @@
 #include "DevTools/Client/Automation/Scenario/AutomationTimeline.h"
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/AutomationResult.h"
-#include "Engine/Automation/Scenario/AutomationFrameStats.h"
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
+
+#include "EngineDev/Automation/AutomationFrameStats.h"
+#include "EngineDev/Automation/AutomationResult.h"
 
 namespace sw
 {
@@ -207,8 +208,6 @@ namespace sw
          * @return 최종 결과(이미 끝났으면 그 결과)
          */
         AutomationResult onWindowClosed();
-        /** @brief 도는 시나리오를 바로 멈춥니다(재생을 끊을 때 — 데모 중 사람 입력 · `scenario.stop`). 결과는 건너뜀이고 가상 입력을 뗀다. 끝났으면 아무것도 하지 않는다. */
-        void stop( string_view reason );
 
         /** @brief `<Screenshot>` 이 요청한 경로를 하나 다음 렌더 패킷에 넘깁니다(그 패킷이 그린 이미지가 찍힙니다). 패킷 하나에 사진 하나라 앞 것이 아직 실리지 않았으면 다음 프레임에 맡깁니다. */
         void forwardPendingScreenshot();

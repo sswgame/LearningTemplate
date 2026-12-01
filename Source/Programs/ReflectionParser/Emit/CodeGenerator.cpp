@@ -11,7 +11,7 @@
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
+#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
@@ -170,7 +170,7 @@ namespace sw
     {
     }
 
-    void CodeGenerator::appendTemplate( CodeEmitBuffer& outBuffer, const EmitTemplate kind, const EmitTemplateStore::TemplateVars vars ) const
+    void CodeGenerator::appendTemplate( CodeEmitBuffer& outBuffer, const EmitTemplate kind, const EmitTemplateLibrary::TemplateVars vars ) const
     {
         outBuffer.append( _session._emitTemplateStore.render( kind, vars ) );
     }

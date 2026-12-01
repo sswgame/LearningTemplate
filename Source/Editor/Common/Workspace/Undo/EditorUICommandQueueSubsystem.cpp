@@ -96,7 +96,8 @@ namespace sw::editor
 
     bool EditorUICommandQueueSubsystem::postAt( const EditorUICommand& command, uint32 frame )
     {
-        if ( _queue.enqueue( QueuedCommand{ command, frame } ) )
+        QueuedCommand queued{ command, frame };
+        if ( _queue.tryEnqueue( queued ) )
             return true;
         _droppedCount.fetch_add( 1, std::memory_order_relaxed );
         SW_LOG_ERROR_ID( "EditorUICommandQueueSubsystem.Full", "The editor UI command queue is full (%# slots) - command %# dropped", kCapacity, static_cast<uint32>( command._kind ) );

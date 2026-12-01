@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -105,9 +106,9 @@ namespace sw
         void setUVRect( const float4& uvRect );
 
         /** @brief 색(곱)입니다. 알파는 불투명도입니다. 기본은 흰색 불투명입니다. */
-        const float4& getTint() const { return _tint; }
+        const SRGBColor& getTint() const { return _tint; }
         /** @brief 색을 정합니다(머티리얼 색과 텍스처에 곱합니다). 페이드와 피격 색은 여기서 정합니다. 머티리얼 인스턴스를 만들지 않습니다. */
-        void setTint( const float4& tint );
+        void setTint( const SRGBColor& tint );
 
         /** @brief 정렬 레이어 이름입니다(`render2d.xml` 의 테이블). 기본은 `Default` 입니다. */
         const hashed_string& getSortingLayer() const { return _sortingLayer; }
@@ -184,8 +185,8 @@ namespace sw
         int32 _clipFrame;
         PROPERTY( Category = "Rendering", DisplayName = "UV Rect", Tooltip = "Atlas rectangle (u, v, width, height) shown when there is no clip" )
         float4 _uvRect;
-        PROPERTY( Category = "Rendering", DisplayName = "Tint", Meta = "Color", Tooltip = "Color multiplied into the sprite; alpha is opacity" )
-        float4 _tint;
+        PROPERTY( Category = "Rendering", DisplayName = "Tint", Tooltip = "Color multiplied into the sprite; alpha is opacity" )
+        SRGBColor _tint;
         /**
          * @brief 정렬 레이어 이름입니다. 투명 큐는 레이어, 레이어 안 순서, 깊이 순으로 그립니다(유니티의 Sorting Layer, Godot 의 CanvasLayer).
          * @details 같은 Z 의 월드 UI 와 스프라이트처럼 깊이가 같은 것의 앞뒤를 데이터로 정한다. 이름은 `render2d.xml` 의 테이블에 있어야 한다.

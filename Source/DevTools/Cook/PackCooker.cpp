@@ -15,7 +15,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/PackReachableSet.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
@@ -969,7 +969,7 @@ namespace sw
 
             /**
              * @brief 팩 쿠킹 요약 한 줄을 남깁니다 — 단계별 ms 로 병렬 압축의 효과를 잰다.
-             * @details `compress` 는 `벽시계 / CPU 합` 이다(CPU 합이 직렬로 돌았다면 든 시간이라 둘의 비가 병렬 효과). `hash` 는 입력 내용 해시(`readSourceFile` · `readStagedFile`)와 출력 내용 해시(`CookStore` 의 재사용 판정 · 기록)에 쓴 시간이고,
+             * @details `compress` 는 `벽시계 / CPU 합` 이다(CPU 합이 직렬로 돌았다면 든 시간이라 둘의 비가 병렬 효과). `hash` 는 입력 내용 해시(`readSourceFile` · `readStagedFile`)와 출력 내용 해시(`CookCache` 의 재사용 판정 · 기록)에 쓴 시간이고,
              *          바뀐 것 없는 실행에서는 출력 해시가 거의 전부다. `other` 는 총 시간에서 나머지 단계를 뺀 몫이다 — 출력 읽기 · DDC 저장 · 기록 쓰기 · 폴더 훑기.
              */
             static void logSummary( uint32 packCount, uint32 failedCount, string_view target, int64 totalNanos, int64 hashNanos, const PackCookTiming& timing )
@@ -1610,7 +1610,7 @@ namespace sw
         return true;
     }
 
-    bool PackCooker::cookAllPacks( const PackConfig& engineConfig, const PackCookParams& params, const CookStore& store, uint32& outPackCount )
+    bool PackCooker::cookAllPacks( const PackConfig& engineConfig, const PackCookParams& params, const CookCache& cookCache, uint32& outPackCount )
     {
         outPackCount = 0;
         const bool bMissingParam =
@@ -1659,8 +1659,8 @@ namespace sw
         uint32                             failedCount = 0;
         PackCookerInternal::PackCookTiming timing;
         const Stopwatch                    totalWatch;
-        const int64                        outputHashStart = store.getOutputHashNanos(); // 이 쿠킹의 몫만 센다
-        unordered_set<string>              setLedger;                                    // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거)
+        const int64                        outputHashStart = cookCache.getOutputHashNanos(); // 이 쿠킹의 몫만 센다
+        unordered_set<string>              setLedger;                                        // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거)
         if ( PackCookerInternal::readCookedPackLedger( params._packOutputDir, setLedger ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._packOutputDir.str() );
@@ -1747,7 +1747,7 @@ namespace sw
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;
                 partDesc._settingsHash  = PackCookerInternal::computePartHash( PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection ), part );
-                const CookResult result = store.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
+                const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
                 { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, listing, part, timing ); } );
                 if ( result == CookResult::Failed )
                     ++failedCount;
@@ -1771,7 +1771,7 @@ namespace sw
             ++failedCount;
         }
         PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
-                                        store.getOutputHashNanos() - outputHashStart, timing );
+                                        cookCache.getOutputHashNanos() - outputHashStart, timing );
         return failedCount == 0;
     }
 } // namespace sw

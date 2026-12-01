@@ -26,6 +26,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
@@ -87,6 +88,32 @@ namespace sw
                 outPitch = -MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
                 return true;
             }
+
+            /**
+             * @brief 가린 물체 @p root 와 그 자식 계층의 오브젝트를 @p inoutList 뒤에 더합니다. 이미 든 오브젝트(다른 가린 물체의 계층)는 그 아래까지 건너뛴다.
+             * @details 물체 집합이 바뀔 때만 부른다. 들어온 뒤에 붙은 자식은 집합이 다시 바뀔 때까지 흐리지 않는다.
+             */
+            static void appendOccluderHierarchy( const GameObject& root, vector<CameraOccluderObject>& inoutList )
+            {
+                vector<const GameObject*> listPending;
+                vector<GameObject*>       listChild;
+                listPending.push_back( &root );
+                while ( listPending.empty() == false )
+                {
+                    const GameObject* pObject = listPending.back();
+                    listPending.pop_back();
+                    const uint64 objectID = pObject->getObjectID();
+                    if ( VectorUtil::findIf( inoutList, [objectID]( const CameraOccluderObject& entry )
+                    { return entry._objectID == objectID; } ) != nullptr )
+                        continue;
+                    inoutList.push_back( CameraOccluderObject{ root.getObjectID(), objectID } );
+                    pObject->getChildren( listChild );
+                    for ( const GameObject* pChild : listChild )
+                    {
+                        listPending.push_back( pChild );
+                    }
+                }
+            }
         };
 
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
@@ -136,6 +163,11 @@ namespace sw
         , _shakeSubscription{}
         , _pendingStateBytes{}
         , _pExternalProbe{ nullptr }
+        , _pSceneProbe{}
+        , _occlusionFader{}
+        , _listOccluderID{}
+        , _listOccluderObject{}
+        , _occluderObjectVersion{ 0 }
         , _inputCheckedPresetID{}
         , _selectedPreset{}
         , _contextPreset{}
@@ -402,6 +434,7 @@ namespace sw
 
     void CameraDirectorComponent::onEndPlay()
     {
+        releaseOcclusion();
         _shakeSubscription.reset();
         _channelImpulse.clear();
         Component::onEndPlay();
@@ -656,20 +689,22 @@ namespace sw
         const CameraTarget target = computeTarget();
         _director.setUserSettings( CameraUserSettings::makeFromGlobalVariables() );
         consumeTargetTeleport();
-        if ( _pExternalProbe == nullptr && pManager != nullptr )
+        const ICameraCollisionProbe* pProbe = _pExternalProbe;
+        if ( pProbe == nullptr && pManager != nullptr )
         {
-            const GameObject*      pTarget = pManager->resolveGameObject( _target );
-            const SceneCameraProbe physicsProbe( *pManager, pTarget != nullptr ? pTarget->getObjectID() : 0 );
-            _director.setCollisionProbe( &physicsProbe );
-            (void)_director.step( deltaTime, target );
+            const GameObject* pTarget  = pManager->resolveGameObject( _target );
+            const uint64      targetID = pTarget != nullptr ? pTarget->getObjectID() : 0;
+            if ( _pSceneProbe == nullptr )
+                _pSceneProbe = make_unique<SceneCameraProbe>( *pManager, targetID );
+            else
+                _pSceneProbe->rebind( *pManager, targetID );
+            pProbe = _pSceneProbe.get();
         }
-        else
-        {
-            _director.setCollisionProbe( _pExternalProbe );
-            (void)_director.step( deltaTime, target );
-        }
+        _director.setCollisionProbe( pProbe );
+        (void)_director.step( deltaTime, target );
         _director.setCollisionProbe( nullptr );
         CameraPose pose = _director.getPose();
+        updateOcclusion( deltaTime, target, pose, pProbe, pManager, pCamera );
         _channelImpulse.step( deltaTime );
         const bool bManagerView = pManager != nullptr && CameraManagerComponent::isViewTarget( *pManager, pOwner->getHandle() );
         if ( _channelImpulse.isActive() && bManagerView == false )
@@ -690,6 +725,67 @@ namespace sw
         if ( bDirectorCut || _bPhotoModeCut )
             pCamera->markCut();
         _bPhotoModeCut = false;
+    }
+
+    void CameraDirectorComponent::updateOcclusion( float32 deltaTime, const CameraTarget& target, const CameraPose& pose, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager,
+                                                   CameraComponent* pCamera )
+    {
+        const CameraPresetDef&    preset = _director.getActivePreset();
+        const CameraOcclusionDef& def    = preset._occlusion;
+        // 시작점은 대상 초점을 피벗 높이로 올린 곳이다. 발끝에서 쏘면 바닥 턱 · 낮은 난간이 늘 가린 것으로 잡힌다.
+        const float3 pivot = target._focus + float3{ 0.0f, preset._view._offset._y, 0.0f };
+        if ( def._mode != CameraOcclusionMode::None || _occlusionFader.getOccluders().empty() == false )
+        {
+            _listOccluderID.clear();
+            if ( def._mode != CameraOcclusionMode::None && pProbe != nullptr && _photoMode.isActive() == false )
+                pProbe->collectOccluders( pivot, pose._position, def._radius, def._listLayer, _listOccluderID );
+            _occlusionFader.step( def, _listOccluderID, deltaTime );
+            if ( pManager != nullptr )
+            {
+                // 계층은 물체가 들어오거나 빠질 때만 다시 걷는다. 빠진 물체가 다른 물체의 자식을 막고 있었을 수 있어 통째로 다시 모은다.
+                if ( _occluderObjectVersion != _occlusionFader.getSetVersion() )
+                {
+                    _listOccluderObject.clear();
+                    for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+                    {
+                        const GameObject* pRoot = pManager->findGameObjectByID( occluder._objectID );
+                        if ( pRoot != nullptr )
+                            CameraDirectorComponentInternal::appendOccluderHierarchy( *pRoot, _listOccluderObject );
+                    }
+                    _occluderObjectVersion = _occlusionFader.getSetVersion();
+                }
+                for ( const CameraOccluderObject& entry : _listOccluderObject )
+                {
+                    const CameraOccluder* pOccluder = _occlusionFader.findOccluder( entry._occluderID );
+                    const GameObject*     pObject   = pManager->findGameObjectByID( entry._objectID );
+                    if ( pOccluder != nullptr && pObject != nullptr )
+                        MeshComponent::setCameraFadeOnObject( *pObject, _occlusionFader.makeFade( *pOccluder ) );
+                }
+            }
+        }
+        // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나 — 패스 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
+        if ( pCamera == nullptr )
+            return;
+        float4     hole{ 0.0f, 0.0f, 0.0f, 0.0f };
+        float2     screen{};
+        const bool bHole = _occlusionFader.getMode() == CameraOcclusionMode::Hole && _occlusionFader.getOccluders().empty() == false;
+        if ( bHole && CameraPose::computeScreenPoint( pose, target._aspectRatio, pivot, screen ) )
+            hole = float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
+        pCamera->setOcclusionHole( hole );
+    }
+
+    void CameraDirectorComponent::releaseOcclusion()
+    {
+        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        for ( const CameraOccluderObject& entry : _listOccluderObject )
+        {
+            const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( entry._objectID ) : nullptr;
+            if ( pObject != nullptr )
+                MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
+        }
+        _listOccluderObject.clear();
+        _occlusionFader.clear();
+        _occluderObjectVersion = _occlusionFader.getSetVersion();
     }
 
     void CameraDirectorComponent::onWorldOriginShifted( const float3& delta )

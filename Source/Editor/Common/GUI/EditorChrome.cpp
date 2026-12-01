@@ -9,8 +9,8 @@
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include <imgui.h>
@@ -71,7 +71,7 @@ namespace sw::editor
                 const ImGuiWindow* pWindow   = ImGui::GetCurrentWindow();
                 const bool         bDocked   = pWindow->DockIsActive;
                 const bool         bNoButton = pOpen == nullptr || pWindow->Collapsed || ( bDocked && pWindow->DockTabIsVisible == false );
-                if ( bNoButton || EditorSelfTestMarks::isEnabled() == false )
+                if ( bNoButton || EditorAutomationMarks::isEnabled() == false )
                     return;
                 const ImVec2                            padding = ImGui::GetStyle().FramePadding;
                 const float32                           size    = ImGui::GetFontSize();
@@ -80,7 +80,7 @@ namespace sw::editor
                 const float32                           top     = strip.Min.y + padding.y;
                 fixed_string<constant::buffer::kMax256> closeMark;
                 formatstring( closeMark.data(), closeMark.capacity(), "panel.close.%#", pTitle );
-                EditorSelfTestMarks::recordRect( closeMark.c_str(), float2{ left, top }, float2{ left + size, top + size } );
+                EditorAutomationMarks::recordRect( closeMark.c_str(), float2{ left, top }, float2{ left + size, top + size } );
             }
         };
     } // namespace

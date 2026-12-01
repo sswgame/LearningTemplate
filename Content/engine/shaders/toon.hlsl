@@ -26,10 +26,6 @@
  */
 #include "lighting.hlsli"
 
-// 보기 모드 Roughness · Metallic 이 보이는 값 — 툰은 PBR 칸이 없는 거친 유전체로 본다.
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
-
 // toon.material 의 프로퍼티와 이름 · 순서가 같다. 머티리얼 패커는 리플렉션 오프셋(이름)으로 채운다.
 SW_MATERIAL_BEGIN
 {
@@ -251,8 +247,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo    = float4( context._user._outlineColor.rgb, alpha );
     surface._normal    = context._normal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     surface.setAlphaCutoff( context._user._alphaParams.y );
     return surface;
 }
@@ -287,8 +283,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     // 알파 컷오프의 알파는 깊이 패스와 같은 값(정점 색 × 기본색 × 기본 텍스처)이다 — 뼈대가 같은 값으로 오린다.
     surface._albedo    = context._color * context._material._baseColor * MaterialTexture::sampleIndex( context._material._baseColorMap, uv );
     surface._normal    = computeSurfaceNormal( context, uv );
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     surface.setAlphaCutoff( context._material._alphaCutoff );
     return surface;
 }

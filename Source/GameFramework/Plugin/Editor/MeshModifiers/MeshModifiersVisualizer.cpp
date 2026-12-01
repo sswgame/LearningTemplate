@@ -13,8 +13,8 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
@@ -145,7 +145,7 @@ namespace sw::editor
              */
             static void recordMarks( const EditorViewportVisualizerArgs& args, const vector<MeshModifierHandle>& listHandle )
             {
-                if ( EditorSelfTestMarks::isEnabled() == false )
+                if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 for ( const MeshModifierHandle& handle : listHandle )
                 {
@@ -156,7 +156,7 @@ namespace sw::editor
                         continue;
                     fixed_string<constant::buffer::kMax64> key;
                     formatstring( key.data(), key.capacity(), "meshmodifiers.handle.move.%#", handle._axis );
-                    EditorSelfTestMarks::recordRect( key.c_str(), float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize } );
+                    EditorAutomationMarks::recordRect( key.c_str(), float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize } );
                 }
             }
 

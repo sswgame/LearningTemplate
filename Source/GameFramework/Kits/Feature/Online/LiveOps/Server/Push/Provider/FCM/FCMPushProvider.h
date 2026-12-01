@@ -61,7 +61,7 @@ namespace sw
         void        update( UnixMilliseconds now ) override;
         int32       pollResults( vector<PushDeliveryResult>& outListResult ) override;
 
-        /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderManager`)이 먼저 불러 오류면 멈춥니다. */
+        /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderConfig`)이 먼저 불러 오류면 멈춥니다. */
         [[nodiscard]] static expected<SecureURL> makeSendURL( const SecureURL& sendBaseURL, string_view projectID );
         /** @brief 메시지 본문(JSON)입니다. @p token 과 @p topic 중 하나만 채웁니다. 테스트가 봅니다. */
         static string makeMessageJSON( string_view token, string_view topic, const PushNotificationMessage& message );

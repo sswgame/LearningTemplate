@@ -32,52 +32,75 @@ namespace sw
     {
         struct MMOReplicatorInternal
         {
-            static MMOEntityEnterHeader makeEnterHeader( const MMOEntity& entity )
+            static MMONetObjectEnterHeader makeEnterHeader( const MMONetObject& netObject )
             {
-                MMOEntityEnterHeader header;
-                header._header._entityID = entity._entityID;
-                header._header._position = entity._position._value;
-                header._typeID           = entity._typeID;
-                header._staticID         = entity._staticID;
+                MMONetObjectEnterHeader header;
+                header._header._netObjectID = netObject._netObjectID;
+                header._header._position    = netObject._position._value;
+                header._typeID              = netObject._typeID.getValue();
+                header._staticID            = netObject._staticID;
                 return header;
             }
 
-            /** @brief 엔티티 하나를 씁니다 — 머리는 칸 선언(새로 보임은 `MMOEntityEnterHeader`, 갱신은 `MMOEntityUpdateHeader`), 뒤에 상태 덩어리. 머리가 범위 밖이면 false 이고 쓰다 만 비트가 남습니다. */
-            [[nodiscard]] static bool writeEntity( BitWriter& writer, const MMOEntity& entity, bool bWithType )
+            /** @brief 복제 객체 하나를 씁니다 — 머리는 칸 선언(새로 보임은 `MMONetObjectEnterHeader`, 갱신은 `MMONetObjectUpdateHeader`), 뒤에 상태 덩어리. 머리가 범위 밖이면 false 이고 쓰다 만 비트가 남습니다. */
+            [[nodiscard]] static bool writeNetObject( BitWriter& writer, const MMONetObject& netObject, bool bWithType )
             {
-                const MMOEntityEnterHeader header   = makeEnterHeader( entity );
-                const bool                 bWritten = bWithType ? ReplicatedLayout::writeFull( header, writer ) : ReplicatedLayout::writeFull( header._header, writer );
+                const MMONetObjectEnterHeader header   = makeEnterHeader( netObject );
+                const bool                    bWritten = bWithType ? ReplicatedLayout::writeFull( header, writer ) : ReplicatedLayout::writeFull( header._header, writer );
                 if ( bWritten == false )
                     return false;
-                writer.writeBlob( entity._listState.data(), static_cast<int32>( entity._listState.size() ) );
+                writer.writeBlob( netObject._listState.data(), static_cast<int32>( netObject._listState.size() ) );
                 return true;
             }
 
-            [[nodiscard]] static bool readEntity( BitReader& reader, MMOEntity& outEntity, bool bWithType )
+            /** @brief 갱신 하나입니다. 타입 번호가 없어 복제 객체(`MMONetObject`)를 만들지 않는다. */
+            struct ReceivedUpdate
             {
-                MMOEntityEnterHeader   header;
-                const LayoutReadResult result = bWithType ? ReplicatedLayout::readFull( reader, header, nullptr ) : ReplicatedLayout::readFull( reader, header._header, nullptr );
-                if ( result != LayoutReadResult::Ok )
-                    return false;
-                outEntity._entityID = header._header._entityID;
-                outEntity._position = AbsolutePosition{ header._header._position };
-                if ( bWithType )
+                vector<uint8>            _listState{};
+                MMONetObjectUpdateHeader _header{};
+            };
+
+            /**
+             * @brief 새로 보임 하나를 읽습니다. 깨졌거나 타입 번호가 @p acceptedTypes 에 없으면 nullopt 입니다.
+             * @details 타입 번호를 정수에서 `NetObjectTypeID` 로 바꾸는 자리는 여기 하나다. 모르는 번호는 오류 로그를 남긴다(서버 · 클라이언트의 표가 어긋난 빌드거나 조작이다).
+             */
+            [[nodiscard]] static optional<MMONetObject> readEnter( BitReader& reader, const NetObjectTypeSet& acceptedTypes )
+            {
+                MMONetObjectEnterHeader header;
+                if ( ReplicatedLayout::readFull( reader, header, nullptr ) != LayoutReadResult::Ok )
+                    return nullopt;
+                const optional<NetObjectTypeID> typeID = acceptedTypes.tryFromWire( header._typeID );
+                if ( typeID.has_value() == false )
                 {
-                    outEntity._typeID   = header._typeID;
-                    outEntity._staticID = header._staticID;
+                    SW_LOG_ERROR_ID( "MMOClientView.UnknownNetObjectType", "MMOClientView: net object %# has type %# that this client does not accept - the enter message is dropped as malformed",
+                                     header._header._netObjectID, header._typeID );
+                    return nullopt;
                 }
-                return reader.readBlob( outEntity._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasOverflowed() == false;
+                MMONetObject netObject{ *typeID };
+                netObject._netObjectID = header._header._netObjectID;
+                netObject._position    = AbsolutePosition{ header._header._position };
+                netObject._staticID    = header._staticID;
+                if ( reader.readBlob( netObject._listState, NetMMOMessage::kMaxStateBytes ) == false || reader.hasOverflowed() )
+                    return nullopt;
+                return std::move( netObject );
+            }
+
+            [[nodiscard]] static bool readUpdate( BitReader& reader, ReceivedUpdate& outUpdate )
+            {
+                if ( ReplicatedLayout::readFull( reader, outUpdate._header, nullptr ) != LayoutReadResult::Ok )
+                    return false;
+                return reader.readBlob( outUpdate._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasOverflowed() == false;
             }
 
             /**
-             * @brief 엔티티 하나를 메시지에 써 보고 예산 안이면 남깁니다. 넘거나 쓸 수 없으면 쓰기 전 길이로 되돌리고 false 입니다.
+             * @brief 복제 객체 하나를 메시지에 써 보고 예산 안이면 남깁니다. 넘거나 쓸 수 없으면 쓰기 전 길이로 되돌리고 false 입니다.
              * @details 크기를 미리 세는 함수를 두지 않는다 — 써 본 길이가 곧 크기라 쓰기와 어긋날 수 없다(언리얼 `FBitWriterMark`).
              */
-            [[nodiscard]] static bool tryWriteEntity( BitWriter& writer, NetSendBudget& budget, const MMOEntity& entity, bool bWithType )
+            [[nodiscard]] static bool tryWriteNetObject( BitWriter& writer, NetSendBudget& budget, const MMONetObject& netObject, bool bWithType )
             {
                 const int32 mark = writer.getBitCount();
                 writer.writeBool( true );
-                if ( writeEntity( writer, entity, bWithType ) && budget.tryReserveBits( writer.getBitCount() - mark ) )
+                if ( writeNetObject( writer, netObject, bWithType ) && budget.tryReserveBits( writer.getBitCount() - mark ) )
                     return true;
                 writer.truncate( mark );
                 return false;
@@ -92,7 +115,7 @@ namespace sw
     // MMOReplicator
     // ------------------------------------------------------------------------------
     MMOReplicator::MMOReplicator()
-        : _mapEntity{}
+        : _mapNetObject{}
         , _setAlwaysRelevant{}
         , _observerTable{}
         , _interest{}
@@ -101,8 +124,8 @@ namespace sw
         , _pHost{ nullptr }
         , _pPolicy{ nullptr }
         , _sentUpdateCount{ 0 }
-        , _oversizedEntityCount{ 0 }
-        , _outOfRangeEntityCount{ 0 }
+        , _oversizedNetObjectCount{ 0 }
+        , _outOfRangeNetObjectCount{ 0 }
         , _headerScratch{}
         , _parallel{}
         , _observerScratch{}
@@ -146,49 +169,49 @@ namespace sw
         _settings          = settings;
         _cellLoadingRadius = cellGrid.getLoadingRadius();
         _pPolicy           = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
-        _mapEntity.clear();
+        _mapNetObject.clear();
         _observerTable.clear();
         _sentUpdateCount = 0;
         _tick            = 0;
         return true;
     }
 
-    void MMOReplicator::setEntity( const MMOEntity& entity )
+    void MMOReplicator::setNetObject( const MMONetObject& netObject )
     {
-        if ( static_cast<int32>( entity._listState.size() ) > NetMMOMessage::kMaxStateBytes )
+        if ( static_cast<int32>( netObject._listState.size() ) > NetMMOMessage::kMaxStateBytes )
         {
-            if ( _oversizedEntityCount == 0 )
-                SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorEntityStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", entity._entityID,
-                                 static_cast<int32>( entity._listState.size() ), NetMMOMessage::kMaxStateBytes );
-            ++_oversizedEntityCount;
+            if ( _oversizedNetObjectCount == 0 )
+                SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorEntityStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
+                                 static_cast<int32>( netObject._listState.size() ), NetMMOMessage::kMaxStateBytes );
+            ++_oversizedNetObjectCount;
             return;
         }
         // 머리는 보낼 때 다시 쓴다 — 여기서 받아 두면 보내는 쪽(여러 스레드)이 범위 밖 머리를 만나지 않는다.
         _headerScratch.clear();
-        if ( ReplicatedLayout::writeFull( MMOReplicatorInternal::makeEnterHeader( entity ), _headerScratch ) == false )
+        if ( ReplicatedLayout::writeFull( MMOReplicatorInternal::makeEnterHeader( netObject ), _headerScratch ) == false )
         {
-            if ( _outOfRangeEntityCount == 0 )
-                SW_LOG_ERROR_ID( "MMOReplicator.EntityHeaderOutOfRange", "MMOReplicator: entity %# at (%#, %#, %#) is outside the replicated header range - ignored (further ones are only counted)", entity._entityID,
-                                 entity._position._value._x, entity._position._value._y, entity._position._value._z );
-            ++_outOfRangeEntityCount;
+            if ( _outOfRangeNetObjectCount == 0 )
+                SW_LOG_ERROR_ID( "MMOReplicator.EntityHeaderOutOfRange", "MMOReplicator: entity %# at (%#, %#, %#) is outside the replicated header range - ignored (further ones are only counted)", netObject._netObjectID,
+                                 netObject._position._value._x, netObject._position._value._y, netObject._position._value._z );
+            ++_outOfRangeNetObjectCount;
             return;
         }
-        _mapEntity[entity._entityID] = entity;
-        _interest.setPoint( entity._entityID, entity._position._value );
-        if ( entity._bAlwaysRelevant )
-            _setAlwaysRelevant.insert( entity._entityID );
+        _mapNetObject.insert_or_assign( netObject._netObjectID, netObject );
+        _interest.setPoint( netObject._netObjectID, netObject._position._value );
+        if ( netObject._bAlwaysRelevant )
+            _setAlwaysRelevant.insert( netObject._netObjectID );
         else
-            _setAlwaysRelevant.erase( entity._entityID );
+            _setAlwaysRelevant.erase( netObject._netObjectID );
     }
 
-    void MMOReplicator::removeEntity( uint32 entityID )
+    void MMOReplicator::removeNetObject( uint32 netObjectID )
     {
-        _mapEntity.erase( entityID );
-        _interest.removePoint( entityID );
-        _setAlwaysRelevant.erase( entityID );
+        _mapNetObject.erase( netObjectID );
+        _interest.removePoint( netObjectID );
+        _setAlwaysRelevant.erase( netObjectID );
     }
 
-    void MMOReplicator::setObserver( int32 connectionID, uint32 entityID )
+    void MMOReplicator::setObserver( int32 connectionID, uint32 netObjectID )
     {
         Observer* const pObserver = _observerTable.acquire( connectionID, [this]( Observer& observer )
         {
@@ -196,7 +219,7 @@ namespace sw
             observer._streamingRadius = _cellLoadingRadius;
         } );
         if ( pObserver != nullptr )
-            pObserver->_entityID = entityID;
+            pObserver->_netObjectID = netObjectID;
     }
 
     bool MMOReplicator::setObserverStreaming( int32 connectionID, float32 loadingRadius, Priority priority )
@@ -207,7 +230,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MMOReplicator.ObserverStreamingUnknown", "MMOReplicator: refused streaming source for connection %# - no observer", connectionID );
             return false;
         }
-        // 나가는 반경보다 작으면 보이는 엔티티가 서버에 오르지 않은 셀에 있을 수 있다 — `initialize` 의 격자 규칙을 관찰자마다 지킨다.
+        // 나가는 반경보다 작으면 보이는 복제 객체가 서버에 오르지 않은 셀에 있을 수 있다 — `initialize` 의 격자 규칙을 관찰자마다 지킨다.
         // 상한을 넘으면 서버가 올리는 셀이 끝없이 커진다 — 상한이 없으면(0) 바꾸지 못한다(기본값으로 메우지 않는다).
         if ( ( loadingRadius <= _settings._maxStreamingRadius ) == false )
         {
@@ -292,9 +315,9 @@ namespace sw
         {
             if ( observer._bActive == SW_FALSE )
                 continue;
-            const auto entityIter = _mapEntity.find( observer._entityID );
-            if ( entityIter != _mapEntity.end() )
-                outListPosition.push_back( entityIter->second._position._value );
+            const auto netObjectIter = _mapNetObject.find( observer._netObjectID );
+            if ( netObjectIter != _mapNetObject.end() )
+                outListPosition.push_back( netObjectIter->second._position._value );
         }
     }
 
@@ -305,9 +328,9 @@ namespace sw
         {
             if ( observer._bActive == SW_FALSE )
                 continue;
-            const auto entityIter = _mapEntity.find( observer._entityID );
-            if ( entityIter != _mapEntity.end() )
-                outListSource.push_back( StreamingSource{ entityIter->second._position._value, observer._streamingRadius, observer._streamingPriority } );
+            const auto netObjectIter = _mapNetObject.find( observer._netObjectID );
+            if ( netObjectIter != _mapNetObject.end() )
+                outListSource.push_back( StreamingSource{ netObjectIter->second._position._value, observer._streamingRadius, observer._streamingPriority } );
         }
     }
 
@@ -350,7 +373,7 @@ namespace sw
                 continue;
             NetConnectionStats stats;
             const int32        bytesPerSecond = _pHost->getConnectionStats( static_cast<int32>( index ), stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
-            observer._updateBudgetBytes       = NetSendBudget::computeTickBudget( _settings._updateBudgetBytes, bytesPerSecond, static_cast<float64>( deltaTime ) );
+            observer._updateBudgetBytes       = NetSendBudget::computeTickBudget( _settings._updateBudgetBytes, bytesPerSecond, Duration::fromSeconds( static_cast<float64>( deltaTime ) ) );
         }
         ++_tick;
         _observerScratch.prepare( _parallel );
@@ -374,35 +397,35 @@ namespace sw
         }
     }
 
-    const MMOEntity& MMOReplicator::getEntity( uint32 entityID ) const
+    const MMONetObject& MMOReplicator::getNetObject( uint32 netObjectID ) const
     {
-        // 병렬 본문에서 부른다. `operator[]` 는 없으면 항목을 넣으므로(쓰기) 쓰지 않는다. 보이지 않게 된 단계가 사라진 엔티티를 이미 뺐으므로 보이는 엔티티는 항상 존재한다.
-        const auto entityIter = _mapEntity.find( entityID );
-        SW_ASSERT( entityIter != _mapEntity.end() );
-        return entityIter->second;
+        // 병렬 본문에서 부른다. `operator[]` 는 없으면 항목을 넣으므로(쓰기) 쓰지 않는다. 보이지 않게 된 단계가 사라진 복제 객체를 이미 뺐으므로 보이는 복제 객체는 항상 존재한다.
+        const auto netObjectIter = _mapNetObject.find( netObjectID );
+        SW_ASSERT( netObjectIter != _mapNetObject.end() );
+        return netObjectIter->second;
     }
 
     void MMOReplicator::updateObserver( int32 connectionID, Observer& observer, float32 deltaTime, ObserverScratch& scratch )
     {
-        // 관찰자의 위치는 엔티티 테이블에서 읽는다. 격자와 테이블은 setEntity 와 removeEntity 가 함께 갱신한다.
-        const auto observerIter = _mapEntity.find( observer._entityID );
-        if ( observerIter == _mapEntity.end() )
+        // 관찰자의 위치는 복제 객체 테이블에서 읽는다. 격자와 테이블은 setNetObject 와 removeNetObject 가 함께 갱신한다.
+        const auto observerIter = _mapNetObject.find( observer._netObjectID );
+        if ( observerIter == _mapNetObject.end() )
             return;
         const float3 center = observerIter->second._position._value;
 
-        // 1) 보이지 않게 됨: 사라졌거나 나가는 반경 밖으로 간 엔티티이다. 항상 보이는 엔티티는 제외한다.
+        // 1) 보이지 않게 됨: 사라졌거나 나가는 반경 밖으로 간 복제 객체이다. 항상 보이는 복제 객체는 제외한다.
         vector<uint32>& listLeave = scratch._listLeave;
         listLeave.clear();
         for ( const auto& visible : observer._mapVisible )
         {
-            const auto entityIter = _mapEntity.find( visible.first );
-            if ( entityIter == _mapEntity.end() )
+            const auto netObjectIter = _mapNetObject.find( visible.first );
+            if ( netObjectIter == _mapNetObject.end() )
             {
                 listLeave.push_back( visible.first );
                 continue;
             }
-            const bool bAlways = entityIter->second._bAlwaysRelevant && _pPolicy->isAlwaysRelevant( connectionID, entityIter->second );
-            if ( bAlways == false && _interest.isOutsideLeaveRadius( center, entityIter->second._position._value ) )
+            const bool bAlways = netObjectIter->second._bAlwaysRelevant && _pPolicy->isAlwaysRelevant( connectionID, netObjectIter->second );
+            if ( bAlways == false && _interest.isOutsideLeaveRadius( center, netObjectIter->second._position._value ) )
                 listLeave.push_back( visible.first );
         }
         VectorUtil::sort( listLeave );
@@ -415,29 +438,29 @@ namespace sw
 
     void MMOReplicator::sendEnters( int32 connectionID, Observer& observer, const float3& center, ObserverScratch& scratch )
     {
-        // 2) 새로 보임: 들어오는 반경 안의 엔티티와 항상 보임 후보 가운데 정책이 고른 것이다. 가까운 것부터 처리하고 틱마다 상한을 둔다.
+        // 2) 새로 보임: 들어오는 반경 안의 복제 객체와 항상 보임 후보 가운데 정책이 고른 것이다. 가까운 것부터 처리하고 틱마다 상한을 둔다.
         vector<SlotHandle>& listNear = scratch._listNear;
         _interest.queryEntering( center, listNear );
-        // 후보 집합만 묻는다 — 관찰자 × 월드 전체 엔티티가 아니라 관찰자 × 후보 수이다(언리얼 Replication Graph 의 AlwaysRelevant 노드가 미리 만든 목록을 주는 것과 같다).
-        for ( const uint32 entityID : _setAlwaysRelevant )
+        // 후보 집합만 묻는다 — 관찰자 × 월드 전체 복제 객체가 아니라 관찰자 × 후보 수이다(언리얼 Replication Graph 의 AlwaysRelevant 노드가 미리 만든 목록을 주는 것과 같다).
+        for ( const uint32 netObjectID : _setAlwaysRelevant )
         {
-            if ( _pPolicy->isAlwaysRelevant( connectionID, getEntity( entityID ) ) )
-                listNear.push_back( NetInterestGrid::makeKey( entityID ) );
+            if ( _pPolicy->isAlwaysRelevant( connectionID, getNetObject( netObjectID ) ) )
+                listNear.push_back( NetInterestGrid::makeKey( netObjectID ) );
         }
-        // 거리는 한 번만 계산하고 (거리, id) 로 정렬한다. 비교마다 해시를 찾지 않으려는 것이다. 이미 보이는 엔티티는 뺀다.
+        // 거리는 한 번만 계산하고 (거리, id) 로 정렬한다. 비교마다 해시를 찾지 않으려는 것이다. 이미 보이는 복제 객체는 뺀다.
         vector<pair<float32, uint32>>& listRank = scratch._listRank;
         listRank.clear();
         for ( const SlotHandle nearKey : listNear )
         {
-            const uint32 entityID = NetInterestGrid::getEntityID( nearKey );
-            if ( observer._mapVisible.find( entityID ) != observer._mapVisible.end() )
+            const uint32 netObjectID = NetInterestGrid::getNetObjectID( nearKey );
+            if ( observer._mapVisible.find( netObjectID ) != observer._mapVisible.end() )
                 continue;
-            const auto entityIter = _mapEntity.find( entityID );
-            if ( entityIter != _mapEntity.end() )
-                listRank.emplace_back( float3::getHorizontalDistance( center, entityIter->second._position._value ), entityID );
+            const auto netObjectIter = _mapNetObject.find( netObjectID );
+            if ( netObjectIter != _mapNetObject.end() )
+                listRank.emplace_back( float3::getHorizontalDistance( center, netObjectIter->second._position._value ), netObjectID );
         }
-        VectorUtil::sortUnique( listRank ); // 반경 안의 엔티티와 항상 보이는 엔티티가 겹친 항목을 제거한다
-        // 신뢰 메시지 하나에 묶어 보낸다. 엔티티마다 신뢰 창 슬롯과 헤더를 쓰지 않으려는 것이며, Core 가 64 KB까지 조각으로 나눠 전송한다. 전송이 받아들여져야 보이는 목록에 넣는다.
+        VectorUtil::sortUnique( listRank ); // 반경 안의 복제 객체와 항상 보이는 복제 객체가 겹친 항목을 제거한다
+        // 신뢰 메시지 하나에 묶어 보낸다. 복제 객체마다 신뢰 창 슬롯과 헤더를 쓰지 않으려는 것이며, Core 가 64 KB까지 조각으로 나눠 전송한다. 전송이 받아들여져야 보이는 목록에 넣는다.
         vector<uint32>& listEnter = scratch._listEnter;
         listEnter.clear();
         {
@@ -449,20 +472,20 @@ namespace sw
             {
                 if ( static_cast<int32>( listEnter.size() ) >= _settings._maxEnterPerTick )
                     break; // 가까운 것부터 처리했으므로 나머지는 다음 틱에 보낸다
-                const auto entityIter = _mapEntity.find( ranked.second );
-                if ( entityIter == _mapEntity.end() )
+                const auto netObjectIter = _mapNetObject.find( ranked.second );
+                if ( netObjectIter == _mapNetObject.end() )
                     continue;
-                if ( MMOReplicatorInternal::tryWriteEntity( writer, budget, entityIter->second, true ) == false )
-                    break; // 64 KB에 도달했으므로 나머지는 다음 틱에 보낸다(머리 범위는 `setEntity` 가 받을 때 봤다)
+                if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, netObjectIter->second, true ) == false )
+                    break; // 64 KB에 도달했으므로 나머지는 다음 틱에 보낸다(머리 범위는 `setNetObject` 가 받을 때 봤다)
                 listEnter.push_back( ranked.second );
             }
             writer.writeBool( false );
             if ( listEnter.empty() == false && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) )
             {
-                for ( const uint32 entityID : listEnter )
+                for ( const uint32 netObjectID : listEnter )
                 {
-                    VisibleEntry& entry  = observer._mapVisible[entityID];
-                    entry._listSentState = getEntity( entityID )._listState; // 신뢰 전송이므로 확인된 것으로 둔다
+                    VisibleEntry& entry  = observer._mapVisible[netObjectID];
+                    entry._listSentState = getNetObject( netObjectID )._listState; // 신뢰 전송이므로 확인된 것으로 둔다
                     entry._bInFlight     = SW_FALSE;
                 }
             }
@@ -474,20 +497,20 @@ namespace sw
                                      ObserverScratch& scratch )
     {
         const vector<uint32>& listLeave = scratch._listLeave;
-        // 3) 갱신: 우선도를 쌓고 예산 안에서 큰 것부터 보낸다. 보이지 않게 됨을 아직 못 보낸 엔티티는 건너뛴다. 신뢰 창이 찼기 때문이며, 사라진 엔티티일 수 있다.
+        // 3) 갱신: 우선도를 쌓고 예산 안에서 큰 것부터 보낸다. 보이지 않게 됨을 아직 못 보낸 복제 객체는 건너뛴다. 신뢰 창이 찼기 때문이며, 사라진 복제 객체일 수 있다.
         resolveInFlightUpdates( observer );
         NetPrioritizer& prioritizer = observer._prioritizer;
         for ( const auto& visible : observer._mapVisible )
         {
             if ( std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), visible.first ) )
                 continue;
-            const MMOEntity&    entity   = getEntity( visible.first );
-            const float32       distance = float3::getHorizontalDistance( center, entity._position._value );
-            const VisibleEntry& entry    = visible.second;
+            const MMONetObject& netObject = getNetObject( visible.first );
+            const float32       distance  = float3::getHorizontalDistance( center, netObject._position._value );
+            const VisibleEntry& entry     = visible.second;
             // 전송 중인 갱신이 있으면 그것과 비교한다. 확인을 기다리는 동안 같은 상태를 "바뀜" 으로 가속하지 않으려는 것이다. 잃으면 확인된 상태(오래된 것)와 비교하게 된다.
             const vector<uint8>& reference = entry._bInFlight == SW_TRUE ? entry._listInFlightState : entry._listSentState;
-            const bool           bChanged  = entity._listState != reference;
-            prioritizer.accumulate( visible.first, _pPolicy->computePriority( connectionID, entity, distance ) * ( bChanged ? _settings._changedBoost : 1.0f ), deltaTime );
+            const bool           bChanged  = netObject._listState != reference;
+            prioritizer.accumulate( visible.first, _pPolicy->computePriority( connectionID, netObject, distance ) * ( bChanged ? _settings._changedBoost : 1.0f ), deltaTime );
         }
         vector<uint32>& listOrder = scratch._listOrder;
         prioritizer.collectOrder( listOrder );
@@ -497,26 +520,26 @@ namespace sw
         budget.reserveBits( writer.getBitCount() + 1 ); // 헤더와 끝 표시
         vector<uint32>& listSent = scratch._listSent;
         listSent.clear();
-        for ( const uint32 entityID : listOrder )
+        for ( const uint32 netObjectID : listOrder )
         {
-            if ( std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), entityID ) )
+            if ( std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), netObjectID ) )
                 continue;
-            const MMOEntity& entity = getEntity( entityID );
-            if ( MMOReplicatorInternal::tryWriteEntity( writer, budget, entity, false ) == false )
+            const MMONetObject& netObject = getNetObject( netObjectID );
+            if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, netObject, false ) == false )
                 continue;
-            listSent.push_back( entityID );
+            listSent.push_back( netObjectID );
         }
         writer.writeBool( false );
         if ( listSent.empty() )
             return;
         if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::notified( _tick ) ) == 0 )
             return; // 연결이 없다 — 보낸 것으로 적지 않으므로 우선도가 남는다
-        for ( const uint32 entityID : listSent )
+        for ( const uint32 netObjectID : listSent )
         {
             // 확인될 때까지 보낸 상태를 따로 보관한다. 잃으면 확인된 상태(`_listSentState`)가 오래된 것이므로 "바뀜" 가중치가 다시 적용된다.
-            prioritizer.markSentUnconfirmed( entityID, _tick );
-            VisibleEntry& entry      = observer._mapVisible[entityID];
-            entry._listInFlightState = getEntity( entityID )._listState;
+            prioritizer.markSentUnconfirmed( netObjectID, _tick );
+            VisibleEntry& entry      = observer._mapVisible[netObjectID];
+            entry._listInFlightState = getNetObject( netObjectID )._listState;
             entry._inFlightTick      = _tick;
             entry._bInFlight         = SW_TRUE;
         }
@@ -525,7 +548,7 @@ namespace sw
 
     void MMOReplicator::resolveInFlightUpdates( Observer& observer ) const
     {
-        // 엔티티마다 독립적으로 판정하므로 맵 순회 순서와 상관없이 결과(우선도와 상태)가 같다.
+        // 복제 객체마다 독립적으로 판정하므로 맵 순회 순서와 상관없이 결과(우선도와 상태)가 같다.
         for ( auto& visible : observer._mapVisible )
         {
             VisibleEntry& entry = visible.second;
@@ -547,7 +570,7 @@ namespace sw
     size_t MMOReplicator::sendLeaves( int32 connectionID, Observer& observer, ObserverScratch& scratch )
     {
         // 조각나지 않는 크기(1 KB)로 쪼갠다. 하나로 묶어도 신뢰 창에서 차지하는 슬롯 수는 같고, 나눠 두면 창이 찼을 때도 앞쪽 메시지는 나가기 때문이다.
-        // 보낸 엔티티만 보이는 목록에서 뺀다. 그래야 클라이언트에 사라지지 않는 엔티티가 남지 않는다.
+        // 보낸 복제 객체만 보이는 목록에서 뺀다. 그래야 클라이언트에 사라지지 않는 복제 객체가 남지 않는다.
         const vector<uint32>& listLeave = scratch._listLeave;
         size_t                sentCount = 0;
         while ( sentCount < listLeave.size() )
@@ -566,7 +589,7 @@ namespace sw
                 writer.writeVarUint( listLeave[sentCount + index] );
             }
             if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
-                break; // 신뢰 창이 찼다. 남은 엔티티는 보이는 채로 두고 다음 틱에 보낸다
+                break; // 신뢰 창이 찼다. 남은 복제 객체는 보이는 채로 두고 다음 틱에 보낸다
             for ( size_t index = 0; index < count; ++index )
             {
                 observer._mapVisible.erase( listLeave[sentCount + index] );
@@ -599,7 +622,7 @@ namespace sw
         const SceneStreamingSubsystem& streaming = manager.getSubsystem<SceneStreamingSubsystem>();
         if ( streaming.getChangeSerial() != _cachedSerial )
         {
-            // 셀이 오르내릴 때만 다시 만든다 — 보류한 엔티티마다 씬 전체 표를 훑지 않게.
+            // 셀이 오르내릴 때만 다시 만든다 — 보류한 복제 객체마다 씬 전체 표를 훑지 않게.
             ObjectSavedIDMap mapSavedID;
             _scene.collectSavedIDMap( mapSavedID );
             _mapFileIDToObjectID.clear();
@@ -620,7 +643,7 @@ namespace sw
     void MMOClientView::onWorldOpened( uint32 generation )
     {
         (void)generation;
-        _mapEntity.clear();
+        _mapNetObject.clear();
         _mapBoundObject.clear();
         _heldCount = 0;
     }
@@ -641,13 +664,13 @@ namespace sw
     void MMOClientView::detachWorld()
     {
         _pWorld = nullptr;
-        // 기다릴 셀이 없다 — 동적 엔티티는 월드 없는 보기처럼 곧바로 보인다. 정적 엔티티는 묶을 곳이 생기거나 사라짐이 올 때까지 보류한다.
+        // 기다릴 셀이 없다 — 동적 복제 객체는 월드 없는 보기처럼 곧바로 보인다. 정적 복제 객체는 묶을 곳이 생기거나 사라짐이 올 때까지 보류한다.
         collectHeldIDs();
-        for ( const uint32 entityID : _listScratchHeld )
+        for ( const uint32 netObjectID : _listScratchHeld )
         {
-            ClientEntity& entry = _mapEntity.find( entityID )->second;
-            if ( entry._entity._staticID == 0 )
-                makeVisible( entityID, entry, 0 );
+            ClientNetObject& entry = _mapNetObject.find( netObjectID )->second;
+            if ( entry._netObject._staticID == 0 )
+                makeVisible( netObjectID, entry, 0 );
         }
     }
 
@@ -656,128 +679,127 @@ namespace sw
         if ( _pWorld == nullptr || _heldCount == 0 )
             return;
         collectHeldIDs();
-        for ( const uint32 entityID : _listScratchHeld )
+        for ( const uint32 netObjectID : _listScratchHeld )
         {
-            const auto    entityIter   = _mapEntity.find( entityID );
-            ClientEntity& entry        = entityIter->second;
-            const float32 previousHeld = entry._heldSeconds;
+            const auto       netObjectIter = _mapNetObject.find( netObjectID );
+            ClientNetObject& entry         = netObjectIter->second;
+            const float32    previousHeld  = entry._heldSeconds;
             entry._heldSeconds += deltaSeconds;
             uint64 staticObjectID = 0;
-            if ( tryResolve( entityID, entry._entity, staticObjectID ) )
+            if ( tryResolve( netObjectID, entry._netObject, staticObjectID ) )
             {
-                makeVisible( entityID, entry, staticObjectID );
+                makeVisible( netObjectID, entry, staticObjectID );
                 continue;
             }
             const float32 holdTimeoutSeconds = _settings._cellHoldTimeoutSeconds.toSecondsFloat32(); // 누적기(`_heldSeconds`)와 같은 float 로 견준다
             const bool    bCrossedTimeout    = previousHeld < holdTimeoutSeconds && entry._heldSeconds >= holdTimeoutSeconds;
             if ( bCrossedTimeout == false )
                 continue;
-            if ( entry._entity._staticID != 0 && _pWorld->findStaticObject( entry._entity._staticID ) != 0 )
+            if ( entry._netObject._staticID != 0 && _pWorld->findStaticObject( entry._netObject._staticID ) != 0 )
             {
-                // 서로 다른 엔티티가 한 셀 오브젝트를 가리킨다 — 서버 데이터 결함이다. 두 번째 묶기는 받지 않고 앞 엔티티가 풀릴 때까지 보류한다(한 오브젝트에 두 주인 없음).
-                SW_LOG_ERROR_ID( "MMOClientView.StaticObjectAlreadyBound", "MMOClientView: entity %# (static id %#) refused - its cell object is already bound to another entity", entityID,
-                                 entry._entity._staticID );
+                // 서로 다른 복제 객체가 한 셀 오브젝트를 가리킨다 — 서버 데이터 결함이다. 두 번째 묶기는 받지 않고 앞 복제 객체가 풀릴 때까지 보류한다(한 오브젝트에 두 주인 없음).
+                SW_LOG_ERROR_ID( "MMOClientView.StaticObjectAlreadyBound", "MMOClientView: entity %# (static id %#) refused - its cell object is already bound to another entity", netObjectID,
+                                 entry._netObject._staticID );
                 continue;
             }
-            if ( entry._entity._staticID != 0 )
+            if ( entry._netObject._staticID != 0 )
             {
                 // 묶을 셀 오브젝트가 없다 — 스폰하면 셀이 오를 때 둘이 된다(언리얼도 풀지 못한 정적 NetGUID 는 스폰하지 않는다). 사라짐이 올 때까지 보류한다.
-                SW_LOG_WARNING_ID( "MMOClientView.StaticEntityUnresolved", "MMOClientView: entity %# (static id %#) has no loaded cell object after %# s - still held", entityID,
-                                   entry._entity._staticID, holdTimeoutSeconds );
+                SW_LOG_WARNING_ID( "MMOClientView.StaticEntityUnresolved", "MMOClientView: entity %# (static id %#) has no loaded cell object after %# s - still held", netObjectID,
+                                   entry._netObject._staticID, holdTimeoutSeconds );
                 continue;
             }
             // 셀이 끝내 오르지 않는다 — 서버의 나가는 반경이 이 클라이언트의 로딩 반경보다 큰 설정 결함일 수 있다. 영원히 숨기지 않고 보인다.
-            SW_LOG_WARNING_ID( "MMOClientView.CellHoldTimedOut", "MMOClientView: entity %# waited %# s for its cell at (%#, %#) - shown without it", entityID,
-                               holdTimeoutSeconds, entry._entity._position._value._x, entry._entity._position._value._z );
-            makeVisible( entityID, entry, 0 );
+            SW_LOG_WARNING_ID( "MMOClientView.CellHoldTimedOut", "MMOClientView: entity %# waited %# s for its cell at (%#, %#) - shown without it", netObjectID,
+                               holdTimeoutSeconds, entry._netObject._position._value._x, entry._netObject._position._value._z );
+            makeVisible( netObjectID, entry, 0 );
         }
     }
 
     void MMOClientView::collectHeldIDs()
     {
-        // 놓는 순서가 해시 순서에 달리지 않게 엔티티 id 순으로 훑는다.
+        // 놓는 순서가 해시 순서에 달리지 않게 복제 객체 id 순으로 훑는다.
         _listScratchHeld.clear();
-        for ( const auto& entity : _mapEntity )
+        for ( const auto& netObject : _mapNetObject )
         {
-            if ( entity.second._state == ClientEntityState::Held )
-                _listScratchHeld.push_back( entity.first );
+            if ( netObject.second._state == ClientNetObjectState::Held )
+                _listScratchHeld.push_back( netObject.first );
         }
         VectorUtil::sort( _listScratchHeld );
     }
 
-    bool MMOClientView::tryResolve( uint32 entityID, const MMOEntity& entity, uint64& outStaticObjectID ) const
+    bool MMOClientView::tryResolve( uint32 netObjectID, const MMONetObject& netObject, uint64& outStaticObjectID ) const
     {
         outStaticObjectID = 0;
         if ( _pWorld == nullptr )
-            return entity._staticID == 0; // 월드 없는 보기: 동적은 곧바로, 정적은 묶을 곳이 없다
-        if ( entity._staticID == 0 )
-            return _pWorld->isPositionStreamed( entity._position );
-        const uint64 staticObjectID = _pWorld->findStaticObject( entity._staticID );
+            return netObject._staticID == 0; // 월드 없는 보기: 동적은 곧바로, 정적은 묶을 곳이 없다
+        if ( netObject._staticID == 0 )
+            return _pWorld->isPositionStreamed( netObject._position );
+        const uint64 staticObjectID = _pWorld->findStaticObject( netObject._staticID );
         if ( staticObjectID == 0 )
             return false;
         const auto boundIter = _mapBoundObject.find( staticObjectID );
-        if ( boundIter != _mapBoundObject.end() && boundIter->second != entityID )
-            return false; // 다른 엔티티가 이미 묶었다 — 두 번째 묶기는 받지 않는다
+        if ( boundIter != _mapBoundObject.end() && boundIter->second != netObjectID )
+            return false; // 다른 복제 객체가 이미 묶었다 — 두 번째 묶기는 받지 않는다
         outStaticObjectID = staticObjectID;
         return true;
     }
 
-    void MMOClientView::makeVisible( uint32 entityID, ClientEntity& entry, uint64 staticObjectID )
+    void MMOClientView::makeVisible( uint32 netObjectID, ClientNetObject& entry, uint64 staticObjectID )
     {
         if ( staticObjectID != 0 )
-            _mapBoundObject[staticObjectID] = entityID; // `tryResolve` 가 다른 주인이 없음을 봤다
-        entry._state          = ClientEntityState::Visible;
+            _mapBoundObject[staticObjectID] = netObjectID; // `tryResolve` 가 다른 주인이 없음을 봤다
+        entry._state          = ClientNetObjectState::Visible;
         entry._staticObjectID = staticObjectID;
         _heldCount -= 1;
-        _eventBuffer.push( MMOClientEvent{ entityID, staticObjectID != 0 ? MMOClientEvent::Kind::Bound : MMOClientEvent::Kind::Entered, staticObjectID } );
+        _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Kind::Bound : MMOClientEvent::Kind::Entered, staticObjectID } );
     }
 
     NetHandleResult MMOClientView::receive( NetMMOMessage::Enter, const NetMessageContext& context, BitReader& body )
     {
         (void)context;
-        BitReader&        reader = body;
-        const uint32      tick   = reader.readVarUint<uint32>();
-        vector<MMOEntity> listEntered; // 끝까지 읽고 남는 비트가 없을 때만 적용한다 — 깨진 메시지의 앞부분이 보이는 목록에 들지 않게
+        BitReader&           reader = body;
+        const uint32         tick   = reader.readVarUint<uint32>();
+        vector<MMONetObject> listEntered; // 끝까지 읽고 남는 비트가 없을 때만 적용한다 — 깨진 메시지의 앞부분이 보이는 목록에 들지 않게
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
-            MMOEntity entity;
-            if ( MMOReplicatorInternal::readEntity( reader, entity, true ) == false )
+            optional<MMONetObject> netObject = MMOReplicatorInternal::readEnter( reader, _acceptedTypes );
+            if ( netObject.has_value() == false )
                 return NetHandleResult::Malformed;
-            listEntered.push_back( std::move( entity ) );
+            listEntered.push_back( std::move( *netObject ) );
         }
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
-        for ( MMOEntity& entity : listEntered )
+        for ( MMONetObject& netObject : listEntered )
         {
-            const uint32 entityID   = entity._entityID;
-            const auto   entityIter = _mapEntity.find( entityID );
-            if ( entityIter != _mapEntity.end() )
+            const uint32 netObjectID   = netObject._netObjectID;
+            const auto   netObjectIter = _mapNetObject.find( netObjectID );
+            if ( netObjectIter != _mapNetObject.end() )
             {
-                // 이미 아는 엔티티의 새로 보임(순서가 뒤바뀐 재전송 등)은 상태만 새로 한다 — 한 id 는 보류 · 보임 중 하나이고 Entered · Bound 는 한 번이다.
-                ClientEntity& known = entityIter->second;
+                // 이미 아는 복제 객체의 새로 보임(순서가 뒤바뀐 재전송 등)은 상태만 새로 한다 — 한 id 는 보류 · 보임 중 하나이고 Entered · Bound 는 한 번이다.
+                ClientNetObject& known = netObjectIter->second;
                 if ( tick < known._tick )
                 {
                     _staleUpdateCount.add();
                     continue;
                 }
-                known._tick              = tick;
-                known._entity._position  = entity._position;
-                known._entity._listState = std::move( entity._listState );
-                if ( known._state == ClientEntityState::Visible )
-                    _eventBuffer.push( MMOClientEvent{ entityID, MMOClientEvent::Kind::Updated, known._staticObjectID } );
+                known._tick                 = tick;
+                known._netObject._position  = netObject._position;
+                known._netObject._listState = std::move( netObject._listState );
+                if ( known._state == ClientNetObjectState::Visible )
+                    _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, known._staticObjectID } );
                 continue;
             }
-            if ( _pWorld == nullptr && entity._staticID != 0 )
+            if ( _pWorld == nullptr && netObject._staticID != 0 )
                 SW_LOG_ERROR_ID( "MMOClientView.StaticEntityWithoutWorld", "MMOClientView: entity %# is placed in a cell (static id %#) but no client world is set - held until a world or its leave",
-                                 entityID, entity._staticID );
-            ClientEntity& entry = _mapEntity[entityID];
-            entry._entity       = std::move( entity );
-            entry._tick         = tick;
-            entry._state        = ClientEntityState::Held;
+                                 netObjectID, netObject._staticID );
+            ClientNetObject& entry = _mapNetObject.try_emplace( netObjectID, ClientNetObject{ std::move( netObject ) } ).first->second;
+            entry._tick            = tick;
+            entry._state           = ClientNetObjectState::Held;
             _heldCount += 1;
             uint64 staticObjectID = 0;
-            if ( tryResolve( entityID, entry._entity, staticObjectID ) )
-                makeVisible( entityID, entry, staticObjectID ); // 셀이 이미 올라 있으면 기다리지 않는다. 아니면 `update` 가 놓는다
+            if ( tryResolve( netObjectID, entry._netObject, staticObjectID ) )
+                makeVisible( netObjectID, entry, staticObjectID ); // 셀이 이미 올라 있으면 기다리지 않는다. 아니면 `update` 가 놓는다
         }
         return NetHandleResult::Handled;
     }
@@ -797,13 +819,13 @@ namespace sw
             listLeft.push_back( reader.readVarUint<uint32>() );
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
-        for ( const uint32 entityID : listLeft )
+        for ( const uint32 netObjectID : listLeft )
         {
-            const auto entityIter = _mapEntity.find( entityID );
-            if ( entityIter == _mapEntity.end() )
+            const auto netObjectIter = _mapNetObject.find( netObjectID );
+            if ( netObjectIter == _mapNetObject.end() )
                 continue;
-            const ClientEntity& entry = entityIter->second;
-            if ( entry._state == ClientEntityState::Held )
+            const ClientNetObject& entry = netObjectIter->second;
+            if ( entry._state == ClientNetObjectState::Held )
             {
                 _heldCount -= 1; // 아직 놓지 않았다 — 알릴 것이 없다
             }
@@ -812,9 +834,9 @@ namespace sw
                 const uint64 staticObjectID = entry._staticObjectID;
                 if ( staticObjectID != 0 )
                     _mapBoundObject.erase( staticObjectID );
-                _eventBuffer.push( MMOClientEvent{ entityID, staticObjectID != 0 ? MMOClientEvent::Kind::Unbound : MMOClientEvent::Kind::Left, staticObjectID } );
+                _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Kind::Unbound : MMOClientEvent::Kind::Left, staticObjectID } );
             }
-            _mapEntity.erase( entityIter );
+            _mapNetObject.erase( netObjectIter );
         }
         return NetHandleResult::Handled;
     }
@@ -826,32 +848,33 @@ namespace sw
         const uint32 tick   = reader.readVarUint<uint32>();
         if ( reader.hasOverflowed() )
             return NetHandleResult::Malformed;
-        vector<MMOEntity> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다
+        vector<MMOReplicatorInternal::ReceivedUpdate> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
-            MMOEntity update;
-            if ( MMOReplicatorInternal::readEntity( reader, update, false ) == false )
+            MMOReplicatorInternal::ReceivedUpdate update;
+            if ( MMOReplicatorInternal::readUpdate( reader, update ) == false )
                 return NetHandleResult::Malformed;
             listUpdate.push_back( std::move( update ) );
         }
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
-        for ( MMOEntity& update : listUpdate )
+        for ( MMOReplicatorInternal::ReceivedUpdate& update : listUpdate )
         {
-            const auto entityIter = _mapEntity.find( update._entityID );
-            if ( entityIter == _mapEntity.end() )
-                continue; // 새로 보임보다 먼저 왔거나 이미 보이지 않게 된 엔티티이므로 버린다
-            ClientEntity& entry = entityIter->second;
+            const uint32 netObjectID   = update._header._netObjectID;
+            const auto   netObjectIter = _mapNetObject.find( netObjectID );
+            if ( netObjectIter == _mapNetObject.end() )
+                continue; // 새로 보임보다 먼저 왔거나 이미 보이지 않게 된 복제 객체이므로 버린다
+            ClientNetObject& entry = netObjectIter->second;
             if ( tick < entry._tick )
             {
                 _staleUpdateCount.add(); // 순서가 뒤바뀐 오래된 갱신이다. 더 새로운 상태를 덮어쓰지 않게 버린다
                 continue;
             }
-            entry._tick              = tick;
-            entry._entity._position  = update._position;
-            entry._entity._listState = std::move( update._listState );
-            if ( entry._state == ClientEntityState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
-                _eventBuffer.push( MMOClientEvent{ update._entityID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
+            entry._tick                 = tick;
+            entry._netObject._position  = AbsolutePosition{ update._header._position };
+            entry._netObject._listState = std::move( update._listState );
+            if ( entry._state == ClientNetObjectState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
+                _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
         }
         return NetHandleResult::Handled;
     }
@@ -861,9 +884,9 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    const MMOEntity* MMOClientView::findEntity( uint32 entityID ) const
+    const MMONetObject* MMOClientView::findNetObject( uint32 netObjectID ) const
     {
-        const auto entityIter = _mapEntity.find( entityID );
-        return entityIter != _mapEntity.end() && entityIter->second._state == ClientEntityState::Visible ? &entityIter->second._entity : nullptr;
+        const auto netObjectIter = _mapNetObject.find( netObjectID );
+        return netObjectIter != _mapNetObject.end() && netObjectIter->second._state == ClientNetObjectState::Visible ? &netObjectIter->second._netObject : nullptr;
     }
 } // namespace sw

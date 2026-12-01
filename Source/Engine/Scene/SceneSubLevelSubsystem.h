@@ -3,19 +3,19 @@
  * @brief 런타임에 다른 씬을 활성 씬에 더하고 빼는 씬 서브시스템입니다(언리얼 `ULevelStreamingDynamic::LoadLevelInstance` · 유니티 `SceneSubsystem.LoadSceneAsync( Additive )` 자리).
  *
  * [모델 — 런타임 씬 인스턴스]
- * 하위 레벨은 씬 파일 안의 씬 인스턴스(`<entity scene=…>`)를 실행 중에 놓은 것이다. 월드는 하나(오브젝트 매니저 하나)이고, 더한 씬의 엔티티는 앵커 오브젝트 아래에 펼친다.
+ * 하위 레벨은 씬 파일 안의 씬 인스턴스(`<sceneObject scene=…>`)를 실행 중에 놓은 것이다. 월드는 하나(오브젝트 매니저 하나)이고, 더한 씬의 씬 오브젝트는 앵커 오브젝트 아래에 펼친다.
  * - 앵커: 하위 레벨마다 씬 컴포넌트 하나를 가진 오브젝트를 놓은 자리(위치 · 회전)에 세운다. 늘 올라 있음(`GameObject::_bAlwaysLoaded`)이라 스트리밍 셀이 삼키지 않는다.
  * - 파일 id: 앵커는 이름에서 정한 넓은 값(`computeAnchorFileID`)이고 멤버는 내부 파일 id ^ 앵커 범위(`SceneDocument::computeInstanceIDScope`)다 — 파일 안 씬 인스턴스와 같은 규칙이라
  *   부착 · 핸들이 자기 하위 레벨 안에서 이어지고, 같은 씬을 두 번 더해도 겹치지 않는다. 이름이 같으면 프로세스가 달라도 id 가 같다(서버 · 클라이언트가 같은 하위 레벨을 각자 더해도
- *   MMO 정적 엔티티 `_staticID` · 넷 씬 번호가 맞는다). 앵커 id 는 짓기 앞에 넓은 id 로 알려 씬의 다음 파일 id 셈에서 뺀다(`Scene::recordWideFileID`).
- * - 이름: 멤버는 `<하위 레벨 이름>/<엔티티 이름>` 이다(씬 인스턴스와 같다).
+ *   MMO 정적 씬 오브젝트 `_staticID` · 넷 씬 번호가 맞는다). 앵커 id 는 짓기 앞에 넓은 id 로 알려 씬의 다음 파일 id 셈에서 뺀다(`Scene::recordWideFileID`).
+ * - 이름: 멤버는 `<하위 레벨 이름>/<씬 오브젝트 이름>` 이다(씬 인스턴스와 같다).
  *
  * [읽기] 씬 문서는 더하는 순간 워커가 읽어 멤버 노드까지 만든다(언리얼 `LoadLevelInstance` · 유니티 `LoadSceneAsync` · Godot `load_threaded_request` 도 비동기다) — 게임 스레드는 디스크 · 파싱을
  * 기다리지 않는다. 씬이 없거나 받지 않는 씬이면 읽기가 끝난 갱신에 오류와 함께 `Failed` 다(`addSubLevel` 이 막는 것은 이름 · 씬 짝뿐이다). 결정적 실행은 읽기를 그 프레임에 기다린다.
  *
  * [갱신 — `DestroyPost`, 게임 스레드] 더하기 · 빼기는 요청만 받고 다음 갱신이 처리한다(틱 도중 불러도 된다).
  * 1. 빼기: 지은 오브젝트(앵커 · 멤버)를 내린다(`Scene::unloadCell`). 짓는 중이면 짓기를, 읽는 중이면 읽기 결과를 버린다.
- * 2. 짓기: 앵커를 세우고 멤버를 엔티티 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild` — 스트리밍 셀과 같은 길, 시간 예산은 월드 설정 `_addToWorldBudgetMicroseconds`,
+ * 2. 짓기: 앵커를 세우고 멤버를 씬 오브젝트 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild` — 스트리밍 셀과 같은 길, 시간 예산은 월드 설정 `_addToWorldBudgetMicroseconds`,
  *    0 이면 한 프레임에 다 짓는다). 다 지은 뒤 한 번에 드러난다.
  *
  * [세이브 — 데이터 레이어 묶음과 같은 꼴] 세이브 봉투는 하위 레벨 오브젝트를 씬 섹션에서 빼고(`isSubLevelObject`) 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태(목적 `Snapshot`)를 싣는다.
@@ -116,7 +116,7 @@ namespace sw
         /** @brief 이름 @p name 의 하위 레벨 앵커의 파일 id 입니다 — 넓은 값이라 씬 파일의 작은 id 와 겹치지 않고, 프로세스가 달라도 같다. */
         [[nodiscard]] static uint64 computeAnchorFileID( string_view name );
         /**
-         * @brief 씬 문서 @p doc 의 엔티티를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outListNode 를 채운다.
+         * @brief 씬 문서 @p doc 의 씬 오브젝트를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outListNode 를 채운다.
          * @details 파일 안 씬 인스턴스를 펼치는 규칙(`SceneDocument::expandSceneInstances`)과 같다 — 앵커 없는 멤버는 이 앵커에, 안쪽 인스턴스의 멤버는 안쪽 앵커에 붙는다.
          */
         static void makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::SceneObjectNode>& outListNode );
@@ -127,8 +127,8 @@ namespace sw
             string                                 _name;
             string                                 _scenePath;
             Placement                              _placement{};
-            vector<SceneDocument::SceneObjectNode> _listNode;       ///< 지을 엔티티 — 다 지었으면 떠 둔 상태(앵커 포함, `Snapshot`), 아니면 멤버 내용(앵커는 세울 때 만든다)
-            bool                                   _bRead{ false }; ///< 지을 엔티티가 있다 — 읽는 중에 저장했으면 false 이고 복원이 문서를 다시 읽는다
+            vector<SceneDocument::SceneObjectNode> _listNode;       ///< 지을 씬 오브젝트 — 다 지었으면 떠 둔 상태(앵커 포함, `Snapshot`), 아니면 멤버 내용(앵커는 세울 때 만든다)
+            bool                                   _bRead{ false }; ///< 지을 씬 오브젝트가 있다 — 읽는 중에 저장했으면 false 이고 복원이 문서를 다시 읽는다
         };
         /** @brief 세이브의 하위 레벨 몫입니다. */
         struct SaveState
@@ -159,10 +159,10 @@ namespace sw
             Placement                              _placement{};
             uint64                                 _anchorFileID{ 0 };
             uint64                                 _anchorObjectID{ 0 };
-            vector<SceneDocument::SceneObjectNode> _listNode;     ///< 지을 엔티티(짓는 동안 바꾸지 않는다)
+            vector<SceneDocument::SceneObjectNode> _listNode;     ///< 지을 씬 오브젝트(짓는 동안 바꾸지 않는다)
             shared_ptr<DocumentRead>               _pRead;        ///< 읽는 중인 결과(`Loading` 일 때만)
             shared_ptr<Scene::CellBuild>           _pBuild;       ///< 짓는 중인 진행(`Building` 일 때만)
-            vector<uint64>                         _listObjectID; ///< 앵커와 지은 멤버(엔티티마다 하나, 부품 제외). 내릴 때 자식까지 지운다
+            vector<uint64>                         _listObjectID; ///< 앵커와 지은 멤버(씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
             SubLevelState                          _state{ SubLevelState::Queued };
             SubLevelBuildStart                     _start{ SubLevelBuildStart::WhenRead }; ///< `OnRelease` 인 동안 짓지 않는다
         };
@@ -170,7 +170,7 @@ namespace sw
         /** @brief 이름의 하위 레벨입니다. 없으면 nullptr 입니다. */
         SubLevel*       findSubLevel( string_view name );
         const SubLevel* findSubLevel( string_view name ) const;
-        /** @brief 이름 · 씬 · 자리 · 지을 엔티티로 하위 레벨을 목록 끝에 더합니다(`Queued`). */
+        /** @brief 이름 · 씬 · 자리 · 지을 씬 오브젝트로 하위 레벨을 목록 끝에 더합니다(`Queued`). */
         SubLevel& pushSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::SceneObjectNode> listNode );
         /** @brief 씬 문서 읽기를 워커에 겁니다(`Loading`). 워커가 없으면(도구 · 테스트) 이 자리에서 읽습니다 — 거두는 것은 그래도 갱신이다. */
         void requestDocument( SubLevel& subLevel );

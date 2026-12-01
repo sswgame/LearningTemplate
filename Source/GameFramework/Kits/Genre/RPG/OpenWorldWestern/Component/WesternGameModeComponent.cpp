@@ -39,7 +39,7 @@ namespace sw
         , _weatherDataPath{}
         , _regionID{}
         , _regionBaseTemperature{ 20.0f }
-        , _secondsPerDay{ 1440.0f }
+        , _dayLengthSeconds{ Duration::fromSeconds( 1440 ) }
         , _witnessSightRange{ 12.0f }
         , _startingMoney{ 0 }
         , _outlaw{}
@@ -95,9 +95,9 @@ namespace sw
         if ( acquireRequiredSnapshot( _weatherDataPath, pWeatherCatalog ) == false )
             return false;
         GameStateSettings settings{};
-        settings._clock._secondsPerDay = _secondsPerDay;
-        settings._pWeatherCatalog      = std::move( pWeatherCatalog );
-        GameStateComponent* pState     = GameStateComponent::openOnOwner( *this, settings );
+        settings._clock._dayLengthSeconds = _dayLengthSeconds;
+        settings._pWeatherCatalog         = std::move( pWeatherCatalog );
+        GameStateComponent* pState        = GameStateComponent::openOnOwner( *this, settings );
         if ( pState == nullptr )
             return false; // 까닭은 판 상태가 남겼다
         const GameObject* const pPlayerState = requirePlayerState();

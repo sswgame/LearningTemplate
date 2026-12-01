@@ -19,9 +19,9 @@ namespace sw
         struct SpotLightComponentInternal
         {
             /// @brief 기본 스포트 값입니다. 점광(차가운 색) · 주광(따뜻한 색)과 구분되도록 중간 색에서 출발합니다.
-            static constexpr float3  kDefaultColor{ 1.0f, 0.95f, 0.7f };
-            static constexpr float32 kDefaultIntensity{ 3.0f };
-            static constexpr float32 kDefaultRadius{ 8.0f };
+            static constexpr SRGBColor kDefaultColor{ 1.0f, 0.95f, 0.7f };
+            static constexpr float32   kDefaultIntensity{ 3.0f };
+            static constexpr float32   kDefaultRadius{ 8.0f };
             /// @brief 기본 원뿔 각도입니다. 안쪽 15도, 바깥 30도(라디안).
             static constexpr float32 kDefaultInnerCone{ 0.262f };
             static constexpr float32 kDefaultOuterCone{ 0.524f };

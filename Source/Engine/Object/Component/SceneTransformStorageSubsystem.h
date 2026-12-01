@@ -14,7 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Object/Component/ComponentDataStore.h"
+#include "Engine/Object/Component/ComponentDataPool.h"
 #include "Engine/Object/Component/SceneTransformPage.h"
 
 namespace sw
@@ -48,10 +48,10 @@ namespace sw
          */
         static constexpr uint32 kMaxPageCount = 16384;
         /** @brief 칸 저장소입니다. */
-        using Store = ComponentDataStore<SceneTransformPage, kMaxPageCount>;
+        using Pool = ComponentDataPool<SceneTransformPage, kMaxPageCount>;
 
         /** @brief 슬롯이 없음을 나타냅니다. */
-        static constexpr uint32 kInvalidSlot = Store::kInvalidSlot;
+        static constexpr uint32 kInvalidSlot = Pool::kInvalidSlot;
         /** @brief 슬롯에 렌더 프리미티브가 없음을 나타냅니다(`SceneTransformPage::_arrPrimitiveIndex`). */
         static constexpr uint32 kNoPrimitive = SceneTransformPage::kNoPrimitive;
 
@@ -72,9 +72,9 @@ namespace sw
         /** @brief 슬롯을 반환합니다. 어느 스레드에서 불러도 됩니다. `kInvalidSlot` 이면 아무것도 하지 않습니다. */
         void freeSlot( uint32 slot );
         /** @brief 슬롯이 들어 있는 페이지를 반환합니다. 잠금이 없습니다. 받은 적 없는 번호면 nullptr 일 수 있습니다. */
-        SceneTransformPage* findPage( uint32 slot ) const { return _store.findPage( slot ); }
+        SceneTransformPage* findPage( uint32 slot ) const { return _pool.findPage( slot ); }
         /** @brief 지금 쓰이는 슬롯 수입니다(테스트와 진단용). */
-        uint32 getLiveSlotCount() const { return _store.getLiveSlotCount(); }
+        uint32 getLiveSlotCount() const { return _pool.getLiveSlotCount(); }
 
         /**
          * @brief 슬롯의 로컬 값으로 월드 행렬과 LWC 를 합성합니다. 부모가 없으면 두 부모 포인터를 nullptr 로 줍니다.
@@ -91,7 +91,7 @@ namespace sw
         ~SceneTransformStorageSubsystem() override;
 
     private:
-        Store _store; ///< 칸 받기 · 놓기는 .cpp 에서만 인스턴스화한다(페이지의 칸 채우기 · 비우기가 엔진 모듈 밖에 보이지 않는다)
+        Pool _pool; ///< 칸 받기 · 놓기는 .cpp 에서만 인스턴스화한다(페이지의 칸 채우기 · 비우기가 엔진 모듈 밖에 보이지 않는다)
 
         SW_SUBSYSTEM_SLOT( SceneTransformStorageSubsystem, Required );
     };

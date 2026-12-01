@@ -7,7 +7,7 @@
 #include "Core/Spatial/PositionWelder.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -60,10 +60,10 @@ namespace sw
                 return false;
             }
 
-            /** @brief 표의 키입니다 — 소문자로 접은 지금 경로라 다른 철자 · GUID 참조 글도 같은 칸에 닿습니다(`AssetRegistry::toCacheKey`). 구간이 있으면 `|<구간>` 을 붙인다(에셋 id 에 없는 글자). */
+            /** @brief 표의 키입니다 — 소문자로 접은 지금 경로라 다른 철자 · GUID 참조 글도 같은 칸에 닿습니다(`AssetIndex::toCacheKey`). 구간이 있으면 `|<구간>` 을 붙인다(에셋 id 에 없는 글자). */
             static string makeKey( string_view path, const hashed_string& section )
             {
-                string key = AssetRegistry::toCacheKey( path );
+                string key = AssetIndex::toCacheKey( path );
                 if ( section.empty() )
                     return key;
                 StringBuilder<constant::buffer::kMax512> builder;

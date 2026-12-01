@@ -18,7 +18,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Automation/Scenario/ScenarioAsset.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
@@ -58,10 +57,9 @@ namespace sw
         CameraShake = 3, /**< 구간 동안 대상 카메라를 흔듭니다(언리얼 Camera Shake 트랙). 세기는 `_amplitude`, 길이는 구간입니다. */
         Spawn       = 4, /**< 프리팹 `_spawnPrefab` 을 구간 시작 `_prerollFrames` 프레임 앞에 꺼 둔 채 스폰해 첫 포즈 · 머티리얼 · PSO 를 준비하고, 구간 동안 켜고, 끝나면 지웁니다(언리얼 Spawnable). 스폰한 오브젝트가 그 바인딩이다. */
         Appearance  = 5, /**< 시작 프레임을 지날 때 대상 오브젝트의 외형 프리셋을 `_preset` 으로 바꿉니다. 엔진은 외형을 모르므로 이벤트(`registerSequenceEvent`)로 알리고, 듣는 쪽(게임 프레임워크의 `SequenceAppearanceComponent`)이 바꿉니다. */
-        Scenario    = 6, /**< 시작 프레임을 지날 때 시나리오 `_scenario` 를 재생합니다(`ScenarioPlayback::play` — 연출 안에 게임 행동 · 입력을 끼운다, 언리얼 시퀀서 이벤트 트랙이 블루프린트를 부르는 자리). */
-        Animation   = 7, /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
-        Audio       = 8, /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
-        Subtitle    = 9, /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
+        Animation   = 6, /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
+        Audio       = 7, /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
+        Subtitle    = 8, /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
         Count            /**< 표식입니다. 종류가 아닙니다. */
     };
 
@@ -69,13 +67,12 @@ namespace sw
     ENUM()
     enum class SequenceItemField : uint8
     {
-        Binding  ENUMERATOR( Hidden ) = 0,                                                                                                                                                         ///< `_binding` — 대상 오브젝트(스폰: 만들 오브젝트의 바인딩)
-        Prefab   ENUMERATOR( DisplayName = "Prefab", Tooltip = "Prefab spawned for this span. Type its asset id or drop it from the content browser." ),                                           ///< `_spawnPrefab`
-        Preset   ENUMERATOR( DisplayName = "Preset", Tooltip = "Id of the appearance preset the target object wears." ),                                                                           ///< `_preset`
-        Scenario ENUMERATOR( DisplayName = "Scenario", Tooltip = "Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser." ),                      ///< `_scenario`
-        Clip     ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser." ), ///< `_clip`
-        Sound    ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends." ),                                              ///< `_sound`
-        Text     ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span." ),                                                        ///< `_text`
+        Binding ENUMERATOR( Hidden ) = 0,                                                                                                                                                         ///< `_binding` — 대상 오브젝트(스폰: 만들 오브젝트의 바인딩)
+        Prefab  ENUMERATOR( DisplayName = "Prefab", Tooltip = "Prefab spawned for this span. Type its asset id or drop it from the content browser." ),                                           ///< `_spawnPrefab`
+        Preset  ENUMERATOR( DisplayName = "Preset", Tooltip = "Id of the appearance preset the target object wears." ),                                                                           ///< `_preset`
+        Clip    ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser." ), ///< `_clip`
+        Sound   ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends." ),                                              ///< `_sound`
+        Text    ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span." ),                                                        ///< `_text`
         Count
     };
 
@@ -98,7 +95,6 @@ namespace sw
         bool                       _bCutsCamera;        /**< 구간 동안 대상의 카메라를 게임 카메라로 고르는지입니다. */
         bool                       _bShakesCamera;      /**< 시작 프레임을 지날 때 대상 카메라에 흔들림 신호를 내는지입니다. */
         bool                       _bSpawns;            /**< 프리팹을 스폰해 구간 동안 켜는지입니다(`SequenceTimelineUtil::applySpawns`). 스폰한 오브젝트가 바인딩의 대상입니다. */
-        bool                       _bPlaysScenario;     /**< 시작 프레임을 지날 때 `_scenario` 를 재생하는지입니다(`SequencePlayerComponent`). */
 
         /** @brief @p field 가 필수인지입니다. */
         bool requiresField( SequenceItemField field ) const { return ( _requiredProperties & makeSequenceFieldBit( field ) ) != 0; }
@@ -206,7 +202,7 @@ namespace sw
         string _name;
     };
 
-    /** @brief 시퀀서 트랙 항목입니다(클립, 이벤트, 카메라 컷, 카메라 흔들림, 스폰, 외형, 시나리오, 애니메이션, 소리, 자막). 구간 하나를 나타냅니다. */
+    /** @brief 시퀀서 트랙 항목입니다(클립, 이벤트, 카메라 컷, 카메라 흔들림, 스폰, 외형, 애니메이션, 소리, 자막). 구간 하나를 나타냅니다. */
     REFLECT()
     struct SW_API SequenceTrackItem
     {
@@ -223,9 +219,6 @@ namespace sw
         /** @brief 카메라 컷: 대상의 카메라 디렉터가 켤 프리셋 id 입니다. 비우면 카메라를 그대로 씁니다. 외형: 대상이 입을 외형 프리셋 id 입니다(필수). */
         PROPERTY( SkipIfEmpty, Tooltip = "Camera cut: preset id the target's camera director turns on (empty: camera as is). Appearance: preset id the target wears (required)" )
         string _preset;
-        /** @brief 시나리오: 시작 프레임을 지날 때 재생할 시나리오(`.scenario.xml` 에셋 id)입니다. 다른 종류는 비운다. */
-        PROPERTY( SkipIfEmpty, Tooltip = "Scenario: scenario (.scenario.xml) played when the start frame is crossed" )
-        AssetRef<ScenarioAsset> _scenario;
         /** @brief 애니메이션: 구간 동안 섞을 클립입니다 — 대상 애니메이션 셋의 클립 이름(`SkeletalAnimatorComponent::makeClipPath`, 파일이 아니다). 다른 종류는 비운다. */
         PROPERTY( SkipIfEmpty, Tooltip = "Animation: clip blended over the target's animation during the span (a clip name of the target's animation set)" )
         string _clip;
@@ -429,7 +422,7 @@ namespace sw
         /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_listBinding` 으로 이 id 마다 오브젝트를 묶는다. */
         PROPERTY( Tooltip = "Objects the sequence drives, by stable id; the scene binds each id to an object" )
         vector<SequenceBinding> _listBinding;
-        PROPERTY( Tooltip = "Span items (clip, event, camera cut, camera shake, spawn, appearance, scenario, animation, audio, subtitle)" )
+        PROPERTY( Tooltip = "Span items (clip, event, camera cut, camera shake, spawn, appearance, animation, audio, subtitle)" )
         vector<SequenceTrackItem> _listItem;
         /** @brief 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)입니다. 클립이나 이벤트와 달리 구간이 아니라 키로 값을 몹니다. */
         PROPERTY( Tooltip = "Key tracks (transform, property, rig slot, camera lens)" )

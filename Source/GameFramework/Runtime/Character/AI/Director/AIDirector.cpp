@@ -170,8 +170,8 @@ namespace sw
         {
             const AIDirectorExitDef& exit               = listExit[exitIndex];
             const bool               bTime              = exit._minTimeSeconds.toSecondsFloat32() <= _phaseTime;
-            const bool               bAbove             = exit._intensityAbove < 0.0f || _intensity >= exit._intensityAbove;
-            const bool               bBelow             = exit._intensityBelow < 0.0f || _intensity <= exit._intensityBelow;
+            const bool               bAbove             = exit._intensityAbove.has_value() == false || _intensity >= *exit._intensityAbove;
+            const bool               bBelow             = exit._intensityBelow.has_value() == false || _intensity <= *exit._intensityBelow;
             const bool               bCalm              = exit._calmForSeconds.toSecondsFloat32() <= calmSeconds;
             const bool               bTarget            = exit._toIndex.has_value();
             const bool               bExitConditionsMet = bTime && bAbove && bBelow && bCalm && bTarget;
@@ -274,7 +274,7 @@ namespace sw
 
     bool AIDirector::isPoolCooledDown( const AIDirectorPoolDef& pool, const PoolState& state ) const
     {
-        return state._lastPickTime < 0.0f || _time - state._lastPickTime >= pool._cooldownSeconds.toSecondsFloat32();
+        return state._lastPickTime.has_value() == false || _time - *state._lastPickTime >= pool._cooldownSeconds.toSecondsFloat32();
     }
 
     void AIDirector::updatePools( float32 deltaTime )
@@ -317,7 +317,7 @@ namespace sw
         const float32             phaseScale = pool._kind == AIDirectorPoolKind::Reward ? phase._rewardScale : phase._spawnScale;
         const float32             need       = pool._needSignal.empty() ? 0.0f : getIntensityModel().getSignal( pool._needSignal );
         const float32             needScale  = MathUtil::max( 0.0f, 1.0f + pool._needScale * need );
-        state._budget                        = MathUtil::min( pool._maxBudget, state._budget + pool._perMinute / 60.0f * phaseScale * needScale * deltaTime );
+        state._budget                        = MathUtil::min( pool._maxBudget, state._budget + pool._perMinute / static_cast<float32>( constant::time::kSecondsPerMinute ) * phaseScale * needScale * deltaTime );
 
         for ( int32 pick = 0; pick < kMaxPicksPerUpdate; ++pick )
         {
@@ -362,7 +362,7 @@ namespace sw
             mask |= AIDirectorBlock::kWeight;
         if ( encounter._listPacing.empty() == false && VectorUtil::contains( encounter._listPacing, getPhase() ) == false )
             mask |= AIDirectorBlock::kPacing;
-        if ( state._lastTime >= 0.0f && _time - state._lastTime < encounter._cooldownSeconds.toSecondsFloat32() )
+        if ( state._lastTime.has_value() && _time - *state._lastTime < encounter._cooldownSeconds.toSecondsFloat32() )
             mask |= AIDirectorBlock::kCooldown;
         if ( encounter.canTriggerAgain( state._count ) == false )
             mask |= AIDirectorBlock::kMaxCount;
@@ -458,11 +458,11 @@ namespace sw
         {
             builder.add( state._timer );
             builder.add( state._budget );
-            builder.add( state._lastPickTime );
+            builder.add( state._lastPickTime.value_or( -1.0f ) ); // 빈 값은 -1 로 넣는다
             builder.add( state._pendingIndex );
             for ( const EncounterState& encounter : state._listEncounter )
             {
-                builder.add( encounter._lastTime );
+                builder.add( encounter._lastTime.value_or( -1.0f ) );
                 builder.add( encounter._count );
             }
         }

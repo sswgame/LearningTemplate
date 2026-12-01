@@ -117,9 +117,9 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
 SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
 {
     vector<ShaderMacroDefine> listWeb;
-    ShaderCompiler::appendTargetDefines( listWeb, ShaderTargetFormat::WGSL_WebGPU );
-    const optional<uint32> textureLimit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( ShaderTargetFormat::WGSL_WebGPU );
-    const optional<uint32> storageLimit = ShaderBindingValidatorIssue::findStageStorageBufferLimit( ShaderTargetFormat::WGSL_WebGPU );
+    ShaderCompiler::appendTargetDefines( listWeb, RHIBackend::WebGPU );
+    const optional<uint32> textureLimit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( RHIBackend::WebGPU );
+    const optional<uint32> storageLimit = ShaderBindingValidatorIssue::findStageStorageBufferLimit( RHIBackend::WebGPU );
     SW_REQUIRE_TRUE( textureLimit.has_value() && storageLimit.has_value() );
     string value;
     SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listWeb, "SW_STAGE_TEXTURE_UNIT_LIMIT", value ) );
@@ -128,7 +128,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
     SW_EXPECT_EQUAL( to_string( *storageLimit ), value );
 
     vector<ShaderMacroDefine> listD3D12;
-    ShaderCompiler::appendTargetDefines( listD3D12, ShaderTargetFormat::DXIL_D3D12 );
+    ShaderCompiler::appendTargetDefines( listD3D12, RHIBackend::DirectX12 );
     SW_EXPECT_TRUE( listD3D12.empty() );
 }
 

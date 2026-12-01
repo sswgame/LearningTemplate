@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
+#include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
@@ -24,9 +24,9 @@ namespace sw
     {
         struct WebGPURHIDeviceInternal
         {
-            static constexpr uint64 kConstantRingBytes  = 4ull * 1024ull * 1024ull; ///< 프레임마다의 상수 링(넘치면 더 큰 링을 하나 더 만든다)
-            static constexpr uint64 kConstantAlignment  = 256;                      ///< 상수 버퍼 바인딩 오프셋 정렬(기본 한도 minUniformBufferOffsetAlignment)
-            static constexpr uint64 kDefaultBufferBytes = 64ull * 1024ull;          ///< 빈 슬롯에 거는 버퍼(셰이더가 읽는 최소 크기를 넘게 넉넉히)
+            static constexpr uint64 kConstantRingBytes  = uint64{ 4 } * constant::memory::kBytesPerMegabyte; ///< 프레임마다의 상수 링(넘치면 더 큰 링을 하나 더 만든다)
+            static constexpr uint64 kConstantAlignment  = 256;                                               ///< 상수 버퍼 바인딩 오프셋 정렬(기본 한도 minUniformBufferOffsetAlignment)
+            static constexpr uint64 kDefaultBufferBytes = 64ull * 1024ull;                                   ///< 빈 슬롯에 거는 버퍼(셰이더가 읽는 최소 크기를 넘게 넉넉히)
             static constexpr uint64 kTimestampBytes     = static_cast<uint64>( constant::render::kMaxGPUTimestampSlot ) * sizeof( uint64 );
 
             /**

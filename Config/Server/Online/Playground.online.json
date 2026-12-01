@@ -23,135 +23,102 @@
     "_listTrustedProxy": [],
     "_seatReservationSeconds": 30,
     "_publicAddress": "127.0.0.1",
-    "_listKit": [
-        {
-            "_name": "account",
-            "_settings": {
-                "_login": { "_sessionLifetimeMs": 43200000, "_reconnectGraceMs": 120000, "_tombstoneLifetimeMs": 600000, "_ticketLifetimeMs": 60000, "_lockoutMs": 300000, "_attemptRefillMs": 2000, "_deletionGraceMs": 2592000000, "_revocationScanMs": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5 },
-                "_server": { "_purgeIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_purgeCount": 32, "_presence": { "_ttlMs": 60000, "_refreshIntervalMs": 30000 } },
-                "_attemptBurst": 10,
-                "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
-                "_maxConcurrentPasswordHashes": 2,
-                "_maxQueuedPasswordHashes": 64,
-                "_sharedAttemptLimit": 60,
-                "_sharedAttemptWindowSeconds": 60,
-                "_loginNonceLifetimeSeconds": 300,
-                "_bLightPasswordHash": true,
-                "_listSeedTestAccount": [
-                    {
-                        "_loginName": "playground_dev",
-                        "_password": "playground_dev_pw"
-                    },
-                    {
-                        "_loginName": "playground_dev2",
-                        "_password": "playground_dev2_pw"
-                    }
-                ]
-            }
+    "_mapKit": {
+        "account": {
+            "_login": { "_sessionLifetimeMs": 43200000, "_reconnectGraceMs": 120000, "_tombstoneLifetimeMs": 600000, "_ticketLifetimeMs": 60000, "_lockoutMs": 300000, "_attemptRefillMs": 2000, "_deletionGraceMs": 2592000000, "_revocationScanMs": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5 },
+            "_server": { "_purgeIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_purgeCount": 32, "_presence": { "_ttlMs": 60000, "_refreshIntervalMs": 30000 } },
+            "_attemptBurst": 10,
+            "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
+            "_maxConcurrentPasswordHashes": 2,
+            "_maxQueuedPasswordHashes": 64,
+            "_sharedAttemptLimit": 60,
+            "_sharedAttemptWindowSeconds": 60,
+            "_loginNonceLifetimeSeconds": 300,
+            "_bLightPasswordHash": true,
+            "_listSeedTestAccount": [
+                {
+                    "_loginName": "playground_dev",
+                    "_password": "playground_dev_pw"
+                },
+                {
+                    "_loginName": "playground_dev2",
+                    "_password": "playground_dev2_pw"
+                }
+            ]
         },
-        {
-            "_name": "chat",
-            "_settings": {
-                "_maxQueuedHistory": 4096,
-                "_maxPendingSendPerMember": 4,
-                "_pendingSendRetryAfterMs": 1000,
-                "_reportBurst": 3,
-                "_reportRefillIntervalMs": 60000,
-                "_sanctionCacheMs": 60000,
-                "_maxChannelPerMember": 16,
-                "_reportContextCount": 10,
-                "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
-                "_bannedWordsFile": "Config/Server/chat_banned_words.txt",
-                "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
-                "_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2, "_maxTrackedAccount": 65536 }
-            }
+        "chat": {
+            "_maxQueuedHistory": 4096,
+            "_maxPendingSendPerMember": 4,
+            "_pendingSendRetryAfterMs": 1000,
+            "_reportBurst": 3,
+            "_reportRefillIntervalMs": 60000,
+            "_sanctionCacheMs": 60000,
+            "_maxChannelPerMember": 16,
+            "_reportContextCount": 10,
+            "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
+            "_bannedWordsFile": "Config/Server/chat_banned_words.txt",
+            "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
+            "_spam": { "_refillIntervalMs": 1000, "_repeatWindowMs": 10000, "_burstCount": 5, "_maxRepeatCount": 2, "_maxTrackedAccount": 65536 }
         },
-        {
-            "_name": "directory",
-            "_settings": {
-                "_refresh": { "_reloadPeriodMs": 30000, "_registryRefreshPeriodMs": 2000, "_staleMs": 15000 },
-                "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
-            }
+        "directory": {
+            "_refresh": { "_reloadPeriodMs": 30000, "_registryRefreshPeriodMs": 2000, "_staleMs": 15000 },
+            "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
-        {
-            "_name": "economy",
-            "_settings": {
-                "_policy": { "_withdrawalWindowMs": 604800000, "_refundCursorRetryMs": 30000, "_deliveryScanIntervalMs": 300000, "_deliveryAlarmMarginMs": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 },
-                "_currencyCatalog": "guid:1b7458f641a694023d9c6418cd8e1977",
-                "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
-                "_refundRecovery": "Debt"
-            }
+        "economy": {
+            "_policy": { "_withdrawalWindowMs": 604800000, "_refundCursorRetryMs": 30000, "_deliveryScanIntervalMs": 300000, "_deliveryAlarmMarginMs": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 },
+            "_currencyCatalog": "guid:1b7458f641a694023d9c6418cd8e1977",
+            "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
+            "_refundRecovery": "Debt"
         },
-        {
-            "_name": "gameConnect",
-            "_settings": {
-                "_serverName": "0000000000000001"
-            }
+        "gameConnect": {
+            "_serverName": "0000000000000001"
         },
-        {
-            "_name": "leaderboard",
-            "_settings": {
-                "_maxAroundRadius": 25,
-                "_nameCacheTTLMs": 2592000000,
-                "_pastScoreTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
-                "_seasonResultTTL": { "_expireAfterDays": 365, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
-                "_catalog": "guid:e97704b560cb37bb9aa620461b616db3"
-            }
+        "leaderboard": {
+            "_maxAroundRadius": 25,
+            "_nameCacheTTLMs": 2592000000,
+            "_pastScoreTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
+            "_seasonResultTTL": { "_expireAfterDays": 365, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
+            "_catalog": "guid:e97704b560cb37bb9aa620461b616db3"
         },
-        {
-            "_name": "liveops",
-            "_settings": {
-                "_pushMaxTrackedAccountCount": 100000,
-                "_pushAccountBurst": 6,
-                "_pushAccountRefillIntervalMs": 600000,
-                "_pushMaxDevicePerAccount": 10,
-                "_pushMaxRetry": 5,
-                "_pushFirstBackoffMs": 1000,
-                "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
-            }
+        "liveops": {
+            "_pushMaxTrackedAccountCount": 100000,
+            "_pushAccountBurst": 6,
+            "_pushAccountRefillIntervalMs": 600000,
+            "_pushMaxDevicePerAccount": 10,
+            "_pushMaxRetry": 5,
+            "_pushFirstBackoffMs": 1000,
+            "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
-        {
-            "_name": "mailbox",
-            "_settings": {
-                "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 },
-                "_sweepIntervalMs": 60000,
-                "_maxClaimAllCount": 16,
-                "_maxClaimAllScanCount": 500,
-                "_claimedRetentionDays": 30,
-                "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 }
-            }
+        "mailbox": {
+            "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 },
+            "_sweepIntervalMs": 60000,
+            "_maxClaimAllCount": 16,
+            "_maxClaimAllScanCount": 500,
+            "_claimedRetentionDays": 30,
+            "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 }
         },
-        {
-            "_name": "matchmaking",
-            "_settings": {
-                "_maxPartySize": 4,
-                "_partyLobby": { "_partyTTLMs": 1800000, "_lobbyTTLMs": 7200000, "_inviteTTLMs": 300000 },
-                "_queue": { "_leaseTTLMs": 10000, "_leaseRenewMs": 3000, "_noServerGiveUpMs": 30000, "_resultGraceMs": 10000, "_ratingWaitMs": 3000 },
-                "_agent": { "_expectTTLMs": 120000, "_recordRefreshMs": 1000, "_maxRecordCount": 256 },
-                "_catalog": "guid:8fc2e4302aaac1d942a6b0ee213e4237",
-                "_reconnectGraceMs": 60000,
-                "_cancelConfirmWaitMs": 3000,
-                "_bGameServer": true
-            }
+        "matchmaking": {
+            "_maxPartySize": 4,
+            "_partyLobby": { "_partyTTLMs": 1800000, "_lobbyTTLMs": 7200000, "_inviteTTLMs": 300000 },
+            "_queue": { "_leaseTTLMs": 10000, "_leaseRenewMs": 3000, "_noServerGiveUpMs": 30000, "_resultGraceMs": 10000, "_ratingWaitMs": 3000 },
+            "_agent": { "_expectTTLMs": 120000, "_recordRefreshMs": 1000, "_maxRecordCount": 256 },
+            "_catalog": "guid:8fc2e4302aaac1d942a6b0ee213e4237",
+            "_reconnectGraceMs": 60000,
+            "_cancelConfirmWaitMs": 3000,
+            "_bGameServer": true
         },
-        {
-            "_name": "social",
-            "_settings": {
-                "_links": { "_maxFriend": 200, "_maxIncoming": 100, "_maxOutgoing": 100, "_maxBlocked": 500 },
-                "_guild": { "_maxMember": 100, "_maxApplication": 50, "_maxStorageGrant": 32, "_inviteLifetimeMs": 604800000, "_applicationLifetimeMs": 604800000 },
-                "_expiredInviteTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
-                "_expiredApplicationTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 }
-            }
+        "social": {
+            "_links": { "_maxFriend": 200, "_maxIncoming": 100, "_maxOutgoing": 100, "_maxBlocked": 500 },
+            "_guild": { "_maxMember": 100, "_maxApplication": 50, "_maxStorageGrant": 32, "_inviteLifetimeMs": 604800000, "_applicationLifetimeMs": 604800000 },
+            "_expiredInviteTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
+            "_expiredApplicationTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 }
         },
-        {
-            "_name": "trade",
-            "_settings": {
-                "_maxLegsPerSide": 8,
-                "_listTradablePrefix": [ "cur.gold" ],
-                "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
-                "_inviteTimeoutMs": 30000,
-                "_idleTimeoutMs": 120000
-            }
+        "trade": {
+            "_maxLegsPerSide": 8,
+            "_listTradablePrefix": [ "cur.gold" ],
+            "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
+            "_inviteTimeoutMs": 30000,
+            "_idleTimeoutMs": 120000
         }
-    ]
+    }
 }

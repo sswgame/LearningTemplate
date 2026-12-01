@@ -6,9 +6,9 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/UI/Binding/UIBindingSet.h"
+#include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
@@ -21,8 +21,8 @@ namespace sw
         , _assetTagOverride{}
         , _listBinding{}
         , _listStyleSheet{}
-        , _styleSet{}
-        , _bindingSet{}
+        , _styleResolver{}
+        , _bindingManager{}
         , _animationPlayer{ _tree }
         , _mapCommandToHandler{}
         , _commandIDAllocator{}
@@ -36,7 +36,7 @@ namespace sw
     {
         _tree._pScreen = this;
         _tree.setRoot( std::move( root ) );
-        _bindingSet = make_unique<UIBindingSet>( *this );
+        _bindingManager = make_unique<UIBindingManager>( *this );
     }
 
     UIScreen::~UIScreen() = default;
@@ -62,7 +62,7 @@ namespace sw
     void UIScreen::addBinding( const UIBindingDef& binding )
     {
         _listBinding.push_back( binding );
-        _bindingSet->markRebind();
+        _bindingManager->markRebind();
     }
 
     void UIScreen::removeOrphanBindings()
@@ -71,22 +71,22 @@ namespace sw
         { return _tree.findWidgetByID( binding._widget ) == nullptr; } );
         if ( removeCount == 0 )
             return;
-        _bindingSet->markRebind();
+        _bindingManager->markRebind();
     }
 
     void UIScreen::setViewModel( UIViewModel* pViewModel )
     {
-        _bindingSet->setViewModel( pViewModel );
+        _bindingManager->setViewModel( pViewModel );
     }
 
     UIViewModel* UIScreen::getViewModel() const
     {
-        return _bindingSet->getViewModel();
+        return _bindingManager->getViewModel();
     }
 
     void UIScreen::onWidgetValueEdited( Widget& widget, const hashed_string& propertyName )
     {
-        _bindingSet->onWidgetValueEdited( widget, propertyName );
+        _bindingManager->onWidgetValueEdited( widget, propertyName );
     }
 
     bool UIScreen::onBack()

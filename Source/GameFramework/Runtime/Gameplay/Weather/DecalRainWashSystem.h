@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -28,8 +29,8 @@ namespace sw
     public:
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "DecalRainWashSystem";
-        /** @brief 씻김을 넣는 간격(초)입니다. */
-        static constexpr float32 kWashIntervalSeconds = 0.5f;
+        /** @brief 씻김을 넣는 간격입니다. */
+        static constexpr Duration kWashIntervalSeconds = Duration::fromSeconds( 0.5 );
 
         DecalRainWashSystem();
 

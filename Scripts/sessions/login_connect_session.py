@@ -76,7 +76,7 @@ def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str =
         "_maxPendingCallsPerService": 1024,
         "_listTrustedProxy": [],
         "_seatReservationSeconds": 30,
-        "_listKit": list_kit,
+        "_mapKit": {kit["_name"]: kit["_settings"] for kit in list_kit},  # 키트 이름 -> 설정 객체
     }
 
 

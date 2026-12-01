@@ -136,33 +136,33 @@ namespace sw
         DebugDrawQueueSubsystemInternal::age( _listText, deltaSeconds );
     }
 
-    void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         drawLine( origin.toLocal( from ), origin.toLocal( to ), color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawSphere( const WorldOrigin& origin, const AbsolutePosition& center, float32 radius, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawSphere( const WorldOrigin& origin, const AbsolutePosition& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         drawSphere( origin.toLocal( center ), radius, color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         drawBox( origin.toLocal( center ), halfExtent, color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawOrientedBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const quaternion& rotation, const float4& color, float32 durationSeconds,
+    void DebugDrawQueueSubsystem::drawOrientedBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds,
                                                    const hashed_string& category )
     {
         drawOrientedBox( origin.toLocal( center ), halfExtent, rotation, color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawArrow( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawArrow( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         drawArrow( origin.toLocal( from ), origin.toLocal( to ), color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawText( const WorldOrigin& origin, const AbsolutePosition& position, string_view text, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawText( const WorldOrigin& origin, const AbsolutePosition& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         drawText( origin.toLocal( position ), text, color, durationSeconds, category );
     }
@@ -179,13 +179,13 @@ namespace sw
         Internal::shiftTexts( _listVisibleText, delta );
     }
 
-    void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         ScopedLock<mutex> lock{ _mutex };
         pushLineLocked( from, to, color, durationSeconds, registerCategoryLocked( category ) );
     }
 
-    void DebugDrawQueueSubsystem::drawSphere( const float3& center, float32 radius, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         ScopedLock<mutex> lock{ _mutex };
         DebugSphere       sphere{};
@@ -193,16 +193,16 @@ namespace sw
         sphere._radius           = radius;
         sphere._color            = color;
         sphere._category         = registerCategoryLocked( category );
-        sphere._remainingSeconds = durationSeconds;
+        sphere._remainingSeconds = durationSeconds.toSecondsFloat32();
         _listSphere.push_back( sphere );
     }
 
-    void DebugDrawQueueSubsystem::drawBox( const float3& center, const float3& halfExtent, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         drawOrientedBox( center, halfExtent, quaternion::Identity, color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, float32 durationSeconds,
+    void DebugDrawQueueSubsystem::drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds,
                                                    const hashed_string& category )
     {
         const float3 axisX = float3::transform( float3{ halfExtent._x, 0.0f, 0.0f }, rotation );
@@ -256,7 +256,7 @@ namespace sw
         }
     }
 
-    void DebugDrawQueueSubsystem::drawArrow( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         const float3  shaft  = to - from;
         const float32 length = shaft.getLength();
@@ -282,7 +282,7 @@ namespace sw
         pushLineLocked( to, headBase - sideB * headWidth, color, durationSeconds, resolvedCategory );
     }
 
-    void DebugDrawQueueSubsystem::drawText( const float3& position, string_view text, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         ScopedLock<mutex> lock{ _mutex };
         DebugText         item{};
@@ -290,7 +290,7 @@ namespace sw
         item._color            = color;
         item._text             = string( text );
         item._category         = registerCategoryLocked( category );
-        item._remainingSeconds = durationSeconds;
+        item._remainingSeconds = durationSeconds.toSecondsFloat32();
         _listText.push_back( std::move( item ) );
     }
 
@@ -374,7 +374,7 @@ namespace sw
         return resolved;
     }
 
-    void DebugDrawQueueSubsystem::pushLineLocked( const float3& from, const float3& to, const float4& color, float32 durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::pushLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         if ( ( to - from ).getLength() <= DebugDrawQueueSubsystemInternal::kDegenerateLength )
             return;
@@ -383,7 +383,7 @@ namespace sw
         line._to               = to;
         line._color            = color;
         line._category         = category;
-        line._remainingSeconds = durationSeconds;
+        line._remainingSeconds = durationSeconds.toSecondsFloat32();
         _listLine.push_back( line );
     }
 

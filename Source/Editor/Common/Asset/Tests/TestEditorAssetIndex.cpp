@@ -13,7 +13,7 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetScanCache.h"
 
 using namespace sw;
@@ -137,7 +137,7 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     Internal::write( root, "game/a/hit.ogg", "ogg" );
     Internal::write( root, "game/a/hit.ogg.meta", AssetMeta::makeText( "game/a/hit.ogg", soundGUID ) );
     StringBuilder<constant::buffer::kMax256> sceneText;
-    sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n  <Sound _clip=\"%#\"/>\n</Scene>\n", AssetRegistry::makeReferenceText( prefabGUID ), AssetRegistry::makeReferenceText( soundGUID ) );
+    sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n  <Sound _clip=\"%#\"/>\n</Scene>\n", AssetIndex::makeReferenceText( prefabGUID ), AssetIndex::makeReferenceText( soundGUID ) );
     Internal::write( root, "game/a/level.scene.xml", sceneText.view() );
     EditorAssetIndex index = Internal::scan( root );
     SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/a/hero.prefab.xml" ) );
@@ -217,7 +217,7 @@ SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
     const string       newText = AssetGUIDHeader::write( "<Prefab>\n</Prefab>\n", AssetGUID::create() );
     Internal::write( root, "game/a/hero.prefab.xml", text );
     StringBuilder<constant::buffer::kMax256> sceneText;
-    sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n</Scene>\n", AssetRegistry::makeReferenceText( guid ) );
+    sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n</Scene>\n", AssetIndex::makeReferenceText( guid ) );
     Internal::write( root, "game/a/map.scene.xml", sceneText.view() );
     EditorAssetIndex index = Internal::scan( root );
 

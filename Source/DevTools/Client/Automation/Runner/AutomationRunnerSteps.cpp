@@ -19,8 +19,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 
-#include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
-#include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -43,6 +41,9 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
+
+#include "EngineDev/Automation/AutomationCaptureUtil.h"
+#include "EngineDev/Automation/AutomationRunnerParams.h"
 
 namespace sw
 {
@@ -284,7 +285,7 @@ namespace sw
                 const expected<void>      read = step.readProperties( params );
                 if ( read.has_value() == false )
                     return read;
-                if ( ( params._count == kAutomationNoCount ) == ( params._atLeast == kAutomationNoCount ) )
+                if ( params._count.has_value() == params._atLeast.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of count · atLeast" } );
                 return {};
             }

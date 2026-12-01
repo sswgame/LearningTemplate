@@ -20,6 +20,7 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
+#include "Engine/Visual/Component/OcclusionSilhouetteComponent.h"
 
 namespace sw
 {
@@ -42,9 +43,11 @@ namespace sw
         , _vertexAnimationPhase{ 0.0f }
         , _sortKey{ 0 }
         , _highlight{}
+        , _silhouette{}
         , _appearSeconds{ Duration::fromMilliseconds( 400 ) }
         , _appearance{ 1.0f }
         , _appearanceRate{ 0.0f }
+        , _cameraFade{}
         , _bTeleportAppearPending{ false }
         , _lodIndex{ 0 }
         , _pPrimitiveRegistry{ nullptr }
@@ -63,6 +66,11 @@ namespace sw
     {
         PrimitiveComponent::onBeginPlay();
         resolveRenderAssets();
+        // 플레이 뒤에 붙은 메시(외형 조립 · 장비)도 실루엣을 받는다. 실루엣이 아직 시작 전이면 그쪽 시작이 모든 메시에 건다.
+        const GameObject* const                   pOwner      = getOwner();
+        const OcclusionSilhouetteComponent* const pSilhouette = pOwner != nullptr ? pOwner->getComponent<OcclusionSilhouetteComponent>() : nullptr;
+        if ( pSilhouette != nullptr && pSilhouette->hasBegunPlay() )
+            setSilhouette( pSilhouette->makeHighlight() );
     }
 
     void MeshComponent::resolveRenderAssets()
@@ -550,12 +558,34 @@ namespace sw
         markRenderStateDirty();
     }
 
-    void MeshComponent::setHighlight( InstanceHighlightStyle style, const float3& color )
+    void MeshComponent::setHighlight( InstanceHighlightStyle style, const float3& color, float32 opacity )
     {
-        const InstanceHighlight highlight{ style, color };
+        const InstanceHighlight highlight{ style, color, opacity };
         if ( _highlight == highlight )
             return;
         _highlight = highlight;
+        markRenderStateDirty();
+    }
+
+    void MeshComponent::setCameraFade( const InstanceCameraFade& fade )
+    {
+        if ( _cameraFade == fade )
+            return;
+        _cameraFade = fade;
+        markRenderStateDirty();
+    }
+
+    void MeshComponent::setCameraFadeOnObject( const GameObject& owner, const InstanceCameraFade& fade )
+    {
+        owner.forEachComponentOfType<MeshComponent>( [&fade]( MeshComponent* pMesh )
+        { pMesh->setCameraFade( fade ); } );
+    }
+
+    void MeshComponent::setSilhouette( const InstanceHighlight& silhouette )
+    {
+        if ( _silhouette == silhouette )
+            return;
+        _silhouette = silhouette;
         markRenderStateDirty();
     }
 

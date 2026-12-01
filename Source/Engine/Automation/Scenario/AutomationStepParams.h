@@ -8,6 +8,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -229,12 +230,7 @@ namespace sw
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };
 
-    /** @brief 길이 칸의 "적지 않음" 입니다. `PROPERTY( Min = 0 )` 는 적힌 값만 보므로 음수 초기값이 곧 적지 않음입니다. */
-    inline constexpr Duration kAutomationNoDuration = Duration::fromSeconds( -1 );
-    /** @brief 프레임 칸의 "적지 않음" 입니다. */
-    inline constexpr uint32 kAutomationNoFrames = 0xFFFFFFFFu;
-
-    /** @brief `Action` 의 인자입니다. 누르는 길이와 간격은 프레임 또는 초 둘 중 하나로 적습니다. */
+    /** @brief `Action` 의 인자입니다. 누르는 길이와 간격은 프레임 또는 초 둘 중 하나로 적습니다(적지 않은 칸은 비어 있다). */
     REFLECT()
     struct SW_API AutomationActionParams
     {
@@ -243,15 +239,15 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        uint32 _hold{ kAutomationNoFrames };
+        optional<uint32> _hold{};
         PROPERTY( Min = 0 )
-        Duration _holdSeconds{ kAutomationNoDuration };
+        optional<Duration> _holdSeconds{};
         PROPERTY()
         uint32 _count{ 1 };
         PROPERTY()
-        uint32 _interval{ kAutomationNoFrames };
+        optional<uint32> _interval{};
         PROPERTY( Min = 0 )
-        Duration _intervalSeconds{ kAutomationNoDuration };
+        optional<Duration> _intervalSeconds{};
         PROPERTY()
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };
@@ -269,9 +265,9 @@ namespace sw
         PROPERTY()
         float32 _y{ 0.0f };
         PROPERTY()
-        uint32 _frames{ kAutomationNoFrames };
+        optional<uint32> _frames{};
         PROPERTY( Min = 0 )
-        Duration _holdSeconds{ kAutomationNoDuration };
+        optional<Duration> _holdSeconds{};
         PROPERTY()
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };

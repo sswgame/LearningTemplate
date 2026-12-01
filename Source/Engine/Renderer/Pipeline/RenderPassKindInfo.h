@@ -4,7 +4,8 @@
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderCookDriver`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
- *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(전용 실행 코드가 필요한 패스만 executePass 에 case 를 추가합니다).
+ *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰 패스면 실행기의 종류 → 함수 표 `FrameRecorder::PassExecutorTable` · 뷰 켜짐 규칙 표에, 프레임 패스면 `FramePassRecorder::PassExecutorTable` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
+ *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -17,8 +18,10 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/Foundation.h"
+#include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassEngineResource.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -55,6 +58,10 @@ namespace sw
 
     /** @brief 감각 모드 강조 패스가 강조 셰이더(highlight_outline.hlsl)에 추가하는 define 입니다. Sense 인스턴스만 남기는 퍼뮤테이션을 고릅니다. */
     inline constexpr const utf8* kPassHighlightSenseDefine = "SW_PASS_HIGHLIGHT_SENSE=1";
+    /** @brief 실루엣 마스크 패스의 define 입니다. 실루엣 인스턴스를 껍질 없이 그리고 외곽선 실루엣은 가장 가까운 깊이를 낸다. */
+    inline constexpr const utf8* kPassHighlightOccludedMaskDefine = "SW_PASS_HIGHLIGHT_OCCLUDED_MASK=1";
+    /** @brief 실루엣 그리기 패스의 define 입니다. 단색 실루엣은 몸 그대로, 외곽선 실루엣은 껍질을 밀어 불투명도와 함께 그린다. */
+    inline constexpr const utf8* kPassHighlightOccludedDefine = "SW_PASS_HIGHLIGHT_OCCLUDED=1";
 
     /**
      * @brief 블룸 다운샘플 패스가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 합성 대신 반해상도의 밝은 부분만 내는 퍼뮤테이션을 고릅니다.
@@ -220,10 +227,9 @@ namespace sw
          *          대상 표지 `kGPUMessageTargetDefine` 은 요청과 상관없이 늘 붙는다. 이 깃발이 없는 패스의 셰이더에서 메시지를 쓰면 컴파일되지 않는다.
          */
         static constexpr uint32 kGPUMessageTarget = BitUtil::bit( 20 );
-        /**
-         * @brief 진단 패스다 — 요청한 실행에서만 PSO 를 만든다(`RenderPassKindInfo::isDiagnosticRequested`). 요청하지 않은 실행(Shipping 은 늘)에서는 PSO 도 디스패치도 없다.
-         */
-        static constexpr uint32 kDiagnostic = BitUtil::bit( 21 );
+        // 진단 패스인지는 깃발이 아니라 그 패스를 켜는 진단 정책 칸(`RenderPassKindInfo::_pDiagnosticRequest`)이 답한다.
+        /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createPassPSOs`). */
+        static constexpr uint32 kDisplayOutput = BitUtil::bit( 21 );
         /**
          * @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 하는 패스다. 출력을 읽는 패스가 없어도 뷰 패스 고르기가 빼지 않는다(언리얼 RDG `ERDGPassFlags::NeverCull` 자리).
          * @details 읽는 쪽 수로 빼는 판정(`FrameViewResources::applyViewPassSelection`)은 출력을 혼자 쓰는 패스 모두에 돈다. 기록 첨부를 쓰는 패스와 깊이를 쓰는 패스는 칸 없이도 빼지 않는다(다음 프레임 · 뒤 패스가 읽는다).
@@ -313,6 +319,20 @@ namespace sw
         Count
     };
 
+    /**
+     * @enum RenderPassCacheInputs
+     * @brief 지난 프레임에 구운 출력을 다시 읽어도 되는 패스가 기대는 프레임 값입니다(패스 종류 표의 칸 `_cacheInputs`). 그 값이 지난번과 같으면 뷰 패스 고르기가 패스를 빼고 남은 출력을 읽힌다.
+     * @details 뒤 값은 앞 값을 모두 포함한다(차례로 견준다 — `FrameViewResources::applyViewPassSelection`). 값은 대기 LUT 넷이 읽는 `SkyLUTInputs` · 뷰-투영이다.
+     *          언리얼은 대기 LUT 를 프레임마다 굽는다. 여기서는 모바일 타일 GPU 의 패스 수 · 대역폭 때문에 값이 그대로인 프레임을 건너뛴다.
+     */
+    enum class RenderPassCacheInputs : uint8
+    {
+        None = 0,            ///< 늘 다시 굽는다
+        Atmosphere,          ///< 대기 칸(`SkyLUTInputs::_arrAtmosphere`)만 본다(전달률 · 다중 산란 LUT)
+        AtmosphereLight,     ///< 대기 칸과 해 방향(하늘 보기 LUT)
+        AtmosphereLightView, ///< 대기 칸 · 해 방향 · 뷰-투영(공중 원근 LUT)
+    };
+
     struct RenderPassKindTable;
     struct RenderPassShaderSelection;
     struct RenderPassShaderStages;
@@ -356,7 +376,7 @@ namespace sw
         SW_API static RenderPassShaderStages enumerateShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                     const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets );
 
-        /** @brief `kDiagnostic` 패스가 이 실행에서 요청됐는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
+        /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 칸이 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
         SW_API static bool isDiagnosticRequested( RenderPassKind type );
 
         /**
@@ -394,8 +414,12 @@ namespace sw
         constexpr uint32 getColorTargetCount() const { return _colorTargetCount; }
         /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(None 이면 보이는지와 상관없다). 뷰 패스 고르기가 본다(`FrameViewResources::applyViewPassSelection`). */
         constexpr RenderPassVisibility getRequiredVisibleBatches() const { return _requiredVisibleBatches; }
+        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트(`1 << InstanceHighlightStyle`)입니다. 0 이 아니면 이 비트가 있는 배치만 그린다(`FrameRecorder::shouldDrawHighlightBatch`). */
+        constexpr uint8 getHighlightStyleMask() const { return _highlightStyleMask; }
         /** @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 해서 읽는 쪽이 없어도 패스 고르기가 빼지 않는지 반환합니다. */
         constexpr bool hasSideEffects() const { return hasFlag( RenderPassTraitFlag::kHasSideEffects ); }
+        /** @brief 지난 프레임 출력을 다시 읽어도 되는지 정하는 프레임 값입니다(None 이면 늘 굽는다). 뷰 패스 고르기가 본다. */
+        constexpr RenderPassCacheInputs getCacheInputs() const { return _cacheInputs; }
 
         // 깃발(`RenderPassTraitFlag`)은 private 칸이고 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
         /** @brief PSO 기본값으로 깊이 테스트를 쓰는지 반환합니다(XML 로 끌 수는 있어도 켤 수는 없다). */
@@ -428,8 +452,8 @@ namespace sw
         constexpr bool isOutputPass() const { return hasFlag( RenderPassTraitFlag::kOutputPass ); }
         /** @brief 셰이더가 메시지(`SW_GPU_PRINT` 등)를 가진 패스인지 반환합니다. */
         constexpr bool isGPUMessageTarget() const { return hasFlag( RenderPassTraitFlag::kGPUMessageTarget ); }
-        /** @brief 요청한 실행에서만 PSO 를 만드는 진단 패스인지 반환합니다. */
-        constexpr bool isDiagnostic() const { return hasFlag( RenderPassTraitFlag::kDiagnostic ); }
+        /** @brief 요청한 실행에서만 PSO 를 만드는 진단 패스인지 반환합니다(Shipping 은 정책이 늘 기본값이라 PSO 도 디스패치도 없다). */
+        constexpr bool isDiagnostic() const { return _pDiagnosticRequest != nullptr; }
         /** @brief 화면 속도(Velocity 역할 출력)를 쓸 수 있는 불투명 지오메트리 패스인지 반환합니다. */
         constexpr bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::kWritesVelocity ); }
         /** @brief 컬러 출력 없이 픽셀 스테이지가 깊이를 쓰는지 반환합니다(그림자 캐시 복원). */
@@ -492,10 +516,7 @@ namespace sw
          * @brief HDR 화면 출력의 패스 종류(인코딩 둘 · UI 합성)면 true 입니다. 모니터가 HDR 을 받을 때(`RHICapabilities::_displayOutputSupport` 에 SDR 밖 비트가 있을 때)만 PSO 를 만든다
          *        (`FramePSOManager::createPassPSOs`). HDR 이 없는 기계 · SDR 만 내는 백엔드는 PSO 도 패스도 없다.
          */
-        constexpr bool isDisplayOutputPass() const
-        {
-            return _type == RenderPassKind::DisplayEncodeHDR10 || _type == RenderPassKind::DisplayEncodeScRGB || _type == RenderPassKind::DisplayCompositeUI;
-        }
+        constexpr bool isDisplayOutputPass() const { return hasFlag( RenderPassTraitFlag::kDisplayOutput ); }
 
         /**
          * @brief 이 패스에 뷰 모드(Unlit, Wireframe, Normals, Depth, Overdraw)를 적용하는지 반환합니다.
@@ -542,7 +563,7 @@ namespace sw
          *          언리얼 EarlyZ(r.EarlyZPass 의 전체 불투명) · 유니티 URP Depth Priming 도 WPO 머티리얼을 자기 깊이 셰이더로 프리패스에 넣는다.
          *          그림자를 끈 머티리얼은 패스 셰이더가 정점을 모아 그리지 않으므로 그림자 패스에서는 갈아타지 않는다.
          *          갈아타는 머티리얼 셰이더는 `SW_PASS_SHADOW` · `SW_PASS_DEPTH_PREPASS` 퍼뮤테이션을 가져야 한다(뼈대 material_shader_main.hlsli 가 둘 다 만든다).
-         *          런타임 PSO 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
+         *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
         bool usesMaterialShaderForDepth( const vector<string>* pListMaterialDefine ) const
         {
@@ -557,7 +578,7 @@ namespace sw
         /**
          * @brief 이 패스가 이 머티리얼의 배치를 헐 · 도메인 스테이지(머티리얼 셰이더의 `HSMain` · `DSMain`)를 붙여 그리는지 반환합니다.
          * @details 머티리얼 셰이더로 그리는 패스(본 · G버퍼 · 외곽선)와 머티리얼 셰이더로 갈아탄 깊이 패스가 변위 머티리얼(`MATERIAL_DISPLACEMENT`)을 그릴 때다.
-         *          패스 셰이더로 그리는 배치는 머티리얼의 헐 · 도메인을 모른다. 런타임 PSO 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
+         *          패스 셰이더로 그리는 배치는 머티리얼의 헐 · 도메인을 모른다. 런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
         bool isMaterialTessellated( const vector<string>* pListMaterialDefine ) const
         {
@@ -582,7 +603,7 @@ namespace sw
          * @details 패스 셰이더의 깊이 패스는 컬러 출력이 없어 픽셀 스테이지가 없다(`RenderPassKindInfo::enumerateShaderStages`). 등장 디더는 픽셀을 버리므로 그 변형에만 붙인다 —
          *          붙이지 않으면 프리패스가 물체의 깊이를 다 써 기본 패스가 버린 픽셀 자리에 뒤의 물체가 그려지지 않는다(구멍).
          *          머티리얼 셰이더로 그리는 깊이 배치는 `hasMaterialDepthPixelStage` 가 같은 까닭으로 픽셀 스테이지를 붙인다.
-         *          런타임 PSO 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
+         *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
         bool needsAppearanceDitherPixelStage( const vector<string>* pListMaterialDefine ) const
         {
@@ -669,6 +690,12 @@ namespace sw
         uint32 _colorTargetCount{ 1 };
         /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(`getRequiredVisibleBatches`). */
         RenderPassVisibility _requiredVisibleBatches{ RenderPassVisibility::None };
+        /** @brief 지난 프레임 출력을 다시 읽어도 되는지 정하는 프레임 값입니다(`getCacheInputs`). */
+        RenderPassCacheInputs _cacheInputs{ RenderPassCacheInputs::None };
+        /** @brief 이 진단 패스를 켜는 진단 정책 칸입니다(`isDiagnosticRequested`). nullptr 이면 진단 패스가 아니다. */
+        uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr };
+        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트입니다(`getHighlightStyleMask`). 강조 패스가 아니면 0 입니다. */
+        uint8 _highlightStyleMask{ 0 };
     };
 } // namespace sw
 

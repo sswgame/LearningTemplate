@@ -81,6 +81,25 @@
 		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
 		<BlendIn curve="EaseInOut" durationSeconds="0.15" exponent="2" />
 	</Preset>
+	<!--
+		3인칭 가림 — thirdperson 과 같은 자리지만 벽 · 엄폐물(Static)에 암을 당기지 않고 그 물체를 흐린다(Cinemachine Deoccluder 의 Transparent Layers).
+		fade 는 물체와 자식 메시 전체를 디더로, hole 은 플레이어 둘레 화면 원만 뚫는다. 순환(C)의 끝에 두어 앞 시점의 순서는 그대로다.
+		시나리오 automation/shooter3d_cameraocclusion 이 벽에 몰린 장면으로 본다.
+	-->
+	<Preset id="thirdperson_fade">
+		<View mode="ThirdPerson" offset="0.75,0.2,0" distance="3.8" pitch="8.00021" />
+		<Lens fieldOfViewY="69.99825" nearPlane="0.05" farPlane="150" />
+		<Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.35" layers="Default" />
+		<Occlusion mode="Fade" layers="Static" radius="0.1" opacity="0.25" fadeSeconds="0.25" />
+		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
+	</Preset>
+	<Preset id="thirdperson_hole">
+		<View mode="ThirdPerson" offset="0.75,0.2,0" distance="3.8" pitch="8.00021" />
+		<Lens fieldOfViewY="69.99825" nearPlane="0.05" farPlane="150" />
+		<Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.35" layers="Default" />
+		<Occlusion mode="Hole" layers="Static" radius="0.1" opacity="0" fadeSeconds="0.25" holeRadius="0.2" holeSoftness="0.08" />
+		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
+	</Preset>
 	<!-- 조준을 풀 때도 짧게 돌아간다(들어갈 때는 조준 프리셋의 BlendIn). -->
 	<Blend from="firstperson_aim" to="firstperson" curve="EaseInOut" durationSeconds="0.2" exponent="2" />
 	<Blend from="thirdperson_aim" to="thirdperson" curve="EaseInOut" durationSeconds="0.2" exponent="2" />

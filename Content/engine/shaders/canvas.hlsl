@@ -18,12 +18,12 @@
 #include "canvas_quad.hlsli"
 #include "color_vision.hlsli"
 
-static const uint kCanvasQuadRect              = 0u;
-static const uint kCanvasQuadImage             = 1u;
-static const uint kCanvasQuadGlyph             = 2u;
-static const uint kCanvasQuadShadow            = 3u;
-static const uint kCanvasFlagRoundedClip       = 1u;
-static const uint kCanvasFlagMultiChannelGlyph = 2u; // 글리프 아틀라스 페이지가 MSDF(RGBA) — RGB 의 중앙값이 거리값(C++ CanvasQuadFlag::kMultiChannelGlyph)
+static const uint kCanvasQuadRect              = SW_CANVAS_QUAD_RECT;
+static const uint kCanvasQuadImage             = SW_CANVAS_QUAD_IMAGE;
+static const uint kCanvasQuadGlyph             = SW_CANVAS_QUAD_GLYPH;
+static const uint kCanvasQuadShadow            = SW_CANVAS_QUAD_SHADOW;
+static const uint kCanvasFlagRoundedClip       = SW_CANVAS_FLAG_ROUNDED_CLIP;
+static const uint kCanvasFlagMultiChannelGlyph = SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH; // 글리프 아틀라스 페이지가 MSDF(RGBA) — RGB 의 중앙값이 거리값(C++ CanvasQuadFlag::kMultiChannelGlyph)
 
 SW_DECLARE_STRUCTURED_BUFFER( CanvasQuad, g_SwCanvasQuads, SW_SLOT_PASS_SRV );
 

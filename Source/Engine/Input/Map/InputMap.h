@@ -118,7 +118,7 @@ namespace sw
     private:
         static constexpr uint32   kMaxBufferedActions    = 16;
         static constexpr uint32   kMaxCommandHistory     = 32;
-        static constexpr float32  kHistorySeconds        = 2.0f;                          ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
+        static constexpr Duration kHistorySeconds        = Duration::fromSeconds( 2 );    ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
         static constexpr Duration kDefaultBuffer         = Duration::fromSeconds( 0.2 );  ///< `bufferAction` 의 기본 선입력 유예
         static constexpr Duration kDefaultSequenceWindow = Duration::fromSeconds( 0.35 ); ///< `wasCommandSequenceTriggered` 의 기본 시간 창
         static constexpr Duration kDefaultPatternWindow  = Duration::fromSeconds( 0.8 );  ///< `wasCommandPatternTriggered` 의 기본 시간 창
@@ -169,7 +169,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved   : 6;
     };
 
-    /** @brief 묶음 파일 하나의 에셋 id 와 글입니다(`InputMap::writeSourceText` 의 글 — `loadBundleTexts` 가 읽는다). */
+    /** @brief 묶음 파일 하나의 에셋 id 와 글입니다(`InputMap::writeSourceText` 의 글 — `loadSourceTexts` 가 읽는다). */
     struct InputMapSourceText
     {
         string _assetPath;
@@ -217,13 +217,13 @@ namespace sw
          *          언리얼 Enhanced Input 의 매핑 컨텍스트 쌓기 · 유니티 Action Asset 의 맵 켜기 · Godot 의 프로젝트 입력 맵과 견주어 레이어 쌓기로 정했다(규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절).
          * @return 모두 읽었고 겹침이 없으면 true 입니다. 실패하면 맵을 비운다(일부만 든 맵으로 게임을 띄우지 않는다).
          */
-        [[nodiscard]] bool loadBundle( const vector<AssetID>& listAsset );
+        [[nodiscard]] bool loadSources( const vector<AssetID>& listAsset );
         /**
-         * @brief `writeSourceText` 로 만든 파일마다의 글을 묶음 차례로 읽습니다 — `loadBundle` 과 같은 규칙이고 디스크를 보지 않는다.
+         * @brief `writeSourceText` 로 만든 파일마다의 글을 묶음 차례로 읽습니다 — `loadSources` 과 같은 규칙이고 디스크를 보지 않는다.
          * @details 에디터 InputMap 패널이 묶음을 고칠 때의 되돌리기 글이다(파일마다 몫을 그대로 돌려야 저장이 같은 파일로 간다). 실패하면 맵을 비운다.
          */
-        [[nodiscard]] bool loadBundleTexts( const vector<InputMapSourceText>& listSource );
-        /** @brief 읽은 파일 수입니다(`loadFromAsset` 은 1, `loadBundle` 은 묶음 길이, 파일에서 읽지 않은 맵은 0). */
+        [[nodiscard]] bool loadSourceTexts( const vector<InputMapSourceText>& listSource );
+        /** @brief 읽은 파일 수입니다(`loadFromAsset` 은 1, `loadSources` 은 묶음 길이, 파일에서 읽지 않은 맵은 0). */
         uint32 getSourceCount() const { return static_cast<uint32>( _def._listSource.size() ); }
         /** @brief 읽은 파일 @p sourceIndex 의 에셋 id 입니다. */
         const string& getSourceAssetPath( uint32 sourceIndex ) const { return _def._listSource[sourceIndex]._assetPath; }
@@ -686,7 +686,7 @@ namespace sw
         bool areShortcutModifiersExact( const ActionBinding& binding, SlotRead read ) const;
         /**
          * @brief `loadFromAsset` 와 `appendFromAsset` 가 함께 쓰는 본문입니다. @p bAppend 면 맵을 비우지 않고, 맵 전체 값을 받지 않고, 이미 있는 이름을 오류로 봅니다.
-         * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadBundle`).
+         * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadSources`).
          */
         [[nodiscard]] bool loadDefinition( const AssetID& assetID, bool bAppend, bool bCheckConflicts );
         /**
@@ -698,8 +698,8 @@ namespace sw
         [[nodiscard]] bool readDefinitionRoot( const XMLNode& root, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts );
         /** @brief 정의(`_def`)를 갈아 끼운 뒤의 정리입니다. 바인딩 번호를 올리고 선입력 버퍼 · 시간을 비운다(`clear` · 다시 읽기). */
         void resetFrameState();
-        /** @brief `loadBundle` · `loadBundleTexts` 의 끝입니다 — 다 읽은 맵의 겹침을 보고, 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
-        [[nodiscard]] bool finishBundle( bool bValid, string_view sourceName );
+        /** @brief `loadSources` · `loadSourceTexts` 의 끝입니다 — 다 읽은 맵의 겹침을 보고, 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
+        [[nodiscard]] bool finishSources( bool bValid, string_view sourceName );
         /** @brief `saveToAsset` · `saveToString` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
         /** @brief `loadDefinition` 의 맵 전체 값 단계입니다. 시간 문턱 · 가상 커서 · 기본 레이어를 읽고, 더하지 않을 때만 적용합니다. 깨졌거나 거절되면 false 입니다. */
@@ -715,7 +715,7 @@ namespace sw
         void readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid );
         /** @brief 액션 @p action 의 바인딩 중 같은 레이어에서 같은 발화 규칙 · 같은 입력을 다른 액션이 이미 쓰는 것을 알리고 그 수를 반환합니다(`appendFromAsset`). */
         [[nodiscard]] uint32 countSameLayerInputConflicts( string_view sourceName, const hashed_string& action ) const;
-        /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 알리고 그 수를 반환합니다(`loadBundle`). */
+        /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 알리고 그 수를 반환합니다(`loadSources`). */
         [[nodiscard]] uint32 countAllSameLayerInputConflicts( string_view sourceName ) const;
         /** @brief 차이 원소(`<override>` · `<remove>`)가 가리키는 액션을 찾습니다. 앞 파일에 없거나 이미 덮였거나 이 파일의 것이면 알리고 nullptr 입니다. */
         [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context );

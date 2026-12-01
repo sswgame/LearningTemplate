@@ -112,7 +112,7 @@ namespace sw
         }
         closeStartTag();
         append( "<!-- " );
-        append( text ); // 주석 안은 엔티티를 풀지 않는다 — `--` 만 막으면 된다
+        append( text ); // 주석 안은 씬 오브젝트를 풀지 않는다 — `--` 만 막으면 된다
         append( " -->" );
     }
 

@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -152,8 +153,8 @@ namespace sw
         float32 _nauseaTolerance{ 0.6f };
         PROPERTY()
         float32 _walkTimer{ 0.0f }; ///< 걷기가 끝나기까지 남은 시간
-        PROPERTY( Min = 0 )
-        float32 _walkDuration{ 1.0f };
+        PROPERTY()
+        Duration _walkDurationSeconds{ Duration::fromSeconds( 1 ) }; ///< 이번 다리를 걷는 길이(진행률의 분모)
         PROPERTY( Min = 0 )
         float32 _queueTime{ 0.0f }; ///< 이번 줄에서 기다린 시간
         PROPERTY()
@@ -376,7 +377,7 @@ namespace sw
         /** @brief @p destination 까지의 길을 정하고 첫 다리를 걷기 시작합니다. */
         void startWalking( ParkGuest& guest, const float3& destination );
         /** @brief @p to 까지의 다리 하나를 걷기 시작합니다. 아무리 짧아도 @p minSeconds 는 걸린다. */
-        void startWalkLeg( ParkGuest& guest, const float3& to, float32 minSeconds ) const;
+        void startWalkLeg( ParkGuest& guest, const float3& to, Duration minSeconds ) const;
         /** @brief 놀이기구 @p inoutRide 의 줄에서 앞에서 @p lineIndex 번째(0 부터) 손님의 자리입니다 — 입구에서 정문으로 가는 걷는 길을 따라 늘어서고 정문을 넘지 않는다. */
         float3 computeQueuePosition( ParkRide& inoutRide, size_t lineIndex );
         void   sendHome( ParkGuest& guest, ParkGuestThought thought );

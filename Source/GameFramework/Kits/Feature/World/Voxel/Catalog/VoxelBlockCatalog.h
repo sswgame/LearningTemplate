@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -77,8 +78,8 @@ namespace sw
         string          _name{};
         VoxelBlockIndex _index{ kVoxelAirBlock };                          ///< 카탈로그가 붙인다(읽은 순서)
         int32           _arrFaceTile[kVoxelFaceCount]{ 0, 0, 0, 0, 0, 0 }; ///< `tile` 하나 또는 `top` · `bottom` · `side` 셋을 손으로 읽는다
-        PROPERTY( Meta = "Color" )
-        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< `r,g,b,a` 네 성분을 모두 적는다
+        PROPERTY()
+        SRGBColor _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< `r,g,b,a` 네 성분을 모두 적는다
         PROPERTY( Min = 0.0 )
         float32 _hardness{ 0.5f }; ///< 맨손으로 부수는 데 걸리는 시간(초)
         PROPERTY()
@@ -127,7 +128,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "voxelblocks";
         /** @brief 이 데이터 종류입니다(등록은 `VoxelBlockCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{ "game/", {}, "/data/blocks.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule::game( "/data/blocks.xml" ), {} );
 
         VoxelBlockCatalog();
 

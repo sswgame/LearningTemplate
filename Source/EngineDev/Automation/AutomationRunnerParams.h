@@ -1,0 +1,341 @@
+/**
+ * @file AutomationRunnerParams.h
+ * @brief 실행기가 맡는 시나리오 단계(입력 · 변수 · 감시 값 · 로그 · 이미지 · 종료)의 인자 스키마입니다(`AutomationStep::readProperties`).
+ * @details 수 비교(`equals` · `near` · `atLeast` · `atMost`)는 어느 속성을 적었는지가 곧 규칙이라 스키마 칸이 아니라 손으로 읽습니다(`AutomationStepArgsUtil::parseNumberComparison`).
+ *          감시 값 참조(`watch` · `target` · `key`)의 뜻 검사도 등록표를 봐야 해서 단계의 검사 함수가 합니다.
+ * @note 실행기 단계만 쓰는 스키마라 배포가 짓지 않는 EngineDev 에 둔다(리플렉션은 `Source/EngineDev/CMakeLists.txt` 의 단계가 만든다). 엔진 · 키트가 등록하는 단계의 스키마는 `Engine/Automation/Scenario/AutomationStepParams.h` 다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+
+#include "Engine/Automation/Scenario/AutomationTimeLimits.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/DataPath.h"
+
+#include "EngineDev/EngineDevAPI.h"
+
+namespace sw
+{
+    /** @brief `Press` · `Release` · `Tap` 의 인자입니다. `hold` 는 `Tap` 에만 씁니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationSlotStepParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _slot{};
+        PROPERTY()
+        uint32 _hold{ 1 };
+    };
+
+    /** @brief `MouseDelta` · `Wheel` 의 인자입니다. 없는 축은 0 입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationAxisPairParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _x{ 0.0f };
+        PROPERTY()
+        float32 _y{ 0.0f };
+    };
+
+    /** @brief `MousePosition` 의 인자입니다(클라이언트 영역의 비율). */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationMousePositionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _x{ 0.0f };
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _y{ 0.0f };
+    };
+
+    /** @brief `Touch` 의 인자입니다(클라이언트 영역의 비율 · 닿아 있는 프레임 수). 손가락 0 이 닿았다 뗀다 — 휴대 기기의 탭을 데스크톱 시나리오에서 흉내 낸다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationTouchParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _x{ 0.0f };
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _y{ 0.0f };
+        PROPERTY( Name = "frames", Min = 1, Max = 600 )
+        uint32 _holdFrameCount{ 1 };
+    };
+
+    /** @brief `GamepadAxis` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationGamepadAxisParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint32 _axis{ 0 };
+        PROPERTY( Required )
+        float32 _value{ 0.0f };
+        PROPERTY()
+        uint32 _pad{ 0 };
+    };
+
+    /** @brief `Text` 의 인자입니다. `composition="true"` 면 확정 글 대신 IME 조합 글(확정 전 — 한글 조합 중인 음절)로 넣습니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationTextStepParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _value{};
+        PROPERTY( Name = "composition" )
+        bool _bComposition{ false }; ///< 확정 글이 아니라 조합 글로 넣는다
+    };
+
+    /** @brief `Variable` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationVariableParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Required )
+        string _value{};
+    };
+
+    /**
+     * @brief `Expect` 의 글 칸입니다. 수 비교 속성은 손으로 읽습니다(파일 머리말).
+     * @details 값을 읽어 기대와 견주는 단언은 이 단계 하나다(언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` — 무엇을 읽을지는 `watch`, 연산은 비교 속성).
+     *          전역 변수는 `GlobalVariable.Value`, 활성 씬은 `Scene.ActivePath`, UI 는 `UI.*` 감시 값으로 읽는다.
+     */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationExpectParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _watch{};
+        PROPERTY()
+        string _target{};
+        PROPERTY()
+        string _key{};
+        PROPERTY( Min = 0 )
+        float32 _tolerance{ 0.0f };
+        PROPERTY()
+        string _is{};
+        PROPERTY( Tooltip = "Asset (guid:...) the text value must name - the document of UI.ActiveScreen, the scene of Scene.ActivePath" )
+        DataPath _isAsset; ///< 경로 칸이라 참조 검사 · 에셋 옮기기가 따라간다(`is` 에 경로 글을 적으면 옮길 때 낡는다)
+        PROPERTY( Tooltip = "Comma-separated texts; the value must be one of them - an enum watch that may settle on any of several enumerators" )
+        string _isOneOf{};
+        PROPERTY()
+        string _sameAs{};
+        PROPERTY()
+        string _differsFrom{};
+        PROPERTY( Tooltip = "Remembered number this value must be the negation of (within tolerance) - a mirrored bone's X against the other side's" )
+        string _oppositeOf{};
+        PROPERTY( Tooltip = "Remembered number (Store as) that increaseBy counts from - the value must be at least that number plus increaseBy" )
+        string _increaseFrom{};
+    };
+
+    /** @brief `WaitUntil` 의 시한 칸(`Expect` 칸에 더해진다)입니다. 셋 중 하나만 적습니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationWaitUntilParams : public AutomationExpectParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        uint32 _timeoutFrames{ 0 };
+        PROPERTY( Min = 0 )
+        Duration _timeoutSeconds{};
+        PROPERTY( Min = 0 )
+        Duration _timeoutWallSeconds{};
+    };
+
+    /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationExpectVisitedParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _watch{};
+        PROPERTY()
+        string _target{};
+        PROPERTY()
+        string _key{};
+        PROPERTY()
+        string _is{};
+        PROPERTY()
+        string _sequence{};
+        PROPERTY()
+        uint32 _since{ 0 };
+    };
+
+    /** @brief `Record` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationRecordParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _watch{};
+        PROPERTY()
+        string _target{};
+        PROPERTY()
+        string _key{};
+    };
+
+    /** @brief `Store` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationStoreParams : public AutomationRecordParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _as{};
+    };
+
+    /** @brief `ExpectLog` 의 인자입니다. `count` · `atLeast` 중 하나를 적습니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationExpectLogParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id{};
+        PROPERTY()
+        string _contains{};
+        PROPERTY()
+        optional<uint32> _count{};
+        PROPERTY()
+        optional<uint32> _atLeast{};
+        PROPERTY()
+        uint32 _since{ 0 };
+    };
+
+    /**
+     * @brief `<Screenshot stability>` 의 값입니다 — 찍기 전에 무엇을 기다리는가.
+     * @details `None` 은 찍는 프레임이 정해져야 하는 시나리오(디더 등장의 중간 단계, 프레임마다 움직이는 카메라)가 쓴다 — 자리 잡기를 기다리면 등장이 끝나거나 카메라가 멈춘 뒤를 찍는다.
+     *          그런 시나리오는 앞에서 `<WaitRenderStable/>` · `<WaitUntil watch="Assets.Pending" equals="0">` 로 자리를 잡아 둔다.
+     *          화면 덮개(`AutomationBlocker::findCaptureBlocker`: 로딩 화면 · 화면 페이드)는 어느 값이든 기다린다. 덮인 화면은 어느 프레임의 장면도 아니다.
+     */
+    ENUM()
+    enum class AutomationScreenshotStability : uint8
+    {
+        Render, ///< 에셋 일 · 화면 덮개 + 렌더 정착 조건(`SW_AUTOMATION_STABILITY_CONDITION` — TAA 기록 · 노출 적응). 기다리는 동안 게임 시간이 멈춘다. 기본
+        Assets, ///< 에셋 일 · 화면 덮개만, 게임 시간은 흐른다(움직임을 찍는 장면). TAA 기록이 앞 장면을 이어 받으므로 같음을 견주는 두 장은 `Render` 로 찍는다
+        None,   ///< 화면 덮개만 걷히면 그 프레임 그대로(에셋 일 · 렌더 정착은 보지 않는다)
+    };
+
+    /** @brief `Screenshot` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationScreenshotParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _file{};
+        PROPERTY()
+        AutomationScreenshotStability _stability{ AutomationScreenshotStability::Render };
+    };
+
+    /** @brief `ExpectImage` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationExpectImageParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _file{};
+        PROPERTY( Required )
+        string _golden{};
+        PROPERTY()
+        string _region{};
+        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`)의 기본을 덮는다 — 적었는지를 판정이 읽는다(`AutomationStepArgsUtil::parseExpectImage`).
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _tolerance{ 0.0f }; ///< 다른 화소의 비율 상한
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _maxMeanDistance{ 0.0f }; ///< 평균 색 거리의 상한(0..1) — 넓고 얕은 차이
+        PROPERTY( Min = 0 )
+        uint32 _maxRegionPixels{ 0 }; ///< 깊은 차이 덩어리의 상한(축소 그림의 화소 수) — 좁고 깊은 차이
+    };
+
+    /** @brief `ExpectImagesDiffer` 의 인자입니다 — 값을 바꾼 두 장이 정말 다른지 보는 음성 대조입니다(골든 없이 같은 실행의 두 스크린샷을 견준다). */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationExpectImagesDifferParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _first{};
+        PROPERTY( Required )
+        string _second{};
+        PROPERTY()
+        string _region{};
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _minDiffering{ 0.01f }; ///< 다른 화소의 비율 하한(영역을 줄인 뒤)
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _maxDiffering{ 1.0f }; ///< 다른 화소의 비율 상한 — 골든 없이 "값을 바꿔도 그림이 깨지지 않는다"(본 LOD 켬 · 끔)를 같은 실행의 두 장으로 단언한다(`minDiffering="0"`)
+        PROPERTY( Name = "fullResolution" )
+        bool _bFullResolution{ false }; ///< 줄이지 않고 원본 화소로 견준다 — 고주파 무늬(빗방울 링 · 잔물결)는 골든 크기 상자 평균이 지운다. 같은 실행의 두 장이라 실행 간 잡음이 없다
+        PROPERTY()
+        RHISurfaceTransform _secondRotation{ RHISurfaceTransform::Identity }; ///< 둘째 장이 이만큼 미리 돌린 스왑체인 이미지(`-gv_screenshotBackBuffer`)면 견주기 전에 되돌린다(`AutomationImage::unrotate`)
+    };
+
+    /** @brief `CloseWindow` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationCloseWindowParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin };
+    };
+
+    /**
+     * @brief `ExpectExitWithin` 의 인자입니다.
+     * @details `exitCode` 는 엔진이 스스로 끝낼 때 요청한 종료 코드(`QuitRequestSubsystem`, `Config/Engine/ProcessExitCodes.json` 의 수)다 — 장치 분실 정책이 `DeviceLost`(18)로
+     *          끝내는지 같은, "정해진 코드로 끝난다" 를 시나리오가 판정한다. 맞으면 시나리오는 통과(0)로 끝난다. 창 닫기로 끝나는 보통의 경우는 0 이다.
+     */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationExpectExitWithinParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin }; // 시간 길이 칸은 이름 접미로 단위를 정한다 — `CloseWindow` 와 같은 속성 이름
+        PROPERTY( Min = 0, Max = 255 )
+        int32 _exitCode{ 0 };
+    };
+
+    /** @brief `Fail` · `Skip` 의 인자입니다. */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationEndStepParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _reason{};
+    };
+
+    /**
+     * @brief `SkipUnless` 의 인자입니다. 감시 값(`watch`)이 0 이면 시나리오를 건너뛰고(Skipped), 0 이 아니면 다음 단계로 간다.
+     * @details 장치 능력이 없어 그 그림을 그리지 않는다고 선언된 백엔드(예: `RHI.MaterialTessellation` — 변위 머티리얼)에서 시나리오가 그 능력을 요구할 때 쓴다.
+     *          조용히 통과시키지 않고 보고에 건너뛴 까닭이 남는다. 감시 값을 못 읽으면 실패다.
+     */
+    REFLECT()
+    struct SW_ENGINE_DEV_APIAutomationSkipUnlessParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _watch{};
+        PROPERTY( Required )
+        string _reason{};
+    };
+} // namespace sw

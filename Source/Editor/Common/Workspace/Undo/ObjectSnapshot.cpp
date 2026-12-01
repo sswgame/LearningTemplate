@@ -184,7 +184,7 @@ namespace sw
                 // 프리팹은 정체성으로 들었다가 지금 경로로 푼다. 기록 뒤에 옮긴 프리팹도 연결이 이어지고, 지운 프리팹이면 연결 없이 되살린다(풀기가 경고).
                 const optional<string> prefabPath = prefab.resolve();
                 if ( prefabPath.has_value() )
-                    target._pScene->setEntityPrefabPath( pCreated->getObjectID(), *prefabPath );
+                    target._pScene->setSceneObjectPrefabPath( pCreated->getObjectID(), *prefabPath );
                 // 중첩 프리팹 부품이었으면 표시도 같은 id 로 복원한다 — 레지스트리는 놓인 오브젝트의 표시를 거두므로 명령이 값으로 들고 있다.
                 const optional<string> nestedPrefabPath = bNestedPart ? nestedPrefab.resolve() : nullopt;
                 if ( nestedPrefabPath.has_value() )
@@ -251,7 +251,7 @@ namespace sw
         const string               name{ pObj->getName().c_str() };
         const ObjectSnapshot       snapshot = captureSnapshot( pObj );
         const Scene*               pScene   = ObjectSnapshotInternal::findActiveTarget( &sceneManager, sceneKey )._pScene;
-        const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getEntityPrefabPath( objectID ) : string_view{} );
+        const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getSceneObjectPrefabPath( objectID ) : string_view{} );
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.
         const PrefabNestedPart*    pFoundPart   = ( pObj->getMutableManager() != nullptr ) ? pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;
         const bool                 bNestedPart  = pFoundPart != nullptr;

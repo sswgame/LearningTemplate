@@ -15,11 +15,12 @@ from __future__ import annotations
 
 import functools
 import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from common.git import run_git_in_hook_repository
+from common.git import run_git_bytes, run_git_in_hook_repository
 
 
 def run_git_lines(project_root: Path, list_argument: list[str]) -> list[str]:
@@ -117,6 +118,56 @@ def list_merge_parents(project_root: Path) -> list[str]:
         raise RuntimeError(f"git rev-parse --git-path MERGE_HEAD 실패: {result.stderr.strip()}")
     merge_head = Path(result.stdout.strip())
     return merge_head.read_text(encoding="utf-8").split() if merge_head.is_file() else []
+
+
+def read_parent_texts(project_root: Path, relative: str) -> list[str | None]:
+    """HEAD 와 (병합 중이면) 들여오는 커밋마다 @p relative 의 글 — 그 판에 없으면 None. 표의 어느 줄이 바뀌었는지 볼 때 쓴다."""
+    list_revision = ["HEAD", *list_merge_parents(project_root)]
+    request = "".join(f"{revision}:{relative}\n" for revision in list_revision).encode("utf-8")
+    return_code, output, error_text = run_git_bytes(["cat-file", "--batch"], cwd=project_root, input_bytes=request, hook_repository=True)
+    if return_code != 0:
+        raise RuntimeError(f"git cat-file 실패: {error_text.strip()}")
+    list_text: list[str | None] = []
+    cursor = 0
+    for _ in list_revision:
+        header_end = output.index(b"\n", cursor)
+        header = output[cursor:header_end].split()
+        cursor = header_end + 1
+        if len(header) == 3 and header[1] == b"blob":
+            size = int(header[2])
+            list_text.append(output[cursor:cursor + size].decode("utf-8"))
+            cursor += size + 1
+        else:
+            list_text.append(None)
+    return list_text
+
+
+def list_files_with_text(project_root: Path, set_text: set[str]) -> list[str]:
+    """
+    저장소 파일(`list_repo_files`) 가운데 경로나 글에 @p set_text 의 하나가 든 것. 인덱스와 같은 파일은 `git grep --cached` 한 번으로 블롭을 훑고
+    (갓 만든 워크트리에서 파일마다 여는 값을 치르지 않는다), 작업 트리가 다른 파일 · 새 파일만 읽는다.
+    """
+    if not set_text:
+        return []
+    state = read_checkout_changes(project_root)
+    set_dirty = state.set_changed | state.set_untracked
+    set_found: set[str] = set()
+    with tempfile.TemporaryDirectory() as folder:
+        pattern_path = Path(folder) / "patterns.txt"
+        pattern_path.write_text("".join(f"{text}\n" for text in sorted(set_text)), encoding="utf-8")
+        result = run_git_in_hook_repository(["grep", "--cached", "-l", "-z", "-F", "-f", str(pattern_path)], cwd=project_root)
+    if result.return_code not in (0, 1):   # 1 은 맞는 파일이 없다
+        raise RuntimeError(f"git grep 실패: {result.stderr.strip()}")
+    set_found.update(path for path in result.stdout.split("\0") if path and path not in set_dirty)
+    for path in list_repo_files(project_root):
+        if path in set_dirty:
+            text = read_text(project_root / path, errors="replace")
+            if text is not None and any(item in text for item in set_text):
+                set_found.add(path)
+        if any(item in path for item in set_text):
+            set_found.add(path)
+    set_repo = set(list_repo_files(project_root))
+    return sorted(path for path in set_found if path in set_repo)
 
 
 def make_staged_scope(project_root: Path) -> LintScope:

@@ -25,6 +25,7 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -278,12 +279,12 @@ namespace sw
         /** @brief 지금 상태를 스냅샷으로 만듭니다. */
         void makeSnapshot( MechArenaSnapshot& outSnapshot ) const;
         /** @brief 스냅샷(`MechArenaSnapshot`)을 넷 채널의 종류 @p kind 로 등록합니다. 채널을 봉인하기 전에 부르고, 그 채널이 내준 호스트 설정으로 연결한다(핸드셰이크가 스키마를 확인한다). */
-        [[nodiscard]] static bool registerSnapshotMessage( NetMessageChannel& inoutChannel, uint8 kind );
+        [[nodiscard]] static bool registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind );
         /**
          * @brief 서버 권위 상태(`MechArenaSnapshot`)를 봉인한 채널의 메시지(종류 바이트 + 스키마 해시 없는 본문)로 씁니다. 받는 쪽은 `NetMessageChannel::readMessage` 로 읽는다.
          * @return 범위 밖 값(255 개를 넘는 조종사, 1 보다 작은 판 크기 등)이 있거나, 채널이 봉인 전이거나, 그 종류에 스냅샷을 등록하지 않았으면 false 입니다(잘라 쓰지 않는다).
          */
-        [[nodiscard]] bool writeSnapshotMessage( const NetMessageChannel& channel, uint8 kind, NetMessageWriter& outWriter ) const;
+        [[nodiscard]] bool writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const;
         /**
          * @brief 세이브와 핫 리로드용 전체 상태를 씁니다. 팀 이름, 판(`MatchState`), 걸음, 조종사(덱과 스킬 id, 위치, 속도, 입력, 타이머, 체력, 부스트,
          *        록온, 근접 타임라인, 무기, 쿨다운, 전적), 탄을 씁니다. 넷 스냅샷(`writeSnapshotMessage`)은 화면용으로 양자화되어 복원할 수 없으므로 따로 둡니다.

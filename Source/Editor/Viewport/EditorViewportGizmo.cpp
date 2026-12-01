@@ -2,8 +2,8 @@
 
 #include "Editor/Viewport/EditorViewportGizmo.h"
 
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
@@ -101,7 +101,7 @@ namespace sw::editor
 
         _lastDrawFrame   = ImGui::GetFrameCount();
         _lastObjectCount = static_cast<uint32>( state._listTarget.size() );
-        if ( pCenterMark != nullptr && EditorSelfTestMarks::isEnabled() )
+        if ( pCenterMark != nullptr && EditorAutomationMarks::isEnabled() )
             recordCenterMark( pCenterMark, state._listTarget, pView, pProj, canvasPos, canvasSize );
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect( canvasPos._x, canvasPos._y, canvasSize._x, canvasSize._y );
@@ -188,6 +188,6 @@ namespace sw::editor
         if ( EditorViewportProjectionUtil::projectPoint( viewProjection, center, canvasPos, canvasSize, screen ) == false )
             return;
         const float32 half = ImGui::GetFontSize() * EditorViewportGizmoInternal::kCenterMarkHalfFontRatio;
-        EditorSelfTestMarks::recordRect( pMark, float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
+        EditorAutomationMarks::recordRect( pMark, float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
     }
 } // namespace sw::editor

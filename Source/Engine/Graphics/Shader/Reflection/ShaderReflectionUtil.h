@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    enum class ShaderTargetFormat : uint8;
+    enum class RHIBackend : uint32;
 
     /** @brief SPIR-V 연산 번호입니다(명령 첫 낱말의 하위 16 비트). */
     enum class SPIRVOp : uint32
@@ -177,7 +177,7 @@ namespace sw
         [[nodiscard]] static RHIDeviceFeatureMask findSPIRVDeviceFeatures( const vector<uint8>& bytecode );
 
 #if defined( SW_PLATFORM_WINDOWS )
-        [[nodiscard]] static expected<ShaderReflectionData> reflectDx( const vector<uint8>& bytecode, ShaderTargetFormat targetFormat );
+        [[nodiscard]] static expected<ShaderReflectionData> reflectDx( const vector<uint8>& bytecode, RHIBackend targetFormat );
 #endif
     };
 } // namespace sw

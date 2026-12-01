@@ -11,7 +11,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/IMeshDerivedCache.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -32,8 +32,8 @@ namespace sw
         using LoadOperation                        = MeshLoadOperation;
         static constexpr AssetRetention kRetention = AssetRetention::Weak;
 
-        /** @brief 표의 키입니다. 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetRegistry::toCacheKey`). */
-        static string                        makeKey( string_view path ) { return AssetRegistry::toCacheKey( path ); }
+        /** @brief 표의 키입니다. 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetIndex::toCacheKey`). */
+        static string                        makeKey( string_view path ) { return AssetIndex::toCacheKey( path ); }
         static shared_ptr<MeshLoadOperation> makeOperation( string_view path, MeshCPUAccess cpuAccess ) { return sw::make_shared<MeshLoadOperation>( path, cpuAccess ); }
         /** @brief 읽는 중인 로드에 붙는 `Keep` 요청은 그 로드의 CPU 정점을 올린다. 로드가 진행 중 표에서 빠질 때 이 값을 본다. */
         static void joinLoading( MeshLoadOperation& operation, MeshCPUAccess cpuAccess )

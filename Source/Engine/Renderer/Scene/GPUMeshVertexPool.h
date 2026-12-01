@@ -28,7 +28,6 @@
  *   (`repack`). 새 버퍼는 아무 프레임도 읽지 않으므로 대기 중인 반납도 버립니다. 용량은 1.5 배씩 늘어 드물게만 일어납니다.
  */
 #pragma once
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -37,10 +36,9 @@
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
-#include "Engine/Graphics/RHI/SpanAllocator.h"
+#include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw
 {
@@ -98,7 +96,7 @@ namespace sw
         /** @brief 풀에 든(구간을 받은) 메시의 정점 수 합을 반환합니다. */
         uint32 getVertexCount() const { return _liveVertexCount; }
         /** @brief 풀 정점 버퍼의 용량(정점 수)을 반환합니다. */
-        uint32 getCapacity() const { return _allocator.getCapacity(); }
+        uint32 getCapacity() const { return _spans.getAllocator( kVertexSpan ).getCapacity(); }
 
         /** @brief 버퍼를 놓습니다. 디바이스가 바뀌거나 내려갈 때 부릅니다. */
         void release( IRHIDevice* pDevice );
@@ -112,16 +110,23 @@ namespace sw
 
     private:
         friend struct GPUMeshVertexPoolTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-        /** @brief 풀에 든 메시 하나의 기록입니다. */
-        struct Entry
+
+        static constexpr uint32 kVertexSpan = 0u; ///< 정점 구간(`Mesh::getDrawVertexCount` 칸)
+        static constexpr uint32 kIndexSpan  = 1u; ///< 인덱스 구간(`Mesh::getDrawIndexCount` 칸)
+        /** @brief 구간 풀 정책입니다. 메시 내용 토큰마다 정점 · 인덱스 구간 하나씩, 할당기도 하나씩입니다. */
+        struct SpanPolicy
         {
-            const Mesh* _pMesh{ nullptr };          ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
-            uint64      _seenUpdate{ 0 };           ///< 이 메시를 마지막으로 본 `update` 의 번호
-            uint32      _base{ kInvalidBase };      ///< 정점 구간 시작. 못 들어갔으면 kInvalidBase(인덱스 구간도 없다)
-            uint32      _count{ 0 };                ///< 정점 수(`Mesh::getDrawVertexCount`)
-            uint32      _indexBase{ kInvalidBase }; ///< 인덱스 구간 시작
-            uint32      _indexCount{ 0 };           ///< 인덱스 수(`Mesh::getDrawIndexCount`)
+            using Key = IdentityToken;
+            struct Payload
+            {
+                const Mesh* _pMesh{ nullptr }; ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
+            };
+            static constexpr uint32 kSpanCount      = 2u;
+            static constexpr uint32 kAllocatorCount = 2u;
+            static constexpr uint32 getAllocatorOf( uint32 span ) { return span; }
         };
+        using SpanPool = GPUSpanPool<SpanPolicy>;
+        using Entry    = SpanPool::Entry;
 
         /// @brief 처음 만드는 풀의 최소 용량(정점 수)입니다. 작은 씬에서 메시 하나 들어올 때마다 다시 채우지 않게 합니다.
         static constexpr uint32 kMinPoolVertices = 64u * 1024u;
@@ -129,19 +134,15 @@ namespace sw
         static constexpr uint32 kIndicesPerVertex = 3u;
 
         /**
-         * @brief 항목의 정점 · 인덱스 구간을 늦게 돌려주고, 그 구간에 쌓인 채 기록하지 않은 복사를 버립니다(구간을 받은 항목만).
+         * @brief 나가는 항목의 구간에 쌓인 채 기록하지 않은 복사를 버립니다(구간은 구간 풀이 늦게 돌려받는다).
          * @details 그리지 않는 프레임(`FrameRenderer::executePacketWithoutDrawing`)과 시작하지 못한 프레임은 복사를 기록하지 않는다 — 그 사이 구간이 다른 메시에 다시 나가면
          *          뒤늦은 옛 복사가 새 내용(동적 메시의 곧바로 올린 정점)을 덮는다. 남은 복사의 원본 메시는 늘 풀에 든 살아 있는 메시다.
          */
-        void retireEntry( Entry& inoutEntry, uint64 retireFenceValue );
+        void dropPlacement( const Entry& entry );
         /** @brief 더 큰 새 버퍼를 만들고 살아 있는 메시를 모두 앞에서부터 다시 이어 붙입니다. */
         void repack( IRHIDevice* pDevice, uint32 maxVertexCount );
         /** @brief 메시의 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계, `Mesh::getDrawIndexCount`)을 올릴 목록 끝에 붙입니다. */
         void appendDrawIndices( const Mesh& mesh );
-        /** @brief 이번 목록의 메시를 표시합니다. 처음 보는 내용 토큰은 들어올 목록에, 예산 때문에 못 들어간 메시는 다시 시도할 목록에 넣습니다. 바뀐 것이 있으면 true 입니다. */
-        [[nodiscard]] bool markListedMeshes( const vector<Mesh*>& listMesh );
-        /** @brief 이번 목록에 없는 메시의 구간을 늦게 돌려주고 항목을 지웁니다(포인터는 따라가지 않는다). 지운 것이 있으면 true 입니다. */
-        [[nodiscard]] bool sweepUnlistedMeshes( uint64 retireFenceValue );
         /** @brief 들어온 메시에 구간을 주고 그 정점만 한 번에 올립니다. 자리가 없는 메시가 있으면 false 이고, 부르는 쪽이 다시 채운다(`repack`). */
         [[nodiscard]] bool placeAddedMeshes( IRHIDevice* pDevice );
 
@@ -167,26 +168,16 @@ namespace sw
         };
 
     private:
-        MeshVertexFormat  _format;
-        SpanAllocator     _allocator;
-        SpanAllocator     _indexAllocator;
-        RHIGeometryBuffer _vertexBuffer;
-        RHIGeometryBuffer _indexBuffer;
-        /// @brief 메시 내용 토큰 → 기록입니다. 키가 토큰을 들어 지운 메시의 주소가 새 메시의 키로 다시 쓰이지 않는다(언리얼 `FObjectKey`, Godot `RID` 의 세대와 같은 자리).
-        unordered_map<IdentityToken, Entry> _mapEntry;
-        /// @brief 이번 `update` 에 새로 구간이 필요한 메시입니다. 프레임마다 할당하지 않습니다.
-        vector<IdentityToken> _listScratchAdded;
-        /// @brief 예산 때문에 못 들어간 채 남은 메시(집합이 바뀐 프레임에만 다시 시도)와 이번에 나간 메시입니다.
-        vector<IdentityToken> _listScratchRetry;
-        vector<IdentityToken> _listScratchRemoved;
+        MeshVertexFormat      _format;
+        SpanPool              _spans; ///< 메시 내용 토큰 → 정점 · 인덱스 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
+        RHIGeometryBuffer     _vertexBuffer;
+        RHIGeometryBuffer     _indexBuffer;
         vector<IdentityToken> _listScratchBusy; ///< 다시 꾸리는 중 갱신이 `Busy` 였던 메시(루프가 끝난 뒤 자리를 놓는다)
         /// @brief 올릴 정점 · 인덱스와 조각입니다. 프레임마다 할당하지 않습니다.
         vector<uint8>               _listScratchByte; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchRegion;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
-        uint64                      _updateCount; ///< `update` 를 부른 수 — 이번 목록에서 본 메시의 표시(`Entry::_seenUpdate`)다
-        RHIFence                    _gpuFence;    ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
         uint32                      _liveVertexCount;
         vector<PendingCopy>         _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer>   _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다

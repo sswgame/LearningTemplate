@@ -50,21 +50,21 @@ namespace sw
 
         struct TurnOrderDemoDevCommandsInternal
         {
-            /** @brief 명령 인자 `<demo object> <actor> …` 의 앞 둘을 읽습니다. 시연이 없거나 없는 행위자면 까닭을 적고 nullptr 입니다. */
-            [[nodiscard]] static TurnOrderDemoComponent* findActor( const vector<string>& listArgument, int32& outActorID, string& outReply )
+            /** @brief 명령 인자 `<demo object> <combatant> …` 의 앞 둘을 읽습니다. 시연이 없거나 없는 행위자면 까닭을 적고 nullptr 입니다. */
+            [[nodiscard]] static TurnOrderDemoComponent* findTurnCombatant( const vector<string>& listArgument, int32& outCombatantID, string& outReply )
             {
-                if ( StringUtil::parseInt( listArgument[1], outActorID ) == false )
+                if ( StringUtil::parseInt( listArgument[1], outCombatantID ) == false )
                     return nullptr;
                 TurnOrderDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0], outReply );
-                if ( pDemo == nullptr || pDemo->hasActor( outActorID ) )
+                if ( pDemo == nullptr || pDemo->hasCombatant( outCombatantID ) )
                     return pDemo;
-                FeatureDemoCommandInternal::reply( outReply, "no actor %# in the turn order", outActorID );
+                FeatureDemoCommandInternal::reply( outReply, "no actor %# in the turn order", outCombatantID );
                 return nullptr;
             }
 
             static void writeReply( const TurnOrderDemoComponent& demo, string& outReply )
             {
-                FeatureDemoCommandInternal::reply( outReply, "turn %#, next %#", demo.getCurrentActor(), demo.getOrderText() );
+                FeatureDemoCommandInternal::reply( outReply, "turn %#, next %#", demo.getCurrentCombatant(), demo.getOrderText() );
             }
 
             static bool runNext( const vector<string>& listArgument, string& outReply )
@@ -81,41 +81,41 @@ namespace sw
 
             static bool runDelay( const vector<string>& listArgument, string& outReply )
             {
-                float32 amount  = 0.0f;
-                int32   actorID = 0;
+                float32 amount      = 0.0f;
+                int32   combatantID = 0;
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], amount ) == false )
                     return false;
-                TurnOrderDemoComponent* pDemo = findActor( listArgument, actorID, outReply );
+                TurnOrderDemoComponent* pDemo = findTurnCombatant( listArgument, combatantID, outReply );
                 if ( pDemo == nullptr )
                     return false;
-                pDemo->delayActor( actorID, amount );
+                pDemo->delayCombatant( combatantID, amount );
                 writeReply( *pDemo, outReply );
                 return true;
             }
 
             static bool runPriority( const vector<string>& listArgument, string& outReply )
             {
-                int32 priority = 0;
-                int32 actorID  = 0;
+                int32 priority    = 0;
+                int32 combatantID = 0;
                 if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[2], priority ) == false )
                     return false;
-                TurnOrderDemoComponent* pDemo = findActor( listArgument, actorID, outReply );
+                TurnOrderDemoComponent* pDemo = findTurnCombatant( listArgument, combatantID, outReply );
                 if ( pDemo == nullptr )
                     return false;
-                pDemo->setPriority( actorID, priority );
+                pDemo->setPriority( combatantID, priority );
                 writeReply( *pDemo, outReply );
                 return true;
             }
 
             static bool runRemove( const vector<string>& listArgument, string& outReply )
             {
-                int32 actorID = 0;
+                int32 combatantID = 0;
                 if ( listArgument.size() != 2 )
                     return false;
-                TurnOrderDemoComponent* pDemo = findActor( listArgument, actorID, outReply );
+                TurnOrderDemoComponent* pDemo = findTurnCombatant( listArgument, combatantID, outReply );
                 if ( pDemo == nullptr )
                     return false;
-                pDemo->removeActor( actorID );
+                pDemo->removeCombatant( combatantID );
                 writeReply( *pDemo, outReply );
                 return true;
             }

@@ -93,7 +93,7 @@ namespace sw
         hashed_string _sound{};
         PROPERTY( Tooltip = "Particle effect (.vfx.xml) played once at the point: dust, sand, snow powder, splash, mud (empty: none)" )
         DataPath _effect;
-        PROPERTY( Tooltip = "Effect tint (rgb above 1 glows)" )
+        PROPERTY( Tooltip = "Effect tint, HDR linear (rgb above 1 glows)" )
         float4 _effectColor{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Effect size" )
         float32 _effectSize{ 0.1f };

@@ -216,7 +216,7 @@ namespace
             sw::vector<int32> listDamage;
             for ( const sw::JRPGBattleEvent& event : _listBattleEvent )
             {
-                if ( event._kind == sw::JRPGBattleEvent::Kind::Damage && event._actorTeam == sw::kJRPGPartyTeam )
+                if ( event._kind == sw::JRPGBattleEvent::Kind::Damage && event._combatantTeam == sw::kJRPGPartyTeam )
                     listDamage.push_back( event._value );
             }
             return listDamage;
@@ -1124,7 +1124,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
     casting._castTurnsLeft = 1;
     SW_REQUIRE_TRUE( readFixture( casting ) );
     SW_EXPECT_EQUAL( 500, _battle.getEnemies()[0]._hp );
-    _battle.resolveRound(); // 읽은 턴 순서가 비어 있어 syncActors 가 배우를 다시 넣는다
+    _battle.resolveRound(); // 읽은 턴 순서가 비어 있어 syncCombatant 가 배우를 다시 넣는다
     SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CastReleased ) );
 }
 

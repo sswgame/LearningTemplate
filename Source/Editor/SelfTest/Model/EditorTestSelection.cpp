@@ -6,8 +6,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
+
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/SelfTest/Model/EditorTestOutputParser.h"
 
 namespace sw::editor
 {
@@ -58,7 +59,7 @@ namespace sw::editor
 
     string_view EditorTestSelection::findLeafName( string_view name )
     {
-        const string_view suite = EditorTestOutputParser::findSuiteName( name );
+        const string_view suite = TestRunOutputParser::findSuiteName( name );
         return name.size() > suite.size() + 1 ? name.substr( suite.size() + 1 ) : name;
     }
 
@@ -75,7 +76,7 @@ namespace sw::editor
             EditorTestSelectionInternal::appendToPattern( _visiblePattern, name );
 
             // 뒤에서부터 찾는다 — 스위트는 대개 붙어 있어 바로 맞는다.
-            const string_view suite  = EditorTestOutputParser::findSuiteName( name );
+            const string_view suite  = TestRunOutputParser::findSuiteName( name );
             size_t            group  = _listGroup.size();
             bool              bFound = false;
             while ( group > 0 && bFound == false )

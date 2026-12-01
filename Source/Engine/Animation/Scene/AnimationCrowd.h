@@ -313,7 +313,7 @@ namespace sw
          * @brief 셰이더로 보내는 VAT 시계(초)입니다 — 군중 시계를 @p rolloverSeconds 주기로 접은 값입니다(`TimeRolloverUtil::fold`, 감사 C-12).
          * @details 렌더 스냅샷(`GPUSceneSnapshot::_vertexAnimationTime`)과 유닛의 VAT 오프셋(`SkeletalMeshComponent`)이 같은 이 값으로 잰다 — 한쪽만 접으면 둘의 합이 클립 시각이 아니다.
          */
-        float32 getShaderClock( float64 rolloverSeconds ) const { return TimeRolloverUtil::fold( _clock, rolloverSeconds ); }
+        float32 getShaderClock( Duration rolloverSeconds ) const { return TimeRolloverUtil::fold( _clock, rolloverSeconds ); }
         /** @brief 시계를 정합니다(테스트). */
         void setClock( float64 clock ) { _clock = clock; }
         /** @brief 묶음 목록입니다(렌더 빌더가 멤버 있는 묶음의 팔레트를 싣습니다). */
@@ -351,8 +351,8 @@ namespace sw
         static void finishVertexAnimation( VertexAnimationEntry& inoutEntry );
         /** @brief 굽는 중인 일이 끝나기를 기다립니다(게임 스레드 — 비우기 · 해제). */
         void waitForVertexAnimations();
-        /** @brief 클립 한 바퀴 안에서 유닛 시간에 가장 가까운 변형 구간을 고릅니다. */
-        uint32 selectVariation( const AnimationSharedPoseRequest& request, float32 duration ) const;
+        /** @brief 클립 @p clip 한 바퀴 안에서 유닛 시간에 가장 가까운 변형 구간을 고릅니다. */
+        uint32 selectVariation( const AnimationSharedPoseRequest& request, const AnimationClip& clip ) const;
         /** @brief 키의 묶음을 찾고, 없으면 스킨 원본의 사본 메시로 만듭니다. 새로 만들었으면 @p outbCreated 가 true 입니다(부르는 쪽이 같은 키를 한 번 더 찾지 않는다). */
         AnimationCrowdBucket* getOrCreateBucket( const AnimationCrowdBucketKey& key, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
                                                  const shared_ptr<const AnimationClip>& nextClip, const shared_ptr<Mesh>& sourceMesh, bool& outbCreated );

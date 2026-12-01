@@ -78,10 +78,10 @@ namespace sw
         void                setViewport( const RHIViewport& viewport ) final;
         void                setScissorRect( const RHIScissorRect& rect ) final;
         void                setPipelineState( RHIPipelineStateHandle pso ) final;
-        void                setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset = 0 ) final;
-        void                setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride = 4, uint32 offset = 0 ) final;
-        void                setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) final;
-        void                setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) final;
+        void                setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset ) final;
+        void                setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset ) final;
+        void                setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) final;
+        void                setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) final;
         void                bindConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void                bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
@@ -122,12 +122,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 패스 안의 일 — 열린 패스가 없으면 버린다
         // ------------------------------------------------------------------------------
-        void draw( uint32 vertexCount, uint32 startVertex = 0 ) final;
-        void drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex = 0, uint32 startInstance = 0 ) final;
-        void drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex = 0, int32 baseVertex = 0, uint32 startInstance = 0 ) final;
-        void drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = nullptr, uint32 countBufferOffset = 0 ) final;
-        void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = nullptr,
-                                  uint32 countBufferOffset = 0 ) final;
+        void draw( uint32 vertexCount, uint32 startVertex ) final;
+        void drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) final;
+        void drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) final;
+        void drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset ) final;
+        void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
+                                  uint32 countBufferOffset ) final;
 
         // ------------------------------------------------------------------------------
         // 패스 밖의 일 — 열린 패스를 먼저 닫는다
@@ -135,7 +135,7 @@ namespace sw
         void setComputePipelineState( RHIPipelineStateHandle pso ) final;
         void dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) final;
         void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) final;
-        void dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0 ) final;
+        void dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset ) final;
         void prepareTextureForShaderRead( RHITextureHandle texture ) final;
         void prepareTextureForRenderTarget( RHITextureHandle texture ) final;
         void prepareTextureForUnorderedAccess( RHITextureHandle texture ) final;

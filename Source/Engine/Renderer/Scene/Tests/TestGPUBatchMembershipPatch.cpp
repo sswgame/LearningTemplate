@@ -1,4 +1,4 @@
-// GPUBatchMembershipPatchTest — 배치 구성원만 고치는 차례 다시 쓰기: 빠진 칸은 빼고 들어온 칸은 그 배치 끝에 붙이며, 뒤 배치의 차례 · 가시 구간이 밀리고 LOD 단계 배치는 머리만큼의 가시 구간을 받는다(nogpu).
+// GPUBatchMembershipPatchTest — 배치 구성원만 고치는 차례 다시 쓰기: 빠진 칸은 빼고 들어온 칸은 그 배치의 칸 순 자리에 넣으며(도착 차례와 무관), 뒤 배치의 차례 · 가시 구간이 밀리고 LOD 단계 배치는 머리만큼의 가시 구간을 받는다(nogpu).
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -33,7 +33,7 @@ namespace
 SW_TEST_CASE( GPUBatchMembershipPatchTest, LeaveAndEnterRewriteOnlyMembers )
 {
     using Util = MembershipPatchTestUtil;
-    // 배치 0 = 칸 {4, 1, 7}, 배치 1 = 칸 {2, 5}. 칸 1 이 빠지고 칸 9 · 칸 0 이 배치 1 에 들어온다(넣는 순서와 무관하게 칸 순으로 붙는다).
+    // 배치 0 = 칸 {4, 1, 7}, 배치 1 = 칸 {2, 5}. 칸 1 이 빠지고 칸 9 · 칸 0 이 배치 1 에 들어온다(넣는 순서와 무관하게 남은 구성원과 칸 순으로 섞인다).
     vector<GPUMeshBatch>    listBatch{ Util::makeBatch( 0u, 3u ), Util::makeBatch( 3u, 2u ) };
     const vector<uint32>    listOldOrder{ 4u, 1u, 7u, 2u, 5u };
     GPUBatchMembershipPatch patch;
@@ -45,7 +45,7 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, LeaveAndEnterRewriteOnlyMembers )
     vector<uint32> listSlotToOrder( 10u, constant::invalid_index::kUint32 );
     patch.rewriteOrder( listBatch.data(), 2u, 2u, listOldOrder, listOrder, listSlotToOrder );
 
-    const vector<uint32> listExpected{ 4u, 7u, 2u, 5u, 0u, 9u };
+    const vector<uint32> listExpected{ 4u, 7u, 0u, 2u, 5u, 9u };
     SW_REQUIRE_TRUE( listOrder == listExpected );
     SW_EXPECT_EQUAL( 0u, listBatch[0]._instanceBase );
     SW_EXPECT_EQUAL( 2u, listBatch[0]._instanceCount );
@@ -54,12 +54,13 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, LeaveAndEnterRewriteOnlyMembers )
     SW_EXPECT_EQUAL( 2u, listBatch[1]._visibleBase );
     SW_EXPECT_EQUAL( 4u, listBatch[1]._visibleCapacity );
     SW_EXPECT_EQUAL( 5u, listSlotToOrder[9] );
+    SW_EXPECT_EQUAL( 2u, listSlotToOrder[0] );
     SW_EXPECT_EQUAL( 1u, listSlotToOrder[7] );
     SW_EXPECT_EQUAL( constant::invalid_index::kUint32, listSlotToOrder[1] ); // 빠지기만 한 칸은 건드리지 않는다(부르는 쪽이 무효로 둔다)
 }
 
 /**
- * @brief [GPUBatchMembershipPatchTest] 키가 바뀌어 빠짐 · 들어옴이 둘 다인 칸은 옛 자리에서 빠지고 새 배치 끝에 한 번만 선다
+ * @brief [GPUBatchMembershipPatchTest] 키가 바뀌어 빠짐 · 들어옴이 둘 다인 칸은 옛 자리에서 빠지고 새 배치의 칸 순 자리에 한 번만 선다
  */
 SW_TEST_CASE( GPUBatchMembershipPatchTest, KeyChangedSlotMovesToItsNewBatch )
 {
@@ -75,11 +76,38 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, KeyChangedSlotMovesToItsNewBatch )
     vector<uint32> listSlotToOrder( 3u, 0u );
     patch.rewriteOrder( listBatch.data(), 2u, 2u, listOldOrder, listOrder, listSlotToOrder );
 
-    const vector<uint32> listExpected{ 0u, 2u, 1u };
+    const vector<uint32> listExpected{ 0u, 1u, 2u };
     SW_REQUIRE_TRUE( listOrder == listExpected );
     SW_EXPECT_EQUAL( 1u, listBatch[0]._instanceCount );
     SW_EXPECT_EQUAL( 2u, listBatch[1]._instanceCount );
-    SW_EXPECT_EQUAL( 2u, listSlotToOrder[1] );
+    SW_EXPECT_EQUAL( 1u, listSlotToOrder[1] );
+}
+
+/**
+ * @brief [GPUBatchMembershipPatchTest] 같은 구성원이면 칸이 들어온 빌드 · 차례가 달라도 배치 차례가 같다(비동기 에셋 도착 차례가 그리기 차례로 남지 않는다)
+ * @details 한 번에 칸 {0, 2, 4} 가 든 배치와, 칸 2 뒤에 4 · 0 이 차례로 늦게 들어온 배치는 다시 나누기와 같은 칸 순이어야 한다.
+ */
+SW_TEST_CASE( GPUBatchMembershipPatchTest, ArrivalHistoryDoesNotChangeOrder )
+{
+    using Util    = MembershipPatchTestUtil;
+    auto enterOne = []( vector<GPUMeshBatch>& ioListBatch, vector<uint32>& ioListOrder, uint32 slot )
+    {
+        GPUBatchMembershipPatch patch;
+        patch.reset( 5u );
+        patch.addEnter( 0u, slot );
+        vector<uint32> listOrder;
+        vector<uint32> listSlotToOrder( 5u, 0u );
+        patch.rewriteOrder( ioListBatch.data(), 1u, 1u, ioListOrder, listOrder, listSlotToOrder );
+        ioListOrder.swap( listOrder );
+    };
+    vector<GPUMeshBatch> listBatch{ Util::makeBatch( 0u, 1u ) };
+    vector<uint32>       listOrder{ 2u };
+    enterOne( listBatch, listOrder, 4u );
+    enterOne( listBatch, listOrder, 0u );
+
+    const vector<uint32> listExpected{ 0u, 2u, 4u };
+    SW_REQUIRE_TRUE( listOrder == listExpected );
+    SW_EXPECT_EQUAL( 3u, listBatch[0]._instanceCount );
 }
 
 /**

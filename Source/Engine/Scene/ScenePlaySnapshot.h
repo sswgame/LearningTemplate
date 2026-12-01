@@ -34,7 +34,7 @@ namespace sw
             ObjectIdentity _identity;
             string         _name;
             vector<uint8>  _bytes;
-            string         _prefabPath; ///< 씬이 이 오브젝트에 연결한 프리팹 경로(`Scene::getEntityPrefabPath`). 씬을 다시 만들 때 복원한다
+            string         _prefabPath; ///< 씬이 이 오브젝트에 연결한 프리팹 경로(`Scene::getSceneObjectPrefabPath`). 씬을 다시 만들 때 복원한다
             /**
              * @brief 중첩 프리팹 부품 표시(`PrefabInstanceRegistrySubsystem`)입니다. `_bNestedPart` 가 false 면 부품이 아닙니다.
              * @details 레지스트리는 놓인 오브젝트의 표시를 제거하므로, 플레이 중에 지워진 부품을 원래 id 로 복원할 때 이 값으로 다시 기록한다.

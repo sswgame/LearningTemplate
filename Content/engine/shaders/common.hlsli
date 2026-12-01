@@ -239,8 +239,8 @@ static const float3 kLuminanceWeights = float3( 0.2126f, 0.7152f, 0.0722f );
 static const float kSeamTangentThreshold = SW_SEAM_TANGENT_THRESHOLD;
 // 이음매 정점의 탄젠트 w 크기는 (1 + 변 묶음) / 이 값이다(C++ MeshVertex::kSeamCodeScale).
 static const float kSeamCodeScale = SW_SEAM_CODE_SCALE;
-// 황금각(라디안) — 보겔 원판 · 구면 피보나치 표본이 이 각으로 돈다.
-static const float kGoldenAngle = 2.39996323f;
+// 황금각(라디안) — 보겔 원판 · 구면 피보나치 표본이 이 각으로 돈다(C++ RealtimeProbeUpdater 의 하늘 투영과 같은 정의).
+static const float kGoldenAngle = SW_GOLDEN_ANGLE;
 
 /** @brief 여러 셰이더가 함께 쓰는 순수 함수(상태 · 리소스 없음). 같은 식을 셰이더마다 두지 않는다. */
 struct CommonMath

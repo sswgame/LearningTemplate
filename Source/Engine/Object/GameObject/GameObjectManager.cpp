@@ -1,6 +1,6 @@
 /**
  * @file GameObjectManager.cpp
- * @brief GameObjectManager 의 소유 · 비우기, 이름으로 컴포넌트 만들기, 프레임 경로(tick 의 단계 · 물리 · 트랜스폼 전달)입니다. 저장소는 `GameObjectStore`, 디스패치는 `SceneTickScheduler` 입니다.
+ * @brief GameObjectManager 의 소유 · 비우기, 이름으로 컴포넌트 만들기, 프레임 경로(tick 의 단계 · 물리 · 트랜스폼 전달)입니다. 저장소는 `GameObjectRegistry`, 디스패치는 `SceneTickScheduler` 입니다.
  */
 #include "pch.h"
 
@@ -230,7 +230,7 @@ namespace sw
         /** @brief 타입별 컴포넌트 레지스트리입니다(빛 포함). */
         ComponentRegistry _componentRegistry;
         /** @brief 오브젝트 저장소(생성 · 이름 · id 표 · 조회 · 지연 파괴 · 컴포넌트 풀 · 시작 줄)입니다. 게임이 부르는 API 는 매니저의 전달 함수입니다. */
-        GameObjectStore _store;
+        GameObjectRegistry _registry;
         /** @brief 씬 범위입니다 — 레지스트리(`SceneSubsystemRegistry`)에서 만든 기능 서비스(물리 · 오디오 · 내비게이션 …)를 소유한다. 부모는 엔진 범위. */
         SubsystemCollection _sceneScope;
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
@@ -245,7 +245,7 @@ namespace sw
             , _tagIndex{}
             , _tickScheduler{ manager, _transformHierarchy, _primitiveRegistry, structuralChangeBuffer }
             , _componentRegistry{}
-            , _store{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
+            , _registry{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
             , _sceneScope{ services._pEngineSubsystems }
             , _listSceneSubsystem{}
         {
@@ -362,18 +362,18 @@ namespace sw
 
     GameObject* GameObjectManager::createGameObject()
     {
-        return _pState->_store.createGameObject( hashed_string( GameObject::kDefaultName ) );
+        return _pState->_registry.createGameObject( hashed_string( GameObject::kDefaultName ) );
     }
 
     GameObject* GameObjectManager::createGameObject( hashed_string name )
     {
-        return _pState->_store.createGameObject( name );
+        return _pState->_registry.createGameObject( name );
     }
 
     vector<GameObject*> GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/ ) const
     {
         vector<GameObject*> listAllGameObject;
-        _pState->_store.getAllGameObjects( listAllGameObject );
+        _pState->_registry.getAllGameObjects( listAllGameObject );
         return listAllGameObject;
     }
 
@@ -386,97 +386,97 @@ namespace sw
         }
         if ( _structuralChangeBuffer.isComponentDestroyDeferred() == false )
             _structuralChangeBuffer.flushUntilEmpty( *this );
-        return _pState->_store.destroyComponentsOfModule( moduleName );
+        return _pState->_registry.destroyComponentsOfModule( moduleName );
     }
 
-    const GameObjectStore& GameObjectManager::getObjectStore() const
+    const GameObjectRegistry& GameObjectManager::getObjectStore() const
     {
-        return _pState->_store;
+        return _pState->_registry;
     }
 
     GameObject* GameObjectManager::createGameObjectWithID( hashed_string name, uint64 objectID )
     {
-        return _pState->_store.createGameObjectWithID( name, objectID );
+        return _pState->_registry.createGameObjectWithID( name, objectID );
     }
 
     void GameObjectManager::notifyNameChanged( GameObject* pObj, hashed_string oldName, hashed_string newName )
     {
-        _pState->_store.notifyNameChanged( pObj, oldName, newName );
+        _pState->_registry.notifyNameChanged( pObj, oldName, newName );
     }
 
     void GameObjectManager::findGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outListGameObject )
     {
-        _pState->_store.findGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
+        _pState->_registry.findGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
     }
 
     void GameObjectManager::findGameObjectsByBaseName( string_view baseName, vector<const GameObject*>& outListGameObject ) const
     {
-        _pState->_store.findGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
+        _pState->_registry.findGameObjectsByBaseName( hashed_string( baseName.data(), static_cast<uint32>( baseName.size() ) ), outListGameObject );
     }
 
     string_view GameObjectManager::computeBaseName( string_view name )
     {
-        return GameObjectStore::computeBaseName( name );
+        return GameObjectRegistry::computeBaseName( name );
     }
 
     GameObject* GameObjectManager::findGameObjectByName( hashed_string name )
     {
-        return _pState->_store.findGameObjectByName( name );
+        return _pState->_registry.findGameObjectByName( name );
     }
 
     const GameObject* GameObjectManager::findGameObjectByName( hashed_string name ) const
     {
-        return _pState->_store.findGameObjectByName( name );
+        return _pState->_registry.findGameObjectByName( name );
     }
 
     GameObject* GameObjectManager::findGameObjectByID( uint64 objectID )
     {
-        return _pState->_store.findGameObjectByID( objectID );
+        return _pState->_registry.findGameObjectByID( objectID );
     }
 
     const GameObject* GameObjectManager::findGameObjectByID( uint64 objectID ) const
     {
-        return _pState->_store.findGameObjectByID( objectID );
+        return _pState->_registry.findGameObjectByID( objectID );
     }
 
     uint32 GameObjectManager::getOverflowObjectCount() const
     {
-        return _pState->_store.getOverflowObjectCount();
+        return _pState->_registry.getOverflowObjectCount();
     }
 
     void GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/, vector<GameObject*>& outListGameObject ) const
     {
-        _pState->_store.getAllGameObjects( outListGameObject );
+        _pState->_registry.getAllGameObjects( outListGameObject );
     }
 
     uint32 GameObjectManager::getTypedComponentBucketCount() const
     {
-        return _pState->_store.getTypedComponentBucketCount();
+        return _pState->_registry.getTypedComponentBucketCount();
     }
 
     uint64 GameObjectManager::getStructureGeneration() const
     {
-        return _pState->_store.getStructureGeneration();
+        return _pState->_registry.getStructureGeneration();
     }
 
     void GameObjectManager::notifyStructureChanged()
     {
-        _pState->_store.notifyStructureChanged();
+        _pState->_registry.notifyStructureChanged();
     }
 
     void GameObjectManager::beginPlay()
     {
-        _pState->_store.beginPlay();
+        _pState->_registry.beginPlay();
     }
 
     void GameObjectManager::endPlay()
     {
-        _pState->_store.endPlay();
+        _pState->_registry.endPlay();
     }
 
     bool GameObjectManager::hasBegunPlay() const
     {
-        return _pState->_store.hasBegunPlay();
+        return _pState->_registry.hasBegunPlay();
     }
 
     ComponentRegistry& GameObjectManager::getComponentRegistry()
@@ -491,7 +491,7 @@ namespace sw
 
     Component* GameObjectManager::resolveComponent( ComponentHandle handle )
     {
-        Component* pComponent = _pState->_store.resolveComponent( handle );
+        Component* pComponent = _pState->_registry.resolveComponent( handle );
 #if defined( SW_DO_CHECKS )
         if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
             pComponent->getOwner()->assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
@@ -501,7 +501,7 @@ namespace sw
 
     const Component* GameObjectManager::resolveComponent( ComponentHandle handle ) const
     {
-        const Component* pComponent = _pState->_store.resolveComponent( handle );
+        const Component* pComponent = _pState->_registry.resolveComponent( handle );
 #if defined( SW_DO_CHECKS )
         if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
             pComponent->getOwner()->assertParallelTickRead();
@@ -511,12 +511,12 @@ namespace sw
 
     GameObject* GameObjectManager::resolveGameObject( GameObjectHandle handle )
     {
-        return _pState->_store.resolveGameObject( handle );
+        return _pState->_registry.resolveGameObject( handle );
     }
 
     const GameObject* GameObjectManager::resolveGameObject( GameObjectHandle handle ) const
     {
-        return _pState->_store.resolveGameObject( handle );
+        return _pState->_registry.resolveGameObject( handle );
     }
 
     const SubsystemCollection& GameObjectManager::getSceneScope() const
@@ -526,47 +526,47 @@ namespace sw
 
     void GameObjectManager::destroyGameObject( GameObject* pObj )
     {
-        _pState->_store.destroyGameObject( pObj );
+        _pState->_registry.destroyGameObject( pObj );
     }
 
     void GameObjectManager::destroyComponent( Component* pComp )
     {
-        _pState->_store.destroyComponent( pComp );
+        _pState->_registry.destroyComponent( pComp );
     }
 
     void GameObjectManager::destroyComponentInstance( Component* pComp )
     {
-        _pState->_store.destroyComponentInstance( pComp );
+        _pState->_registry.destroyComponentInstance( pComp );
     }
 
     void GameObjectManager::processDeferredDestruction()
     {
-        _pState->_store.processDeferredDestruction();
+        _pState->_registry.processDeferredDestruction();
     }
 
     void GameObjectManager::mergePendingAdds()
     {
-        _pState->_store.mergePendingAdds();
+        _pState->_registry.mergePendingAdds();
     }
 
     void GameObjectManager::dispatchPendingBeginPlay()
     {
-        _pState->_store.dispatchPendingBeginPlay();
+        _pState->_registry.dispatchPendingBeginPlay();
     }
 
     void GameObjectManager::queueBeginPlay( ComponentHandle handle )
     {
-        _pState->_store.queueBeginPlay( handle );
+        _pState->_registry.queueBeginPlay( handle );
     }
 
     ComponentPoolEntry* GameObjectManager::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize )
     {
-        return _pState->_store.getOrCreateComponentPoolEntry( pTypeInfo, typeSize );
+        return _pState->_registry.getOrCreateComponentPoolEntry( pTypeInfo, typeSize );
     }
 
     void GameObjectManager::registerTypedComponent( Component* pComp )
     {
-        _pState->_store.registerTypedComponent( pComp );
+        _pState->_registry.registerTypedComponent( pComp );
     }
 
     TagIndex& GameObjectManager::getTagIndex()
@@ -667,7 +667,7 @@ namespace sw
         // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
         _structuralChangeBuffer.clear();
         _pState->_transformHierarchy.clear();
-        _pState->_store.clear();
+        _pState->_registry.clear();
         _pState->_tickScheduler.getTickRegistry().clear();
         markTickStagesDirty();
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
@@ -705,7 +705,7 @@ namespace sw
             entry._pService->onWorldOriginShifted( delta );
         }
         vector<GameObject*> listObject;
-        _pState->_store.getAllGameObjects( listObject );
+        _pState->_registry.getAllGameObjects( listObject );
         for ( const GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
@@ -850,7 +850,7 @@ namespace sw
         if ( handle.isValid() == false )
             return TypedHandleResult::Success;
         const utf8*      pExpected  = pToType != nullptr ? pToType->_fullyQualifiedName.c_str() : "(no type)";
-        const Component* pComponent = _pState->_store.resolveComponent( handle );
+        const Component* pComponent = _pState->_registry.resolveComponent( handle );
         if ( pComponent == nullptr )
         {
             SW_LOG_ERROR_ID( "GameObjectManager.TypedHandleCouldNot", "Typed handle to '%#' could not be made: component %#:%# does not exist (destroyed or pending destroy)", pExpected, handle.objectID(),
@@ -1006,7 +1006,7 @@ namespace sw
     {
         _pState->_tickScheduler.advanceTime( deltaTime ); // 두 틱 단계가 같은 프레임 시간을 본다 — 오브젝트가 없어도 흐른다(주기의 위상이 씬의 시간이다)
         // 오브젝트가 없으면 컴포넌트 틱만 건너뛴다(적용 · 병합 · 파괴는 늘 돈다).
-        if ( _pState->_store.hasMergedObjects() )
+        if ( _pState->_registry.hasMergedObjects() )
             _pState->_tickScheduler.tickPhase( 0, static_cast<uint32>( TickGroup::PostPhysics ) );
     }
 
@@ -1079,7 +1079,7 @@ namespace sw
 
     void GameObjectManager::runFrameStepTickPostPhysics( float32 /*deltaTime*/ )
     {
-        if ( _pState->_store.hasMergedObjects() )
+        if ( _pState->_registry.hasMergedObjects() )
             _pState->_tickScheduler.tickPhase( static_cast<uint32>( TickGroup::PostPhysics ), TickRegistry::kGroupCount );
     }
 
@@ -1190,13 +1190,13 @@ namespace sw
 
     void GameObjectManager::stageGameObjects( span<const uint64> listObjectID )
     {
-        _pState->_store.stageGameObjects( listObjectID );
+        _pState->_registry.stageGameObjects( listObjectID );
     }
 
     void GameObjectManager::releaseStagedGameObjects( span<const uint64> listObjectID )
     {
         vector<GameObject*> listUnstaged;
-        _pState->_store.releaseStagedGameObjects( listObjectID, listUnstaged );
+        _pState->_registry.releaseStagedGameObjects( listObjectID, listUnstaged );
         // 드러난 컴포넌트로 틱 항목을 다시 만든다 — 숨어 있는 동안 만든 항목에는 빠져 있다.
         for ( GameObject* pObj : listUnstaged )
         {

@@ -28,7 +28,7 @@ namespace sw
             {
                 if ( StringUtil::equals( token, string_view( "-" ) ) )
                 {
-                    outCost = -1;
+                    outCost = kSRPGBlockedCost;
                     return true;
                 }
                 int32 value = 0;

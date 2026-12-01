@@ -35,7 +35,7 @@ namespace
             block._id      = hashed_string( pID );
             block._name    = pID;
             block._bOpaque = bOpaque;
-            block._color   = float4{ 1.0f, 1.0f, 1.0f, alpha };
+            block._color   = SRGBColor{ 1.0f, 1.0f, 1.0f, alpha };
             for ( int32& faceTile : block._arrFaceTile )
             {
                 faceTile = tile;

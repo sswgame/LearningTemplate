@@ -9,7 +9,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Scene/Model/DataLayersViewModel.h"
 
@@ -82,7 +82,7 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##shown", &bShown } ) )
                 _viewModel.setLayerShown( row._name, bShown );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "ShownTip" ) );
-            EditorSelfTestMarks::recordFormat( "dataLayers.shown.%#", row._name );
+            EditorAutomationMarks::recordFormat( "dataLayers.shown.%#", row._name );
             ImGui::TableSetColumnIndex( 2 );
             bool bInitiallyActive = row._bInitiallyActive != SW_FALSE;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##initial", &bInitiallyActive } ) )

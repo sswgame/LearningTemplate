@@ -403,7 +403,7 @@ namespace sw
         /** @brief 문서로 생성한 화면에 문서 경로, 바인딩, 스타일 시트를 기록하고 올립니다. */
         UIScreenHandle pushDocumentScreen( unique_ptr<UIScreen> screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
         /** @brief 화면의 스타일 시트를 테마 @p themeName(빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
-        void rebuildStyleSet( UIScreen& screen, const hashed_string& themeName = hashed_string{} );
+        void rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName = hashed_string{} );
         /** @brief 테마가 바뀐 알림(`UIThemeSubsystem::onThemeChanged`)입니다 — 모든 화면의 스타일 시트를 다시 적용합니다. */
         void onThemeChanged();
         /** @brief 화면 문서(`_documentPath`)의 애니메이션을 재생기에 등록합니다. 재생 중인 애니메이션과 트윈은 멈춥니다(기존 트리의 위젯 번호를 가리키기 때문입니다). */

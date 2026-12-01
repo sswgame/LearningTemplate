@@ -15,5 +15,7 @@
 		<RenderBlendPreset _name="Additive" _bEnableBlend="true" _srcColor="SrcAlpha" _dstColor="One" _srcAlpha="Zero" _dstAlpha="One" />
 		<!-- 곱: 유니티 Blend DstColor Zero 와 같다. 대상 알파는 그대로 둔다. -->
 		<RenderBlendPreset _name="Multiply" _bEnableBlend="true" _srcColor="DstColor" _dstColor="Zero" _srcAlpha="Zero" _dstAlpha="One" />
+		<!-- 색을 쓰지 않는다: 깊이 · 스텐실만 적는 패스(실루엣 마스크). 유니티 ColorMask 0, 언리얼 CW_NONE. -->
+		<RenderBlendPreset _name="NoColorWrite" _colorWriteMask="None" />
 	</_listPreset>
 </RenderBlendPresetTable>

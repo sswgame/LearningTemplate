@@ -103,7 +103,7 @@ namespace sw
          * @param pBytes     16 바이트 정렬된 블롭입니다(`AnimationClip` 이 그렇게 보관합니다).
          * @param pTrackMask 트랙마다 0 이면 그 트랙을 디코드하지 않습니다(본 LOD, 값은 단위 변환으로 남습니다). nullptr 이면 모든 트랙을 디코드합니다.
          */
-        [[nodiscard]] virtual bool sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask = nullptr ) const = 0;
+        [[nodiscard]] virtual bool sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const = 0;
     };
 } // namespace sw
 

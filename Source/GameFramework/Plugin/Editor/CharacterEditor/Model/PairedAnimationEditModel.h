@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
@@ -82,7 +83,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> setDuration( float32 seconds, EditInteraction interaction );
         /** @brief 역할이 공유 타임라인에 들어오는 시각입니다. 앵커는 0 이어야 하므로 고칠 수 없습니다. */
         [[nodiscard]] expected<void> setRoleStart( uint32 roleIndex, float32 seconds, EditInteraction interaction );
-        [[nodiscard]] expected<void> setRoleBlend( uint32 roleIndex, float32 enterSeconds, float32 exitSeconds, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRoleBlend( uint32 roleIndex, Duration enterSeconds, Duration exitSeconds, EditInteraction interaction );
         /** @brief 정렬(`snap` · `warp`) 역할의 앵커 기준 자리(m)와 요입니다. 요는 [-π, π] 로 감는다. 정렬하지 않는 역할은 실패합니다. */
         [[nodiscard]] expected<void> setRoleOffset( uint32 roleIndex, const float3& offset, Radians yaw, EditInteraction interaction );
         /**

@@ -77,7 +77,7 @@ namespace sw
         PROPERTY()
         float32 _secondsPerLevel{ AbilityEffectDef{}._durationSeconds._perLevel };
         PROPERTY( Min = 0.0 )
-        Duration _periodSeconds{ Duration::fromSeconds( AbilityEffectDef{}._period ) };
+        optional<Duration> _periodSeconds{}; ///< 비면 주기 없음이다
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
         PROPERTY()
@@ -214,9 +214,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
-        hashed_string _text{};
+        optional<hashed_string> _text{};
         PROPERTY()
-        float32 _value{ 0.0f };
+        optional<float32> _value{};
     };
 
     /** @brief 태그 자식(`<AbilityTag tag/>` 등)의 칸입니다. */
@@ -240,10 +240,9 @@ namespace sw
         PROPERTY( Name = "base" )
         float32 _baseValue{ 0.0f };
         PROPERTY( Name = "min" )
-        float32 _minValue{ -MathUtil::kMaxFloat }; ///< `min` 을 적지 않으면 아래로 막지 않는다
+        optional<float32> _minValue{}; ///< 비면 아래로 막지 않는다
         PROPERTY( Name = "max" )
-        float32 _maxValue{ MathUtil::kMaxFloat }; ///< `max` 를 적지 않으면 위로 막지 않는다
-        uint8   _bHasRange{ SW_FALSE };
+        optional<float32> _maxValue{}; ///< 비면 위로 막지 않는다
     };
 } // namespace sw
 
@@ -320,7 +319,7 @@ namespace sw
         float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
         uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
         float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
-        float32       _shakeSeconds{ 0.0f };   ///< 흔들림의 길이(초)
+        Duration      _shakeSeconds{};         ///< 흔들림의 길이
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
         uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };
@@ -408,7 +407,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(캐시 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "abilities";
         /** @brief 이 데이터 종류입니다(등록은 `AbilityCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{ "game/", {}, "/data/abilities.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule::game( "/data/abilities.xml" ), {} );
 
         AbilityCatalog();
         ~AbilityCatalog();

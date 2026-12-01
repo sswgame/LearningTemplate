@@ -8,7 +8,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 namespace
 {
@@ -107,11 +107,11 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     const auto                         entry   = Internal::makeEntry( projectRoot.str() );
     const sw::string                   newPath = "game/playground/materials/moved/probe.material";
-    sw::vector<sw::AssetRegistryLayer> listLayer;
-    listLayer.push_back( sw::AssetRegistryLayer{ "test", { sw::AssetRegistryEntry{ sw::AssetGUID::create(), entry._documentPath } } } );
-    sw::AssetRegistry previous = sw::AssetRegistry::install( std::move( *sw::AssetRegistry::merge( listLayer ) ) );
+    sw::vector<sw::AssetIndexLayer>    listLayer;
+    listLayer.push_back( sw::AssetIndexLayer{ "test", { sw::AssetIndexEntry{ sw::AssetGUID::create(), entry._documentPath } } } );
+    sw::AssetIndex previous = sw::AssetIndex::install( std::move( *sw::AssetIndex::merge( listLayer ) ) );
     SW_EXPECT_TRUE( entry.write( sessionFolder ) );
-    SW_EXPECT_TRUE( sw::AssetRegistry::move( entry._documentPath, newPath ) );
+    SW_EXPECT_TRUE( sw::AssetIndex::move( entry._documentPath, newPath ) );
 
     sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
     sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
@@ -125,10 +125,10 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     }
 
     // 지운 문서(색인에 없다)의 사본은 다른 문서에 얹지 않는다.
-    (void)sw::AssetRegistry::install( sw::AssetRegistry{} );
+    (void)sw::AssetIndex::install( sw::AssetIndex{} );
     sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
     if ( listEntry.empty() == false )
         SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
-    (void)sw::AssetRegistry::install( std::move( previous ) );
+    (void)sw::AssetIndex::install( std::move( previous ) );
 }

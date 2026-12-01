@@ -286,7 +286,7 @@ namespace sw::editor
             /** @brief 저장 꼴이 GUID 참조인 칸 형식(`AssetRef<T>` · `DataPath`)이면 true 입니다. */
             static bool isAssetReference( const hashed_string& typeName ) { return typeName == hashed_string( AssetRefBase::kTypeName ) || typeName == hashed_string( "DataPath" ); }
 
-            /** @brief 칸 값(맵 키 · 시퀀스 원소도)의 표시 글입니다. 에셋 참조는 경로를 보인다 — 저장 꼴(`guid:<32자>`)은 사람이 읽지 못하고, 고친 글은 경로로 다시 넣는다(`AssetRegistry::readReferenceText`). */
+            /** @brief 칸 값(맵 키 · 시퀀스 원소도)의 표시 글입니다. 에셋 참조는 경로를 보인다 — 저장 꼴(`guid:<32자>`)은 사람이 읽지 못하고, 고친 글은 경로로 다시 넣는다(`AssetIndex::readReferenceText`). */
             static string formatValueText( const void* pValue, const hashed_string& typeName )
             {
                 if ( typeName == hashed_string( AssetRefBase::kTypeName ) )
@@ -665,7 +665,12 @@ namespace sw::editor
                 row._elementCount = static_cast<uint32>( pSeq->getSize( pContainer ) );
                 // 고정 배열은 원소 수가 정해져 있다. 추가와 비우기는 아무 일도 하지 않으므로 두지 않는다.
                 row._bCanAddRemove = ( bReadOnly == false && ( bKeyed || pSeq->isFixedSize() == false ) ) ? SW_TRUE : SW_FALSE;
-                formatstring( header.data(), header.capacity(), "[%#] (%# elements)", prop._elementTypeName.c_str(), row._elementCount );
+                // optional 은 원소 하나가 곧 값이다. 머리에 "값 있음" 체크를 두고 값 행을 펼쳐 둔다(언리얼 디테일 패널의 TOptional 체크와 같은 꼴).
+                row._bOptional = pSeq->isOptional() ? SW_TRUE : SW_FALSE;
+                if ( row._bOptional != SW_FALSE )
+                    formatstring( header.data(), header.capacity(), row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._elementTypeName.c_str() );
+                else
+                    formatstring( header.data(), header.capacity(), "[%#] (%# elements)", prop._elementTypeName.c_str(), row._elementCount );
             }
             row._valueText = header.c_str();
         }
@@ -686,7 +691,7 @@ namespace sw::editor
         }
 
         // 노드(구조체 · 컨테이너): 펼쳐 있으면 자식 행을 바로 뒤에 낸다. 여기부터 `row` 는 자식이 행을 더하면 옮겨질 수 있다.
-        const bool bExpanded = isExpanded( key, false );
+        const bool bExpanded = isExpanded( key, row._bOptional != SW_FALSE );
         row._bExpanded       = bExpanded ? SW_TRUE : SW_FALSE;
         if ( bExpanded )
             appendChildRows( outState, rowID, instance, prop );
@@ -794,7 +799,7 @@ namespace sw::editor
             PropertyValueRow&                      element = outState._listRow[childRowID];
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "[%#]", elemIndex );
-            element._label                        = label.c_str();
+            element._label                        = pSeq->isOptional() ? "value" : label.c_str(); // optional 의 원소는 번호가 없는 칸의 값이다
             element._parentRowID                  = rowID;
             element._ordinal                      = static_cast<uint32>( elemIndex );
             _listBinding[childRowID]._parentRowID = rowID;

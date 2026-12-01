@@ -1,4 +1,4 @@
-// 직렬화 글 칸 — 글(`string`)은 끝 공백을 값으로 지키고 이름(`hashed_string`)은 자르며, JSON 컴포넌트 목록의 모양 틀린 원소는 그 원소만 버린다(nogpu).
+// 직렬화 글 칸 — 글(`string`)은 끝 공백을 값으로 지키고 이름(`hashed_string`)은 자르며, 저작 로드는 모르는 칸 · 모양 틀린 원소를 거절하고 복원은 그 원소만 버린다(nogpu).
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
@@ -34,8 +34,8 @@ SW_TEST_CASE( SerializationTextTest, StringKeepsTrailingWhitespaceButNamesAreTri
 }
 
 /**
- * @brief [SerializationTextTest] JSON 컴포넌트 목록의 모양 틀린 원소는 그 원소만 버려지고 나머지 컴포넌트는 읽힌다
- * @details `{ "타입이름": {...} }` 꼴이 아닌 원소(`42`)를 목록 앞에 끼워 넣는다. 경고를 남기고 그 원소만 orphan 으로 둔다.
+ * @brief [SerializationTextTest] JSON 컴포넌트 목록의 모양 틀린 원소는 저작 로드가 거절하고, 떠 둔 상태의 복원은 그 원소만 버리고 나머지 컴포넌트를 읽는다
+ * @details `{ "타입이름": {...} }` 꼴이 아닌 원소(`42`)를 목록 앞에 끼워 넣는다. 그 원소는 orphan 이 된다. 저작 로드(`load`)는 엄격 읽기라 실패하고 읽기 전 상태로 돌아간다.
  */
 SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatElement )
 {
@@ -57,9 +57,41 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
     state.insert( pos - 1, "42," );
 
     SW_EXPECT_LOG( "Serialization.MalformedOwnedPointerElement" );
-    SW_EXPECT_LOG( "Schema.FieldsDropped" ); // 버린 원소는 orphan 이라 로드 끝에 버린 칸 보고에도 남는다
-    SW_REQUIRE_TRUE( sw::ObjectStateSerializer::load( pObject, state, sw::SerializeFormat::JSON, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
+    SW_EXPECT_LOG( "Schema.OrphansRejected" );
+    SW_EXPECT_LOG( "ObjectStateSerializer.StateCouldNotRead" );
+    SW_EXPECT_FALSE( sw::ObjectStateSerializer::load( pObject, state, sw::SerializeFormat::JSON, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
+    SW_EXPECT_NOT_NULL( pObject->getComponent<sw::SceneComponent>() ); // 읽기 전 상태로 돌아갔다
+
+    SW_EXPECT_LOG( "Schema.FieldsDropped" ); // 복원은 버린 원소를 로드 끝에 버린 칸 보고로 알린다
+    SW_REQUIRE_TRUE( sw::ObjectStateSerializer::restore( pObject, state, sw::SerializeFormat::JSON, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
     SW_EXPECT_NOT_NULL( pObject->getComponent<sw::SceneComponent>() );
+}
+
+/**
+ * @brief [SerializationTextTest] 씬 · 프리팹 XML 로드는 타입에 없는 속성을 거절하고, 대소문자만 다른 속성은 그 칸으로 읽는다
+ * @details 칸 이름을 바꾼 뒤 옛 속성이 남은 파일이 기본값으로 조용히 읽히면 안 된다(JSON 읽기와 같은 판정). 변이: 저작 로드를 소프트 읽기로 되돌리면 첫 로드가 통과한다.
+ */
+SW_TEST_CASE( SerializationTextTest, XMLLoadRejectsUnknownAttributeButAcceptsCaseVariant )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "UnknownAttributeHost" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+
+    const sw::expected<sw::string> saved = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, sw::ObjectSaveOptions{ sw::SerializePurpose::Authoring } );
+    SW_REQUIRE_TRUE( saved.has_value() );
+    const size_t namePos = saved->find( "_name=\"" );
+    SW_REQUIRE_TRUE( namePos != sw::string::npos );
+
+    sw::string unknown = *saved;
+    unknown.insert( namePos, "_retiredField=\"1\" " );
+    SW_EXPECT_LOG( "Schema.OrphansRejected" );
+    SW_EXPECT_FALSE( sw::ObjectStateSerializer::load( pObject, unknown, sw::SerializeFormat::XML, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
+
+    sw::string caseVariant = *saved;
+    caseVariant.replace( namePos, 5, "_NAME" );
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    SW_EXPECT_TRUE( sw::ObjectStateSerializer::load( pObject, caseVariant, sw::SerializeFormat::XML, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
+    SW_EXPECT_EQUAL( sw::string( "UnknownAttributeHost" ), sw::string( pObject->getName().c_str() ) );
 }
 
 /**

@@ -254,8 +254,8 @@ SW_TEST_CASE( ReplicationIntentTest, RenderTickMovesOnlyBetweenFrames )
     SW_EXPECT_NEAR( renderTick + 1.0, rig._client.getRenderTick(), 1e-3 );
 }
 
-/** @brief [ReplicationIntentTest] 의도를 낸 폰의 엔티티 id 가 함께 온다 — 빙의가 바뀌는 사이의 의도를 다른 폰의 버튼으로 읽지 않게. */
-SW_TEST_CASE( ReplicationIntentTest, PawnEntityTravelsWithTheIntent )
+/** @brief [ReplicationIntentTest] 의도를 낸 폰의 복제 객체 id 가 함께 온다 — 빙의가 바뀌는 사이의 의도를 다른 폰의 버튼으로 읽지 않게. */
+SW_TEST_CASE( ReplicationIntentTest, PawnNetObjectTravelsWithTheIntent )
 {
     ReplicationIntentTestRig rig;
     SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), {}, 200001u ) );
@@ -263,12 +263,12 @@ SW_TEST_CASE( ReplicationIntentTest, PawnEntityTravelsWithTheIntent )
     rig._server.beginTick( 10 );
     rig._server.accumulateInputBudget( 1.0f );
     ControlIntent              received;
-    uint32                     pawnEntityID = 0;
+    uint32                     pawnNetObjectID = 0;
     vector<MeleeHitClaim>      listClaim;
-    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim );
+    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim );
     SW_REQUIRE_TRUE( tick.has_value() );
     SW_EXPECT_EQUAL( 1u, *tick );
-    SW_EXPECT_EQUAL( 200001u, pawnEntityID );
+    SW_EXPECT_EQUAL( 200001u, pawnNetObjectID );
 }
 
 /** @brief [ReplicationIntentTest] 입력은 흐른 시간의 몫만큼만 꺼낸다 — 빠른 시계로 입력을 몰아 보낸 클라이언트(속도 치트)도 걸음 수는 시간이 정한다. */
@@ -283,14 +283,14 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     ControlIntent         received;
-    uint32                pawnEntityID = 0;
+    uint32                pawnNetObjectID = 0;
     vector<MeleeHitClaim> listClaim;
-    SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() ); // 시간이 흐르지 않았다
+    SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() ); // 시간이 흐르지 않았다
 
     const ReplicationServerConfig settings;
     rig._server.accumulateInputBudget( settings._tickIntervalSeconds.toSecondsFloat32() * 4.0f ); // 여유 5 % 는 한 틱에 못 미친다
     int32 popCount = 0;
-    while ( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() )
+    while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() )
     {
         ++popCount;
     }
@@ -299,7 +299,7 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
 
     rig._server.accumulateInputBudget( 100.0f ); // 오래 멈췄다 와도 몫은 상한까지다
     popCount = 0;
-    while ( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() )
+    while ( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() )
     {
         ++popCount;
     }
@@ -315,18 +315,18 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
     rig._server.beginTick( 10 );
     rig._server.accumulateInputBudget( 0.1f );
     ControlIntent         received;
-    uint32                pawnEntityID = 0;
+    uint32                pawnNetObjectID = 0;
     vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() );
+    SW_REQUIRE_TRUE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() );
     for ( uint32 serverTick = 11; serverTick < 60; ++serverTick )
     {
         rig._server.beginTick( serverTick );
         rig._server.accumulateInputBudget( 1.0f / 30.0f );
-        SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() );
+        SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() );
     }
     SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), {} ) );
     rig.pollUntilDelivered();
-    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim );
+    const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim );
     SW_REQUIRE_TRUE( tick.has_value() );
     SW_EXPECT_EQUAL( 2u, *tick );
 }

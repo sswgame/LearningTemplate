@@ -51,7 +51,7 @@ SW_TEST_CASE( MemoryProfilerTest, BasicTracking )
     SW_EXPECT_TRUE( afterBytes > initialBytes );
 
     auto topStacks = profiler.getTopCallStacks();
-    SW_EXPECT_TRUE( !topStacks.empty() );
+    SW_EXPECT_FALSE( topStacks.empty() );
 
     profiler.recordFree( dummyPtr, 1024, MemoryTag::Game, born );
 
@@ -244,9 +244,9 @@ SW_TEST_CASE( MemoryProfilerTest, TagOrderFollowsLiveBytes )
     SW_EXPECT_TRUE( arrOrder[3] == MemoryTag::Unknown );
     SW_EXPECT_EQUAL( uint64( 1024 + 4096 + 256 ), profiler.getLiveAllocatedBytes() );
 
-    profiler.recordFree( pDummy, 1024, MemoryTag::Texture );
-    profiler.recordFree( pDummy, 4096, MemoryTag::Mesh );
-    profiler.recordFree( pDummy, 256, MemoryTag::Audio );
+    profiler.recordFree( pDummy, 1024, MemoryTag::Texture, AllocationRecord{} );
+    profiler.recordFree( pDummy, 4096, MemoryTag::Mesh, AllocationRecord{} );
+    profiler.recordFree( pDummy, 256, MemoryTag::Audio, AllocationRecord{} );
     SW_EXPECT_EQUAL( uint64( 0 ), profiler.getLiveAllocatedBytes() );
     profiler.shutdown();
 }
@@ -266,7 +266,7 @@ SW_TEST_CASE( MemoryProfilerTest, PeakKeepsTheHighWaterMark )
     (void)profiler.recordAllocation( pFirst, 3000, MemoryTag::Audio );
     (void)profiler.recordAllocation( pSecond, 5000, MemoryTag::Audio );
     (void)profiler.getStats( MemoryTag::Audio ); // 여기서 읽은 8000 이 최고치가 된다
-    profiler.recordFree( pSecond, 5000, MemoryTag::Audio );
+    profiler.recordFree( pSecond, 5000, MemoryTag::Audio, AllocationRecord{} );
 
     const MemoryProfileStats afterFree = profiler.getStats( MemoryTag::Audio );
     SW_EXPECT_EQUAL( uint64{ 3000 }, afterFree._currentAllocatedBytes );
@@ -280,10 +280,10 @@ SW_TEST_CASE( MemoryProfilerTest, PeakKeepsTheHighWaterMark )
 
     // 읽지 않은 사이에 잡았다 놓은 순간 최고치(3000 + 7000)는 잡히지 않는다.
     (void)profiler.recordAllocation( pSecond, 7000, MemoryTag::Audio );
-    profiler.recordFree( pSecond, 7000, MemoryTag::Audio );
+    profiler.recordFree( pSecond, 7000, MemoryTag::Audio, AllocationRecord{} );
     SW_EXPECT_EQUAL( uint64{ 3000 }, profiler.getStats( MemoryTag::Audio )._peakAllocatedBytes );
 
-    profiler.recordFree( pFirst, 3000, MemoryTag::Audio );
+    profiler.recordFree( pFirst, 3000, MemoryTag::Audio, AllocationRecord{} );
     profiler.shutdown();
 }
 
@@ -312,11 +312,11 @@ SW_TEST_CASE( MemoryProfilerTest, BudgetWarnsOnceAndRearmsBelowNinetyPercent )
     SW_EXPECT_EQUAL( 0u, profiler.reportExceededBudgets() ); // 넘어 있는 동안은 다시 알리지 않는다
 
     // 9500 은 예산의 95 % — 아직 다시 걸지 않는다. 8500(85 %)이면 다시 건다.
-    profiler.recordFree( pExtra, 2000, MemoryTag::Texture );
+    profiler.recordFree( pExtra, 2000, MemoryTag::Texture, AllocationRecord{} );
     (void)profiler.recordAllocation( pExtra, 500, MemoryTag::Texture );
     SW_EXPECT_EQUAL( 0u, profiler.reportExceededBudgets() );
-    profiler.recordFree( pExtra, 500, MemoryTag::Texture );
-    profiler.recordFree( pBlock, 9000, MemoryTag::Texture );
+    profiler.recordFree( pExtra, 500, MemoryTag::Texture, AllocationRecord{} );
+    profiler.recordFree( pBlock, 9000, MemoryTag::Texture, AllocationRecord{} );
     (void)profiler.recordAllocation( pBlock, 8500, MemoryTag::Texture );
     SW_EXPECT_EQUAL( 0u, profiler.reportExceededBudgets() );
     (void)profiler.recordAllocation( pExtra, 4000, MemoryTag::Texture );
@@ -325,8 +325,8 @@ SW_TEST_CASE( MemoryProfilerTest, BudgetWarnsOnceAndRearmsBelowNinetyPercent )
     // 예산이 없는 태그는 보지 않는다.
     profiler.clearBudgets();
     SW_EXPECT_EQUAL( 0u, profiler.reportExceededBudgets() );
-    profiler.recordFree( pExtra, 4000, MemoryTag::Texture );
-    profiler.recordFree( pBlock, 8500, MemoryTag::Texture );
+    profiler.recordFree( pExtra, 4000, MemoryTag::Texture, AllocationRecord{} );
+    profiler.recordFree( pBlock, 8500, MemoryTag::Texture, AllocationRecord{} );
     profiler.shutdown();
 }
 

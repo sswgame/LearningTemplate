@@ -30,7 +30,7 @@ namespace sw
 {
     struct AssetIdentityRules; // Engine/Asset/AssetDatabase.h — 엔진 이름 공간이다
 
-    class IModuleStateStore;
+    class IModuleStateTable;
 } // namespace sw
 
 namespace sw::editor
@@ -92,9 +92,9 @@ namespace sw::editor
          * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
          * @details 감시 사건은 한 번만 온다 — 에디터 모듈 리로드 · 백엔드 교체가 줄에 선 원본 임포트를 버리면, 그 원본이 다시 바뀔 때까지 낡은 결과로 돈다.
          */
-        static void storePendingPaths( IModuleStateStore& store, const vector<string>& listPath );
+        static void storePendingPaths( IModuleStateTable& store, const vector<string>& listPath );
         /** @brief 앞선 인스턴스가 맡긴 바뀐 파일을 꺼냅니다(한 번). 맡긴 것이 없거나 읽을 수 없으면 빈 목록입니다. */
-        static void takePendingPaths( IModuleStateStore& store, vector<string>& outListPath );
+        static void takePendingPaths( IModuleStateTable& store, vector<string>& outListPath );
 
         /**
          * @brief 에디터 프레임마다 호출해 변경 이벤트를 꺼내고, 끝난 임포트 잡의 결과를 가져와 다음 잡을 시작합니다. 에디터 스레드에서만 부릅니다.
@@ -197,7 +197,7 @@ namespace sw::editor
         /**
          * @brief `Content/` 아래의 변경 묶음마다 변경 번호를 올리고 바뀐 파일을 기억하며, 정체성 읽기를 워커에 줄 세웁니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부른다.
          * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다. 이 함수는 파일을 열지 않는다 — 정체성 · 참조는 워커가 읽고 `update` 가 결과를 넣는다.
-         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetRegistry`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
+         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetIndex`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
          *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
          */
         void onAssetTreeChanged( const vector<FileChangeEvent>& listEvent );

@@ -25,7 +25,7 @@ namespace
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
-        /** @brief 셀 (0,0)(한 변 10 m, 로딩 반경 6 m)에 엔티티 하나만 든 스트리밍 문서입니다 — 그 셀에 문서의 조각이 있다. */
+        /** @brief 셀 (0,0)(한 변 10 m, 로딩 반경 6 m)에 씬 오브젝트 하나만 든 스트리밍 문서입니다 — 그 셀에 문서의 조각이 있다. */
         static SceneDocument makeDocument()
         {
             SceneDocument doc{};

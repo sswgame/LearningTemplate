@@ -55,19 +55,19 @@ namespace sw
             }
 
             /** @brief 프레임과 초를 함께 적었으면 두 속성 이름이 대상인 오류입니다. */
-            [[nodiscard]] static expected<void> validateDurationChoice( uint32 frames, Duration gameTime, const utf8* pFramesName, const utf8* pSecondsName )
+            [[nodiscard]] static expected<void> validateDurationChoice( const optional<uint32>& frames, const optional<Duration>& gameTime, const utf8* pFramesName, const utf8* pSecondsName )
             {
-                if ( frames == kAutomationNoFrames || gameTime == kAutomationNoDuration )
+                if ( frames.has_value() == false || gameTime.has_value() == false )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "give the frames or the seconds, not both", pFramesName }.appendDetail( " / " ).appendDetail( pSecondsName ) );
             }
 
             /** @brief 길이를 프레임으로 냅니다 — 적은 쪽(초는 시나리오 고정 프레임 시간으로 바꾼다), 둘 다 없으면 @p defaultFrames 입니다. */
-            static uint32 resolveDuration( const IAutomationStepContext& runner, uint32 frames, Duration gameTime, uint32 defaultFrames )
+            static uint32 resolveDuration( const IAutomationStepContext& runner, const optional<uint32>& frames, const optional<Duration>& gameTime, uint32 defaultFrames )
             {
-                if ( gameTime != kAutomationNoDuration )
-                    return runner.convertToFrames( gameTime );
-                return frames != kAutomationNoFrames ? frames : defaultFrames;
+                if ( gameTime.has_value() )
+                    return runner.convertToFrames( *gameTime );
+                return frames.value_or( defaultFrames );
             }
 
             static expected<void> validateAction( const AutomationStep& step )

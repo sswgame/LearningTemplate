@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
@@ -17,10 +18,10 @@ namespace sw
     /** @brief 자산 하나의 검사 결과입니다. */
     struct LedgerAssetAudit
     {
-        string _assetID{};
-        int64  _issued{ 0 }; ///< 발행에서 나간 양의 합
-        int64  _burned{ 0 }; ///< 소각으로 들어간 양의 합
-        int64  _held{ 0 };   ///< 계정 잔액과 에스크로 잔액의 합(빚은 음수로 들어간다)
+        LedgerAssetID _assetID{};
+        int64         _issued{ 0 }; ///< 발행에서 나간 양의 합
+        int64         _burned{ 0 }; ///< 소각으로 들어간 양의 합
+        int64         _held{ 0 };   ///< 계정 잔액과 에스크로 잔액의 합(빚은 음수로 들어간다)
 
         bool isBalanced() const { return _held == _issued - _burned; }
     };
@@ -38,7 +39,7 @@ namespace sw
         int32                    _journalCount{ 0 };
 
         bool                    isBalanced() const;
-        const LedgerAssetAudit* findAsset( string_view assetID ) const;
+        const LedgerAssetAudit* findAsset( const LedgerAssetID& assetID ) const;
 
         /** @brief 저장소 스레드에서 이월 · 분개 · 잔액 표를 훑어 @p outReport 를 채웁니다. 보존 쓸기로 지운 분개의 합은 이월에서 온다. */
         [[nodiscard]] static ServiceStoreResult computeReport( IServiceStoreConnection& connection, LedgerAuditReport& outReport );

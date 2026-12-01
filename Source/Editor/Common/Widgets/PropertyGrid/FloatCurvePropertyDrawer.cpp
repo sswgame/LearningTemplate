@@ -8,8 +8,8 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
@@ -46,7 +46,7 @@ namespace sw::editor
                     _openPopupID          = popupID;
                     EditorInputGUI::openPopup( "CurveEditor" ); // 같은 id(위의 GetID 와 같은 이름)
                 }
-                EditorSelfTestMarks::recordFormat( "inspector.curve.%#", row._propName.c_str() );
+                EditorAutomationMarks::recordFormat( "inspector.curve.%#", row._propName.c_str() );
 
                 const ImGuiID popupID = ImGui::GetID( "CurveEditor" );
                 // 창 가운데에 연다 — 인스펙터는 오른쪽 끝이라 누른 위치에 열면 편집기가 창 밖으로 나간다.

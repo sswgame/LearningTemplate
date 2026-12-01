@@ -1,6 +1,7 @@
 // AsymmetricHorrorGameModeTest — 비대칭 공포 디렉터: 명령은 판이 열린 동안만 받고, 생존자 명령으로 수리 → 탈출구 → 탈출까지 이기며, 살인마 봇은 서 있는 생존자를 쓰러뜨려 갈고리에 걸고, 상태는 왕복한다(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -53,7 +54,7 @@ namespace
             return stage;
         }
 
-        static AsymmetricHorrorGameModeComponent* addDirector( GameObjectManager& manager, const AsymmetricHorrorStage& stage, float32 killerReleaseSeconds )
+        static AsymmetricHorrorGameModeComponent* addDirector( GameObjectManager& manager, const AsymmetricHorrorStage& stage, Duration killerReleaseSeconds )
         {
             AsymmetricHorrorGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<AsymmetricHorrorGameModeComponent>();
             if ( pDirector == nullptr )
@@ -61,7 +62,7 @@ namespace
             const TypeInfo* const pType                                                                        = AsymmetricHorrorGameModeComponent::StaticType();
             *pType->findProperty( "_stage" )->getValuePtr<AsymmetricHorrorStage>( pDirector )                  = stage;
             *pType->findProperty( "_killer" )->getValuePtr<CatalogKey<AsymmetricHorrorKillerDef>>( pDirector ) = CatalogKey<AsymmetricHorrorKillerDef>( hashed_string( "trapper" ) );
-            *pType->findProperty( "_killerReleaseSeconds" )->getValuePtr<Duration>( pDirector )                = Duration::fromSeconds( killerReleaseSeconds );
+            *pType->findProperty( "_killerReleaseSeconds" )->getValuePtr<Duration>( pDirector )                = killerReleaseSeconds;
             *pType->findPropertyInHierarchy( "_resultHoldSeconds" )->getValuePtr<Duration>( pDirector )        = Duration::fromSeconds( 1000 ); // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
             *pType->findProperty( "_escapeReward" )->getValuePtr<int32>( pDirector )                           = 10;
             *pType->findProperty( "_checkPassedSound" )->getValuePtr<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
@@ -111,7 +112,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, EmptyStageDoesNotOpen )
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricHorrorStage{}, 0.0f );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricHorrorStage{}, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_EXPECT_FALSE( pDirector->isStarted() );
@@ -125,7 +126,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscape
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } ), 1000.0f );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } ), Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -160,7 +161,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotHooksAStandingSurvivor )
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -4.0f } ), 0.0f );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -4.0f } ), Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -181,7 +182,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
     game::ScopedGameScope              scopedScope( bench._scope );
     const AsymmetricHorrorStage        stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, 1000.0f );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -191,7 +192,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
     pDirector->writeState( written );
 
     GameObjectManager                  restoredManager;
-    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, 1000.0f );
+    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -208,7 +209,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -10.0f } ), 0.0f );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -10.0f } ), Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );

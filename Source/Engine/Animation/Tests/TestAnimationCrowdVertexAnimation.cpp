@@ -124,9 +124,9 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSki
 {
     const AnimationCrowdVertexAnimationRig rig;
     GameObjectManager                      manager;
-    GameObject*                            pActor = manager.createGameObject( hashed_string( "CrowdEnemy" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
-    SkeletalMeshComponent* pMesh = pActor->addComponent<SkeletalMeshComponent>();
+    GameObject*                            pObject = manager.createGameObject( hashed_string( "CrowdEnemy" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     pMesh->setSkeleton( rig._skeleton );
     pMesh->setShareCrowdPose( true );

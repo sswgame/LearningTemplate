@@ -82,19 +82,19 @@ namespace sw
             return false;
         }
         _day         = day;
-        _secondOfDay = static_cast<float64>( hour ) / 24.0 * _settings._secondsPerDay;
+        _secondOfDay = static_cast<float64>( hour ) / 24.0 * _settings._dayLengthSeconds.toSeconds();
         return true;
     }
 
     float32 WorldClock::getHour() const
     {
-        return static_cast<float32>( _secondOfDay / _settings._secondsPerDay * 24.0 );
+        return static_cast<float32>( _secondOfDay / _settings._dayLengthSeconds.toSeconds() * 24.0 );
     }
 
     int32 WorldClock::getMinute() const
     {
         const float32 hour = getHour();
-        return static_cast<int32>( ( hour - static_cast<float32>( static_cast<int32>( hour ) ) ) * 60.0f );
+        return static_cast<int32>( ( hour - static_cast<float32>( static_cast<int32>( hour ) ) ) * static_cast<float32>( constant::time::kMinutesPerHour ) );
     }
 
     int32 WorldClock::getDayOfSeason() const
@@ -159,10 +159,11 @@ namespace sw
 
     void WorldClock::advanceToHour( float32 hour )
     {
-        const float32 target = MathUtil::clamp( hour, 0.0f, 23.9999f ) / 24.0f * _settings._secondsPerDay;
-        float32       gap    = static_cast<float32>( target - _secondOfDay );
+        const float32 dayLength = _settings._dayLengthSeconds.toSecondsFloat32(); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
+        const float32 target    = MathUtil::clamp( hour, 0.0f, 23.9999f ) / 24.0f * dayLength;
+        float32       gap       = static_cast<float32>( target - _secondOfDay );
         if ( gap <= 0.0f )
-            gap += _settings._secondsPerDay;
+            gap += dayLength;
         advanceGameSeconds( gap );
     }
 
@@ -170,7 +171,7 @@ namespace sw
     {
         constexpr float32 kGameMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
         if ( gameMinutes > 0.0f )
-            advanceGameSeconds( gameMinutes / kGameMinutesPerDay * _settings._secondsPerDay );
+            advanceGameSeconds( gameMinutes / kGameMinutesPerDay * _settings._dayLengthSeconds.toSecondsFloat32() );
     }
 
     void WorldClock::advanceGameSeconds( float32 gameSeconds )
@@ -179,7 +180,7 @@ namespace sw
             return;
         constexpr int32   kHoursPerDay   = 24;
         constexpr float64 kHourEpsilon   = 1.0e-9; // 경계에 올려놓은 시각을 나눈 몫이 N 바로 아래로 반올림되지 않게
-        const float64     secondsPerHour = static_cast<float64>( _settings._secondsPerDay ) / kHoursPerDay;
+        const float64     secondsPerHour = _settings._dayLengthSeconds.toSeconds() / kHoursPerDay;
         // 시 경계마다 끊어 가며 넘긴다(하루를 건너뛰어도 모든 경계를 알린다). 지금 시를 정수로 들고 경계를 넘을 때마다 하나 올린다 — 예전에는 매 걸음
         // `getHour()` 를 다시 구해, 경계에 올려놓은 시각이 N 바로 아래로 반올림되면 다음 경계까지가 0 이 되어 걸음이 1e-4 로 고정됐고 하루 길이에 따라
         // (3500 · 5000 · 7000 · 10000 …) 2048 초를 넘은 시각에서는 그 걸음이 float 에 더해지지 않아 시계가 영구히 멈췄다(감사 G-2). 매 반복은 남은 시간을
@@ -229,8 +230,8 @@ namespace sw
 
     void WorldClock::serializeState( StateIO& io )
     {
-        io.reflected( *this );                               // 하한 · 깃발은 칸의 `PROPERTY( Min · Max )` 가 지킨다(판 · 칸 배치는 리플렉션 머리)
-        io.check( _secondOfDay < _settings._secondsPerDay ); // 칸 사이 검사 — 하루 길이는 설정이다
+        io.reflected( *this );                                              // 하한 · 깃발은 칸의 `PROPERTY( Min · Max )` 가 지킨다(판 · 칸 배치는 리플렉션 머리)
+        io.check( _secondOfDay < _settings._dayLengthSeconds.toSeconds() ); // 칸 사이 검사 — 하루 길이는 설정이다
         if ( io.isReading() )
         {
             _eventBuffer.clear();

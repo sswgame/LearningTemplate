@@ -354,7 +354,7 @@ namespace sw
             removePostedSubtitle();
             ISubtitleSink* pSubtitles = findSubtitleSink();
             if ( pSubtitles != nullptr && _currentText.empty() == false )
-                _postedSubtitleID = pSubtitles->postSubtitle( _currentSpeaker, _currentText, 0.0f ); // 읽기 시간
+                _postedSubtitleID = pSubtitles->postSubtitle( _currentSpeaker, _currentText, Duration::zero() ); // 읽기 시간
         }
         if ( _onLine.isBound() == false )
             return;

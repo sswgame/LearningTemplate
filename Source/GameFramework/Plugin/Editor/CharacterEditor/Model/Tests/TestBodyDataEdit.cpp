@@ -274,7 +274,7 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
     CommandStack        modelStack{ kTestLimit };
     AppearanceEditModel model{ modelStack };
     model.setSelection( AppearanceSelection{} );
-    SW_REQUIRE_TRUE( model.addSkinLayer( hashed_string( "rose" ), float4{ 1.0f, 1.0f, 1.0f, 1.0f }, 1.0f ) );
+    SW_REQUIRE_TRUE( model.addSkinLayer( hashed_string( "rose" ), SRGBColor{}, 1.0f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f }, EditInteraction::Continuous ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 1.5f, 0.6f }, EditInteraction::Continuous ) );
     SW_EXPECT_NEAR( 1.0f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );

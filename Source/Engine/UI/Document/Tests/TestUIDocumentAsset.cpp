@@ -16,7 +16,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/CheckBoxWidget.h"
@@ -192,8 +192,8 @@ SW_TEST_CASE( UIDocumentTest, WritingOnePropertySynchronizesAndInvalidates )
     SW_REQUIRE_NOT_NULL( pChecked );
     UILayoutContext context{};
     context._viewportSize = float2{ 100.0f, 100.0f };
-    UIStyleSet styleSet;
-    (void)UIStylePass::update( document._tree, styleSet, false );
+    UIStyleResolver styleResolver;
+    (void)UIStylePass::update( document._tree, styleResolver, false );
     (void)UILayoutPass::update( document._tree, context );
     SW_REQUIRE_TRUE( ( pCheck->getDirtyFlags() & WidgetDirty::kStyle ) == 0 );
     pCheck->notifyPropertyWritten( *pChecked );

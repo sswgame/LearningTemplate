@@ -183,7 +183,7 @@ namespace sw
         // 칸 0 과 4: 가위를 좁힌 뒤의 뷰포트는 가위를 되돌린다 — 끝 칸(4)까지 칠해진다(다른 그리기는 그 칸을 건드리지 않는다).
         cmd.setPipelineState( _firstPipeline._handle );
         cmd.bindStructuredBuffer( _firstValues._srv, shaderslot::kPassBuffer );
-        cmd.setGraphicsRootConstants( Internal::kColorDwords, &firstColor );
+        cmd.setGraphicsRootConstants( Internal::kColorDwords, &firstColor, 0 );
         RHIScissorRect corner{};
         corner._x      = 0;
         corner._y      = 0;
@@ -193,27 +193,27 @@ namespace sw
         RHIViewport full = Internal::makeColumnViewport( Internal::kFirstColumn );
         full._width      = static_cast<float32>( Internal::kTargetWidth );
         cmd.setViewport( full );
-        cmd.draw( Internal::kVertexCount );
+        cmd.draw( Internal::kVertexCount, 0 );
 
         // 칸 1: 블록을 넘는 쓰기는 통째로 버린다 — 앞 색 그대로다(들어가는 만큼만 쓰면 파랑이 찬다).
         const float32 arrOverflow[shaderslot::kRootConstantDwords]{ 0.0f, Internal::kFull };
         cmd.setGraphicsRootConstants( shaderslot::kRootConstantDwords, arrOverflow, 1 );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kOverflowColumn ) );
-        cmd.draw( Internal::kVertexCount );
+        cmd.draw( Internal::kVertexCount, 0 );
 
         // 칸 2: 다른 파이프라인을 걸면 슬롯이 빈다 — 같은 번호를 다시 걸면 걸린다(같은 번호라고 건너뛰면 빈 칸을 읽는다).
         cmd.setPipelineState( _secondPipeline._handle );
         cmd.bindStructuredBuffer( _firstValues._srv, shaderslot::kPassBuffer );
-        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor );
+        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor, 0 );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kRebindColumn ) );
-        cmd.draw( Internal::kVertexCount );
+        cmd.draw( Internal::kVertexCount, 0 );
 
         // 칸 3: 되돌아온 파이프라인이 앞 바인딩이 아니라 지금 건 것을 읽는다. 루트 상수는 PSO 를 건 뒤에 다시 쓴다(RHI.RootConstantsMismatch 의 계약).
         cmd.setPipelineState( _firstPipeline._handle );
         cmd.bindStructuredBuffer( _secondValues._srv, shaderslot::kPassBuffer );
-        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor );
+        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor, 0 );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kReturnColumn ) );
-        cmd.draw( Internal::kVertexCount );
+        cmd.draw( Internal::kVertexCount, 0 );
         cmd.endRenderPass();
         cmd.prepareTextureForShaderRead( _target._texture );
     }

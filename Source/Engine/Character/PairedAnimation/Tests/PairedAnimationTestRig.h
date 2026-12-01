@@ -40,7 +40,7 @@ namespace sw::test
             writeClip( "victim" );
             writeClip( "idle" ); // 역할이 나갈 때 재생하는 상태(없으면 `play` 가 오류를 남긴다)
             shared_ptr<PairedAnimationDef> def = make_shared<PairedAnimationDef>();
-            SW_REQUIRE_TRUE( def->loadFromDetachedText( R"(<PairedAnimation duration="1">
+            SW_REQUIRE_TRUE( def->loadFromDetachedText( R"(<PairedAnimation durationSeconds="1">
                 <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
                 <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
             </PairedAnimation>)",

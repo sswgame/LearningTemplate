@@ -37,14 +37,14 @@ namespace
 } // namespace
 
 /** @brief [InputMapViewModelTest] 경로가 게임 설정 파일이면 묶음을 읽고, 액션마다 그것을 정한 파일을 보인다 */
-SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheBundle )
+SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
 {
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
-    const string_view             bundlePath = "game/playground/input/bundletest/data/gamesettings.xml";
-    SW_EXPECT_FALSE( InputMapViewModel::isBundlePath( "engine/input/default.input.xml" ) );
-    SW_EXPECT_TRUE( InputMapViewModel::isBundlePath( bundlePath ) );
-    SW_REQUIRE_TRUE( document.loadDocument( bundlePath ) == ToolAssetLoadResult::Loaded );
+    const string_view             sourceListPath = "game/playground/input/bundletest/data/gamesettings.xml";
+    SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/default.input.xml" ) );
+    SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
+    SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( uint32{ 3 }, document.getInputMap().getSourceCount() );
     SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
@@ -399,7 +399,7 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 }
 
 /** @brief [InputMapViewModelTest] 묶음도 되돌리기 글이 파일마다 몫을 담아 돌아온다 — 되돌린 뒤 액션은 원래 파일로 간다 */
-SW_TEST_CASE( InputMapViewModelTest, BundleUndoTextRoundTrips )
+SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
 {
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
@@ -416,14 +416,14 @@ SW_TEST_CASE( InputMapViewModelTest, BundleUndoTextRoundTrips )
 }
 
 /** @brief [InputMapViewModelTest] 깨진 묶음 글(바이트 수가 글보다 길다 · 빈 글)은 나누지 않는다 */
-SW_TEST_CASE( InputMapViewModelTest, BrokenBundleTextIsRejected )
+SW_TEST_CASE( InputMapViewModelTest, BrokenSourceListTextIsRejected )
 {
     vector<InputMapSourceText> listSource;
-    SW_EXPECT_FALSE( InputMapViewModel::parseBundleText( "a.input.xml\n99\n<InputMap/>", listSource ) );
+    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "a.input.xml\n99\n<InputMap/>", listSource ) );
     listSource.clear();
-    SW_EXPECT_FALSE( InputMapViewModel::parseBundleText( "", listSource ) );
+    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "", listSource ) );
     listSource.clear();
-    SW_REQUIRE_TRUE( InputMapViewModel::parseBundleText( "a.input.xml\n3\nabcb.input.xml\n0\n", listSource ) );
+    SW_REQUIRE_TRUE( InputMapViewModel::parseSourceListText( "a.input.xml\n3\nabcb.input.xml\n0\n", listSource ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSource.size() );
     SW_EXPECT_EQUAL( string( "abc" ), listSource[0]._text );
     SW_EXPECT_EQUAL( string( "b.input.xml" ), listSource[1]._assetPath );

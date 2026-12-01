@@ -28,7 +28,7 @@ namespace sw
                        void*       pDst,
                        size_t      dstCapacity,
                        size_t&     outCompressedSize,
-                       int32       compressionLevel = 0 ) override;
+                       int32       compressionLevel ) override;
 
         bool decompress( const void* pSrc,
                          size_t      srcSize,
@@ -65,7 +65,7 @@ namespace sw
                        void*       pDst,
                        size_t      dstCapacity,
                        size_t&     outCompressedSize,
-                       int32       compressionLevel = 0 ) override;
+                       int32       compressionLevel ) override;
 
         bool decompress( const void* pSrc,
                          size_t      srcSize,

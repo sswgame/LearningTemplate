@@ -370,17 +370,6 @@
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceItemField.Scenario" source="Scenario">
-			<origins>
-				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
-			</origins>
-		</entry>
-		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser.">
-			<origins>
-				<item>Source/Engine/Sequencer/SequenceAsset.h</item>
-			</origins>
-		</entry>
 		<entry key="Enum.SequenceItemField.Sound" source="Sound">
 			<origins>
 				<item>Source/Engine/Sequencer/SequenceAsset.h</item>

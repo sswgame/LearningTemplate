@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -56,7 +57,7 @@ namespace sw
         PROPERTY()
         SkinLayerBlend _blend{ SkinLayerBlend::Normal };
         PROPERTY()
-        float4 _defaultColor{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< `defaultColor="r g b a"`
+        SRGBColor _defaultColor{}; ///< `defaultColor="r g b a"`
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _defaultOpacity{ 1.0f };
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -91,7 +92,7 @@ namespace sw
      */
     struct SW_GF_API SkinLayerValue
     {
-        float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+        SRGBColor     _color{};
         float2        _offset{ 0.5f, 0.5f }; ///< 층 가운데의 피부 UV
         float2        _scale{ 1.0f, 1.0f };  ///< 피부 UV 에서 층 하나가 덮는 크기
         hashed_string _layer{};
@@ -139,7 +140,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _layer;
         PROPERTY()
-        float4 _color{};
+        SRGBColor _color{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _opacity{ 0.0f };
         PROPERTY()

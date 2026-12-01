@@ -27,7 +27,6 @@ namespace sw
     class Engine;
     class GameModuleManager;
     class HostLaunch;
-    class IAutomationShutdownWatch;
     class ModuleCatalog;
     class ModuleLoaderSubsystem;
     class SubsystemCollection;
@@ -41,6 +40,17 @@ namespace sw
         NotRequested, ///< 인자가 없어 실행하지 않았다(기동을 이어 간다).
         Failed,       ///< 실행했고 실패했다.
         Finished,     ///< 이 작업만 하고 끝낸다(성공).
+    };
+
+    /**
+     * @class IAutomationShutdownWatch
+     * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시 하나입니다. 들고 있는 동안 감시하고, 놓으면(소멸) 내립니다 — 호스트가 엔진을 다 내린 뒤에 놓는다.
+     * @details 배포 App 도 `unique_ptr` 로 받는 자리가 컴파일되므로 개발 전용 헤더(`EngineDev/Automation/IAutomationRuntime.h`)가 아니라 호스트 창구와 함께 둔다.
+     */
+    class IAutomationShutdownWatch
+    {
+    public:
+        virtual ~IAutomationShutdownWatch() = default;
     };
 
     /**

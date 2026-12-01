@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -55,7 +56,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _stackCount{ 1 };
         PROPERTY()
-        float32 _durationSeconds{ 0.0f };
+        Duration _durationSeconds{};
         PROPERTY()
         float32 _remainingTime{ 0.0f };
         PROPERTY()

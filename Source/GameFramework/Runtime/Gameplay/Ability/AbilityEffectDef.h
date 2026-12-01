@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -103,7 +104,7 @@ namespace sw
         hashed_string                                      _id{}; ///< 카탈로그 id("GE_Fireball_Damage")
         EffectDurationPolicy                               _durationPolicy{ EffectDurationPolicy::Instant };
         ScalableFloat                                      _durationSeconds{};                        ///< `HasDuration` 의 길이(턴제는 턴 수). 레벨 직선이라 float 크기다(GAS `DurationMagnitude` 도 float 크기)
-        float32                                            _period{ 0.0f };                           ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
+        Duration                                           _periodSeconds{ Duration::zero() };        ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
         uint8                                              _bExecutePeriodicOnApplication{ SW_TRUE }; ///< 주기 이펙트가 걸리는 순간 한 번 실행할지 여부
         EffectStackingPolicy                               _stackingPolicy{ EffectStackingPolicy::None };
         EffectStackExpirationPolicy                        _stackExpirationPolicy{ EffectStackExpirationPolicy::ClearEntireStack };
@@ -121,7 +122,7 @@ namespace sw
         vector<hashed_string>                              _listGrantedAbility{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
 
         /** @brief 주기 이펙트이면 true 입니다. 즉시 이펙트는 주기를 갖지 않습니다. */
-        bool isPeriodic() const { return _period > 0.0f && _durationPolicy != EffectDurationPolicy::Instant; }
+        bool isPeriodic() const { return _periodSeconds > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }
     };
 } // namespace sw
 

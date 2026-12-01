@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
@@ -19,8 +20,8 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
@@ -28,6 +29,7 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -144,7 +146,7 @@ namespace sw::editor
                 const ImVec2  max      = ImGui::GetItemRectMax();
                 const float32 buttons  = bStepButtons ? 2.0f * ( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x ) : 0.0f;
                 const float32 fieldMax = max.x - buttons > min.x ? max.x - buttons : max.x;
-                EditorSelfTestMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
+                EditorAutomationMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
             }
 
             /** @brief ImGui 글꼴로 글자열 너비를 측정합니다(`EditorLabelLayoutUtil::MeasureFunc`). */
@@ -410,7 +412,7 @@ namespace sw::editor
             const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
             if ( drawButton( { EditorButtonShape::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
-            EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
+            EditorAutomationMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
@@ -418,7 +420,7 @@ namespace sw::editor
         if ( drawButton( { EditorButtonShape::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                            SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) } ) )
             changed = GizmoToolState{ current._operation, current._bLocalSpace == false };
-        EditorSelfTestMarks::recordFormat( "%#.space", pMarkScope );
+        EditorAutomationMarks::recordFormat( "%#.space", pMarkScope );
         return changed;
     }
 
@@ -595,7 +597,7 @@ namespace sw::editor
         const utf8* pHintText = ( pHint != nullptr ) ? pHint : SW_LOCKEY( "EdCommon", "SearchHint" );
         bool        bChanged  = ImGui::InputTextWithHint( "##search", pHintText, pBuffer, bufferBytes );
         if ( pMark != nullptr )
-            EditorSelfTestMarks::record( pMark );
+            EditorAutomationMarks::record( pMark );
         if ( bShowClear )
         {
             ImGui::SameLine();
@@ -832,7 +834,7 @@ namespace sw::editor
         result._bChanged              = ImGui::IsItemEdited();
         result._bDeactivatedAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
         if ( pMark != nullptr )
-            EditorSelfTestMarks::record( pMark );
+            EditorAutomationMarks::record( pMark );
         return result;
     }
 
@@ -851,7 +853,7 @@ namespace sw::editor
             result._bDeactivatedAfterEdit = true;
         }
         if ( pMark != nullptr )
-            EditorSelfTestMarks::record( pMark );
+            EditorAutomationMarks::record( pMark );
         return result;
     }
 
@@ -991,15 +993,15 @@ namespace sw::editor
         EditorUnsavedChoice choice = EditorUnsavedChoice::None;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             choice = EditorUnsavedChoice::Save;
-        EditorSelfTestMarks::record( "unsaved.save" );
+        EditorAutomationMarks::record( "unsaved.save" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
             choice = EditorUnsavedChoice::Discard;
-        EditorSelfTestMarks::record( "unsaved.discard" );
+        EditorAutomationMarks::record( "unsaved.discard" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             choice = EditorUnsavedChoice::Cancel;
-        EditorSelfTestMarks::record( "unsaved.cancel" );
+        EditorAutomationMarks::record( "unsaved.cancel" );
         if ( choice != EditorUnsavedChoice::None )
             ImGui::CloseCurrentPopup();
         return choice;
@@ -1104,6 +1106,41 @@ namespace sw::editor
     {
         return ImGui::DragFloat( id.c_str(), pValue, speed, minValue, maxValue, pFormat, flags );
     }
+    bool EditorWidgets::dragDuration( EditorWidgetID id, Duration& value, Duration minDuration, Duration maxDuration, const utf8* pFormat )
+    {
+        constexpr float32 kDragSpeed = 0.01f;
+        const float64     minSeconds = minDuration.toSeconds();
+        const float64     maxSeconds = maxDuration.toSeconds();
+        const bool        bRange     = maxSeconds > minSeconds;
+        float64           seconds    = value.toSeconds();
+        if ( ImGui::DragScalar( id.c_str(), ImGuiDataType_Double, &seconds, kDragSpeed, bRange ? &minSeconds : nullptr, bRange ? &maxSeconds : nullptr, pFormat,
+                                bRange ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None ) == false )
+            return false;
+        value = Duration::fromSeconds( seconds );
+        return true;
+    }
+    bool EditorWidgets::dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText )
+    {
+        const EditorIDScope idScope( id.c_str() );
+        bool                bSet     = value.has_value();
+        bool                bChanged = drawToggle( { EditorToggleShape::Checkbox, "##set", &bSet } );
+        if ( bChanged )
+        {
+            if ( bSet )
+                value = minDuration;
+            else
+                value.reset();
+        }
+        ImGui::SameLine();
+        if ( value.has_value() == false )
+        {
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled( "%s", pUnsetText );
+            return bChanged;
+        }
+        ImGui::SetNextItemWidth( -FLT_MIN );
+        return dragDuration( SW_WIDGET_ID( "##value" ), *value, minDuration, maxDuration, "%.2f s" ) || bChanged;
+    }
     bool EditorWidgets::dragFloat2( EditorWidgetID id, float32* arrValue, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
         return ImGui::DragFloat2( id.c_str(), arrValue, speed, minValue, maxValue, pFormat, flags );
@@ -1156,6 +1193,41 @@ namespace sw::editor
     bool EditorWidgets::combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems )
     {
         return ImGui::Combo( id.c_str(), pCurrent, pfnGetter, pUserData, itemCount, popupMaxHeightInItems );
+    }
+    bool EditorWidgets::comboEnum( EditorWidgetID id, const EnumInfo* pInfo, int64& inoutValue )
+    {
+        if ( pInfo == nullptr || pInfo->_listEnumerator.empty() )
+        {
+            ImGui::TextDisabled( "%s", "<enum has no ENUM() registration>" ); // 정수 칸으로 대신 고치면 표에 없는 값이 들어간다
+            return false;
+        }
+        const EditorMenuScope combo = beginCombo( id.c_str(), findEnumLabel( pInfo, inoutValue ) );
+        if ( combo.isOpen() == false )
+            return false;
+        bool bChanged = false;
+        for ( const EnumeratorInfo& enumerator : pInfo->_listEnumerator )
+        {
+            if ( pInfo->findEnumeratorEditorMetadata( enumerator._name )._bHidden != SW_FALSE )
+                continue;
+            const bool bSelected = enumerator._value == inoutValue;
+            if ( drawSelectable( { findEnumLabel( pInfo, enumerator._value ), bSelected } ) )
+            {
+                inoutValue = enumerator._value;
+                bChanged   = true;
+            }
+            drawTooltip( LocalizedText::findEnumTooltip( pInfo, enumerator._value ) );
+            if ( bSelected )
+                ImGui::SetItemDefaultFocus();
+        }
+        return bChanged;
+    }
+    const utf8* EditorWidgets::findEnumLabel( const EnumInfo* pInfo, int64 value )
+    {
+        const utf8* pName = pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        if ( pName == nullptr )
+            return EnumNameCache::kUnknownName;
+        // 인스펙터 행(`PropertyGridViewModel::appendValueRow`)과 같은 규칙이다. 두 곳의 선택지 이름이 갈리면 같은 값이 패널마다 다른 글로 보인다.
+        return findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
     }
     bool EditorWidgets::colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags )
     {

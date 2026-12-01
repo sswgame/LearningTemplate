@@ -17,7 +17,6 @@
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Console/DebugOverlaySubsystem.h"
@@ -45,6 +44,8 @@
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
+
+#include "EngineDev/Automation/IAutomationRuntime.h"
 
 namespace sw
 {

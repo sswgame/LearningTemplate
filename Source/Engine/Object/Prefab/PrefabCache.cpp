@@ -13,8 +13,8 @@
 #include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -206,8 +206,8 @@ namespace sw
 
     string PrefabCache::makeCacheKey( string_view assetRelativePath )
     {
-        // 다른 철자 · GUID 참조 글도 한 칸이다(`AssetRegistry::toCacheKey` — 두 벌 올리지 않고, 순환 검사도 같은 키로 본다).
-        string key = AssetRegistry::toCacheKey( assetRelativePath );
+        // 다른 철자 · GUID 참조 글도 한 칸이다(`AssetIndex::toCacheKey` — 두 벌 올리지 않고, 순환 검사도 같은 키로 본다).
+        string key = AssetIndex::toCacheKey( assetRelativePath );
 
         // 원본 · 쿠킹본(`.prefab.xml` · `.prefab.json` · `.prefab.bin`)은 확장자 없는 이름(`.prefab`) 한 칸이다. 접미사는 종류의 표(`PrefabAssetKind::kArrAssetSuffix`)가 정한다.
         const AssetSuffix* pSuffix = PrefabAsset::kAssetType.findSuffix( key );

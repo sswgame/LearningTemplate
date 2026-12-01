@@ -10,7 +10,7 @@
 
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Presentation/ViewCameraProvider.h"
-#include "Engine/Renderer/Frame/Packet/PostProcessMaterialSet.h"
+#include "Engine/Renderer/Frame/Packet/PostProcessMaterialManager.h"
 
 namespace sw
 {
@@ -67,7 +67,7 @@ namespace sw
         void collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, float32 deltaTime,
                                 const FrameRenderer* pFrameRenderer );
         /**
-         * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialSet`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
+         * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialManager`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
          * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
          */
         void resolvePostProcessMaterials( RenderFramePacket& packet );
@@ -109,7 +109,7 @@ namespace sw
         uint32 _lastHiddenViewCount;
         uint32 _lastOverflowViewCount; ///< 마지막 수집에서 자리를 얻지 못한 추가 뷰 수(`getLastOverflowViewCount`)
         /** @brief 뷰의 후처리 블렌더블이 가리키는 머티리얼의 참조와 렌더 사본입니다(`resolvePostProcessMaterials`). */
-        PostProcessMaterialSet _postProcessMaterials;
+        PostProcessMaterialManager _postProcessMaterials;
         /** @brief 주 시점 자동 렌더 배율 조정기입니다(`gv_autoRenderScale`). 처음 켤 때 만듭니다. */
         unique_ptr<RenderScaleAdjuster> _renderScaleAdjuster;
         /** @brief 마지막 프레임의 자동 렌더 배율입니다(`getLastAutoRenderScale`). */

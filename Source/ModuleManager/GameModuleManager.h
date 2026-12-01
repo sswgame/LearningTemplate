@@ -325,7 +325,7 @@ namespace sw
         [[nodiscard]] bool createGameInstance();
 
         /**
-         * @brief 게임이 자기 상태를 직렬화해 호스트 맡김 칸(`IModuleStateStore`, 키 `kGameStateKey`)에 맡기게 합니다(리로드 사이에 보존할 상태).
+         * @brief 게임이 자기 상태를 직렬화해 호스트 맡김 칸(`IModuleStateTable`, 키 `kGameStateKey`)에 맡기게 합니다(리로드 사이에 보존할 상태).
          * @details 에디터 모듈의 되돌리기 기록 · 복사 버퍼와 같은 칸이다. 넘길 길이 둘이면 비우는 규칙(다시 시작 · 결함)도 두 벌이 된다.
          * @return 게임이 직렬화를 실패로 알렸거나 맡김 칸이 없으면 false 를 반환합니다. 게임이 없거나 저장할 상태가 없으면 true 입니다.
          */

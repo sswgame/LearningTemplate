@@ -22,6 +22,9 @@ namespace sw
             /// @brief 아래 상태 띠(그라디언트, 텍스트, 진행 막대)의 높이입니다. 상태가 바뀌면 이 띠만 다시 그립니다.
             static constexpr int32 kStatusBarHeight = 54;
 
+            /** @brief 0xRRGGBB 를 GDI COLORREF(0x00BBGGRR)로 바꿉니다. */
+            static COLORREF toColorRef( const uint32 rgb ) { return RGB( ( rgb >> 16 ) & 0xFFu, ( rgb >> 8 ) & 0xFFu, rgb & 0xFFu ); }
+
             static LRESULT CALLBACK splashWndProcInternal( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam )
             {
                 switch ( msg )
@@ -256,7 +259,7 @@ namespace sw
         }
         SetBkMode( hDC, TRANSPARENT );
         HGDIOBJ hPrevFont = SelectObject( hDC, _hStatusFont );
-        SetTextColor( hDC, RGB( 190, 215, 245 ) );
+        SetTextColor( hDC, Win32SplashWindowInternal::toColorRef( kTextColor ) );
 
         string  status;
         float32 progress = 0.0f;
@@ -271,7 +274,7 @@ namespace sw
 
         // 4) 아래쪽 진행 막대 배경(어두운 차콜)
         RECT   rcProgBg     = { 0, rc.bottom - 4, rc.right, rc.bottom };
-        HBRUSH hProgBgBrush = CreateSolidBrush( RGB( 20, 24, 30 ) );
+        HBRUSH hProgBgBrush = CreateSolidBrush( Win32SplashWindowInternal::toColorRef( kBarTrackColor ) );
         FillRect( hDC, &rcProgBg, hProgBgBrush );
         DeleteObject( hProgBgBrush );
 
@@ -281,7 +284,7 @@ namespace sw
         if ( fillWidth > 0 )
         {
             RECT   rcProgFill     = { 0, rc.bottom - 4, fillWidth, rc.bottom };
-            HBRUSH hProgFillBrush = CreateSolidBrush( RGB( 70, 145, 255 ) );
+            HBRUSH hProgFillBrush = CreateSolidBrush( Win32SplashWindowInternal::toColorRef( kBarFillColor ) );
             FillRect( hDC, &rcProgFill, hProgFillBrush );
             DeleteObject( hProgFillBrush );
         }

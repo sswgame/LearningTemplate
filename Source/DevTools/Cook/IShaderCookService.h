@@ -23,7 +23,7 @@ namespace sw
     struct ShippedRenderLayer;
 
     enum class RenderPipelineFeature : uint8;
-    enum class ShaderTargetFormat : uint8;
+    enum class RHIBackend : uint32;
 
     /** @enum ShaderCookScope @brief 모은 쿠킹 요청 중 무엇을 굽는가입니다. */
     enum class ShaderCookScope : uint8
@@ -42,9 +42,9 @@ namespace sw
          * @brief 셰이더를 @p cookedDir 에 @p listFormat 의 바이너리로만 굽습니다(바뀐 것만, @p scope 가 Sample 이면 표본만). 모두 깨끗하면 true 입니다. 비면 쿠커가 오류로 멈춘다.
          * @details 요청은 한 번 모아 모든 형식이 함께 쓴다. 형식마다 따로 부르면 요청 열거(전체 콘텐츠 51 초)를 형식 수만큼 되풀이한다. 팩 쿠킹은 `cookShadersForPack` 이다.
          */
-        [[nodiscard]] virtual bool cookAllShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, ShaderCookScope scope ) = 0;
+        [[nodiscard]] virtual bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) = 0;
         /** @brief @p cookedDir 의 @p listFormat 셰이더 바이너리가 소스와 맞는지 보고 문제를 오류로 남깁니다(요청은 한 번 모은다). 맞으면 true 입니다. */
-        [[nodiscard]] virtual bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat ) = 0;
+        [[nodiscard]] virtual bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) = 0;
         /**
          * @brief 팩에 담을 셰이더를 @p cookedDir 에 @p format 바이너리로 굽고(바뀐 것만) 소스와 맞는지 판정합니다. 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화)와
          *        그 출처(`ShaderCookRequest::_listOrigin` 의 묶음을 복사하지 않고 같이 든다 — `ShaderCookRequest::OriginAssets`)를 @p outMapRequestedBinary 에 모읍니다. 요청을 못 모았거나 굽기 · 판정이 깨끗하지 않으면 오류를 남기고 false 입니다.
@@ -53,7 +53,7 @@ namespace sw
          *          팩 쿠커가 닿은 출처가 요청했는데 원본이 닿지 않아 버리는 바이너리를 경고로 가른다(런타임이 찾을 셰이더가 팩에 없다 — 첫 배포 굽기의 layer_bake).
          *          굽기 · 판정 · 표는 요청 열거 한 번을 함께 쓴다.
          */
-        [[nodiscard]] virtual bool cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat format, const unordered_set<string>& setReachedAsset,
+        [[nodiscard]] virtual bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend format, const unordered_set<string>& setReachedAsset,
                                                        unordered_map<string, vector<shared_ptr<const vector<string>>>>& outMapRequestedBinary ) = 0;
         /** @brief 컴파일 계획(요청 · 엔진 define · 명령줄 인자)을 JSON 으로 @p planFile 에 씁니다(`--cook-shaders -shader-plan`). 컴파일하지 않습니다. 못 쓰면 false 입니다. */
         [[nodiscard]] virtual bool writeCompilePlan( const AbsolutePath& planFile ) = 0;

@@ -25,7 +25,7 @@ namespace
 {
     const sw::PropertyInfo* findRoleProperty( const sw::hashed_string& name )
     {
-        const sw::TypeInfo* pType = sw::PropertyRoleActor::StaticType();
+        const sw::TypeInfo* pType = sw::PropertyRoleSubject::StaticType();
         return pType != nullptr ? pType->findPropertyInHierarchy( name ) : nullptr;
     }
 
@@ -40,7 +40,7 @@ namespace
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
 {
-    const sw::TypeInfo*     pType         = sw::PropertyRoleActor::StaticType();
+    const sw::TypeInfo*     pType         = sw::PropertyRoleSubject::StaticType();
     const sw::PropertyInfo* pHealth       = findRoleProperty( "_health" );
     const sw::PropertyInfo* pGold         = findRoleProperty( "_gold" );
     const sw::PropertyInfo* pSessionScore = findRoleProperty( "_sessionScore" );
@@ -78,17 +78,17 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, RepNotifyCallsTheDeclaredFunction )
     SW_REQUIRE_NOT_NULL( pTeam );
     SW_REQUIRE_NOT_NULL( pGold );
 
-    sw::PropertyRoleActor actor;
-    const int32           oldHealth = actor._health;
-    actor._health                   = 40; // 네트워크 계층이 받은 값을 쓴 뒤
-    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pHealth, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ &oldHealth } ) );
-    SW_EXPECT_EQUAL( 100, actor._oldHealthSeen );
+    sw::PropertyRoleSubject subject;
+    const int32             oldHealth = subject._health;
+    subject._health                   = 40; // 네트워크 계층이 받은 값을 쓴 뒤
+    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pHealth, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &oldHealth } ) );
+    SW_EXPECT_EQUAL( 100, subject._oldHealthSeen );
 
-    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pTeam, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ nullptr } ) );
-    SW_EXPECT_EQUAL( 1, actor._teamNotifyCount );
+    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pTeam, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
+    SW_EXPECT_EQUAL( 1, subject._teamNotifyCount );
 
     // RepNotify 가 없는 프로퍼티는 부르지 않는다
-    SW_EXPECT_FALSE( sw::PropertyRoleUtil::callRepNotify( *pGold, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ nullptr } ) );
+    SW_EXPECT_FALSE( sw::PropertyRoleUtil::callRepNotify( *pGold, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
 }
 
 /**
@@ -96,11 +96,11 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, RepNotifyCallsTheDeclaredFunction )
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperties )
 {
-    const sw::TypeInfo* pType = sw::PropertyRoleActor::StaticType();
+    const sw::TypeInfo* pType = sw::PropertyRoleSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( pType->hasSaveGameProperty() );
 
-    sw::PropertyRoleActor saved;
+    sw::PropertyRoleSubject saved;
     saved._gold         = 50;
     saved._heroName     = "Aria";
     saved._health       = 10;
@@ -109,7 +109,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     sw::Archive writer;
     SW_REQUIRE_TRUE( writer.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteOptions{}, makeSaveContext() ) );
 
-    sw::PropertyRoleActor loaded;
+    sw::PropertyRoleSubject loaded;
     loaded._sessionScore = 5;
     sw::Archive reader( writer.getData(), writer.getSize() );
     SW_REQUIRE_TRUE( reader.deserializeObject( loaded, sw::SerializeFormat::Binary, sw::SerializeReadOptions{}, makeSaveContext() ) );
@@ -122,8 +122,8 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     const sw::SerializeContext& snapshotContext = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
     sw::Archive                 fullWriter;
     SW_REQUIRE_TRUE( fullWriter.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteOptions{}, snapshotContext ) );
-    sw::PropertyRoleActor fullLoaded;
-    sw::Archive           fullReader( fullWriter.getData(), fullWriter.getSize() );
+    sw::PropertyRoleSubject fullLoaded;
+    sw::Archive             fullReader( fullWriter.getData(), fullWriter.getSize() );
     SW_REQUIRE_TRUE( fullReader.deserializeObject( fullLoaded, sw::SerializeFormat::Binary, sw::SerializeReadOptions{}, snapshotContext ) );
     SW_EXPECT_EQUAL( 10, fullLoaded._health );
     SW_EXPECT_EQUAL( 99, fullLoaded._sessionScore );
@@ -135,7 +135,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, DerivedFlagsAreBuiltByRegistrationNotByFirstQuery )
 {
-    const sw::TypeInfo* pType = sw::PropertyRoleActor::StaticType();
+    const sw::TypeInfo* pType = sw::PropertyRoleSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( pType->hasDerivedFlags() );
 
@@ -153,7 +153,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, DerivedFlagsAreBuiltByRegistrationNotB
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
 {
-    const sw::TypeInfo* pType = sw::PropertyRoleActor::StaticType();
+    const sw::TypeInfo* pType = sw::PropertyRoleSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::TypeInfo copy = *pType;
@@ -178,17 +178,17 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, TypeWithoutSaveGameSavesEverything )
 {
-    const sw::TypeInfo* pType = sw::SampleTestActor::StaticType();
+    const sw::TypeInfo* pType = sw::SampleTestSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_FALSE( pType->hasSaveGameProperty() );
 
-    sw::SampleTestActor saved;
+    sw::SampleTestSubject saved;
     saved._hp   = 7;
     saved._name = "Saved";
     sw::Archive writer;
     SW_REQUIRE_TRUE( writer.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteOptions{}, makeSaveContext() ) );
-    sw::SampleTestActor loaded;
-    sw::Archive         reader( writer.getData(), writer.getSize() );
+    sw::SampleTestSubject loaded;
+    sw::Archive           reader( writer.getData(), writer.getSize() );
     SW_REQUIRE_TRUE( reader.deserializeObject( loaded, sw::SerializeFormat::Binary, sw::SerializeReadOptions{}, makeSaveContext() ) );
     SW_EXPECT_EQUAL( 7, loaded._hp );
     SW_EXPECT_EQUAL( sw::string( "Saved" ), loaded._name );
@@ -199,7 +199,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, TypeWithoutSaveGameSavesEverything )
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations )
 {
-    const sw::TypeInfo*     pType     = sw::PropertyRoleActor::StaticType();
+    const sw::TypeInfo*     pType     = sw::PropertyRoleSubject::StaticType();
     const sw::PropertyInfo* pOpacity  = findRoleProperty( "_opacity" );
     const sw::PropertyInfo* pStep     = findRoleProperty( "_step" );
     const sw::PropertyInfo* pOffset   = findRoleProperty( "_offset" );
@@ -210,30 +210,30 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     SW_REQUIRE_NOT_NULL( pOffset );
     SW_REQUIRE_NOT_NULL( pRotation );
 
-    sw::PropertyRoleActor actor;
-    const float32         opacityFrom = 0.0f;
-    const float32         opacityTo   = 1.0f;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOpacity, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ &opacityFrom }, sw::ValueAddress{ &opacityTo }, 0.25f ) );
-    SW_EXPECT_NEAR( 0.25f, actor._opacity, 1e-5f );
+    sw::PropertyRoleSubject subject;
+    const float32           opacityFrom = 0.0f;
+    const float32           opacityTo   = 1.0f;
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOpacity, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &opacityFrom }, sw::ValueAddress{ &opacityTo }, 0.25f ) );
+    SW_EXPECT_NEAR( 0.25f, subject._opacity, 1e-5f );
 
     const int32 stepFrom = 0;
     const int32 stepTo   = 10;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pStep, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ &stepFrom }, sw::ValueAddress{ &stepTo }, 0.46f ) );
-    SW_EXPECT_EQUAL( 5, actor._step );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pStep, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &stepFrom }, sw::ValueAddress{ &stepTo }, 0.46f ) );
+    SW_EXPECT_EQUAL( 5, subject._step );
 
     const sw::float3 offsetFrom( 0.0f, 0.0f, 0.0f );
     const sw::float3 offsetTo( 2.0f, 4.0f, -8.0f );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOffset, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ &offsetFrom }, sw::ValueAddress{ &offsetTo }, 0.5f ) );
-    SW_EXPECT_NEAR( 1.0f, actor._offset._x, 1e-5f );
-    SW_EXPECT_NEAR( -4.0f, actor._offset._z, 1e-5f );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOffset, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &offsetFrom }, sw::ValueAddress{ &offsetTo }, 0.5f ) );
+    SW_EXPECT_NEAR( 1.0f, subject._offset._x, 1e-5f );
+    SW_EXPECT_NEAR( -4.0f, subject._offset._z, 1e-5f );
 
     const sw::quaternion rotationFrom = sw::quaternion::Identity;
     const sw::quaternion rotationTo   = sw::quaternion::makeFromYawPitchRoll( sw::float3( 1.0f, 0.0f, 0.0f ) );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pRotation, sw::MutableObjectAddress{ &actor }, sw::ValueAddress{ &rotationFrom }, sw::ValueAddress{ &rotationTo }, 1.0f ) );
-    SW_EXPECT_NEAR( rotationTo._w, actor._rotation._w, 1e-4f );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pRotation, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &rotationFrom }, sw::ValueAddress{ &rotationTo }, 1.0f ) );
+    SW_EXPECT_NEAR( rotationTo._w, subject._rotation._w, 1e-4f );
 
     // 글은 섞지 않는다
-    const sw::TypeInfo* pSample = sw::SampleTestActor::StaticType();
+    const sw::TypeInfo* pSample = sw::SampleTestSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pSample );
     const sw::PropertyInfo* pName = pSample->findProperty( "_name" );
     SW_REQUIRE_NOT_NULL( pName );
@@ -413,7 +413,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreSavedByStableKey )
                                            sw::hashed_string( "ComponentHandle" ) );
     SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kGameObjectHandle ).hasRole( sw::ReflectBuiltinRole::State ) );
 
-    const sw::TypeInfo* pOwner = sw::AnyValueActor::StaticType(); // SaveGame 칸이 없는 타입 — 세이브가 모든 칸을 쓴다
+    const sw::TypeInfo* pOwner = sw::AnyValueSubject::StaticType(); // SaveGame 칸이 없는 타입 — 세이브가 모든 칸을 쓴다
     SW_REQUIRE_NOT_NULL( pOwner );
     const sw::SerializeContext saveContext = makeSaveContext();
     SW_EXPECT_TRUE( sw::PropertySerializer::shouldSerializeProperty( *pOwner, handleProp, saveContext ) );

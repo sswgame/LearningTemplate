@@ -145,7 +145,7 @@ namespace sw
         float32 _falloffMinScale;
         PROPERTY( Min = 0.0 )
         float32 _headshotMultiplier;
-        PROPERTY()
+        PROPERTY( Tooltip = "Tracer colour, HDR linear (above 1 glows)" )
         float4 _tracerColor; ///< 궤적(탄도선) 색. 1 을 넘으면 빛난다
         PROPERTY( Min = 0.0, Units = m )
         float32 _tracerWidth; ///< 궤적 두께(0 = 그리지 않음)
@@ -173,7 +173,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(공유 캐시 등록 줄과 팩 경로가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "projectiles";
         /** @brief 이 데이터 종류입니다(등록은 `ProjectileDef.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{ "game/", {}, "/data/projectiles.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule::game( "/data/projectiles.xml" ), {} );
 
     private:
         static constexpr const utf8* kXMLRootName = "ProjectileCatalog"; ///< 루트 원소(`XMLCatalog`)

@@ -1,10 +1,12 @@
 /**
  * @file TestGPUSceneBuilderPartition.cpp
  * @brief 불투명 나누기 정렬(`GPUSceneBuilder::rebuildPartitionTables`)의 동률 순서와 후보 배치 키 · 내용의 경계입니다. 씬 없이 후보를 직접 채워 돌린다.
- * @details 띠 · 차례 · 퍼뮤테이션이 같은 후보는 메시 · 머티리얼 · 인스턴스를 처음 쓴 칸 번호로 줄 선다. 힙 주소 순서로 서면 같은 장면이 프로세스마다 다른 그리기 순서를 낸다.
+ * @details 띠 · 차례 · 퍼뮤테이션이 같은 후보는 머티리얼 · 메시의 에셋 id 해시로 줄 서고, 해시가 같은 다른 주소(절차 메시)만 그 주소를 처음 쓴 칸 번호로 가른다.
+ *          힙 주소 순서로 서면 같은 장면이 프로세스마다 다른 그리기 순서를 낸다.
  */
 #include "pch.h"
 
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -32,6 +34,27 @@ namespace sw
             }
             builder.rebuildPartitionTables();
             return builder._listScratchOpaqueIdx;
+        }
+        /**
+         * @brief @p listMeshPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
+         * @param outFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
+         */
+        static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
+                                        bool& outFreshKeepsOrder )
+        {
+            const vector<uint32> listBefore                             = partitionOpaque( builder, listMeshPerSlot );
+            builder._listScratchCandidate[listBefore[entryIndex]]._mesh = pNewMesh;
+            const bool bKeeps                                           = builder.canSwapMeshInPlace( entryIndex );
+            builder.rebuildPartitionTables();
+            outFreshKeepsOrder = builder._listScratchOpaqueIdx == listBefore;
+            return bKeeps;
+        }
+        /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_setRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
+        static bool isRankTieMesh( const GPUSceneBuilder& builder, Mesh* pMesh )
+        {
+            GPUSceneBuilder::SortKey key;
+            key._pMesh = pMesh;
+            return builder.isRankTieKey( key );
         }
         /**
          * @brief 패스 · 레이어 플래그만 다른 두 후보가 배치 키는 같고 내용만 다른지(제자리 갱신 길), 그리고 칸에 실리는 플래그를 돌려줍니다.
@@ -71,6 +94,90 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, TiesFollowFirstSlotNotAddress )
     SW_EXPECT_EQUAL( 0u, listOrder[0] );
     SW_EXPECT_EQUAL( 2u, listOrder[1] );
     SW_EXPECT_EQUAL( 1u, listOrder[2] );
+    // 절차 메시 둘은 에셋 해시(0)가 같아 순위가 갈랐다 — 구성원 고치기는 이 메시들의 칸이 드나들면 다시 나눈다.
+    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshA.get() ) );
+    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshB.get() ) );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 에셋 메시는 칸에 들어온 차례 · 할당 주소와 무관하게 같은 차례로 선다
+ * @details 같은 구성원(에셋 A 둘, B 둘)을 한 번은 A 부터, 한 번은 새로 만든(주소가 다른) 메시로 B 부터 싣는다. 변이: 메시 순위(처음 쓴 칸)를 에셋 해시보다 앞에 두면
+ *          두 차례가 A A B B 와 B B A A 로 갈려 진다. 순위가 갈라야 하는 주소가 없으므로 구성원 고치기가 이 메시들의 드나듦을 받는다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, AssetMeshOrderIgnoresArrivalAndAddress )
+{
+    const AssetID   idA{ "test/partition_a.mesh" };
+    const AssetID   idB{ "test/partition_b.mesh" };
+    GPUSceneBuilder builder;
+    auto            orderAssets = [&builder]( const vector<shared_ptr<Mesh>>& listMeshPerSlot )
+    {
+        const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, listMeshPerSlot );
+        vector<string>       listAsset;
+        for ( const uint32 slot : listOrder )
+            listAsset.push_back( listMeshPerSlot[slot]->getSourceAsset().str() );
+        return listAsset;
+    };
+    const shared_ptr<Mesh> meshA1     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> meshB1     = Mesh::createForAsset( idB, MeshCPUAccess::Keep );
+    const vector<string>   listFirst  = orderAssets( vector<shared_ptr<Mesh>>{ meshA1, meshB1, meshA1, meshB1 } );
+    const shared_ptr<Mesh> meshA2     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> meshB2     = Mesh::createForAsset( idB, MeshCPUAccess::Keep );
+    const vector<string>   listSecond = orderAssets( vector<shared_ptr<Mesh>>{ meshB2, meshA2, meshB2, meshA2 } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), listSecond.size() );
+    SW_EXPECT_TRUE( listFirst == listSecond );
+    SW_EXPECT_TRUE( listSecond[0] == listSecond[1] ); // 같은 메시는 이웃한다
+    SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshA2.get() ) );
+    SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshB2.get() ) );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 같은 칸 배치를 주소 순서가 반대인 메시로 두 번 나눠도 그리기 순서가 같다
+ * @details 프로세스마다 힙 주소가 다른 것을 한 프로세스 안에서 흉내 낸다. 첫 번째는 칸 0 의 메시 주소가 크고, 두 번째는 작다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, SameSlotsGiveSameOrderWhateverTheAddresses )
+{
+    shared_ptr<Mesh> meshHigh = Mesh::create( MeshCPUAccess::Keep );
+    shared_ptr<Mesh> meshLow  = Mesh::create( MeshCPUAccess::Keep );
+    if ( std::less<const Mesh*>{}( meshHigh.get(), meshLow.get() ) )
+        std::swap( meshHigh, meshLow );
+    GPUSceneBuilder      builderHighFirst;
+    GPUSceneBuilder      builderLowFirst;
+    const vector<uint32> listHighFirst = GPUSceneBuilderTestAccess::partitionOpaque( builderHighFirst, vector<shared_ptr<Mesh>>{ meshHigh, meshLow, meshLow, meshHigh } );
+    const vector<uint32> listLowFirst  = GPUSceneBuilderTestAccess::partitionOpaque( builderLowFirst, vector<shared_ptr<Mesh>>{ meshLow, meshHigh, meshHigh, meshLow } );
+    const vector<uint32> listExpected{ 0u, 3u, 1u, 2u };
+    SW_REQUIRE_EQUAL( listExpected.size(), listHighFirst.size() );
+    SW_REQUIRE_EQUAL( listExpected.size(), listLowFirst.size() );
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( listExpected[index], listHighFirst[index] );
+        SW_EXPECT_EQUAL( listExpected[index], listLowFirst[index] );
+    }
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 메시 바꾸기는 새 메시로 처음부터 나눈 차례가 지금 차례와 같을 때만 배치 자리를 지킨다
+ * @details 같은 에셋의 새 메시(해시가 같다)는 자리가 그대로라 바꾼다. 첫 항목을 끝 항목의 에셋으로 바꾸면 해시로 뒤로 가므로 다시 나눈다.
+ *          변이: 이웃 차례 확인(`canSwapMeshInPlace`)을 빼면 둘째 경우가 true 를 내 진다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, MeshSwapKeepsOrderOnlyWhenFreshPartitionAgrees )
+{
+    const vector<AssetID>    listID{ AssetID{ "test/swap_a.mesh" }, AssetID{ "test/swap_b.mesh" }, AssetID{ "test/swap_c.mesh" } };
+    vector<shared_ptr<Mesh>> listMesh;
+    for ( const AssetID& id : listID )
+        listMesh.push_back( Mesh::createForAsset( id, MeshCPUAccess::Keep ) );
+    GPUSceneBuilder      builder;
+    const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, listMesh );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listOrder.size() );
+
+    bool bFreshKeeps = false;
+    // 가운데 항목을 같은 에셋의 다른 메시로 — 해시가 같아 자리가 그대로다.
+    const shared_ptr<Mesh> sameAsset = Mesh::createForAsset( listID[listOrder[1]], MeshCPUAccess::Keep );
+    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, listMesh, 1u, sameAsset, bFreshKeeps ) );
+    SW_EXPECT_TRUE( bFreshKeeps );
+    // 첫 항목을 끝 항목의 에셋으로 — 해시가 가운데보다 커 뒤로 간다.
+    const shared_ptr<Mesh> lastAsset = Mesh::createForAsset( listID[listOrder[2]], MeshCPUAccess::Keep );
+    SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, listMesh, 0u, lastAsset, bFreshKeeps ) );
+    SW_EXPECT_FALSE( bFreshKeeps );
 }
 
 /**

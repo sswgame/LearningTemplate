@@ -7,15 +7,22 @@ Scripts/lint/index_cache.py
 두고, 해시가 바뀐 파일만 다시 뽑는다. 판정은 늘 저장소 전체 사실로 내리므로 커밋 훅과 `--all` 의 결과가 같다. 언리얼 UBT 의 makefile 캐시(바뀐
 것만 다시 훑는다)와 같은 방식이다.
 
-저장은 `Saved/Lint/<이름>/` 한 폴더다 — 커밋 훅이 스테이지 파일 수에 비례해 읽게 나눈다:
-- `manifest.json`: 판(뽑는 법) · 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다 — 지금 키로 낸 조각 해시와 다른 조각만 연다.
-- `shard-<xx>.json`: 사실 조각(`shard_of(경로)` 의 sha1 앞 두 자리). 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 조각만 읽는다.
+저장은 메인 작업 폴더의 `Saved/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
+저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 스테이지 파일 수에 비례해 읽게 나눈다:
+- `manifest.json`: 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다 — 지금 키로 낸 조각 해시와 다른 조각만 연다.
+  마지막에 쓴 트리의 것이다. 다른 워크트리의 트리라도 다른 파일만큼만 다시 뽑는다.
+- `shard-<xx>-<조각 해시>.json`: 사실 조각(`shard_of(경로)` 의 sha1 앞 두 자리). 내용 주소라 쓴 뒤 바뀌지 않아 커밋 훅 여럿이 겹쳐도 manifest 와
+  어긋나지 않는다. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 조각만 읽는다. 아무 manifest 도 가리키지 않고 한 시간 지난 조각은 쓸 때 지운다.
 - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일만큼 옛 토큰을 빼고 새 토큰을
   더한다(옛 사실은 그 파일의 조각에 있다). 사실 전체를 한 번에 읽는 길은 없다 — 호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
 
-- 키는 git 이 이미 아는 해시다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 sha1 을 낸다.
-- 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일이 바뀌면(뽑는 법이 바뀌었다) 캐시를 통째로 버린다 — 판 번호를 손으로 올리지 않는다.
-- 캐시는 파생물이다. 없거나 깨지면(조각 해시가 manifest 와 다르다 — 쓰다 멈췄다) 처음부터 다시 뽑는다(정답은 늘 소스다).
+- 키는 git 블롭 id 다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 같은 식(`blob <크기>\0` + 내용의 sha1)으로 낸다.
+  같은 내용이면 스테이지했든 안 했든 키가 같아, 커밋 훅(스테이지됨)과 손 린트(스테이지 전)가 번갈아 돌아도 서로의 조각을 낡았다고 보지 않는다.
+  다시 뽑을 글도 인덱스와 같은 파일은 블롭으로 읽는다(`read_working_tree`).
+- 판은 기반 모듈(`FRAMEWORK_MODULES`)의 import 를 따라가지 않는다.
+- 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일의 해시가 판이다(뽑는 법이 바뀌면 새 판 폴더) — 판 번호를 손으로 올리지 않는다.
+  워크트리마다 Scripts 가 달라도 판 폴더가 나뉘어 섞이지 않는다. 하루 동안 쓰지 않은 판 폴더는 새 판을 지을 때 지운다.
+- 캐시는 파생물이다. 없거나 깨지면(조각이 없거나 해시가 manifest 와 다르다) 지금 manifest 로 한 번 더 열고, 그래도 깨지면 처음부터 다시 뽑는다(정답은 늘 소스다).
 """
 
 from __future__ import annotations
@@ -25,15 +32,29 @@ import functools
 import hashlib
 import json
 import os
+import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from common.config_file import read_json
+from common.git import get_main_working_tree, run_git_bytes
 from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
 from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
 
-CACHE_FOLDER = "Saved/Lint"
+CACHE_FOLDER = "Saved/Lint"   # 메인 작업 폴더 기준
+# 판에 파일만 넣고 import 는 따라가지 않는 기반 모듈 — 범위 · 캐시 · git 을 다루고 뽑기(글 → 사실)는 부르지 않는다. 따라가면 기반이 쓰는 표 형식
+# (`rule_tables.py`) · 프로세스 풀(`parallel.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
+FRAMEWORK_MODULES = frozenset({"lint.index_cache", "lint.lint_rule", "lint.lint_scope", "common.git"})
+STALE_SHARD_SECONDS = 3600         # 아무 manifest 도 가리키지 않는 조각을 지우기까지 — 겹친 커밋 훅이 옛 manifest 를 읽고 조각을 열 틈보다 넉넉히
+STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더를 지우기까지
+
+
+@functools.cache
+def get_cache_root(project_root: Path) -> Path:
+    """사실 캐시 뿌리 — 메인 작업 폴더의 `Saved/Lint`. 워크트리들이 함께 쓴다(조각이 내용 주소라 겹쳐 써도 어긋나지 않는다)."""
+    return get_main_working_tree(project_root) / CACHE_FOLDER
 
 
 def get_index_keys(project_root: Path) -> dict[str, str]:
@@ -50,19 +71,71 @@ def get_dirty_files(project_root: Path) -> frozenset[str]:
 
 @functools.cache
 def get_working_tree_key(project_root: Path, relative: str) -> str | None:
-    """작업 트리 파일의 내용 키(없으면 None). 인덱스와 같은 파일은 블롭 id, 다르거나 새 파일은 읽어서 낸 sha1 — 물은 파일만 읽는다(새 파일이 많아도 모두 읽지 않는다)."""
+    """작업 트리 파일의 내용 키(없으면 None). 인덱스와 같은 파일은 블롭 id, 다르거나 새 파일은 읽어서 낸 블롭 id — 물은 파일만 읽는다(새 파일이 많아도 모두 읽지 않는다)."""
     if relative not in get_dirty_files(project_root):
         return get_index_keys(project_root).get(relative)
     try:
         data = read_bytes(project_root / relative)
     except OSError:
         return None
-    return None if data is None else "w" + hashlib.sha1(data).hexdigest()
+    return None if data is None else compute_blob_id(data)
+
+
+def compute_blob_id(data: bytes) -> str:
+    """`git hash-object` 와 같은 블롭 id. 저장소가 `eol=lf` 라 작업 트리 바이트가 블롭 내용이다(변환이 다른 파일은 그 파일만 다시 뽑는다)."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def decode_text(data: bytes, errors: str) -> str | None:
+    """`lint_scope.read_text` 와 같은 글(UTF-8, 줄 끝은 LF). `errors="strict"` 에서 UTF-8 이 아니면 None."""
+    try:
+        return data.decode("utf-8", errors).replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError:
+        return None
+
+
+def list_converted_files(project_root: Path, list_relative: list[str]) -> set[str]:
+    """체크아웃이 줄 끝 밖의 변환(`filter` — Git LFS · `working-tree-encoding`)을 하는 파일 — 블롭과 작업 트리 글이 다르다."""
+    request = "".join(f"{path}\0" for path in list_relative).encode("utf-8")
+    return_code, output, error_text = run_git_bytes(["check-attr", "--stdin", "-z", "filter", "working-tree-encoding"], cwd=project_root, input_bytes=request, hook_repository=True)
+    if return_code != 0:
+        raise RuntimeError(f"git check-attr 실패: {error_text.strip()}")
+    list_field = output.decode("utf-8").split("\0")
+    return {list_field[index] for index in range(0, len(list_field) - 2, 3) if list_field[index + 2] not in ("unspecified", "unset")}
+
+
+def read_index_blobs(project_root: Path, list_relative: list[str]) -> dict[str, bytes]:
+    """
+    인덱스 블롭의 바이트 — 작업 트리가 인덱스와 같은 파일이면 줄 끝만 빼고 작업 트리 파일과 같다(줄 끝은 `decode_text` 가 LF 로 맞춘다).
+    줄 끝 밖의 변환을 하는 파일(`list_converted_files`)과 읽지 못한 경로는 빠진다. `git cat-file --batch` 한 프로세스가 팩에서 읽는다 — 갓 만든 워크트리는
+    파일마다 처음 여는 데 약 24 ms(Windows 실시간 검사)가 들어 7,500 파일을 여는 데만 180 초였다.
+    """
+    if not list_relative:
+        return {}
+    set_converted = list_converted_files(project_root, list_relative)
+    list_relative = [path for path in list_relative if path not in set_converted]
+    request = "".join(f":{path}\n" for path in list_relative).encode("utf-8")
+    return_code, output, error_text = run_git_bytes(["cat-file", "--batch"], cwd=project_root, input_bytes=request, hook_repository=True)
+    if return_code != 0:
+        raise RuntimeError(f"git cat-file 실패: {error_text.strip()}")
+    map_data: dict[str, bytes] = {}
+    cursor = 0
+    for path in list_relative:
+        header_end = output.index(b"\n", cursor)
+        header = output[cursor:header_end].split()
+        cursor = header_end + 1
+        if len(header) == 3 and header[1] == b"blob":
+            size = int(header[2])
+            map_data[path] = output[cursor:cursor + size]
+            cursor += size + 1
+    return map_data
 
 
 def read_working_tree(project_root: Path, list_relative: list[str], errors: str) -> dict[str, str | None]:
-    """못 읽는 파일은 None — 규칙이 저장소를 걸을 때처럼 건너뛴다."""
-    return {relative: read_text(project_root / relative, errors) for relative in list_relative}
+    """작업 트리 글 — 인덱스와 같은 파일은 블롭(`read_index_blobs`)으로, 바뀐 · 새 파일만 연다. 못 읽는 파일은 None(규칙이 저장소를 걸을 때처럼 건너뛴다)."""
+    set_dirty = get_dirty_files(project_root)
+    map_data = read_index_blobs(project_root, [relative for relative in list_relative if relative not in set_dirty])
+    return {relative: decode_text(map_data[relative], errors) if relative in map_data else read_text(project_root / relative, errors) for relative in list_relative}
 
 
 def compute_version(list_version_file: Iterable[str]) -> str:
@@ -72,7 +145,7 @@ def compute_version(list_version_file: Iterable[str]) -> str:
         path = Path(file).resolve()
         if path.suffix == ".py" and SCRIPTS_DIR in path.parents:
             module_name = path.relative_to(SCRIPTS_DIR).with_suffix("").as_posix().replace("/", ".")
-            set_path.update(SCRIPTS_DIR.parent / relative for relative in list_imported_module_files(module_name))
+            set_path.update(SCRIPTS_DIR.parent / relative for relative in list_imported_module_files(module_name, FRAMEWORK_MODULES))
         else:
             set_path.add(path)
     digest = hashlib.sha1()
@@ -97,13 +170,49 @@ class CacheBrokenError(Exception):
 
 
 def get_shard_name(key: str) -> str:
-    return "shard-" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:2] + ".json"
+    return "shard-" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:2]
 
 
-def write_json(path: Path, value: Any) -> None:
+def get_shard_file(shard_name: str, digest: str) -> str:
+    return f"{shard_name}-{digest}.json"
+
+
+def write_json(path: Path, value: Any) -> bool:
+    """반쯤 쓴 파일을 읽지 않게 임시 파일에 쓰고 바꿔 단다. 다른 프로세스가 그 파일을 열고 있어 바꿔 달지 못하면(Windows) 거짓 — 캐시 갱신 한 번만 건너뛴다."""
     temporary = path.with_suffix(f".{os.getpid()}.tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    os.replace(temporary, path)   # 커밋 훅 둘이 겹쳐도 반쯤 쓴 파일을 읽지 않는다
+    try:
+        os.replace(temporary, path)
+    except PermissionError:
+        temporary.unlink(missing_ok=True)
+        return False
+    return True
+
+
+def remove_stale_files(folder: Path, set_keep: set[str]) -> None:
+    """판 폴더에서 @p set_keep 밖이고 오래된 조각 · 남은 임시 파일을 지운다. 다른 프로세스가 지금 여는 파일은 건너뛴다."""
+    limit = time.time() - STALE_SHARD_SECONDS
+    for entry in os.scandir(folder):
+        if entry.name not in set_keep and entry.name.endswith((".json", ".tmp")) and entry.name != "manifest.json" and entry.stat().st_mtime < limit:
+            try:
+                os.unlink(entry.path)
+            except OSError:
+                pass
+
+
+def remove_stale_versions(store: Path, current: str) -> None:
+    """이름 폴더에서 오래 쓰지 않은 다른 판 폴더와 판 폴더 앞의 옛 꼴 파일(`manifest.json` · `shard-xx.json`)을 지운다."""
+    limit = time.time() - STALE_VERSION_SECONDS
+    for entry in os.scandir(store):
+        if entry.is_dir() and entry.name != current:
+            manifest = Path(entry.path) / "manifest.json"
+            if (manifest.stat().st_mtime if manifest.is_file() else entry.stat().st_mtime) < limit:   # manifest 가 없으면 지금 짓는 중일 수 있다
+                shutil.rmtree(entry.path, ignore_errors=True)
+        elif entry.is_file() and (entry.name == "manifest.json" or entry.name.startswith("shard-")):
+            try:
+                os.unlink(entry.path)
+            except OSError:
+                pass
 
 
 def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], list_relative: Iterable[str], extract: Callable[[str, str], Any], *,
@@ -121,10 +230,13 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
     - `contribute(경로, 사실)`: 요약에 더할 토큰 — 판정이 이 수만으로 나면 사실 조각을 읽지 않는다.
     - `shard_of(경로)`: 조각을 고르는 열쇠 — 함께 묻는 파일(같은 폴더 · 같은 이름 짝)이 한 조각에 들게 한다.
     """
-    try:
-        return _open_facts(project_root, name, list_version_file, list(list_relative), extract, errors, map_key, read_texts, want, contribute, shard_of, False)
-    except CacheBrokenError:
-        return _open_facts(project_root, name, list_version_file, list(list_relative), extract, errors, map_key, read_texts, want, contribute, shard_of, True)
+    list_relative = list(list_relative)
+    for _ in range(2):
+        try:
+            return _open_facts(project_root, name, list_version_file, list_relative, extract, errors, map_key, read_texts, want, contribute, shard_of, False)
+        except CacheBrokenError:
+            pass   # 겹친 커밋 훅이 manifest 를 바꾸고 옛 조각을 지웠을 수 있다 — 지금 manifest 로 한 번 더 연다
+    return _open_facts(project_root, name, list_version_file, list_relative, extract, errors, map_key, read_texts, want, contribute, shard_of, True)
 
 
 def digest_shard(list_path_key: Iterable[tuple[str, str]]) -> str:
@@ -138,17 +250,16 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
                       shard_of: Callable[[str], str], reset: bool) -> Facts:
     keys = map_key if map_key is not None else {relative: key for relative in list_relative if (key := get_working_tree_key(project_root, relative)) is not None}
     read = read_texts if read_texts is not None else functools.partial(read_working_tree, project_root, errors=errors)
-    folder = project_root / CACHE_FOLDER / name
-    manifest_path = folder / "manifest.json"
     version = compute_version(list_version_file)
+    folder = get_cache_root(project_root) / name / version
+    manifest_path = folder / "manifest.json"
     map_old_digest: dict[str, str] = {}
     summary: collections.Counter[str] = collections.Counter()
-    fresh = True   # 쓸 수 있는 manifest 가 없다(처음 · 판이 바뀜 · 깨짐) — 모두 다시 뽑고 옛 조각은 버린다
+    fresh = True   # 쓸 수 있는 manifest 가 없다(처음 · 판이 바뀜 · 깨짐) — 모두 다시 뽑는다
     if not reset:
         try:
             document = read_json(manifest_path)
-            if document.get("version") == version:
-                map_old_digest, summary, fresh = document["shards"], collections.Counter(document["summary"]), False
+            map_old_digest, summary, fresh = document["shards"], collections.Counter(document["summary"]), False
         except (OSError, ValueError, KeyError):
             pass
 
@@ -168,7 +279,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
             shard: dict[str, list[Any]] = {}
             if not fresh and shard_name in map_old_digest:
                 try:
-                    shard = read_json((folder / shard_name))
+                    shard = read_json(folder / get_shard_file(shard_name, map_old_digest[shard_name]))
                 except (OSError, ValueError):
                     raise CacheBrokenError(name) from None
                 if digest_shard((path, entry[0]) for path, entry in shard.items()) != map_old_digest[shard_name]:
@@ -206,16 +317,19 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
 
     if set_changed or fresh:
         folder.mkdir(parents=True, exist_ok=True)
-        if fresh:
-            for stale in folder.glob("shard-*.json"):
-                stale.unlink()   # 판이 바뀌었다 — 옛 조각은 쓰지 않는다
         map_new_digest = {shard_name: digest for shard_name, digest in map_old_digest.items() if shard_name not in set_changed} if not fresh else {}
+        has_new_file = False
         for shard_name in set_changed:
             shard = map_shard[shard_name]
             if shard:
-                write_json(folder / shard_name, shard)
-                map_new_digest[shard_name] = digest_shard((path, entry[0]) for path, entry in shard.items())
-            else:
-                (folder / shard_name).unlink(missing_ok=True)
-        write_json(manifest_path, {"version": version, "shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)})
+                digest = digest_shard((path, entry[0]) for path, entry in shard.items())
+                shard_path = folder / get_shard_file(shard_name, digest)
+                if not shard_path.is_file():   # 내용 주소 — 있으면 같은 내용이다
+                    write_json(shard_path, shard)
+                    has_new_file = True
+                map_new_digest[shard_name] = digest
+        if write_json(manifest_path, {"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)}) and has_new_file:
+            remove_stale_files(folder, {get_shard_file(shard_name, digest) for shard_name, digest in map_new_digest.items()})
+        if fresh:
+            remove_stale_versions(folder.parent, version)
     return Facts(map_fact, summary)

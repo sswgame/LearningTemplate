@@ -10,7 +10,7 @@
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Map/InputMapBundle.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
@@ -361,11 +361,11 @@ namespace sw
             }
         }
 
-        // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. 공통 맵 · 키트 맵 · 게임 차이의 묶음이다(`InputMapBundle`).
+        // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. 공통 맵 · 키트 맵 · 게임 차이의 묶음이다(`InputMapSourceList`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
         const AssetID   settingsAssetID{ _packConfig.resolve( constant::path::kGameSettingsFile ) };
         vector<AssetID> listInputMap;
-        if ( InputMapBundle::collectAssets( settingsAssetID, listInputMap ) == false )
+        if ( InputMapSourceList::collectAssets( settingsAssetID, listInputMap ) == false )
             return false;
         if ( listInputMap.empty() )
             return true;
@@ -377,7 +377,7 @@ namespace sw
             return false;
         }
         _bInputMapLoaded = SW_TRUE; // 읽다 만 맵도 이 인스턴스 것이다
-        return pInput->getInputMap().loadBundle( listInputMap );
+        return pInput->getInputMap().loadSources( listInputMap );
     }
 
     bool GameInstance::loadAudioEvents()
@@ -631,10 +631,10 @@ namespace sw
         return capture();
     }
 
-    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size )
+    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅.
-        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size );
+        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
         if ( result.has_value() == false )
         {
             // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.
@@ -647,10 +647,10 @@ namespace sw
         return result;
     }
 
-    bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes )
+    bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         if ( inBytes.empty() )
             return false;
-        return readStateEnvelope( purpose, inBytes.data(), static_cast<uint32>( inBytes.size() ) ).has_value();
+        return readStateEnvelope( purpose, inBytes.data(), static_cast<uint32>( inBytes.size() ), pOutMapObjectID ).has_value();
     }
 } // namespace sw

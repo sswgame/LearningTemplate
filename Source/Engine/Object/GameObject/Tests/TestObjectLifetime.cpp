@@ -4,6 +4,7 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h"
 
 // ObjectLifetimeTest — 오브젝트 수명의 두 불변식: 씬을 비우는 중(`clear`) 해체 콜백이 만든 오브젝트도 함께 거두고,
@@ -84,4 +85,37 @@ SW_TEST_CASE( ObjectLifetimeTest, AllComponentsEndPlayBeforeAnyIsDestroyed )
     manager.update( kFrameSeconds );
     SW_EXPECT_FALSE( bFirstAlive ); // 정말 소멸했다
     SW_EXPECT_TRUE( bFirstAliveAtEnd );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 컴포넌트 풀 표는 같은 타입에 같은 항목을 주고, 타입 없는 요청에는 항목을 만들지 않는다
+ * @details 변이: `getOrCreate` 가 매번 새 항목을 만들면 생성과 해제가 다른 풀을 가리키고 둘째 단언이 진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, ComponentPoolTableGivesOneEntryPerType )
+{
+    ComponentPoolTable        table;
+    const TypeInfo* const     pType  = TickModeMainTestComponent::StaticType();
+    ComponentPoolEntry* const pEntry = table.getOrCreate( pType, sizeof( TickModeMainTestComponent ) );
+    SW_REQUIRE_NOT_NULL( pEntry );
+    SW_EXPECT_TRUE( table.getOrCreate( pType, sizeof( TickModeMainTestComponent ) ) == pEntry );
+    SW_EXPECT_TRUE( table.getOrCreate( nullptr, sizeof( TickModeMainTestComponent ) ) == nullptr );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.getEntries().size() );
+    SW_EXPECT_EQUAL( 0u, table.getTypedBucketCount() ); // 버킷은 컴포넌트가 들어올 때 타입을 받는다
+    table.clearPools();
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 붙인 컴포넌트는 타입 버킷에 들고, 오브젝트를 지우면 버킷이 비어 타입 포인터를 놓는다
+ */
+SW_TEST_CASE( ObjectLifetimeTest, ComponentBucketEmptiesWhenItsObjectIsDestroyed )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Bucketed" ) );
+    (void)pObject->addComponent<TickModeMainTestComponent>();
+    const uint32 bucketCountWithComponent = manager.getTypedComponentBucketCount();
+    SW_EXPECT_TRUE( bucketCountWithComponent >= 1u );
+
+    manager.destroyGameObject( pObject );
+    manager.update( kFrameSeconds );
+    SW_EXPECT_TRUE( manager.getTypedComponentBucketCount() < bucketCountWithComponent );
 }

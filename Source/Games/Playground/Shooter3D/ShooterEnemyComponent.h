@@ -105,9 +105,9 @@ namespace sw
         /** @brief 손 닿는 거리의 이 비율 안이면 멈춰 섭니다(내비 에이전트 정지 거리와 AI 조종자가 같이 읽습니다). */
         float32          getStopFraction() const { return _stopFraction; }
         GameObjectHandle getGameMode() const { return _gameMode; }
-        /** @brief 복제 엔티티 번호입니다(감독이 스폰할 때 매깁니다). 랙 보정 · 맞음 주장이 이 번호로 적을 가리킵니다. */
-        uint32 getNetEntityID() const { return _netEntityID; }
-        void   setNetEntityID( uint32 netEntityID ) { _netEntityID = netEntityID; }
+        /** @brief 복제 객체 번호입니다(감독이 스폰할 때 매깁니다). 랙 보정 · 맞음 주장이 이 번호로 적을 가리킵니다. */
+        uint32 getNetObjectID() const { return _netObjectID; }
+        void   setNetObjectID( uint32 netObjectID ) { _netObjectID = netObjectID; }
 
     private:
         /**
@@ -172,7 +172,7 @@ namespace sw
         SW_TRANSIENT float32            _speed;
         SW_TRANSIENT float32            _phaseTime;
         SW_TRANSIENT Countdown          _attackCooldown; ///< 휘두르기 간격(늦음을 잇는다)
-        SW_TRANSIENT uint32             _netEntityID;    ///< 복제 엔티티 번호(0 은 아직 없음)
+        SW_TRANSIENT uint32             _netObjectID;    ///< 복제 객체 번호(0 은 아직 없음)
         SW_TRANSIENT ShooterEnemyPhase  _phase;
         SW_TRANSIENT PawnAutoPossess    _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
         SW_TRANSIENT uint8              _bLaunched                : 1;

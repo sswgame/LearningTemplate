@@ -7,7 +7,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
@@ -115,7 +115,7 @@ namespace sw::editor
             }
             if ( pickedName.empty() == false )
                 viewModel.selectPreset( pickedName );
-            EditorSelfTestMarks::record( "multiplayer.preset" );
+            EditorAutomationMarks::record( "multiplayer.preset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
             ImGui::SameLine();
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
@@ -209,7 +209,7 @@ namespace sw::editor
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( playOptions._mode == EditorNetMode::Standalone || state._bStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
                     viewModel.start(); // 실패 이유는 세션이 로그에 남긴다
-                EditorSelfTestMarks::record( "multiplayer.play" );
+                EditorAutomationMarks::record( "multiplayer.play" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Play" ) );
             }
         }
@@ -217,7 +217,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
                 viewModel.requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 연다. 경로는 아래 줄에도 남는다
-            EditorSelfTestMarks::record( "multiplayer.stop" );
+            EditorAutomationMarks::record( "multiplayer.stop" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Stop" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UDP", TextArgumentList().addInteger( "port", static_cast<int64>( state._port ) ) ).c_str() );

@@ -7,7 +7,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -99,7 +99,7 @@ namespace sw::editor
                         // 콘텐츠 브라우저 메뉴와 같은 글이다(그쪽도 지역화 전 글).
                         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
                             revealPath = item._revealPath;
-                        EditorSelfTestMarks::record( "notification.showInExplorer" );
+                        EditorAutomationMarks::record( "notification.showInExplorer" );
                     }
 
                     if ( item._bReloadShaders != SW_FALSE )

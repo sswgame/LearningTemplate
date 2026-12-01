@@ -7,8 +7,8 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsService.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
-#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderManager.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -162,11 +162,7 @@ namespace sw
             /** @brief 설정 파일을 읽어 실제 푸시 제공자를 만들고 발송기에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
             [[nodiscard]] expected<void> createPushProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock )
             {
-                vector<PushProviderConfig> listSettings;
-                if ( expected<void> read = OnlineProviderFile::read<PushProviderConfig>( providersFile, trustFile, "_pushProvidersFile", "_pushTrustFile", &PushProviderManager::readEntry, listSettings );
-                     read.has_value() == false )
-                    return read;
-                if ( expected<void> providers = _providerSet.initialize( listSettings, OnlineProviderFile::getTrustText( trustFile ), clock ); providers.has_value() == false )
+                if ( expected<void> providers = _providerSet.initialize( providersFile, trustFile, clock ); providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _providerSet.getProviderCount(); ++index )
                 {
@@ -182,7 +178,7 @@ namespace sw
             PushNotificationDispatcher                                            _dispatcher;
             LiveOpsOfflinePush                                                    _offlinePush;   ///< 발송기를 빌려 쓰므로 뒤에 선언한다
             unique_ptr<IPushNotificationProvider>                                 _pFakeProvider; ///< `_bFakePush` 의 가짜 제공자(DevOnline 단위가 만든다). 발송기가 빌려 쓴다
-            PushProviderManager                                                   _providerSet;
+            OnlineProviderGroup<PushProviderConfig>                               _providerSet;
             AfterDeleteAccountFunction<&PushNotificationDispatcher::eraseAccount> _afterDeleteAccount;
         };
 

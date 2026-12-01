@@ -92,7 +92,7 @@ SW_TEST_CASE_F( CrashReportTest, ReportFolderWithANonASCIINameReceivesTheFiles )
  */
 SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesKeyAndDropsOverflowSafely )
 {
-    CrashContextStore store;
+    CrashContextTable store;
 
     store.set( "RHI", "Vulkan" );
     store.set( "RHI", "DX11" );
@@ -100,13 +100,13 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesKeyAndDropsOverflowSafely
     SW_EXPECT_TRUE( store._arrEntry[0]._value.view() == string_view( "DX11" ) );
 
     // 정원을 넘겨 본다. 개수는 정원에서 멈추고 첫 항목은 그대로여야 한다.
-    for ( uint32 index = 0; index < CrashContextStore::kMaxEntry + 8; ++index )
+    for ( uint32 index = 0; index < CrashContextTable::kMaxEntry + 8; ++index )
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Key%#", index );
         store.set( string( textBuilder.view() ), "value" );
     }
-    SW_EXPECT_EQUAL( CrashContextStore::kMaxEntry, store._entryCount );
+    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, store._entryCount );
     SW_EXPECT_TRUE( store._arrEntry[0]._value.view() == string_view( "DX11" ) );
 
     // 빈 키는 아무 일도 하지 않는다.
@@ -178,7 +178,7 @@ SW_TEST_CASE_F( CrashReportTest, SessionIDIsStableAndAppearsInReportPaths )
 SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
 {
     SW_REQUIRE_FALSE( useReportFolder( "reports" ).empty() );
-    const CrashBreadcrumbStore& store = _handler.getBreadcrumbStore();
+    const CrashBreadcrumbRing& store = _handler.getBreadcrumbRing();
     for ( uint32 index = 0; index < 40; ++index )
     {
         StringBuilder<constant::buffer::kMax64> line;
@@ -187,19 +187,19 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     }
     _handler.addBreadcrumb( string( 400, 'z' ) );
 
-    utf8         arrText[CrashBreadcrumbStore::kMaxBreadcrumb * CrashBreadcrumbStore::kMaxLength]{};
+    utf8         arrText[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
     const uint32 length = store.writeText( arrText, static_cast<uint32>( sizeof( arrText ) ) );
     const string text( arrText, length );
     SW_EXPECT_TRUE( text.find( "event 8\n" ) == string::npos );
     SW_EXPECT_TRUE( text.find( "event 9\n" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "event 9\n" ) < text.find( "event 39\n" ) );
-    string truncatedLine( CrashBreadcrumbStore::kMaxLength - 1, 'z' ); // 긴 줄은 칸(널 포함)에 맞게 잘린다
+    string truncatedLine( CrashBreadcrumbRing::kMaxLength - 1, 'z' ); // 긴 줄은 칸(널 포함)에 맞게 잘린다
     truncatedLine += '\n';
     SW_EXPECT_TRUE( text.find( truncatedLine ) != string::npos );
     uint32 lineCount = 0;
     for ( const utf8 character : text )
         lineCount += character == '\n' ? 1u : 0u;
-    SW_EXPECT_EQUAL( CrashBreadcrumbStore::kMaxBreadcrumb, lineCount );
+    SW_EXPECT_EQUAL( CrashBreadcrumbRing::kMaxBreadcrumb, lineCount );
 
     _handler.writeContextFile( "breadcrumb test", nullptr, 1, 2 );
     string fileText;

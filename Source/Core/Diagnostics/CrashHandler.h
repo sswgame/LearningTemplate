@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Diagnostics/CrashContextStore.h"
+#include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -133,9 +133,9 @@ namespace sw
         /** @brief 지금까지의 진척 수입니다. 기다리는 쪽(폴트 스레드 · 시한 시그널)이 시한마다 앞의 값과 비교합니다. */
         uint32 getProgress() const { return _reportProgress.load(); }
         /** @brief 문맥 값입니다. */
-        const CrashContextStore& getContextStore() const { return _contextStore; }
+        const CrashContextTable& getContextStore() const { return _contextStore; }
         /** @brief 빵부스러기입니다. */
-        const CrashBreadcrumbStore& getBreadcrumbStore() const { return _breadcrumbStore; }
+        const CrashBreadcrumbRing& getBreadcrumbRing() const { return _breadcrumbRing; }
         /** @brief 설치돼 있으면 true 입니다. */
         bool isInstalled() const { return _bInstalled == SW_TRUE; }
 
@@ -165,8 +165,8 @@ namespace sw
         static atomic<CrashHandler*> _s_pInstalled;
 
         fixed_string<constant::buffer::kMax1024>       _reportFolder;
-        CrashContextStore                              _contextStore;
-        CrashBreadcrumbStore                           _breadcrumbStore;
+        CrashContextTable                              _contextStore;
+        CrashBreadcrumbRing                            _breadcrumbRing;
         atomic<uint32>                                 _reportDeadlineSeconds;
         atomic<uint32>                                 _reportProgress;
         atomic<CrashExtraTextWriter>                   _pExtraTextWriter;

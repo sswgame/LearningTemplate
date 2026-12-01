@@ -100,7 +100,7 @@ namespace sw
             static const utf8*   registerClassLetter( RegisterClass cls ) { return kArrRegisterClassRow[cls]._pLetter; }
             static const utf8*   glNamespaceName( GlNamespace glNamespace ) { return kArrGlNamespaceName[glNamespace]; }
 
-            static bool isSPIRV( ShaderTargetFormat target )
+            static bool isSPIRV( RHIBackend target )
             {
                 const ShaderTargetFormatInfo* const pInfo = ShaderTargetFormatTable::find( target );
                 return pInfo != nullptr && pInfo->_bSpirv != 0;
@@ -141,7 +141,7 @@ namespace sw
              * @details SPIR-V 는 읽기/쓰기 구조버퍼를 모두 StorageBuffer 로만 보고하고, 결합 이미지 샘플러는
              *          텍스처와 샘플러를 하나로 보고합니다. 그 차이는 어긋남이 아닙니다.
              */
-            static bool kindMatches( ShaderBindingKind expected, ShaderBindingKind actual, ShaderTargetFormat target )
+            static bool kindMatches( ShaderBindingKind expected, ShaderBindingKind actual, RHIBackend target )
             {
                 if ( expected == actual )
                     return true;
@@ -418,7 +418,7 @@ namespace sw
             vector<ShaderBindingValidatorIssue>* _pOutIssue{ nullptr };
             string_view                          _shaderLabel;
             string_view                          _shaderSource; ///< 셰이더 소스 에셋 경로 — 셰이더마다의 표 줄(루트 상수)을 찾는 열쇠
-            ShaderTargetFormat                   _targetFormat{};
+            RHIBackend                           _targetFormat{};
             bool                                 _bVulkan{ false };
             bool                                 _bOpenGl{ false };
             bool                                 _bDx12{ false };
@@ -699,7 +699,7 @@ namespace sw
             void validateMessageSlot( const Internal::ReflectedBinding& reflected )
             {
                 // SPIR-V 의 StorageBuffer 는 읽기 · 쓰기를 모른다(Vulkan · GL) — 다만 WebGPU 리플렉션은 띠로 정확히 가른 이름을 준다(`reflectWebGPU`).
-                const bool bAmbiguousStorage = Internal::isSPIRV( _targetFormat ) && _targetFormat != ShaderTargetFormat::WGSL_WebGPU;
+                const bool bAmbiguousStorage = Internal::isSPIRV( _targetFormat ) && _targetFormat != RHIBackend::WebGPU;
                 const bool bWritableKind     = Internal::getRegisterClassOf( reflected._kind ) == Internal::RegisterClass::UnorderedAccess ||
                                            ( bAmbiguousStorage && reflected._kind == ShaderBindingKind::StructuredBuffer );
                 if ( reflected._space != 0 || bWritableKind == false )
@@ -922,7 +922,7 @@ namespace sw
         return reservedBindings();
     }
 
-    uint32 ShaderBindingValidatorIssue::validate( const ShaderReflectionData& reflection, ShaderTargetFormat targetFormat, string_view shaderSource, string_view shaderLabel,
+    uint32 ShaderBindingValidatorIssue::validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,
                                                   vector<ShaderBindingValidatorIssue>* pOutIssue )
     {
         vector<ShaderBindingValidatorInternal::ReflectedBinding> listReflected;
@@ -933,9 +933,9 @@ namespace sw
         checks._shaderLabel  = shaderLabel;
         checks._shaderSource = shaderSource;
         checks._targetFormat = targetFormat;
-        checks._bVulkan      = ( targetFormat == ShaderTargetFormat::SPIRV_Vulkan );
-        checks._bOpenGl      = ( targetFormat == ShaderTargetFormat::SPIRV_OpenGL );
-        checks._bDx12        = ( targetFormat == ShaderTargetFormat::DXIL_D3D12 );
+        checks._bVulkan      = ( targetFormat == RHIBackend::Vulkan );
+        checks._bOpenGl      = ( targetFormat == RHIBackend::OpenGL );
+        checks._bDx12        = ( targetFormat == RHIBackend::DirectX12 );
         checks.validateReservedBindings( listReflected );
         checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );
@@ -947,20 +947,20 @@ namespace sw
         return checks._issueCount;
     }
 
-    optional<uint32> ShaderBindingValidatorIssue::findStageTextureUnitLimit( ShaderTargetFormat targetFormat )
+    optional<uint32> ShaderBindingValidatorIssue::findStageTextureUnitLimit( RHIBackend targetFormat )
     {
-#define SW_STAGE_TEXTURE_UNIT_LIMIT_ROW( shaderTarget, limit ) \
-    if ( targetFormat == ShaderTargetFormat::shaderTarget )    \
+#define SW_STAGE_TEXTURE_UNIT_LIMIT_ROW( backend, limit ) \
+    if ( targetFormat == RHIBackend::backend )            \
         return static_cast<uint32>( limit );
         SW_STAGE_TEXTURE_UNIT_LIMIT_TABLE( SW_STAGE_TEXTURE_UNIT_LIMIT_ROW )
 #undef SW_STAGE_TEXTURE_UNIT_LIMIT_ROW
         return nullopt;
     }
 
-    optional<uint32> ShaderBindingValidatorIssue::findStageStorageBufferLimit( ShaderTargetFormat targetFormat )
+    optional<uint32> ShaderBindingValidatorIssue::findStageStorageBufferLimit( RHIBackend targetFormat )
     {
-#define SW_STAGE_STORAGE_BUFFER_LIMIT_ROW( shaderTarget, limit ) \
-    if ( targetFormat == ShaderTargetFormat::shaderTarget )      \
+#define SW_STAGE_STORAGE_BUFFER_LIMIT_ROW( backend, limit ) \
+    if ( targetFormat == RHIBackend::backend )              \
         return static_cast<uint32>( limit );
         SW_STAGE_STORAGE_BUFFER_LIMIT_TABLE( SW_STAGE_STORAGE_BUFFER_LIMIT_ROW )
 #undef SW_STAGE_STORAGE_BUFFER_LIMIT_ROW

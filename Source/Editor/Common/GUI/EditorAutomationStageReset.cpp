@@ -15,9 +15,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
-#include "Engine/Automation/Scenario/AutomationStageResetRegistry.h"
-
 #include "imgui_internal.h"
+
+#include "EngineDev/Automation/AutomationStageResetRegistry.h"
 
 namespace sw::editor
 {

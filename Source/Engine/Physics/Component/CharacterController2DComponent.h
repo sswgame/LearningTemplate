@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStoreSubsystem` 의 캐릭터 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
         CharacterController2DComponent();
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterController2DComponent() override;
@@ -120,7 +120,7 @@ namespace sw
 
         SW_TRANSIENT PhysicsCharacterHandle     _character;
         SW_TRANSIENT PhysicsCharacterState2D    _state;
-        PhysicsCommandPage<CharacterCommand2D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 점프 대기(`PhysicsPoseStoreSubsystem::getCommandStore`)
+        PhysicsCommandPage<CharacterCommand2D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
         SW_TRANSIENT uint32                     _commandSlot;  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
         SW_TRANSIENT float2                     _previousPosition;
         SW_TRANSIENT float3                     _worldPosition;      ///< 트랜스폼에서 마지막으로 읽은 월드 자리(Z 를 쓴다). 변경 번호가 같으면 그대로다

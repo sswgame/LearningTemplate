@@ -1,21 +1,19 @@
 /**
  * @file GPUVertexAnimationPool.h
  * @brief 정점 애니메이션(VAT) 테이블들을 구조 버퍼 하나(g_SwVertexAnimation, t10)에 모으는 풀입니다. 렌더 스레드가 소유합니다.
- * @details 테이블은 베이크하고 나면 변하지 않아(`MeshVertexAnimation`) 집합이 바뀔 때만 올립니다 — 구간 할당기(`SpanAllocator`)로 테이블마다 구간을 내주어 새로 들어온 테이블의 구간만 올리고, 빠진 테이블의 구간은 미뤄 돌려받습니다(다 차면 크게 다시 만들어 전부 올립니다). 메시마다 헤더 원소(프레임 수, 프레임율, 정점 수,
+ * @details 테이블은 베이크하고 나면 변하지 않아(`MeshVertexAnimation`) 집합이 바뀔 때만 올립니다. 구간 풀(`GPUSpanPool`)이 테이블마다 구간을 내주어 새로 들어온 테이블의 구간만 올리고, 빠진 테이블의 구간은 미뤄 돌려받습니다(다 차면 크게 다시 만들어 전부 올립니다). 메시마다 헤더 원소(프레임 수, 프레임율, 정점 수,
  *          반복) 하나와 프레임 × 정점 원소가 이어지고, 배치는 헤더 원소 번호를 배치 테이블에 싣습니다(`GPUMeshBatchBinding::_vertexAnimationBase`).
  *          같은 테이블을 나누는 메시들은 한 구간을 씁니다.
  */
 #pragma once
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 
-#include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Graphics/RHI/SpanAllocator.h"
+#include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw
 {
@@ -49,59 +47,46 @@ namespace sw
         uint32 getBaseOf( const Mesh* pMesh ) const;
         /** @brief 테이블 버퍼입니다. 정점 셰이더가 SRV 로 읽습니다. */
         const RHIStructuredBuffer& getBuffer() const { return _table; }
-        /** @brief 테이블의 단어(uint32) 수입니다. 셰이더의 범위 검사 값입니다. */
-        uint32 getWordCount() const { return _wordCount; }
+        /** @brief 테이블의 단어(uint32) 수(구간 할당기 용량)입니다. 셰이더의 범위 검사 값입니다. */
+        uint32 getWordCount() const { return _spans.getAllocator( 0 ).getCapacity(); }
         /** @brief 업로드한 테이블 수입니다(같은 테이블을 나누는 메시는 하나로 셉니다). */
-        uint32 getAnimationCount() const { return static_cast<uint32>( _mapEntry.size() ); }
+        uint32 getAnimationCount() const { return static_cast<uint32>( _spans.getEntries().size() ); }
         /** @brief 버퍼를 놓습니다. */
         void release( IRHIDevice* pDevice );
 
     private:
         /// @brief 풀 상한(단어 수, 단어 하나 = 4바이트이며 256MB)입니다. 넘는 테이블은 싣지 않고 오류를 남기며 그 메시는 그리지 않습니다(바인드 포즈로 대신 그리지 않는다).
         static constexpr uint32 kMaxWordCount = 64u * 1024u * 1024u;
+        /// @brief 버퍼의 최소 용량(단어 수, 64KB)입니다. 작은 테이블 하나가 들어올 때마다 다시 만들지 않게 합니다(정점 풀 · 모프 풀의 최소 용량과 같은 자리).
+        static constexpr uint32 kMinWordCount = 16u * 1024u;
 
-        /// @brief 테이블 하나의 구간입니다. 같은 테이블을 나누는 메시는 `_refCount` 로 센다.
-        struct Entry
+        /**
+         * @brief 구간 풀 정책입니다. 테이블 내용 토큰(`MeshVertexAnimation::_contentID`)마다 구간 하나(머리 단어 + 원소 단어)입니다.
+         * @details 키가 테이블 주소면 지운 테이블 자리에 새로 생긴 테이블을 옛 것으로 보고 옛 구간을 내준다(ABA). 언리얼은 `FObjectKey`(객체 번호 + 일련번호), 유니티는 세션 안에서
+         *          다시 쓰지 않는 InstanceID 로 GPU 상주 자원의 주인을 가리킨다. 여기서는 표가 만들 때 받는 토큰이 그 자리다.
+         */
+        struct SpanPolicy
         {
-            uint32 _base{ kInvalidBase };
-            uint32 _wordCount{ 0 };
-            uint32 _refCount{ 0 };
+            using Key = IdentityToken;
+            struct Payload
+            {
+                const MeshVertexAnimation* _pAnimation{ nullptr }; ///< 이번 `rebuild` 에서 본 표(그 호출 동안만 따라간다)
+            };
+            static constexpr uint32 kSpanCount      = 1u;
+            static constexpr uint32 kAllocatorCount = 1u;
+            static constexpr uint32 getAllocatorOf( uint32 ) { return 0u; }
         };
-        /// @brief 메시 내용 하나가 어느 테이블을 올렸는지입니다(키가 내용 토큰 — 토큰이 달라지면 새 기록이다).
-        struct MeshRecord
-        {
-            const MeshVertexAnimation* _pAnimation{ nullptr };
-        };
-
-        /// @brief 이번 목록에서 VAT 가 있는 메시 하나입니다.
-        struct VertexAnimationMeshRequest
-        {
-            const MeshVertexAnimation* _pAnimation{ nullptr };
-            IdentityToken              _contentID{};
-        };
+        using SpanPool = GPUSpanPool<SpanPolicy>;
+        using Entry    = SpanPool::Entry;
 
         /** @brief 테이블 하나(머리 단어 + 원소)를 @p base 에 올립니다. */
         void uploadEntry( const RHIUploadPhase& phase, const MeshVertexAnimation& animation, uint32 base );
-        /**
-         * @brief @p listWanted 의 @p listIndex 번째들을 풀에 둡니다 — 이미 있는 테이블은 나누고, 없으면 구간을 받아 올립니다.
-         * @return 구간이 모자라면 false 입니다(그때까지 둔 것은 남는다 — 부르는 쪽이 크게 다시 만든다). 상한을 넘는 테이블은 오류를 남기고 그 메시만 뺀다.
-         */
-        [[nodiscard]] bool placeWanted( const RHIUploadPhase& phase, const vector<VertexAnimationMeshRequest>& listWanted, const vector<size_t>& listIndex );
-        /** @brief 메시 → 머리 단어 번호 표를 기록에서 다시 만든다. */
-        void refreshBases();
-        /** @brief 버퍼 · 구간 할당기를 @p capacity 단어로 다시 만들고 모든 기록을 비웁니다. 못 만들면 풀을 비우고 false 입니다. */
-        [[nodiscard]] bool resetStorage( IRHIDevice* pDevice, uint32 capacity );
+        /** @brief 새 버퍼를 만들고 살아 있는 테이블을 앞에서부터 다시 올립니다. 못 만들면 자리를 모두 지우고 다음 rebuild 가 다시 시도한다. */
+        void repack( const RHIUploadPhase& phase );
 
     private:
-        RHIStructuredBuffer _table;
-        SpanAllocator       _allocator;
-        /// @brief 테이블 → 구간입니다. 주소 키지만 남은 항목은 살아 있는 기록(그 메시가 테이블을 든다)이 가리키는 것뿐이다 — 아무도 가리키지 않는 항목은 재구성이 새 테이블을 두기 전에 지운다.
-        unordered_map<const MeshVertexAnimation*, Entry> _mapEntry;
-        /// @brief 메시 내용 토큰 → 기록 · 머리 단어 번호입니다. 키가 토큰을 들어 지운 메시의 주소가 새 메시의 키로 다시 쓰이지 않는다.
-        unordered_map<IdentityToken, MeshRecord> _mapRecord;
-        unordered_map<IdentityToken, uint32>     _mapBase;
-        vector<IdentityToken>                    _listBuiltContentID;
-        RHIFence                                 _gpuFence;       ///< 반납한 구간의 대기 키(재구성마다 낸 펜스 값)를 내고 GPU 가 끝낸 값을 안다
-        uint32                                   _wordCount{ 0 }; ///< 버퍼가 담는 단어 수(구간 할당기 용량)입니다. 셰이더 범위 검사 값이다
+        RHIStructuredBuffer   _table;
+        SpanPool              _spans;              ///< 테이블 내용 토큰 → 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
+        vector<IdentityToken> _listBuiltContentID; ///< 지난 rebuild 의 메시 내용 토큰(받은 그대로, VAT 없는 메시 포함)
     };
 } // namespace sw

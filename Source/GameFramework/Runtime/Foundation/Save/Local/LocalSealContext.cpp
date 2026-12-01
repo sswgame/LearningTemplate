@@ -91,7 +91,7 @@ namespace sw
                     return LocalStoreResult::Invalid; // 등록되지 않은 코덱으로 쓰지 않는다(읽을 수 없는 슬롯이 된다)
                 vector<uint8> compressed( pCodec->compressBound( bodySize ) );
                 size_t        compressedSize = 0;
-                if ( pCodec->compress( pBody, bodySize, compressed.data(), compressed.size(), compressedSize ) == false || compressedSize >= bodySize )
+                if ( pCodec->compress( pBody, bodySize, compressed.data(), compressed.size(), compressedSize, 0 ) == false || compressedSize >= bodySize )
                     return LocalStoreResult::Ok;
                 compressed.resize( compressedSize );
                 outBytes = std::move( compressed );

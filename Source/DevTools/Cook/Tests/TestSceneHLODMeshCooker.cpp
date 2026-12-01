@@ -49,13 +49,13 @@ namespace
         /** @brief 10 m 셀 스트리밍 씬 — 셀 (0,0) 에 상자 · 공, 셀 (2,0) 에 상자 둘을 놓고 합치는 상한이 2 다. 나눈 문서를 돌려줍니다. */
         static bool loadSplitScene( const test::ScopedScratchDomain& domain, SceneDocument& outDoc )
         {
-            StringBuilder<constant::buffer::kMax4096> entities;
-            entities.append( "<entities>" );
-            for ( const string& entity : { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) } )
+            StringBuilder<constant::buffer::kMax4096> sceneObjects;
+            sceneObjects.append( "<entities>" );
+            for ( const string& sceneObject : { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) } )
             {
-                entities.append( entity );
+                sceneObjects.append( sceneObject );
             }
-            entities.append( "</entities>" );
+            sceneObjects.append( "</entities>" );
             test::SceneSettingsFixture settings{};
             settings._bStreaming                   = true;
             settings._maxCellLoadsPerFrame         = 8;
@@ -63,7 +63,7 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = "_hlodMergeMaxInstanceCount=\"2\"";
-            const string scene                     = test::makeMinimalSceneXML( "HLODMesh", entities.view(), settings );
+            const string scene                     = test::makeMinimalSceneXML( "HLODMesh", sceneObjects.view(), settings );
             return FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
                    SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), outDoc, "hlodmesh.scene.xml" );
         }

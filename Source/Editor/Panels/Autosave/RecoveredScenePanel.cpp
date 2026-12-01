@@ -14,7 +14,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Autosave/Model/RecoveredSceneViewModel.h"
@@ -138,12 +138,12 @@ namespace sw::editor
                         restoreIndex = rowIndex;
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreTooltip" ) );
-                EditorSelfTestMarks::recordFormat( "recoveredWork.restore.%#", rowIndex );
+                EditorAutomationMarks::recordFormat( "recoveredWork.restore.%#", rowIndex );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
                     discardIndex = rowIndex;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardTooltip" ) );
-                EditorSelfTestMarks::recordFormat( "recoveredWork.discard.%#", rowIndex );
+                EditorAutomationMarks::recordFormat( "recoveredWork.discard.%#", rowIndex );
             }
         }
         if ( restoreIndex != MathUtil::kMaxUInt32 )
@@ -197,12 +197,12 @@ namespace sw::editor
                         restoreIndex = rowIndex;
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreDocumentTooltip" ) );
-                EditorSelfTestMarks::recordFormat( "recoveredWork.restoreDocument.%#", rowIndex );
+                EditorAutomationMarks::recordFormat( "recoveredWork.restoreDocument.%#", rowIndex );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
                     discardIndex = rowIndex;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardDocumentTooltip" ) );
-                EditorSelfTestMarks::recordFormat( "recoveredWork.discardDocument.%#", rowIndex );
+                EditorAutomationMarks::recordFormat( "recoveredWork.discardDocument.%#", rowIndex );
             }
         }
         if ( restoreIndex != MathUtil::kMaxUInt32 )

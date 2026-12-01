@@ -6,10 +6,6 @@
  */
 #include "lighting.hlsli"
 
-// 머티리얼 셰이더가 없는 배치의 표면 — 거친 유전체다(terrain · foliage 와 같은 값).
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
-
 // 훅 선택(material_shader.hlsli) — 머티리얼 없음. G버퍼 패스는 조명을 계산하지 않으므로(디퍼드 조명 패스가 한다) 조명 훅은 "조명 없음"을 고른다.
 #define SW_MATERIAL_NONE
 #define SW_MATERIAL_UNLIT
@@ -21,8 +17,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo    = context._color;
     surface._normal    = context._normal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     return surface;
 }
 

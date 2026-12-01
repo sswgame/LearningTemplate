@@ -21,7 +21,7 @@
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 #include "ModuleManager/Host/IHostDevLayer.h"
 
@@ -31,10 +31,10 @@ namespace sw
     class GenericWindow;
 
     /**
-     * @brief 모듈 맡김 칸(`IModuleStateStore`)의 호스트 구현입니다 — 프로세스 동안 이름 붙은 바이트 묶음을 든다.
-     * @details 부팅 열이 소유하고 호스트 범위에 `IModuleStateStore` 로 건다(`HostLaunch::initializeHostScope`). 계약이 ModuleAPI 에 있어 엔진은 이 칸을 모른다.
+     * @brief 모듈 맡김 칸(`IModuleStateTable`)의 호스트 구현입니다 — 프로세스 동안 이름 붙은 바이트 묶음을 든다.
+     * @details 부팅 열이 소유하고 호스트 범위에 `IModuleStateTable` 로 건다(`HostLaunch::initializeHostScope`). 계약이 ModuleAPI 에 있어 엔진은 이 칸을 모른다.
      */
-    class SW_MODULEMANAGER_API ModuleStateStore final : public IModuleStateStore
+    class SW_MODULEMANAGER_API ModuleStateTable final : public IModuleStateTable
     {
     public:
         void               store( string_view key, vector<uint8>&& bytes ) override;
@@ -145,8 +145,8 @@ namespace sw
         SubsystemCollection _host;
         /** @brief 호스트 범위의 모듈 라이브러리 창구입니다(`_host` 소유 — 빌려 쓴다). */
         ModuleLoaderSubsystem* _pModuleLoader;
-        /** @brief 모듈이 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 칸입니다(편집기의 되돌리기 기록 · 선택, 키트의 실행 상태). 호스트 범위에 `IModuleStateStore` 로 건다. */
-        ModuleStateStore _stateStore;
+        /** @brief 모듈이 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 칸입니다(편집기의 되돌리기 기록 · 선택, 키트의 실행 상태). 호스트 범위에 `IModuleStateTable` 로 건다. */
+        ModuleStateTable _stateStore;
         /** @brief 개발 계층입니다. 엔진보다 앞에 선언해 나중에 사라진다. */
         unique_ptr<IHostDevLayer>     _pDevLayer;
         Engine                        _engine;

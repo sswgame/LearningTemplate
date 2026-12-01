@@ -750,7 +750,7 @@ namespace
             return string( resultBuilder.view() );
         }
 
-        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_listKit": [ { "_name": "testLogin" } ] })";
+        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_mapKit": { "testLogin": {} } })";
 
         /** @brief 일을 맡기고 끝날 때까지 조립을 돌립니다. */
         template <typename TFunction>

@@ -99,7 +99,7 @@ namespace sw
      * @struct CookJobDesc
      * @brief 작업 키에 들어가는 쿠커 쪽 값입니다.
      * @details `_output` 은 같은 입력에서 만드는 출력을 가른다 — 문화권마다의 번역 표 · 클립마다의 정점 애니메이션은 입력이 똑같아, 이 칸이 없으면 한 DDC 열쇠에 서로 다른 바이트를
-     *          번갈아 썼다. `CookStore` 가 출력마다 채운다(`forOutput`). 요청 하나가 출력 하나이고 설정 해시가 그 요청인 작업(셰이더)은 비운다.
+     *          번갈아 썼다. `CookCache` 가 출력마다 채운다(`forOutput`). 요청 하나가 출력 하나이고 설정 해시가 그 요청인 작업(셰이더)은 비운다.
      */
     struct CookJobDesc
     {
@@ -107,7 +107,7 @@ namespace sw
         uint64 _codeDigest{ 0 };   ///< 쿠커 코드의 지문(`CookCodeDigest::find`) — 코드가 바뀌면 그 쿠커의 결과가 모두 다시 베이크된다. 사람이 올리는 번호가 없다
         string _target;            ///< 대상 플랫폼 · 백엔드(예: "Windows")
         uint64 _settingsHash{ 0 }; ///< 쿠킹 설정의 해시(설정이 없으면 0 을 명시한다)
-        string _output{};          ///< 이 작업이 만드는 출력의 이름(`CookStore` 가 채운다)
+        string _output{};          ///< 이 작업이 만드는 출력의 이름(`CookCache` 가 채운다)
 
         /**
          * @brief 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키).

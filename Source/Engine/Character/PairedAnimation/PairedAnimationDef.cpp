@@ -113,7 +113,7 @@ namespace sw
         const bool  bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
         XMLDocument document;
         XMLNode     root = document.appendRoot( PairedAnimationDefInternal::kRootName );
-        root.appendAttribute( "duration", CharacterDataReader::formatFloat( content._duration ).c_str() );
+        root.appendAttribute( "durationSeconds", CharacterDataReader::formatFloat( content._duration ).c_str() );
         for ( const PairedAnimationRoleDef& role : content._listRole )
         {
             XMLNode node = root.appendChild( "Role" );
@@ -225,11 +225,10 @@ namespace sw
     void PairedAnimationDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         PairedAnimationRootParams rootParams;
-        (void)reader.readProperties( root, rootParams ); // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
-        _content._duration = rootParams._duration;
-        PairedAnimationDefInternal::requireFinite( reader, root, "duration", _content._duration );
-        if ( _content._duration <= 0.0f )
-            reader.addError( "Character.PairedDurationInvalid", root, "attribute 'duration' must be positive" );
+        (void)reader.readProperties( root, rootParams );                     // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+        _content._duration = rootParams._durationSeconds.toSecondsFloat32(); // 타임라인 위 시각(클립 · 알림)이 float 초라 같은 축으로 둔다
+        if ( rootParams._durationSeconds <= Duration::zero() )
+            reader.addError( "Character.PairedDurationInvalid", root, "attribute 'durationSeconds' must be positive" );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Role" ) )

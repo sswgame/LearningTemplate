@@ -10,6 +10,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tool_policy  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Scripts"))
+from common.verify_config import read_verify_number  # noqa: E402  Verify.json 읽기는 Scripts 의 한 곳
+
 
 class ToolPolicyTest(unittest.TestCase):
     def setUp(self):
@@ -77,8 +80,7 @@ class ToolPolicyTest(unittest.TestCase):
         """호출 하나의 지연(빈 입력 20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다 — 기계 · 부하마다 달라
         판정은 바꾸지 않는다. 넘으면 `py -3 -I -S`(site 를 읽지 않는다)와 PostToolUse 매처 좁히기를 본다(docs/NEXT.md 측정 Scripts)."""
         here = os.path.dirname(os.path.abspath(__file__))
-        with open(os.path.join(here, "..", "..", "Config", "Dev", "Verify.json"), encoding="utf-8") as stream:
-            budget = json.load(stream)["_hookBudgetMilliseconds"]
+        budget = read_verify_number("_hookBudgetMilliseconds")
         list_milliseconds = []
         for _ in range(20):
             started = time.perf_counter()

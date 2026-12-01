@@ -38,7 +38,7 @@ namespace sw
         }
     } // namespace
 
-    void CrashContextStore::set( string_view key, string_view value )
+    void CrashContextTable::set( string_view key, string_view value )
     {
         if ( key.empty() )
             return;
@@ -60,12 +60,12 @@ namespace sw
         ++_entryCount;
     }
 
-    void CrashBreadcrumbStore::add( string_view text )
+    void CrashBreadcrumbRing::add( string_view text )
     {
         _ring.push( fixed_string<kMaxLength>( text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 ) ) );
     }
 
-    uint32 CrashBreadcrumbStore::writeText( utf8* pOutText, uint32 capacity ) const
+    uint32 CrashBreadcrumbRing::writeText( utf8* pOutText, uint32 capacity ) const
     {
         if ( pOutText == nullptr || capacity == 0 )
             return 0;
@@ -87,7 +87,7 @@ namespace sw
     CrashHandler::CrashHandler()
         : _reportFolder{}
         , _contextStore{}
-        , _breadcrumbStore{}
+        , _breadcrumbRing{}
         , _reportDeadlineSeconds{ kDefaultReportDeadlineSeconds }
         , _reportProgress{ 0 }
         , _pExtraTextWriter{ nullptr }
@@ -153,7 +153,7 @@ namespace sw
 
     void CrashHandler::addBreadcrumb( string_view text )
     {
-        _breadcrumbStore.add( text );
+        _breadcrumbRing.add( text );
     }
 
     Subscription CrashHandler::bindExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser )
@@ -243,8 +243,8 @@ namespace sw
 
     void CrashHandler::writeBreadcrumbFile() const
     {
-        utf8         arrText[CrashBreadcrumbStore::kMaxBreadcrumb * CrashBreadcrumbStore::kMaxLength]{};
-        const uint32 length = _breadcrumbStore.writeText( arrText, static_cast<uint32>( sizeof( arrText ) ) );
+        utf8         arrText[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
+        const uint32 length = _breadcrumbRing.writeText( arrText, static_cast<uint32>( sizeof( arrText ) ) );
         if ( length == 0 )
             return;
         utf8 arrPath[constant::buffer::kMax1024]{};

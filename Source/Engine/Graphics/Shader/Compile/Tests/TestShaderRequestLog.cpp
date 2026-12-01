@@ -19,7 +19,7 @@ namespace
     /** @brief 의존 키를 보지 않는 케이스가 적는 키입니다. */
     constexpr uint64 kDependencyKey = 0x1234;
 
-    ShaderCompileDesc makeRequestDesc( const utf8* pSource, ShaderTargetFormat format )
+    ShaderCompileDesc makeRequestDesc( const utf8* pSource, RHIBackend format )
     {
         ShaderCompileDesc desc;
         desc._source       = ShaderSourceID{ pSource };
@@ -59,11 +59,11 @@ namespace
 SW_TEST_CASE( ShaderRequestLogTest, DedupesPerFormatAndKeepsDefineOrder )
 {
     ShaderRequestLog requestLog;
-    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey ) );
-    SW_EXPECT_FALSE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey ) );
-    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey ) );
+    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::Vulkan ), kDependencyKey ) );
+    SW_EXPECT_FALSE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::Vulkan ), kDependencyKey ) );
+    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::DirectX11 ), kDependencyKey ) );
 
-    ShaderCompileDesc first   = makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXBC_D3D11 );
+    ShaderCompileDesc first   = makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::DirectX11 );
     first._listDefine         = { makeDefine( "SW_A", "1" ), makeDefine( "SW_B", "2" ) };
     ShaderCompileDesc swapped = first;
     swapped._listDefine       = { makeDefine( "SW_B", "2" ), makeDefine( "SW_A", "1" ) };
@@ -77,14 +77,14 @@ SW_TEST_CASE( ShaderRequestLogTest, DedupesPerFormatAndKeepsDefineOrder )
  */
 SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
 {
-    ShaderCompileDesc withDefine = makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXIL_D3D12 );
+    ShaderCompileDesc withDefine = makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::DirectX12 );
     withDefine._stage            = ShaderStage::Compute;
     withDefine._entryPoint       = "CSMain";
     withDefine._listDefine       = { makeDefine( "SW_SKINNED", "1" ), makeDefine( "SW_LAYERS", "4" ) };
 
     ShaderRequestLog first;
     (void)first.add( withDefine, kDependencyKey );
-    (void)first.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ), kDependencyKey );
+    (void)first.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::OpenGL ), kDependencyKey );
     const string text = first.makeText();
 
     ShaderRequestLog reread;
@@ -92,15 +92,15 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
     SW_EXPECT_EQUAL( text, reread.makeText() );
 
     ShaderRequestLog other;
-    (void)other.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ), kDependencyKey );
-    (void)other.add( makeRequestDesc( "engine/shaders/canvas.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey );
+    (void)other.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::OpenGL ), kDependencyKey );
+    (void)other.add( makeRequestDesc( "engine/shaders/canvas.hlsl", RHIBackend::DirectX11 ), kDependencyKey );
     SW_REQUIRE_TRUE( other.mergeText( text ).has_value() );
     SW_EXPECT_EQUAL( size_t( 3 ), other.size() );
 
     bool bFound = false;
     for ( const ShaderCompileDesc& desc : reread.collectDescs() )
     {
-        if ( desc._targetFormat != ShaderTargetFormat::DXIL_D3D12 )
+        if ( desc._targetFormat != RHIBackend::DirectX12 )
             continue;
         bFound = true;
         SW_EXPECT_EQUAL( withDefine._source.str(), desc._source.str() );
@@ -121,7 +121,7 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
 SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd )
 {
     ShaderRequestLog requestLog;
-    (void)requestLog.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey );
+    (void)requestLog.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::Vulkan ), kDependencyKey );
 
     string badLine{ ShaderRequestLog::kHeaderLine };
     badLine += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\t#0000000000001234\nnot-a-format\tps\tengine/shaders/canvas.hlsl\tPSMain\t#0000000000001234\n";
@@ -145,10 +145,10 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     SW_EXPECT_EQUAL( size_t( 0 ), missing->size() );
 
     ShaderRequestLog dx11Child;
-    (void)dx11Child.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey );
+    (void)dx11Child.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::DirectX11 ), kDependencyKey );
     ShaderRequestLog vkChild;
-    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey );
-    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
+    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::Vulkan ), kDependencyKey );
+    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::DirectX11 ), kDependencyKey ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
@@ -167,9 +167,9 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
     const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
     SW_REQUIRE_TRUE( resolver.has_value() );
     vector<ShaderCompileDesc> listDesc = {
-        makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::DXIL_D3D12 ),
-        makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", ShaderTargetFormat::DXIL_D3D12 ),
-        makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", ShaderTargetFormat::SPIRV_Vulkan ),
+        makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", RHIBackend::DirectX12 ),
+        makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", RHIBackend::DirectX12 ),
+        makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", RHIBackend::Vulkan ),
     };
     vector<string> listMissing;
     ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
@@ -186,7 +186,7 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
  */
 SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
 {
-    const ShaderCompileDesc desc        = makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXIL_D3D12 );
+    const ShaderCompileDesc desc        = makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::DirectX12 );
     const uint64            recordedKey = makeDependencyKey( "#include \"gpu_message.hlsli\"\n", "// old header\n" );
     const uint64            includeKey  = makeDependencyKey( "#include \"gpu_message.hlsli\"\n", "#error \"new check\"\n" );
     SW_REQUIRE_TRUE( recordedKey != includeKey );
@@ -197,8 +197,8 @@ SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
     SW_REQUIRE_TRUE( reread.mergeText( recorded.makeText() ).has_value() );
     SW_EXPECT_TRUE( reread.isStale( desc, includeKey ) );
     SW_EXPECT_FALSE( reread.isStale( desc, recordedKey ) );
-    SW_EXPECT_FALSE( reread.isStale( desc, 0 ) );                                                                                            // 입력을 풀기 전에 진 컴파일
-    SW_EXPECT_FALSE( reread.isStale( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), includeKey ) ); // 기록에 없는 요청
+    SW_EXPECT_FALSE( reread.isStale( desc, 0 ) );                                                                              // 입력을 풀기 전에 진 컴파일
+    SW_EXPECT_FALSE( reread.isStale( makeRequestDesc( "engine/shaders/forward_lit.hlsl", RHIBackend::Vulkan ), includeKey ) ); // 기록에 없는 요청
 
     ShaderRequestLog newer;
     (void)newer.add( desc, includeKey );

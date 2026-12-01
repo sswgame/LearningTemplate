@@ -56,7 +56,6 @@ namespace sw
     class RHIComputeBindingLog;
     class RHIContractValidator;
     class ConstantBufferPagePool;
-    enum class ShaderTargetFormat : uint8;
 
     class AsyncBufferReadback;
     class CanvasGlyphAtlasTexture;
@@ -173,7 +172,9 @@ namespace sw
 
     /**
      * @struct RHINativeHandles
-     * @brief 백엔드 위에서 동작하는 외부 라이브러리(에디터의 ImGui 렌더러 백엔드)에 넘길 네이티브 핸들 묶음입니다.
+     * @brief 백엔드 위에서 동작하는 외부 라이브러리에 넘길 네이티브 핸들 묶음입니다(읽기 · 진단용).
+     * @details 큐 제출 잠금은 넘기지 않는다. Vulkan 그래픽스 큐 제출은 복사 큐 업로드의 acquire 를 앞에 끼우는 `VulkanRHIDevice::submitToGraphicsQueue` 한 곳만 지나야 하므로
+     *          바깥이 큐에 직접 내는 길을 두지 않는다. 에디터 UI 도 ImGui 렌더러 백엔드 대신 RHI 로 그린다(`editor::ImGuiRenderer`).
      * @details 모듈 경계(EditorModule, Engine, RHI_*)를 넘는 것은 이 POD 하나뿐이다. 구체 디바이스 클래스의 레이아웃이나 vtable 은 넘지 않는다.
      *          호출하는 쪽은 자기가 컴파일된 버전 번호(`_version`)와 크기(`_byteSize`)를 기본값 그대로 실어 보낸다.
      *          `IRHIDevice::queryNativeHandles` 는 이 값이 Engine 의 것과 다르면 채우지 않고 거절한다. 모두 `void*` 라 백엔드 헤더가 필요 없다.
@@ -189,7 +190,6 @@ namespace sw
         void*      _pDevice{ nullptr };                     ///< `getNativeDevice()` 와 같은 값(VkDevice, ID3D12Device, ID3D11Device, GL 표시 장치)
         void*      _pGraphicsQueue{ nullptr };              ///< `getNativeCommandQueue()` 와 같은 값(VkQueue, ID3D12CommandQueue)
         void*      _pRenderPass{ nullptr };                 ///< 백버퍼 렌더 패스(VkRenderPass, Vulkan)
-        void*      _pQueueMutex{ nullptr };                 ///< 그래픽스 큐 제출 잠금(`sw::mutex*`, Vulkan). 큐는 외부 동기화 대상이라 외부 라이브러리가 이 큐에 제출하거나 대기할 때 잡아야 한다.
         uint32     _queueFamily{ 0 };                       ///< 그래픽스 큐 패밀리 인덱스(Vulkan)
         uint32     _minImageCount{ 0 };                     ///< 스왑체인 최소 이미지 수(Vulkan)
         uint32     _imageCount{ 0 };                        ///< 스왑체인 이미지 수(Vulkan)
@@ -326,6 +326,8 @@ namespace sw
         void flushRenderThread();
         /** @brief `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적)입니다. 씬 활성화 · 에셋 핫 리로드 · 캡처가 늘리지 않는지 시나리오가 본다(감시 값 `RHI.GPUIdleWaits`). */
         const DevCounter& getGPUIdleWaitCount() const;
+        /** @brief 텍스처 업로드를 전용 복사 큐에 낸 횟수(누적)입니다(능력 `_bCopyQueue` 가 참인 장치만 늘어난다, 감시 값 `RHI.CopyQueueSubmits`). */
+        const DevCounter& getCopyQueueSubmitCount() const;
 
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝난 뒤에 @p releaseDelegate 를 부릅니다. 프레임 밖이면 다음에 제출하는 프레임을 기준으로 합니다.
@@ -1019,7 +1021,7 @@ namespace sw
          * @brief 자원 공통 입구가 읽을 셰이더 형식과 기동 능력을 적습니다. `initialize` 가 백엔드 초기화 뒤 한 번 부르고, `initialize` 를 부르지 않는 테스트 가짜가 직접 부른다.
          * @details 묶기 전의 PSO 생성은 오류다. 묶기 전의 버퍼 갱신 · 텍스처 전송(백엔드 기동)은 프레임이 없어 볼 순서가 없고, 메모리 추적 · 예산 셈도 하지 않는다.
          */
-        void bindResourceFront( ShaderTargetFormat shaderTargetFormat, const RHICapabilities& startupCapabilities );
+        void bindResourceFront( RHIBackend shaderTargetFormat, const RHICapabilities& startupCapabilities );
         /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
         void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
 
@@ -1034,8 +1036,6 @@ namespace sw
 
         /** @brief 현재 RHI 백엔드 종류를 반환합니다. */
         virtual RHIBackend getBackendType() const = 0;
-        /** @brief 이 장치가 읽는 셰이더 바이트코드 형식입니다(백엔드 표 `RHIBackendInfo::_shaderTarget`). 렌더러가 백엔드 종류로 갈라 묻지 않게 한다. */
-        ShaderTargetFormat getShaderTargetFormat() const;
 
         /**
          * @brief 셰이더가 디스크립터 인덱스로 텍스처를 샘플링할 수 있는지 반환합니다(DX12 텍스처 배열 테이블, Vulkan 디스크립터 인덱싱).
@@ -1379,6 +1379,8 @@ namespace sw
         void releaseCompletedFrames() { _releaseQueue.releaseCompleted( _frameFenceRing.getCompletedSerial() ); }
         /** @brief 끝난 전송(`_transferSerials` 의 워터마크)을 기다리던 해제를 다음 프레임 펜스로 넘깁니다(어느 스레드든). */
         void releaseCompletedTransfers() { _transferReleaseQueue.releaseCompleted( _transferSerials.getWatermark() ); }
+        /** @brief 업로드 하나를 복사 큐에 냈다고 셉니다(`getCopyQueueSubmitCount`). 백엔드의 전송 제출이 부른다. */
+        void recordCopyQueueSubmit();
         /** @brief 끝났는지 모른 채 남은 해제를 모두 부릅니다(백엔드 종료가 네이티브 장치를 부수기 앞에). */
         void abandonReleases();
         /**
@@ -1638,6 +1640,6 @@ namespace sw
         unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;   ///< PSO 핸들(packed) → 셰이더 사실
         mutable shared_mutex                         _bufferKindMutex;         ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다
         unordered_map<uint64, RHIBufferKind>         _mapBufferKind;           ///< 산 버퍼 핸들(packed) → 만든 입구의 종류
-        ShaderTargetFormat                           _shaderTargetFormat{};    ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
+        RHIBackend                                   _shaderTargetFormat{};    ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw
