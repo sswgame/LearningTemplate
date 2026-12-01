@@ -26,14 +26,14 @@ namespace sw
         struct VehicleSeatComponentInternal
         {
             /** @brief 시야각 킥의 모양입니다(오르기 · 버티기 · 내리기). 크기는 좌석 반응 데이터가 정한다. */
-            static constexpr float32 kKickAttack  = 0.08f;
-            static constexpr float32 kKickHold    = 0.15f;
-            static constexpr float32 kKickRelease = 0.5f;
+            static constexpr Duration kKickAttackSeconds  = Duration::fromSeconds( 0.08 );
+            static constexpr Duration kKickHoldSeconds    = Duration::fromSeconds( 0.15 );
+            static constexpr Duration kKickReleaseSeconds = Duration::fromSeconds( 0.5 );
             /** @brief 충격 흔들림의 길이 · 진동수 · 감쇠 · 회전 비율입니다. */
-            static constexpr float32 kBumpDuration      = 0.35f;
-            static constexpr float32 kBumpFrequency     = 35.0f;
-            static constexpr float32 kBumpDecay         = 0.12f;
-            static constexpr float32 kBumpRotationScale = 0.6f;
+            static constexpr Duration kBumpSeconds       = Duration::fromSeconds( 0.35 );
+            static constexpr float32  kBumpFrequency     = 35.0f;
+            static constexpr Duration kBumpDecaySeconds  = Duration::fromSeconds( 0.12 );
+            static constexpr float32  kBumpRotationScale = 0.6f;
 
             /** @brief 행벡터 행렬의 행 @p row(0 오른쪽, 1 위, 2 앞)를 단위 축으로 냅니다. */
             static float3 makeAxis( const float4x4& matrix, int32 row )
@@ -235,19 +235,19 @@ namespace sw
             if ( _pendingFieldOfViewKick != 0.0f )
             {
                 CameraFieldOfViewKickDef kick;
-                kick._amount      = _pendingFieldOfViewKick;
-                kick._attackTime  = Internal::kKickAttack;
-                kick._holdTime    = Internal::kKickHold;
-                kick._releaseTime = Internal::kKickRelease;
+                kick._amount         = _pendingFieldOfViewKick;
+                kick._attackSeconds  = Internal::kKickAttackSeconds;
+                kick._holdSeconds    = Internal::kKickHoldSeconds;
+                kick._releaseSeconds = Internal::kKickReleaseSeconds;
                 pDirector->addFieldOfViewKick( kick );
             }
             if ( _pendingBumpShake > 0.0f )
             {
                 CameraImpulseDef impulse;
                 impulse._amplitude       = _pendingBumpShake;
-                impulse._durationSeconds = Duration::fromSeconds( Internal::kBumpDuration );
+                impulse._durationSeconds = Internal::kBumpSeconds;
                 impulse._frequency       = Internal::kBumpFrequency;
-                impulse._decayTime       = Internal::kBumpDecay;
+                impulse._decaySeconds    = Internal::kBumpDecaySeconds;
                 impulse._rotationScale   = Internal::kBumpRotationScale;
                 pDirector->addImpulse( impulse, _lastSeatPosition );
             }

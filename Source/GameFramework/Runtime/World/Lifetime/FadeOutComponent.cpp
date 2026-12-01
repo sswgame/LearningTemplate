@@ -48,10 +48,10 @@ namespace sw
     {
         Component::onTick( context );
 
-        const bool bExpired = LifeSpanUtil::advance( _currentTimer, static_cast<float32>( _durationSeconds.toSeconds() ), context.getDeltaTime().count() );
+        const bool bExpired = LifeSpanUtil::advance( _currentTimer, _durationSeconds, context.getDeltaTime().count() );
         if ( _durationSeconds <= Duration::zero() )
             return;
-        _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, static_cast<float32>( _durationSeconds.toSeconds() ) );
+        _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, _durationSeconds );
         if ( bExpired )
         {
             // 표시만 해서는 사라지지 않는다. `markPendingDestroy()` 은 무덤 표시일 뿐이라 파괴 목록에 들어가지 않는다. 오브젝트는 틱 · 조회에서

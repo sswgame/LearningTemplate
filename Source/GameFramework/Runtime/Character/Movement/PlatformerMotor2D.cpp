@@ -182,13 +182,13 @@ namespace sw
 
     float32 PlatformerMotor2D::getGravity() const
     {
-        const float32 apex = MathUtil::max( 1.0e-3f, _settings._timeToApex );
+        const float32 apex = MathUtil::max( 1.0e-3f, static_cast<float32>( _settings._timeToApexSeconds.toSeconds() ) );
         return 2.0f * _settings._jumpHeight / ( apex * apex );
     }
 
     float32 PlatformerMotor2D::getJumpSpeed() const
     {
-        return getGravity() * MathUtil::max( 1.0e-3f, _settings._timeToApex );
+        return getGravity() * MathUtil::max( 1.0e-3f, static_cast<float32>( _settings._timeToApexSeconds.toSeconds() ) );
     }
 
     bool PlatformerMotor2D::isBlocked( const PlatformTileMap& map, const float2& center, bool bFromAbove, float32 previousBottom ) const

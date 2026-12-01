@@ -77,7 +77,7 @@ namespace sw
         PROPERTY()
         float32 _secondsPerLevel{ AbilityEffectDef{}._durationSeconds._perLevel };
         PROPERTY( Min = 0.0 )
-        Duration _periodSeconds{ Duration::fromSeconds( AbilityEffectDef{}._period ) };
+        Duration _periodSeconds{ AbilityEffectDef{}._periodSeconds };
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
         PROPERTY()
@@ -320,7 +320,7 @@ namespace sw
         float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
         uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
         float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
-        float32       _shakeSeconds{ 0.0f };   ///< 흔들림의 길이(초)
+        Duration      _shakeSeconds{};         ///< 흔들림의 길이
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
         uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };

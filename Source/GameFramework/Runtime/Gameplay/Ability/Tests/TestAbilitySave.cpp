@@ -48,7 +48,7 @@ namespace
             def._id                            = hashed_string( pID );
             def._durationPolicy                = policy;
             def._durationSeconds._baseValue    = duration;
-            def._period                        = period;
+            def._periodSeconds                 = Duration::fromSeconds( period );
             def._bExecutePeriodicOnApplication = SW_FALSE;
             if ( attribute.empty() == false )
             {

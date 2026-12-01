@@ -436,7 +436,7 @@ namespace sw::editor
     {
         CharacterBodyDynamicsComponent* pDynamics = BodyCustomizationViewModelInternal::findDynamics( pBody );
         if ( pDynamics != nullptr )
-            pDynamics->triggerFluid( trigger, kPreviewFluidSeconds, 1.0f );
+            pDynamics->triggerFluid( trigger, static_cast<float32>( kPreviewFluidSeconds.toSeconds() ), 1.0f ); // 명령(Exec) 인자는 단위 접미가 없어 float 초다
     }
 
     void BodyCustomizationViewModel::clearSmears( GameObject* pBody )
