@@ -45,7 +45,7 @@ def spawn_process(command: Sequence[str | Path], *, cwd: Path | None = None, env
     """
     기다리지 않을 자식을 띄운다 — 이 저장소의 `subprocess.Popen` 입구(끝까지 기다리는 일은 `run_process`). `wait` · 끝내기는 부른 쪽이 맡는다.
 
-    - `detached` : 이 실행이 끝나도 사는 자식. 입출력은 버리고(자식이 제 로그에 쓴다), Windows 는 새 프로세스 그룹 · 콘솔 없이(되면 부모의 작업 개체 밖으로),
+    - `detached` : 이 실행이 끝나도 사는 자식. 입출력은 버리고(자식이 제 로그에 쓴다), Windows 는 새 프로세스 그룹 · 숨은 콘솔로(되면 부모의 작업 개체 밖으로),
       POSIX 는 새 세션으로 띄운다. 부모를 담은 작업 개체가 닫히며 자식을 끝내지 않게 하려는 것이다.
     """
     list_argument = [str(part) for part in command]
@@ -55,7 +55,8 @@ def spawn_process(command: Sequence[str | Path], *, cwd: Path | None = None, env
     options.update(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if not is_windows_host():
         return subprocess.Popen(list_argument, start_new_session=True, **options)
-    flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    # DETACHED_PROCESS 는 콘솔이 없어 그 자식(py 런처 → python.exe)마다 보이는 새 콘솔 창이 뜬다. CREATE_NO_WINDOW 는 숨은 콘솔을 손자까지 물려준다(둘을 함께 주면 이쪽이 무시된다).
+    flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
     try:   # 작업 개체가 벗어나기를 막으면 그 안에서 띄운다
         return subprocess.Popen(list_argument, creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **options)
     except OSError:
