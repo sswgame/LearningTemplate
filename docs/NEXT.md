@@ -19,7 +19,7 @@
 - 모듈 관리를 본다: configure 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`, 서버 Dev 기동(개발 콘솔 · `-gv_serverStartPaused`), 게임 모듈 핫 리로드 뒤 `SceneObjectStateRestored`.
 - XML · JSON 값 읽기 오버로드 26 개와 서버 표 getter 약 40 개를 합치고, DLL 너머 멤버 템플릿 명시적 인스턴스화 · hashed_string intern 초기화 순서를 빌드로 확인한다.
 - 지연 로드 여섯(AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · RenderBlendPreset · 셰이더 DDC · AudioBusNameSources · PhysicsNameSources)을 빌드하며 옮기고, mutable_statics 가 클래스 정적 멤버 바깥 정의 · inline static const 도 보게 한다.
-- 큰 switch 표에 `-Wimplicit-fallthrough` 오류를 걸고, 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠졌는지 cook 테스트로 본다(R1). FrameRecorder 의 종류별 엔진 자원 칸을 표로 옮긴다.
+- 렌더러 밖 큰 switch 표에 `-Wimplicit-fallthrough` 오류를 걸고, 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠졌는지 cook 테스트로 본다(R1).
 - 웹 · Android configure 를 돌린다(R5).
 - `preflight --rerun-failed` 가 cpu(ASan nogpu) · linux 단계에서 진 것만 다시 돌게 고친다.
 
@@ -31,7 +31,6 @@
 ## 3. 단일화
 
 - 에셋 캐시 남은 몫을 합친다(텍스처 · 머티리얼은 참조 횟수 수명, 프리팹 · UI 글은 강한 참조 표). "Registry" 세 뜻을 나눈다. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로 바꾼다. 합친 뒤 `SharedAssetTable::request` 적중 경로 ns(스레드 1 · 8)를 재어 5 % 넘게 느려진 정책 칸만 따로 둔다.
-- `RenderPassKindInfo` 표에 뷰 켜짐 칸 · 실행 칸을 더해 `FrameViewResourcesInternal::isPassEnabledInView` · `FrameRecorder::executePass` · `FramePassRecorder::executePass` 의 switch 를 표 읽기로 바꾸고 빈 칸은 `static_assert` 로 막는다.
 - `GPUMeshVertexPool` · `GPUMeshMorphPool` · `GPUVertexAnimationPool` 을 `GPUSpanPool` 하나로 모으고(구간 종류 · 올리기 함수는 정책 인자), 같은 입력열에서 올린 바이트 · repack 횟수가 같은지 본다.
 - 에디터 편집 기록 남은 입구 `EditorDocumentState::record`(편집 전 스냅숏 — Appearance · BodyData · BonePose · Socket · PairedAnimation · CatalogDocument · ProjectSettingsJSONDocument)를 `DocumentEditRecorder` 의 `edit` 로 옮긴다. `edit` 이 mutate 앞에서 전 값을 잡고 바뀐 때만 올린다. 합치기 키는 끄는 구간으로 바꾸되, 캐릭터 편집기의 기즈모 끌기는 상호작용 읽기 함수가 기즈모 상태도 봐야 한다. `EditorDocumentState.h` 는 View 가 include 하는 허용 헤더라 창구를 값으로 들지 못한다(앞 선언 · 바깥 .cpp). 옮기기 전에 BodyData 편집 한 번의 직렬화 시간을 잰다. 그래프 편집기 틀(복사 · 붙여넣기 4 벌), 시간축 5, 컴포넌트 인스펙터 4, 카탈로그 패널 둘, `[panelViewExempt]` 의 Common/Widgets 미분리 파일을 하나씩으로 합친다.
 - 에디터 자체 테스트 케이스를 `Panels/<X>/Tests/` · `Common/GUI/Tests/` 로, `EditorSelfTestMarks` · `EditorSelfTestInput` 을 자동화 낱말로(126 파일), 자동화 훅 5 곳을 `Editor/Automation/` 으로, 에디터를 모르는 셋을 DevTools 로, `Engine/Automation` 의 `Scenario/` · `Watch/` 를 EngineDev 로 옮긴다.

@@ -160,6 +160,16 @@ namespace sw
                 _info._requiredVisibleBatches = value;
                 return *this;
             }
+            constexpr Row& cacheInputs( RenderPassCacheInputs value )
+            {
+                _info._cacheInputs = value;
+                return *this;
+            }
+            constexpr Row& diagnosticRequest( uint8 RenderDiagnosticsPolicy::* pRequest )
+            {
+                _info._pDiagnosticRequest = pRequest;
+                return *this;
+            }
         };
 
         /** @brief 종류마다 한 줄입니다(줄 차례는 읽기 좋은 차례이고 칸 번호는 `_type` 이 정한다). 넘치면 초기화 목록이 넘쳐 컴파일이 멈춘다. */
@@ -459,17 +469,20 @@ namespace sw
                 // 대기 LUT 넷은 하늘 셰이더의 퍼뮤테이션이고 고정 크기 첨부에 쓰는 일반 풀스크린 패스다. 컴퓨트가 아닌 까닭: 텍셀마다 따로 적분해 그룹 공유가 얻을 것이 없고,
                 // 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못해 앞 LUT 를 읽는 셋이 돌 수 없다. 픽셀 패스는 다섯 백엔드 · 웹에서 같은 길이다.
                 // 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(kCullWhenUnconsumed 고르기 — FrameViewResources 의 isPassEnabledInView).
+                // 읽는 값(`cacheInputs`)이 지난번과 같은 프레임은 굽지 않고 남은 출력을 읽힌다. 셰이더가 읽는 값이 종류마다 정해져 있어 XML 이 아니라 이 표에 둔다.
                 Row( RenderPassKind::SkyTransmittanceLUT )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyTransmittanceLUTDefine )
                     .contract( makeContract( {}, {} ) )
+                    .cacheInputs( RenderPassCacheInputs::Atmosphere )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
                 Row( RenderPassKind::SkyMultiScatteringLUT )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyMultiScatteringLUTDefine )
                     .contract( makeContract( { Role::SkyTransmittance }, {} ) )
+                    .cacheInputs( RenderPassCacheInputs::Atmosphere )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
                 // 다중 산란 LUT 는 원본(SourceColor) 역할로 읽는다. LUT 패스끼리만 읽어 엔진 칸을 따로 두지 않는다.
                 Row( RenderPassKind::SkyViewLUT )
@@ -477,12 +490,14 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyViewLUTDefine )
                     .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
+                    .cacheInputs( RenderPassCacheInputs::AtmosphereLight )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
                 Row( RenderPassKind::SkyAerialPerspective )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyAerialPerspectiveDefine )
                     .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
+                    .cacheInputs( RenderPassCacheInputs::AtmosphereLightView )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kCullWhenUnconsumed ),
                 // 볼륨 구름 셰이더의 퍼뮤테이션이다. 입력 없이 구름 상수(g_SkyCloud*)로 굽는다. 볼륨 구름이 없거나 gv_cloudShadows 가 끈 뷰는 기록하지 않고 출력이 없다(읽는 조명은 1).
                 Row( RenderPassKind::CloudShadow )
@@ -661,7 +676,7 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderNanCheck )
                     .computeParameters( GPUNanCheckShader::kParameters, GPUNanCheckShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kDiagnostic ),
+                    .diagnosticRequest( &RenderDiagnosticsPolicy::_bNanCheck ),
                 // HDR 원본을 엔진 텍스처(SourceColor 칸)로 읽고 노출 기록 칸에 RW 로 쓴다. 컴퓨트가 없는 백엔드는 풀스크린 `AutoExposure` 가 돈다.
                 Row( RenderPassKind::AutoExposureHistogram )
                     .scope( Scope::Internal )
@@ -795,6 +810,9 @@ namespace sw
                     return false;
                 // 컴퓨트 구현은 일반 풀스크린 패스의 다른 실행이다 — 같은 입력 계약 · 같은 셰이더 파일을 쓴다.
                 if ( row._execution == Execution::GraphicsOrCompute && ( row.hasFlag( Flag::kGenericFullscreen ) == false || row._pDefaultShader == nullptr ) )
+                    return false;
+                // 남은 출력을 다시 읽는 판정은 뷰 패스 고르기 하나가 한다 — 다른 범위의 패스에 적으면 아무도 보지 않는다.
+                if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
                     return false;
             }
             return true;
