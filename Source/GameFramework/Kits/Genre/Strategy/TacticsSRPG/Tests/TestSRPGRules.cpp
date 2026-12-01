@@ -4,11 +4,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
-#include "Engine/Serialization/Serializer/Tests/StateIOTestUtil.h"
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
@@ -97,40 +98,28 @@ namespace
 
         sw::SRPGUnit& unit( int32 index ) { return *_field.findUnit( index ); }
 
-        /** @brief 유닛 하나를 손으로 쓴 상태를 읽습니다(1x1 전장). 형식이 맞으면 결과는 값의 범위만 가른다. */
-        bool readFixture( int32 hp, int32 en, int32 morale, int32 dodge, int32 rosterIndex, uint8 team, const sw::int2& cell )
+        /**
+         * @brief 유닛 하나인 1x1 전장의 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다.
+         * @details 바이트는 다른 전장의 `writeState` 로 쓰고 유닛 칸만 바꾼다. 쓰기는 값을 검사하지 않으니 깨진 값도 그대로 실린다.
+         *          바이트를 손으로 베끼면 배치(팀 칸 폭, 리플렉션 칸)가 바뀔 때 픽스처만 낡는다.
+         */
+        bool readFixture( int32 hp, int32 en, int32 morale, int32 dodge, int32 rosterIndex, int32 team, const sw::int2& cell )
         {
-            sw::TurnOrder  order;
-            sw::GameRandom random;
-            random.setSeed( 3 );
+            sw::SRPGBattlefield source;
+            openField( source, 1, 1, "plain", _settings, 3 );
+            const sw::expected<int32> unitIndex = source.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
+            if ( unitIndex.has_value() == false )
+                return false; // 맞는 값을 읽는 첫 검사가 드러낸다
+            sw::SRPGUnit& broken = *source.findUnit( *unitIndex );
+            broken._hp           = hp;
+            broken._en           = en;
+            broken._morale       = morale;
+            broken._dodge        = dodge;
+            broken._rosterIndex  = rosterIndex;
+            broken._team         = team;
+            broken._cell         = cell;
             sw::Archive written;
-            // 리플렉션 상태 칸(턴, 차례 유닛, 국면 팀 — 열거는 int64) 뒤에 손 본문(크기, 지형, 유닛, 턴 순서, 난수)이다
-            sw::StateIO::writeReflectedHeader<sw::SRPGBattlefield>( written );
-            written << static_cast<int32>( 1 );
-            written << static_cast<int32>( -1 );
-            written << static_cast<int64>( 0 );
-            written << static_cast<int32>( 1 );
-            written << static_cast<int32>( 1 );
-            sw::StateIO::writeName( written, "plain" );
-            written << static_cast<uint32>( 1 );
-            sw::StateIO::writeName( written, "dummy" );
-            sw::StateIO::writeName( written, "rookie" );
-            written << static_cast<uint32>( 0 );
-            sw::LevelProgress{}.writeState( written );
-            sw::LevelProgress{}.writeState( written );
-            sw::StateIO::writeInt2( written, cell );
-            written << hp;
-            written << en;
-            written << morale;
-            written << dodge;
-            written << rosterIndex;
-            written << team;
-            for ( int32 flag = 0; flag < 6; ++flag )
-            {
-                written << static_cast<uint8>( flag == 0 ? SW_TRUE : SW_FALSE ); // 살아 있음 뒤로 다섯이 꺼져 있다
-            }
-            order.writeState( written );
-            sw::StateIO::writeRandom( written, random );
+            source.writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _field.readState( reading );
         }
@@ -1440,17 +1429,16 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
     SW_REQUIRE_EQUAL( size_t( 1 ), restored.getRoster().size() );
     SW_EXPECT_EQUAL( 2, restored.getRoster()[0]._pilotLevel.getLevel() );
 
-    // 깨진 바이트는 캠페인의 writeState 바이트 위에 덮어쓴다 — 바이트는 지도(제 본문) 뒤에 리플렉션 본문(머리 · 명단 · 시드 · 임무 중 · 결과)이고, 임무 중 깃발과 결과 한 바이트가 그 본문의 끝이다
-    const sw::vector<uint8> listSaved   = sw::StateIOTestUtil::computeStateBytes( campaign );
-    const size_t            reflectedAt = sw::StateIOTestUtil::computeStateBytes( campaign.getRunMap() ).size();
-    const size_t            inMissionAt = reflectedAt + sw::StateIOTestUtil::computeReflectedBytes( campaign ) - sizeof( uint8 ) * 2;
-    const auto              readFixture = [&]( uint8 bInMission, sw::MatchResult result )
+    // 깨진 상태는 캠페인 사본의 리플렉션 칸(임무 중 · 결과)을 바꿔 writeState 로 쓴다. 바이트 자리 · 폭(열거는 int64)을 테스트가 세지 않는다
+    const sw::TypeInfo* const pType       = sw::SRPGCampaign::StaticType();
+    const auto                readFixture = [&]( uint8 bInMission, sw::MatchResult result )
     {
-        sw::vector<uint8> listByte = listSaved;
-        // 자리가 바이트 밖이면 읽지 않고 false — 맞는 값이 읽히는 아래 검사가 그 경우를 드러낸다
-        if ( sw::StateIOTestUtil::overwrite( listByte, inMissionAt, bInMission ) == false || sw::StateIOTestUtil::overwrite( listByte, inMissionAt + sizeof( uint8 ), static_cast<uint8>( result ) ) == false )
-            return false;
-        sw::Archive readingFixture( listByte.data(), listByte.size() );
+        sw::SRPGCampaign broken                                                    = campaign;
+        *pType->findProperty( "_bInMission" )->getValuePtr<uint8>( &broken )       = bInMission;
+        *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &broken ) = result;
+        sw::Archive writtenFixture;
+        broken.writeState( writtenFixture );
+        sw::Archive readingFixture( writtenFixture.getData(), writtenFixture.getSize() );
         return restored.readState( readingFixture );
     };
     SW_EXPECT_FALSE( readFixture( 2, sw::MatchResult::Ongoing ) );
