@@ -241,6 +241,8 @@ namespace sw::editor
         if ( pSession == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         MeshModifierEditorSubsystem& session = *pSession;
+        session.bindWidgetInteraction( SW_DELEGATE_FUNCTION( Delegate<EditInteraction()>, &EditorWidgets::getEditInteraction ) );
+        session.flushEdit(); // 지난 프레임에 놓은 입력칸의 끄는 구간을 닫는다
         drawTargetRow( session );
         if ( session.hasTarget() == false )
         {
@@ -539,10 +541,9 @@ namespace sw::editor
         string              name = pModifier->getName();
         if ( MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "Name" ), name, name ) )
         {
-            recordEdit( session );
-            pModifier->setName( name );
+            session.applyEdit( [&]
+            { pModifier->setName( name ); } );
         }
-        finishItem();
         ImGui::TextDisabled( "%s", pModifier->getTypeID().c_str() );
         if ( pModifier->supportsGPU() == false )
         {
@@ -567,18 +568,16 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Center" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Center" ), &center._x, 0.01f ) )
         {
-            recordEdit( session );
-            gizmo._center = center;
+            session.applyEdit( [&]
+            { gizmo._center = center; } );
         }
-        finishItem();
         float3 rotation = gizmo._rotationDegree;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Rotation" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), &rotation._x, 0.5f ) )
         {
-            recordEdit( session );
-            gizmo._rotationDegree = rotation;
+            session.applyEdit( [&]
+            { gizmo._rotationDegree = rotation; } );
         }
-        finishItem();
         int32 axis = static_cast<int32>( gizmo._axisIndex );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Axis" ) );
         if ( EditorWidgets::combo( SW_WIDGET_ID( "##Axis" ), &axis, MeshModifiersPanelInternal::kAxisNames ) )
@@ -597,10 +596,9 @@ namespace sw::editor
             string reference = modifier.getSpaceReference();
             if ( MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "SpaceReference" ), reference, reference ) )
             {
-                recordEdit( session );
-                modifier.setSpaceReference( reference );
+                session.applyEdit( [&]
+                { modifier.setSpaceReference( reference ); } );
             }
-            finishItem();
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "FitBounds" ) } ) )
         {
@@ -653,11 +651,12 @@ namespace sw::editor
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._max - def._min ) * 0.001f, 0.0001f ), def._min, def._max,
                                                format.c_str() ) )
                 {
-                    recordEdit( session );
-                    modifier.setScalar( paramIndex, value );
-                    modifier.onParamsChanged();
+                    session.applyEdit( [&]
+                    {
+                        modifier.setScalar( paramIndex, value );
+                        modifier.onParamsChanged();
+                    } );
                 }
-                finishItem();
                 MeshModifiersPanelInternal::drawItemTooltip( def._pTooltip );
                 break;
             }
@@ -668,11 +667,12 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, 0.1f, static_cast<int32>( def._min ), static_cast<int32>( def._max ), format.c_str() ) )
                 {
-                    recordEdit( session );
-                    modifier.setScalar( paramIndex, static_cast<float32>( value ) );
-                    modifier.onParamsChanged();
+                    session.applyEdit( [&]
+                    {
+                        modifier.setScalar( paramIndex, static_cast<float32>( value ) );
+                        modifier.onParamsChanged();
+                    } );
                 }
-                finishItem();
                 MeshModifiersPanelInternal::drawItemTooltip( def._pTooltip );
                 break;
             }
@@ -712,11 +712,12 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), &value._x, 0.01f, def._min, def._max, format.c_str() ) )
                 {
-                    recordEdit( session );
-                    modifier.setVector3( paramIndex, value );
-                    modifier.onParamsChanged();
+                    session.applyEdit( [&]
+                    {
+                        modifier.setVector3( paramIndex, value );
+                        modifier.onParamsChanged();
+                    } );
                 }
-                finishItem();
                 MeshModifiersPanelInternal::drawItemTooltip( def._pTooltip );
                 break;
             }
@@ -873,7 +874,7 @@ namespace sw::editor
         }
     }
 
-    bool MeshModifiersPanel::drawNumberCell( MeshModifierEditorSubsystem& session, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue )
+    bool MeshModifiersPanel::drawNumberCell( const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue )
     {
         bool                             bChanged = false;
         const MeshModifierListColumnKind kind     = bHasColumns ? def._pColumn[column]._kind : MeshModifierListColumnKind::Float;
@@ -881,12 +882,7 @@ namespace sw::editor
         {
             case MeshModifierListColumnKind::Float:
             {
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._min, def._max, "%.3f" ) )
-                {
-                    recordEdit( session );
-                    bChanged = true;
-                }
-                finishItem();
+                bChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._min, def._max, "%.3f" );
                 break;
             }
             case MeshModifierListColumnKind::Int:
@@ -894,11 +890,9 @@ namespace sw::editor
                 int32 value = static_cast<int32>( MathUtil::round( *pValue ) );
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##Value" ), &value, 0.1f, static_cast<int32>( def._min ), static_cast<int32>( def._max ) ) )
                 {
-                    recordEdit( session );
                     *pValue  = static_cast<float32>( value );
                     bChanged = true;
                 }
-                finishItem();
                 break;
             }
             case MeshModifierListColumnKind::Combo:
@@ -907,7 +901,6 @@ namespace sw::editor
                 int32       item      = MathUtil::clamp( static_cast<int32>( MathUtil::round( *pValue ) ), 0, MathUtil::max( itemCount - 1, 0 ) );
                 if ( EditorWidgets::combo( SW_WIDGET_ID( "##Value" ), &item, def._pColumn[column]._pComboItems ) )
                 {
-                    session.recordUndo();
                     *pValue  = static_cast<float32>( item );
                     bChanged = true;
                 }
@@ -915,12 +908,7 @@ namespace sw::editor
             }
             case MeshModifierListColumnKind::Vector3:
             {
-                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._min, def._max, "%.3f" ) )
-                {
-                    recordEdit( session );
-                    bChanged = true;
-                }
-                finishItem();
+                bChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._min, def._max, "%.3f" );
                 break;
             }
         }
@@ -974,7 +962,7 @@ namespace sw::editor
                         {
                             const EditorIDScope idScope2( static_cast<int32>( column ) );
                             ImGui::SetNextItemWidth( -1.0f );
-                            bChanged |= drawNumberCell( session, def, bHasColumns, column, &listNumber[element] );
+                            bChanged |= drawNumberCell( def, bHasColumns, column, &listNumber[element] );
                         }
                         element += bHasColumns ? MeshModifierParamEdit::getColumnWidth( def._pColumn[column] ) : 1;
                     }
@@ -985,22 +973,21 @@ namespace sw::editor
             }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } ) )
         {
-            session.recordUndo();
             MeshModifierParamEdit::appendRow( listNumber, stride );
             bChanged = true;
         }
 
         // 표를 다 그린 뒤 행을 옮긴다(그리는 도중에 바꾸면 행 번호와 입력칸이 어긋난다). 범위는 방금 그린 행이라 맞다
         if ( rowAction.has_value() )
-        {
-            session.recordUndo();
             bChanged |= Internal::applyNumberRowAction( *rowAction, listNumber, stride );
-        }
         if ( bChanged )
         {
-            modifier.setNumberList( paramIndex, listNumber );
-            modifier.onParamsChanged();
-            session.markDirty();
+            // 칸은 사본(`listNumber`)을 고쳤다 — 모디파이어에 넣는 이 한 번이 편집이다
+            session.applyEdit( [&]
+            {
+                modifier.setNumberList( paramIndex, listNumber );
+                modifier.onParamsChanged();
+            } );
         }
     }
 
@@ -1116,13 +1103,14 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PointPosition" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##PointPosition" ), &position._x, 0.005f ) )
         {
-            recordEdit( session );
             session.setSelectedControlPoint( selected );
-            const float3        delta = position - lattice.getControlPoint( selected );
-            const vector<int32> listIndex{ selected };
-            lattice.moveControlPoints( listIndex, delta, session.isMirrorEditing(), session.getMirrorAxis() );
+            session.applyEdit( [&]
+            {
+                const float3        delta = position - lattice.getControlPoint( selected );
+                const vector<int32> listIndex{ selected };
+                lattice.moveControlPoints( listIndex, delta, session.isMirrorEditing(), session.getMirrorAxis() );
+            } );
         }
-        finishItem();
     }
 
     void MeshModifiersPanel::drawFooter( MeshModifierEditorSubsystem& session )
@@ -1168,8 +1156,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) } ) )
         {
-            session.recordUndo();
-            if ( session.loadSidecar() == false )
+            if ( session.reloadSidecar() == false )
                 SW_LOG_WARNING_ID( "MeshModifiersPanel.NoMeshModifierStack", "No mesh modifier stack next to %#", session.getMeshPath().c_str() );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdMeshModifiers", "Bake" ) ) );
@@ -1178,17 +1165,6 @@ namespace sw::editor
             string bakedPath;
             (void)session.bake( &bakedPath ); // 성공 · 실패 모두 bake 가 알린다
         }
-    }
-
-    void MeshModifiersPanel::recordEdit( MeshModifierEditorSubsystem& session )
-    {
-        _model.recordEdit( session, ImGui::IsItemActive() );
-    }
-
-    void MeshModifiersPanel::finishItem()
-    {
-        if ( ImGui::IsItemDeactivated() )
-            _model.finishEdit();
     }
 
     SW_EDITOR_PANEL( MeshModifiersPanel, MeshModifiersPanel::kPanelID, EditorPanelCategory::Custom, 9010 );

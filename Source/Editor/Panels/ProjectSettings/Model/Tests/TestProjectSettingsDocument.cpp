@@ -98,8 +98,9 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         const DataPath    packRoot   = pConfig->_packRoot;
         const size_t      fieldCount = pConfig->_cookRules._listEntryIDField.size();
         // 데이터 경로 칸은 읽기만 값을 넣는다(DataPath) — 되돌리기 글로 고친 값을 넣는다.
-        SW_REQUIRE_TRUE( document.applyText( StringUtil::replace( document.captureText(), packRoot.get(), "game/savedpack" ) ) );
-        document.recordEdited( "Edit _packRoot" );
+        const string edited = StringUtil::replace( document.captureText(), packRoot.get(), "game/savedpack" );
+        SW_REQUIRE_TRUE( document.applyEdit( "Edit _packRoot", SW_DELEGATE_LAMBDA( Delegate<bool()>, [&document, &edited]()
+        { return document.applyText( edited ); } ) ) );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, static_cast<GameConfig*>( document.getInstance() )->_packRoot.get() );
         SW_EXPECT_TRUE( document.isUnsaved() );
         AssetWriter writer;
@@ -130,12 +131,15 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, UndoRestoresTheEditedInstanceAndItsSa
     const string before = document.captureText();
     SW_EXPECT_FALSE( before.empty() );
 
-    EngineConfig* const pConfig = static_cast<EngineConfig*>( document.getInstance() );
-    interaction                 = EditInteraction::Continuous; // 그리드 칸을 끄는 중이다
-    pConfig->_maxFixedStepPerFrame += 1;
-    document.recordEdited( "Edit _maxFixedStepPerFrame" );
-    pConfig->_maxFixedStepPerFrame += 1;
-    document.recordEdited( "Edit _maxFixedStepPerFrame" );
+    EngineConfig* const pConfig   = static_cast<EngineConfig*>( document.getInstance() );
+    interaction                   = EditInteraction::Continuous; // 그리드 칸을 끄는 중이다
+    const Delegate<bool()> stepUp = SW_DELEGATE_LAMBDA( Delegate<bool()>, [pConfig]()
+    {
+        pConfig->_maxFixedStepPerFrame += 1;
+        return true;
+    } );
+    SW_EXPECT_TRUE( document.applyEdit( "Edit _maxFixedStepPerFrame", stepUp ) );
+    SW_EXPECT_TRUE( document.applyEdit( "Edit _maxFixedStepPerFrame", stepUp ) );
     document.flushEdit();
     SW_EXPECT_TRUE( document.isUnsaved() ); // 쥔 구간도 미저장이다
     interaction = EditInteraction::Commit;  // 놓았다
@@ -177,8 +181,11 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     SW_REQUIRE_TRUE( pDefault != nullptr );
     SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 기본값은 파일 값이 아니라 타입의 초기값
 
-    pConfig->_dataInheritanceMaxDepth = editedDepth;
-    document.recordEdited( "Edit _dataInheritanceMaxDepth" );
+    SW_EXPECT_TRUE( document.applyEdit( "Edit _dataInheritanceMaxDepth", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pConfig, editedDepth]()
+    {
+        pConfig->_dataInheritanceMaxDepth = editedDepth;
+        return true;
+    } ) ) );
     SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 편집이 기본값에 닿지 않는다
     SW_EXPECT_TRUE( document.isUnsaved() );
     AssetWriter writer;

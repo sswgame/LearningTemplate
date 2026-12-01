@@ -11,7 +11,6 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
 
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
@@ -215,23 +214,19 @@ namespace sw::editor
         , _path{}
         , _elementName{}
         , _state{ stack }
-        , _pEditSpan{ make_unique<DocumentEditSpan>() }
-        , _readInteraction{ std::move( readInteraction ) }
-        , _pEditRecorder{ make_unique<DocumentEditRecorder>( SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [this]( string_view label )
-    { notifyEdited( label ); } ) ) }
         , _onUndoApplied{}
         , _readResult{ ReadResult::Missing }
     {
-        SW_ASSERT( _readInteraction.isBound() );
+        SW_ASSERT( readInteraction.isBound() );
         _state.bind( SW_DELEGATE_LAMBDA( EditorDocumentState<string>::CaptureDelegate, [this]()
         { return captureText(); } ),
                      SW_DELEGATE_LAMBDA( EditorDocumentState<string>::ApplyDelegate, [this]( const string& text )
         {
-            // 넣은 글이 다음 편집의 "전" 이다. 넣지 못했으면 지금 기준을 두고 쥔 구간만 버린다.
-            _pEditSpan->resetBaseline( applyText( text ) ? string{ text } : string{ _pEditSpan->getBaseline() } );
+            (void)applyText( text ); // 이 문서가 잡은 글이다. 읽지 못하면 applyText 가 지금 값을 둔다
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
-        } ) );
+        } ),
+                     std::move( readInteraction ) );
     }
 
     ProjectSettingsDocument::~ProjectSettingsDocument()
@@ -271,41 +266,19 @@ namespace sw::editor
     void ProjectSettingsDocument::resetEditState()
     {
         _state.reset( makeDifferenceText() );
-        _pEditSpan->resetBaseline( captureText() );
     }
 
     bool ProjectSettingsDocument::isUnsaved() const
     {
-        return _current.isValid() && ( _state.isUnsaved() || _pEditSpan->isHolding() ); // 쥔 구간은 놓을 때 단계가 된다 — 그동안도 미저장이다
+        return _current.isValid() && ( _state.isUnsaved() || _state.isHolding() ); // 쥔 구간은 놓을 때 단계가 된다 — 그동안도 미저장이다
     }
 
-    void ProjectSettingsDocument::recordEdited( string_view label )
-    {
-        _pEditRecorder->notifyEdited( label );
-    }
-
-    void ProjectSettingsDocument::notifyEdited( string_view label )
+    bool ProjectSettingsDocument::applyEdit( string_view label, const Delegate<bool()>& apply )
     {
         if ( _current.isValid() == false )
-            return;
-        const optional<DocumentEdit> edit = _pEditSpan->notifyEdited( label, _readInteraction(), [this]()
-        { return captureText(); } );
-        if ( edit.has_value() )
-            pushEdit( *edit );
-    }
-
-    void ProjectSettingsDocument::flushEdit()
-    {
-        if ( _pEditSpan->isHolding() == false || _readInteraction() == EditInteraction::Continuous )
-            return;
-        const optional<DocumentEdit> edit = _pEditSpan->finish( captureText() );
-        if ( edit.has_value() )
-            pushEdit( *edit );
-    }
-
-    void ProjectSettingsDocument::pushEdit( const DocumentEdit& edit )
-    {
-        (void)_state.record( *edit._pBefore, {}, edit._label );
+            return false;
+        return _state.getEditRecorder().edit( label, [&apply]()
+        { return apply(); } );
     }
 
     ReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
@@ -380,10 +353,11 @@ namespace sw::editor
             (void)revert(); // 읽지 못하면 revert 가 상태를 Invalid 로 남기고 저장을 막는다
             return;
         }
-        (void)_pEditRecorder->edit( "Reset to Default", [this]()
+        (void)_state.getEditRecorder().edit( "Reset to Default", [this]()
         {
+            const string before = captureText();
             replaceWithDefault();
-            return true; // 같은 글이면 창구가 단계를 올리지 않는다
+            return captureText() != before; // 이미 기본값이면 단계를 남기지 않는다
         } );
     }
 
@@ -453,7 +427,6 @@ namespace sw::editor
         _current = std::move( fresh );
         // 갈아 끼운 값의 되돌리기 단계는 남지 않는다. 저장 기준은 디스크 글 그대로라 그와 다른 사본이면 다음 저장까지 미저장이다(표 문서 `restoreText` 와 같다).
         _state.reset( string{ _state.getSaved() } );
-        _pEditSpan->resetBaseline( captureText() );
         if ( makeDifferenceText() != _state.getSaved() )
             _state.markUnsaved();
         return true;

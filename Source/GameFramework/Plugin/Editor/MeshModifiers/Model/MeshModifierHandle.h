@@ -102,7 +102,7 @@ namespace sw::editor
     enum class MeshModifierHandleCommandKind : uint8
     {
         Begin, ///< 손잡이를 잡았다 — 시작 값을 찍고 뷰포트 마우스를 가져간다(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다)
-        Drag,  ///< 끄는 중이다 — 마우스를 다시 잡고, 레이가 있으면(`_bHasRay`) 손잡이를 옮긴다. 첫 변경 직전에 되돌리기를 하나 남긴다
+        Drag,  ///< 끄는 중이다 — 마우스를 다시 잡고, 레이가 있으면(`_bHasRay`) 손잡이를 옮긴다. 끌기 한 번이 세션의 끄는 구간 하나다
         End,   ///< 놓았거나 대상이 바뀌었다 — 끌기를 닫고 마우스를 돌려준다
     };
 
@@ -127,6 +127,8 @@ namespace sw::editor
                            vector<MeshModifierHandleCommand>& outListCommand );
         /** @brief 명령들을 차례로 적용합니다(에디터 범위의 세션 — 바로 앞 `gather` 의 공간 정보를 쓴다). */
         static void apply( const vector<MeshModifierHandleCommand>& listCommand );
+        /** @brief 손잡이 · 제어점을 끄는 중이면 true 입니다. 세션의 편집 창구가 끄는 구간을 쥘지 정할 때 읽는다(`MeshModifierEditorSubsystem::applyEdit`). */
+        [[nodiscard]] static bool isDragging();
     };
 
     /**

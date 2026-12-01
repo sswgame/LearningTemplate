@@ -130,6 +130,50 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
 }
 
 /**
+ * @brief [PropertyGridViewModelTest] 주인이 쓰기를 감싸면(`_applyEdit`) 그리드는 그 안에서 쓴다 — 주인은 쓰기 앞의 값을 보고, 주인이 쓰지 않으면 값도 알림도 없다
+ */
+SW_TEST_CASE( PropertyGridViewModelTest, OwnerWrapsTheWriteAndSeesTheValueBefore )
+{
+    using Internal = PropertyGridViewModelTestInternal;
+    sw::CameraRenderOutput output{};
+
+    uint32                               editCount   = 0;
+    uint32                               widthBefore = 0;
+    bool                                 bAllow      = true;
+    sw::editor::PropertyGridViewModel    model;
+    sw::editor::EditorPropertyGridTarget target{};
+    target._pInstance = &output;
+    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    SW_REQUIRE_NOT_NULL( target._pType );
+    target._onEdited  = SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::PropertyInfo& )>, [&editCount]( const sw::PropertyInfo& )
+     { ++editCount; } );
+    target._applyEdit = SW_DELEGATE_LAMBDA( sw::editor::EditorPropertyGridTarget::ApplyEditDelegate,
+                                            [&output, &widthBefore, &bAllow]( const sw::PropertyInfo&, const sw::Delegate<bool()>& apply )
+    {
+        widthBefore = output._renderTextureWidth; // 언리얼 PreEditChange 자리 — 아직 쓰지 않았다
+        return bAllow && apply();
+    } );
+    SW_REQUIRE_TRUE( model.beginTarget( target ) );
+
+    sw::editor::PropertyGridGatherParams params{};
+    params._window._bSkipOffscreen = SW_FALSE;
+    sw::editor::PropertyGridViewState state;
+    model.gather( params, state );
+    const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_renderTextureWidth" );
+    SW_REQUIRE_NOT_NULL( pRow );
+    model.setRowNumber( pRow->_rowID, 512.0 );
+    SW_EXPECT_EQUAL( 256u, widthBefore );
+    SW_EXPECT_EQUAL( 512u, output._renderTextureWidth );
+    SW_EXPECT_EQUAL( 1u, editCount );
+
+    bAllow = false; // 주인이 거절했다
+    model.setRowNumber( pRow->_rowID, 1024.0 );
+    SW_EXPECT_EQUAL( 512u, output._renderTextureWidth );
+    SW_EXPECT_EQUAL( 1u, editCount );
+    model.endTarget();
+}
+
+/**
  * @brief [PropertyGridViewModelTest] 보이는 영역 밖의 행은 값을 채우지 않고 높이만 낸다 — 그 행 번호로 부른 명령은 아무것도 쓰지 않는다
  */
 SW_TEST_CASE( PropertyGridViewModelTest, OffscreenRowsCarryHeightOnly )

@@ -85,8 +85,9 @@ namespace sw::editor
 
     private:
         void reloadCatalog();
-        void onPropertyEdited( const PropertyInfo& prop );
-        void refreshDirtyState();
+        /** @brief 그리드의 쓰기 @p apply 를 고른 페이지 문서의 편집 한 번으로 감쌉니다(`ProjectSettingsDocument::applyEdit`). */
+        [[nodiscard]] bool applyPropertyEdit( const PropertyInfo& prop, const Delegate<bool()>& apply );
+        void               refreshDirtyState();
         /** @brief 파일 @p absolutePath 의 페이지입니다. 목록에 없으면 nullptr 입니다. */
         Page* findPage( const DiskPath& absolutePath ) const;
         void  drawPageList();
@@ -181,14 +182,15 @@ namespace sw::editor
         refreshDirtyState();
     }
 
-    void ProjectSettingsPanel::onPropertyEdited( const PropertyInfo& prop )
+    bool ProjectSettingsPanel::applyPropertyEdit( const PropertyInfo& prop, const Delegate<bool()>& apply )
     {
         if ( _pSelected == nullptr )
-            return;
+            return false;
         StringBuilder<constant::buffer::kMax256> label;
         label.appendFormat( "Edit %#", prop._name.c_str() );
-        _pSelected->_document.recordEdited( label.view() );
+        const bool bApplied = _pSelected->_document.applyEdit( label.view(), apply );
         refreshDirtyState();
+        return bApplied;
     }
 
     void ProjectSettingsPanel::refreshDirtyState()
@@ -362,7 +364,7 @@ namespace sw::editor
         EditorPropertyGridTarget target{};
         target._pInstance = document.getInstance();
         target._pType     = document.getType();
-        target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &ProjectSettingsPanel::onPropertyEdited, this );
+        target._applyEdit = SW_DELEGATE_METHOD( EditorPropertyGridTarget::ApplyEditDelegate, &ProjectSettingsPanel::applyPropertyEdit, this );
         _grid.drawProperties( target, nullptr, {} );
     }
 
