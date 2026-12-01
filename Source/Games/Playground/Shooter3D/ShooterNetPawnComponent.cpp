@@ -203,7 +203,7 @@ namespace sw
         _stride = *stride;
 
         PredictionSmootherSettings smoothing;
-        smoothing._halfLifeSeconds = static_cast<float32>( _smoothingHalfLifeSeconds.toSeconds() );
+        smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
         smoothing._snapDistance    = _smoothingSnapDistance;
         if ( _predictedPawn.initialize( getTickSeconds(), smoothing ) == false )
         {

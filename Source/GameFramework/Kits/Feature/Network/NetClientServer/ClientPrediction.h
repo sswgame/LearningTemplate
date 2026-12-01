@@ -15,6 +15,7 @@
  */
 #pragma once
 #include "Core/Container/KeyedRingBuffer.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
@@ -117,8 +118,8 @@ namespace sw
     /** @brief 시각 보정 설정입니다. */
     struct PredictionSmootherSettings
     {
-        float32 _halfLifeSeconds{ 0.05f }; ///< 오프셋이 반으로 주는 시간(초). 0 이하는 `PredictionSmoother::initialize` 가 거절한다
-        float32 _snapDistance{ 2.0f };     ///< 이보다 큰 보정은 녹이지 않고 바로 맞춘다(월드 단위). 0 이하는 거절한다
+        Duration _halfLifeSeconds{ Duration::fromSeconds( 0.05 ) }; ///< 오프셋이 반으로 주는 시간. 0 이하는 `PredictionSmoother::initialize` 가 거절한다
+        float32  _snapDistance{ 2.0f };                             ///< 이보다 큰 보정은 녹이지 않고 바로 맞춘다(월드 단위). 0 이하는 거절한다
     };
 } // namespace sw
 
@@ -134,7 +135,7 @@ namespace sw
         /** @brief 설정을 받고 오프셋을 비웁니다. 반감기 · 끊는 거리가 0 이하면 false 이고 아무것도 바꾸지 않습니다(다른 값으로 대신 돌지 않는다). */
         [[nodiscard]] bool initialize( const PredictionSmootherSettings& settings )
         {
-            if ( settings._halfLifeSeconds <= 0.0f || settings._snapDistance <= 0.0f )
+            if ( settings._halfLifeSeconds <= Duration::zero() || settings._snapDistance <= 0.0f )
                 return false;
             _settings = settings;
             _offset   = float3{ 0.0f, 0.0f, 0.0f };
@@ -154,7 +155,7 @@ namespace sw
         {
             if ( deltaSeconds <= 0.0f )
                 return;
-            _offset = _offset * MathUtil::pow( 0.5f, deltaSeconds / _settings._halfLifeSeconds );
+            _offset = _offset * MathUtil::pow( 0.5f, deltaSeconds / static_cast<float32>( _settings._halfLifeSeconds.toSeconds() ) );
         }
 
         /** @brief 그릴 때 시뮬레이션 자리에 더할 오프셋입니다. */

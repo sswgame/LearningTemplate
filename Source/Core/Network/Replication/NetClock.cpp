@@ -111,16 +111,16 @@ namespace sw
         _bHasSample = SW_TRUE;
     }
 
-    float32 NetRenderClock::computeInterpolationDelay() const
+    Duration NetRenderClock::computeInterpolationDelay() const
     {
-        return MathUtil::max( _settings._interpolationDelay, _settings._sampleInterval * kSampleIntervalsBehind );
+        return MathUtil::max( _settings._interpolationDelaySeconds, _settings._sampleIntervalSeconds.scaledBy( kSampleIntervalsBehind ) );
     }
 
     void NetRenderClock::follow( const NetClock& clock )
     {
         if ( _bHasSample == SW_FALSE || clock.hasServerTick() == false )
             return;
-        const float64 delayTicks = static_cast<float64>( computeInterpolationDelay() / NetClock::kTickSeconds );
+        const float64 delayTicks = computeInterpolationDelay().toSeconds() / static_cast<float64>( NetClock::kTickSeconds );
         const float64 behind     = ( clock.getServerTick() - delayTicks ) / static_cast<float64>( _settings._stride );
         const float64 target     = MathUtil::min( behind, static_cast<float64>( _newestTick ) ); // 받은 표본을 지나치지 않는다(내다보지 않는다)
         _renderTick              = _bRendering == SW_TRUE ? MathUtil::max( _renderTick, target ) : target;

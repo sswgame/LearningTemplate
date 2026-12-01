@@ -187,8 +187,8 @@ namespace sw
     /** @brief 파괴 복제 설정입니다. */
     struct DestructionReplicationConfig
     {
-        float32 _hashInterval{ 1.0f };       ///< 서버가 상태 해시를 보내는 간격(초)
-        float32 _interpolationDelay{ 0.1f }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
+        Duration _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) };       ///< 서버가 상태 해시를 보내는 간격
+        Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
     };
 } // namespace sw
 

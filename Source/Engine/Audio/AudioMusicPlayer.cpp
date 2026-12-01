@@ -40,7 +40,7 @@ namespace sw
         _playback._segment        = startSegment;
         _playback._segmentStart   = voices.getMusicClock();
         _playback._pendingSegment = nullopt;
-        scheduleSegment( voices, startSegment, voices.getMusicClock(), fadeSeconds );
+        scheduleSegment( voices, startSegment, voices.getMusicClock(), Duration::fromSeconds( fadeSeconds ) );
     }
 
     void AudioMusicPlayer::stop( IAudioMusicVoices& voices, float32 fadeSeconds )
@@ -105,7 +105,7 @@ namespace sw
 
         const hashed_string            currentName = _playback._segment.has_value() ? _playback._pDesc->_listSegment[static_cast<size_t>( *_playback._segment )]._name : hashed_string{};
         const AudioMusicTransitionDef* pRule       = _playback._pDesc->findTransition( currentName, segment );
-        const float32                  fadeIn      = pRule != nullptr ? static_cast<float32>( pRule->_fadeInSeconds.toSeconds() ) : 0.0f;
+        const Duration                 fadeIn      = pRule != nullptr ? pRule->_fadeInSeconds : Duration::zero();
 
         // 이미 전환을 기다리는 중이면 목적지만 바꾼다. 경계와 이전 구간의 페이드는 그대로다.
         if ( _playback._pendingSegment.has_value() )
@@ -145,7 +145,7 @@ namespace sw
         _playback._pendingFrame   = boundary;
     }
 
-    void AudioMusicPlayer::scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, float32 fadeInSeconds ) const
+    void AudioMusicPlayer::scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, Duration fadeInSeconds ) const
     {
         const AudioMusicSegmentDef& segment = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )];
         const hashed_string         bus     = getBus();

@@ -49,9 +49,9 @@ namespace sw
         _pWorldClock = &worldClock;
         _stride      = *stride;
         NetRenderClockConfig clockSettings;
-        clockSettings._stride             = _stride;
-        clockSettings._interpolationDelay = static_cast<float32>( settings._interpolationDelaySeconds.toSeconds() );
-        clockSettings._sampleInterval     = tickIntervalSeconds; // 스냅샷은 그 틱마다 온다
+        clockSettings._stride                    = _stride;
+        clockSettings._interpolationDelaySeconds = settings._interpolationDelaySeconds;
+        clockSettings._sampleIntervalSeconds     = settings._tickIntervalSeconds; // 스냅샷은 그 틱마다 온다
         _renderClock.initialize( clockSettings );
 
         _listSnapshot.initialize( settings._historySize ); // 범위(4 이상)는 위에서 봤다

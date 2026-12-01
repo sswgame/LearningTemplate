@@ -32,7 +32,7 @@ namespace sw
         float32          _volume{ 1.0f }; ///< 기본 볼륨(선형)
         float32          _pan{ 0.0f };
         float32          _pitchRatio{ 1.0f };
-        float32          _fadeInSeconds{ 0.0f };
+        Duration         _fadeInSeconds{};
         float32          _audibility{ 0.0f }; ///< 이번 블록 목표 게인(버스 페이더는 넣지 않는다)
         float32          _distance{ 0.0f };
         uint32           _busIndex{ 0 };
