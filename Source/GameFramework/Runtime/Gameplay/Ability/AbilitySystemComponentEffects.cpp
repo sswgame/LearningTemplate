@@ -528,7 +528,7 @@ namespace sw
                 if ( def._bRefreshDurationOnStack == SW_TRUE )
                 {
                     pExisting->_durationSeconds = spec.computeDuration();
-                    pExisting->_remainingTime   = pExisting->_durationSeconds;
+                    pExisting->_remainingTime   = pExisting->_durationSeconds.toSecondsFloat32();
                 }
                 dispatchCues( pExisting->_spec, AbilityPresentationPhase::Added, static_cast<float32>( pExisting->_stackCount ) );
                 _effectAppliedMulticast.broadcast( *pExisting );
@@ -540,7 +540,7 @@ namespace sw
         pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
         pNewEffect->_spec                           = spec;
         pNewEffect->_durationSeconds                = spec.computeDuration();
-        pNewEffect->_remainingTime                  = pNewEffect->_durationSeconds;
+        pNewEffect->_remainingTime                  = pNewEffect->_durationSeconds.toSecondsFloat32();
         pNewEffect->_periodTimer                    = def._periodSeconds.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
         pNewEffect->_startTime                      = _time;
         pNewEffect->_stackCount                     = 1;
@@ -692,11 +692,11 @@ namespace sw
                         continue;
 
                     const bool bRemoveSingleStack = def._stackExpirationPolicy == EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration &&
-                                                    pActiveEffect->_stackCount > 1 && pActiveEffect->_durationSeconds > kEffectTimeEpsilon;
+                                                    pActiveEffect->_stackCount > 1 && pActiveEffect->_durationSeconds.toSecondsFloat32() > kEffectTimeEpsilon;
                     if ( bRemoveSingleStack )
                     {
                         --pActiveEffect->_stackCount;
-                        pActiveEffect->_remainingTime = pActiveEffect->_durationSeconds;
+                        pActiveEffect->_remainingTime = pActiveEffect->_durationSeconds.toSecondsFloat32();
                         for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
                         {
                             recomputeAttribute( modifier._attribute );

@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -26,7 +27,7 @@ namespace sw::editor
     /** @brief 몸이 읽은 클립의 요약입니다(값만 — 창은 이 값만 그린다, MVVM 계약). */
     struct AnimationClipPreviewInfo
     {
-        float32  _durationSeconds{ 0.0f };
+        Duration _durationSeconds{};
         uint32   _trackCount{ 0 };
         uint32   _curveCount{ 0 };
         LoopMode _defaultLoopMode{ LoopMode::Once };
@@ -69,8 +70,8 @@ namespace sw::editor
         /** @brief 몸의 재생 시각을 @p seconds 로 옮깁니다(0 ~ 길이로 자른다). 몸이 없으면 아무것도 하지 않습니다. 미리보기 씬이라 되돌리기에 남지 않는다. */
         void seek( Scene* pScene, float32 seconds ) const;
 
-        /** @brief 몸이 재생하는 클립의 길이(초)입니다. 재생을 걸지 못했으면 0 입니다. */
-        float32 getClipSeconds() const { return _clipSeconds; }
+        /** @brief 몸이 재생하는 클립의 길이입니다. 재생을 걸지 못했으면 0 입니다. */
+        Duration getClipLength() const { return _clipLength; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editBodyPrefabPath() { return _bodyPrefabPath; }
         /** @brief 미리보기 재생의 반복 방식입니다(반복 체크 상자). */
@@ -91,7 +92,7 @@ namespace sw::editor
         string           _spawnedPrefabPath; ///< 미리보기 씬에 놓은 몸의 프리팹 경로(비면 아직 놓지 않았다)
         string           _playedClipPath;    ///< 몸이 재생하게 한 클립 경로(비면 다음 `syncBody` 가 다시 건다)
         GameObjectHandle _body;
-        float32          _clipSeconds;
+        Duration         _clipLength;
         LoopMode         _loopMode;
     };
 } // namespace sw::editor

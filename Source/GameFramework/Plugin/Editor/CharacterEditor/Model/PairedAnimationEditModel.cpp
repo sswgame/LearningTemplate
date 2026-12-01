@@ -112,8 +112,8 @@ namespace sw::editor
         if ( seconds <= 0.0f )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Duration must be positive" } );
         recordUndo( interaction == EditInteraction::Continuous ? string_view( "duration" ) : string_view{} );
-        _content._duration = seconds;
-        setScrubTime( _scrubTime ); // 줄었으면 스크럽 시각도 자른다
+        _content._duration = Duration::fromSeconds( seconds ); // 슬라이더가 주는 float 초를 여기서 한 번 바꾼다
+        setScrubTime( _scrubTime );                            // 줄었으면 스크럽 시각도 자른다
         return {};
     }
 
@@ -190,7 +190,7 @@ namespace sw::editor
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Notify name is empty" } );
-        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration;
+        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
         if ( bTimeInRange == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
         bool bRoleKnown = false;
@@ -218,7 +218,7 @@ namespace sw::editor
     {
         if ( expected<void> check = validateNotifyIndex( notifyIndex ); check.has_value() == false )
             return check;
-        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration;
+        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
         if ( bTimeInRange == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
         recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "notifyTime", notifyIndex ) : string{} );
@@ -244,28 +244,29 @@ namespace sw::editor
 
     void PairedAnimationEditModel::setScrubTime( float32 seconds )
     {
-        const float32 upper = _content._duration > 0.0f ? _content._duration : 0.0f;
+        const float32 upper = _content._duration > Duration::zero() ? _content._duration.toSecondsFloat32() : 0.0f;
         _scrubTime          = MathUtil::isFinite( seconds ) ? MathUtil::clamp( seconds, 0.0f, upper ) : 0.0f;
     }
 
-    PairedAnimationRolePreview PairedAnimationEditModel::computeRolePreview( uint32 roleIndex, float32 clipSeconds ) const
+    PairedAnimationRolePreview PairedAnimationEditModel::computeRolePreview( uint32 roleIndex, Duration clipLength ) const
     {
+        const float32              clipLengthSeconds = clipLength.toSecondsFloat32(); // 스크럽 시각이 float 초다
         PairedAnimationRolePreview preview{};
         if ( roleIndex >= _content._listRole.size() )
             return preview;
         const PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor )
         {
-            preview._stage       = PairedAnimationPreviewStage::Playing;
-            preview._clipSeconds = clipSeconds > 0.0f ? MathUtil::min( _scrubTime, clipSeconds ) : _scrubTime;
+            preview._stage    = PairedAnimationPreviewStage::Playing;
+            preview._clipTime = clipLengthSeconds > 0.0f ? MathUtil::min( _scrubTime, clipLengthSeconds ) : _scrubTime;
             return preview;
         }
         if ( _scrubTime < role._startSeconds )
             return preview; // Waiting
         const float32 clipTime  = _scrubTime - role._startSeconds;
-        const bool    bFinished = clipSeconds > 0.0f && clipTime > clipSeconds;
+        const bool    bFinished = clipLengthSeconds > 0.0f && clipTime > clipLengthSeconds;
         preview._stage          = bFinished ? PairedAnimationPreviewStage::Exited : PairedAnimationPreviewStage::Playing;
-        preview._clipSeconds    = bFinished ? clipSeconds : clipTime;
+        preview._clipTime       = bFinished ? clipLengthSeconds : clipTime;
         return preview;
     }
 

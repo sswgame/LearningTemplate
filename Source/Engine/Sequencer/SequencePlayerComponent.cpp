@@ -508,7 +508,7 @@ namespace sw
         for ( SequenceCameraSignal& signal : inoutListSignal )
         {
             signal._secondsUntil    = static_cast<float32>( signal._framesUntil ) * secondsPerFrame;
-            signal._durationSeconds = static_cast<float32>( signal._item._end - signal._item._start ) * secondsPerFrame;
+            signal._durationSeconds = Duration::fromSeconds( static_cast<float32>( signal._item._end - signal._item._start ) * secondsPerFrame );
             // 컷 사이 섞임은 벽시계 초다 — 2 배속이면 반 시간에 섞는다.
             if ( signal._kind == SequenceCameraSignalKind::CutBegin )
                 signal._blendSeconds = Duration::fromSeconds( static_cast<float32>( signal._blendFrames ) * secondsPerFrame / MathUtil::abs( _player.getPlayRate() ) );

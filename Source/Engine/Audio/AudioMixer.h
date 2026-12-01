@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -125,12 +126,12 @@ namespace sw
         /** @brief 사이드체인 덕 하나의 실행 상태입니다. */
         struct Duck
         {
-            uint32  _sourceIndex{ 0 };
-            float32 _thresholdDb{ 0.0f };
-            float32 _depthDb{ 0.0f };
-            float32 _attackSeconds{ 0.0f };
-            float32 _releaseSeconds{ 0.0f };
-            float32 _currentDb{ 0.0f }; ///< 지금 눌림(0 이하)
+            uint32   _sourceIndex{ 0 };
+            float32  _thresholdDb{ 0.0f };
+            float32  _depthDb{ 0.0f };
+            Duration _attackSeconds{};
+            Duration _releaseSeconds{};
+            float32  _currentDb{ 0.0f }; ///< 지금 눌림(0 이하)
         };
 
         /** @brief 버스 하나의 실행 상태입니다. */

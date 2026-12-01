@@ -180,11 +180,11 @@ namespace sw
         /** @brief 트랜스폼 키가 하나라도 있으면 true 입니다. */
         bool hasTransformKeys() const { return _listKey.empty() == false; }
         /**
-         * @brief 트랜스폼 트랙을 클립 시각 @p clipSeconds 에서 샘플해 @p outKey 에 채웁니다. 키가 없으면 false 를 반환합니다.
+         * @brief 트랜스폼 트랙을 클립 시각 @p clipTime 에서 샘플해 @p outKey 에 채웁니다. 키가 없으면 false 를 반환합니다.
          * @details 두 키 사이는 선형 보간이고, 첫 키 앞과 마지막 키 뒤는 그 키의 값을 유지한다(유니티 커브의 Clamp). 키는 시간 순서가
          *          아니어도 된다. 에디터는 추가한 순서로 쓴다. 시각이 같은 키가 여럿이면 목록의 앞쪽 것을 쓴다.
          */
-        bool sampleTransformKey( float32 clipSeconds, SpriteClipKey& outKey ) const;
+        bool sampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const;
         /**
          * @brief 프레임마다 픽셀 테두리(`_borderPixels`)를 그 프레임의 픽셀 크기(UV 크기 × `_atlasPixelSize`)로 나눠 비율 테두리(`_border`)를 다시 채웁니다.
          * @details 읽을 때 부르고, 코드가 픽셀 테두리나 아틀라스 크기를 바꾼 뒤에도 부른다. 아틀라스 크기를 모르면(0) 테두리가 있는 프레임을

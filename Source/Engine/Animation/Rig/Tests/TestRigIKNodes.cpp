@@ -229,7 +229,7 @@ SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
 {
     SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" max_lod="0" />)" ) );
     AnimationLODState nearState{};
-    nearState._nodeFadeSeconds = 0.2f;
+    nearState._nodeFadeSeconds = Duration::fromMilliseconds( 200 );
     AnimationLODState farState = nearState;
     farState._lodGrade         = 1;
     setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );

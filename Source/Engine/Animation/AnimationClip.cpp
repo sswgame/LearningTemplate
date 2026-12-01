@@ -266,7 +266,7 @@ namespace sw
         {
             writer.writeString( event._name.c_str() );
             writer.writeFloat( event._time );
-            writer.writeFloat( event._duration );
+            writer.writeFloat( event._durationSeconds.toSecondsFloat32() ); // 파일은 float 초다
         }
         writer.writeUint( static_cast<uint32>( _listCurve.size() ) );
         for ( const AnimationClipCurve& curve : _listCurve )
@@ -310,9 +310,11 @@ namespace sw
                 for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasOverflowed() == false; ++notifyIndex )
                 {
                     AnimationNotifyEvent event{};
-                    event._name     = AnimationClipInternal::readName( reader );
-                    event._time     = reader.readFloat32();
-                    event._duration = reader.readFloat32();
+                    event._name                 = AnimationClipInternal::readName( reader );
+                    event._time                 = reader.readFloat32();
+                    const float32 notifySeconds = reader.readFloat32();
+                    if ( notifySeconds < 0.0f || Duration::fromKeyUnit( notifySeconds, constant::time::kNanosecondsPerSecond, event._durationSeconds ) == false )
+                        return false;
                     staged._notifyTrack.addEvent( event );
                 }
             }

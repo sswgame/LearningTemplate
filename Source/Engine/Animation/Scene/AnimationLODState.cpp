@@ -63,10 +63,11 @@ namespace sw
         return _listRateLevel.empty() ? 0u : static_cast<uint32>( _listRateLevel.size() - 1 );
     }
 
-    float32 AnimationLODState::allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, float32 budgetMicroseconds,
+    float32 AnimationLODState::allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, Duration budget,
                                                uint32 maxUpdateRateDivisor )
     {
-        float32 expected = 0.0f;
+        const float32 budgetMicroseconds = static_cast<float32>( budget.toKeyUnit( constant::time::kNanosecondsPerMicrosecond ) ); // 비용 모형이 마이크로초 실수다
+        float32       expected           = 0.0f;
         for ( uint32 itemIndex = 0; itemIndex < itemCount; ++itemIndex )
         {
             expected += costPerEvaluationMicroseconds / static_cast<float32>( MathUtil::max( pItem[itemIndex]._updateRateDivisor, 1u ) );
@@ -106,7 +107,7 @@ namespace sw
         state._bVisible        = bVisible ? SW_TRUE : SW_FALSE;
         state._screenSize      = bVisible ? screenSize : 0.0f;
         state._significance    = state._screenSize;
-        state._nodeFadeSeconds = settings._nodeFadeSeconds.toSecondsFloat32(); // 상태는 프레임마다 float 로 읽는다
+        state._nodeFadeSeconds = settings._nodeFadeSeconds;
         if ( settings._listRateLevel.empty() == false )
         {
             const uint32                 levelIndex = settings.selectRateLevel( state._screenSize );
@@ -145,15 +146,15 @@ namespace sw
         _updateRateDivisor = budgetedDivisor;
     }
 
-    void AnimationLODFade::update( bool bOn, float32 deltaSeconds, float32 fadeSeconds )
+    void AnimationLODFade::update( bool bOn, float32 deltaSeconds, Duration fadeSeconds )
     {
         const float32 target = bOn ? 1.0f : 0.0f;
-        if ( fadeSeconds <= 0.0f )
+        if ( fadeSeconds <= Duration::zero() )
         {
             _weight = target;
             return;
         }
-        const float32 step = MathUtil::max( deltaSeconds, 0.0f ) / fadeSeconds;
+        const float32 step = MathUtil::max( deltaSeconds, 0.0f ) / fadeSeconds.toSecondsFloat32();
         _weight            = bOn ? MathUtil::min( _weight + step, target ) : MathUtil::max( _weight - step, target );
     }
 

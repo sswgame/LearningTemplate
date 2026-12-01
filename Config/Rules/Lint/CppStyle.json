@@ -1,15 +1,13 @@
 {
-    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. durationFloat 는 아직 Duration 으로 옮기지 않은 폴더(파일이 든 폴더, Tests 는 주인 폴더) → 까닭이다. 옮긴 폴더는 줄을 지운다(전체 실행이 낡은 줄을 잡는다).",
+    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다.",
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",
-                            "rebase", "^milliseconds$", "^kGraphMaxMilliseconds$", "^kMax(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$", "^clipSeconds$",
-                            "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^emitSeconds$"],
-    "_durationFloat": {
-        "Source/Engine/Animation/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/Engine/Animation/Component/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/Engine/Animation/Scene/": "Duration 이전 전 (4 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다"
-    },
+                            "rebase", "^_?milliseconds$", "^kGraphMaxMilliseconds$", "^(?:_|kMax)(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$",
+                            "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^emitSeconds$",
+                            "^measure", "rtt", "roundTrip", "^_?(?:average|min|max|p[0-9]+)Milliseconds$", "expected", "peak", "calm",
+                            "heldSeconds$", "shownSeconds$", "^_?(?:age|hover|press|listen|stickRepeat|preview|history|input|now|emitter)Seconds$",
+                            "^_?(?:start|end)Seconds$", "(?-i:[a-z](?:Start|End)Seconds$)", "beatToSeconds$"],
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
         "Source/DevTools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",

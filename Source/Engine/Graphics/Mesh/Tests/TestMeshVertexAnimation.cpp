@@ -26,7 +26,7 @@ namespace
             animation._frameCount      = 4;
             animation._vertexCount     = 1;
             animation._framesPerSecond = 2.0f;
-            animation._duration        = 2.0f;
+            animation._duration        = sw::Duration::fromSeconds( 2 );
             animation._loopMode        = loopMode;
             vector<float3> listPosition;
             vector<float3> listNormal;
@@ -224,7 +224,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
     SW_EXPECT_EQUAL( animation._frameCount, read._frameCount );
     SW_EXPECT_EQUAL( animation._vertexCount, read._vertexCount );
     SW_EXPECT_NEAR( animation._framesPerSecond, read._framesPerSecond, 1.0e-6f );
-    SW_EXPECT_NEAR( animation._duration, read._duration, 1.0e-6f );
+    SW_EXPECT_TRUE( animation._duration == read._duration );
     SW_EXPECT_TRUE( read._loopMode == LoopMode::Once );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( read._bAnchorRootMotion ) );
     SW_EXPECT_TRUE( read._boundsCenter == animation._boundsCenter );

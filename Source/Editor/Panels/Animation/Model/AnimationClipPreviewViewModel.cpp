@@ -24,7 +24,7 @@ namespace sw::editor
         , _spawnedPrefabPath{}
         , _playedClipPath{}
         , _body{}
-        , _clipSeconds{ 0.0f }
+        , _clipLength{}
         , _loopMode{ LoopMode::Loop }
     {
     }
@@ -39,7 +39,7 @@ namespace sw::editor
     void AnimationClipPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept
     {
         _playedClipPath.clear(); // 다른 클립을 열었으니 몸에 다시 걸게 한다
-        _clipSeconds = 0.0f;
+        _clipLength = Duration::zero();
     }
 
     void AnimationClipPreviewViewModel::setLoopMode( LoopMode loopMode )
@@ -87,8 +87,8 @@ namespace sw::editor
             GameObject* pOld = pManager->resolveGameObject( _body );
             if ( pOld != nullptr )
                 pManager->destroyGameObject( pOld );
-            _body        = GameObjectHandle{};
-            _clipSeconds = 0.0f;
+            _body       = GameObjectHandle{};
+            _clipLength = Duration::zero();
             _playedClipPath.clear();
             _spawnedPrefabPath     = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
             AssetManager* pAssets  = pManager->findAssetManager();
@@ -121,7 +121,7 @@ namespace sw::editor
     void AnimationClipPreviewViewModel::playClip( SkeletalAnimatorComponent& animator, string_view clipPath )
     {
         _playedClipPath = clipPath; // 실패해도 같은 클립을 매 프레임 다시 읽지 않는다(Restart 나 다른 클립)
-        _clipSeconds    = 0.0f;
+        _clipLength     = Duration::zero();
         // 클립은 공유 저장소에 키 이름으로 있어 폴더가 묶음이 아니다 — 고른 파일 하나를 경로로 재생한다.
         const string         stem{ PathText::removeExtension( PathText::getFileNamePart( clipPath ) ) };
         const hashed_string  clipName{ PathText::removeExtension( clipPath ) };
@@ -140,8 +140,8 @@ namespace sw::editor
             _status = string( statusBuilder.view() );
             return;
         }
-        _clipSeconds = pClip->getPlayLength();
-        _status      = "Playing";
+        _clipLength = pClip->getDuration();
+        _status     = "Playing";
         SW_LOG_INFO_ID( "AnimationClipPreviewPanel.ClipPreviewPlaying", "Clip Preview playing '%#' on '%#'", _playedClipPath, _activePrefabPath );
     }
 
@@ -151,7 +151,7 @@ namespace sw::editor
         const AnimationClip* const             pClip     = pAnimator != nullptr ? findOpenClip( *pAnimator, clipPath ) : nullptr;
         if ( pClip == nullptr )
             return false;
-        outInfo._durationSeconds = pClip->getPlayLength();
+        outInfo._durationSeconds = pClip->getDuration();
         outInfo._trackCount      = static_cast<uint32>( pClip->getTrackCount() );
         outInfo._curveCount      = static_cast<uint32>( pClip->getCurves().size() );
         outInfo._defaultLoopMode = pClip->getDefaultLoopMode();
@@ -163,9 +163,9 @@ namespace sw::editor
     bool AnimationClipPreviewViewModel::readPlayTime( Scene* pScene, float32& outSeconds ) const
     {
         const SkeletalAnimatorComponent* const pAnimator = findAnimator( pScene );
-        if ( pAnimator == nullptr || _clipSeconds <= 0.0f )
+        if ( pAnimator == nullptr || _clipLength <= Duration::zero() )
             return false;
-        outSeconds = MathUtil::fmod( pAnimator->getStateTime(), _clipSeconds ); // 반복 재생은 상태 시간이 길이를 넘는다
+        outSeconds = MathUtil::fmod( pAnimator->getStateTime(), _clipLength.toSecondsFloat32() ); // 반복 재생은 상태 시간이 길이를 넘는다
         return true;
     }
 
@@ -173,6 +173,6 @@ namespace sw::editor
     {
         SkeletalAnimatorComponent* const pAnimator = findAnimator( pScene );
         if ( pAnimator != nullptr )
-            (void)pAnimator->seekCurrentTime( MathUtil::clamp( seconds, 0.0f, _clipSeconds ) ); // 범위 밖이면 애니메이터가 알린다
+            (void)pAnimator->seekCurrentTime( MathUtil::clamp( seconds, 0.0f, _clipLength.toSecondsFloat32() ) ); // 범위 밖이면 애니메이터가 알린다
     }
 } // namespace sw::editor

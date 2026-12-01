@@ -82,7 +82,7 @@ namespace sw
         // 기록 한 발의 연출 길이와 순간의 카메라입니다(순수 함수 — 테스트가 그대로 부른다).
         // 구간: 출발점 → 명중 0 (따라가기) → 명중 0 멈춤 → 명중 1 (따라가기) → ... → 마지막 명중 멈춤. 명중이 없으면 끝 자리까지 따라간다. 길이는 `_maxSeconds` 에서 자른다.
         /** @brief 연출 길이(초)입니다. */
-        static float32 computeDuration( const KillcamShot& shot, const KillcamSettings& settings );
+        static Duration computeDuration( const KillcamShot& shot, const KillcamSettings& settings );
         /** @brief @p seconds 의 카메라입니다(0 이하는 시작, 길이 이상은 끝 — `Done`). */
         static KillcamPose sample( const KillcamShot& shot, const KillcamSettings& settings, float32 seconds );
 

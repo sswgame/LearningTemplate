@@ -45,8 +45,8 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    깃발과 부딪혀 껐다. `(void)!call()`(glibc warn_unused_result 를 끄는 관용구)만 뺀다. 포인터를 bool 로 쓰는 `if ( p )` 는 형식 정보가 있어야 가릴 수 있어
    이 린트가 잡지 못한다(저장소 린트에 libclang AST 길이 없다).
 16. 시간 길이는 `Duration`(`docs/agents/CppStyle.md` Constants 시간 형식 경계): 이름이 …Seconds · …Delay · …Timeout · …Duration · …Interval · …Cooldown 인
-   실수(float32 · float · float64 · double) PROPERTY 칸 · constexpr 상수 · 함수 인자. 매 프레임 deltaTime 과 그 누적 · 남은 시간 · 시간 위치는 실수가 맞아 이름 낱말 표
-   `_durationFloatNames`(정규식) 로 뺀다. 아직 옮기지 않은 폴더는 `_durationFloat`(파일이 든 폴더 → 까닭, 테스트 폴더는 주인 폴더로 센다)이고, 전체 실행은 낡은 줄도 센다.
+   실수(float32 · float · float64 · double) 멤버 칸(PROPERTY 이든 아니든) · constexpr 상수 · 함수 인자 · 반환형. 매 프레임 deltaTime 과 그 누적 · 남은 시간 · 시간 위치는
+   실수가 맞아 이름 낱말 표 `_durationFloatNames`(정규식) 로 뺀다. 줄 머리의 `_` 없는 선언은 지역 변수라 보지 않는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -515,17 +515,36 @@ def find_not_operator_problems(code: str) -> list[tuple[int, str]]:
             for match in NOT_OPERATOR.finditer(code) if VOID_DISCARD.search(code, max(0, match.start() - 16), match.start()) is None]
 
 
-DURATION_FLOAT = re.compile(r"(?:(?P<field>\bPROPERTY\s*\((?:[^()]|\([^()]*\))*\)\s*(?:const\s+)?)|(?P<constant>\bconstexpr\s+(?:const\s+)?)|(?P<param>[(,]\s*(?:const\s+)?))"
-                            r"(?:sw::)?(?:float32|float64|float|double)\s+(?P<name>\w*(?:[sS]econds|[dD]elay|[tT]imeout|[dD]uration|[iI]nterval|[cC]ooldown))\b(?=\s*[,)=;{\[])")
+DURATION_FLOAT_SUFFIX = r"\w*(?:[sS]econds|[dD]elay|[tT]imeout|[dD]uration|[iI]nterval|[cC]ooldown)"
+# 줄 머리에서 시작하는 선언은 이름 뒤가 `(` 면 반환형, `_` 이름 뒤가 `= ; { [` 면 멤버 칸이다. `_` 없는 줄 머리 선언은 지역 변수라 보지 않는다.
+DURATION_FLOAT = re.compile(r"(?:(?P<field>\bPROPERTY\s*\((?:[^()]|\([^()]*\))*\)\s*(?:const\s+)?)|(?P<constant>\bconstexpr\s+(?:const\s+)?)|(?P<param>[(,]\s*(?:const\s+)?)"
+                            r"|(?P<line>^[ \t]*(?:\[\[nodiscard\]\]\s*)?(?:(?:static|virtual|inline|mutable|friend)\s+)*(?:const\s+)?))"
+                            r"(?:sw::)?(?:float32|float64|float|double)\s+(?:(?P<owner>\w+::)+)?(?P<name>" + DURATION_FLOAT_SUFFIX + r")\b"
+                            r"(?=\s*(?P<next>[,)=;{\[(]))", re.MULTILINE)
 DURATION_FLOAT_KIND = {"field": "PROPERTY 칸", "constant": "상수", "param": "인자"}
 
 
+def get_duration_float_kind(match: re.Match[str]) -> str | None:
+    """@p match 가 짚을 선언 종류. 줄 머리 지역 변수 · 함수 호출처럼 보이는 꼴이면 None."""
+    if match.group("line") is None:
+        if match.group("next") == "(":
+            return "반환형" if match.group("constant") is not None else None   # constexpr 함수
+        return None if match.group("owner") else next(text for kind, text in DURATION_FLOAT_KIND.items() if match.group(kind))
+    if match.group("next") == "(":
+        return "반환형"
+    return "멤버 칸" if match.group("owner") is None and match.group("name").startswith("_") and match.group("next") in "=;{[" else None
+
+
 def find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
-    """시간 길이 이름의 실수 칸 · 상수 · 인자를 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
-    return [(get_line_of(code, match.start()), f"`{match.group('name')}` 는 시간 길이다. 실수 {next(text for kind, text in DURATION_FLOAT_KIND.items() if match.group(kind))} 대신 `Duration` 으로 둔다"
-                                               f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md 시간 형식 경계)", "_durationFloat",
-             re.sub(r"(?:Tests/)?[^/]+$", "", relative))   # 예외 열쇠는 파일이 든 폴더(테스트 폴더는 그 주인 폴더)
-            for match in DURATION_FLOAT.finditer(code) if allowed_names.search(match.group("name")) is None]
+    """시간 길이 이름의 실수 칸 · 상수 · 인자 · 반환형을 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
+    list_finding: list[Finding] = []
+    for match in DURATION_FLOAT.finditer(code):
+        kind = get_duration_float_kind(match)
+        if kind is None or allowed_names.search(match.group("name")):
+            continue
+        list_finding.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {kind} 대신 `Duration` 으로 둔다"
+                                                                     f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md 시간 형식 경계)", "", ""))
+    return list_finding
 
 
 def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
@@ -754,10 +773,10 @@ class CppStyleRule(LintRule):
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_durationFloat")
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey")
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
                         sorted({(line, message) for line, message, section, key in list_finding if not (section and table.allows(section, key))})]
-        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey", "_durationFloat"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
+        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
 
     def self_check(self) -> None:
         helper = ("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
@@ -805,8 +824,11 @@ class CppStyleRule(LintRule):
         assert find_not_operator_problems(strip_code(plain)) == [], "operator! · != · (void)! · comments · strings · char literals pass"
         allowed = re.compile("delta|elapsed|remaining|^_?seconds$", re.IGNORECASE)
         durations = ("class A\n{\n    PROPERTY( Category = \"x\" ) float32 _cooldownSeconds;\n    static constexpr float32 kRetryDelay = 0.5f;\n"
-                     "    void play( float32 fadeSeconds, const float64 timeout = 1.0 );\n};\n")
-        assert [line for line, *_ in find_duration_float_problems(strip_code(durations), "Source/A.h", allowed)] == [3, 4, 5, 5], "float duration fields · constants · parameters are flagged"
-        kept_floats = ("class A\n{\n    void tick( float32 deltaSeconds, float32 seconds );\n    float32 _durationSeconds;\n    PROPERTY() Duration _cooldown;\n"
-                       "    float32 _remainingSeconds;\n    static constexpr float32 kElapsedSeconds = 1.0f;\n    void wait( Duration timeout );\n};\n")
-        assert find_duration_float_problems(strip_code(kept_floats), "Source/A.h", allowed) == [], "deltaTime · plain fields · Duration · allowed names pass"
+                     "    void play( float32 fadeSeconds, const float64 timeout = 1.0 );\n    float32 _tickInterval = 0.0f;\n"
+                     "    [[nodiscard]] float32 getDuration() const;\n    virtual float64 getFadeSeconds() const = 0;\n};\nfloat32 A::getDuration() const { return 1.0f; }\n")
+        assert [line for line, *_ in find_duration_float_problems(strip_code(durations), "Source/A.h", allowed)] == [3, 4, 5, 5, 6, 7, 8, 10], \
+            "float duration fields (PROPERTY or not) · constants · parameters · return types are flagged"
+        kept_floats = ("class A\n{\n    void tick( float32 deltaSeconds, float32 seconds );\n    float32 getDeltaSeconds() const;\n    PROPERTY() Duration _cooldown;\n"
+                       "    float32 _remainingSeconds;\n    static constexpr float32 kElapsedSeconds = 1.0f;\n    void wait( Duration timeout );\n};\n"
+                       "void f()\n{\n    float32 fadeSeconds = clip.getDuration().toSecondsFloat32();\n    use( float32( fadeSeconds ) );\n}\n")
+        assert find_duration_float_problems(strip_code(kept_floats), "Source/A.h", allowed) == [], "deltaTime · locals · Duration · allowed names pass"

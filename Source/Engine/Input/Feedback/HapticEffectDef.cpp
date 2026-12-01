@@ -33,7 +33,7 @@ namespace sw
                 return;
             }
         }
-        if ( _loopMode != LoopMode::Once && getDuration() <= 0.0f )
+        if ( _loopMode != LoopMode::Once && getDuration() <= Duration::zero() )
         {
             context.addError( "HapticEffect.LoopWithoutLength", "a looping haptic effect needs two keys or more (its length is 0)" );
             return;
@@ -41,16 +41,16 @@ namespace sw
         return;
     }
 
-    float32 HapticEffectDef::getDuration() const
+    Duration HapticEffectDef::getDuration() const
     {
-        return _listKey.empty() ? 0.0f : _listKey.back()._time;
+        return _listKey.empty() ? Duration::zero() : Duration::fromSeconds( _listKey.back()._time );
     }
 
     float2 HapticEffectDef::evaluate( float32 time ) const
     {
         if ( _listKey.empty() )
             return float2{ 0.0f, 0.0f };
-        const float32 duration  = getDuration();
+        const float32 duration  = getDuration().toSecondsFloat32(); // 키 시각이 float 초다
         float32       localTime = time;
         if ( _loopMode == LoopMode::Loop && duration > 0.0f )
             localTime = MathUtil::fmod( time, duration );

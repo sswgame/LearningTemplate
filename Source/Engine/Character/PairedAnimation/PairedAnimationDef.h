@@ -196,7 +196,7 @@ namespace sw
         vector<PairedAnimationRoleDef>   _listRole{};
         vector<PairedAnimationNotifyDef> _listNotify{};
         PairedAnimationSelectDef         _select{};
-        float32                          _duration{ 0.0f };
+        Duration                         _duration{};
         bool                             _bHasSelect{ false };
     };
 } // namespace sw
@@ -241,7 +241,7 @@ namespace sw
          */
         const string& getSourcePath() const { return _sourcePath; }
         /** @brief 공유 타임라인 길이(초)입니다. 앵커 클립 길이와 같아야 세션이 시작합니다. */
-        float32 getDuration() const { return _content._duration; }
+        Duration getDuration() const { return _content._duration; }
         /** @brief 역할들입니다(파일 순서). */
         const vector<PairedAnimationRoleDef>& getRoles() const { return _content._listRole; }
         /** @brief 공유 알림들입니다(시각 순서). */

@@ -140,7 +140,7 @@ namespace sw
         _random.setSeed( seed );
         _pPrevious         = nullptr;
         _pCurrent          = pickWeather( season, _random, nullptr );
-        _remaining         = _pCurrent != nullptr ? pickDuration( *_pCurrent, _random ) : 0.0f;
+        _remaining         = _pCurrent != nullptr ? pickDuration( *_pCurrent, _random ).toSecondsFloat32() : 0.0f;
         _transitionElapsed = _pCatalog != nullptr ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f; // 누적기 _transitionElapsed 가 float 다
     }
 
@@ -166,9 +166,9 @@ namespace sw
         return pExclude;
     }
 
-    float32 WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
+    Duration WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
     {
-        return random.nextRange( weather._minDurationSeconds.toSecondsFloat32(), weather._maxDurationSeconds.toSecondsFloat32() + 1.0e-3f );
+        return Duration::fromSeconds( random.nextRange( weather._minDurationSeconds.toSecondsFloat32(), weather._maxDurationSeconds.toSecondsFloat32() + 1.0e-3f ) ); // 난수 흐름이 float 범위다
     }
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season )
@@ -181,7 +181,7 @@ namespace sw
             _pCurrent = pickWeather( season, _random, nullptr );
             if ( _pCurrent == nullptr )
                 return false;
-            _remaining = pickDuration( *_pCurrent, _random );
+            _remaining = pickDuration( *_pCurrent, _random ).toSecondsFloat32();
             return true;
         }
         _transitionElapsed += gameSeconds;
@@ -196,7 +196,7 @@ namespace sw
             _pCurrent          = pNext;
             _transitionElapsed = 0.0f;
         }
-        _remaining = pickDuration( *_pCurrent, _random );
+        _remaining = pickDuration( *_pCurrent, _random ).toSecondsFloat32();
         return bChanged;
     }
 
@@ -211,7 +211,7 @@ namespace sw
             _pCurrent          = pWeather;
             _transitionElapsed = bImmediate ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f;
         }
-        _remaining = duration > Duration::zero() ? duration.toSecondsFloat32() : pickDuration( *pWeather, _random );
+        _remaining = duration > Duration::zero() ? duration.toSecondsFloat32() : pickDuration( *pWeather, _random ).toSecondsFloat32();
     }
 
     void WeatherState::forecast( const hashed_string& season, int32 count, vector<hashed_string>& outListWeather ) const

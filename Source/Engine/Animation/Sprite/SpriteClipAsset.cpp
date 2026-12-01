@@ -241,17 +241,17 @@ namespace sw
         return startTime;
     }
 
-    bool SpriteClipAsset::sampleTransformKey( float32 clipSeconds, SpriteClipKey& outKey ) const
+    bool SpriteClipAsset::sampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const
     {
         if ( _listKey.empty() )
             return false;
 
-        // 앞 키 = 시각이 clipSeconds 이하인 것 중 가장 늦은 것, 뒤 키 = clipSeconds 보다 늦은 것 중 가장 이른 것. 순서가 없는 목록이라 한 번 훑는다.
+        // 앞 키 = 시각이 clipTime 이하인 것 중 가장 늦은 것, 뒤 키 = clipTime 보다 늦은 것 중 가장 이른 것. 순서가 없는 목록이라 한 번 훑는다.
         const SpriteClipKey* pBefore = nullptr;
         const SpriteClipKey* pAfter  = nullptr;
         for ( const SpriteClipKey& key : _listKey )
         {
-            if ( key._time <= clipSeconds )
+            if ( key._time <= clipTime )
             {
                 if ( pBefore == nullptr || key._time > pBefore->_time )
                     pBefore = &key;
@@ -268,8 +268,8 @@ namespace sw
             return true;
         }
 
-        const float32 alpha = ( clipSeconds - pBefore->_time ) / ( pAfter->_time - pBefore->_time );
-        outKey._time        = clipSeconds;
+        const float32 alpha = ( clipTime - pBefore->_time ) / ( pAfter->_time - pBefore->_time );
+        outKey._time        = clipTime;
         outKey._position._x = MathUtil::lerp( pBefore->_position._x, pAfter->_position._x, alpha );
         outKey._position._y = MathUtil::lerp( pBefore->_position._y, pAfter->_position._y, alpha );
         outKey._angle       = Radians::fromRadians( MathUtil::lerp( pBefore->_angle.radians(), pAfter->_angle.radians(), alpha ) );

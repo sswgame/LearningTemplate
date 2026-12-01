@@ -1106,7 +1106,7 @@ namespace sw
         outRequest._pNextClip         = static_cast<const AnimationClip*>( pNext );
         outRequest._nextTime          = pNext != nullptr ? player.getNextTime() : 0.0f;
         outRequest._blendAlpha        = pNext != nullptr ? player.getBlendAlpha() : 0.0f;
-        outRequest._fadeSeconds       = pNext != nullptr ? player.getFadeDuration() : 0.0f;
+        outRequest._fadeSeconds       = pNext != nullptr ? player.getFadeDuration() : Duration::zero();
         return true;
     }
 
@@ -1266,7 +1266,7 @@ namespace sw
             {
                 _carryOverPose     = *pShownPose;
                 _carryOverElapsed  = 0.0f;
-                _carryOverDuration = MathUtil::max( player.getFadeDuration(), 1.0e-3f );
+                _carryOverDuration = MathUtil::max( player.getFadeDuration().toSecondsFloat32(), 1.0e-3f );
                 _bCarryingOver     = SW_TRUE;
             }
         }
@@ -1580,7 +1580,7 @@ namespace sw
                 if ( pSource == nullptr )
                     layer._inertializer.reset();
                 else
-                    (void)layer._inertializer.begin( *pSource, layer._history.findPrevious(), _scratchLayerPose, nullptr, layer._history.getIntervalSeconds(),
+                    (void)layer._inertializer.begin( *pSource, layer._history.findPrevious(), _scratchLayerPose, nullptr, layer._history.getRecordDeltaSeconds(),
                                                      layer._desc._halfLifeSeconds );
                 layer._bRestartPending = SW_FALSE;
             }
@@ -1657,7 +1657,7 @@ namespace sw
             if ( pSource == nullptr )
                 _inertializer.reset();
             else // 본 수가 다르면(스켈레톤이 바뀜) begin 이 오류를 남기고 섞지 않는다 — 새 포즈를 그대로 쓴다.
-                (void)_inertializer.begin( *pSource, _baseHistory.findPrevious(), pose, nullptr, _baseHistory.getIntervalSeconds(), player.getInertializationHalfLife() );
+                (void)_inertializer.begin( *pSource, _baseHistory.findPrevious(), pose, nullptr, _baseHistory.getRecordDeltaSeconds(), player.getInertializationHalfLife() );
         }
         _inertializer.apply( pose );
         _baseHistory.record( pose );

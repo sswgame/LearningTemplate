@@ -224,11 +224,11 @@ namespace sw
         static constexpr uint32   kSlowSubTick      = 1;
         static constexpr Duration kSlowTickInterval = Duration::fromMilliseconds( 500 );
 
-        vector<uint32> _listTickFrame;      ///< 주 틱이 돈 프레임(주기 수만큼 되풀이해 적는다)
-        uint32*        _pFrame{ nullptr };  ///< 테스트가 세는 프레임
-        float32        _tickSeconds = 0.0f; ///< 주 틱이 받은 시간의 합
-        uint32         _tickCount   = 0;    ///< 주 틱이 불린 수
-        uint32         _slowCount   = 0;
+        vector<uint32> _listTickFrame;             ///< 주 틱이 돈 프레임(주기 수만큼 되풀이해 적는다)
+        uint32*        _pFrame{ nullptr };         ///< 테스트가 세는 프레임
+        float32        _tickElapsedSeconds = 0.0f; ///< 주 틱이 받은 시간의 합
+        uint32         _tickCount          = 0;    ///< 주 틱이 불린 수
+        uint32         _slowCount          = 0;
 
         void onRegister( GameObjectManager& manager ) override
         {
@@ -239,7 +239,7 @@ namespace sw
         void onTick( TickContext& context ) override
         {
             ++_tickCount;
-            _tickSeconds += context.getDeltaTime().count();
+            _tickElapsedSeconds += context.getDeltaTime().count();
             for ( int32 index = 0; index < context.getIntervalCount(); ++index )
             {
                 _listTickFrame.push_back( *_pFrame );

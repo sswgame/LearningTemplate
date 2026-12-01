@@ -101,7 +101,7 @@ namespace sw
             hashed_string         _name{};
             uint32                _animationIndex{ 0 };
             float32               _time{ 0.0f };
-            float32               _duration{ 0.0f };
+            float32               _endTime{ 0.0f }; ///< 클립 시각 축의 끝(`UIAnimation::computeDuration`)
             float32               _speed{ 1.0f };
             uint32                _remainingLoops{ 1 }; ///< 0 이면 끝없이 반복합니다.
             PlayDirection         _direction{ PlayDirection::Forward };

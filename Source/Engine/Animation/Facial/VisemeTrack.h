@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -152,9 +153,9 @@ namespace sw
         vector<float32>       _listWeight; ///< 프레임 우선(`[frame * visemeCount + viseme]`)
         float32               _frameRate{ 30.0f };
 
-        uint32  getVisemeCount() const { return static_cast<uint32>( _listViseme.size() ); }
-        uint32  getFrameCount() const { return _listViseme.empty() ? 0u : static_cast<uint32>( _listWeight.size() / _listViseme.size() ); }
-        float32 getDuration() const { return _frameRate > 0.0f ? static_cast<float32>( getFrameCount() ) / _frameRate : 0.0f; }
+        uint32   getVisemeCount() const { return static_cast<uint32>( _listViseme.size() ); }
+        uint32   getFrameCount() const { return _listViseme.empty() ? 0u : static_cast<uint32>( _listWeight.size() / _listViseme.size() ); }
+        Duration getDuration() const { return _frameRate > 0.0f ? Duration::fromSeconds( static_cast<float32>( getFrameCount() ) / _frameRate ) : Duration::zero(); }
         /** @brief 시각 @p time(초)의 비즘 가중치들입니다(두 프레임 사이 선형). @p outListWeight 는 비즘 수입니다. 끝을 지나면 모두 0 입니다. */
         void sample( float32 time, vector<float32>& outListWeight ) const;
 

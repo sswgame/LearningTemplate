@@ -189,7 +189,7 @@ namespace sw::editor
 
     void PairedAnimationPanel::drawTimeline()
     {
-        float32 duration = _model.getContent()._duration;
+        float32 duration = _model.getContent()._duration.toSecondsFloat32();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "DurationS" ) );
         EditorChrome::setNextItemWidthColumns( 16.0f );
         if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Durations" ), &duration, 0.01f, 0.01f, 60.0f, "%.3f" ) )
@@ -228,13 +228,13 @@ namespace sw::editor
         for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
             const PairedAnimationRoleDef&    role    = listRole[roleIndex];
-            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewDriver.editSlots()[roleIndex]._clipSeconds );
+            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewDriver.editSlots()[roleIndex]._clipLength );
             const utf8*                      pStage  = preview._stage == PairedAnimationPreviewStage::Waiting ? "waiting"
                                                      : preview._stage == PairedAnimationPreviewStage::Playing ? "playing"
                                                                                                               : "exited";
             const EditorIDScope              idScope( static_cast<int32>( roleIndex ) );
             ImGui::SeparatorText( role._name.c_str() );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipSeconds ), 3 ).addText( "clipLength", _previewDriver.editSlots()[roleIndex]._clipSeconds > 0.0f ? "known" : "unknown" ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipTime ), 3 ).addText( "clipLength", _previewDriver.editSlots()[roleIndex]._clipLength > Duration::zero() ? "known" : "unknown" ) ).c_str() );
 
             PairedAnimationRoleSlot& slot = _previewDriver.editSlots()[roleIndex];
             ImGui::SetNextItemWidth( -1.0f );
@@ -248,7 +248,7 @@ namespace sw::editor
                 float32 start = role._startSeconds;
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "StartS" ) );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Starts" ), &start, 0.01f, 0.0f, _model.getContent()._duration, "%.3f" ) )
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Starts" ), &start, 0.01f, 0.0f, _model.getContent()._duration.toSecondsFloat32(), "%.3f" ) )
                     reportEdit( _model.setRoleStart( roleIndex, start, EditInteraction::Continuous ) );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     _model.endContinuousEdit();
@@ -308,7 +308,7 @@ namespace sw::editor
             ImGui::SameLine();
             float32 time = notify._time;
             EditorChrome::setNextItemWidthColumns( 27.0f );
-            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Time" ), &time, 0.0f, content._duration, "%.3f s" ) )
+            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Time" ), &time, 0.0f, content._duration.toSecondsFloat32(), "%.3f s" ) )
                 reportEdit( _model.setNotifyTime( notifyIndex, time, EditInteraction::Continuous ) );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _model.endContinuousEdit();
@@ -364,10 +364,10 @@ namespace sw::editor
 
     bool PairedAnimationPanel::readPreviewTimeline( float32& outTime, float32& outDuration ) const
     {
-        if ( _model.getContent()._duration <= 0.0f )
+        if ( _model.getContent()._duration <= Duration::zero() )
             return false;
         outTime     = _model.getScrubTime();
-        outDuration = _model.getContent()._duration;
+        outDuration = _model.getContent()._duration.toSecondsFloat32();
         return true;
     }
 

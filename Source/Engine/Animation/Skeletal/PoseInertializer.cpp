@@ -59,7 +59,7 @@ namespace sw
         , _listTranslationVelocity{}
         , _listRotationOffset{}
         , _listRotationVelocity{}
-        , _halfLifeSeconds{ 0.0f }
+        , _halfLifeSeconds{}
         , _elapsedSeconds{ 0.0f }
         , _bActive{ SW_FALSE }
     {
@@ -116,7 +116,7 @@ namespace sw
             _listTranslationVelocity[boneIndex] = velocity;
             _listRotationVelocity[boneIndex]    = angularVelocity;
         }
-        _halfLifeSeconds = halfLifeSeconds.toSecondsFloat32();
+        _halfLifeSeconds = halfLifeSeconds;
         _elapsedSeconds  = 0.0f;
         _bActive         = SW_TRUE;
         return true;
@@ -127,7 +127,7 @@ namespace sw
         if ( _bActive == SW_FALSE )
             return;
         _elapsedSeconds += MathUtil::max( deltaSeconds, 0.0f );
-        if ( _elapsedSeconds >= _halfLifeSeconds * kSettleHalfLifeCount )
+        if ( _elapsedSeconds >= _halfLifeSeconds.toSecondsFloat32() * kSettleHalfLifeCount )
             reset();
     }
 
@@ -152,7 +152,7 @@ namespace sw
         _listTranslationVelocity.clear();
         _listRotationOffset.clear();
         _listRotationVelocity.clear();
-        _halfLifeSeconds = 0.0f;
+        _halfLifeSeconds = Duration::zero();
         _elapsedSeconds  = 0.0f;
         _bActive         = SW_FALSE;
     }
@@ -174,7 +174,7 @@ namespace sw
     float3 PoseInertializer::computeDecayedOffset( const float3& initialOffset, const float3& initialVelocity ) const
     {
         // 임계 감쇠 스프링의 닫힌 식: x(t) = e^(-y t) * ( x0 + ( v0 + y x0 ) t ), y = 2 ln2 / 반감기.
-        const float32 damping = 2.0f * PoseInertializerInternal::kLn2 / _halfLifeSeconds;
+        const float32 damping = 2.0f * PoseInertializerInternal::kLn2 / _halfLifeSeconds.toSecondsFloat32(); // 감쇠 식이 float 초다
         const float3  slope   = initialVelocity + initialOffset * damping;
         const float32 decay   = MathUtil::exp( -damping * _elapsedSeconds );
         return ( initialOffset + slope * _elapsedSeconds ) * decay;

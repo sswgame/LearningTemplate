@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -107,7 +108,7 @@ namespace sw
 {
     /**
      * @struct AnimationNotifyEvent
-     * @brief 클립 시각에 붙은 이름 하나입니다(발소리, 칼 휘두름 시작). `_duration` 이 0 보다 크면 구간 알림(NotifyState)입니다.
+     * @brief 클립 시각에 붙은 이름 하나입니다(발소리, 칼 휘두름 시작). `_durationSeconds` 가 0 보다 크면 구간 알림(NotifyState)입니다.
      *        시작 시각을 지날 때 `Begin`, 끝 시각(시작 + 길이, 한 바퀴 끝을 넘지 않음)을 지날 때 `End` 가 울립니다.
      *        스프라이트 클립 파일(`SpriteClipAsset`)은 이 구조체를 리플렉션으로 읽고 씁니다.
      */
@@ -120,8 +121,8 @@ namespace sw
         hashed_string _name;
         PROPERTY( Units = s, Tooltip = "Clip time of the notify, from the start of its range" )
         float32 _time{ 0.0f };
-        PROPERTY( Units = s, Tooltip = "Length of a state notify (0: a one-shot notify)" )
-        float32 _duration{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Length of a state notify (0: a one-shot notify)" )
+        Duration _durationSeconds{};
     };
 } // namespace sw
 
@@ -138,7 +139,7 @@ namespace sw
         const IAnimationPlayable* _pSource{ nullptr };
         float32                   _time{ 0.0f };
         float32                   _weight{ 1.0f };
-        float32                   _duration{ 0.0f };
+        Duration                  _duration{};
         uint32                    _eventIndex{ 0 };
         AnimationNotifyPhase      _phase{ AnimationNotifyPhase::Instant };
     };

@@ -225,16 +225,16 @@ namespace sw
         return pEntry != nullptr && pEntry->_state._bReleased == SW_TRUE;
     }
 
-    float32 InputMap::getActionHoldDuration( const hashed_string& action ) const
+    float32 InputMap::getActionHeldSeconds( const hashed_string& action ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? pEntry->_state._holdDuration : 0.0f;
+        return pEntry != nullptr ? pEntry->_state._heldSeconds : 0.0f;
     }
 
-    float32 InputMap::getActionHoldDuration( ActionHandle handle ) const
+    float32 InputMap::getActionHeldSeconds( ActionHandle handle ) const
     {
         const ActionEntry* pEntry = getActionFromHandle( handle );
-        return pEntry != nullptr ? pEntry->_state._holdDuration : 0.0f;
+        return pEntry != nullptr ? pEntry->_state._heldSeconds : 0.0f;
     }
 
     float2 InputMap::getVector2D( ActionHandle handle ) const
@@ -263,14 +263,14 @@ namespace sw
         {
             const ActionEntry& entry = _def._listActionEntry[actIndex];
             DebugActionState   state{};
-            state._action       = actName;
-            state._layer        = entry._definition._listBinding.empty() ? _def._defaultLayerName : entry._definition._listBinding[0]._layer;
-            state._valueType    = entry._definition._valueType;
-            state._phase        = entry._state._currentPhase;
-            state._value        = entry._state._currentValue;
-            state._holdDuration = entry._state._holdDuration;
-            state._bTriggered   = entry._state._bTriggered;
-            state._bDown        = entry._state._bDown;
+            state._action      = actName;
+            state._layer       = entry._definition._listBinding.empty() ? _def._defaultLayerName : entry._definition._listBinding[0]._layer;
+            state._valueType   = entry._definition._valueType;
+            state._phase       = entry._state._currentPhase;
+            state._value       = entry._state._currentValue;
+            state._heldSeconds = entry._state._heldSeconds;
+            state._bTriggered  = entry._state._bTriggered;
+            state._bDown       = entry._state._bDown;
             outListState.push_back( state );
         }
     }
@@ -302,12 +302,12 @@ namespace sw
                 updateBinding( actionEntry._definition._listBinding[bindIndex], actionEntry._state._listBindingState[bindIndex], deltaSeconds, curMousePos, accum );
             }
 
-            const bool bPrevDown             = actionEntry._state._bDown == SW_TRUE;
-            actionEntry._state._bDown        = accum._bAnyDown ? SW_TRUE : SW_FALSE;
-            actionEntry._state._bPressed     = accum._bAnyPressed ? SW_TRUE : SW_FALSE;
-            actionEntry._state._bReleased    = accum._bAnyReleased ? SW_TRUE : SW_FALSE;
-            actionEntry._state._bTriggered   = accum._bAnyTriggered ? SW_TRUE : SW_FALSE;
-            actionEntry._state._holdDuration = accum._maxHold;
+            const bool bPrevDown            = actionEntry._state._bDown == SW_TRUE;
+            actionEntry._state._bDown       = accum._bAnyDown ? SW_TRUE : SW_FALSE;
+            actionEntry._state._bPressed    = accum._bAnyPressed ? SW_TRUE : SW_FALSE;
+            actionEntry._state._bReleased   = accum._bAnyReleased ? SW_TRUE : SW_FALSE;
+            actionEntry._state._bTriggered  = accum._bAnyTriggered ? SW_TRUE : SW_FALSE;
+            actionEntry._state._heldSeconds = accum._maxHold;
 
             // 모디파이어를 적용한다(축 반전, 클램핑 또는 원형 정규화 — 마우스 이동량은 빼고).
             actionEntry._state._currentValue = composeActionValue( accum._totalValue, accum._relativeValue );
@@ -358,10 +358,10 @@ namespace sw
             accum._bAnyReleased = true;
         if ( state._bTriggered == SW_TRUE )
             accum._bAnyTriggered = true;
-        if ( state._holdDuration > accum._maxHold )
-            accum._maxHold = state._holdDuration;
+        if ( state._heldSeconds > accum._maxHold )
+            accum._maxHold = state._heldSeconds;
         // 뗀 순간 Completed/Canceled 판정은 바인딩마다 시간(`getEffectiveTriggerTime`)으로 본다. 맵 값과 비교하면 짧은 차지가 Canceled 로 나온다.
-        if ( state._holdDuration >= _triggerRules.getHoldTime( binding ) )
+        if ( state._heldSeconds >= _triggerRules.getHoldTime( binding ) )
             accum._bAnyHoldReached = true;
         InputTriggerRules::endFrame( state );
 

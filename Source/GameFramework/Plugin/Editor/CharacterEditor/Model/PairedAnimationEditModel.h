@@ -42,7 +42,7 @@ namespace sw::editor
     /** @brief 미리보기 시각에서 역할 하나의 상태입니다. */
     struct PairedAnimationRolePreview
     {
-        float32                     _clipSeconds{ 0.0f }; ///< `Playing` 일 때 역할 클립 시각
+        float32                     _clipTime{ 0.0f }; ///< `Playing` 일 때 역할 클립 시각
         PairedAnimationPreviewStage _stage{ PairedAnimationPreviewStage::Waiting };
     };
 } // namespace sw::editor
@@ -109,10 +109,10 @@ namespace sw::editor
         void    setScrubTime( float32 seconds );
         float32 getScrubTime() const { return _scrubTime; }
         /**
-         * @brief 지금 공유 시각에서 역할의 단계와 클립 시각입니다. @p clipSeconds 는 그 역할 클립의 길이이고, 모르면 0 을 넘깁니다(그러면 나감을 판정하지 않는다).
+         * @brief 지금 공유 시각에서 역할의 단계와 클립 시각입니다. @p clipLength 는 그 역할 클립의 길이이고, 모르면 0 을 넘깁니다(그러면 나감을 판정하지 않는다).
          * @details 앵커는 늘 들어와 있고 길이에 닿아도 마지막 자세를 보인다(세션은 그 다음 갱신에 끝난다).
          */
-        PairedAnimationRolePreview computeRolePreview( uint32 roleIndex, float32 clipSeconds ) const;
+        PairedAnimationRolePreview computeRolePreview( uint32 roleIndex, Duration clipLength ) const;
         /** @brief 공유 시각이 (@p fromSeconds, @p toSeconds] 를 지날 때 울리는 알림의 인덱스를 모읍니다(스크럽으로 앞으로 갈 때). */
         void collectNotifiesBetween( float32 fromSeconds, float32 toSeconds, vector<uint32>& outListNotifyIndex ) const;
         /** @brief 앵커 루트가 @p anchorPosition · @p anchorYaw 일 때 역할 루트의 정렬 목표입니다. 정렬하지 않는 역할은 앵커 루트 그대로입니다. */

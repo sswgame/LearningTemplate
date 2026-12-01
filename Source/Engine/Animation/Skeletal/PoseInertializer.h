@@ -71,7 +71,7 @@ namespace sw
         vector<float3> _listTranslationVelocity; ///< 본마다 시작 위치 속도 차이(source 속도 - target 속도)
         vector<float3> _listRotationOffset;      ///< 본마다 시작 회전 오프셋(축-각 벡터)
         vector<float3> _listRotationVelocity;    ///< 본마다 시작 각속도 차이(축-각 벡터 / 초)
-        float32        _halfLifeSeconds;         ///< 매 프레임 감쇠 식에 쓰므로 `begin` 에서 한 번 초로 되돌려 둔다
+        Duration       _halfLifeSeconds;         ///< 감쇠 식에서 쓸 때 초로 바꾼다
         float32        _elapsedSeconds;
         uint8          _bActive;
     };

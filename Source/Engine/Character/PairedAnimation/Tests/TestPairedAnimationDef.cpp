@@ -22,7 +22,7 @@ SW_TEST_CASE( PairedAnimationDefTest, DefLoadsRolesAlignmentAndNotifies )
         <Notify name="Grip" time="0.2" role="Attacker"/>
     </PairedAnimation>)",
                                                "grab" ) );
-    SW_EXPECT_NEAR( 1.5f, def.getDuration(), 1e-6f );
+    SW_EXPECT_NEAR( 1.5f, def.getDuration().toSecondsFloat32(), 1e-6f );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( def.getRoles().size() ) );
     SW_EXPECT_EQUAL( 0u, def.getAnchorRoleIndex() );
     const optional<uint32> victimIndex = def.findRoleIndex( hashed_string( "Victim" ) );

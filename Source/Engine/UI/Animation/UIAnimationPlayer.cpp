@@ -98,9 +98,9 @@ namespace sw
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
-        if ( gv_uiReduceMotion || active._duration < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 에셋 길이(_duration)가 float 라 견주는 자리에서 한 번 되돌린다
+        if ( gv_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
         {
-            const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._duration;
+            const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._endTime;
             fireEvents( active, active._time, end, true );
             active._time = end;
             applyAnimation( active );
@@ -117,11 +117,11 @@ namespace sw
         ActiveAnimation active{};
         active._name           = animation._name;
         active._animationIndex = static_cast<uint32>( &animation - _listAnimation.data() );
-        active._duration       = animation.computeDuration();
+        active._endTime        = animation.computeDuration().toSecondsFloat32();
         active._speed          = speed > 0.0f ? speed : 1.0f;
         active._remainingLoops = loopCount;
         active._direction      = direction;
-        active._time           = direction == PlayDirection::Reverse ? active._duration : 0.0f;
+        active._time           = direction == PlayDirection::Reverse ? active._endTime : 0.0f;
         for ( const UIAnimationTrack& track : animation._listTrack )
         {
             ResolvedTrack resolved{};
@@ -150,7 +150,7 @@ namespace sw
             _listActive.push_back( makeActive( *pAnimation, 1.0f, 1, PlayDirection::Forward ) );
             pActive = &_listActive.back();
         }
-        pActive->_time    = MathUtil::clamp( time, 0.0f, pActive->_duration );
+        pActive->_time    = MathUtil::clamp( time, 0.0f, pActive->_endTime );
         pActive->_bPaused = SW_TRUE;
         applyAnimation( *pActive );
         return true;
@@ -172,7 +172,7 @@ namespace sw
             if ( active._name != name )
                 continue;
             outTime     = active._time;
-            outDuration = active._duration;
+            outDuration = active._endTime;
             return true;
         }
         return false;
@@ -284,7 +284,7 @@ namespace sw
             }
             else if ( bReduceMotion )
             {
-                const float32 end = active._direction == PlayDirection::Reverse ? 0.0f : active._duration;
+                const float32 end = active._direction == PlayDirection::Reverse ? 0.0f : active._endTime;
                 fireEvents( active, active._time, end, true );
                 active._time = end;
             }
@@ -325,15 +325,15 @@ namespace sw
             if ( active._direction == PlayDirection::Forward )
             {
                 const float32 target = active._time + remaining;
-                if ( target < active._duration )
+                if ( target < active._endTime )
                 {
                     fireEvents( active, active._time, target, false );
                     active._time = target;
                     return false;
                 }
-                fireEvents( active, active._time, active._duration, true );
-                remaining    = target - active._duration;
-                active._time = active._duration;
+                fireEvents( active, active._time, active._endTime, true );
+                remaining    = target - active._endTime;
+                active._time = active._endTime;
             }
             else
             {
@@ -353,7 +353,7 @@ namespace sw
                 return true;
             if ( active._remainingLoops > 1 )
                 --active._remainingLoops;
-            active._time = active._direction == PlayDirection::Reverse ? active._duration : 0.0f;
+            active._time = active._direction == PlayDirection::Reverse ? active._endTime : 0.0f;
         }
         return false;
     }

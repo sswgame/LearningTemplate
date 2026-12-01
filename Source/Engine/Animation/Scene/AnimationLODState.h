@@ -56,16 +56,16 @@ namespace sw
      */
     struct SW_API AnimationLODState
     {
-        float32 _screenSize{ 1.0f };           ///< 보이는 뷰들 중 가장 큰 화면 크기(경계 구 지름 / 화면 높이). 안 보이면 0
-        float32 _significance{ 1.0f };         ///< 예산 배분의 우선순위(지금은 화면 크기)
-        float32 _nodeFadeSeconds{ 0.0f };      ///< 등급으로 꺼지고 켜지는 노드 · 레이어가 가중치를 옮기는 시간(`AnimationLODSettings::_nodeFadeSeconds`, 0 이면 즉시)
-        uint32  _updateRateDivisor{ 1 };       ///< 포즈를 만드는 주기(프레임). 예산이 늘렸을 수 있다
-        uint8   _rateLevel{ 0 };               ///< 고른 주기 단계(`AnimationLODSettings::_listRateLevel`)
-        uint8   _lodGrade{ 0 };                ///< LOD 등급 — 주기 단계에 예산이 주기를 두 배로 늘린 횟수를 더한 것. 그래프 · 리그 노드의 `max_lod` 와 견준다(0 = 가장 가깝다)
-        uint8   _boneLODLevel{ 0 };            ///< 본 LOD 단계(0 = 모든 본)
-        uint8   _bInterpolate{ SW_FALSE };     ///< 건너뛴 프레임을 직전 두 포즈 사이 보간으로 채운다
-        uint8   _bVisible{ SW_TRUE };          ///< 어느 뷰에라도 보인다
-        uint8   _bVertexAnimation{ SW_FALSE }; ///< 정점 애니메이션(VAT)으로 그릴 만큼 멀다(군중 공유가 읽는다)
+        float32  _screenSize{ 1.0f };           ///< 보이는 뷰들 중 가장 큰 화면 크기(경계 구 지름 / 화면 높이). 안 보이면 0
+        float32  _significance{ 1.0f };         ///< 예산 배분의 우선순위(지금은 화면 크기)
+        Duration _nodeFadeSeconds{};            ///< 등급으로 꺼지고 켜지는 노드 · 레이어가 가중치를 옮기는 시간(`AnimationLODSettings::_nodeFadeSeconds`, 0 이면 즉시)
+        uint32   _updateRateDivisor{ 1 };       ///< 포즈를 만드는 주기(프레임). 예산이 늘렸을 수 있다
+        uint8    _rateLevel{ 0 };               ///< 고른 주기 단계(`AnimationLODSettings::_listRateLevel`)
+        uint8    _lodGrade{ 0 };                ///< LOD 등급 — 주기 단계에 예산이 주기를 두 배로 늘린 횟수를 더한 것. 그래프 · 리그 노드의 `max_lod` 와 견준다(0 = 가장 가깝다)
+        uint8    _boneLODLevel{ 0 };            ///< 본 LOD 단계(0 = 모든 본)
+        uint8    _bInterpolate{ SW_FALSE };     ///< 건너뛴 프레임을 직전 두 포즈 사이 보간으로 채운다
+        uint8    _bVisible{ SW_TRUE };          ///< 어느 뷰에라도 보인다
+        uint8    _bVertexAnimation{ SW_FALSE }; ///< 정점 애니메이션(VAT)으로 그릴 만큼 멀다(군중 공유가 읽는다)
 
         // LOD 의 순수 식입니다(테스트가 그대로 부릅니다).
         /**
@@ -73,7 +73,7 @@ namespace sw
          *        `Σ costPerEvaluation / 주기` 가 예산 이하가 될 때까지 갑니다. 예산이 0 이하이거나 이미 맞으면 손대지 않습니다.
          * @return 예상 비용(마이크로초, 배분 뒤)입니다.
          */
-        static float32 allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, float32 budgetMicroseconds,
+        static float32 allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, Duration budget,
                                        uint32 maxUpdateRateDivisor );
         /** @brief 주기 · 위상으로 이번 프레임에 포즈를 만드는지입니다. 같은 주기의 유닛들이 같은 프레임에 몰리지 않게 위상을 더합니다. */
         static bool isOnUpdateFrame( uint64 frameIndex, uint32 phase, uint32 divisor ) { return divisor <= 1 || ( ( frameIndex + phase ) % divisor ) == 0; }
@@ -108,7 +108,7 @@ namespace sw
         float32 _weight{ 1.0f }; ///< 지금 LOD 가중치(0..1). 노드의 다른 가중치에 곱한다
 
         /** @brief 등급 판정(@p bOn)으로 @p deltaSeconds 만큼 가중치를 옮깁니다. @p fadeSeconds 가 0 이하면 바로 목표값입니다. */
-        void update( bool bOn, float32 deltaSeconds, float32 fadeSeconds );
+        void update( bool bOn, float32 deltaSeconds, Duration fadeSeconds );
         /** @brief 끝까지 꺼졌는지입니다(노드를 평가하지 않아도 된다). */
         bool isOff() const { return _weight <= 0.0f; }
     };

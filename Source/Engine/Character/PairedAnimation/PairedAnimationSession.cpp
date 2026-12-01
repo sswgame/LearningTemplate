@@ -211,13 +211,13 @@ namespace sw
             SW_LOG_ERROR_ID( "PairedAnimation.RoleClipNotFound", "'%#': role '%#' clip '%#' was not found in '%#'", ownerName.c_str(), roleDef._name.c_str(), roleDef._clip.c_str(), pAnimator->getAnimationSetPath().c_str() );
             return PairedAnimationStartResult::ClipNotFound;
         }
-        role._pClip       = pClip;
-        role._clipSeconds = pClip->getPlayLength();
+        role._pClip      = pClip;
+        role._clipLength = pClip->getDuration();
         const bool bClipLengthMismatch =
-            roleDef._bAnchor ? MathUtil::abs( role._clipSeconds - def.getDuration() ) > kTimeEpsilon : roleDef._startSeconds + role._clipSeconds > def.getDuration() + kTimeEpsilon;
+            roleDef._bAnchor ? MathUtil::abs( role._clipLength.toSecondsFloat32() - def.getDuration().toSecondsFloat32() ) > kTimeEpsilon : roleDef._startSeconds + role._clipLength.toSecondsFloat32() > def.getDuration().toSecondsFloat32() + kTimeEpsilon;
         if ( bClipLengthMismatch )
         {
-            SW_LOG_ERROR_ID( "PairedAnimation.RoleClipDoesNot", "'%#': role '%#' clip '%#' (%# s) does not fit the %# s timeline", ownerName.c_str(), roleDef._name.c_str(), roleDef._clip.c_str(), role._clipSeconds, def.getDuration() );
+            SW_LOG_ERROR_ID( "PairedAnimation.RoleClipDoesNot", "'%#': role '%#' clip '%#' (%# s) does not fit the %# s timeline", ownerName.c_str(), roleDef._name.c_str(), roleDef._clip.c_str(), role._clipLength.toSecondsFloat32(), def.getDuration().toSecondsFloat32() );
             return PairedAnimationStartResult::ClipLengthMismatch;
         }
         if ( roleDef._align == PairedAnimationAlign::Warp )
@@ -227,7 +227,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PairedAnimation.RoleAlignsWarpBut", "'%#': role '%#' aligns by warp but has no MotionWarpingComponent", ownerName.c_str(), roleDef._name.c_str() );
                 return PairedAnimationStartResult::WarpingUnavailable;
             }
-            if ( roleDef._warpEndSeconds > role._clipSeconds + kTimeEpsilon )
+            if ( roleDef._warpEndSeconds > role._clipLength.toSecondsFloat32() + kTimeEpsilon )
             {
                 SW_LOG_ERROR_ID( "PairedAnimation.RoleWarpEndsAfter", "'%#': role '%#' warp ends after its clip", ownerName.c_str(), roleDef._name.c_str() );
                 return PairedAnimationStartResult::ClipLengthMismatch;
@@ -345,7 +345,7 @@ namespace sw
         const bool bShapeValid       = snapshot._listRole.size() == listRoleDef.size() && snapshot._nextNotifyIndex <= def.getNotifies().size();
         const bool bAnchorStageValid = bShapeValid && snapshot._listRole[anchorIndex]._stage == PairedAnimationRoleStage::Playing;
         const bool bAnchorTimeFinite = MathUtil::isFinite( snapshot._anchorTime );
-        const bool bAnchorTimeInside = 0.0f <= snapshot._anchorTime && snapshot._anchorTime < def.getDuration();
+        const bool bAnchorTimeInside = 0.0f <= snapshot._anchorTime && snapshot._anchorTime < def.getDuration().toSecondsFloat32();
         const bool bAnchorTimeValid  = bAnchorTimeFinite && bAnchorTimeInside;
         if ( bAnchorStageValid == false || bAnchorTimeValid == false )
         {
@@ -388,7 +388,7 @@ namespace sw
             const float32 entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;
             const float32 roleTime  = MathUtil::max( snapshot._anchorTime - entryTime, 0.0f );
             // 앵커는 끝나지 않았다(앵커 시각 < 타임라인 길이). 다른 역할은 클립이 이미 끝났거나 서버가 내보낸 것이다.
-            const bool bClipDone = snapshot._listRole[roleIndex]._stage == PairedAnimationRoleStage::Exited || roleTime + kTimeEpsilon >= role._clipSeconds;
+            const bool bClipDone = snapshot._listRole[roleIndex]._stage == PairedAnimationRoleStage::Exited || roleTime + kTimeEpsilon >= role._clipLength.toSecondsFloat32();
             if ( bAnchor == false && bClipDone )
             {
                 role._stage = PairedAnimationRoleStage::Exited;
@@ -398,7 +398,7 @@ namespace sw
             startRolePlayback( *pAnimator, static_cast<uint32>( roleIndex ), Duration::zero() );
             role._entryAnchorTime = entryTime;
             // 앵커 클립 길이는 타임라인 길이와 허용치 안에서 같다. 그 안에서 클립 끝을 넘는 시각만 끝으로 맞춘다.
-            const bool bSought = pAnimator->seekCurrentTime( MathUtil::min( roleTime, role._clipSeconds ) );
+            const bool bSought = pAnimator->seekCurrentTime( MathUtil::min( roleTime, role._clipLength.toSecondsFloat32() ) );
             SW_ASSERT( bSought ); // 시각은 0 이상이고 클립 길이를 넘지 않는다
             (void)bSought;
         }
@@ -566,7 +566,7 @@ namespace sw
         fired._pSource    = role._pClip;
         fired._time       = notify._time;
         fired._weight     = 1.0f;
-        fired._duration   = 0.0f;
+        fired._duration   = Duration::zero();
         fired._eventIndex = notifyIndex;
         fired._phase      = AnimationNotifyPhase::Instant;
         if ( pListener->processExternalNotify( fired ) == false )
@@ -606,7 +606,7 @@ namespace sw
                 continue;
             float32 clipTime = 0.0f;
             (void)tryGetClipTime( *resolveAnimator( manager, role ), role, clipTime ); // loseVanishedRoles 에서 재생 중임을 확인했다
-            const float32 expected = MathUtil::min( anchorTime - role._entryAnchorTime, role._clipSeconds );
+            const float32 expected = MathUtil::min( anchorTime - role._entryAnchorTime, role._clipLength.toSecondsFloat32() );
             if ( MathUtil::abs( clipTime - expected ) > kTimeEpsilon )
             {
                 SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationAbortsRole", "Paired animation %# aborts: role '%#' time %# differs from the expected %#", _sessionID, _def->getRoles()[roleIndex]._name.c_str(), clipTime, expected );
@@ -647,7 +647,7 @@ namespace sw
                 else
                     refreshWarpTarget( manager, index );
             }
-            if ( roleTime + kTimeEpsilon >= role._clipSeconds )
+            if ( roleTime + kTimeEpsilon >= role._clipLength.toSecondsFloat32() )
                 exitRole( manager, index );
         }
         return false;
@@ -686,7 +686,7 @@ namespace sw
             return;
 
         // 4) 이번 프레임 평가가 갈 시각까지의 공유 알림 — 클립 알림(평가 끝)과 같은 프레임에 보인다.
-        const float32 predicted = MathUtil::min( anchorTime + deltaSeconds * pAnchor->getPlayRate(), def.getDuration() );
+        const float32 predicted = MathUtil::min( anchorTime + deltaSeconds * pAnchor->getPlayRate(), def.getDuration().toSecondsFloat32() );
         while ( _nextNotifyIndex < def.getNotifies().size() && def.getNotifies()[_nextNotifyIndex]._time <= predicted )
         {
             fireNotify( manager, _nextNotifyIndex );
@@ -698,7 +698,7 @@ namespace sw
             return;
 
         // 6) 앵커가 끝에 닿았다 — 남은 역할을 모두 내보낸다.
-        if ( anchorTime + kTimeEpsilon >= def.getDuration() )
+        if ( anchorTime + kTimeEpsilon >= def.getDuration().toSecondsFloat32() )
         {
             end( manager, PairedAnimationSessionState::Finished );
             return;

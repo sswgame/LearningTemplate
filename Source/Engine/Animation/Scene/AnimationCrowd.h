@@ -82,7 +82,7 @@ namespace sw
         const AnimationClip* _pNextClip{ nullptr };                     ///< 섞는 중이면 들어가는 반복 클립(아니면 nullptr)
         float32              _nextTime{ 0.0f };                         ///< 들어가는 클립의 유닛 시각(초)
         float32              _blendAlpha{ 0.0f };                       ///< 들어가는 클립의 섞임 가중치(0..1, 플레이어의 `getBlendAlpha`)
-        float32              _fadeSeconds{ 0.0f };                      ///< 섞기 길이(초, 키의 일부 — 같이 시작한 유닛은 같은 가중치로 간다)
+        Duration             _fadeSeconds{};                            ///< 섞기 길이(키의 일부 — 같이 시작한 유닛은 같은 가중치로 간다)
         SkinningMethod       _skinningMethod{ SkinningMethod::Linear }; ///< 유닛의 스키닝 방식(키의 일부 — 묶음 팔레트를 그 방식으로 싣는다)
     };
 } // namespace sw
@@ -132,7 +132,7 @@ namespace sw
         uint32               _variation{ 0 };
         uint8                _bAnchorRootMotion{ SW_FALSE };
         const AnimationClip* _pNextClip{ nullptr };                     ///< 섞기 묶음이면 들어가는 클립(아니면 nullptr)
-        float32              _fadeSeconds{ 0.0f };                      ///< 섞기 묶음의 섞기 길이
+        Duration             _fadeSeconds{};                            ///< 섞기 묶음의 섞기 길이
         uint32               _blendStartFrame{ 0 };                     ///< 섞기 묶음이 생긴 군중 프레임 — 같은 프레임에 같은 전이를 시작한 유닛만 같은 가중치다
         SkinningMethod       _skinningMethod{ SkinningMethod::Linear }; ///< 멤버의 스키닝 방식 — 팔레트를 이 방식으로 싣는다(방식이 다른 유닛은 다른 묶음)
 
@@ -352,7 +352,7 @@ namespace sw
         /** @brief 굽는 중인 일이 끝나기를 기다립니다(게임 스레드 — 비우기 · 해제). */
         void waitForVertexAnimations();
         /** @brief 클립 한 바퀴 안에서 유닛 시간에 가장 가까운 변형 구간을 고릅니다. */
-        uint32 selectVariation( const AnimationSharedPoseRequest& request, float32 duration ) const;
+        uint32 selectVariation( const AnimationSharedPoseRequest& request, Duration duration ) const;
         /** @brief 키의 묶음을 찾고, 없으면 스킨 원본의 사본 메시로 만듭니다. 새로 만들었으면 @p outbCreated 가 true 입니다(부르는 쪽이 같은 키를 한 번 더 찾지 않는다). */
         AnimationCrowdBucket* getOrCreateBucket( const AnimationCrowdBucketKey& key, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
                                                  const shared_ptr<const AnimationClip>& nextClip, const shared_ptr<Mesh>& sourceMesh, bool& outbCreated );

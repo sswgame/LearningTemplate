@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -127,7 +128,7 @@ namespace sw
         vector<UIAnimationEvent> _listEvent{};
 
         /** @brief 길이(초)입니다. 키와 이벤트의 가장 늦은 시각입니다. */
-        float32 computeDuration() const;
+        Duration computeDuration() const;
     };
 } // namespace sw
 

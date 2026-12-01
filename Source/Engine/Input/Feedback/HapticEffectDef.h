@@ -72,8 +72,8 @@ namespace sw
         /** @brief 키가 있고, 시각이 0 부터 늘어나며, 세기가 [0, 1] 인지 봅니다. 반복(`Once` 가 아님)이면 길이가 0 보다 커야 합니다. */
         void validate( ValidationContext& context ) const;
 
-        /** @brief 길이(마지막 키의 시각, 초)입니다. */
-        float32 getDuration() const;
+        /** @brief 길이(마지막 키의 시각)입니다. */
+        Duration getDuration() const;
         /** @brief @p time 초의 두 모터 세기(x 저주파, y 고주파)입니다. `Loop` 는 길이로 감고, `PingPong` 은 끝에서 되짚고, `Once` 는 끝 값을 유지합니다. */
         float2 evaluate( float32 time ) const;
 

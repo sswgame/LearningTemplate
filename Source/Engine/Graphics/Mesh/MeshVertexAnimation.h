@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -64,7 +65,7 @@ namespace sw
         uint32                             _frameCount{ 0 };
         uint32                             _vertexCount{ 0 };
         float32                            _framesPerSecond{ 15.0f };
-        float32                            _duration{ 0.0f };
+        Duration                           _duration{};
         LoopMode                           _loopMode{ LoopMode::Loop };    ///< 쿠킹본이 반복 여부 한 비트만 담으므로 읽으면 `Once` 또는 `Loop` 다(`PingPong` 은 없다)
         uint8                              _bAnchorRootMotion{ SW_FALSE }; ///< 베이크할 때 루트 모션 본을 시작 위치에 고정했습니다(같은 조건의 유닛만 씁니다)
 

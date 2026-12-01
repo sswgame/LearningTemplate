@@ -41,7 +41,7 @@ SW_TEST_CASE( AnimationNodeLODTest, GradeFollowsRateLevelAndBudget )
     const AnimationLODSettings settings  = Util::makeSettings();
     const AnimationLODState    nearState = AnimationLODState::makeState( settings, 0.5f, true, nullptr );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( nearState._lodGrade ) );
-    SW_EXPECT_NEAR( 0.2f, nearState._nodeFadeSeconds, 0.0f );
+    SW_EXPECT_TRUE( nearState._nodeFadeSeconds == Duration::fromMilliseconds( 200 ) );
     AnimationLODState middleState = AnimationLODState::makeState( settings, 0.15f, true, nullptr );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( middleState._lodGrade ) );
     // 예산이 2 를 8 로 늘렸다 — 두 배 두 번이라 등급 1 + 2 다.
@@ -68,21 +68,21 @@ SW_TEST_CASE( AnimationNodeLODTest, FadeContinuesFromCurrentWeight )
 {
     AnimationLODFade fade{};
     SW_EXPECT_NEAR( 1.0f, fade._weight, 0.0f );
-    fade.update( false, 0.05f, 0.2f );
+    fade.update( false, 0.05f, Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_NEAR( 0.75f, fade._weight, 1.0e-5f );
-    fade.update( false, 0.05f, 0.2f );
+    fade.update( false, 0.05f, Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_NEAR( 0.5f, fade._weight, 1.0e-5f );
     SW_EXPECT_FALSE( fade.isOff() );
-    fade.update( true, 0.05f, 0.2f );
+    fade.update( true, 0.05f, Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_NEAR( 0.75f, fade._weight, 1.0e-5f );
-    fade.update( false, 1.0f, 0.2f );
+    fade.update( false, 1.0f, Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_TRUE( fade.isOff() );
     SW_EXPECT_NEAR( 0.0f, fade._weight, 0.0f );
-    fade.update( true, 0.1f, 0.2f );
+    fade.update( true, 0.1f, Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_NEAR( 0.5f, fade._weight, 1.0e-5f );
-    fade.update( true, 1.0f, 0.2f );
+    fade.update( true, 1.0f, Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_NEAR( 1.0f, fade._weight, 0.0f );
-    fade.update( false, 0.0f, 0.0f );
+    fade.update( false, 0.0f, Duration::zero() );
     SW_EXPECT_TRUE( fade.isOff() );
 }
 

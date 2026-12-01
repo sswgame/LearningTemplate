@@ -22,7 +22,7 @@ namespace sw
      */
     struct InputBindingState
     {
-        float32                _holdDuration;
+        float32                _heldSeconds;
         float32                _timeSinceLastPress;
         float32                _pulseTimer;
         int2                   _lastPress; ///< 더블클릭 판정에 쓰는 직전 누름 위치입니다.
@@ -41,7 +41,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 5;
 
         InputBindingState()
-            : _holdDuration{ 0.0f }
+            : _heldSeconds{ 0.0f }
             , _timeSinceLastPress{ InputMapDefaults::kNeverPressedSentinel }
             , _pulseTimer{ 0.0f }
             , _lastPress{}
