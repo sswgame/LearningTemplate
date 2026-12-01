@@ -5,7 +5,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
@@ -15,6 +14,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -37,13 +37,24 @@ namespace sw
             shared_ptr<Material> _material; ///< shared 인 이유는 Material.h 머리 주석에 있습니다(렌더 패킷이 소유를 빌립니다)
             string               _path;
             uint64               _loadedBytes{ 0 }; ///< 초기화하며 남긴 바이트(프로퍼티 표 · 변형 · 글 — `ScopedAllocationMeter`, 배포본은 0)
-            uint32               _refCount{ 0 };
 
             /** @brief CPU 쪽 크기입니다. 상수 버퍼 · 텍스처는 그것을 쥔 GPU 자원 표와 텍스처 캐시 줄에 있다(언리얼 `EResourceSizeMode::Exclusive`). */
             uint64 computeCPUBytes() const { return sizeof( Material ) + _loadedBytes; }
         };
 
-        unordered_map<string, Entry> _mapEntry;
+        /** @brief 참조 수 표의 정책입니다. 초기화는 게임 스레드가 칸을 지우지 않는 소유(`shared_ptr` 빌림)로 하므로 늦은 해제 · 고정이 없다. */
+        struct EntryPolicy
+        {
+            using Entry   = Impl::Entry;
+            using Payload = shared_ptr<Material>;
+
+            static bool    isBusy( const Entry& /*entry*/ ) { return false; }
+            static bool    isPinned( const Entry& /*entry*/ ) { return false; }
+            static Payload takePayload( Entry& entry ) { return std::move( entry._material ); }
+        };
+        using EntryTable = AssetRefCountTable<EntryPolicy>;
+
+        EntryTable                   _entryTable;
         vector<string>               _listPendingKey;          ///< `requestInitialize` 가 등록한, GPU 자원을 초기화할 경로(`_mutex` 아래)
         atomic<IRHIDevice*>          _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`bindDevice`) — 다시 로드가 쓴다
         unordered_set<string>        _uniquePSOWarmKey;        ///< 고정(`pinAsset`)이 넣은, 초기화를 기다리는 PSO 미리 만들기 경로(`_mutex` 아래)
@@ -67,15 +78,15 @@ namespace sw
             if constexpr ( kMemoryTagScopesEnabled )
             {
                 UniqueLock<shared_mutex> lock{ _mutex };
-                const auto               it = _mapEntry.find( key );
-                if ( it != _mapEntry.end() && it->second._material.get() == &material )
+                const auto               it = _entryTable.find( key );
+                if ( it != _entryTable.end() && it->second._material.get() == &material )
                     it->second._loadedBytes = bytes;
             }
             return bInitialized;
         }
 
         Impl()
-            : _mapEntry{}
+            : _entryTable{}
             , _listPendingKey{}
             , _uniquePSOWarmKey{}
             , _listPSOWarmEntry{}
@@ -178,7 +189,7 @@ namespace sw
 
         const CacheStatsHandle&  stats = getMaterialCacheStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        Impl::Entry&             entry    = _impl->_mapEntry[key];
+        Impl::EntryTable::Slot&  entry    = _impl->_entryTable.findOrAdd( key );
         const bool               bCreated = entry._material == nullptr;
         if ( bCreated )
         {
@@ -190,7 +201,7 @@ namespace sw
         {
             stats.recordHit();
         }
-        ++entry._refCount;
+        _impl->_entryTable.addReference( entry );
         Material* const            pMaterial    = entry._material.get();
         const MaterialQualityLevel qualityLevel = _impl->_qualityLevel;
         const uint32               maxShaderLOD = _impl->_maxShaderLOD;
@@ -212,7 +223,7 @@ namespace sw
                 return;
             _impl->_qualityLevel = level;
             _impl->_maxShaderLOD = maxShaderLOD;
-            for ( const auto& [key, entry] : _impl->_mapEntry )
+            for ( const auto& [key, entry] : _impl->_entryTable )
                 listMaterial.push_back( entry._material );
         }
         for ( const shared_ptr<Material>& material : listMaterial )
@@ -229,26 +240,10 @@ namespace sw
         // 지우는 머티리얼은 잠금을 놓은 뒤 사라진다 — 소멸자가 텍스처 캐시 · 장치를 부른다(잠금은 잎 잠금). 로그도 놓은 뒤에 쓴다.
         shared_ptr<Material>     pErased;
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        auto                     it = _impl->_mapEntry.find( key );
-        if ( it == _impl->_mapEntry.end() )
-            return;
-
-        // 참조가 0 이면 항목을 그 자리에서 지우므로 여기에 0 이 들어올 일은 없다. 그래도
-        // 막아 둔다. 부호 없는 수라 한 번 되감기면 42억이 되고, 그 뒤로는 참조가 0 에 닿지 못해
-        // 이 머티리얼이 캐시에 영원히 남는다. 되감김은 조용하고 증상은 멀리서 나타난다.
-        // 같은 구조의 `TextureCache::release` 도 같은 검사를 한다.
-        if ( it->second._refCount == 0 )
+        if ( _impl->_entryTable.releaseReference( key, pErased ) == AssetReferenceRelease::OverReleased )
         {
             lock.unlock();
             SW_LOG_WARNING_ID( "MaterialCache.MaterialReleasedMoreTimes", "Material '%#' was released more times than acquired - ignoring.", key.c_str() );
-            return;
-        }
-
-        --it->second._refCount;
-        if ( it->second._refCount == 0 )
-        {
-            pErased = std::move( it->second._material );
-            _impl->_mapEntry.erase( it );
         }
     }
 
@@ -257,7 +252,7 @@ namespace sw
         if ( _impl == nullptr )
             return 0;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_mapEntry.size();
+        return _impl->_entryTable.size();
     }
 
     void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
@@ -265,9 +260,9 @@ namespace sw
         if ( _impl == nullptr )
             return;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        for ( const auto& [key, entry] : _impl->_mapEntry )
+        for ( const auto& [key, entry] : _impl->_entryTable )
         {
-            outListEntry.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry._refCount } );
+            outListEntry.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry.getRefCount() } );
         }
     }
 
@@ -278,9 +273,9 @@ namespace sw
 
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        const auto               it = _impl->_mapEntry.find( key );
+        const auto               it = _impl->_entryTable.find( key );
         // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
-        if ( it == _impl->_mapEntry.end() || it->second._material->getInitState() != AsyncLoadState::Idle )
+        if ( it == _impl->_entryTable.end() || it->second._material->getInitState() != AsyncLoadState::Idle )
             return;
         it->second._material->setInitState( AsyncLoadState::Pending );
         _impl->_listPendingKey.push_back( key );
@@ -319,8 +314,8 @@ namespace sw
             shared_ptr<Material> material;
             {
                 ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-                const auto                     it = _impl->_mapEntry.find( key );
-                if ( it == _impl->_mapEntry.end() )
+                const auto                     it = _impl->_entryTable.find( key );
+                if ( it == _impl->_entryTable.end() )
                     continue; // 그 사이에 해제됐다
                 material = it->second._material;
             }
@@ -378,8 +373,8 @@ namespace sw
         auto                     itKey = _impl->_uniquePSOWarmKey.begin();
         while ( itKey != _impl->_uniquePSOWarmKey.end() )
         {
-            const auto           it    = _impl->_mapEntry.find( *itKey );
-            const AsyncLoadState state = it != _impl->_mapEntry.end() ? it->second._material->getInitState() : AsyncLoadState::Failed;
+            const auto           it    = _impl->_entryTable.find( *itKey );
+            const AsyncLoadState state = it != _impl->_entryTable.end() ? it->second._material->getInitState() : AsyncLoadState::Failed;
             if ( state == AsyncLoadState::Idle || state == AsyncLoadState::Pending )
             {
                 ++itKey; // 아직 초기화 전이다 — 셰이더를 모른다
@@ -413,7 +408,7 @@ namespace sw
 
         const string                   key = AssetIndex::toCacheKey( relativePath );
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_mapEntry.find( key ) != _impl->_mapEntry.end();
+        return _impl->_entryTable.find( key ) != _impl->_entryTable.end();
     }
 
     AssetPin MaterialCache::pinAsset( string_view relativePath )
@@ -461,7 +456,7 @@ namespace sw
         {
             const CacheStatsHandle&  stats = getMaterialCacheStats();
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            _impl->_mapEntry.clear();
+            _impl->_entryTable.clear();
             _impl->_uniquePSOWarmKey.clear();
             _impl->_listPSOWarmEntry.clear();
             _impl->_psoWarmCount.store( 0, std::memory_order_release );
@@ -495,8 +490,8 @@ namespace sw
         shared_ptr<Material> material;
         {
             ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-            const auto                     it = _impl->_mapEntry.find( key );
-            if ( it == _impl->_mapEntry.end() )
+            const auto                     it = _impl->_entryTable.find( key );
+            if ( it == _impl->_entryTable.end() )
                 return ReloadResult::NotTracked;
             material = it->second._material;
         }
