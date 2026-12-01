@@ -2,10 +2,10 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationBackendSteps.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationStepParams.h"
-
 #include "sw/config/CookContract.gen.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationStepParams.h"
 
 namespace sw
 {

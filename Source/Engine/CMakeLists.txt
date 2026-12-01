@@ -46,9 +46,9 @@ foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 endforeach()
 
 # 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `DevTools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
-# 엔진에 남는 것은 엔진 런타임과 키트 · 게임의 `Dev/` 가 쓰는 얇은 창구다: 감시 값(`Watch/`), 단계 · 차단 조건 등록과 시나리오 형식(`Scenario/`). 키트 · 게임 가드는 EngineDev 를 막는다.
-# 실행기만 쓰는 것(창구 `IAutomationRuntime` · 판정 형식 · 실행기 단계 인자 · 캡처 판정 · 프레임 측정 · 단계 되돌리기 등록)은 `EngineDev/Automation` 에 있다.
-# 등록 매크로는 `SW_SHIPPING` 에서 빈 선언이 된다(`AutomationStepRegistry.h` · `AutomationWatchRegistry.h`).
+# 엔진에 남는 것은 배포 런타임이 쓰는 것이다: 감시 값 등록(`Watch/` — 배포 키트 NetSim 이 `AutomationWatchValue` 를 쓴다)과 `AutomationReadiness`(렌더러가 낸다).
+# 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `EngineDev/` 에 있다.
+# 키트 · 게임은 `Dev/` 소스만 EngineDev 를 본다(TargetLayers `[devallow]`). 감시 값 등록 매크로는 `SW_SHIPPING` 에서 컴파일 오류다(`AutomationWatchRegistry.h`).
 
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
 # 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderDriver` 만 본다).

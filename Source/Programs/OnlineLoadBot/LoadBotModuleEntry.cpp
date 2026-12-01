@@ -29,7 +29,6 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -41,6 +40,8 @@
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
 
 namespace sw
 {

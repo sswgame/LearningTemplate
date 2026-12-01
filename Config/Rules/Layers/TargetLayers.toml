@@ -59,8 +59,11 @@ kit = ["Dev"]
 # [devallow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · `Tests/` 소스의 include 자리 맨 앞에
 # 진짜 헤더를 잇는 폴더(`<빌드>/guards/devallow/<가드>`)를 둔다(`sw_allow_dev_headers`). `Dev/` 를 둘 수 있는 게임만 적는다 — 가드가 막지 않는 접두어를 적으면 configure 가 멈춘다.
 # `[guardfolder]` 에 `Dev` 가 있는 가드는 여기 적지 않아도 그 가드가 막은 `Dev/` 헤더가 잇는 폴더에 들어간다.
+# 키트 · 게임의 `Dev/` 는 EngineDev(단계 · 차단 조건 등록, 시나리오 형식 · 단계 문맥, 자동 플레이 등록)를 본다. 배포 소스는 계속 막는다.
+# 링크는 개발 구성에서만 붙는다(`sw_link_engine_dev`). 언리얼 게임 모듈이 Developer 모듈을 개발 빌드에서만 의존하는 자리다.
 [devallow]
-game = ["Engine/Graphics/DebugDraw"]
+kit = ["EngineDev"]
+game = ["Engine/Graphics/DebugDraw", "EngineDev"]
 
 # [allow] 가드 이름 → 그 가드가 막는 접두어 안에서도 여는 헤더(`Source/` 기준 경로). 연 헤더가 include 하는 헤더도 모두 열려 있어야 한다 — 아니면 configure 가 멈춘다.
 # 언리얼 Build.cs 의 `PublicIncludePathModuleNames`(헤더만 쓰고 링크하지 않는 의존)와 같은 자리다. 이 목록이 CMake 의 `ReflectionSchema` 헤더 묶음이기도 하다

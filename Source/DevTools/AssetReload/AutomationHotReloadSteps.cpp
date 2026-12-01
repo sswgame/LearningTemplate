@@ -13,14 +13,15 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationStepParams.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationStepParams.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw
 {

@@ -24,8 +24,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "DevTools/DevToolsThreadAccess.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
@@ -33,6 +31,9 @@
 
 #include "sw/config/AutomationReportKeys.gen.h"
 #include "sw/config/CookContract.gen.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationTimeLimits.h"
 
 namespace sw
 {

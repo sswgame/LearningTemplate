@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationScenario.h"
 
 namespace sw::editor
 {

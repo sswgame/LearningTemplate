@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"

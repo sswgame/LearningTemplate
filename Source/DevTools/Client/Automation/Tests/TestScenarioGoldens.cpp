@@ -7,12 +7,13 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetIO.h"
 
 #include "sw/config/CookContract.gen.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
 
 using namespace sw;
 

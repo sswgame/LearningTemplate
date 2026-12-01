@@ -16,8 +16,9 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
+
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 #include <imgui.h>
 

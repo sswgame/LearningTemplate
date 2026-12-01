@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Automation/Scenario/AutomationScratch.h"
+#include "EngineDev/Automation/AutomationScratch.h"
 
 #include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringUtil.h"
