@@ -325,6 +325,8 @@ namespace sw
         void flushRenderThread();
         /** @brief `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적)입니다. 씬 활성화 · 에셋 핫 리로드 · 캡처가 늘리지 않는지 시나리오가 본다(감시 값 `RHI.GPUIdleWaits`). */
         const DevCounter& getGPUIdleWaitCount() const;
+        /** @brief 텍스처 업로드를 전용 복사 큐에 낸 횟수(누적)입니다(능력 `_bCopyQueue` 가 참인 장치만 늘어난다, 감시 값 `RHI.CopyQueueSubmits`). */
+        const DevCounter& getCopyQueueSubmitCount() const;
 
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝난 뒤에 @p releaseDelegate 를 부릅니다. 프레임 밖이면 다음에 제출하는 프레임을 기준으로 합니다.
@@ -1376,6 +1378,8 @@ namespace sw
         void releaseCompletedFrames() { _releaseQueue.releaseCompleted( _frameFenceRing.getCompletedSerial() ); }
         /** @brief 끝난 전송(`_transferSerials` 의 워터마크)을 기다리던 해제를 다음 프레임 펜스로 넘깁니다(어느 스레드든). */
         void releaseCompletedTransfers() { _transferReleaseQueue.releaseCompleted( _transferSerials.getWatermark() ); }
+        /** @brief 업로드 하나를 복사 큐에 냈다고 셉니다(`getCopyQueueSubmitCount`). 백엔드의 전송 제출이 부른다. */
+        void recordCopyQueueSubmit();
         /** @brief 끝났는지 모른 채 남은 해제를 모두 부릅니다(백엔드 종료가 네이티브 장치를 부수기 앞에). */
         void abandonReleases();
         /**

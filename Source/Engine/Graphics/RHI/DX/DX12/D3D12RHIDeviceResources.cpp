@@ -477,14 +477,16 @@ namespace sw
             }
         }
 
+        // 처음 올리는 텍스처는 복사 큐로 낸다(언리얼 D3D12 RHI 의 Copy 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 복사 펜스를 기다린다(`waitForCopyQueue`).
+        const D3D12_COMMAND_LIST_TYPE listType = isCopyQueueUpload( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
         return RHITextureTransferDriver::runJob<D3D12RHIDevice::D3D12TransferJob>(
-            ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return beginTransferJob( job ); },
+            ring, span, _transferSerials, [this, listType]( D3D12RHIDevice::D3D12TransferJob& job )
+        { return beginTransferJob( job, listType ); },
             [&]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
-            // 추적 상태에서 출발해 같은 상태로 돌아간다(서브리소스마다 — recordTextureStateDetour).
+            // 추적 상태에서 출발해 같은 상태로 돌아간다(서브리소스마다 — recordTextureStateDetour). 복사 큐 작업은 COMMON → COPY_DEST → COMMON 이다.
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
 
             for ( uint32 mip = 0; mip < mipCount; ++mip )
@@ -544,7 +546,7 @@ namespace sw
 
         return RHITextureTransferDriver::runJob<D3D12RHIDevice::D3D12TransferJob>(
             ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return beginTransferJob( job ); },
+        { return beginTransferJob( job, D3D12_COMMAND_LIST_TYPE_DIRECT ); },
             [&]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
@@ -685,7 +687,7 @@ namespace sw
         return RHITextureTransferDriver::runReadbackJob<D3D12RHIDevice::D3D12TransferJob>(
             ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
         {
-            if ( beginTransferJob( job ) )
+            if ( beginTransferJob( job, D3D12_COMMAND_LIST_TYPE_DIRECT ) )
                 return true;
             SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureReadbackFailedOpenCopy", "submitTextureReadback: failed to open the copy command list" );
             return false;

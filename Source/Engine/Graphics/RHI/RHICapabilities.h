@@ -153,6 +153,13 @@ namespace sw
          */
         uint8 _bAsyncCompute{ SW_FALSE };
         /**
+         * @brief 처음 올리는 텍스처의 업로드를 그래픽스 큐 밖의 전용 복사 큐로 내는지입니다(감시 값 `RHI.CopyQueue` · `RHI.CopyQueueSubmits`).
+         * @details DX12 는 COPY 큐와 그 펜스를 만들었을 때 참이고, 그래픽스 큐가 일을 내기 전에 복사 펜스를 기다린다. Vulkan 은 전송 전용 큐 패밀리(TRANSFER 만, GRAPHICS · COMPUTE 없음)가
+         *          있을 때 참이고 큐 패밀리 소유권 이전(release · acquire 배리어)으로 넘긴다. 그런 패밀리가 없는 장치(Android 대부분)와 DX11 · GL · WebGPU(API 에 큐가 하나)는 거짓이고
+         *          업로드는 그래픽스 큐로 간다. 기기 질의 결과이지 실패를 덮는 대체가 아니다(언리얼 D3D12 RHI 의 Copy 큐 · Vulkan RHI 의 전송 큐 자리).
+         */
+        uint8 _bCopyQueue{ SW_FALSE };
+        /**
          * @brief 픽셀 셰이더가 쓰기 버퍼(UAV · 스토리지 버퍼)에 쓸 수 있는지입니다(`IRHICommandList::bindGraphicsUAV`) — 셰이더 메시지 채널(`GPUMessageChannel`)이 그래픽스 단계에서 쓴다.
          * @details DX11(기능 수준 11) · DX12 · OpenGL 4.3+ 은 늘 참이고, Vulkan 은 디바이스 기능 `fragmentStoresAndAtomics` 가 있어야 참이다. 거짓이면 메시지 채널을 요구한 실행이 초기화에서 멈춘다
          *          (메시지 변형 PSO 를 버퍼 없이 돌리지 않는다).
