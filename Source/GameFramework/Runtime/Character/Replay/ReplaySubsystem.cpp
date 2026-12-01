@@ -7,9 +7,11 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Replay/ReplayFile.h"
+#include "Engine/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -18,6 +20,8 @@
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -28,12 +32,20 @@ namespace sw
         {
             // 탐색 중 프레임 하나에 다시 돌 틱 수의 상한. 되감기 막대(`IntentRewindConfig::_intervalTicks` 기본값)와 같은 60 틱이면 키 간격 하나를 한 프레임에 덮는다.
             static constexpr uint32 kSeekTicksPerFrame = 60;
+            // 명령줄 기록(`-replayRecord`)의 키 간격. 탐색 상한과 같은 60 틱이면 어느 틱이든 한 프레임 안에 닿는다.
+            static constexpr uint32 kLaunchKeyIntervalTicks = 60;
 
             static GameObjectManager* findActiveManager()
             {
                 SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
                 Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
                 return pScene != nullptr ? pScene->getObjectManager() : nullptr;
+            }
+
+            static void requestQuit( ProcessExitCode exitCode )
+            {
+                if ( QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>() )
+                    pQuit->request( exitCode );
             }
         };
     } // namespace
@@ -80,10 +92,89 @@ namespace sw
         , _pRecording{}
         , _pPlayback{}
         , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
+        , _launchRecordPath{}
+        , _bLaunchPending{ SW_TRUE }
+        , _bExitAfterPlay{ SW_FALSE }
     {
     }
 
     ReplaySubsystem::~ReplaySubsystem() = default;
+
+    void ReplaySubsystem::shutdownSubsystem()
+    {
+        if ( _launchRecordPath.empty() == false )
+        {
+            const expected<ReplayFile> finished = finishRecording();
+            expected<void>             written  = {};
+            if ( finished.has_value() )
+                written = finished->writeFile( _launchRecordPath );
+            else
+                written = unexpected( finished.error() ); // 기록이 중간에 끊겼다(씬이 바뀌거나 내려감) — 그 까닭은 앞서 남겼다
+            if ( written.has_value() )
+                SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordWritten", "Replay recording written to '%#' (%# chunks)", _launchRecordPath.c_str(), finished->getChunks().size() );
+            else
+            {
+                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %# (%#)", _launchRecordPath.c_str(), written.error().message(),
+                                 written.error().detail() );
+                ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
+            }
+            _launchRecordPath = AbsolutePath{};
+        }
+        stopRecording();
+        stopPlayback();
+    }
+
+    void ReplaySubsystem::startLaunchRequest()
+    {
+        // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
+        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _instance.getSubsystem<GameSceneSubsystem>().hasPendingSceneLoad() )
+            return;
+        _bLaunchPending                      = SW_FALSE;
+        const ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
+        if ( pLaunch == nullptr )
+            return;
+        if ( pLaunch->getRecordPath().empty() == false )
+        {
+            const expected<void> started = startRecording( ReplaySubsystemInternal::kLaunchKeyIntervalTicks );
+            if ( started.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotStarted", "-replayRecord could not start recording: %# (%#)", started.error().message(), started.error().detail() );
+                ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
+                return;
+            }
+            _launchRecordPath = pLaunch->getRecordPath();
+            return;
+        }
+        if ( pLaunch->getPlayPath().empty() )
+            return;
+        // 파일은 바깥 입력이다. 크기 · 잘림 · 판 · 빌드는 읽는 경계(`ReplayFile::readFile`)가 보고 거절하면 까닭을 남긴다.
+        const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
+        ReplayFile             file;
+        if ( buildID.has_value() == false || file.readFile( pLaunch->getPlayPath(), *buildID ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayRefused", "-replay could not read '%#'%# - the game quits", pLaunch->getPlayPath().c_str(),
+                             buildID.has_value() ? " (see the error above)" : ": this build has no build id to check the replay against" );
+            ReplaySubsystemInternal::requestQuit( ProcessExitCode::LoadError );
+            return;
+        }
+        const expected<void> started = startPlayback( std::move( file ) );
+        if ( started.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchPlayNotStarted", "-replay could not start playing '%#': %# (%#) - the game quits", pLaunch->getPlayPath().c_str(), started.error().message(),
+                             started.error().detail() );
+            ReplaySubsystemInternal::requestQuit( ProcessExitCode::LoadError );
+            return;
+        }
+        _bExitAfterPlay = pLaunch->shouldExitAfterPlay() ? SW_TRUE : SW_FALSE;
+    }
+
+    void ReplaySubsystem::finishLaunchPlayback( bool bReachedEnd )
+    {
+        if ( _bExitAfterPlay == SW_FALSE )
+            return;
+        _bExitAfterPlay = SW_FALSE;
+        ReplaySubsystemInternal::requestQuit( bReachedEnd ? ProcessExitCode::Passed : ProcessExitCode::Failed );
+    }
 
     expected<void> ReplaySubsystem::startRecording( uint32 keyIntervalTicks )
     {
@@ -173,18 +264,21 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "ReplaySubsystem.PlaybackSceneChanged", "Replay playback stopped: the active scene changed (a replay covers one scene)" );
             stopPlayback();
+            finishLaunchPlayback( false );
             return;
         }
         playback._player.update();
         if ( playback._player.hasDiverged() )
         {
             stopPlayback(); // 재생기가 `Replay.Diverged` 를 남겼다
+            finishLaunchPlayback( false );
             return;
         }
         if ( playback._player.isFinished() )
         {
             SW_LOG_INFO_ID( "ReplaySubsystem.PlaybackFinished", "Replay playback finished at tick %#", playback._player.getEndTick() );
             stopPlayback();
+            finishLaunchPlayback( true );
         }
     }
 
@@ -206,6 +300,8 @@ namespace sw
 
     void ReplaySubsystem::update( float32 deltaSeconds )
     {
+        if ( _bLaunchPending != SW_FALSE )
+            startLaunchRequest();
         if ( _pPlayback != nullptr )
             updatePlayback();
         if ( _pRecording == nullptr )

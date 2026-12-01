@@ -6,7 +6,6 @@
  */
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
@@ -50,20 +49,13 @@ namespace sw
                 AbsolutePath path;
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, path, outReply ) == false )
                     return false;
-                vector<uint8>        bytes;
-                const expected<void> loaded = FileUtil::readFile( path, bytes );
-                if ( loaded.has_value() == false )
-                {
-                    replyError( "read", loaded.error(), outReply );
-                    return false;
-                }
                 const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
                 if ( buildID.has_value() == false )
                 {
                     outReply = "replay: this build has no build id to check the replay against";
                     return false;
                 }
-                if ( outFile.read( bytes.data(), bytes.size(), *buildID, path.c_str() ) == false )
+                if ( outFile.readFile( path, *buildID ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "replay: could not read '%#' (see the error above)", path.c_str() );
@@ -169,11 +161,10 @@ namespace sw
                     replyError( "save", finished.error(), outReply );
                     return true;
                 }
-                vector<uint8> bytes;
-                finished->write( bytes );
-                if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+                const expected<void> written = finished->writeFile( path );
+                if ( written.has_value() == false )
                 {
-                    replyError( "save", Error{ ErrorKind::ExternalFailure, "the replay file could not be written", path.c_str() }, outReply );
+                    replyError( "save", written.error(), outReply );
                     return true;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

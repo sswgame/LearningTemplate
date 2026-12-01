@@ -1,7 +1,9 @@
-// ReplayFileTest: `.swreplay` 형식은 모든 트랙 덩이를 그대로 왕복하고, 어느 바이트에서 잘리거나 어느 바이트가 바뀌어도, 다른 표 · 판 · 빌드면 거절하며 읽던 파일을 그대로 둔다.
+// ReplayFileTest: `.swreplay` 형식은 모든 트랙 덩이를 그대로 왕복하고(디스크 파일도), 어느 바이트에서 잘리거나 어느 바이트가 바뀌어도, 다른 표 · 판 · 빌드면 거절하며 읽던 파일을 그대로 둔다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Replay/ReplayFile.h"
@@ -120,5 +122,30 @@ SW_TEST_CASE( ReplayFileTest, OtherFormatVersionOrBuildIsRefused )
 
     SW_EXPECT_LOG( "Replay.BuildMismatch" );
     SW_EXPECT_FALSE( file.read( bytes.data(), bytes.size(), kBuildID + 1, "other-build" ) );
+    SW_EXPECT_TRUE( isSentinel( file ) );
+}
+
+/** @brief [ReplayFileTest] 디스크 파일로 쓰고 읽으면 덩이가 그대로 돌아오고, 없는 파일 · 잘린 파일은 `Replay.FileMissing` · `Replay.Truncated` 로 거절하며 읽던 파일은 그대로다 */
+SW_TEST_CASE( ReplayFileTest, DiskFileRoundTripsAndRefusesBadFiles )
+{
+    const ReplayFile   source = makeEveryTrackFile();
+    const AbsolutePath path   = test::makeScratchPath( "every-track.swreplay" );
+    SW_REQUIRE_TRUE( source.writeFile( path ).has_value() );
+    ReplayFile read;
+    SW_REQUIRE_TRUE( read.readFile( path, kBuildID ) );
+    SW_EXPECT_TRUE( read.getChunks() == source.getChunks() );
+
+    SW_EXPECT_LOG( "Replay.FileMissing" );
+    ReplayFile file = makeSentinelFile();
+    SW_EXPECT_FALSE( file.readFile( test::makeScratchPath( "missing.swreplay" ), kBuildID ) );
+    SW_EXPECT_TRUE( isSentinel( file ) );
+
+    vector<uint8> bytes;
+    source.write( bytes );
+    bytes.pop_back();
+    const AbsolutePath cutPath = test::makeScratchPath( "cut.swreplay" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( cutPath, bytes.data(), bytes.size() ).has_value() );
+    SW_EXPECT_LOG( "Replay.Truncated" );
+    SW_EXPECT_FALSE( file.readFile( cutPath, kBuildID ) );
     SW_EXPECT_TRUE( isSentinel( file ) );
 }

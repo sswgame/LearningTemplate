@@ -15,6 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Replay/ReplayFile.h"
 
@@ -44,11 +45,8 @@ namespace sw
         ReplaySubsystem& operator=( const ReplaySubsystem& ) = delete;
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        shutdownSubsystem() override
-        {
-            stopRecording();
-            stopPlayback();
-        }
+        /** @brief 명령줄로 건 기록(`-replayRecord`)이면 그 파일에 쓴 뒤 기록과 재생을 멈춥니다. */
+        void shutdownSubsystem() override;
 
         /**
          * @brief 활성 장면의 기록을 시작합니다. 첫 키를 지금 틱에서 찍고 조종 시스템에 기록기를 붙입니다.
@@ -89,7 +87,7 @@ namespace sw
         WorldSeedSink& getWorldSeedSink() { return _seedSink; }
         /**
          * @brief 프레임 하나를 돌기 전에 부릅니다(`GameInstance::update` 끝). @p deltaSeconds 는 이번 프레임에 장면이 받을 게임 dt 다.
-         * @details 기록 중이 아니면 할 일이 없다. 조종 시스템이 기록기를 놓았거나 활성 장면이 바뀌었으면 기록을 멈춘다.
+         * @details 첫 씬이 서면 명령줄 요청(`ReplayLaunchSubsystem`)을 한 번 건다. 기록 중이 아니면 그 밖에 할 일이 없다. 조종 시스템이 기록기를 놓았거나 활성 장면이 바뀌었으면 기록을 멈춘다.
          */
         void update( float32 deltaSeconds );
 
@@ -103,11 +101,21 @@ namespace sw
         void recordSeed( uint32 seed );
         /** @brief 재생 프레임 하나입니다. 끝 · 갈라짐 · 장면 바뀜이면 재생을 멈춥니다. */
         void updatePlayback();
+        /**
+         * @brief 첫 씬이 서고 맡긴 씬 이동이 없으면 명령줄 요청을 겁니다(기록 시작 또는 파일을 읽어 재생). 아직이면 다음 프레임에 다시 본다.
+         * @details 요청을 지키지 못하면(파일 거절 · 시작 실패) 오류를 남기고 프로세스를 끝낸다 — 재생 파일 거절은 `LoadError`, 기록 시작 실패는 `Failed`.
+         */
+        void startLaunchRequest();
+        /** @brief 명령줄 재생(`-replayExit`)이면 끝내 달라고 요청합니다. 끝까지 같았으면(@p bReachedEnd) `Passed`, 아니면 `Failed` 다. */
+        void finishLaunchPlayback( bool bReachedEnd );
 
     private:
         GameInstance&         _instance;
         unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
         unique_ptr<Playback>  _pPlayback;  ///< 틀고 있지 않으면 비었다
         WorldSeedSink         _seedSink;
+        AbsolutePath          _launchRecordPath;   ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
+        uint8                 _bLaunchPending : 1; ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
+        uint8                 _bExitAfterPlay : 1; ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
     };
 } // namespace sw
