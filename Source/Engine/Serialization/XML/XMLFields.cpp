@@ -245,16 +245,4 @@ namespace sw
             node.appendAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );
         }
     }
-
-    bool XMLFields::readOptionalEnumText( const XMLNode& node, const utf8* pName, void* pValue, const hashed_string& enumTypeFqn, ValidationContext& context, bool& outbPresent )
-    {
-        const utf8* const pText = node.findAttribute( pName );
-        outbPresent             = pText != nullptr;
-        if ( pText == nullptr )
-            return true;
-        if ( ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, enumTypeFqn, pText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
-            return true;
-        context.addError( "XMLFields.UnknownEnumValue", "<%# %#=\"%#\"> is not a value of %#", node.getName(), pName, pText, enumTypeFqn.c_str() );
-        return false;
-    }
 } // namespace sw

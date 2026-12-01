@@ -77,7 +77,7 @@ namespace sw
         PROPERTY()
         float32 _secondsPerLevel{ AbilityEffectDef{}._durationSeconds._perLevel };
         PROPERTY( Min = 0.0 )
-        Duration _periodSeconds{ AbilityEffectDef{}._periodSeconds };
+        optional<Duration> _periodSeconds{}; ///< 비면 주기 없음이다
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
         PROPERTY()
@@ -214,9 +214,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
-        hashed_string _text{};
+        optional<hashed_string> _text{};
         PROPERTY()
-        float32 _value{ 0.0f };
+        optional<float32> _value{};
     };
 
     /** @brief 태그 자식(`<AbilityTag tag/>` 등)의 칸입니다. */
@@ -240,10 +240,9 @@ namespace sw
         PROPERTY( Name = "base" )
         float32 _baseValue{ 0.0f };
         PROPERTY( Name = "min" )
-        float32 _minValue{ -MathUtil::kMaxFloat }; ///< `min` 을 적지 않으면 아래로 막지 않는다
+        optional<float32> _minValue{}; ///< 비면 아래로 막지 않는다
         PROPERTY( Name = "max" )
-        float32 _maxValue{ MathUtil::kMaxFloat }; ///< `max` 를 적지 않으면 위로 막지 않는다
-        uint8   _bHasRange{ SW_FALSE };
+        optional<float32> _maxValue{}; ///< 비면 위로 막지 않는다
     };
 } // namespace sw
 

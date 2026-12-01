@@ -80,8 +80,8 @@ namespace sw
             /** @brief 자리 @p value 를 경계 안으로 자릅니다. 경계는 데이터가 적은 절대 자리라 @p origin 으로 옮겨 견줍니다. */
             static float3 clampToBounds( const CameraConfinerDef& confiner, const WorldOrigin& origin, const float3& value )
             {
-                const float3 boundsMin = origin.toLocal( confiner._boundsMin );
-                const float3 boundsMax = origin.toLocal( confiner._boundsMax );
+                const float3 boundsMin = origin.toLocal( confiner._boundsMin.value_or( float3{} ) );
+                const float3 boundsMax = origin.toLocal( confiner._boundsMax.value_or( float3{} ) );
                 return float3{ MathUtil::clamp( value._x, boundsMin._x, boundsMax._x ), MathUtil::clamp( value._y, boundsMin._y, boundsMax._y ),
                                MathUtil::clamp( value._z, boundsMin._z, boundsMax._z ) };
             }

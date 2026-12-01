@@ -294,7 +294,7 @@ namespace sw
 
         inoutDesc._alphaMode         = rootParams._alphaMode;
         inoutDesc._surfaceModel      = rootParams._surfaceModel;
-        inoutDesc._alphaCutoff       = rootParams._alphaCutoff;
+        inoutDesc._alphaCutoff       = rootParams._alphaCutoff.value_or( MaterialDef{}._alphaCutoff );
         inoutDesc._renderQueue       = rootParams._renderQueue;
         inoutDesc._bTwoSidedLighting = rootParams._bTwoSidedLighting ? SW_TRUE : SW_FALSE;
         inoutDesc._blendPreset       = rootParams._blendPreset;
@@ -315,7 +315,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Material.TwoSidedLightingNeedsNoCull", "%#: twoSidedLighting lights the back faces - it needs cullMode=\"None\" too", sourceName );
             fail();
         }
-        if ( rootParams._alphaMode != MaterialAlphaMode::Mask && rootParams._alphaCutoff != MaterialRootParams{}._alphaCutoff )
+        if ( rootParams._alphaMode != MaterialAlphaMode::Mask && rootParams._alphaCutoff.has_value() && *rootParams._alphaCutoff != MaterialDef{}._alphaCutoff )
         {
             SW_LOG_ERROR_ID( "Material.AlphaCutoffWithoutMask", "%#: alphaCutoff needs alphaMode=\"Mask\"", sourceName );
             fail();
