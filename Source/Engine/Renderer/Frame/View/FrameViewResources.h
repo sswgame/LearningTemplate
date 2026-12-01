@@ -21,6 +21,7 @@ namespace sw
 {
     struct ExtensionFramePass;
     struct RenderFrameSettings;
+    enum class RenderPassKind : uint32; // RenderGraphPassDesc.h
 
     class FrameAutoExposure;
     class FrameUpscale;
@@ -104,6 +105,8 @@ namespace sw
          */
         [[nodiscard]] PassSelectionResult applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan,
                                                                   vector_reference<const ExtensionFramePass> listExtensionPass );
+        /** @brief 패스 종류 @p type 이 뷰 켜짐 규칙 표에 칸을 가졌는지 반환합니다. 뷰 패스 종류(`RenderPassKindInfo::isViewPass`)만 칸이 있다. */
+        [[nodiscard]] static bool hasPassViewRule( RenderPassKind type );
 
     private:
         /**
