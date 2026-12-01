@@ -179,7 +179,7 @@ namespace sw
     {
         if ( _recorder.isRecording() == false )
             return;
-        ScenarioRecordOptions settings;
+        ScenarioRecordParams settings;
         settings._name                    = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( _recordPath ) ) ); // a.scenario.xml → a
         settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
         settings._firstFrame              = 0;
@@ -712,7 +712,7 @@ namespace sw
     {
         // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
         inoutState.enterHeadless();
-        AutomationPerBackendOptions options;
+        AutomationPerBackendParams options;
         (void)commandLine.getArgument( CommandLineArgument::SCENARIO, options._scenarioPath );
         (void)commandLine.getArgument( CommandLineArgument::LOG_FILE, options._logFilePath );
         (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, options._reportPath );

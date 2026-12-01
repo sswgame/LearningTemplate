@@ -134,12 +134,12 @@ namespace
         vector<LiveEventControlCompletion> _listCompletion{};
         vector<uint64>                     _listTag{};
         vector<string>                     _listEventJSON{};
-        string                             _putJSON{};
+        string                             _setEventJSON{};
         string                             _removedEventID{};
 
-        void putEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
+        void setEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
-            _putJSON = string( definitionJSON );
+            _setEventJSON = string( definitionJSON );
             _listTag.push_back( requestTag );
         }
 
@@ -437,11 +437,11 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     SW_EXPECT_TRUE( listed._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), listed._listLiveEvent.size() );
 
-    AdminRequest put = makeRequest();
-    put._eventJSON   = "{\"id\":\"b\"}";
-    rig.send( kOperator, AdminMethod::PutLiveEvent::kID, put );
+    AdminRequest setRequest = makeRequest();
+    setRequest._eventJSON   = "{\"id\":\"b\"}";
+    rig.send( kOperator, AdminMethod::SetLiveEvent::kID, setRequest );
     SW_EXPECT_TRUE( rig._sink._listReply.empty() );
-    SW_EXPECT_EQUAL( put._eventJSON, rig._liveControl._putJSON );
+    SW_EXPECT_EQUAL( setRequest._eventJSON, rig._liveControl._setEventJSON );
     rig._liveControl.finishLast( LiveEventControlResult::Invalid );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );

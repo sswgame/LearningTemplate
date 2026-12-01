@@ -17,12 +17,12 @@ namespace sw
 {
     bool PhysicsAsset::loadFromAsset( const AssetID& assetID )
     {
-        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
+        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadParams{ &_baseID, nullptr } );
     }
 
     bool PhysicsAsset::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadParams{ &_baseID, nullptr } );
     }
 
     bool PhysicsAsset::saveToFile( const AbsolutePath& absPath ) const

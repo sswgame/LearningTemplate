@@ -305,7 +305,7 @@ namespace sw
         return false;
     }
 
-    void LiveOpsLogic::putEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void LiveOpsLogic::setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveEventRules::isValid( definition ) == false )
         {
@@ -325,7 +325,7 @@ namespace sw
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void LiveOpsLogic::putEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void LiveOpsLogic::setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         LiveEventDef definition;
         if ( LiveOpsProtocol::readEventJSON( definitionJSON, definition ) == false )
@@ -333,7 +333,7 @@ namespace sw
             _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // JSON 이 아니거나 모르는 필드가 있다
             return;
         }
-        putEvent( definition, instigator, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
+        setEvent( definition, instigator, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
     }
 
     void LiveOpsLogic::collectEventJSON( vector<string>& outListJSON ) const

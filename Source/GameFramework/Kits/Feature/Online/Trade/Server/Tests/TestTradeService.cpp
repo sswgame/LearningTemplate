@@ -274,7 +274,7 @@ namespace
         const TradeResponseSink& sendRaw( int32 slot, uint16 method, const BitWriter& body )
         {
             _response = TradeResponseSink{};
-            NetRequestOptions options;
+            NetRequestParams options;
             options._idempotencyKey = NetIdempotencyKey::create(); // 표의 호출 규칙이다. 빠진 요청은 kInvalidRequest 다
             (void)_pRig->_clients.getClient( slot ).sendRequest( method, body, options, SW_DELEGATE_METHOD( OnlineResponseDelegate, &TradeResponseSink::onResponse, &_response ) );
             poll();

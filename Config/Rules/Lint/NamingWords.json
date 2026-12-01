@@ -8287,7 +8287,8 @@
   "_bannedPhrases": {
     "LiveReload": "HotReload — 실행 중 바꿔 끼우기(언리얼 Hot Reload). Live 는 LiveOps 만",
     "FixedCodec": "Layout…Codec — 위치 기반 이진(같은 빌드)은 스키마 결합형, 접두 Layout(언리얼 FRepLayout)",
-    "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)"
+    "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)",
+    "DevOptions": "DevExtension — DevOnline 단위가 올리는 개발 대체물 값(`SW_DEFINE_DEV_ONLINE_EXTENSION`)이다. 설정 묶음 접미(Options · Config)를 쓰지 않는다"
   },
   "_suffixRules": {
     "Subsystem": {
@@ -8434,6 +8435,12 @@
       "word": "Preferences",
       "synonyms": [
         "settings"
+      ]
+    },
+    "개발 대체물 확장점 값": {
+      "word": "DevExtension",
+      "synonyms": [
+        "DevOptions"
       ]
     },
     "큐 비우기": {

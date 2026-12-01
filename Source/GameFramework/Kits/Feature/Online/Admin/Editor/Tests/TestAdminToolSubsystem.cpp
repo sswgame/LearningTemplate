@@ -353,6 +353,6 @@ SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
     SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ListAudit::kID ) ) );
     SW_EXPECT_EQUAL( string( "Report" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) );
     SW_EXPECT_EQUAL( string( "ServerDirectory" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
-    SW_EXPECT_EQUAL( string( "LiveEvent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PutLiveEvent::kID ) ) );
+    SW_EXPECT_EQUAL( string( "LiveEvent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetLiveEvent::kID ) ) );
     SW_EXPECT_EQUAL( string( "Command" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
 }

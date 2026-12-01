@@ -30,7 +30,7 @@ namespace sw::editor
 
     private:
         /** @brief 한 방향 슬라이더 그룹을 그립니다. 값이 바뀌었으면 true 이고, 손을 뗐을 때 바뀌었으면 @p outReleased 가 true 입니다. */
-        static bool drawLinkSliders( const utf8* pID, EditorNetEmulationOptions& inoutEmulationOptions, bool& outReleased );
+        static bool drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationOptions, bool& outReleased );
         /** @brief 대상의 마지막 보고(`net.emulation stats` 의 답)를 한 줄로 그립니다. */
         static void drawReport( const MultiplayerProcessRow& status );
 
@@ -47,28 +47,28 @@ namespace sw::editor
     MultiplayerConditionsTab::MultiplayerConditionsTab()
         : _viewModel{}
         , _viewState{}
-        , _spikeSeconds{ EditorNetEmulationOptions::kDefaultSpikeSeconds.toSecondsFloat32() }
+        , _spikeSeconds{ EditorNetEmulationParams::kDefaultSpikeSeconds.toSecondsFloat32() }
         , _bApplyToAll{ false }
     {
     }
 
-    bool MultiplayerConditionsTab::drawLinkSliders( const utf8* pID, EditorNetEmulationOptions& inoutEmulationOptions, bool& outReleased )
+    bool MultiplayerConditionsTab::drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationOptions, bool& outReleased )
     {
         bool bChanged = false;
         outReleased   = false;
         {
             const EditorIDScope idScope( pID );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "LatencyMs" ) );
-            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Latencyms" ), &inoutEmulationOptions._latencyMilliseconds, 0.0f, EditorNetEmulationOptions::kMaxLatencyMilliseconds, "%.0f" );
+            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Latencyms" ), &inoutEmulationOptions._latencyMilliseconds, 0.0f, EditorNetEmulationParams::kMaxLatencyMilliseconds, "%.0f" );
             outReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "JitterMs" ) );
-            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationOptions._jitterMilliseconds, 0.0f, EditorNetEmulationOptions::kMaxJitterMilliseconds, "%.0f" );
+            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationOptions._jitterMilliseconds, 0.0f, EditorNetEmulationParams::kMaxJitterMilliseconds, "%.0f" );
             outReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Loss" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationOptions._lossPercent, 0.0f, 100.0f, "%.1f" );
             outReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "BandwidthKBS" ) );
-            bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationOptions._bandwidthKilobytesPerSecond, 0, EditorNetEmulationOptions::kMaxBandwidthKilobytesPerSecond, "%d" );
+            bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationOptions._bandwidthKilobytesPerSecond, 0, EditorNetEmulationParams::kMaxBandwidthKilobytesPerSecond, "%d" );
             outReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsBandwidth" ) );
         }
@@ -116,11 +116,11 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsPreset" ) );
 
         ImGui::Separator();
-        EditorNetEmulationOptions up        = _viewState._up;
-        EditorNetEmulationOptions down      = _viewState._down;
-        bool                      bUpDone   = false;
-        bool                      bDownDone = false;
-        bool                      bChanged  = false;
+        EditorNetEmulationParams up        = _viewState._up;
+        EditorNetEmulationParams down      = _viewState._down;
+        bool                     bUpDone   = false;
+        bool                     bDownDone = false;
+        bool                     bChanged  = false;
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##ConditionsLinks", 2, ImGuiTableFlags_SizingStretchSame ) )
         {
             ImGui::TableNextColumn();

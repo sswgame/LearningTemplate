@@ -8,7 +8,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserOptions.h"
+#include "Programs/ReflectionParser/Config/ParserParams.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/Run/ReflectionPipeline.h"
 
@@ -41,7 +41,7 @@ namespace sw
         struct ReflectionParserInternal
         {
             /** @brief 템플릿 디렉터리를 읽습니다. 두 모드 모두 필요합니다. */
-            [[nodiscard]] static bool loadTemplates( const ParserOptions& options, ParserSession& session )
+            [[nodiscard]] static bool loadTemplates( const ParserParams& options, ParserSession& session )
             {
                 if ( session._emitTemplateStore.loadDirectory( options._emitTemplatesDir, sw::config::kExtReflectionTemplate ) )
                     return true;
@@ -50,7 +50,7 @@ namespace sw
             }
 
             /** @brief 파싱에 쓰는 표를 채웁니다: builtins(필수). 애노테이션 키 표는 파서에 컴파일되어 있다(`PredefinedAnnotationField.xxx`). */
-            [[nodiscard]] static bool loadTables( const ParserOptions& options, ParserSession& session )
+            [[nodiscard]] static bool loadTables( const ParserParams& options, ParserSession& session )
             {
                 if ( session.loadReflectBuiltins( options._builtinsPath ) == false )
                 {
@@ -67,7 +67,7 @@ namespace sw
  * @brief 설정 · 표 · 템플릿을 읽고 입력을 처리합니다.
  *
  * 단계:
- *  1) CLI (`ParserOptions` — 플래그는 표 한 줄씩)
+ *  1) CLI (`ParserParams` — 플래그는 표 한 줄씩)
  *  2) 설정(`ParserConfig`) · 템플릿
  *  3) builtins-gen 전용 모드면 ReflectBuiltins.gen.cpp 를 쓰고 끝
  *  4) builtins · 철자 표(필드 표와 대조)
@@ -81,15 +81,15 @@ int32 main( int32 argc, utf8* argv[] )
     sw::DataRaceReporter::install();
     const sw::LoggerScope loggerScope;
 
-    sw::ParserOptions options;
+    sw::ParserParams options;
     if ( options.parse( argc, argv ) == false )
     {
-        sw::ParserOptions::printUsage();
+        sw::ParserParams::printUsage();
         return 1;
     }
     if ( options._bHelp )
     {
-        sw::ParserOptions::printUsage();
+        sw::ParserParams::printUsage();
         return 0;
     }
 

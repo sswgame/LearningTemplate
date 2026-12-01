@@ -292,7 +292,7 @@ namespace sw
                 commit._done._completion._requestTag = input._requestTag;
                 LoginStoreLogic logic{ connection, crypto, settings, authority, commit._done._serviceResult };
                 bool            bHashStale       = false;
-                commit._done._completion._result = logic.commitLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
+                commit._done._completion._result = logic.passwordLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
                 commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
                 return commit;
             }

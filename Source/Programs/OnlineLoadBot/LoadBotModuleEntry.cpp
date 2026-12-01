@@ -47,7 +47,7 @@ namespace sw
     namespace
     {
         /** @brief 명령줄 인자입니다(`LoadBotModuleEntryInternal::readOptions` 가 `CommandLine` 으로 읽는다). 경로는 모두 기동 때 절대화된 것이다. */
-        struct LoadBotOptions
+        struct LoadBotParams
         {
             AbsolutePath _scenarioPath{};     ///< `--scenario=<json>` — 단계 나무(필수)
             AbsolutePath _loadPath{};         ///< `--load=<.scenario.xml>` — 봇 수 · 늘리는 시간 · 길이의 정본 `<Load>`(필수)
@@ -73,7 +73,7 @@ namespace sw
              * @details 경로 인자는 `CommandLineDiskPath` 라 받을 때 기동 폴더 기준으로 한 번 절대화되고 비면 거절된다. 값 없는 `--tls` 도 그래서 거절된다
              *          (받아 주면 값 없는 `--tls` 가 개발용 인증서를 신뢰한다). 틀린 인자는 모두 모아 여러 줄 글(쓰는 법 포함)로 돌려준다. 길이가 정해지지 않아 오류 형식이 글이다.
              */
-            [[nodiscard]] static expected<LoadBotOptions, string> readOptions( int32 argc, utf8* argv[] )
+            [[nodiscard]] static expected<LoadBotParams, string> readOptions( int32 argc, utf8* argv[] )
             {
                 const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
                 if ( baseDirectory.has_value() == false )
@@ -102,7 +102,7 @@ namespace sw
                     return unexpected( string( usage.view() ) );
                 }
 
-                LoadBotOptions options;
+                LoadBotParams options;
                 (void)commandLine.getArgument( "scenario", options._scenarioPath );
                 (void)commandLine.getArgument( "load", options._loadPath );
                 (void)commandLine.getArgument( "online-config", options._onlineConfigPath );
@@ -175,15 +175,15 @@ namespace sw
             /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드는 `LoadBotModuleEntry` 의 것입니다. */
             [[nodiscard]] static int32 run( int32 argc, utf8* argv[] )
             {
-                using Exit                                               = LoadBotModuleEntry;
-                const expected<LoadBotOptions, string> readOptionsResult = readOptions( argc, argv );
+                using Exit                                              = LoadBotModuleEntry;
+                const expected<LoadBotParams, string> readOptionsResult = readOptions( argc, argv );
                 if ( readOptionsResult.has_value() == false )
                 {
                     logLines( LogLevel::Error, readOptionsResult.error() );
                     return Exit::kExitUsage;
                 }
-                const LoadBotOptions& options      = *readOptionsResult;
-                const bool            bLocalServer = options._localServerPort >= 0;
+                const LoadBotParams& options      = *readOptionsResult;
+                const bool           bLocalServer = options._localServerPort >= 0;
 
                 expected<LoadBotScenario> loadedScenario = LoadBotScenario::loadFromFile( options._scenarioPath );
                 const expected<void>      loaded         = loadedScenario.has_value() ? readLoad( options._loadPath, *loadedScenario ) : expected<void>( unexpected( loadedScenario.error() ) );

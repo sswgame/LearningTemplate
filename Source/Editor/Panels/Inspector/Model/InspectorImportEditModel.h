@@ -1,5 +1,5 @@
 /**
- * @file InspectorImportOptions.h
+ * @file InspectorImportEditModel.h
  * @brief 인스펙터의 Import Settings 절 모델입니다 — 고른 원본(모델 · 텍스처)의 해석한 임포트 설정을 값마다 "폴더 규칙 · 서술 예외" 표시와 함께 내고,
  *        고친 값은 그 에셋 서술(`.meta` 의 `_listImportOverride`)에 차이로 써 그 원본만 다시 임포트합니다. ImGui 를 모릅니다(MVVM 계약).
  * @details 유니티 `.meta` 임포터 블록을 인스펙터가 고치는 것, 언리얼 `UAssetImportData` 를 Details 가 보이는 것과 같은 자리다(설계 M3). 기본값은 폴더 규칙이 주고
@@ -32,10 +32,10 @@ namespace sw::editor
     };
 
     /**
-     * @class InspectorImportOptions
+     * @class InspectorImportEditModel
      * @brief 고른 원본 하나의 임포트 설정입니다. 인스펙터 패널이 하나 들고 프레임마다 `refresh` 한다 — 에셋 · 서술 글이 그대로면 다시 읽지 않는다.
      */
-    class SW_EDITOR_API InspectorImportOptions
+    class SW_EDITOR_API InspectorImportEditModel
     {
     public:
         /**

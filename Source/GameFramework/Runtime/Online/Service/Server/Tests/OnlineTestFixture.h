@@ -229,7 +229,7 @@ namespace sw::test
         {
             BitWriter body;
             body.writeVarUint( accountID );
-            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, NetRequestOptions{}, OnlineResponseDelegate{} );
+            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, NetRequestParams{}, OnlineResponseDelegate{} );
         }
 
         /** @brief 연결을 끊습니다(서버는 계정이 떠났다고 본다). */
@@ -394,10 +394,10 @@ namespace sw::test
         /** @brief 서비스가 @p reply 로 답하게 두고 @p method 를 @p key 로 보내 응답까지 돌립니다. 그사이 서비스가 불린 수입니다(0 이면 서버가 기억한 답을 줬다). */
         int32 send( uint16 method, const NetIdempotencyKey& key, const TReply& reply, uint16 errorCode = OnlineError::kOk )
         {
-            _service._reply               = reply;
-            _service._errorCode           = errorCode;
-            const int32       callsBefore = _service._callCount;
-            NetRequestOptions options;
+            _service._reply              = reply;
+            _service._errorCode          = errorCode;
+            const int32      callsBefore = _service._callCount;
+            NetRequestParams options;
             options._idempotencyKey = key;
             (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, options, OnlineResponseDelegate{} );
             updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );

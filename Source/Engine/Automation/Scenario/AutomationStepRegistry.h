@@ -43,10 +43,10 @@ namespace sw
     using AutomationStepHoldFunction = AutomationStepHold ( * )( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input );
 
     /**
-     * @struct AutomationStepOptions
+     * @struct AutomationStepDesc
      * @brief 단계 등록의 선택 항목입니다. 없으면 씬 틱 뒤에 돌고 준비 · 차례 함수와 벽시계 몫이 없습니다. 조합마다 매크로를 두지 않으려는 자리입니다(C++17 이라 지정 초기화 대신 잇는 함수).
      */
-    struct AutomationStepOptions
+    struct AutomationStepDesc
     {
         AutomationStepPrepareFunction _pPrepare{ nullptr };
         AutomationStepHoldFunction    _pHold{ nullptr };
@@ -55,38 +55,38 @@ namespace sw
         bool                          _bUsesDesktop{ false };
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
-        [[nodiscard]] constexpr AutomationStepOptions withPrepare( AutomationStepPrepareFunction pPrepare ) const
+        [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const
         {
-            AutomationStepOptions options = *this;
-            options._pPrepare             = pPrepare;
+            AutomationStepDesc options = *this;
+            options._pPrepare          = pPrepare;
             return options;
         }
         /** @brief 씬 틱 뒤 차례에 지금 돌릴지 묻습니다(`AutomationStepRegistration::_pHold`). */
-        [[nodiscard]] constexpr AutomationStepOptions withHold( AutomationStepHoldFunction pHold ) const
+        [[nodiscard]] constexpr AutomationStepDesc withHold( AutomationStepHoldFunction pHold ) const
         {
-            AutomationStepOptions options = *this;
-            options._pHold                = pHold;
+            AutomationStepDesc options = *this;
+            options._pHold             = pHold;
             return options;
         }
         /** @brief 그 프레임의 입력 재생 전에 돕니다(`AutomationStepRegistration::_bBeforeInput`). */
-        [[nodiscard]] constexpr AutomationStepOptions withBeforeInput() const
+        [[nodiscard]] constexpr AutomationStepDesc withBeforeInput() const
         {
-            AutomationStepOptions options = *this;
-            options._bBeforeInput         = true;
+            AutomationStepDesc options = *this;
+            options._bBeforeInput      = true;
             return options;
         }
         /** @brief 데스크톱 전역 상태를 읽거나 씁니다(`AutomationStepRegistration::_bUsesDesktop`). */
-        [[nodiscard]] constexpr AutomationStepOptions withDesktop() const
+        [[nodiscard]] constexpr AutomationStepDesc withDesktop() const
         {
-            AutomationStepOptions options = *this;
-            options._bUsesDesktop         = true;
+            AutomationStepDesc options = *this;
+            options._bUsesDesktop      = true;
             return options;
         }
         /** @brief 단계 하나가 시나리오 벽시계 상한에 @p wallBudget 을 더합니다(`AutomationStepRegistration::_wallBudget`). */
-        [[nodiscard]] constexpr AutomationStepOptions withWallBudget( Duration wallBudget ) const
+        [[nodiscard]] constexpr AutomationStepDesc withWallBudget( Duration wallBudget ) const
         {
-            AutomationStepOptions options = *this;
-            options._wallBudget           = wallBudget;
+            AutomationStepDesc options = *this;
+            options._wallBudget        = wallBudget;
             return options;
         }
     };
@@ -104,13 +104,13 @@ namespace sw
         AutomationStepHoldFunction     _pHold{};        ///< nullptr 이면 차례가 오면 늘 돌립니다.
         bool                           _bBeforeInput{}; ///< 참이면 그 프레임의 입력 재생 전에 돕니다(액션 계층 주입). 거짓이면 씬 틱 뒤에 돕니다.
         /**
-         * @brief 참이면 데스크톱 전역 상태(OS 커서 클립 · 전경 창 · 화면)를 읽거나 쓰는 단계입니다(`AutomationStepOptions::withDesktop`).
+         * @brief 참이면 데스크톱 전역 상태(OS 커서 클립 · 전경 창 · 화면)를 읽거나 쓰는 단계입니다(`AutomationStepDesc::withDesktop`).
          * @details 이런 단계는 겹쳐 도는 다른 프로세스의 창과 서로 방해하므로 혼합 입력(`input="mixed"`) 시나리오에서만 쓸 수 있고, 그 시나리오가 `<타깃>_Desktop` 에서 혼자 돈다
          *          (`AutomationStepValidation::validateDesktopSteps`).
          */
         bool _bUsesDesktop{ false };
         /**
-         * @brief 이 단계 하나가 시나리오의 벽시계 상한에 더하는 시간입니다(`AutomationStepOptions::withWallBudget`). 0 이면 더하지 않는다.
+         * @brief 이 단계 하나가 시나리오의 벽시계 상한에 더하는 시간입니다(`AutomationStepDesc::withWallBudget`). 0 이면 더하지 않는다.
          * @details 단계 하나가 몇 초씩 드는 종류(백엔드 교체)가 쓴다. 상한이 그 수에 맞게 는다(`AutomationRunner::computeWallLimit`).
          */
         Duration _wallBudget{};
@@ -121,7 +121,7 @@ namespace sw
         AutomationReadSource _source;
 
         /** @brief `SW_AUTOMATION_STEP` 의 몸통입니다. */
-        [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepOptions& options,
+        [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepDesc& options,
                                                               AutomationReadSource source )
         {
             return AutomationStepRegistration{ pKind, pRun, pValidate, options._pPrepare, options._pHold, options._bBeforeInput, options._bUsesDesktop, options._wallBudget, source };
@@ -237,8 +237,8 @@ namespace sw
      * @brief 단계 종류를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모양이 다른 단계도 이 매크로 하나이고, 다른 점은 @p options 에만 적습니다.
      * @details @p pValidate 는 스키마 구조체만 읽으면 되는 단계라면 `&AutomationStep::validateProperties<TParams>` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 함수를 씁니다.
      * @code
-     *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepOptions{}, Simulation );
-     *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validateSlotStep, AutomationStepOptions{}.withPrepare( &prepareSlotStep ), Simulation );
+     *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepDesc{}, Simulation );
+     *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validateSlotStep, AutomationStepDesc{}.withPrepare( &prepareSlotStep ), Simulation );
      * @endcode
      *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
      *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.

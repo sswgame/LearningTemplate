@@ -18,7 +18,7 @@ namespace sw
             {
                 if ( listArgument.empty() )
                     return false;
-                ScenarioPlayOptions options;
+                ScenarioPlayParams options;
                 for ( size_t index = 1; index < listArgument.size(); ++index )
                 {
                     const string& flag = listArgument[index];

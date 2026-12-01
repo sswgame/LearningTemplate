@@ -237,7 +237,7 @@ SW_TEST_CASE( FileTest, WritesMakeTheirParentFolder )
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "text/a/leaf.txt" ), "x" ).has_value() );
     const uint8 byte = 1;
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "bytes/a/leaf.bin" ), &byte, 1 ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( root.join( "stream/a/leaf.bin" ) ).has_value() );
     SW_EXPECT_TRUE( writer.append( &byte, 1 ).has_value() );
@@ -770,11 +770,11 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
     const sw::AbsolutePath path = root.join( "Spool.txt" );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() ); // 없는 파일은 만든다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
-    const uint8 bytes[] = { 'c', '\n' };                                                                                       // 바이트 판도 같은 덧붙이기다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteOptions{ sw::FileWritePlacement::Append, sw::FileSyncMode::Durable } ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() ); // 없는 파일은 만든다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteParams{ sw::FileWritePlacement::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
+    const uint8 bytes[] = { 'c', '\n' };                                                                                      // 바이트 판도 같은 덧붙이기다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteParams{ sw::FileWritePlacement::Append, sw::FileSyncMode::Durable } ).has_value() );
 
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
@@ -804,7 +804,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
         sw::FileWritePolicy::RuleSubscription filter = sw::FileWritePolicy::bindWriteFilter( &refuseEveryWrite );
         bWritten                                     = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
-        bAppended                                    = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ) );
+        bAppended                                    = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWritePlacement::Append } ) );
         bTrashed                                     = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
         bRemoved                                     = isDenied( sw::FileUtil::removeFile( path ) );
         filter.reset();
@@ -917,7 +917,7 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     using namespace sw;
     const sw::AbsolutePath path = test::makeScratchPath( "TryWrite" ).join( "entry.bin" );
     const vector<uint8>    bytes{ 1, 2, 3 };
-    const FileWriteOptions quiet{ FileFailureLog::Quiet };
+    const FileWriteParams  quiet{ FileFailureLog::Quiet };
     SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size(), quiet ).has_value() );
     vector<uint8> read;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );

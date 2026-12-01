@@ -33,7 +33,7 @@ namespace sw
         _frameSubscription.reset(); // 훅이 가리키는 이 객체보다 먼저 뗀다
     }
 
-    bool ScenarioPlayer::play( const AssetID& scenarioPath, const ScenarioPlayOptions& options )
+    bool ScenarioPlayer::play( const AssetID& scenarioPath, const ScenarioPlayParams& options )
     {
         // 실행기는 입력 관리자의 가상 입력 칸 · 쓰기 입구를 하나씩 쓴다 — 테스트 실행 · 녹화 · 다른 재생과 겹쳐 돌지 않는다.
         const IAutomationRuntime* const pRuntime = engine::findSubsystem<IAutomationRuntime>();
@@ -82,7 +82,7 @@ namespace sw
         if ( _options._bFixedDelta )
             setFixedFrameDelta( _previousFixedDelta );
         const ScenarioPlayFinishedDelegate onFinished = _options._onFinished;
-        _options                                      = ScenarioPlayOptions{};
+        _options                                      = ScenarioPlayParams{};
         SW_LOG_INFO_ID( "ScenarioPlayer.PlaybackEnded", "[Scenario] playback of %# ended (%#)", _path.c_str(),
                         end == ScenarioPlayEnd::Completed        ? "completed"
                         : end == ScenarioPlayEnd::Failed         ? "failed"

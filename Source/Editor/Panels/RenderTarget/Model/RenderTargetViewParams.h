@@ -1,5 +1,5 @@
 /**
- * @file RenderTargetViewOptions.h
+ * @file RenderTargetViewParams.h
  * @brief 렌더 타깃 창의 보기 계산을 담당합니다. CPU 로 읽은 픽셀을 값으로 풀고, 채널 선택과 깊이 선형화를 거쳐 미리보기 RGBA8 을 만듭니다. ImGui 에 의존하지 않으며 EditorTest 가 테스트합니다.
  */
 #pragma once
@@ -27,7 +27,7 @@ namespace sw::editor
     struct RenderTargetPreviewImage;
 
     /** @brief 미리보기 계산의 입력입니다. */
-    struct RenderTargetViewOptions
+    struct RenderTargetViewParams
     {
         float32             _nearPlane{ 0.1f };                    ///< 깊이 선형화에 쓰는 가까운 면(월드 단위)
         float32             _farPlane{ 100.0f };                   ///< 깊이 선형화에 쓰는 먼 면(월드 단위)
@@ -69,7 +69,7 @@ namespace sw::editor
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 입니다.
          */
         [[nodiscard]] static bool makePreviewImage( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
-                                                    const RenderTargetViewOptions& viewOptions, RenderTargetPreviewImage& outImage );
+                                                    const RenderTargetViewParams& viewOptions, RenderTargetPreviewImage& outImage );
 
         /**
          * @brief 미리보기 안의 점이 가리키는 텍셀을 구합니다. @p localPos 는 그려진 이미지의 왼쪽 위를 기준으로 한 화면 픽셀입니다.
@@ -119,6 +119,6 @@ namespace sw::editor
          * @brief 읽은 픽셀(@p byte · @p layout · @p format)의 분포를 셉니다. 보기 설정 @p viewOptions 의 채널 · 노출 · 깊이 선형화 · 고정 범위를 미리보기와 같은 식으로 쓴다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 이고 값은 비운다.
          */
-        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewOptions& viewOptions );
+        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewOptions );
     };
 } // namespace sw::editor

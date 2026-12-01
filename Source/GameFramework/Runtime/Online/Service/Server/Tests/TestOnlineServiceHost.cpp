@@ -308,7 +308,7 @@ namespace
         }
 
         /** @brief 요청 하나를 보내고 답이 올 때까지 돕니다. */
-        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestOptions& options = NetRequestOptions{} )
+        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestParams& options = NetRequestParams{} )
         {
             ResponseRecord record;
             BitWriter      body;
@@ -368,7 +368,7 @@ namespace
         void sendBytes( uint16 method, const uint8* pBody, int32 bodySize )
         {
             _bAnswered = false;
-            (void)_requestClient.sendRequest( _handle, method, pBody, bodySize, NetRequestOptions{},
+            (void)_requestClient.sendRequest( _handle, method, pBody, bodySize, NetRequestParams{},
                                               SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &RawClientSide::onResponse, this ) );
         }
 
@@ -804,7 +804,7 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
     BitWriter      bigBody;
     vector<uint8>  bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
     bigBody.writeBytes( bytes.data(), static_cast<int32>( bytes.size() ) );
-    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, bigBody, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, bigBody, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
     rig.step( 10 );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, oversized._errorCode );
 
@@ -833,7 +833,7 @@ SW_TEST_CASE( OnlineServiceHostTest, LateAnswersUseTheTokenAndAnswersAfterCloseA
     // 답하기 전에 연결이 닫히면 그 답은 버려진다.
     rig._serviceA._bHoldLateAnswers = SW_TRUE;
     ResponseRecord orphan;
-    (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
     rig.step( 6 );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceA._listLateToken.size() );
     const NetRequestToken held = rig._serviceA._listLateToken[0];
@@ -904,7 +904,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandle
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestOptions options;
+    NetRequestParams options;
     options._idempotencyKey = NetIdempotencyKey::create();
     const int32 before      = rig._serviceB._handledCount;
     SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, options )._status == NetRequestStatus::Ok );
@@ -920,7 +920,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestOptions options;
+    NetRequestParams options;
     options._idempotencyKey = NetIdempotencyKey::create();
     const int32 before      = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
@@ -1037,7 +1037,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
     {
         BitWriter body;
         body.writeVarUint( static_cast<uint64>( 100 + index ) );
-        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, NetRequestOptions{},
+        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, NetRequestParams{},
                                                   SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
     }
     for ( int32 index = 0; index < 10; ++index )
@@ -1070,7 +1070,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
         ScopedLogContext scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
         BitWriter        body;
         body.writeVarUint( 0u );
-        (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
+        (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
     }
     for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )
     {
@@ -1112,7 +1112,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     before                       = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount ); // 멱등 키가 없으면 적용됐는지 모르므로 다시 보내지 않는다
-    NetRequestOptions keyed;
+    NetRequestParams keyed;
     keyed._idempotencyKey = NetIdempotencyKey::create();
     before                = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, keyed )._errorCode );

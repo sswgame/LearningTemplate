@@ -56,9 +56,9 @@ namespace sw
 
             /**
              * @brief 쓰기 옵션대로 @p doc 의 루트 객체를 채웁니다. 버전 머리는 첫 키 `_schemaVersion` 이다.
-             * @return 모르는 칸 다시 싣기(`SerializeWriteOptions::withUnknown`)를 받으면 오류입니다. 텍스트 형식은 그 바이트를 실을 자리가 없다.
+             * @return 모르는 칸 다시 싣기(`SerializeWriteParams::withUnknown`)를 받으면 오류입니다. 텍스트 형식은 그 바이트를 실을 자리가 없다.
              */
-            [[nodiscard]] static expected<void> buildDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
+            [[nodiscard]] static expected<void> buildDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options,
                                                                const SerializeContext& context )
             {
                 if ( options.getUnknown() != nullptr )
@@ -72,7 +72,7 @@ namespace sw
             }
 
             /** @brief 옵션의 들여쓰기를 `JSONDocument::dump` 의 값으로 바꿉니다. 0 은 한 줄입니다. */
-            [[nodiscard]] static int32 toDumpIndent( const SerializeWriteOptions& options )
+            [[nodiscard]] static int32 toDumpIndent( const SerializeWriteParams& options )
             {
                 return options.getIndentSpaces() == 0 ? JSONDocument::kSingleLineIndent : static_cast<int32>( options.getIndentSpaces() );
             }
@@ -450,7 +450,7 @@ namespace sw
             /** @brief 이 목적이 쓰는 칸을 모두 @p dst(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
             static void writeProperties( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
-                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                 (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
                 {
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, field._property, context ) )
@@ -561,7 +561,7 @@ namespace sw
 
 namespace sw
 {
-    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options, const SerializeContext& context )
+    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options, const SerializeContext& context )
     {
         JSONDocument         doc;
         const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, options, context );
@@ -570,7 +570,7 @@ namespace sw
         return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( options ) );
     }
 
-    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadOptions& options,
+    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadParams& options,
                                                const SerializeContext& context )
     {
         if ( options.hasVersionHeader() )
@@ -662,7 +662,7 @@ namespace sw
         }
     }
 
-    bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
+    bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options,
                                      const SerializeContext& context )
     {
         JSONDocument         doc;

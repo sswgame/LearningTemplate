@@ -732,7 +732,7 @@ namespace sw
         if ( _ragdoll.isEmpty() && _asset != nullptr )
         {
             refreshBoneNames( _pUnit->getSkeleton() );
-            PhysicsRagdollOptions options;
+            PhysicsRagdollParams options;
             options._pSettings = physics.findSettings();
             options._userData  = getOwner()->getObjectID();
             options._bodyType  = PhysicsBodyType::Kinematic;

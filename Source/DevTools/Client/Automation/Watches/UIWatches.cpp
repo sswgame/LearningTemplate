@@ -264,5 +264,5 @@ namespace sw
                                &UIWatchesInternal::tryGetTextOverflowCount, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
     SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness );
-    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{}, Render );
+    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepDesc{}, Render );
 } // namespace sw

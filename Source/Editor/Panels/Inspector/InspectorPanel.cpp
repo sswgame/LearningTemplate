@@ -238,7 +238,7 @@ namespace sw::editor
 
     void InspectorPanel::drawImportOptions()
     {
-        InspectorImportOptions& importOptions = _viewModel.editImportOptions();
+        InspectorImportEditModel& importOptions = _viewModel.editImportOptions();
         ImGui::TextUnformatted( importOptions.getAssetID().c_str() );
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "ImportSettings" ) );
         // 출처 줄: 맞은 폴더 규칙 이름, 없으면 기본값. 강조색은 쓰지 않는다 — 예외 칸만 값 옆의 글로 가른다(app-screens: 색은 데이터 · 선택에만).

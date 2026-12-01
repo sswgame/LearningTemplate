@@ -85,7 +85,7 @@ namespace sw::editor
                 }
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
-                if ( EditorNetEmulationOptions::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
+                if ( EditorNetEmulationParams::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
@@ -261,8 +261,8 @@ namespace sw::editor
         }
         _listLink.resize( static_cast<size_t>( session.getProcessCount() ) );
         const ProcessLink* pLink = findLink( *targetIndex );
-        outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationOptions{};
-        outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationOptions{};
+        outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationParams{};
+        outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationParams{};
 
         // 프리셋: 표 경로는 엔진 기본 에셋 표가 원본이다. 읽지 못하면(이유는 표가 알린다) 단추가 없을 뿐 슬라이더는 그대로 쓰고, 실패 표시를 남긴다.
         if ( _bPresetTableAttempted == SW_FALSE )
@@ -283,7 +283,7 @@ namespace sw::editor
         return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _listLink.size() ? &_listLink[static_cast<size_t>( targetIndex )] : nullptr;
     }
 
-    void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationOptions& up, const EditorNetEmulationOptions& down )
+    void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationParams& up, const EditorNetEmulationParams& down )
     {
         ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
@@ -297,7 +297,7 @@ namespace sw::editor
         const ProcessLink* pLink = findLink( targetIndex );
         if ( pLink == nullptr )
             return;
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makeLinkCommand( direction, direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeLinkCommand( direction, direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up ) );
     }
 
     void MultiplayerConditionsViewModel::applyPreset( size_t presetIndex, int32 targetIndex, bool bApplyToAll )
@@ -313,10 +313,10 @@ namespace sw::editor
             ProcessLink* pLink = findLink( processIndex );
             if ( pLink == nullptr )
                 continue;
-            pLink->_up   = EditorNetEmulationOptions::makeLinkOptions( conditions );
-            pLink->_down = EditorNetEmulationOptions::makeLinkOptions( conditions );
+            pLink->_up   = EditorNetEmulationParams::makeLinkOptions( conditions );
+            pLink->_down = EditorNetEmulationParams::makeLinkOptions( conditions );
         }
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makePresetCommand( preset._name ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makePresetCommand( preset._name ) );
     }
 
     void MultiplayerConditionsViewModel::disconnect( int32 targetIndex, bool bApplyToAll )
@@ -331,7 +331,7 @@ namespace sw::editor
 
     void MultiplayerConditionsViewModel::spike( Duration duration, int32 targetIndex, bool bApplyToAll )
     {
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationOptions::makeSpikeCommand( duration ) );
+        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeSpikeCommand( duration ) );
     }
 
     void MultiplayerConditionsViewModel::refreshStats( int32 targetIndex, bool bApplyToAll )

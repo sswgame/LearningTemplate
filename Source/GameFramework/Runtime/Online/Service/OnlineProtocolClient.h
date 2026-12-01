@@ -67,7 +67,7 @@ namespace sw
             if ( _pClient == nullptr )
                 return failCall<TMethod>( onReply, usedKey, OnlineError::kUnavailable );
             const PendingCall<TMethod> pending{ onReply, request, usedKey, _requestIDAllocator.allocate() };
-            OnlineRequestOptions       options;
+            OnlineRequestParams        options;
             options._idempotencyKey = usedKey;
             options._kind           = TMethod::kAnonymous ? OnlineRequestKind::Anonymous : OnlineRequestKind::Session; // 세션 요청은 재접속 보류에 걸린다
             (void)getTable<TMethod>().template sendMessage<typename TProtocol::MessageTypes>( *_pClient, TMethod::kID, request, options,

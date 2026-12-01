@@ -68,5 +68,5 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( westernStamina, "Western.Stamina", "Stamina ratio (0..1) of the western horse on target", &readStamina, true, false, Simulation );
     // 키트 단계도 엔진 단계와 같은 레지스트리에 제 .cpp 가 올린다(언리얼 Functional Test 의 게임 쪽 액션과 같은 자리). 씬 틱 뒤에 돈다 — 다음 틱의 탈것이 회복한 스태미나를 본다.
-    SW_AUTOMATION_STEP( westernFeedHorse, "FeedHorse", &WesternHorseComponentAutomationStepsInternal::runFeedHorse, &WesternHorseComponentAutomationStepsInternal::validateFeedHorse, AutomationStepOptions{}, Simulation );
+    SW_AUTOMATION_STEP( westernFeedHorse, "FeedHorse", &WesternHorseComponentAutomationStepsInternal::runFeedHorse, &WesternHorseComponentAutomationStepsInternal::validateFeedHorse, AutomationStepDesc{}, Simulation );
 } // namespace sw

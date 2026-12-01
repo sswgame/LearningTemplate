@@ -4,7 +4,7 @@
 
 namespace sw
 {
-    uint64 SaveGame::saveToSlot( ILocalStore& store, string_view slot, const LocalStoreWriteOptions& options ) const
+    uint64 SaveGame::saveToSlot( ILocalStore& store, string_view slot, const LocalStoreWriteParams& options ) const
     {
         vector<uint8> bytes;
         if ( writeBytes( bytes ) == false )
@@ -12,8 +12,8 @@ namespace sw
             SW_LOG_WARNING_ID( "SaveGame.SaveGameCouldNotSerialize", "SaveGame could not serialize itself for slot %#", string( slot ).c_str() );
             return 0;
         }
-        LocalStoreWriteOptions writeOptions = options;
-        writeOptions._formatVersion         = getFormat()._version;
+        LocalStoreWriteParams writeOptions = options;
+        writeOptions._formatVersion        = getFormat()._version;
         return store.submitWrite( slot, std::move( bytes ), writeOptions );
     }
 

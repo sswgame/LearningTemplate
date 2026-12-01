@@ -1104,7 +1104,7 @@ namespace sw
         return StringUtilInternal::parseFiniteFloatToken( token, outValue );
     }
 
-    vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitOptions options )
+    vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitParams options )
     {
         vector<string_view> listToken;
         const auto          pushToken = [&]( size_t tokenStart, size_t tokenEnd )

@@ -396,8 +396,8 @@ namespace sw
         if ( bCaptured == false || writeSlotInfo( info, infoBytes ) == false )
             return false;
 
-        LocalStoreWriteOptions stateOptions{};
-        LocalStoreWriteOptions infoOptions{};
+        LocalStoreWriteParams stateOptions{};
+        LocalStoreWriteParams infoOptions{};
         stateOptions._seal = LocalStoreSubsystem::kGameSaveSeal;
         infoOptions._seal  = LocalStoreSubsystem::kGameSaveSeal;
         _savingSlot        = info;

@@ -20,7 +20,7 @@
 		       sourceHash="0a0746e5bde7cb37" />
 		<entry key="EdPlugin.OpenReports" text="열린 신고" sourceHash="f38f9ccb5aa4a4d2" />
 		<entry key="EdPlugin.PostAnnouncement" text="공지 올리기" sourceHash="37e6931da5f87431" />
-		<entry key="EdPlugin.PutLiveEvent" text="라이브 이벤트 넣기" sourceHash="9a54ec5c13858e78" />
+		<entry key="EdPlugin.SetLiveEvent" text="라이브 이벤트 넣기" sourceHash="9a54ec5c13858e78" />
 		<entry key="EdPlugin.RefundRevokeMayLeaveADebt"
 		       text="환불 회수(빚이 남을 수 있다)"
 		       sourceHash="a7c96eb259368178" />

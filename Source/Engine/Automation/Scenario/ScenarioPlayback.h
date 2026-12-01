@@ -29,8 +29,8 @@ namespace sw
     /** @brief 재생 끝 알림입니다. */
     using ScenarioPlayFinishedDelegate = Delegate<void( ScenarioPlayEnd end )>;
 
-    /** @struct ScenarioPlayOptions @brief 재생 하나의 선택입니다. */
-    struct ScenarioPlayOptions
+    /** @struct ScenarioPlayParams @brief 재생 하나의 선택입니다. */
+    struct ScenarioPlayParams
     {
         LoopMode                     _loopMode{ LoopMode::Once }; ///< Loop 는 끝까지 돌면 처음부터 다시(어트랙트 루프, 실패하면 멈춘다). PingPong 은 입력을 거꾸로 돌릴 수 없어 `ScenarioPlayback::play` 가 거절한다
         bool                         _bStopOnHumanInput{ false }; ///< 사람이 키보드 · 마우스를 건드리면 멈춘다(데모 · 어트랙트)
@@ -44,7 +44,7 @@ namespace sw
     public:
         virtual ~IScenarioPlayer() = default;
         /** @brief 재생을 시작합니다. 이미 무엇이 돌고 있으면 false 입니다. */
-        [[nodiscard]] virtual bool play( const AssetID& scenarioPath, const ScenarioPlayOptions& options ) = 0;
+        [[nodiscard]] virtual bool play( const AssetID& scenarioPath, const ScenarioPlayParams& options ) = 0;
         /** @brief 재생 중이면 멈춥니다(`ScenarioPlayEnd::Stopped`). */
         virtual void stopPlayback() = 0;
         /** @brief 재생 중이면 true 입니다(테스트 실행은 재생이 아니다). */
@@ -55,7 +55,7 @@ namespace sw
     struct SW_API ScenarioPlayback
     {
         /** @brief 시나리오를 재생합니다. 재생기가 없거나 이미 돌고 있으면 이유를 남기고 false 입니다. */
-        [[nodiscard]] static bool play( const AssetID& scenarioPath, const ScenarioPlayOptions& options = {} );
+        [[nodiscard]] static bool play( const AssetID& scenarioPath, const ScenarioPlayParams& options = {} );
         /** @brief 재생 중이면 멈춥니다. */
         static void stop();
         /** @brief 재생 중이면 true 입니다. */

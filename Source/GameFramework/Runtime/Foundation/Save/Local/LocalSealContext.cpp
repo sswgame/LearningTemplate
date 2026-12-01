@@ -127,7 +127,7 @@ namespace sw
 
 namespace sw
 {
-    LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteOptions& options,
+    LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& options,
                                              vector<uint8>& outEnvelopeBytes )
     {
         using Internal = LocalSlotEnvelopeInternal;

@@ -76,7 +76,7 @@ namespace
         OnlineResult<MailboxListReply> list( UnixMilliseconds now = kNow ) { return call<MailboxMethod::List>( MailboxListRequest{}, NetIdempotencyKey{}, now ); }
 
         /** @brief 클라이언트 창구를 거치지 않고 본문을 그대로 보내 공통 오류를 받습니다(창구는 키 없는 수령 · 깨진 본문을 만들지 않는다). */
-        uint16 sendRaw( uint16 method, const BitWriter& body, const NetRequestOptions& options = NetRequestOptions{} )
+        uint16 sendRaw( uint16 method, const BitWriter& body, const NetRequestParams& options = NetRequestParams{} )
         {
             uint16 errorCode = OnlineError::kOk;
             bool   bReplied  = false;

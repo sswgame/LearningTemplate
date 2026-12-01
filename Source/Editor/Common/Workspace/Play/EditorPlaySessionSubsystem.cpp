@@ -98,7 +98,7 @@ namespace sw::editor
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
                     const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pObj, entry._bytes )
-                                                                                : ObjectStateSerializer::save( pObj, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+                                                                                : ObjectStateSerializer::save( pObj, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } );
                     if ( bSaved == false )
                     {
                         SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );
@@ -701,7 +701,7 @@ namespace sw::editor
         ScenePlaySnapshot::ObjectSnapshot entry;
         entry._identity = ObjectStateSerializer::captureIdentity( pObject );
         entry._name     = pObject->getName().c_str();
-        if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+        if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
             return false;
         for ( ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._listKept )
         {

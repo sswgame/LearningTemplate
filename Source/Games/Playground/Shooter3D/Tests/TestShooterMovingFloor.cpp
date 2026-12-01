@@ -177,7 +177,7 @@ namespace
             , _halfSize{ halfSize }
         {
             _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayOptions>( &_options ) );
+            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
             SW_REQUIRE_TRUE( ShooterServerTestWorld::loadWeapons( _weapons, _projectiles ) );
             SW_REQUIRE_TRUE( _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) );
             _gameScope = make_unique<game::ScopedGameScope>( _scope );
@@ -289,7 +289,7 @@ namespace
 
     private:
         test::LoopbackCluster             _cluster;
-        ShooterAutoPlayOptions            _options;
+        ShooterAutoPlayParams             _options;
         WeaponCatalog                     _weapons;
         ProjectileCatalog                 _projectiles;
         SubsystemCollection               _scope;

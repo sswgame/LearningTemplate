@@ -163,7 +163,7 @@ namespace sw::editor
                 continue;
             ScenePlaySnapshot::ObjectSnapshot entry;
             entry._identity = ObjectStateSerializer::captureIdentity( pObject );
-            if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+            if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                 continue; // 이유는 직렬화가 남겼다
             if ( _pModuleState == nullptr )
                 _pModuleState = make_unique<ScenePlaySnapshot>();

@@ -79,7 +79,7 @@ namespace sw
 
             [[nodiscard]] static bool activate( GameFeatureScope& scope )
             {
-                if ( scope.loadCatalog<WeaponCatalog>() == false || scope.emplaceService<ShooterAutoPlayOptions>() == false )
+                if ( scope.loadCatalog<WeaponCatalog>() == false || scope.emplaceService<ShooterAutoPlayParams>() == false )
                     return false;
                 const WeaponCatalog* const     pWeapons     = game::findSubsystem<const WeaponCatalog>();
                 const ProjectileCatalog* const pProjectiles = game::findSubsystem<const ProjectileCatalog>();

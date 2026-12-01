@@ -58,7 +58,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
 
-    ObjectSaveOptions fileOptions{ SerializePurpose::Authoring };
+    ObjectSaveParams fileOptions{ SerializePurpose::Authoring };
     fileOptions._bOmitExternalParent  = SW_TRUE; // 파일 형태(`{저장 id, 키}`)로 적는다
     const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
     SW_REQUIRE_TRUE( savedState.has_value() );
@@ -113,8 +113,8 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesBinaryS
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
 
-    const ObjectSaveOptions saveOptions{ SerializePurpose::SaveGame }; // 세이브는 늘 파일 형태다
-    vector<uint8>           saved;
+    const ObjectSaveParams saveOptions{ SerializePurpose::SaveGame }; // 세이브는 늘 파일 형태다
+    vector<uint8>          saved;
     SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, saved, saveOptions ) );
 
     // 같은 길이의 다른 이름으로 바꿔 대상 타입을 모르게 한다.
@@ -149,7 +149,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     GameObjectManager manager;
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
-    ObjectSaveOptions fileOptions{ SerializePurpose::Authoring };
+    ObjectSaveParams fileOptions{ SerializePurpose::Authoring };
     fileOptions._bOmitExternalParent  = SW_TRUE;
     const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
     SW_REQUIRE_TRUE( savedState.has_value() );

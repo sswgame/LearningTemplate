@@ -58,7 +58,7 @@ namespace sw
     };
 
     /**
-     * @brief 쓰기가 내용을 저장 장치까지 내릴지입니다(`FileWriteOptions` 의 칸, 기본은 `Fast`).
+     * @brief 쓰기가 내용을 저장 장치까지 내릴지입니다(`FileWriteParams` 의 칸, 기본은 `Fast`).
      * @details 다시 만들 수 있는 산출물(쿠킹 · 캐시 · 에셋)은 `Fast` 다 — 파일마다 fsync 하면 쿠킹이 느려진다. 다시 만들 수 없는 사용자 데이터(세이브 · 장치 키 ·
      *          사용자 설정)는 `Durable` 이다. 언리얼 `FILEWRITE_*` 에는 없고, .NET `FileOptions.WriteThrough` · SQLite `synchronous=FULL` 과 같은 자리다.
      */
@@ -68,14 +68,14 @@ namespace sw
         Durable, ///< 닫기 전 fsync · 바꾼 뒤 폴더 fsync — 전원이 나가도 옛 것이거나 새 것이다
     };
 
-    /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileWriteOptions` 의 칸, 기본은 `Default`). */
+    /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileWriteParams` 의 칸, 기본은 `Default`). */
     enum class FileCreateAccess : uint8
     {
         Default,  ///< 플랫폼 기본(POSIX 0666 & ~umask)
         OwnerOnly ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
     };
 
-    /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`FileWriteOptions` 의 칸, 기본은 `Replace`). */
+    /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`FileWriteParams` 의 칸, 기본은 `Replace`). */
     enum class FileWritePlacement : uint8
     {
         Replace, ///< 같은 폴더의 임시 파일에 다 쓰고 원본과 바꿔 끼운다(원자적)
@@ -83,7 +83,7 @@ namespace sw
     };
 
     /**
-     * @brief 바꿔 끼우는 쓰기가 실패를 오류 로그로 남길지입니다(`FileWriteOptions` · `AtomicFileWriter::commit` 의 인자, 기본은 `Log`).
+     * @brief 바꿔 끼우는 쓰기가 실패를 오류 로그로 남길지입니다(`FileWriteParams` · `AtomicFileWriter::commit` 의 인자, 기본은 `Log`).
      * @details 결과(`Error` 의 종류)는 어느 쪽이든 같다. 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC · 에셋 훑기 캐시)만 `Quiet` 를 쓴다.
      *          교체에 진 것(`ErrorKind::Conflict`)은 그 자리를 다시 볼 일이라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
      *          쓰기 게이트의 거절은 `FileWritePolicy::requireWriteAllowed` 가 늘 남긴다.
@@ -101,18 +101,18 @@ namespace sw
      *          언리얼 `FFileHelper::SaveStringToFile( …, EEncodingOptions, IFileManager*, uint32 WriteFlags )` 의 `WriteFlags`(`FILEWRITE_Append` …) 자리이고,
      *          글 · 바이트는 언리얼처럼 이름(SaveStringToFile · SaveArrayToFile)이 아니라 인자 형식으로 가른다.
      */
-    class FileWriteOptions
+    class FileWriteParams
     {
     public:
-        constexpr FileWriteOptions() = default;
+        constexpr FileWriteParams() = default;
         /** @brief 바꿔 끼우는 쓰기의 동기화 · 권한입니다. */
-        constexpr explicit FileWriteOptions( const FileSyncMode sync, const FileCreateAccess access = FileCreateAccess::Default )
+        constexpr explicit FileWriteParams( const FileSyncMode sync, const FileCreateAccess access = FileCreateAccess::Default )
             : _sync( sync ), _access( access ) {}
         /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
-        constexpr explicit FileWriteOptions( const FileWritePlacement placement, const FileSyncMode sync = FileSyncMode::Fast )
+        constexpr explicit FileWriteParams( const FileWritePlacement placement, const FileSyncMode sync = FileSyncMode::Fast )
             : _placement( placement ), _sync( sync ) {}
         /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
-        constexpr explicit FileWriteOptions( const FileFailureLog failureLog )
+        constexpr explicit FileWriteParams( const FileFailureLog failureLog )
             : _failureLog( failureLog ) {}
 
         constexpr FileWritePlacement getPlacement() const { return _placement; }
@@ -305,9 +305,9 @@ namespace sw
          *          실패의 종류: 쓰기 게이트 · 읽기 전용 대상의 거절은 `AccessDenied`, 교체에 졌으면(다른 프로세스 · 스레드가 대상을 쥐고 있거나 막 바꿨다) `Conflict`,
          *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FileFailureLog` 칸이 정한다.
          */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteOptions options = FileWriteOptions{} );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteParams options = FileWriteParams{} );
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteOptions options = FileWriteOptions{} );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams options = FileWriteParams{} );
         /**
          * @brief 파일의 @p range 를 outBytes 에 담습니다(기본은 파일 전체).
          * @details 구간이 파일 끝을 넘거나(`ByteRange::resolveSize`) 잰 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) 실패입니다. 끝까지 조각으로 읽는 쪽은 파일 크기로 마지막 조각을 줄인다.

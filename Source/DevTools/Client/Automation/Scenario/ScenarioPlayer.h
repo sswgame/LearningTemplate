@@ -38,7 +38,7 @@ namespace sw
         ScenarioPlayer( const ScenarioPlayer& )            = delete;
         ScenarioPlayer& operator=( const ScenarioPlayer& ) = delete;
 
-        [[nodiscard]] bool play( const AssetID& scenarioPath, const ScenarioPlayOptions& options ) override;
+        [[nodiscard]] bool play( const AssetID& scenarioPath, const ScenarioPlayParams& options ) override;
         void               stopPlayback() override;
         bool               isPlaying() const override { return _pRunner != nullptr; }
 
@@ -61,7 +61,7 @@ namespace sw
     private:
         shared_ptr<AutomationLogPolicy> _pLogPolicy;            ///< 실행기마다 넘기는 세션의 로그 선언 · 허용
         unique_ptr<AutomationRunner>    _pRunner;               ///< 지금 재생하는 실행기(쉬면 nullptr)
-        ScenarioPlayOptions             _options{};             ///< 재생 선택(재생 중일 때만 뜻이 있다)
+        ScenarioPlayParams              _options{};             ///< 재생 선택(재생 중일 때만 뜻이 있다)
         AssetID                         _path{};                ///< 재생하는 시나리오
         Duration                        _previousFixedDelta{};  ///< 재생이 고정 프레임 시간을 걸기 전 정책 값(끝나면 되돌린다)
         uint64                          _humanInputSerial{ 0 }; ///< 재생을 시작할 때의 사람 입력 수

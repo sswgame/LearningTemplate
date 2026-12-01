@@ -58,7 +58,7 @@ namespace sw
 
 namespace sw
 {
-    struct NetRequestOptions
+    struct NetRequestParams
     {
         Duration          _timeout{ Duration::fromSeconds( 10 ) }; ///< 클라이언트 시한. 서버에도 남은 시간을 실어 보낸다(와이어는 밀리초).
         NetIdempotencyKey _idempotencyKey{};                       ///< 상태를 바꾸는 요청(거래, 구매)은 반드시 채운다.
@@ -154,7 +154,7 @@ namespace sw
         void shutdown();
 
         /** @brief 요청을 보내고 요청 ID를 반환합니다. 0이면 보내지 못한 것이며, 이때 콜백은 이미 ConnectionLost 나 Overloaded 로 불렸습니다. */
-        uint64 sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestOptions& options,
+        uint64 sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& options,
                             Delegate<void( const NetResponse& )> onResponse );
         /** @brief 요청을 취소합니다. 서버에 Cancel 을 보내고 콜백을 Cancelled 로 바로 부릅니다. 이미 끝났으면 false 를 반환합니다. */
         bool cancel( uint64 requestID );

@@ -55,7 +55,7 @@ namespace sw
         string           _name;                                ///< 로그에 남길 이름(파일이면 그 경로 글)
         RHITextureHandle _texture{ 0 };                        ///< 0 이면 화면에 나간 이미지(Present 결과), 아니면 그 렌더 타깃
         RHIFormat        _format{ RHIFormat::R8G8B8A8_UNORM }; ///< `_texture` 의 포맷
-        uint32           _ticket{ 0 };                         ///< `put` · `putForPNGBytes` 가 돌려준 표 — 끝 알림(`reportCompleted` · `reportCompletedPNGBytes`)이 이 표로 결과를 남긴다
+        uint32           _ticket{ 0 };                         ///< `requestFile` · `requestPNGBytes` 가 돌려준 표 — 끝 알림(`reportCompleted` · `reportCompletedPNGBytes`)이 이 표로 결과를 남긴다
         ScreenshotOutput _output{ ScreenshotOutput::File };
     };
 
@@ -67,7 +67,7 @@ namespace sw
         Instant
     };
 
-    /** @brief 다음 패킷에 맡기는 사진 하나입니다(`ScreenshotRequestQueueSubsystem::putForNextPacket`). */
+    /** @brief 다음 패킷에 맡기는 사진 하나입니다(`ScreenshotRequestQueueSubsystem::requestForNextPacket`). */
     struct PacketScreenshotRequest
     {
         AbsolutePath             _path;
@@ -146,12 +146,12 @@ namespace sw
          * @brief 요청을 줄 끝에 넣고 그 표(0 이 아닌 수)를 돌려줍니다. 줄이 차 있으면 오류를 남기고 그 표는 곧바로 `Failed` 다.
          * @details 경로는 `AbsolutePath` 라 빈 값일 수 없다 — 빈 칸이 "요청 없음" 이라, 빈 경로를 받으면 받은 수만 올라 `hasUnfinishedRequest` 가 영영 참이었다.
          */
-        uint32 put( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
+        uint32 requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
         /**
          * @brief PNG 바이트로 받을 요청을 줄 끝에 넣고 그 표를 돌려줍니다(파일 요청과 같은 줄 · 같은 표). 결과는 그 표로 `takePNGBytes` 해 받는다.
          * @details @p requestName 은 로그에 남길 이름이다(결과를 가리는 열쇠는 표다). 비었으면 오류를 남기고 0(표 없음 — `findResult` 가 `Unknown`)을 돌려준다.
          */
-        [[nodiscard]] uint32 putForPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
+        [[nodiscard]] uint32 requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
         /** @brief 줄 맨 앞의 요청을 꺼냅니다. 요청이 없으면 false 입니다. */
         [[nodiscard]] bool take( ScreenshotRequest& outRequest );
         /** @brief 표 @p ticket 의 요청을 처리했음을 알립니다(성공과 실패 모두). 결과는 그 표로만 읽는다(`findResult`). */
@@ -162,7 +162,7 @@ namespace sw
         [[nodiscard]] ScreenshotTicketState findResult( uint32 ticket ) const;
         /** @brief 바이트 요청 표 @p ticket 이 성공했으면 그 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 다른 요청의 결과는 표가 달라 읽히지 않는다. */
         [[nodiscard]] bool takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
-        /** @brief 받았지만 아직 처리하지 않은 요청(`put` 으로 넣고 `reportCompleted` 전)이나 패킷에 싣지 않은 패킷 사진이 있으면 true 입니다. */
+        /** @brief 받았지만 아직 처리하지 않은 요청(`requestFile` 으로 넣고 `reportCompleted` 전)이나 패킷에 싣지 않은 패킷 사진이 있으면 true 입니다. */
         [[nodiscard]] bool hasUnfinishedRequest() const
         {
             return _requestedSerial.load( std::memory_order_acquire ) != _completedSerial.load( std::memory_order_acquire ) || isPacketSlotFree() == false;
@@ -170,9 +170,9 @@ namespace sw
 
         /**
          * @brief 다음에 짓는 렌더 패킷이 그린 이미지(그 게임 프레임)를 @p request 의 경로에 쓰도록 맡깁니다. 앞 요청이 아직 패킷에 실리지 않았으면 false 입니다(다음 프레임에 다시 맡긴다).
-         * @details `put` 은 렌더 스레드가 다음에 처리하는 프레임을 찍어 어느 게임 프레임인지 정해지지 않는다 — 이 칸은 그 프레임을 정해야 하는 쪽(자동화 `<Screenshot>` · 사진 모드)이 쓴다.
+         * @details `requestFile` 은 렌더 스레드가 다음에 처리하는 프레임을 찍어 어느 게임 프레임인지 정해지지 않는다 — 이 칸은 그 프레임을 정해야 하는 쪽(자동화 `<Screenshot>` · 사진 모드)이 쓴다.
          */
-        [[nodiscard]] bool putForNextPacket( PacketScreenshotRequest request );
+        [[nodiscard]] bool requestForNextPacket( PacketScreenshotRequest request );
         /** @brief 패킷을 지을 때(엔진 게임 스레드) 맡긴 사진을 꺼냅니다. 맡긴 것이 없으면 빈 의무입니다. 처리 수는 받은 의무가 끝나거나 사라질 때 오른다. */
         [[nodiscard]] PacketScreenshotClaim takeForPacket();
         /** @brief 맡긴 패킷 사진이 없으면(다음 것을 받을 수 있으면) true 입니다. */
@@ -184,7 +184,7 @@ namespace sw
         friend class PacketScreenshotClaim;
         /** @brief 패킷 사진 하나를 처리했다고 셉니다(쓰지 못했어도 센다). 의무(`PacketScreenshotClaim::complete`)만 부른다. */
         void reportPacketCaptureCompleted() { (void)_completedPacketSerial.fetch_add( 1, std::memory_order_acq_rel ); }
-        /** @brief 요청 @p request 를 줄 끝에 넣고 표를 매겨 돌려줍니다(`put` · `putForPNGBytes` 공통). */
+        /** @brief 요청 @p request 를 줄 끝에 넣고 표를 매겨 돌려줍니다(`requestFile` · `requestPNGBytes` 공통). */
         uint32 enqueue( ScreenshotRequest request ) SW_REQUIRES_LOCK( _mutex );
 
     private:

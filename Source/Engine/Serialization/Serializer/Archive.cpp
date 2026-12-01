@@ -591,7 +591,7 @@ namespace sw
         return true;
     }
 
-    bool Archive::serializeObject( const void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteOptions& options,
+    bool Archive::serializeObject( const void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteParams& options,
                                    const SerializeContext& context )
     {
         if ( pInstance == nullptr )
@@ -644,7 +644,7 @@ namespace sw
         return false;
     }
 
-    bool Archive::deserializeObject( void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeReadOptions& options,
+    bool Archive::deserializeObject( void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeReadParams& options,
                                      const SerializeContext& context )
     {
         if ( pInstance == nullptr )
@@ -693,7 +693,7 @@ namespace sw
         return true;
     }
 
-    string Archive::convertFromBinary( const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteOptions& options )
+    string Archive::convertFromBinary( const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteParams& options )
     {
         const bool bNothingToConvert = _pData == nullptr || _offset >= _dataSize || typeInfo._size == 0;
         if ( bNothingToConvert )

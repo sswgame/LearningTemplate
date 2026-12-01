@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Panels/Inspector/Model/InspectorImportOptions.h"
+#include "Editor/Panels/Inspector/Model/InspectorImportEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
@@ -29,7 +29,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct InspectorImportOptionsInternal
+        struct InspectorImportEditModelInternal
         {
             /** @brief 규칙을 고르는 칸 — 예외로 쓸 수 없고 표에도 보이지 않는다(임포터가 거절하는 키와 같다). */
             static bool isSelectorKey( string_view key ) { return key == "name" || key == "filter" || key == "inherits"; }
@@ -68,7 +68,7 @@ namespace sw::editor
         };
     } // namespace
 
-    InspectorImportOptions::SourceKind InspectorImportOptions::findSourceKind( string_view assetID )
+    InspectorImportEditModel::SourceKind InspectorImportEditModel::findSourceKind( string_view assetID )
     {
         if ( StringUtil::endsWith( assetID, AssetMeta::kExtension ) )
             return SourceKind::None;
@@ -83,11 +83,11 @@ namespace sw::editor
         return SourceKind::None;
     }
 
-    bool InspectorImportOptions::refresh( string_view assetID )
+    bool InspectorImportEditModel::refresh( string_view assetID )
     {
         const SourceKind kind = findSourceKind( assetID );
         string           metaText;
-        if ( kind == SourceKind::None || InspectorImportOptionsInternal::readMetaText( assetID, metaText ) == false )
+        if ( kind == SourceKind::None || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
         {
             _assetID.clear();
             _metaText.clear();
@@ -112,7 +112,7 @@ namespace sw::editor
         return true;
     }
 
-    string InspectorImportOptions::findResolveError( const vector<AssetImportOverride>& listOverride ) const
+    string InspectorImportEditModel::findResolveError( const vector<AssetImportOverride>& listOverride ) const
     {
         if ( _kind == SourceKind::Model )
         {
@@ -127,7 +127,7 @@ namespace sw::editor
         return config.resolveRule( _assetID, listOverride )._error;
     }
 
-    void InspectorImportOptions::rebuild( const vector<AssetImportOverride>& listOverride )
+    void InspectorImportEditModel::rebuild( const vector<AssetImportOverride>& listOverride )
     {
         _listRow.clear();
         _ruleName.clear();
@@ -158,14 +158,14 @@ namespace sw::editor
         appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
     }
 
-    void InspectorImportOptions::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride )
+    void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : ruleType.getPropertiesWithBase() )
         {
             InspectorImportRow row;
             row._key = XMLFields::getAttributeName( prop );
-            if ( InspectorImportOptionsInternal::isSelectorKey( row._key ) )
+            if ( InspectorImportEditModelInternal::isSelectorKey( row._key ) )
                 continue;
             row._valueText = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pRule }, context );
             _listRow.push_back( std::move( row ) );
@@ -189,7 +189,7 @@ namespace sw::editor
         }
     }
 
-    bool InspectorImportOptions::writeOverrides( const vector<AssetImportOverride>& listOverride, string_view undoLabel )
+    bool InspectorImportEditModel::writeOverrides( const vector<AssetImportOverride>& listOverride, string_view undoLabel )
     {
         AssetMeta meta;
         if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false )
@@ -206,24 +206,24 @@ namespace sw::editor
         const string afterText   = meta.toXML();
         if ( afterText == beforeText )
             return true;
-        if ( InspectorImportOptionsInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
+        if ( InspectorImportEditModelInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
             return false;
         // 씬이 아니라 에셋 서술의 편집이다. 작업 공간 스택에 두되 씬 문서 밖 단계로 올려 씬 미저장을 바꾸지 않는다(`EditorTransaction::push`).
         if ( editor::findSubsystem<CommandStack>() != nullptr )
         {
             EditorTransaction  transaction;
             const UndoAssetRef source = UndoAssetRef::capture( _assetID );
-            transaction.push( SW_UNDO_STEP( InspectorImportOptions::restoreMetaText, source, afterText, beforeText ),
-                              SW_UNDO_STEP( InspectorImportOptions::restoreMetaText, source, beforeText, afterText ), undoLabel );
+            transaction.push( SW_UNDO_STEP( InspectorImportEditModel::restoreMetaText, source, afterText, beforeText ),
+                              SW_UNDO_STEP( InspectorImportEditModel::restoreMetaText, source, beforeText, afterText ), undoLabel );
         }
         _metaText.clear(); // 다음 `refresh` 가 쓴 서술로 다시 짓는다
         return true;
     }
 
-    bool InspectorImportOptions::setOverride( string_view key, string_view valueText )
+    bool InspectorImportEditModel::setOverride( string_view key, string_view valueText )
     {
         AssetMeta meta;
-        if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false || InspectorImportOptionsInternal::isSelectorKey( key ) )
+        if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false || InspectorImportEditModelInternal::isSelectorKey( key ) )
             return false;
         vector<AssetImportOverride> listOverride = meta._listImportOverride;
         bool                        bFound       = false;
@@ -245,7 +245,7 @@ namespace sw::editor
         return writeOverrides( listOverride, "Edit Import Setting" );
     }
 
-    bool InspectorImportOptions::clearOverride( string_view key )
+    bool InspectorImportEditModel::clearOverride( string_view key )
     {
         AssetMeta meta;
         if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false )
@@ -259,11 +259,11 @@ namespace sw::editor
         return writeOverrides( listOverride, "Revert Import Setting" );
     }
 
-    void InspectorImportOptions::restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText )
+    void InspectorImportEditModel::restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText )
     {
         // 원본은 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리의 서술을 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
         const optional<string> assetID = source.resolve();
         if ( assetID.has_value() )
-            (void)InspectorImportOptionsInternal::writeMetaText( *assetID, expectedText, metaText ); // 지면 오류 로그가 남는다 — 되돌리기 하나가 빠졌다
+            (void)InspectorImportEditModelInternal::writeMetaText( *assetID, expectedText, metaText ); // 지면 오류 로그가 남는다 — 되돌리기 하나가 빠졌다
     }
 } // namespace sw::editor

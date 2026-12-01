@@ -461,7 +461,7 @@ namespace sw
                                            node._name );
                         continue;
                     }
-                    ObjectSaveOptions options{ SerializePurpose::Authoring };
+                    ObjectSaveParams options{ SerializePurpose::Authoring };
                     options._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리(부모 노드 · attach)가 적는다
                     // 부품 아래 부품(원본이 스폰하는 것)을 고친 것은 노드의 `<Part>` 로 싣는다 — 노드로 담지 않으므로 싣지 않으면 Apply 가 버린다.
                     vector<PrefabPartOverride> listDeepPart;
@@ -498,8 +498,8 @@ namespace sw
             [[nodiscard]] static bool bakeSpawnTemplate( GameObjectManager& scratch, const string& objectName, ReadStateFunc&& readState, vector<uint8>& outTemplate )
             {
                 outTemplate.clear();
-                GameObject*       pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
-                ObjectSaveOptions options{ SerializePurpose::Authoring };
+                GameObject*      pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
+                ObjectSaveParams options{ SerializePurpose::Authoring };
                 options._bOmitExternalParent = SW_TRUE;
                 const bool bBaked            = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, options );
                 scratch.clear();
@@ -1153,7 +1153,7 @@ namespace sw
         }
         // 프리팹 루트에는 부모가 없다 — 자식 인스턴스로 프리팹을 만들어도 원래 부모를 싣지 않는다. 실으면 그 프리팹을 스폰할 때마다
         // 그 이름의 오브젝트에 붙는다(언리얼 · 유니티의 프리팹 루트도 부모를 들지 않는다).
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
+        ObjectSaveParams options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE;
         _name                        = pGameObject->getName().c_str();
         expected<string> state       = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, options );
@@ -1185,7 +1185,7 @@ namespace sw
         if ( StringUtil::trim( getStateData() ).empty() == false && applyStateTo( pBase ) == false )
             return false;
 
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
+        ObjectSaveParams options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE;
         expected<string> state       = ObjectStateSerializer::save( pBase, SerializeFormat::XML, options );
         if ( state.has_value() == false )
@@ -1269,8 +1269,8 @@ namespace sw
         GameObject*       pTemp = scratch.createGameObject( hashed_string( _name.c_str() ) );
         if ( applyStateTo( pTemp ) == false )
             return {};
-        const ObjectSaveOptions options{ SerializePurpose::Authoring };
-        expected<string>        text = ObjectStateSerializer::save( pTemp, targetFormat, options );
+        const ObjectSaveParams options{ SerializePurpose::Authoring };
+        expected<string>       text = ObjectStateSerializer::save( pTemp, targetFormat, options );
         if ( text.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotConverted", "Prefab '%#' state could not be written in the other format: %# (%#)", _name, text.error().message(), text.error().detail() );

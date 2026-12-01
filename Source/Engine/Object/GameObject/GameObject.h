@@ -25,7 +25,7 @@ namespace sw
     struct AABB;
     struct GameObjectEvents;
     struct ObjectIdentity;
-    struct ObjectSaveOptions;
+    struct ObjectSaveParams;
     struct TagID;
     enum class TagMatch : uint8;
 
@@ -471,7 +471,7 @@ namespace sw
          * @brief 직렬화 직전에 SceneComponent 의 부착 필드를 `_pParent` 에서 채웁니다.
          * @details 읽은 부착 필드로 계층을 연결하는 곳은 `ObjectStateBatch::finish` 하나다.
          */
-        void prepareSerialize( const ObjectSaveOptions& options ) const;
+        void prepareSerialize( const ObjectSaveParams& options ) const;
 
         /** @brief 게임 오브젝트를 해제합니다. */
         ~GameObject();

@@ -1137,7 +1137,7 @@ namespace sw
             for ( CarriedObject& carried : listCarried )
             {
                 carried._identity = ObjectStateSerializer::captureIdentity( carried._pSource );
-                if ( ObjectStateSerializer::save( carried._pSource, carried._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+                if ( ObjectStateSerializer::save( carried._pSource, carried._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                     carried._bytes.clear(); // 아래 로드가 실패로 알린다
                 ComponentStateCodec::captureObject( *carried._pSource, carried._componentStateBytes );
             }

@@ -362,7 +362,7 @@ namespace sw
              * @return 문서에 넣을 엔티티가 만들어졌으면 true 입니다(적을 상태도 프리팹도 없으면 false).
              */
             [[nodiscard]] static bool writeEntityNode( GameObject* pGo, const unordered_map<uint64, string>& mapPrefabSource, const SaveInputs& inputs,
-                                                       const ObjectSaveOptions& saveOptions, SceneDocument::SceneObjectNode& outNode )
+                                                       const ObjectSaveParams& saveOptions, SceneDocument::SceneObjectNode& outNode )
             {
                 // 씬 인스턴스 앵커와 레이어는 부르는 쪽이 채운다(`Scene::serializeToDocument`) — 씬의 표를 보아야 한다.
                 outNode._name        = pGo->getName().c_str();
@@ -700,7 +700,7 @@ namespace sw
                 (void)SceneInternal::findPrefabBaseState( *_services._pAssetManager, inputs._mapPrefabBaseState, prefabIt->second ); // 캐시를 채운다 — 못 만든 원형은 쓰는 쪽이 전체 상태로 적는다
         }
         // 런타임 칸(`RuntimeState`: 볼륨 발동 수 · AI 블랙보드)까지 뜬다. 저작 목적이면 내렸다 올린 셀이 처음 상태로 돌아간다. 파생 칸(`Transient`)은 뜨지 않는다.
-        ObjectSaveOptions saveOptions{ SerializePurpose::Snapshot };
+        ObjectSaveParams saveOptions{ SerializePurpose::Snapshot };
         saveOptions._pSavedIDMap = &_fileIDTable.getFileIDs();
 
         const PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
@@ -960,7 +960,7 @@ namespace sw
 
         SceneInternal::SaveInputs inputs;
         collectSavedIDMap( inputs._mapSavedID );
-        ObjectSaveOptions saveOptions{ SerializePurpose::Authoring };
+        ObjectSaveParams saveOptions{ SerializePurpose::Authoring };
         saveOptions._pSavedIDMap                    = &inputs._mapSavedID;
         AssetManager* const           pAssetManager = _services._pAssetManager;
         unordered_map<uint64, uint64> mapIDScope;
@@ -1149,7 +1149,7 @@ namespace sw
             if ( pTopAnchor != nullptr )
                 namePrefix.appendFormat( "%#/", pTopAnchor->getName().view() );
             makeScopedMap( mapSavedID, member._idScope, mapScopedID );
-            ObjectSaveOptions options{ SerializePurpose::Authoring };
+            ObjectSaveParams options{ SerializePurpose::Authoring };
             options._pSavedIDMap           = &mapScopedID;
             options._attachOwnerNamePrefix = namePrefix.view();
             const auto anchorIt            = mapObjectIDByFileID.find( member._anchorFileID );
@@ -1157,7 +1157,7 @@ namespace sw
                 options._omitAttachToObjectID = anchorIt->second;
 
             makeScopedMap( pInner->_mapSavedID, innerNode._idScope, mapInnerScopedID );
-            ObjectSaveOptions innerOptions{ SerializePurpose::Authoring };
+            ObjectSaveParams innerOptions{ SerializePurpose::Authoring };
             innerOptions._pSavedIDMap = &mapInnerScopedID;
             const auto innerAnchorIt  = pInner->_mapObjectIDByFileID.find( innerNode._instanceAnchorFileID );
             if ( innerAnchorIt != pInner->_mapObjectIDByFileID.end() )

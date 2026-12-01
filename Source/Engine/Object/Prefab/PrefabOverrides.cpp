@@ -132,7 +132,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "the default sample object could not be made" } );
                 if ( componentType.empty() == false && scratch.addComponentByName( pObject, componentType, false ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the component type could not be made", componentType.c_str() } );
-                ObjectSaveOptions options{ SerializePurpose::Authoring };
+                ObjectSaveParams options{ SerializePurpose::Authoring };
                 options._bOmitExternalParent = SW_TRUE;
                 options._bSkipValidation     = SW_TRUE;
                 return ObjectStateSerializer::save( pObject, format, options );

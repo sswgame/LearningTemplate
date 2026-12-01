@@ -257,7 +257,7 @@ namespace
         }
 
         /** @brief 맨 요청 하나를 보내고 답을 받습니다. 몸은 쓴 그대로 간다. */
-        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const NetRequestOptions& options = NetRequestOptions{} )
+        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const NetRequestParams& options = NetRequestParams{} )
         {
             RawResponseSink sink;
             (void)getClient( index ).sendRequest( method, body, options, SW_DELEGATE_METHOD( OnlineResponseDelegate, &RawResponseSink::onResponse, &sink ) );
@@ -757,7 +757,7 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     AccountServiceFixture rig;
     const int32           client    = rig.addClient();
     const AccountID       accountID = rig.registerAccount( client, "alice_01" );
-    NetRequestOptions     options;
+    NetRequestParams      options;
     options._idempotencyKey = NetIdempotencyKey::create();
     rig._pRig->_database.armFault( ServiceStoreFault::RejectRead );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), options )._errorCode );

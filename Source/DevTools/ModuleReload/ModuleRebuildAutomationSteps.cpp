@@ -91,5 +91,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_STEP( reloadRebuildModule, "RebuildModule", &ModuleRebuildStepInternal::runRebuildModule, &AutomationStep::validateProperties<AutomationRebuildModuleParams>,
-                        AutomationStepOptions{}, Simulation );
+                        AutomationStepDesc{}, Simulation );
 } // namespace sw

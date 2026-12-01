@@ -10,7 +10,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
@@ -27,7 +27,7 @@ namespace sw::editor
         {
             /** @brief "Step" 이 한 번에 돌릴 수 있는 서버 틱 상한입니다. */
             static constexpr int32 kMaxStepTickCount = 600;
-            /** @brief 창 배치 크기 입력의 범위(픽셀)입니다. 아래는 `EditorNetPlayOptions` 의 `Min` 과 같다. */
+            /** @brief 창 배치 크기 입력의 범위(픽셀)입니다. 아래는 `EditorNetPlayParams` 의 `Min` 과 같다. */
             static constexpr int32 kMinWindowSide = 64;
             static constexpr int32 kMaxWindowSide = 7680;
         };
@@ -60,7 +60,7 @@ namespace sw::editor
         void drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state );
 
     private:
-        EditorNetPlayOptions                    _playOptions;     ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
+        EditorNetPlayParams                     _playOptions;     ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
         vector<MultiplayerLogRow>               _listLogRow;      ///< 거른 로그 줄(보일 때만 모은다)
         fixed_string<constant::buffer::kMax64>  _presetName;      ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
         fixed_string<constant::buffer::kMax256> _clientArguments; ///< 클라이언트마다 붙일 인자(편집 필드)
@@ -140,8 +140,8 @@ namespace sw::editor
 
     bool MultiplayerSessionTab::drawWindowLayout()
     {
-        EditorNetPlayOptions& playOptions = _playOptions;
-        bool                  bChanged    = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playOptions._bArrangeWindows } );
+        EditorNetPlayParams& playOptions = _playOptions;
+        bool                 bChanged    = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playOptions._bArrangeWindows } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindows" ) );
         if ( playOptions._bArrangeWindows == false )
             return bChanged;
@@ -169,7 +169,7 @@ namespace sw::editor
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
         const int32 width   = MathUtil::clamp( playOptions._windowWidth, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
         const int32 height  = MathUtil::clamp( playOptions._windowHeight, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
-        const int32 columns = MathUtil::clamp( playOptions._windowColumnCount, 1, EditorNetPlayOptions::kMaxPlayerCount );
+        const int32 columns = MathUtil::clamp( playOptions._windowColumnCount, 1, EditorNetPlayParams::kMaxPlayerCount );
         bChanged |= width != playOptions._windowWidth || height != playOptions._windowHeight || columns != playOptions._windowColumnCount;
         playOptions._windowWidth       = width;
         playOptions._windowHeight      = height;
@@ -179,10 +179,10 @@ namespace sw::editor
 
     void MultiplayerSessionTab::drawControls( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state )
     {
-        _playOptions                      = state._playOptions;
-        EditorNetPlayOptions& playOptions = _playOptions;
-        const bool            bRunning    = state._bRunning != SW_FALSE;
-        bool                  bChanged    = EditorNetModeCombo::draw( playOptions, bRunning, "multiplayer.netMode" ); // 바뀐 구성은 다음 Play 에 쓰인다
+        _playOptions                     = state._playOptions;
+        EditorNetPlayParams& playOptions = _playOptions;
+        const bool           bRunning    = state._bRunning != SW_FALSE;
+        bool                 bChanged    = EditorNetModeCombo::draw( playOptions, bRunning, "multiplayer.netMode" ); // 바뀐 구성은 다음 Play 에 쓰인다
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RecordTraces" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRunning );

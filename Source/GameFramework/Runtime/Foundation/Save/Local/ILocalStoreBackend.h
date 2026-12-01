@@ -46,11 +46,11 @@ namespace sw
     /** @brief 맡은 요청 하나입니다(앞이 바닥 스레드로 넘긴다). */
     struct SW_GF_API LocalStoreRequest
     {
-        vector<uint8>          _bytes{};
-        string                 _slot{};
-        LocalStoreWriteOptions _options{}; ///< Read 에서는 `_seal` 만 쓴다(슬롯이 바라는 봉인)
-        uint64                 _requestID{ 0 };
-        LocalStoreOperation    _operation{ LocalStoreOperation::Read };
+        vector<uint8>         _bytes{};
+        string                _slot{};
+        LocalStoreWriteParams _options{}; ///< Read 에서는 `_seal` 만 쓴다(슬롯이 바라는 봉인)
+        uint64                _requestID{ 0 };
+        LocalStoreOperation   _operation{ LocalStoreOperation::Read };
 
         /** @brief 백엔드에 닿기 전에 거절할 요청이면(이름, 상한) Invalid 완료를 만들고 true 입니다. */
         static bool                 makeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion );

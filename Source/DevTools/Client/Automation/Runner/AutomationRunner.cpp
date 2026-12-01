@@ -226,7 +226,7 @@ namespace sw
         optional<PacketScreenshotRequest> request = _run.takePendingScreenshot();
         if ( request.has_value() == false )
             return;
-        (void)pMailbox->putForNextPacket( std::move( *request ) ); // 칸이 비어 있음을 방금 봤다 — 같은 게임 스레드만 채우고 꺼낸다
+        (void)pMailbox->requestForNextPacket( std::move( *request ) ); // 칸이 비어 있음을 방금 봤다 — 같은 게임 스레드만 채우고 꺼낸다
         // 이번 프레임의 씬 틱은 멈춘 채 돌아 실은 패킷이 정착한 장면 그대로다. 다음 프레임부터 게임 시간이 흐른다.
         if ( _run.hasQueuedScreenshot() == false )
             _renderStablePause.reset();

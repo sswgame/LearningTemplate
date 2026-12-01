@@ -51,7 +51,7 @@ namespace sw
                         return pEnumInfo->readValueFromMemory( a.get() ) == pEnumInfo->readValueFromMemory( b.get() );
                     if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
                     {
-                        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+                        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                         return propertyVisitor.visitProperties( *pStructInfo, a.get(), [&]( const ReflectVisitConstField& field )
                         {
                             const bool bSame = PropertySerializer::shouldSerializeProperty( *pStructInfo, field._property, context ) == false ||

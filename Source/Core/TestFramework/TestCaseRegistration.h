@@ -12,7 +12,7 @@
  *          - 실행 순서는 매번 섞인다(씨앗을 찍는다 — `--test-seed` 로 같은 순서를 다시 돈다). 앞 케이스에 기대는 케이스는 드러난다.
  *          - 쓰기는 `makeScratchPath` 의 케이스별 폴더에만 한다(프로세스 · 케이스 · 회차마다 다르다).
  *          - 손으로 옮겨 적는 기대값 대신 스냅숏(`SW_EXPECT_SNAPSHOT`, `--update-snapshots` 로 갱신)을 쓴다.
- *          - 멈춘 케이스는 시한(`TestCaseOptions::_timeout`, 기본 `kDefaultCaseTimeout`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
+ *          - 멈춘 케이스는 시한(`TestCaseParams::_timeout`, 기본 `kDefaultCaseTimeout`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
  *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._tags = "slow"` · `._disabledReason = "…"` · `._timeout = Duration::fromSeconds( 60 )` · `._bIsolated = true`):
  *          - `SW_TEST_CASE( Suite, Name )` — 함수 하나.
  *          - `SW_TEST_CASE_F( Fixture, Name )` — 케이스마다 `Fixture` 를 새로 만들고(생성자 = 준비, 소멸자 = 정리) 본문은 그 멤버 함수다(GoogleTest TEST_F).
@@ -57,10 +57,10 @@ namespace sw::test
     inline constexpr uint32 kMaxTestStepCount = 300;
 
     /**
-     * @struct TestCaseOptions
+     * @struct TestCaseParams
      * @brief 케이스 선언 끝에 붙이는 옵션입니다(지정 초기화 — `SW_TEST_CASE( A, B, ._tags = "slow" )`).
      */
-    struct TestCaseOptions
+    struct TestCaseParams
     {
         const utf8* _tags{ "" };                ///< 공백으로 가른 태그 — 거르개의 `[태그]` 가 고른다(`--test-filter=[slow]`, 빼기는 `-[slow]`)
         const utf8* _disabledReason{ nullptr }; ///< 주면 돌리지 않는다. 까닭은 보고에 남는다(`--test-run-disabled` 면 돈다) — 지우지 않고 끄는 자리
@@ -75,7 +75,7 @@ namespace sw::test
         TestFunction        _pfnRun{};
         const utf8*         _pFile{}; ///< 케이스를 정의한 파일(스냅숏 폴더가 그 옆 `Snapshots/` 이다)
         int32               _line{};
-        TestCaseOptions     _options{};
+        TestCaseParams      _options{};
         TestIndexedFunction _pfnRunIndexed{ nullptr }; ///< 매개변수 케이스면 `_pfnRun` 대신 이것을 `_index` 로 부른다
         size_t              _index{ 0 };
         bool                _bChildRole{ false };                    ///< 자식 역할(`SW_TEST_CHILD_ROLE`) — 평소 실행 · 목록 · 케이스 수에서 빠지고 `--test-child-role` 로만 돈다
@@ -124,7 +124,7 @@ namespace sw::test
     struct SW_API TestCaseEachRegistrar
     {
         TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
-                               const TestCaseOptions& options );
+                               const TestCaseParams& options );
         ~TestCaseEachRegistrar();
         TestCaseEachRegistrar( const TestCaseEachRegistrar& )            = delete;
         TestCaseEachRegistrar& operator=( const TestCaseEachRegistrar& ) = delete;
@@ -308,22 +308,22 @@ namespace sw::test
     #define SW_TEST_CASE( suite, name, ... )                                                                                                   \
         static void                                   sw_testBody_##suite##_##name();                                                          \
         static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__, \
-                                                                                    __LINE__, ::sw::test::TestCaseOptions{ __VA_ARGS__ } };    \
+                                                                                    __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } };     \
         static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                      \
         static void                                   sw_testBody_##suite##_##name()
 
     /**
      * @brief 여러 프레임에 걸쳐 도는 단계형 케이스입니다. `SW_TEST_CASE_STEPPED( HierarchyPanel, TagFilter ) { … return test::TestStep::Done; }`, 본문은 `context`(`TestStepContext`)를 받는다.
-     * @details 본문은 단계마다 한 번 불리고 `TestStep` 을 돌려준다. 실행기는 단계 사이에 `TestRunOptions::_frameDriver` 로 호스트 프레임을 돌린다(구동기가 없으면 바로 다음 단계).
+     * @details 본문은 단계마다 한 번 불리고 `TestStep` 을 돌려준다. 실행기는 단계 사이에 `TestRunParams::_frameDriver` 로 호스트 프레임을 돌린다(구동기가 없으면 바로 다음 단계).
      *          `kMaxTestStepCount` 단계 안에 `Done` 이 아니면 실패다. 호스트 프레임이 있어야 하는 케이스는 태그(에디터 `editorApp`)로 헤드리스 실행에서 뺀다.
      *          본문 파일은 `Core/TestFramework/TestStepContext.h` 를 include 한다.
      */
-    #define SW_TEST_CASE_STEPPED( suite, name, ... )                                                                                               \
-        static ::sw::test::TestStep                   sw_testStep_##suite##_##name( ::sw::test::TestStepContext& context );                        \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, __FILE__, __LINE__,                 \
-                                                                                    ::sw::test::TestCaseOptions{ __VA_ARGS__ }, nullptr, 0, false, \
-                                                                                    &sw_testStep_##suite##_##name };                               \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                          \
+    #define SW_TEST_CASE_STEPPED( suite, name, ... )                                                                                              \
+        static ::sw::test::TestStep                   sw_testStep_##suite##_##name( ::sw::test::TestStepContext& context );                       \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, __FILE__, __LINE__,                \
+                                                                                    ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, false, \
+                                                                                    &sw_testStep_##suite##_##name };                              \
+        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
         static ::sw::test::TestStep                   sw_testStep_##suite##_##name( [[maybe_unused]] ::sw::test::TestStepContext& context )
 
     /**
@@ -332,11 +332,11 @@ namespace sw::test
      *          옛 틀은 자식 역할이 보통 케이스라 평소 실행에서 스스로 건너뛰었다 — 지금 틀은 단언 없는 케이스가 실패라 그 모양을 쓸 수 없고, 등록 줄에 표시해 아예 고르지 않는다.
      *          본문은 보통 케이스와 같은 규칙(단언 · 기대 로그)으로 판정되고, 통과하면 자식의 종료 코드가 0 이다.
      */
-    #define SW_TEST_CHILD_ROLE( suite, name, ... )                                                                                                            \
-        static void                                   sw_testBody_##suite##_##name();                                                                         \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__,                \
-                                                                                    __LINE__, ::sw::test::TestCaseOptions{ __VA_ARGS__ }, nullptr, 0, true }; \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                                     \
+    #define SW_TEST_CHILD_ROLE( suite, name, ... )                                                                                                           \
+        static void                                   sw_testBody_##suite##_##name();                                                                        \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__,               \
+                                                                                    __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, true }; \
+        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                                    \
         static void                                   sw_testBody_##suite##_##name()
 
     /**
@@ -354,7 +354,7 @@ namespace sw::test
             instance.runBody();                                                                                                                      \
         }                                                                                                                                            \
         static const ::sw::test::TestCaseRegistration sw_testCase_##fixture##_##name{ #fixture "." #name, &sw_testBody_##fixture##_##name, __FILE__, \
-                                                                                      __LINE__, ::sw::test::TestCaseOptions{ __VA_ARGS__ } };        \
+                                                                                      __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } };         \
         static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##fixture##_##name{ &sw_testCase_##fixture##_##name };                        \
         void                                          sw_testFixture_##fixture##_##name::runBody()
 
@@ -362,20 +362,20 @@ namespace sw::test
      * @brief 매개변수 케이스 — `static constexpr int32 kArrSize[] = { 1, 2, 4 }; SW_TEST_CASE_EACH( Pool, Grows, kArrSize ) { … param … }`.
      * @details 원소마다 케이스 `<스위트>.<케이스>/<번호>` 가 따로 돌고(거르개 · 보고 · 실패가 원소 단위) 본문은 그 원소를 `param` 으로 받는다. 배열은 이 줄보다 앞에 둔다.
      */
-    #define SW_TEST_CASE_EACH( suite, name, values, ... )                                                                                         \
-        static void sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param );            \
-        static void sw_testEach_##suite##_##name( size_t index )                                                                                  \
-        {                                                                                                                                         \
-            sw_testBody_##suite##_##name( ( values )[index] );                                                                                    \
-        }                                                                                                                                         \
-        static const utf8* sw_testEachName_##suite##_##name( size_t index )                                                                       \
-        {                                                                                                                                         \
-            return ::sw::test::findTestParamName( ( values )[index] );                                                                            \
-        }                                                                                                                                         \
-        static const ::sw::test::TestCaseEachRegistrar sw_testRegistrar_##suite##_##name{ #suite "." #name, std::size( values ),                  \
-                                                                                          &sw_testEach_##suite##_##name,                          \
-                                                                                          &sw_testEachName_##suite##_##name, __FILE__,            \
-                                                                                          __LINE__, ::sw::test::TestCaseOptions{ __VA_ARGS__ } }; \
+    #define SW_TEST_CASE_EACH( suite, name, values, ... )                                                                                        \
+        static void sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param );           \
+        static void sw_testEach_##suite##_##name( size_t index )                                                                                 \
+        {                                                                                                                                        \
+            sw_testBody_##suite##_##name( ( values )[index] );                                                                                   \
+        }                                                                                                                                        \
+        static const utf8* sw_testEachName_##suite##_##name( size_t index )                                                                      \
+        {                                                                                                                                        \
+            return ::sw::test::findTestParamName( ( values )[index] );                                                                           \
+        }                                                                                                                                        \
+        static const ::sw::test::TestCaseEachRegistrar sw_testRegistrar_##suite##_##name{ #suite "." #name, std::size( values ),                 \
+                                                                                          &sw_testEach_##suite##_##name,                         \
+                                                                                          &sw_testEachName_##suite##_##name, __FILE__,           \
+                                                                                          __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } }; \
         static void                                    sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param )
 #else
     #define SW_TEST_CASE( suite, name, ... ) [[maybe_unused]] static void sw_testBody_##suite##_##name()

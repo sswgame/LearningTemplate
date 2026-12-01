@@ -317,7 +317,7 @@ namespace sw
         _bEndWithParent = false;
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessOptions& options )
+    bool Process::launch( const ProcessCommand& command, const ProcessParams& options )
     {
         using Internal = WindowsProcessInternal;
         shutdown();
@@ -417,7 +417,7 @@ namespace sw
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessOptions& options )
+    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& options )
     {
         if ( options._bEndWithParent )
         {

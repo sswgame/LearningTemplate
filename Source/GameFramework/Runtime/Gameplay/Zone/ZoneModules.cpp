@@ -302,7 +302,7 @@ namespace sw
                     (void)nav.setAgentAreaCost( hashed_string{}, area, cost, bBlocked == false ); // 빈 이름은 기본 종류 — 모르는 영역은 내비가 알린다
                     return;
                 }
-                for ( const string_view agent : StringUtil::split( agents, ",", StringSplitOptions{ true, true } ) )
+                for ( const string_view agent : StringUtil::split( agents, ",", StringSplitParams{ true, true } ) )
                 {
                     (void)nav.setAgentAreaCost( hashed_string( agent ), area, cost, bBlocked == false ); // 모르는 종류는 내비가 알린다
                 }

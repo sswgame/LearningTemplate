@@ -82,7 +82,7 @@ namespace sw::editor
              * @brief 폴리지 고르기입니다 — 고른 폴리지 레이어의 밀도 지형 레이어를 브러시 레이어로 둔다. 칠하면 심기고 Erase Layer 로 지운다.
              * @details 밀도 레이어가 없는 폴리지는 고를 수 없고 까닭을 보인다(Inspector 의 Density Layer 로 정한다).
              */
-            static void drawFoliageCombo( TerrainBrushOptions& options )
+            static void drawFoliageCombo( TerrainBrushParams& options )
             {
                 vector<TerrainBrushFoliageLayer> listFoliage;
                 TerrainBrushViewModel::collectFoliageLayers( listFoliage );
@@ -114,7 +114,7 @@ namespace sw::editor
             /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getOptions`). */
             static void drawOptionsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
             {
-                TerrainBrushOptions& options = TerrainBrushViewModel::getOptions();
+                TerrainBrushParams& options = TerrainBrushViewModel::getOptions();
                 ImGui::SetNextWindowPos( ImVec2{ args._canvasPos._x + 12.0f, args._canvasPos._y + 48.0f }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {

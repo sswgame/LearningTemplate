@@ -91,12 +91,12 @@ namespace sw
 
     bool AudioGraphDef::loadFromAsset( const AssetID& assetID )
     {
-        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
+        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadParams{ &_baseID, nullptr } );
     }
 
     bool AudioGraphDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ &_baseID, nullptr } );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadParams{ &_baseID, nullptr } );
     }
 
     void AudioGraphDef::validate( ValidationContext& context ) const

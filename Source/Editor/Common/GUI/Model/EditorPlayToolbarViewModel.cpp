@@ -92,7 +92,7 @@ namespace sw::editor
         editor::getSubsystem<GameTimeScaleSubsystem>().set( timeScale );
     }
 
-    void EditorPlayToolbarViewModel::setNetPlayOptions( const EditorNetPlayOptions& playOptions )
+    void EditorPlayToolbarViewModel::setNetPlayOptions( const EditorNetPlayParams& playOptions )
     {
         editor::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayOptions() = playOptions;
     }

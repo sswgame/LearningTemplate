@@ -10347,17 +10347,17 @@
 		</entry>
 		<entry key="Enum.EditorNetMode.DedicatedServer" source="Dedicated Server">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.ListenHost" source="Listen Host">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.Standalone" source="Standalone">
 			<origins>
-				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h</item>
+				<item>Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetProfilerChannel.LossPercent" source="Packet loss (highest connection, %)">

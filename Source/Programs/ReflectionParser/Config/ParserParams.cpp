@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Config/ParserOptions.h"
+#include "Programs/ReflectionParser/Config/ParserParams.h"
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
@@ -17,44 +17,44 @@ namespace sw
         struct OptionRow
         {
             const utf8* _pFlag;
-            string ParserOptions::* _pValue;
-            vector<string> ParserOptions::* _pList;
-            AbsolutePath ParserOptions::* _pPath;
-            vector<AbsolutePath> ParserOptions::* _pPathList;
-            const utf8*                           _pValueName;
-            const utf8*                           _pHelp;
+            string ParserParams::* _pValue;
+            vector<string> ParserParams::* _pList;
+            AbsolutePath ParserParams::* _pPath;
+            vector<AbsolutePath> ParserParams::* _pPathList;
+            const utf8*                          _pValueName;
+            const utf8*                          _pHelp;
         };
 
         constexpr OptionRow kArrOptionRow[] = {
-            {          cli::kInput,                     nullptr,                           nullptr,                              nullptr, &ParserOptions::_listInputFile,            "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
-            {         cli::kOutput,                     nullptr,                           nullptr,           &ParserOptions::_outputDir,                        nullptr,                 "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
-            {        cli::kInclude,                     nullptr,  &ParserOptions::_listIncludePath,                              nullptr,                        nullptr,                 "<dir>",                                                                           "clang include path (repeatable)"},
-            {         cli::kConfig,                     nullptr,                           nullptr,          &ParserOptions::_configPath,                        nullptr,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
-            {       cli::kBuiltins,                     nullptr,                           nullptr,        &ParserOptions::_builtinsPath,                        nullptr, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
-            {  cli::kEmitTemplates,                     nullptr,                           nullptr,    &ParserOptions::_emitTemplatesDir,                        nullptr,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
-            {         cli::kModule, &ParserOptions::_moduleName,                           nullptr,                              nullptr,                        nullptr,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
-            {cli::kEmitBuiltinsGen,                     nullptr,                           nullptr, &ParserOptions::_emitBuiltinsGenPath,                        nullptr,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
-            {      cli::kTargetArg,                     nullptr,    &ParserOptions::_listTargetArg,                              nullptr,                        nullptr,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
-            {   cli::kTargetOption,                     nullptr, &ParserOptions::_listTargetOption,                              nullptr,                        nullptr,      "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
-            {        cli::kDepfile,                     nullptr,                           nullptr,         &ParserOptions::_depfilePath,                        nullptr,              "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
+            {          cli::kInput,                    nullptr,                          nullptr,                             nullptr, &ParserParams::_listInputFile,            "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
+            {         cli::kOutput,                    nullptr,                          nullptr,           &ParserParams::_outputDir,                       nullptr,                 "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
+            {        cli::kInclude,                    nullptr,  &ParserParams::_listIncludePath,                             nullptr,                       nullptr,                 "<dir>",                                                                           "clang include path (repeatable)"},
+            {         cli::kConfig,                    nullptr,                          nullptr,          &ParserParams::_configPath,                       nullptr,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
+            {       cli::kBuiltins,                    nullptr,                          nullptr,        &ParserParams::_builtinsPath,                       nullptr, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
+            {  cli::kEmitTemplates,                    nullptr,                          nullptr,    &ParserParams::_emitTemplatesDir,                       nullptr,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
+            {         cli::kModule, &ParserParams::_moduleName,                          nullptr,                             nullptr,                       nullptr,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
+            {cli::kEmitBuiltinsGen,                    nullptr,                          nullptr, &ParserParams::_emitBuiltinsGenPath,                       nullptr,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
+            {      cli::kTargetArg,                    nullptr,    &ParserParams::_listTargetArg,                             nullptr,                       nullptr,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
+            {   cli::kTargetOption,                    nullptr, &ParserParams::_listTargetOption,                             nullptr,                       nullptr,      "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
+            {        cli::kDepfile,                    nullptr,                          nullptr,         &ParserParams::_depfilePath,                       nullptr,              "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
         };
 
         /** @brief 값 없이 켜는 플래그 한 줄입니다. */
         struct SwitchRow
         {
             const utf8* _pFlag;
-            bool ParserOptions::* _pSwitch;
-            const utf8*           _pHelp;
+            bool ParserParams::* _pSwitch;
+            const utf8*          _pHelp;
         };
 
         constexpr SwitchRow kArrSwitchRow[] = {
-            {         "--dump",        &ParserOptions::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
-            {cli::kModuleLocal, &ParserOptions::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
-            {         "--help",        &ParserOptions::_bHelp,                                                                                          "print this usage and exit"},
-            {             "-h",        &ParserOptions::_bHelp,                                                                                                     "same as --help"},
+            {         "--dump",        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
+            {cli::kModuleLocal, &ParserParams::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
+            {         "--help",        &ParserParams::_bHelp,                                                                                          "print this usage and exit"},
+            {             "-h",        &ParserParams::_bHelp,                                                                                                     "same as --help"},
         };
 
-        struct ParserOptionsInternal
+        struct ParserParamsInternal
         {
             /** @brief 표의 줄마다 인자 하나를 등록합니다. 값은 CMake 가 넘기는 꼴(`--input <파일>`)이라 다음 인자로도 받는다. */
             static void registerArguments( CommandLine& commandLine )
@@ -79,7 +79,7 @@ namespace sw
             }
 
             /** @brief 파싱한 값을 표의 멤버로 옮깁니다. 적지 않은 인자는 멤버를 건드리지 않는다. */
-            static void readArguments( const CommandLine& commandLine, ParserOptions& outOptions )
+            static void readArguments( const CommandLine& commandLine, ParserParams& outOptions )
             {
                 for ( const OptionRow& row : kArrOptionRow )
                 {
@@ -115,7 +115,7 @@ namespace sw
 
 namespace sw
 {
-    bool ParserOptions::parse( const int32 argc, utf8* argv[] )
+    bool ParserParams::parse( const int32 argc, utf8* argv[] )
     {
         // 상대 경로는 기동 폴더 기준이다(CommandLineDiskPath). 빌드 체계는 절대 경로만 넘긴다.
         const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
@@ -129,7 +129,7 @@ namespace sw
         // CMake 는 인자를 응답 파일로 넘긴다. Windows 명령 줄 한도(32767 자)를 입력 헤더가 많으면 넘기 때문이다.
         commandLine.setResponseFileReader( []( const AbsolutePath& filePath, string& outText )
         { return FileUtil::readTextFile( filePath, outText ).has_value(); } );
-        ParserOptionsInternal::registerArguments( commandLine );
+        ParserParamsInternal::registerArguments( commandLine );
         commandLine.parse( argc, argv, *baseDirectory );
         // 파서에는 전역 변수가 없다. `gv_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
         const vector<string> listPendingGlobal = commandLine.collectPendingGlobalNames();
@@ -145,7 +145,7 @@ namespace sw
             }
             return false;
         }
-        ParserOptionsInternal::readArguments( commandLine, *this );
+        ParserParamsInternal::readArguments( commandLine, *this );
 
         // 사용법만 묻는 실행 — 필수 인자를 따지지 않는다.
         if ( _bHelp )
@@ -153,9 +153,9 @@ namespace sw
 
         if ( isBuiltinsGenMode() )
         {
-            return ParserOptionsInternal::isGiven( _builtinsPath.str(), cli::kBuiltins, cli::kEmitBuiltinsGen ) &&
-                   ParserOptionsInternal::isGiven( _emitTemplatesDir.str(), cli::kEmitTemplates, cli::kEmitBuiltinsGen ) &&
-                   ParserOptionsInternal::isGiven( _moduleName, cli::kModule, cli::kEmitBuiltinsGen );
+            return ParserParamsInternal::isGiven( _builtinsPath.str(), cli::kBuiltins, cli::kEmitBuiltinsGen ) &&
+                   ParserParamsInternal::isGiven( _emitTemplatesDir.str(), cli::kEmitTemplates, cli::kEmitBuiltinsGen ) &&
+                   ParserParamsInternal::isGiven( _moduleName, cli::kModule, cli::kEmitBuiltinsGen );
         }
 
         if ( _listInputFile.empty() )
@@ -164,14 +164,14 @@ namespace sw
             return false;
         }
         // 필수 인자가 빠지면 시작할 때 이유를 알린다.
-        return ParserOptionsInternal::isGiven( _outputDir.str(), cli::kOutput, cli::kInput ) &&
-               ParserOptionsInternal::isGiven( _builtinsPath.str(), cli::kBuiltins, cli::kInput ) &&
-               ParserOptionsInternal::isGiven( _configPath.str(), cli::kConfig, cli::kInput ) &&
-               ParserOptionsInternal::isGiven( _emitTemplatesDir.str(), cli::kEmitTemplates, cli::kInput ) &&
-               ParserOptionsInternal::isGiven( _moduleName, cli::kModule, cli::kInput ) && hasTargetArgs();
+        return ParserParamsInternal::isGiven( _outputDir.str(), cli::kOutput, cli::kInput ) &&
+               ParserParamsInternal::isGiven( _builtinsPath.str(), cli::kBuiltins, cli::kInput ) &&
+               ParserParamsInternal::isGiven( _configPath.str(), cli::kConfig, cli::kInput ) &&
+               ParserParamsInternal::isGiven( _emitTemplatesDir.str(), cli::kEmitTemplates, cli::kInput ) &&
+               ParserParamsInternal::isGiven( _moduleName, cli::kModule, cli::kInput ) && hasTargetArgs();
     }
 
-    bool ParserOptions::hasTargetArgs() const
+    bool ParserParams::hasTargetArgs() const
     {
         if ( _listTargetArg.empty() == false )
             return true;
@@ -179,7 +179,7 @@ namespace sw
         return false;
     }
 
-    void ParserOptions::printUsage()
+    void ParserParams::printUsage()
     {
         StringBuilder<constant::buffer::kMax4096> out;
         out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --module <name> --config <file> --emit-templates <dir> [...]\n" );

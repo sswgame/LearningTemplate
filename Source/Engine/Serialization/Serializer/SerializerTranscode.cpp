@@ -72,7 +72,7 @@ namespace sw
     }
 
     string SerializerTranscode::transcodeFromBinary( const uint8* pData, size_t dataSize, const TypeInfo& typeInfo, const SerializeFormat format,
-                                                     const SerializeWriteOptions& options, const SerializeContext& context )
+                                                     const SerializeWriteParams& options, const SerializeContext& context )
     {
         if ( format == SerializeFormat::Binary )
         {

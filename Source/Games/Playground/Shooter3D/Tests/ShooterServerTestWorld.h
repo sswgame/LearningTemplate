@@ -53,7 +53,7 @@ namespace sw
 
         test::FakeNetPeers       _peers;
         NetMessageRouter         _router;
-        ShooterAutoPlayOptions   _options;
+        ShooterAutoPlayParams    _options;
         WeaponCatalog            _weapons;
         ProjectileCatalog        _projectiles;
         SubsystemCollection      _scope;
@@ -84,7 +84,7 @@ namespace sw
             , _enemiesOff{ 1 }
         {
             _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayOptions>( &_options ) );
+            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
             if ( weaponTable == WeaponTable::Present )
             {
                 SW_REQUIRE_TRUE( loadWeapons( _weapons, _projectiles ) );

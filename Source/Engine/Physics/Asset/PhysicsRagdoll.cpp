@@ -47,7 +47,7 @@ namespace sw
                 return true;
             }
 
-            static uint8 resolveLayer( const PhysicsRagdollOptions& options, const hashed_string& layerName )
+            static uint8 resolveLayer( const PhysicsRagdollParams& options, const hashed_string& layerName )
             {
                 if ( options._pSettings == nullptr || layerName.empty() )
                     return 0;
@@ -68,7 +68,7 @@ namespace sw
     }
 
     bool PhysicsRagdoll::create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
-                                 const PhysicsRagdollOptions& options, PhysicsRagdoll& outRagdoll )
+                                 const PhysicsRagdollParams& options, PhysicsRagdoll& outRagdoll )
     {
         outRagdoll = PhysicsRagdoll{};
         if ( PhysicsRagdollInternal::isSkeletonValid( skeleton ) == false || asset.validateAgainstSkeleton( skeleton._listBoneName, "ragdoll" ) == false )

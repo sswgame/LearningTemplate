@@ -266,7 +266,7 @@ namespace sw
         void submitCall( LoginCallInput&& input );
         /**
          * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
-         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`commitLogin`).
+         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`).
          */
         bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
         /** @brief 로그인의 읽기 단계를 맡깁니다. */

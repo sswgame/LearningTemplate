@@ -115,7 +115,7 @@ namespace sw::editor
         vector<vector<uint8>> listState( listSource.size() );
         for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
         {
-            if ( ObjectStateSerializer::save( listSource[sourceIndex], listState[sourceIndex], ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+            if ( ObjectStateSerializer::save( listSource[sourceIndex], listState[sourceIndex], ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                 return nullptr;
         }
 
@@ -619,7 +619,7 @@ namespace sw::editor
                 copied._name    = pObj->getName();
                 copied._savedID = pObj->getObjectID();
                 copied._bRoot   = pObj == pRoot;
-                if ( ObjectStateSerializer::save( pObj, copied._stateBytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+                if ( ObjectStateSerializer::save( pObj, copied._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                     return 0;
                 if ( bEditorActive )
                     copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );

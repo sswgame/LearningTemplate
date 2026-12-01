@@ -19,7 +19,7 @@ namespace sw
         bool          bAllWritten = true;
 
         // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`) — 받는 쪽(`deserializeDiff`)이 이름 해시로 짝을 찾아 차례에 기대지 않지만, 쓰는 바이트는 바이너리 쓰기와 같은 차례다.
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pModifiedInstance, [&]( const ReflectVisitConstField& field )
         {
             const PropertyInfo& prop = field._property;

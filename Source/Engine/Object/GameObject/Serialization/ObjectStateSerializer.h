@@ -47,12 +47,12 @@ namespace sw
     using ObjectSavedIDMap = unordered_map<uint64, uint64>;
 
     /**
-     * @struct ObjectSaveOptions
+     * @struct ObjectSaveParams
      * @brief 오브젝트 상태를 쓰는 목적(`SerializePurpose`, 필수)과, 다른 오브젝트를 가리키는 참조(부착의 부모, `GameObjectHandle` PROPERTY)를 어떻게 적을지 정합니다.
      * @details 목적은 만들 때만 정한다(기본 생성자가 없다). 저작(씬 · 프리팹 · 쿠킹 · 에디터의 복사 · 복제 · 되돌리기)은 `RuntimeState` 필드를 쓰지 않고,
      *          스냅샷(플레이 세션 복원 · 핫 리로드 · 씬 넘김)은 모두 쓰며, 세이브는 옵트인 타입의 `SaveGame` 필드만 쓴다(`PropertySerializer::shouldSerializeProperty`).
      */
-    struct ObjectSaveOptions
+    struct ObjectSaveParams
     {
 
         /** @brief 있으면 다른 오브젝트의 런타임 id 를 이 테이블로 바꿔 적습니다(씬 파일 id). 없으면 런타임 id 를 그대로 적습니다(같은 실행의 스냅샷). */
@@ -83,7 +83,7 @@ namespace sw
         /** @brief 비어 있지 않으면 부착이 적는 부모 이름에서 이 앞머리를 뗍니다. 인스턴스 멤버의 이름은 앵커 이름이 붙은 것이라(`HouseLeft/Box`) 내부 씬의 상태(`Box`)와 비교하려면 떼어야 한다. */
         string_view _attachOwnerNamePrefix{};
         /** @brief 목적 @p purpose 로 저장합니다. 참조는 런타임 id 그대로 적습니다(아래 필드로 바꾼다). */
-        explicit ObjectSaveOptions( SerializePurpose purpose )
+        explicit ObjectSaveParams( SerializePurpose purpose )
             : _bOmitExternalParent{ SW_FALSE }, _bSkipValidation{ SW_FALSE }, _bSchemaLayout{ SW_FALSE }, _purpose{ purpose }
         {
         }
@@ -348,9 +348,9 @@ namespace sw
          *          GameObject 의 부모는 `getParent()` 가 SceneComponent 의 `_pParent` 에서 구하므로
          *          별도 `_parentGO` 필드나 속성을 쓰지 않는다.
          */
-        [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveOptions& options );
+        [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& options );
         /** @brief GameObject 상태를 바이너리로 @p outBuffer 뒤에 덧붙입니다(핫 리로드 · 스냅샷 · 세이브 · 쿠킹). */
-        [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options );
+        [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& options );
 
         /**
          * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)이 있으면 읽지 않습니다.
@@ -401,7 +401,7 @@ namespace sw
          * @details 정의는 .cpp 에만 있다(그곳에서만 인스턴스화한다). 헤더가 직렬화기를 알 필요가 없다.
          */
         template <typename TSerializer>
-        [[nodiscard]] static expected<string> saveToText( const GameObject* pGameObject, const ObjectSaveOptions& options );
+        [[nodiscard]] static expected<string> saveToText( const GameObject* pGameObject, const ObjectSaveParams& options );
         /** @brief 리플렉션 문자열 포맷 하나에서 복원합니다. 글 읽기(`load` · `restore`)의 본체이고, @p bRequireComplete 는 필수 칸을 볼지입니다. */
         template <typename TSerializer, bool bRequireComplete>
         [[nodiscard]] static bool loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context );

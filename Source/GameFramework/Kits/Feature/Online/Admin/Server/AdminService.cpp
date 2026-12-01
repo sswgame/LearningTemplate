@@ -257,8 +257,8 @@ namespace sw
         }
         // 등급 확인을 쓰는 저장 일 안에서 다시 한다 — 앞 일(AdminStoreLogic::execute)의 확인과 쓰기 사이에 강등되면 쓰기 커밋이 진다.
         const ServiceOperator instigator{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method, request._sanctionKind ) ) };
-        if ( pending._method == AdminMethod::PutLiveEvent::kID )
-            pControl->putEventJSON( request._eventJSON, instigator, request._memo, pending._now, callID );
+        if ( pending._method == AdminMethod::SetLiveEvent::kID )
+            pControl->setEventJSON( request._eventJSON, instigator, request._memo, pending._now, callID );
         else
             pControl->removeEvent( request._eventID, instigator, request._memo, pending._now, callID );
         return true;

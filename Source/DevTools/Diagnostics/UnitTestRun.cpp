@@ -16,9 +16,9 @@ namespace sw
 {
     bool UnitTestRun::run( const CommandLine& commandLine, string_view defaultSourceFolder, string_view excludedTag )
     {
-        test::TestRunOptions options;
-        int32                seed        = 0;
-        int32                repeatCount = 1;
+        test::TestRunParams options;
+        int32               seed        = 0;
+        int32               repeatCount = 1;
         (void)commandLine.getArgument( CommandLineArgument::TEST_FILTER, options._filter );
         (void)commandLine.getArgument( CommandLineArgument::TEST_SOURCE, options._sourceFolder );
         if ( options._sourceFolder.empty() )

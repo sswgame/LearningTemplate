@@ -219,7 +219,7 @@ namespace sw
         }
     }
 
-    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, const OnlineResponseDelegate& onResponse )
+    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& options, const OnlineResponseDelegate& onResponse )
     {
         QueuedCall call;
         call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
@@ -376,7 +376,7 @@ namespace sw
         vector<uint8> helloBytes;
         ByteOrderCodec::appendUint64( helloBytes, _schemaHash );
         helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
-        NetRequestOptions options;
+        NetRequestParams options;
         options._timeout = OnlineServiceClientInternal::kHelloTimeout;
         (void)_pRequestClient->sendRequest( _connection, OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), options,
                                             SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onHelloResponse, this ) );
@@ -384,7 +384,7 @@ namespace sw
 
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
-        NetRequestOptions options = call._options;
+        NetRequestParams options  = call._options;
         options._timeout          = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadline - _now );
         _pSendingCall             = &call;
         const uint64 netRequestID = _pRequestClient->sendRequest( _connection, call._method, call._bodyBytes.data(), static_cast<int32>( call._bodyBytes.size() ),

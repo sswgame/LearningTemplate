@@ -42,7 +42,7 @@ namespace sw
         [[nodiscard]] static bool writeBytes( const T& saveObject, vector<uint8>& outBytes )
         {
             Archive archive;
-            if ( archive.serializeObject( saveObject, SerializeFormat::Binary, SerializeWriteOptions{}, makeSaveContext() ) == false )
+            if ( archive.serializeObject( saveObject, SerializeFormat::Binary, SerializeWriteParams{}, makeSaveContext() ) == false )
                 return false;
             outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
             return true;
@@ -53,7 +53,7 @@ namespace sw
         [[nodiscard]] static bool readBytes( T& outSaveObject, const uint8* pData, size_t size )
         {
             Archive archive( pData, static_cast<uint64>( size ) );
-            return archive.deserializeObject( outSaveObject, SerializeFormat::Binary, SerializeReadOptions{}, makeSaveContext() );
+            return archive.deserializeObject( outSaveObject, SerializeFormat::Binary, SerializeReadParams{}, makeSaveContext() );
         }
     };
 } // namespace sw
@@ -95,7 +95,7 @@ namespace sw
          * @brief 슬롯에 쓰기를 맡기고 요청 id 를 반환합니다. 완료를 짝지을 때 이 id 를 쓰며, 바이트를 만들지 못하면 0 입니다.
          * @param options 압축과 봉인 옵션이다. 형식 버전은 `getFormat()` 의 판으로 채운다.
          */
-        uint64 saveToSlot( ILocalStore& store, string_view slot, const LocalStoreWriteOptions& options ) const;
+        uint64 saveToSlot( ILocalStore& store, string_view slot, const LocalStoreWriteParams& options ) const;
         /** @brief 읽기 완료에서 불러옵니다. 읽기가 실패했거나 형식 버전이 다르거나 바이트가 깨졌으면 false 이며, 그때 지금 값은 그대로일 수 있습니다. */
         [[nodiscard]] bool loadFromCompletion( const LocalStoreCompletion& completion );
     };

@@ -315,9 +315,9 @@ namespace sw
         const bool bWritten = [&]()
         {
             if ( engine::isEveryEngineSubsystemBound() == false )
-                return FileUtil::writeFile( filePath, *text, FileWriteOptions{ FileSyncMode::Durable } ).has_value();
+                return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value();
             SW_PROFILE_SCOPE( "GT.Settings.save" );
-            return FileUtil::writeFile( filePath, *text, FileWriteOptions{ FileSyncMode::Durable } ).has_value();
+            return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value();
         }();
         if ( bWritten == false )
         {

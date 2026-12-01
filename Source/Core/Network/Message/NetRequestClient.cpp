@@ -124,7 +124,7 @@ namespace sw
         pending._onResponse( response );
     }
 
-    uint64 NetRequestClient::sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestOptions& options,
+    uint64 NetRequestClient::sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& options,
                                           Delegate<void( const NetResponse& )> onResponse )
     {
         Pending pending;

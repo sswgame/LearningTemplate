@@ -154,15 +154,15 @@ namespace sw::editor
                 _viewModel.setMip( static_cast<uint32>( mip ) );
             EditorAutomationMarks::record( "renderTargets.mip" );
             ImGui::SameLine();
-            ImGui::TextDisabled( "%ux%u", RenderTargetViewOptions::getMipExtent( selected._width, _viewState._mip ),
-                                 RenderTargetViewOptions::getMipExtent( selected._height, _viewState._mip ) );
+            ImGui::TextDisabled( "%ux%u", RenderTargetViewParams::getMipExtent( selected._width, _viewState._mip ),
+                                 RenderTargetViewParams::getMipExtent( selected._height, _viewState._mip ) );
         }
         if ( selected._bDepth != SW_FALSE )
         {
             // 깊이는 한 채널이다. 원근 깊이는 먼 쪽에 몰려 있어 그대로 보면 거의 흰색이라, 거리로 되돌리고 화면의 범위로 늘린다.
-            const RenderTargetViewOptions& viewOptions = _viewState._viewOptions;
-            bool                           bLinearize  = viewOptions._bLinearizeDepth != SW_FALSE;
-            bool                           bAutoRange  = viewOptions._bAutoDepthRange != SW_FALSE;
+            const RenderTargetViewParams& viewOptions = _viewState._viewOptions;
+            bool                          bLinearize  = viewOptions._bLinearizeDepth != SW_FALSE;
+            bool                          bAutoRange  = viewOptions._bAutoDepthRange != SW_FALSE;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
                 _viewModel.setLinearizeDepth( bLinearize );
             EditorAutomationMarks::record( "renderTargets.linearize" );
@@ -194,18 +194,18 @@ namespace sw::editor
         {
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )
-                EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewOptions::getChannelLabel( channel ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, RenderTargetViewOptions::getChannelLabel( channel ), nullptr, _viewState._viewOptions._channel == channel } ) )
+                EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewParams::getChannelLabel( channel ) ) );
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewOptions._channel == channel } ) )
                 _viewModel.setChannel( channel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ChannelTip" ) );
-            EditorAutomationMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewOptions::getChannelLabel( channel ) );
+            EditorAutomationMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewParams::getChannelLabel( channel ) );
         }
         // 노출(EV): HDR 타깃(장면 색 · HDR 장면 출력 RT)의 1 넘는 값을 내려 보고 어두운 값을 올려 본다. 0 이 아니면 CPU 스냅숏으로 보인다.
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EditorRenderTarget", "ExposureLabel" ) );
         EditorChrome::setNextItemWidthColumns( kExposureColumns );
         float32 exposure = _viewState._viewOptions._exposure;
-        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewOptions::kMaxExposure, RenderTargetViewOptions::kMaxExposure, "%+.1f EV" ) )
+        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewParams::kMaxExposure, RenderTargetViewParams::kMaxExposure, "%+.1f EV" ) )
             _viewModel.setExposure( exposure );
         EditorAutomationMarks::record( "renderTargets.exposure" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ExposureTip" ) );
@@ -214,8 +214,8 @@ namespace sw::editor
     void RenderTargetPanel::drawValueRangeControls()
     {
         // 값 범위 고정(RenderDoc 텍스처 보기의 범위): 그 범위를 검정 ~ 흰색으로 본다. 켤 때는 지금 분포의 범위에서 시작한다(깊이 거리는 0..1 이 아니다).
-        const RenderTargetViewOptions& viewOptions = _viewState._viewOptions;
-        bool                           bFixed      = viewOptions._bFixedRange != SW_FALSE;
+        const RenderTargetViewParams& viewOptions = _viewState._viewOptions;
+        bool                          bFixed      = viewOptions._bFixedRange != SW_FALSE;
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
         {
             if ( bFixed && _viewState._bHasHistogram != SW_FALSE )

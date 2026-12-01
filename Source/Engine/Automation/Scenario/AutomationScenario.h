@@ -145,12 +145,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct AutomationTestOptions
+     * @struct AutomationTestParams
      * @brief 시나리오 파일이 실행기 · 테스트에게 하는 선언 묶음입니다. 단계 형식(시작 조건 · 시간 · 단계)과 달리 시나리오를 돌리는 쪽만 읽습니다.
      * @details Scratch · Launch · Load · editor · requireForeground · requiresModule 이 여기 든다. 이 묶음이 테스트 Automation 폴더로 가는 경계다 — 형식(`AutomationScenario`)은
      *          이 구조를 통째로 들고만 있으므로 폴더를 가를 때 이 구조만 옮기면 된다(`AutomationSplit` 3절).
      */
-    struct SW_API AutomationTestOptions
+    struct SW_API AutomationTestParams
     {
         vector<AutomationScratchFolder> _listScratchFolder{};  ///< 루트 아래 `<Scratch from as>`(여럿 가능). 실행기가 시작할 때 사본을 새로 만든다(`AutomationScratchWorkspace::prepare` — 개발 도구)
         vector<AutomationAttribute>     _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
@@ -229,8 +229,8 @@ namespace sw
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
         /** @brief @p step 과 같은 프레임에 있는 다른 단계 하나를 반환합니다. 없으면 nullptr 입니다(`WaitUntil` 은 그 프레임에 혼자 있어야 한다 — 실행기 준비와 실행기 없는 검사가 함께 쓴다). */
         const AutomationStep* findOtherStepAtSameFrame( const AutomationStep& step ) const;
-        /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestOptions`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */
-        const AutomationTestOptions& getTestOptions() const { return _testOptions; }
+        /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestParams`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */
+        const AutomationTestParams& getTestOptions() const { return _testOptions; }
         /** @brief 단계 속성 글 안의 `{out}`(`kAutomationOutputToken`)을 이 실행의 산출물 폴더 @p outputDirectory 로 바꿉니다. 실행기가 시작할 때 한 번 부른다. */
         void bindOutputDirectory( string_view outputDirectory );
 
@@ -257,7 +257,7 @@ namespace sw
     private:
         vector<AutomationStep>   _listStep;
         vector<AdvanceSpan>      _listAdvanceSpan; ///< `<AdvanceSimulation>` 구간(적은 순서 — 프레임 순이다)
-        AutomationTestOptions    _testOptions;
+        AutomationTestParams     _testOptions;
         string                   _name;
         string                   _sourcePath;
         float32                  _fixedDelta;

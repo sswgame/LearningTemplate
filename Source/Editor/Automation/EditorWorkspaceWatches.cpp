@@ -359,7 +359,7 @@ namespace sw::editor
         if ( pActive == nullptr )
             return false;
         vector<pair<string, uint64>> listEntry;
-        ObjectSaveOptions            options{ SerializePurpose::Authoring };
+        ObjectSaveParams             options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE;
         pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listEntry, &options]( const GameObject* pObject )
         {

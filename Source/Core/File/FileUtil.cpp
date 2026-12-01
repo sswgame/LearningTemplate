@@ -212,7 +212,7 @@ namespace sw
             }
 
             /** @brief 바이트 `writeFile` 의 바꿔 끼우기 본체입니다. 크기를 확인하고 원자적으로 씁니다. */
-            [[nodiscard]] static AtomicWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteOptions options )
+            [[nodiscard]] static AtomicWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteParams options )
             {
                 if ( size == 0 || pData == nullptr )
                     return AtomicWriteResult::WriteFailed;
@@ -535,7 +535,7 @@ namespace sw
         FileUtilInternal::bumpRemovalEpoch();
     }
 
-    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteOptions options )
+    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteParams options )
     {
         if ( options.getPlacement() == FileWritePlacement::Append )
         {
@@ -546,7 +546,7 @@ namespace sw
         return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, options ), "writeFile", fileName.str() );
     }
 
-    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const string_view text, const FileWriteOptions options )
+    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const string_view text, const FileWriteParams options )
     {
         if ( options.getPlacement() == FileWritePlacement::Append )
             return FileUtilInternal::appendBytes( fileName, text.data(), text.size(), options.getSync() );
