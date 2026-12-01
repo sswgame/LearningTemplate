@@ -268,7 +268,7 @@ namespace
         AdminRequest request  = makeRequest();
         request._accountID    = kPlayer;
         request._sanctionKind = kind;
-        request._untilMs      = untilMs;
+        request._until        = UnixMilliseconds{ untilMs };
         return request;
     }
 } // namespace
@@ -379,8 +379,8 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     AdminRequest maintenance = makeRequest();
     maintenance._scope       = "game";
     maintenance._messageKey  = "maint.key";
-    maintenance._startMs     = kNowMs;
-    maintenance._endMs       = kNowMs + 10;
+    maintenance._start       = UnixMilliseconds{ kNowMs };
+    maintenance._end         = UnixMilliseconds{ kNowMs + 10 };
     maintenance._listAccountID.push_back( kPlayer );
 
     SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );

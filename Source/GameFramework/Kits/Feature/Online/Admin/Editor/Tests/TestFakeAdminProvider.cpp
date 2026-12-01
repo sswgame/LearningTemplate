@@ -45,7 +45,7 @@ namespace
             AdminRequest request;
             request._accountID    = FakeAdminProvider::kSeedPlayerID;
             request._sanctionKind = kind;
-            request._untilMs      = untilMs;
+            request._until        = UnixMilliseconds{ untilMs };
             request._reasonCode   = "gm.notice";
             request._memo         = "ticket";
             return request;

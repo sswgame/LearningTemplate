@@ -199,8 +199,8 @@ namespace sw
                 change._listAllowedAccount = request._listAccountID;
                 change._scope              = request._scope;
                 change._messageKey         = request._messageKey;
-                change._startMs            = request._startMs;
-                change._endMs              = request._endMs;
+                change._start              = request._start;
+                change._end                = request._end;
                 pControl->setMaintenance( change, actor, request._memo, pending._nowMs, callID );
                 return true;
             }
@@ -214,8 +214,8 @@ namespace sw
                 ServerDirectoryAnnouncementChange change;
                 change._text           = request._body;
                 change._announcementID = request._announcementID;
-                change._startMs        = request._startMs;
-                change._endMs          = request._endMs;
+                change._start          = request._start;
+                change._end            = request._end;
                 change._priority       = request._priority;
                 change._bLiteralText   = request._bLiteralText;
                 pControl->postAnnouncement( change, actor, pending._nowMs, callID );

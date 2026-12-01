@@ -170,13 +170,13 @@ SW_TEST_CASE( ServiceSchedulerTest, WeeklyOccurrence )
 SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
 {
     ScheduleDef window;
-    window._jobID         = "window.event";
-    window._kind          = ScheduleKind::Window;
-    window._windowStartMs = kNowMs - 10;
-    window._windowEndMs   = kNowMs + 10;
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, kNowMs ) == window._windowStartMs );
-    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowEndMs ).has_value() );
-    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowStartMs - 1 ).has_value() );
+    window._jobID       = "window.event";
+    window._kind        = ScheduleKind::Window;
+    window._windowStart = UnixMilliseconds{ kNowMs - 10 };
+    window._windowEnd   = UnixMilliseconds{ kNowMs + 10 };
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, kNowMs ) == window._windowStart.count() );
+    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowEnd.count() ).has_value() );
+    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowStart.count() - 1 ).has_value() );
 
     ScheduleDef interval;
     interval._jobID      = "interval.sweep";
@@ -204,10 +204,10 @@ SW_TEST_CASE( ServiceSchedulerTest, DefinitionRules )
     weekly._dayOfWeek  = 7;
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( weekly ) );
 
-    ScheduleDef window    = makeDaily();
-    window._kind          = ScheduleKind::Window;
-    window._windowStartMs = 10;
-    window._windowEndMs   = 10;
+    ScheduleDef window  = makeDaily();
+    window._kind        = ScheduleKind::Window;
+    window._windowStart = UnixMilliseconds{ 10 };
+    window._windowEnd   = UnixMilliseconds{ 10 };
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( window ) );
 
     ScheduleDef interval = makeDaily();
@@ -346,13 +346,13 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
     guarded.initialize( rig._store, 3 );
     guarded.setRunTTLMs( 1000 );
     ScheduleDef window;
-    window._jobID         = "window.job";
-    window._kind          = ScheduleKind::Window;
-    window._windowStartMs = kNowMs;
-    window._windowEndMs   = kNowMs + 1000;
+    window._jobID       = "window.job";
+    window._kind        = ScheduleKind::Window;
+    window._windowStart = UnixMilliseconds{ kNowMs };
+    window._windowEnd   = UnixMilliseconds{ kNowMs + 1000 };
     RunSink sink;
     SW_EXPECT_FALSE( guarded.registerJob( window, SW_DELEGATE_METHOD( ScheduledJobFunction, &RunSink::onRun, &sink ) ) );
-    window._windowEndMs = kNowMs + 999;
+    window._windowEnd = UnixMilliseconds{ kNowMs + 999 };
     SW_EXPECT_TRUE( guarded.registerJob( window, SW_DELEGATE_METHOD( ScheduledJobFunction, &RunSink::onRun, &sink ) ) );
     guarded.shutdown();
 }

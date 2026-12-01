@@ -61,8 +61,8 @@ namespace sw
                 campaign._campaignID              = static_cast<uint64>( startMs.count() );
                 campaign._titleKey                = "loadbot.campaign";
                 campaign._senderName              = "loadbot";
-                campaign._startMs                 = startMs.count() - kCampaignLeadMs;
-                campaign._endMs                   = startMs.count() + kCampaignLifetimeMs;
+                campaign._start                   = startMs - kCampaignLeadMs;
+                campaign._end                     = startMs + kCampaignLifetimeMs;
                 ServiceMailAttachment& attachment = campaign._listAttachment.emplace_back();
                 attachment._assetID               = kCampaignAsset;
                 attachment._amount                = kCampaignAmount;

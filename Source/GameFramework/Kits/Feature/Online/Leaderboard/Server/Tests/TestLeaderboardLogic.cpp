@@ -192,8 +192,8 @@ namespace
             rest._rankTo       = rewardedRankTo;
             LeaderboardSeason season;
             season._seasonID = 1;
-            season._startMs  = kSeasonStartMs;
-            season._endMs    = kSeasonEndMs;
+            season._start    = UnixMilliseconds{ kSeasonStartMs };
+            season._end      = UnixMilliseconds{ kSeasonEndMs };
             season._listRewardTier.push_back( first );
             if ( rewardedRankTo >= 2 )
                 season._listRewardTier.push_back( rest );
@@ -347,8 +347,8 @@ SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
     seasons._boardID = "seasons";
     LeaderboardSeason season;
     season._seasonID = 1;
-    season._startMs  = 10;
-    season._endMs    = 20;
+    season._start    = UnixMilliseconds{ 10 };
+    season._end      = UnixMilliseconds{ 20 };
     seasons._listSeason.push_back( season );
     SW_EXPECT_FALSE( service.registerBoard( seasons ) ); // Season 보드가 아닌데 시즌이 있다
     seasons._reset = LeaderboardReset::Season;
@@ -356,7 +356,7 @@ SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
     seasons._listSeason.push_back( season );
     SW_EXPECT_FALSE( service.registerBoard( seasons ) ); // 시즌 id 가 겹친다
     seasons._listSeason.pop_back();
-    seasons._listSeason[0]._endMs = 10;
+    seasons._listSeason[0]._end = UnixMilliseconds{ 10 };
     SW_EXPECT_FALSE( service.registerBoard( seasons ) ); // 시작이 끝보다 앞서야 한다
 
     OnlineAchievementDef achievement;
@@ -1154,8 +1154,8 @@ SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
     tier._rankTo       = 1;
     LeaderboardSeason season;
     season._seasonID = 1;
-    season._startMs  = kSeasonStartMs;
-    season._endMs    = kSeasonEndMs;
+    season._start    = UnixMilliseconds{ kSeasonStartMs };
+    season._end      = UnixMilliseconds{ kSeasonEndMs };
     season._listRewardTier.push_back( tier );
     LeaderboardDef board;
     board._boardID       = "casual";

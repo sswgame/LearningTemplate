@@ -161,11 +161,13 @@ namespace sw::editor
         request._reasonCode   = string( reasonCode );
         request._memo         = string( memo );
         // 예전에는 음수 기간이 0(해제)이 되고 큰 기간은 넘쳐 음수 시각이 되었다.
-        if ( AdminToolSubsystem::tryMakeEndMs( WallClock::nowUnixMilliseconds().count(), durationSeconds, request._untilMs ) == false )
+        int64 untilMs = 0;
+        if ( AdminToolSubsystem::tryMakeEndMs( WallClock::nowUnixMilliseconds().count(), durationSeconds, untilMs ) == false )
         {
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
         }
+        request._until = UnixMilliseconds{ untilMs };
         send( { AdminMethod::SetSanction::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
@@ -197,14 +199,16 @@ namespace sw::editor
         AdminRequest request;
         request._scope      = string( scope );
         request._messageKey = string( messageKey );
-        request._startMs    = nowMs;
+        request._start      = UnixMilliseconds{ nowMs };
         request._memo       = string( memo );
         // 예전에는 음수 기간이 0(해제할 때까지)이 되어 끝나지 않는 점검이 걸렸다.
-        if ( AdminToolSubsystem::tryMakeEndMs( nowMs, durationSeconds, request._endMs ) == false )
+        int64 endMs = 0;
+        if ( AdminToolSubsystem::tryMakeEndMs( nowMs, durationSeconds, endMs ) == false )
         {
             rejectLocally( AdminMethod::SetMaintenance::kID );
             return;
         }
+        request._end = UnixMilliseconds{ endMs };
         send( { AdminMethod::SetMaintenance::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
@@ -224,13 +228,15 @@ namespace sw::editor
         request._body           = string( text );
         request._priority       = priority;
         request._bLiteralText   = SW_TRUE;
-        request._startMs        = nowMs;
+        request._start          = UnixMilliseconds{ nowMs };
         request._memo           = string( memo );
-        if ( AdminToolSubsystem::tryMakeEndMs( nowMs, durationSeconds, request._endMs ) == false )
+        int64 endMs             = 0;
+        if ( AdminToolSubsystem::tryMakeEndMs( nowMs, durationSeconds, endMs ) == false )
         {
             rejectLocally( AdminMethod::PostAnnouncement::kID );
             return;
         }
+        request._end = UnixMilliseconds{ endMs };
         send( { AdminMethod::PostAnnouncement::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 

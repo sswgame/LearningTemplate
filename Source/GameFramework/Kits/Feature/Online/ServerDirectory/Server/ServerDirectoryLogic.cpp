@@ -44,9 +44,9 @@ namespace sw
             [[nodiscard]] static bool readAnnouncementEndMs( const ServiceRecord& record, int64& outTimeMs )
             {
                 ServiceAnnouncement announcement;
-                if ( ServerDirectoryLogicInternal::getAnnouncementTable().decode( record, announcement ) == false || announcement._endMs == 0 )
+                if ( ServerDirectoryLogicInternal::getAnnouncementTable().decode( record, announcement ) == false || announcement._end.count() == 0 )
                     return false;
-                outTimeMs = announcement._endMs;
+                outTimeMs = announcement._end.count();
                 return true;
             }
 
@@ -54,9 +54,9 @@ namespace sw
             [[nodiscard]] static bool readMaintenanceEndMs( const ServiceRecord& record, int64& outTimeMs )
             {
                 MaintenanceWindow window;
-                if ( ServerDirectoryLogicInternal::getMaintenanceTable().decode( record, window ) == false || window._endMs == 0 )
+                if ( ServerDirectoryLogicInternal::getMaintenanceTable().decode( record, window ) == false || window._end.count() == 0 )
                     return false;
-                outTimeMs = window._endMs;
+                outTimeMs = window._end.count();
                 return true;
             }
 
@@ -66,7 +66,7 @@ namespace sw
                 const bool bScopeOk = window._scope == MaintenanceWindow::kScopeAll || ServerRecord::isValidName( window._scope );
                 const bool bSizesOk = static_cast<int32>( window._listAllowedAccount.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
                                       static_cast<int32>( window._messageKey.size() ) <= ServerDirectoryLimit::kMaxMessageKeySize;
-                const bool bWindowOk = window._endMs == 0 || window._startMs < window._endMs;
+                const bool bWindowOk = window._end.count() == 0 || window._start < window._end;
                 return bScopeOk && bSizesOk && bWindowOk;
             }
 
@@ -74,7 +74,7 @@ namespace sw
             static bool isValidAnnouncement( const ServiceAnnouncement& announcement )
             {
                 const bool bTextOk   = announcement._text.empty() == false && static_cast<int32>( announcement._text.size() ) <= ServerDirectoryLimit::kMaxAnnouncementTextSize;
-                const bool bWindowOk = announcement._endMs == 0 || announcement._startMs < announcement._endMs;
+                const bool bWindowOk = announcement._end.count() == 0 || announcement._start < announcement._end;
                 return announcement._announcementID != 0 && bTextOk && bWindowOk;
             }
 
@@ -87,8 +87,8 @@ namespace sw
                 {
                     if ( left._priority != right._priority )
                         return left._priority > right._priority;
-                    if ( left._startMs != right._startMs )
-                        return left._startMs > right._startMs;
+                    if ( left._start != right._start )
+                        return left._start > right._start;
                     return left._announcementID < right._announcementID;
                 }
             };
@@ -332,8 +332,8 @@ namespace sw
                 continue;
             Internal::addText( hasher, window._scope );
             Internal::addText( hasher, window._messageKey );
-            hasher.add( static_cast<uint64>( window._startMs ) );
-            hasher.add( static_cast<uint64>( window._endMs ) );
+            hasher.add( static_cast<uint64>( window._start.count() ) );
+            hasher.add( static_cast<uint64>( window._end.count() ) );
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
@@ -342,8 +342,8 @@ namespace sw
             hasher.add( announcement._announcementID );
             Internal::addText( hasher, announcement._text );
             hasher.add( static_cast<uint64>( static_cast<int64>( announcement._priority ) ) );
-            hasher.add( static_cast<uint64>( announcement._startMs ) );
-            hasher.add( static_cast<uint64>( announcement._endMs ) );
+            hasher.add( static_cast<uint64>( announcement._start.count() ) );
+            hasher.add( static_cast<uint64>( announcement._end.count() ) );
             hasher.add( static_cast<uint8>( announcement._bLiteralText ) );
         }
         return hasher.finish();
@@ -406,9 +406,9 @@ namespace sw
         MaintenanceWindow      window;
         if ( isBlockedByMaintenance( request._kind, accountID, nowMs, &window ) )
         {
-            assignment._result           = ServerDirectoryResult::Maintenance;
-            assignment._maintenanceEndMs = window._endMs;
-            assignment._messageKey       = window._messageKey;
+            assignment._result         = ServerDirectoryResult::Maintenance;
+            assignment._maintenanceEnd = window._end;
+            assignment._messageKey     = window._messageKey;
             return assignment;
         }
         // 막히지 않았는데 이 종류에 점검이 걸려 있다면 허용 계정이다. 이때는 점검 상태의 서버도 후보가 된다.
@@ -569,8 +569,8 @@ namespace sw
         window._listAllowedAccount = change._listAllowedAccount;
         window._scope              = change._scope;
         window._messageKey         = change._messageKey;
-        window._startMs            = change._startMs;
-        window._endMs              = change._endMs;
+        window._start              = change._start;
+        window._end                = change._end;
         setMaintenance( window, actor, memo, nowMs, requestTag );
     }
 
@@ -579,8 +579,8 @@ namespace sw
         ServiceAnnouncement announcement;
         announcement._text           = change._text;
         announcement._announcementID = change._announcementID;
-        announcement._startMs        = change._startMs;
-        announcement._endMs          = change._endMs;
+        announcement._start          = change._start;
+        announcement._end            = change._end;
         announcement._priority       = change._priority;
         announcement._bLiteralText   = change._bLiteralText;
         postAnnouncement( announcement, actor, nowMs, requestTag );

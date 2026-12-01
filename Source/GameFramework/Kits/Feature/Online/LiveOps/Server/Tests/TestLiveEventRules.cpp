@@ -18,8 +18,8 @@ namespace
         LiveEventDef definition;
         definition._eventID = "spring.sale";
         definition._kind    = "shop_sale";
-        definition._startMs = startMs;
-        definition._endMs   = endMs;
+        definition._start   = UnixMilliseconds{ startMs };
+        definition._end     = UnixMilliseconds{ endMs };
         return definition;
     }
 } // namespace

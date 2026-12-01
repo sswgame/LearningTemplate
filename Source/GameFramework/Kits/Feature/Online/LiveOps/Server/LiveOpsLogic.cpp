@@ -162,9 +162,9 @@ namespace sw
                 int64 windowEndMs   = 0;
                 if ( LiveEventRules::findOpenWindow( definition, nowMs.count(), windowStartMs, windowEndMs ) == false )
                     continue;
-                listOpen.push_back( OpenWindow{ definition._eventID, windowEndMs } );
+                listOpen.push_back( OpenWindow{ definition._eventID, UnixMilliseconds{ windowEndMs } } );
                 const auto isSameWindow = [&definition, windowEndMs]( const OpenWindow& window )
-                { return window._eventID == definition._eventID && window._windowEndMs == windowEndMs; };
+                { return window._eventID == definition._eventID && window._windowEnd.count() == windowEndMs; };
                 const bool bKnown      = VectorUtil::containsIf( _listOpenWindow, isSameWindow );
                 const bool bJustOpened = nowMs.count() - windowStartMs <= LiveOpsPush::kStartGraceMs;
                 if ( bKnown || bJustOpened == false )
@@ -180,7 +180,7 @@ namespace sw
                 start._message        = std::move( message );
                 start._listRegion     = definition._listRegion;
                 start._eventID        = definition._eventID;
-                start._windowEndMs    = windowEndMs;
+                start._windowEnd      = UnixMilliseconds{ windowEndMs };
             }
         }
         _listOpenWindow = std::move( listOpen );
@@ -272,7 +272,7 @@ namespace sw
             LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
             state._kind           = definition._kind;
-            state._windowEndMs    = windowEndMs;
+            state._windowEnd      = UnixMilliseconds{ windowEndMs };
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {
                 state._listParameter.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
