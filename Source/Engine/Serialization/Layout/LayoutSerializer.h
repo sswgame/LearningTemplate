@@ -276,23 +276,20 @@ namespace sw
         /** @brief 비트 수(개수 규칙)와 비트마다 1 비트입니다. 원소 주소 없이 값으로 읽고 씁니다(`DynamicBitset`). */
         [[nodiscard]] static bool writeBitset( BitWriter& writer, const DynamicBitset& value, uint32 maxCount );
         static LayoutReadResult   readBitset( BitReader& reader, uint32 maxCount, DynamicBitset& outValue );
-        /** @brief @p bitCount(최대 64) 비트를 씁니다. */
-        static void                 writeRawBits( BitWriter& writer, uint64 value, int32 bitCount );
-        [[nodiscard]] static uint64 readRawBits( BitReader& reader, int32 bitCount );
 
         /** @brief 비트 플래그 열거형(`ENUM( Flags )`)을 기반 타입 전체 폭으로 씁니다. 플래그가 아닌 열거형은 열거자 범위 비트(`writeRangedInteger`)로 씁니다. */
         template <typename E>
         static void writeEnumBits( BitWriter& writer, const E value )
         {
             using Unsigned = std::make_unsigned_t<std::underlying_type_t<E>>;
-            writeRawBits( writer, static_cast<uint64>( static_cast<Unsigned>( value ) ), static_cast<int32>( sizeof( Unsigned ) * 8 ) );
+            writer.writeBits64( static_cast<uint64>( static_cast<Unsigned>( value ) ), static_cast<int32>( sizeof( Unsigned ) * 8 ) );
         }
 
         template <typename E>
         [[nodiscard]] static E readEnumBits( BitReader& reader )
         {
             using Unsigned = std::make_unsigned_t<std::underlying_type_t<E>>;
-            return static_cast<E>( static_cast<Unsigned>( readRawBits( reader, static_cast<int32>( sizeof( Unsigned ) * 8 ) ) ) );
+            return static_cast<E>( static_cast<Unsigned>( reader.readBits64( static_cast<int32>( sizeof( Unsigned ) * 8 ) ) ) );
         }
 
     private:

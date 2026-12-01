@@ -24,7 +24,7 @@ namespace sw
      */
     struct SW_API BitMath
     {
-        /** @brief `writeBits` · `readBits` 한 번에 다루는 비트 수의 상한입니다. 더 긴 값은 부르는 쪽이 나눠 씁니다(`LayoutFieldCodec::writeRawBits`). */
+        /** @brief `writeBits` · `readBits` 한 번에 다루는 비트 수의 상한입니다. 64 비트까지는 `writeBits64` · `readBits64` 가 나눠 씁니다. */
         static constexpr int32 kMaxBitsPerCall = 32;
 
         /** @brief [@p minValue, @p maxValue] 를 담는 데 필요한 비트 수입니다. */
@@ -92,12 +92,17 @@ namespace sw
          *          단언으로 멈추고, 단언이 없는 구성에서는 아무것도 쓰지 않고 `hasFailed` 를 세웁니다.
          */
         void writeBits( uint32 value, int32 bitCount );
+        /**
+         * @brief @p value 의 낮은 @p bitCount 비트(0 ~ 64)를 씁니다. 32 비트 이하는 `writeBits` 한 번과 바이트가 같고, 넘으면 낮은 32 비트 뒤에 나머지를 잇습니다.
+         * @details 비트를 낮은 쪽부터 채우므로 나눠 써도 한 번에 쓴 것과 와이어 비트가 같습니다. 범위 밖 비트 수는 `writeBits` 가 `hasFailed` 로 막습니다.
+         */
+        void writeBits64( uint64 value, int32 bitCount );
         void writeBool( bool bValue ) { writeBits( bValue ? 1u : 0u, 1 ); }
         /**
-         * @brief [@p minValue, @p maxValue] 의 정수를 필요한 비트만 씁니다.
-         * @return 범위 밖이면 아무것도 쓰지 않고 false 입니다. 잘라 쓰면 받는 쪽이 경고 없이 다른 값을 받습니다.
+         * @brief [@p minValue, @p maxValue] 의 정수를 필요한 비트만 씁니다. 범위 폭은 64 비트까지입니다(int64 나노초 시간 길이).
+         * @return 범위 밖이거나 범위가 뒤집혔으면 아무것도 쓰지 않고 false 입니다. 잘라 쓰면 받는 쪽이 경고 없이 다른 값을 받습니다.
          */
-        [[nodiscard]] bool writeInt( int32 value, int32 minValue, int32 maxValue );
+        [[nodiscard]] bool writeInt( int64 value, int64 minValue, int64 maxValue );
         void               writeUint32( uint32 value ) { writeBits( value, 32 ); }
         void               writeFloat( float32 value );
         /**
@@ -170,16 +175,23 @@ namespace sw
          * @brief @p bitCount 비트를 읽습니다. @p bitCount 는 0 ~ `BitMath::kMaxBitsPerCall` 입니다.
          * @details 범위 밖이면 32 로 잘라 읽지 않습니다 — 단언으로 멈추고, 단언이 없는 구성에서는 0 을 돌려주고 `hasOverflowed` 를 세웁니다.
          */
-        uint32             readBits( int32 bitCount );
-        [[nodiscard]] bool readBool() { return readBits( 1 ) != 0; }
+        uint32 readBits( int32 bitCount );
+        /** @brief `writeBits64` 로 쓴 @p bitCount 비트(0 ~ 64)를 읽습니다. 범위 밖 비트 수는 `readBits` 가 `hasOverflowed` 로 막습니다. */
+        [[nodiscard]] uint64 readBits64( int32 bitCount );
+        [[nodiscard]] bool   readBool() { return readBits( 1 ) != 0; }
         /**
-         * @brief `writeInt` 로 쓴 정수를 읽습니다.
+         * @brief `writeInt` 로 쓴 정수를 범위의 형식 @p T 로 읽습니다(int32 범위면 int32, int64 범위면 int64).
          * @return 비트가 모자라거나 읽은 단계가 범위를 넘으면 @p minValue 이고 `hasOverflowed` 가 섭니다(범위를 넘은 단계도 깨진 데이터다).
          * @details 한 값 읽기는 모두 값을 돌려준다 — 출력 인자 꼴은 반환 `bool` 을 버리면 실패를 잃었고 실패 때 출력 칸이 옛 값으로 남았다(`ByteReader` 와 같은 규칙).
-         *          실패는 끈적한 `hasOverflowed()` 하나로 본다.
+         *          실패는 끈적한 `hasOverflowed()` 하나로 본다. 읽은 값은 [@p minValue, @p maxValue] 안이라 @p T 로 좁혀도 잘리지 않는다.
          */
-        [[nodiscard]] int32 readInt( int32 minValue, int32 maxValue );
-        uint32              readUint32() { return readBits( 32 ); }
+        template <typename T>
+        [[nodiscard]] T readInt( T minValue, T maxValue )
+        {
+            static_assert( std::is_integral_v<T> && std::is_signed_v<T>, "readInt reads a signed range; unsigned ranges above int64 max do not fit" );
+            return static_cast<T>( readRangedInt64( minValue, maxValue ) );
+        }
+        uint32 readUint32() { return readBits( 32 ); }
         /**
          * @brief `writeFloat` 로 쓴 값을 읽습니다. 받은 데이터의 실수는 이것으로 읽습니다.
          * @return 비트가 모자라거나 값이 NaN · 무한대면 0 이고 `hasOverflowed` 가 섭니다. 유한하지 않은 값도 깨진 데이터다
@@ -248,8 +260,9 @@ namespace sw
 
     private:
         /** @brief 남은 비트에 @p byteCount 바이트가 있는가입니다(음수 · 넘침은 false). */
-        bool               hasBytes( int32 byteCount ) const;
-        [[nodiscard]] bool readBlobSize( int32 maxSize, int32& outSize );
+        bool                hasBytes( int32 byteCount ) const;
+        [[nodiscard]] bool  readBlobSize( int32 maxSize, int32& outSize );
+        [[nodiscard]] int64 readRangedInt64( int64 minValue, int64 maxValue );
 
     private:
         const uint8* _pData;

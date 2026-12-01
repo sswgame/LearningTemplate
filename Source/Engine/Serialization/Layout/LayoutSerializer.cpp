@@ -102,12 +102,12 @@ namespace sw
 
     void LayoutFieldCodec::writeRangedOffset( BitWriter& writer, const uint64 offset, const int64 minValue, const int64 maxValue )
     {
-        writeRawBits( writer, offset, BitMath::computeBitsRequired( minValue, maxValue ) ); // 32 비트 이하는 writeBits 한 번이라 바이트가 그대로다
+        writer.writeBits64( offset, BitMath::computeBitsRequired( minValue, maxValue ) );
     }
 
     uint64 LayoutFieldCodec::readRangedOffset( BitReader& reader, const int64 minValue, const int64 maxValue )
     {
-        return readRawBits( reader, BitMath::computeBitsRequired( minValue, maxValue ) );
+        return reader.readBits64( BitMath::computeBitsRequired( minValue, maxValue ) );
     }
 
     bool LayoutFieldCodec::writeBoundedFloat32( BitWriter& writer, const float32 value, const float64 minValue, const float64 maxValue )
@@ -131,12 +131,12 @@ namespace sw
 
     void LayoutFieldCodec::writeFloat64( BitWriter& writer, const float64 value )
     {
-        writeRawBits( writer, BitUtil::doubleToBits( value ), 64 );
+        writer.writeBits64( BitUtil::doubleToBits( value ), 64 );
     }
 
     float64 LayoutFieldCodec::readFloat64( BitReader& reader )
     {
-        return BitUtil::bitsToDouble( readRawBits( reader, 64 ) );
+        return BitUtil::bitsToDouble( reader.readBits64( 64 ) );
     }
 
     bool LayoutFieldCodec::writeBoundedFloat64( BitWriter& writer, const float64 value, const float64 minValue, const float64 maxValue )
@@ -273,23 +273,6 @@ namespace sw
         }
         outValue = std::move( value );
         return LayoutReadResult::Ok;
-    }
-
-    void LayoutFieldCodec::writeRawBits( BitWriter& writer, const uint64 value, const int32 bitCount )
-    {
-        const int32 lowBits = MathUtil::min( bitCount, BitMath::kMaxBitsPerCall );
-        writer.writeBits( static_cast<uint32>( value ), lowBits );
-        if ( bitCount > lowBits )
-            writer.writeBits( static_cast<uint32>( value >> BitMath::kMaxBitsPerCall ), bitCount - lowBits );
-    }
-
-    uint64 LayoutFieldCodec::readRawBits( BitReader& reader, const int32 bitCount )
-    {
-        const int32 lowBits = MathUtil::min( bitCount, BitMath::kMaxBitsPerCall );
-        uint64      value   = reader.readBits( lowBits );
-        if ( bitCount > lowBits )
-            value |= static_cast<uint64>( reader.readBits( bitCount - lowBits ) ) << BitMath::kMaxBitsPerCall;
-        return value;
     }
 } // namespace sw
 
@@ -519,7 +502,7 @@ namespace sw
                             const T value  = *static_cast<const T*>( pValue );
                             if ( ( static_cast<uint64>( value ) & ~desc._enumMask ) != 0 )
                                 return false;
-                            LayoutFieldCodec::writeRawBits( writer, static_cast<uint64>( static_cast<Unsigned>( value ) ), static_cast<int32>( sizeof( Unsigned ) * 8 ) );
+                            writer.writeBits64( static_cast<uint64>( static_cast<Unsigned>( value ) ), static_cast<int32>( sizeof( Unsigned ) * 8 ) );
                             return true;
                         } );
                     }
@@ -680,7 +663,7 @@ namespace sw
                         {
                             using T            = typename decltype( tag )::Type;
                             using Unsigned     = std::make_unsigned_t<T>;
-                            const uint64 raw   = LayoutFieldCodec::readRawBits( reader, static_cast<int32>( sizeof( Unsigned ) * 8 ) );
+                            const uint64 raw   = reader.readBits64( static_cast<int32>( sizeof( Unsigned ) * 8 ) );
                             const T      value = static_cast<T>( static_cast<Unsigned>( raw ) );
                             // 비트 플래그는 켜진 비트의 조합이라 범위가 없다. 등록된 비트 밖은 거절한다.
                             if ( ( static_cast<uint64>( value ) & ~desc._enumMask ) != 0 )
@@ -861,13 +844,13 @@ namespace sw
 
     bool LayoutSerializer::writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )
     {
-        LayoutFieldCodec::writeRawBits( writer, getSchemaHash( schema ), 64 );
+        writer.writeBits64( getSchemaHash( schema ), 64 );
         return LayoutInterpreter::writeObject( schema, writer, pObject );
     }
 
     LayoutReadResult LayoutSerializer::readWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject )
     {
-        const uint64 schemaHash = LayoutFieldCodec::readRawBits( reader, 64 );
+        const uint64 schemaHash = reader.readBits64( 64 );
         if ( reader.hasOverflowed() )
             return LayoutReadResult::Truncated;
         if ( schemaHash != getSchemaHash( schema ) )
