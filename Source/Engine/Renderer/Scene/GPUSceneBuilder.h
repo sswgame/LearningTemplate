@@ -10,6 +10,7 @@
 #include "Core/Concurrency/Queue/SharedVectorPool.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
@@ -416,6 +417,10 @@ namespace sw
             int32 _renderQueue{ 0 };
             /** @brief 불투명 그리기 띠입니다(`Material::getOpaqueDrawBand`). 차례보다 앞선 첫 키이고, 차례와 같이 머티리얼마다 하나라 비교에는 넣지 않는다. */
             OpaqueDrawBand _drawBand{ OpaqueDrawBand::Ordinary };
+            /** @brief 머티리얼의 에셋 id 해시입니다(`Material::getAssetIDHash`). 머티리얼 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
+            uint64 _materialOrder{ 0 };
+            /** @brief 메시의 에셋 id 해시입니다(`Mesh::getSourceAssetHash`). 메시 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
+            uint64 _meshOrder{ 0 };
             /** @brief 메시, 머티리얼, 인스턴스, 퍼뮤테이션, 컬 반전이 같은지 비교합니다. */
             bool operator==( const SortKey& other ) const
             {
@@ -431,10 +436,12 @@ namespace sw
                 return Hash::compute<HashAlgorithm::Local>( _pMesh, sectionKey, _pMaterial, _pInstance, _permutationHash, flagKey );
             }
             /**
-             * @brief 나누기 정렬의 순위 앞 키(띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자)로 @p other 와 견줍니다. 앞이면 음수, 뒤면 양수, 같으면 0 입니다.
-             * @details 0 이면 순서는 순위(머티리얼 · 메시 · 인스턴스를 처음 쓴 칸)가 정한다(`SortEntry::isDrawnBefore`).
+             * @brief 실행과 무관한 값(띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자 → 머티리얼 에셋 → 메시 에셋 → 구간)으로 @p other 와 견줍니다. 앞이면 음수, 뒤면 양수입니다.
+             * @details 0 이면 값으로는 가를 수 없다 — 같은 키이거나, 에셋 해시가 같은 다른 머티리얼 · 메시(절차 생성은 0), 인스턴스만 다른 키다. 그 차례는 순위(그 주소를 처음 쓴 칸)가
+             *          정하고(`SortEntry::isDrawnBefore`), 순위는 구성원이 드나들면 바뀌므로 구성원 고치기는 그 주소를 건드리면 다시 나눈다(`_setRankTieAddress`).
+             *          언리얼 FMeshDrawCommand 정렬 키의 상태 순서 · 유니티 SRP Batcher 의 셰이더 → 머티리얼 순서와 같은 자리이고, 주소 대신 에셋 id 를 써 실행마다 같다.
              */
-            int32 compareStateOrder( const SortKey& other ) const
+            int32 compareDrawOrder( const SortKey& other ) const
             {
                 if ( _drawBand != other._drawBand )
                     return _drawBand < other._drawBand ? -1 : 1;
@@ -446,6 +453,18 @@ namespace sw
                     return _bReverseCulling < other._bReverseCulling ? -1 : 1;
                 if ( _bStaticShadowCaster != other._bStaticShadowCaster )
                     return _bStaticShadowCaster < other._bStaticShadowCaster ? -1 : 1;
+                if ( _materialOrder != other._materialOrder )
+                    return _materialOrder < other._materialOrder ? -1 : 1;
+                if ( _pMaterial != other._pMaterial )
+                    return 0;
+                if ( _meshOrder != other._meshOrder )
+                    return _meshOrder < other._meshOrder ? -1 : 1;
+                if ( _pMesh != other._pMesh )
+                    return 0;
+                if ( _sectionFirstIndex != other._sectionFirstIndex )
+                    return _sectionFirstIndex < other._sectionFirstIndex ? -1 : 1;
+                if ( _sectionIndexCount != other._sectionIndexCount )
+                    return _sectionIndexCount < other._sectionIndexCount ? -1 : 1;
                 return 0;
             }
         };
@@ -477,14 +496,15 @@ namespace sw
                 const auto it = _mapKeyToBatch.find( key );
                 return it != _mapKeyToBatch.end() ? it->second : constant::invalid_index::kUint32;
             }
-            /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. */
-            void replaceMesh( uint32 batchIndex, Mesh* pMesh )
+            /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. @p meshOrder 는 새 메시의 에셋 해시입니다. */
+            void replaceMesh( uint32 batchIndex, Mesh* pMesh, uint64 meshOrder )
             {
                 SortKey&   key = _listKey[batchIndex];
                 const auto it  = _mapKeyToBatch.find( key );
                 if ( it != _mapKeyToBatch.end() && it->second == batchIndex )
                     _mapKeyToBatch.erase( it );
-                key._pMesh = pMesh;
+                key._pMesh     = pMesh;
+                key._meshOrder = meshOrder;
                 if ( pMesh != nullptr )
                     _mapKeyToBatch.emplace( key, batchIndex );
             }
@@ -507,9 +527,9 @@ namespace sw
         };
 
         /**
-         * @brief 불투명 정렬 항목입니다. 같은 띠 · 차례 · 퍼뮤테이션 안에서는 머티리얼 · 메시 · 인스턴스를 처음 쓴 후보 칸 번호로 줄 세운다.
+         * @brief 불투명 정렬 항목입니다. 키의 값(`SortKey::compareDrawOrder`)으로 줄 세우고, 값이 같은 다른 머티리얼 · 메시 · 인스턴스는 그 주소를 처음 쓴 후보 칸 번호(순위)로 가른다.
          * @details 포인터 값으로 줄 세우면 힙 주소가 프로세스마다 달라 그리기 순서가 실행마다 바뀐다. 그러면 맞닿은 면(같은 깊이)에서 어느 물체가 이기는지가 달라져
-         *          같은 장면이 프로세스마다 다른 화소를 낸다. 칸 번호는 등록 순서라 실행마다 같다.
+         *          같은 장면이 프로세스마다 다른 화소를 낸다. 순위는 구성원에 따라 바뀌므로 에셋 id 해시가 먼저다(구성원 고치기가 배치 차례를 그대로 둘 수 있다).
          */
         struct SortEntry
         {
@@ -520,23 +540,19 @@ namespace sw
             uint32  _instanceRank{ 0 };
 
             /**
-             * @brief 불투명 나누기 정렬 순서입니다. 띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자 → 머티리얼 순위 → 메시 순위 → 구간 → 인스턴스 순위 → 칸 번호. 전순서다.
-             * @details 키의 포인터 칸은 보지 않는다(순위가 대신한다). 같은 키는 여전히 이웃해 멀티 드로우 묶음 길이는 그대로다.
-             *          정렬 루프가 원소마다 부르므로 헤더에 둔다(인라인).
+             * @brief 불투명 나누기 정렬 순서입니다. 띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자 → 머티리얼 에셋 → 머티리얼 순위 → 메시 에셋 → 메시 순위 → 구간 → 인스턴스 순위 → 칸 번호. 전순서다.
+             * @details 키의 포인터 값은 보지 않는다. `compareDrawOrder` 가 0 을 내는 자리마다 앞 순위부터 다르다(다른 머티리얼이면 머티리얼 순위, 같은 머티리얼의 다른 메시면 메시 순위).
+             *          같은 키는 여전히 이웃해 멀티 드로우 묶음 길이는 그대로다. 정렬 루프가 원소마다 부르므로 헤더에 둔다(인라인).
              */
             static bool isDrawnBefore( const SortEntry& entryA, const SortEntry& entryB )
             {
-                const int32 stateOrder = entryA._key.compareStateOrder( entryB._key );
-                if ( stateOrder != 0 )
-                    return stateOrder < 0;
+                const int32 drawOrder = entryA._key.compareDrawOrder( entryB._key );
+                if ( drawOrder != 0 )
+                    return drawOrder < 0;
                 if ( entryA._materialRank != entryB._materialRank )
                     return entryA._materialRank < entryB._materialRank;
                 if ( entryA._meshRank != entryB._meshRank )
                     return entryA._meshRank < entryB._meshRank;
-                if ( entryA._key._sectionFirstIndex != entryB._key._sectionFirstIndex )
-                    return entryA._key._sectionFirstIndex < entryB._key._sectionFirstIndex;
-                if ( entryA._key._sectionIndexCount != entryB._key._sectionIndexCount )
-                    return entryA._key._sectionIndexCount < entryB._key._sectionIndexCount;
                 if ( entryA._instanceRank != entryB._instanceRank )
                     return entryA._instanceRank < entryB._instanceRank;
                 return entryA._srcIdx < entryB._srcIdx;
@@ -621,6 +637,13 @@ namespace sw
         void populateMeshesFromScene( Scene* pScene, const float3& cameraPos );
         /** @brief 레지스트리 칸 @p slot 의 후보가 실렸는지 반환합니다(후보 번호 = 칸 번호, 실리지 않은 칸은 구멍). */
         bool isCandidateIncluded( uint32 slot ) const { return slot < _listPrimitiveToCandidate.size() && _listPrimitiveToCandidate[slot] != kInvalidCandidateIndex; }
+        /** @brief 키 @p key 의 머티리얼 · 메시 · 인스턴스 중 지난 나누기에서 순위가 차례를 가른 주소가 있으면 true 입니다(`_setRankTieAddress`). */
+        bool isRankTieKey( const SortKey& key ) const
+        {
+            const auto isTied = [this]( const void* pAddress )
+            { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); };
+            return _setRankTieAddress.empty() == false && ( isTied( key._pMaterial ) || isTied( key._pMesh ) || isTied( key._pInstance ) );
+        }
         /** @brief 더티 칸만 제자리에서 다시 채웁니다(더하기 · 지우기 · 실릴지 바뀜도 그 칸만 고친다). 칸이 번호 공간 밖이면 되돌리고 `_bPartialDone == false` 입니다. */
         [[nodiscard]] MeshCollectResult collectDirtyCandidatesInPlace( const MeshCollectInput& input );
         /** @brief 모든 슬롯을 다시 채우고(임계값을 넘으면 병렬) 지난 프레임과 칸마다 비교한 뒤 칸 표를 새로 씁니다(후보 번호 = 칸 번호). */
@@ -857,6 +880,12 @@ namespace sw
         unordered_map<uint64, Material*> _mapShaderRepresentative;
         /** @brief 재구축 중 머티리얼 · 메시 · 인스턴스 주소를 처음 쓴 후보 칸 번호입니다(`SortEntry` 의 순위). */
         unordered_map<const void*, uint32> _mapScratchFirstSlot;
+        /**
+         * @brief 지난 나누기에서 순위가 차례를 가른 머티리얼 · 메시 · 인스턴스 주소입니다(에셋 해시가 같은 다른 주소 — `SortKey::compareDrawOrder` 가 0).
+         * @details 순위는 그 주소를 처음 쓴 칸이라 구성원이 드나들면 바뀐다. 구성원 고치기는 배치 차례를 그대로 두므로 이 주소를 쓰는 칸이 드나들면 다시 나눈다.
+         *          찾기만 하고 돌지 않는다(주소 순회가 차례에 닿지 않는다).
+         */
+        unordered_set<const void*> _setRankTieAddress;
         /**
          * @brief 후보 인덱스에서 마지막 방출이 그 후보에 준 머티리얼 원소 인덱스를 찾는 배열입니다.
          * @details 원소 인덱스는 (머티리얼, 인스턴스) 쌍에 영속적이라 배치 키가 그대로인 프레임에는 다시 묻지 않아도 된다.

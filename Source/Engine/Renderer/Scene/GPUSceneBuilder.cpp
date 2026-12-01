@@ -337,6 +337,33 @@ namespace sw
             // (보통 머티리얼은 모두 띠 0 · 차례 0 이라 이득을 잃지 않는다).
             VectorUtil::sort( _listScratchOpaqueEntry, &SortEntry::isDrawnBefore );
         }
+        // 값으로 갈리지 않아 순위가 가른 이웃의 주소를 적는다. 같은 값의 다른 주소는 정렬 뒤 이웃해 있으므로 이웃만 보면 모두 잡힌다.
+        _setRankTieAddress.clear();
+        for ( size_t entryIndex = 1; entryIndex < _listScratchOpaqueEntry.size(); ++entryIndex )
+        {
+            const SortKey& keyA = _listScratchOpaqueEntry[entryIndex - 1]._key;
+            const SortKey& keyB = _listScratchOpaqueEntry[entryIndex]._key;
+            if ( keyA.compareDrawOrder( keyB ) != 0 )
+                continue;
+            const void* pAddressA = keyA._pInstance;
+            const void* pAddressB = keyB._pInstance;
+            if ( keyA._pMaterial != keyB._pMaterial )
+            {
+                pAddressA = keyA._pMaterial;
+                pAddressB = keyB._pMaterial;
+            }
+            else if ( keyA._pMesh != keyB._pMesh )
+            {
+                pAddressA = keyA._pMesh;
+                pAddressB = keyB._pMesh;
+            }
+            else if ( keyA._pInstance == keyB._pInstance )
+            {
+                continue; // 같은 키(한 배치)
+            }
+            _setRankTieAddress.insert( pAddressA );
+            _setRankTieAddress.insert( pAddressB );
+        }
         // 배치 방출은 불투명과 투명이 같은 함수를 쓰고, 그 함수는 후보 인덱스 배열을 받는다. 그래서 정렬된 항목에서 인덱스만 뽑아 둔다.
         _bPartitionStale = SW_FALSE;
         _listScratchOpaqueIdx.resize( _listScratchOpaqueEntry.size() );
@@ -380,9 +407,10 @@ namespace sw
             GPUMeshBatch&        batch      = listBatch[batchIndex];
             batch._mesh                     = candidate._mesh; // 소유권은 후보의 것을 함께 싣는다(`emitBatch` 와 같다)
             if ( batchIndex < _opaqueBatchKey.size() )
-                _opaqueBatchKey.replaceMesh( batchIndex, candidate._mesh.get() );
-            batch._indexCount                         = candidate._sectionIndexCount > 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
-            _listScratchOpaqueEntry[slot]._key._pMesh = candidate._mesh.get();
+                _opaqueBatchKey.replaceMesh( batchIndex, candidate._mesh.get(), candidate._mesh->getSourceAssetHash() );
+            batch._indexCount                             = candidate._sectionIndexCount > 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
+            _listScratchOpaqueEntry[slot]._key._pMesh     = candidate._mesh.get();
+            _listScratchOpaqueEntry[slot]._key._meshOrder = candidate._mesh->getSourceAssetHash();
         }
         SW_PROFILE_COUNT( "GT.GPUScene.build.meshSwapCount", _listMeshSwapCandidate.size() );
         return true;
@@ -391,16 +419,19 @@ namespace sw
     GPUSceneBuilder::SortKey GPUSceneBuilder::makeOpaqueSortKey( const DrawCandidate& candidate )
     {
         // 합치기가 켜져 있으면 같은 퍼뮤테이션은 머티리얼과 인스턴스가 달라도 한 키다. 파라미터는 원소 인덱스로 읽는다.
+        Material* pKeyMaterial = batchKeyMaterial( candidate._material.get(), candidate._permutationHash );
         return SortKey{ candidate._mesh.get(),
                         candidate._sectionFirstIndex,
                         candidate._sectionIndexCount,
-                        batchKeyMaterial( candidate._material.get(), candidate._permutationHash ),
+                        pKeyMaterial,
                         _bMergeAcrossMaterials != SW_FALSE ? nullptr : candidate._instance.get(),
                         candidate._permutationHash,
                         candidate._bReverseCulling,
                         candidate._bStaticShadowCaster,
                         getCandidateRenderQueue( candidate ),
-                        candidate._material != nullptr ? candidate._material->getOpaqueDrawBand() : OpaqueDrawBand::Ordinary };
+                        candidate._material != nullptr ? candidate._material->getOpaqueDrawBand() : OpaqueDrawBand::Ordinary,
+                        pKeyMaterial != nullptr ? pKeyMaterial->getAssetIDHash() : 0u,
+                        candidate._mesh != nullptr ? candidate._mesh->getSourceAssetHash() : 0u };
     }
 
     void GPUSceneBuilder::appendDirtySlot( uint32 slot, bool& ioTooManyRuns )
@@ -445,14 +476,15 @@ namespace sw
             if ( bInOpaque == false )
                 return false;
             const uint32 batchIndex = listPrevious[candidateIndex]._meshBatchIndex;
-            if ( batchIndex >= opaqueBatchCount || _listScratchBatchCount[batchIndex] == 0u )
+            if ( batchIndex >= opaqueBatchCount || _listScratchBatchCount[batchIndex] == 0u || isRankTieKey( _opaqueBatchKey[batchIndex] ) )
                 return false;
             --_listScratchBatchCount[batchIndex];
             _membershipPatch.markLeave( candidateIndex );
         }
         // 처음 보는 키는 불투명 배치 끝(투명 꼬리 앞)에 새 배치로 붙인다 — 배치 번호가 밀리지 않아 다른 칸이 그대로다(언리얼 GPUScene 은 바뀐 프리미티브의 드로우 명령만
-        // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 끝에 붙이는 것은 다시 나누기도 끝에 놓을 키뿐이다(순위 앞 키가 끝 배치보다 뒤).
-        // 같으면 순위가 정해 끝이 아닐 수 있으므로 다시 나눈다 — 붙이면 머티리얼이 준비된(비동기 도착) 차례가 배치 차례로 남아 실행마다 그리기 차례가 갈린다. LOD 그룹(단계 배치가 따라붙는다)도 다시 나눈다.
+        // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 끝에 붙이는 것은 다시 나누기도 끝에 놓을 키뿐이다(값으로 끝 배치보다 뒤, `compareDrawOrder`).
+        // 값이 같으면 순위가 정해 끝이 아닐 수 있으므로 다시 나눈다. 붙이면 머티리얼이 준비된(비동기 도착) 차례가 배치 차례로 남아 실행마다 그리기 차례가 갈린다. LOD 그룹(단계 배치가 따라붙는다)도 다시 나눈다.
+        // 순위가 가른 주소(`_setRankTieAddress`)를 쓰는 칸이 드나들면 그 순위가 바뀔 수 있어 다시 나눈다(빠지는 칸은 위에서 본다).
         const SortKey* pLastHeadKey = _opaqueBatchKey.findLastHeadKey();
         SortKey        tailKey      = pLastHeadKey != nullptr ? *pLastHeadKey : SortKey{};
         bool           bHasTail     = pLastHeadKey != nullptr;
@@ -464,6 +496,8 @@ namespace sw
             const DrawCandidate& candidate  = _listScratchCandidate[candidateIndex];
             const SortKey        key        = makeOpaqueSortKey( candidate );
             uint32               batchIndex = _opaqueBatchKey.find( key );
+            if ( isRankTieKey( key ) )
+                return false;
             // shortcut: 이번 고치기에서 새로 붙일 배치는 하나씩 훑는다 — 한 빌드에 처음 보는 키는 몇 개뿐이다(퍼뮤테이션 하나를 켜면 키 하나). 수백이 되면 맵에 함께 넣는다.
             for ( uint32 fresh = 0; fresh < _listScratchFreshBatchHead.size() && batchIndex == kInvalidCandidateIndex; ++fresh )
             {
@@ -472,7 +506,7 @@ namespace sw
             }
             if ( batchIndex == kInvalidCandidateIndex )
             {
-                const bool bCanAppend = candidate._lodContentID.isValid() == false && ( bHasTail == false || key.compareStateOrder( tailKey ) > 0 );
+                const bool bCanAppend = candidate._lodContentID.isValid() == false && ( bHasTail == false || key.compareDrawOrder( tailKey ) > 0 );
                 if ( bCanAppend == false )
                     return false; // 끝에 붙이면 그리기 순서가 틀리거나 LOD 단계 배치가 필요하다 — 다시 나눈다
                 batchIndex = opaqueBatchCount + static_cast<uint32>( _listScratchFreshBatchHead.size() );

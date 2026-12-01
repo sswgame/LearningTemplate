@@ -167,6 +167,7 @@ namespace sw
 
     Mesh::Mesh( const CreateKey&, MeshCPUAccess cpuAccess, AssetID sourceAsset ) noexcept
         : _sourceAsset{ std::move( sourceAsset ) }
+        , _sourceAssetHash{ _sourceAsset.isEmpty() ? 0u : Hash::compute( _sourceAsset.view(), TextCase::IgnoreCase ) }
         , _cpuAccess{ cpuAccess }
         , _renderData{ make_unique<MeshRenderData>( *this ) }
     {
