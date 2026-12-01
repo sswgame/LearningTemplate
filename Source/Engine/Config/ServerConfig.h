@@ -62,7 +62,7 @@ namespace sw
         string _secretEnvironment{};
         /**
          * @brief 개발 · 테스트 전용 링크 지연(밀리초)입니다. 0 보다 크면 이 캐시로 보내는 바이트마다 이만큼 늦춰 한 기계에서 먼 캐시 서버를 흉내 낸다(언리얼 `PktLag` 자리).
-         * @details 배포 구성에서 0 이 아니면 캐시를 만들지 않고 기동을 멈춘다. 언리얼도 망 흉내를 배포에서 뺀다(`DO_ENABLE_NET_TEST`).
+         * @details 늦출 링크가 없는 `memory` 드라이버이거나 배포 구성이면서 0 이 아니면 기동을 멈춘다. 언리얼도 망 흉내를 배포에서 뺀다(`DO_ENABLE_NET_TEST`).
          */
         PROPERTY( Min = 0, Max = 10000 )
         Duration _linkDelayMs{};

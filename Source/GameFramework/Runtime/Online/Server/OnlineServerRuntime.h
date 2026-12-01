@@ -41,10 +41,9 @@ namespace sw
         /** @brief 서버 설정의 `memory` 드라이버 이름입니다(저장소 · 캐시 공통). 그 런타임 안에서만 나눠 쓰는 메모리 구현을 서버 조립이 직접 만든다. */
         static constexpr const utf8* kMemoryDriverName = "memory";
 
-        string   _driver{};     ///< 필수. 프로세스 안 저장소도 `kMemoryDriverName` 이라고 적는다 - 비면 런타임이 기동을 멈춘다
-        string   _connection{}; ///< 저장소의 접속 문자열 · 캐시의 엔드포인트
-        string   _secret{};     ///< 런타임이 드라이버에 넘긴 뒤 비운다
-        Duration _linkDelay{};  ///< 캐시 링크의 개발 지연(`ServerCacheEntry::_linkDelayMs`). 저장소는 쓰지 않는다
+        string _driver{};     ///< 필수. 프로세스 안 저장소도 `kMemoryDriverName` 이라고 적는다 - 비면 런타임이 기동을 멈춘다
+        string _connection{}; ///< 저장소의 접속 문자열 · 캐시의 엔드포인트
+        string _secret{};     ///< 런타임이 드라이버에 넘긴 뒤 비운다
     };
 } // namespace sw
 
@@ -56,6 +55,7 @@ namespace sw
         OnlineServerConfig      _config{};
         OnlineServerStoreConfig _store{};
         OnlineServerStoreConfig _cache{};
+        Duration                _cacheLinkDelay{};                                    ///< 캐시 링크의 개발 지연(`ServerCacheEntry::_linkDelayMs`). 저장소 링크에는 이 칸이 없다
         NetAddress              _listenAddress{ NetAddress::makeLoopback( 0 ) };      ///< 포트 0 = 아무 포트(`getListenPort`)
         NetAddress              _adminListenAddress{ NetAddress::makeLoopback( 0 ) }; ///< `_bAdminListener` 일 때 GM 리슨이 받을 주소
         string                  _tlsCertificateFile{};                                ///< `_bTLS` 일 때. 둘 다 비면 Dev 만 개발용 인증서
