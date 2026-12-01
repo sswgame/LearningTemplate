@@ -631,10 +631,10 @@ namespace sw
         return capture();
     }
 
-    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size )
+    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅.
-        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size );
+        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
         if ( result.has_value() == false )
         {
             // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.
@@ -647,10 +647,10 @@ namespace sw
         return result;
     }
 
-    bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes )
+    bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         if ( inBytes.empty() )
             return false;
-        return readStateEnvelope( purpose, inBytes.data(), static_cast<uint32>( inBytes.size() ) ).has_value();
+        return readStateEnvelope( purpose, inBytes.data(), static_cast<uint32>( inBytes.size() ), pOutMapObjectID ).has_value();
     }
 } // namespace sw

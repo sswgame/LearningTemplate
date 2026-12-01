@@ -371,7 +371,7 @@ namespace sw
     }
 
     expected<void, SnapshotRestoreFailure> GameStateSnapshot::readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
-                                                                            uint32 size )
+                                                                            uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         const unexpected<SnapshotRestoreFailure> rejected{ SnapshotRestoreFailure::Rejected };
 
@@ -458,6 +458,8 @@ namespace sw
             if ( pObject != nullptr )
                 ComponentStateCodec::restoreObject( *pObject, state._bytes );
         }
+        if ( pOutMapObjectID != nullptr )
+            *pOutMapObjectID = std::move( mapObjectID );
         return {}; // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
     }
 

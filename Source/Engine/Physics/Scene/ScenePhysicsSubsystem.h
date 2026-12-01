@@ -238,8 +238,9 @@ namespace sw
          * @brief `writeSimulationState` 의 바이트를 받습니다. 누적기 · 스텝 수는 바로 되돌리고, 3D 상태는 다음 `step` 에서 바디가 다시 선 뒤(`FrameBegin` 그룹 뒤, 첫 스텝 앞) 되돌립니다.
          * @details 씬 스냅샷 복원(`GameStateSnapshot::readEnvelope`)이 씬을 비운 다음에 부른다 — 비우기가 누적기를 0 으로 돌리고 바디는 컴포넌트가 다음 물리 프레임에 짓는다.
          *          바이트가 잘렸으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다.
+         * @param mapObjectID 그 스냅샷 복원이 낸 찍을 때 오브젝트 id → 지금 id 표. 다른 실행의 키는 id 가 새로 매겨져 바디 사용자 값을 이 표로 옮긴다.
          */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes );
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID );
         /**
          * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`PhysicsReadScope`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
          * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
@@ -453,6 +454,7 @@ namespace sw
         uint64                                                  _contactLogCount;                    ///< 기록한 누계(다음 칸은 `% kContactLogCapacity`)
         uint64                                                  _stepCount;
         vector<uint8>                                           _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
+        unordered_map<uint64, uint64>                           _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
         unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
         uint32                                                  _openReadScopeCount;       ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
         DebrisBudget                                            _debrisBudget;
