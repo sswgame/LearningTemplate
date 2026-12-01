@@ -286,8 +286,8 @@ namespace sw::editor
             if ( boneIndex >= listModel.size() || boneIndex >= skeleton.getBoneCount() )
                 continue;
             const float3 position = float3::transform( listModel[boneIndex].getTranslation(), world );
-            queue.drawSphere( position, Internal::kMarkerRadius, color, 0.0f, category );
-            queue.drawText( position, skeleton.getBone( boneIndex )._name.c_str(), color, 0.0f, category );
+            queue.drawSphere( position, Internal::kMarkerRadius, color, Duration::zero(), category );
+            queue.drawText( position, skeleton.getBone( boneIndex )._name.c_str(), color, Duration::zero(), category );
         }
     }
 } // namespace sw::editor

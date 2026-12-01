@@ -46,8 +46,8 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ItemsBecomeVisibleAtFrameEndAndOneFra
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawSphere( float3{}, 1.0f, kWhite, 0.25f );
-    queue.drawText( float3{}, "hp 10", kWhite, 0.25f );
+    queue.drawSphere( float3{}, 1.0f, kWhite, Duration::fromSeconds( 0.25f ) );
+    queue.drawText( float3{}, "hp 10", kWhite, Duration::fromSeconds( 0.25f ) );
 
     for ( uint32 frameIndex = 0; frameIndex < 2; ++frameIndex )
     {
@@ -75,8 +75,8 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawLine( float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, 1.0f, "AI" );
-    queue.drawLine( float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, 1.0f );
+    queue.drawLine( float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ), "AI" );
+    queue.drawLine( float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ) );
 
     vector<hashed_string> listCategory;
     queue.collectCategories( listCategory );
@@ -154,7 +154,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, ArrowHasAShaftAndAPlanarHead )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawArrow( float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, kWhite, 0.0f, "Nav" );
+    queue.drawArrow( float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Nav" );
     queue.drawArrow( float3{ 1.0f, 1.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f }, kWhite ); // 길이 0 은 넣지 않는다
     queue.endFrame( 0.0f );
     const vector<DebugLine>& listLine = queue.getVisibleLines();
@@ -185,11 +185,11 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, AbsoluteShapesFollowTheWorldOrigin )
     queue.drawLine( origin, sw::AbsolutePosition{
                                 sw::float3{ 1001.0f, 2.0f, -2000.0f }
     },
-                    sw::AbsolutePosition{ sw::float3{ 1003.0f, 2.0f, -2000.0f } }, color, 10.0f );
+                    sw::AbsolutePosition{ sw::float3{ 1003.0f, 2.0f, -2000.0f } }, color, sw::Duration::fromSeconds( 10.0f ) );
     queue.drawSphere( origin, sw::AbsolutePosition{
                                   sw::float3{ 1000.0f, 0.0f, -1995.0f }
     },
-                      1.0f, color, 10.0f );
+                      1.0f, color, sw::Duration::fromSeconds( 10.0f ) );
     queue.endFrame( 0.0f );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );

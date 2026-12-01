@@ -94,17 +94,17 @@ namespace sw
         void setEnabled( bool bEnabled );
         bool isEnabled() const { return _bEnabled == SW_TRUE; }
         /** @brief 남길 시간(초)입니다. 줄이면 오래된 것부터 버립니다. */
-        void    setWindowSeconds( float32 seconds );
-        float32 getWindowSeconds() const { return _windowSeconds; }
+        void     setWindowSeconds( Duration seconds );
+        Duration getWindowSeconds() const { return _windowSeconds; }
 
         /**
          * @brief 프로세스 전체의 기록 요청입니다(`-gv_animationRewind` · `-gv_animationRewindSeconds` — 콘솔 `anim.rewind` · 에디터 패널이 바꾼다).
          *        씬마다 있는 기록기가 평가 앞에서 따릅니다(`syncWithRequest`).
          */
-        static void    setRecordingRequested( bool bRecord );
-        static bool    isRecordingRequested();
-        static void    setRequestedWindowSeconds( float32 seconds );
-        static float32 getRequestedWindowSeconds();
+        static void     setRecordingRequested( bool bRecord );
+        static bool     isRecordingRequested();
+        static void     setRequestedWindowSeconds( Duration seconds );
+        static Duration getRequestedWindowSeconds();
         /** @brief 요청과 다르면 켜고 끄고 창을 맞춥니다. */
         void syncWithRequest();
         /** @brief 프레임을 마칩니다 — 창 밖을 버리고 시계를 흘립니다(평가 한 번에 한 번, 기록 뒤). */
@@ -152,7 +152,7 @@ namespace sw
         vector<AnimationRewindTrack> _listTrack;
         float64                      _clock;
         float64                      _scrubTime;
-        float32                      _windowSeconds;
+        Duration                     _windowSeconds;
         uint8                        _bEnabled   : 1;
         uint8                        _bScrubbing : 1;
         [[maybe_unused]] uint8       _reserved   : 6;
