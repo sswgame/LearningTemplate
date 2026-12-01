@@ -31,14 +31,14 @@ namespace sw
         , _sightRange{ 12.0f }
         , _loseSightRange{ 14.0f }
         , _sightHalfAngle{ Radians::fromDegrees( 60.0f ) }
-        , _memoryDuration{ 2.0f }
+        , _memoryDurationSeconds{ Duration::fromSeconds( 2 ) }
         , _wallName{}
         , _gridOrigin{ -16.0f, 0.0f, -16.0f }
         , _gridSize{ 32 }
         , _gridCellSize{ 1.0f }
         , _lockMaxDistance{ 9.0f }
         , _lockBreakDistance{ 10.0f }
-        , _lockLostSightGrace{ 0.5f }
+        , _lockLostSightGraceSeconds{ Duration::fromMilliseconds( 500 ) }
         , _seenTarget{}
         , _heardTarget{}
         , _lockedTarget{}
@@ -71,14 +71,14 @@ namespace sw
         sense._sightRange     = _sightRange;
         sense._loseSightRange = _loseSightRange;
         sense._sightHalfAngle = _sightHalfAngle.radians();
-        sense._memoryDuration = _memoryDuration;
+        sense._memoryDuration = static_cast<float32>( _memoryDurationSeconds.toSeconds() );
         _perception.setSettings( sense );
         _perception.clearAll();
 
         LockOnSettings lockOn;
         lockOn._maxDistance    = _lockMaxDistance;
         lockOn._breakDistance  = _lockBreakDistance;
-        lockOn._lostSightGrace = _lockLostSightGrace;
+        lockOn._lostSightGrace = static_cast<float32>( _lockLostSightGraceSeconds.toSeconds() );
         _lockOn.setSettings( lockOn );
         _lockOn.release();
         return true;

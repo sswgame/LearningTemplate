@@ -56,7 +56,7 @@ namespace sw
         : _player{}
         , _walkThreshold{ 0.4f }
         , _runThreshold{ 3.0f }
-        , _hitPause{ 0.45f }
+        , _hitPauseSeconds{ Duration::fromMilliseconds( 450 ) }
         , _turnRate{ 10.0f }
         , _layerBlendRate{ 10.0f }
         , _leftFootBone{} // 스켈레톤마다 다르다 — 프리팹이 적는다(없으면 발 속도 측정이 오류를 남긴다)
@@ -264,7 +264,7 @@ namespace sw
             _lastHitReaction = pose._hitReactionCount;
             if ( bAlive )
             {
-                _hitTimer.start( _hitPause );
+                _hitTimer.start( static_cast<float32>( _hitPauseSeconds.toSeconds() ) );
                 pAnimator->getParameters().setTrigger( hashed_string( ShooterAnimationParameter::kHit ) );
             }
         }

@@ -5,6 +5,7 @@
  *          잊거나 멀어지면 바로 풀린다. 시나리오: `game/playground/automation/perception.scenario.xml` · `lockon.scenario.xml`(무대 maps/guarddemo).
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -66,8 +67,8 @@ namespace sw
         float32 _loseSightRange;
         PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle" )
         Radians _sightHalfAngle;
-        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Units = s )
-        float32 _memoryDuration;
+        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0 )
+        Duration _memoryDurationSeconds;
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
         hashed_string _wallName;
         PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m )
@@ -80,8 +81,8 @@ namespace sw
         float32 _lockMaxDistance;
         PROPERTY( Category = "Lock On", DisplayName = "Break Distance", Min = 0.01, Units = m )
         float32 _lockBreakDistance;
-        PROPERTY( Category = "Lock On", DisplayName = "Lost Sight Grace", Min = 0.0, Units = s )
-        float32 _lockLostSightGrace;
+        PROPERTY( Category = "Lock On", DisplayName = "Lost Sight Grace", Min = 0.0 )
+        Duration _lockLostSightGraceSeconds;
 
         PROPERTY( RuntimeState )
         hashed_string _seenTarget; ///< 지금 보이는 대상 가운데 가장 가까운 것(없으면 빈 이름)

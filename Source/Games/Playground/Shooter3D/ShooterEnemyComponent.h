@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -92,7 +93,7 @@ namespace sw
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
         HealthReading getHealthReading() const;
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
-        bool              isRemovable() const { return isDead() && _phaseTime >= _corpseTime; }
+        bool              isRemovable() const { return isDead() && _phaseTime >= static_cast<float32>( _corpseSeconds.toSeconds() ); }
         ShooterEnemyPhase getPhase() const { return _phase; }
         float32           getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
@@ -145,18 +146,18 @@ namespace sw
         float32 _stopFraction;
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Tooltip = "Damage per swing that lands", Min = 0.0 )
         float32 _damage;
-        PROPERTY( Category = "Enemy", DisplayName = "Attack Interval", Tooltip = "Seconds between swings", Min = 0.0, Units = s )
-        float32 _attackInterval;
+        PROPERTY( Category = "Enemy", DisplayName = "Attack Interval", Tooltip = "Seconds between swings", Min = 0.0 )
+        Duration _attackIntervalSeconds;
         PROPERTY( Category = "Enemy", DisplayName = "Attack Hit Event", Tooltip = "Gameplay event (notify table) the swing clip sends when the blade lands" )
         hashed_string _attackHitEvent;
-        PROPERTY( Category = "Enemy", DisplayName = "Attack Length", Tooltip = "Seconds the swing locks movement", Min = 0.0, Units = s )
-        float32 _attackLength;
-        PROPERTY( Category = "Enemy", DisplayName = "Rise Time", Tooltip = "Seconds spent rising from the ground before chasing", Min = 0.0, Units = s )
-        float32 _riseTime;
-        PROPERTY( Category = "Enemy", DisplayName = "Stagger Time", Tooltip = "Seconds a hit stops the enemy", Min = 0.0, Units = s )
-        float32 _staggerTime;
-        PROPERTY( Category = "Enemy", DisplayName = "Corpse Time", Tooltip = "Seconds the body stays after collapsing", Min = 0.0, Units = s )
-        float32 _corpseTime;
+        PROPERTY( Category = "Enemy", DisplayName = "Attack Length", Tooltip = "Seconds the swing locks movement", Min = 0.0 )
+        Duration _attackLengthSeconds;
+        PROPERTY( Category = "Enemy", DisplayName = "Rise Time", Tooltip = "Seconds spent rising from the ground before chasing", Min = 0.0 )
+        Duration _riseSeconds;
+        PROPERTY( Category = "Enemy", DisplayName = "Stagger Time", Tooltip = "Seconds a hit stops the enemy", Min = 0.0 )
+        Duration _staggerSeconds;
+        PROPERTY( Category = "Enemy", DisplayName = "Corpse Time", Tooltip = "Seconds the body stays after collapsing", Min = 0.0 )
+        Duration _corpseSeconds;
         PROPERTY( Category = "Enemy", DisplayName = "Run Speed", Tooltip = "At or above this chase speed the run clip plays instead of the walk", Min = 0.0, Units = "m/s" )
         float32 _runSpeed;
         PROPERTY( Category = "Enemy", DisplayName = "Turn Rate", Tooltip = "How fast the body turns to the control yaw", Min = 0.0, Units = "rad/s" )

@@ -173,19 +173,19 @@ namespace sw
         , _listWeaponID{}
         , _eyeHeight{ 1.6f }
         , _maxHealth{ 100.0f }
-        , _regenDelay{ 4.0f }
+        , _regenDelaySeconds{ Duration::fromSeconds( 4 ) }
         , _regenPerSecond{ 6.0f }
-        , _downTime{ 2.5f }
+        , _downSeconds{ Duration::fromMilliseconds( 2500 ) }
         , _shotImpulse{ 30.0f }
         , _meleeDamage{ 25.0f }
         , _meleeImpulse{ 40.0f }
         , _meleeReach{ 2.2f }
         , _meleeRadius{ 0.15f }
         , _meleeArc{ Radians::fromRadians( 1.4f ) }
-        , _meleeDuration{ 0.25f }
-        , _hitEffectLifetime{ 0.12f }
+        , _meleeDurationSeconds{ Duration::fromMilliseconds( 250 ) }
+        , _hitEffectLifetimeSeconds{ Duration::fromMilliseconds( 120 ) }
         , _bodyDecalReach{ 2.5f }
-        , _tracerLifetime{ 0.07f }
+        , _tracerLifetimeSeconds{ Duration::fromMilliseconds( 70 ) }
         , _muzzleFlashColor{ 4.0f, 2.8f, 0.8f, 1.0f }
         , _landSound{}
         , _hitEnemySound{}
@@ -244,32 +244,32 @@ namespace sw
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
     {
         bindGameMode( source.getGameMode() );
-        _spawnPosition     = spawnPosition;
-        _bodyPrefab        = source._bodyPrefab;
-        _listWeaponID      = source._listWeaponID;
-        _eyeHeight         = source._eyeHeight;
-        _maxHealth         = source._maxHealth;
-        _regenDelay        = source._regenDelay;
-        _regenPerSecond    = source._regenPerSecond;
-        _downTime          = source._downTime;
-        _hitboxLayer       = source._hitboxLayer;
-        _shotImpulse       = source._shotImpulse;
-        _meleeDamage       = source._meleeDamage;
-        _meleeImpulse      = source._meleeImpulse;
-        _meleeReach        = source._meleeReach;
-        _meleeRadius       = source._meleeRadius;
-        _meleeArc          = source._meleeArc;
-        _meleeDuration     = source._meleeDuration;
-        _hitEffectLifetime = source._hitEffectLifetime;
-        _bodyDecalReach    = source._bodyDecalReach;
-        _tracerLifetime    = source._tracerLifetime;
-        _muzzleFlashColor  = source._muzzleFlashColor;
-        _landSound         = source._landSound;
-        _hitEnemySound     = source._hitEnemySound;
-        _hitCoverSound     = source._hitCoverSound;
-        _bRemoteBody       = SW_TRUE;
-        _bFirstPerson      = SW_FALSE;
-        _bViewWeaponSynced = SW_TRUE; // 손에 든 1인칭 총이 없다
+        _spawnPosition            = spawnPosition;
+        _bodyPrefab               = source._bodyPrefab;
+        _listWeaponID             = source._listWeaponID;
+        _eyeHeight                = source._eyeHeight;
+        _maxHealth                = source._maxHealth;
+        _regenDelaySeconds        = source._regenDelaySeconds;
+        _regenPerSecond           = source._regenPerSecond;
+        _downSeconds              = source._downSeconds;
+        _hitboxLayer              = source._hitboxLayer;
+        _shotImpulse              = source._shotImpulse;
+        _meleeDamage              = source._meleeDamage;
+        _meleeImpulse             = source._meleeImpulse;
+        _meleeReach               = source._meleeReach;
+        _meleeRadius              = source._meleeRadius;
+        _meleeArc                 = source._meleeArc;
+        _meleeDurationSeconds     = source._meleeDurationSeconds;
+        _hitEffectLifetimeSeconds = source._hitEffectLifetimeSeconds;
+        _bodyDecalReach           = source._bodyDecalReach;
+        _tracerLifetimeSeconds    = source._tracerLifetimeSeconds;
+        _muzzleFlashColor         = source._muzzleFlashColor;
+        _landSound                = source._landSound;
+        _hitEnemySound            = source._hitEnemySound;
+        _hitCoverSound            = source._hitCoverSound;
+        _bRemoteBody              = SW_TRUE;
+        _bFirstPerson             = SW_FALSE;
+        _bViewWeaponSynced        = SW_TRUE; // 손에 든 1인칭 총이 없다
     }
 
     void ShooterPlayerComponent::onBeginPlay()
@@ -282,7 +282,7 @@ namespace sw
         }
         HealthSettings settings;
         settings._maxHealth        = _maxHealth;
-        settings._healthRegenDelay = _regenDelay;
+        settings._healthRegenDelay = static_cast<float32>( _regenDelaySeconds.toSeconds() );
         settings._healthRegenRate  = _regenPerSecond;
         if ( _healthMachine.initialize( settings ) == false )
         {
@@ -433,7 +433,7 @@ namespace sw
         swing._eye          = computeAimOrigin();
         swing._yaw          = intent._controlYaw;
         swing._pitch        = intent._controlPitch;
-        swing._fraction     = MathUtil::min( _meleeElapsed / _meleeDuration, 1.0f );
+        swing._fraction     = MathUtil::min( _meleeElapsed / static_cast<float32>( _meleeDurationSeconds.toSeconds() ), 1.0f );
         swing._step         = commandTick;
         if ( swing._fraction >= 1.0f )
             _bMeleeActive = SW_FALSE;
@@ -891,7 +891,7 @@ namespace sw
                     effect._position = end;
                     effect._size     = pImpact->_effectSize;
                     effect._color    = pImpact->_effectColor;
-                    effect._lifetime = _hitEffectLifetime;
+                    effect._lifetime = static_cast<float32>( _hitEffectLifetimeSeconds.toSeconds() );
                     _listPendingEffect.push_back( effect );
                     if ( pImpact->_decal.empty() == false )
                         Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach );
@@ -1227,7 +1227,7 @@ namespace sw
             }
             for ( const TracerRequest& tracer : _listPendingTracer )
             {
-                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, _tracerLifetime );
+                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, static_cast<float32>( _tracerLifetimeSeconds.toSeconds() ) );
             }
         }
         _listPendingEffect.clear();
@@ -1248,7 +1248,7 @@ namespace sw
         if ( _bViewModeDirty == SW_TRUE )
             applyViewMode();
         updateHUD();
-        if ( _healthMachine.isAlive() == false && _downTimer >= _downTime && _bOut == SW_FALSE )
+        if ( _healthMachine.isAlive() == false && _downTimer >= static_cast<float32>( _downSeconds.toSeconds() ) && _bOut == SW_FALSE )
             finishDown( *pManager, pGameMode );
         // 접속한 매치의 끝은 서버가 정한다 — 서버가 센 처치 수로 끝내고 돌아간다.
         if ( _bServerOut == SW_TRUE && pGameMode != nullptr )
