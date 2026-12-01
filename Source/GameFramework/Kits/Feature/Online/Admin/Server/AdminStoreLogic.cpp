@@ -469,7 +469,7 @@ namespace sw
 
 namespace sw
 {
-    ServiceStoreResult AdminStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 /*nowMs*/ )
+    ServiceStoreResult AdminStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
     {
         ServiceTransaction transaction;
         transaction.erase( getRoleTable(), ServiceKeyUtil::makeHex64( accountID ) );

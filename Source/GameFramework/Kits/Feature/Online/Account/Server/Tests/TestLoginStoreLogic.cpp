@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64 kNowMs = 1700000000000ll;
+    constexpr UnixMilliseconds kNowMs{ 1700000000000ll };
 
     /** @brief 탈퇴 뒤 키트 훅의 가짜입니다. 처음 @p _conflictCount 번은 Conflict(덜 지움)를 내고 그 뒤 Ok 이며, 받은 계정을 적습니다. */
     class FakeAfterDeleteAccount final : public IAfterDeleteAccount
@@ -24,7 +24,7 @@ namespace
         mutable vector<AccountID> _listAccountID{};
         mutable int32             _conflictCount{ 1 };
 
-        ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& /*connection*/, AccountID accountID, int64 /*nowMs*/ ) const override
+        ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*nowMs*/ ) const override
         {
             _listAccountID.push_back( accountID );
             if ( _conflictCount > 0 )
@@ -141,7 +141,7 @@ namespace
         }
 
         /** @brief 비밀번호 로그인의 세 단계(읽기 → 해시 → 커밋)를 차례로 합니다. */
-        LoginServiceResult login( string_view name, string_view password, LoginGrant& outGrant, int64 nowMs = kNowMs )
+        LoginServiceResult login( string_view name, string_view password, LoginGrant& outGrant, UnixMilliseconds nowMs = kNowMs )
         {
             LoginStoreResult         result;
             LoginStoreLogic          logic( database, crypto, settings, ticketAuthority, result );
@@ -168,7 +168,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RegisterThenLogin )
     LoginGrant grant;
     SW_REQUIRE_TRUE( fixture.login( "ALICE_01", "correct horse", grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
-    SW_EXPECT_TRUE( grant._expiresAt > UnixMilliseconds{ kNowMs } );
+    SW_EXPECT_TRUE( grant._expiresAt > kNowMs );
 }
 
 /** @brief [LoginStoreLogicTest] 틀린 비밀번호와 없는 계정은 같은 결과(WrongCredentials)다 — 어느 쪽인지 알리지 않는다 */
@@ -296,8 +296,8 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Ivan_11", "correct horse" ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( fixture.registerAccount( "Judy_12", "correct horse" ) == LoginResult::Ok );
-    const int64    dueMs = kNowMs + fixture.settings._deletionGraceMs;
-    vector<uint64> listAccountID;
+    const UnixMilliseconds dueMs = kNowMs + fixture.settings._deletionGraceMs;
+    vector<uint64>         listAccountID;
     for ( const string_view name : { string_view( "Ivan_11" ), string_view( "Judy_12" ) } )
     {
         LoginGrant grant;
@@ -308,14 +308,14 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
         coins._journalKey += "/test.grant";
         coins._reason = "test.grant";
-        coins._time   = UnixMilliseconds{ kNowMs };
+        coins._time   = kNowMs;
         LedgerTransferResult coinsResult;
         SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-        int64            outDueMs = 0;
-        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNowMs, outDueMs ) == LoginResult::Ok );
-        SW_EXPECT_EQUAL( dueMs, outDueMs );
+        UnixMilliseconds outDue{ 0 };
+        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNowMs, outDue ) == LoginResult::Ok );
+        SW_EXPECT_TRUE( dueMs == outDue );
         AccountIdentity identity;
         SW_EXPECT_TRUE( logic.validateSession( grant._token, kNowMs + 1, identity ) != LoginResult::Ok ); // 예약이 세션을 끊었다
     }
@@ -324,7 +324,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     const vector<const IAfterDeleteAccount*> listHook{ &hook };
     LoginGrant                               ivanGrant;
     SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNowMs + 1000 ) == LoginResult::Ok ); // 유예 안이면 들어온다
-    SW_EXPECT_EQUAL( dueMs, ivanGrant._deletionDue.count() );
+    SW_EXPECT_EQUAL( dueMs.count(), ivanGrant._deletionDue.count() );
     {
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
@@ -367,7 +367,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletedAccountIDIsNeverReused )
     }
     Fixture            second;
     ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( firstID, kNowMs, deletion );
+    Ledger::stageAccountDeletion( firstID, kNowMs.count(), deletion );
     SW_REQUIRE_TRUE( second.database.commit( deletion ) == ServiceStoreResult::Ok );
     uint64           secondID = 0;
     LoginStoreResult result;
@@ -527,8 +527,8 @@ SW_TEST_CASE( LoginStoreLogicTest, DisconnectGraceSurvivesConflictsOrIsReported 
     unreliable._conflictCount = 1000;
     logic.markDisconnected( grant._token._sessionID, kNowMs );
     SW_EXPECT_EQUAL( size_t{ 1 }, storeResult._listDisconnected.size() ); // 거듭 시도해도 한 번만 알린다
-    const int64     afterGraceMs = kNowMs + fixture.settings._reconnectGraceMs;
-    AccountIdentity identity;
+    const UnixMilliseconds afterGraceMs = kNowMs + fixture.settings._reconnectGraceMs;
+    AccountIdentity        identity;
     unreliable._conflictCount = 0;
     SW_EXPECT_TRUE( logic.validateSession( grant._token, afterGraceMs, identity ) == LoginResult::Ok ); // 유예가 시작되지 않았다
     unreliable._conflictCount = 2;

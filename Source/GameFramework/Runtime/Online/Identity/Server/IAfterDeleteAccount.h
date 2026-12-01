@@ -37,24 +37,24 @@ namespace sw
          * @details 멱등이어야 한다 — 다 끝낼 때까지 다음 회차가 다시 부른다. 트랜잭션 상한 안에서 스스로 나눠 커밋한다.
          * @return 남은 것이 없으면 Ok, 충돌로 다 못 했으면 Conflict, 저장소 문제면 Unavailable 입니다. Ok 가 아니면 대기열에 남습니다.
          */
-        [[nodiscard]] virtual ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const = 0;
+        [[nodiscard]] virtual ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const = 0;
     };
 
     /** @brief 상태 없는 저장 함수 하나 @p TErase 를 훅으로 감쌉니다. 키트가 멤버로 두고 `getAfterDeleteAccount` 가 그 주소를 반환합니다. */
-    template <ServiceStoreResult ( *TErase )( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs )>
+    template <ServiceStoreResult ( *TErase )( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )>
     class AfterDeleteAccountFunction final : public IAfterDeleteAccount
     {
     public:
         AfterDeleteAccountFunction() = default;
 
-        [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const override
+        [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const override
         {
             return TErase( connection, accountID, nowMs );
         }
     };
 
     /** @brief 주인 @p TOwner 의 상수 멤버 함수 @p TErase 를 훅으로 감쌉니다(바뀌지 않는 정의를 읽는 서비스). 주인보다 짧게 삽니다. */
-    template <class TOwner, ServiceStoreResult ( TOwner::*TErase )( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const>
+    template <class TOwner, ServiceStoreResult ( TOwner::*TErase )( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const>
     class AfterDeleteAccountMember final : public IAfterDeleteAccount
     {
     public:
@@ -63,7 +63,7 @@ namespace sw
         {
         }
 
-        [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const override
+        [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const override
         {
             return ( _pOwner->*TErase )( connection, accountID, nowMs );
         }

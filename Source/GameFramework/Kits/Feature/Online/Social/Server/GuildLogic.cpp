@@ -1497,7 +1497,7 @@ namespace sw
         };
     } // namespace
 
-    ServiceStoreResult GuildLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs )
+    ServiceStoreResult GuildLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )
     {
         using Internal = GuildLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;
@@ -1554,7 +1554,7 @@ namespace sw
             broken.erase( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
             return ServiceCommitRunner::commitOnce( connection, broken );
         }
-        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, nowMs );
+        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, nowMs.count() );
     }
 
     ServiceTTLRule GuildLogic::makeInviteTTLRule( int64 expireAfterMs )

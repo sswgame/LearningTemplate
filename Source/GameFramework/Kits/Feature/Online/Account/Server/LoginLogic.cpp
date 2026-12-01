@@ -142,9 +142,9 @@ namespace sw
             static void runOperation( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
                                       LoginCallInput& input, LoginCallResult& done )
             {
-                LoginCompletion& completion = done._completion;
-                LoginStoreLogic  logic{ connection, crypto, settings, authority, done._serviceResult };
-                const int64      nowMs = input._nowMs.count();
+                LoginCompletion&       completion = done._completion;
+                LoginStoreLogic        logic{ connection, crypto, settings, authority, done._serviceResult };
+                const UnixMilliseconds nowMs = input._nowMs;
                 switch ( input._operation )
                 {
                     case LoginOperation::Register:
@@ -208,9 +208,7 @@ namespace sw
                     }
                     case LoginOperation::RequestDeletion:
                     {
-                        int64 dueMs                    = 0;
-                        completion._result             = logic.requestDeletion( input._token, nowMs, dueMs );
-                        completion._grant._deletionDue = UnixMilliseconds{ dueMs };
+                        completion._result = logic.requestDeletion( input._token, nowMs, completion._grant._deletionDue );
                         break;
                     }
                     case LoginOperation::CancelDeletion:
@@ -237,11 +235,11 @@ namespace sw
                 LoginStoreResult serviceResult;
                 LoginStoreLogic  logic{ connection, crypto, settings, authority, serviceResult };
                 if ( input._disconnectedSessionID != 0 )
-                    logic.markDisconnected( input._disconnectedSessionID, input._nowMs.count() );
+                    logic.markDisconnected( input._disconnectedSessionID, input._nowMs );
                 if ( input._listOnline.empty() == false )
-                    logic.refreshSessions( input._listOnline, input._nowMs.count() );
+                    logic.refreshSessions( input._listOnline, input._nowMs );
                 if ( input._purgeCount > 0 )
-                    (void)logic.purgeDueDeletions( input._nowMs.count(), input._purgeCount, input._listAfterDeleteAccount );
+                    (void)logic.purgeDueDeletions( input._nowMs, input._purgeCount, input._listAfterDeleteAccount );
                 return serviceResult;
             }
 
@@ -256,7 +254,7 @@ namespace sw
 
             /** @brief 비밀번호 로그인의 읽기 단계입니다(저장소 스레드). 비밀번호는 오지 않는다. */
             static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings,
-                                                        const LoginTicketAuthority& authority, const string& loginName, int64 nowMs )
+                                                        const LoginTicketAuthority& authority, const string& loginName, UnixMilliseconds nowMs )
             {
                 LoginStoreResult   unused;
                 LoginStoreLogic    logic{ connection, crypto, settings, authority, unused };
@@ -281,7 +279,7 @@ namespace sw
                     done._completion._identity._displayName = input._credential._loginName;
                     return done;
                 }
-                done._completion._result = logic.linkCredential( input._token, input._credential, prepared, input._nowMs.count(), done._completion._identity );
+                done._completion._result = logic.linkCredential( input._token, input._credential, prepared, input._nowMs, done._completion._identity );
                 return done;
             }
 
@@ -294,7 +292,7 @@ namespace sw
                 commit._done._completion._requestTag = input._requestTag;
                 LoginStoreLogic logic{ connection, crypto, settings, authority, commit._done._serviceResult };
                 bool            bHashStale       = false;
-                commit._done._completion._result = logic.commitLogin( challenge, hashResult, input._nowMs.count(), commit._done._completion._grant, bHashStale );
+                commit._done._completion._result = logic.commitLogin( challenge, hashResult, input._nowMs, commit._done._completion._grant, bHashStale );
                 commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
                 return commit;
             }
@@ -892,7 +890,7 @@ namespace sw
         ILoginCrypto*               pCrypto    = _pCrypto;
         const LoginTicketAuthority* pAuthority = &_ticketAuthority;
         const string                loginName  = callIt->second->_input._credential._loginName; // 비밀번호는 저장소 일로 가지 않는다
-        const int64                 nowMs      = callIt->second->_input._nowMs.count();
+        const UnixMilliseconds      nowMs      = callIt->second->_input._nowMs;
         _store.submit( [pCrypto, pAuthority, settings = _settings, loginName, nowMs]( IServiceStoreConnection& connection )
         { return LoginStoreRun::runReadChallenge( connection, *pCrypto, settings, *pAuthority, loginName, nowMs ); },
                        [this, callID]( LoginChallengeRead& read )

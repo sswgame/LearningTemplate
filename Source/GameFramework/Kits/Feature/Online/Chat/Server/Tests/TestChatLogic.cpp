@@ -847,7 +847,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_REQUIRE_EQUAL( 4, database.countRecords( historyTable ) );
     SW_REQUIRE_EQUAL( 4, database.countRecords( senderTable ) );
 
-    SW_REQUIRE_TRUE( ChatLogic::eraseAccount( database, kAlice, kNowMs ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ChatLogic::eraseAccount( database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob 의 월드 글만 남는다
     const ChatCompletion left = rig.history( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), left._listHistory.size() );
@@ -857,8 +857,8 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     senderPrefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( kAlice ) );
     SW_REQUIRE_TRUE( ServiceRecordReader::readPage( database, senderTable, senderPrefix.view(), "", 100, SortOrder::Ascending, listSender ).isOk() );
     SW_EXPECT_TRUE( listSender.empty() );
-    SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                                // Bob 의 줄만 남는다
-    SW_EXPECT_TRUE( ChatLogic::eraseAccount( database, kAlice, kNowMs ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                                                    // Bob 의 줄만 남는다
+    SW_EXPECT_TRUE( ChatLogic::eraseAccount( database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
 
     ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDayMs );
     ServiceTTLSweepReport report;

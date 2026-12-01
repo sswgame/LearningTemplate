@@ -234,7 +234,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
     (void)sendReward( database, "reward.expiring", "gold", 20, kNowMs + 5000 );
     const string playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.gift", 30, kNowMs + 5000 );
 
-    SW_REQUIRE_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, kNowMs + 100 ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, UnixMilliseconds{ kNowMs + 100 } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getMailTable() ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getSentTable() ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getExpiryTable() ) );
@@ -242,8 +242,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
     vector<LedgerBalance> listEscrow;
     SW_REQUIRE_TRUE( Ledger::listBalances( database, ServiceMail::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listEscrow.empty() );
-    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kStranger, "gold" ) );                                         // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
-    SW_EXPECT_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, kNowMs + 200 ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kStranger, "gold" ) );                                                             // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
+    SW_EXPECT_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, UnixMilliseconds{ kNowMs + 200 } ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /**
