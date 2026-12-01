@@ -544,7 +544,7 @@ namespace sw
                 _idempotencyBodyBytes += static_cast<int64>( entry._body.size() );
                 entry._bInProgress = SW_FALSE;
                 entry._bDone       = SW_TRUE;
-                entry._expireTime  = MonotonicClock::now() + Duration::fromSeconds( _settings->_idempotencyTTLSeconds );
+                entry._expireTime  = MonotonicClock::now() + _settings->_idempotencyTTLSeconds;
                 listWaiter.swap( entry._listWaiter );
                 _listExpiry.emplace_back( inFlight._scope, entry._expireTime );
                 purgeIdempotencyLocked( MonotonicClock::now() );

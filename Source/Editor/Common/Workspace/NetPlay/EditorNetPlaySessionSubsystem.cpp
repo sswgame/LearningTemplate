@@ -750,7 +750,7 @@ namespace sw::editor
         _listProcess.clear();
         _debugChannelPort = 0;
         _debugChannelToken.clear();
-        _stopDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( _activePlayOptions._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) ) );
+        _stopDeadline = Deadline::after( SystemMonotonicClock::get(), _activePlayOptions._stopTimeoutSeconds );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }
@@ -775,7 +775,7 @@ namespace sw::editor
                 {
                     if ( pChild->_exited.load() == 0 )
                     {
-                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _activePlayOptions._stopTimeoutSeconds );
+                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _activePlayOptions._stopTimeoutSeconds.toSeconds() );
                         (void)pChild->_process.terminate( 1 ); // 죽으면 파이프가 닫혀 읽기 스레드가 끝난다
                     }
                     input._listReader.push_back( &pChild->_reader );

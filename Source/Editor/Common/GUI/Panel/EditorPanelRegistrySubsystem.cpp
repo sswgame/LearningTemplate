@@ -540,7 +540,7 @@ namespace sw::editor
         const EditorJobPoll poll = state._writeJob.take( writtenCount ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다
         if ( poll == EditorJobPoll::Ready )
             state._writtenCount += writtenCount;
-        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < Duration::fromSeconds( getEditorToolDefaults()._documentAutosaveSeconds ) )
+        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < getEditorToolDefaults()._documentAutosaveSeconds )
             return;
         if ( poll == EditorJobPoll::Running )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다

@@ -9,6 +9,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -74,8 +75,8 @@ namespace sw
     {
         int32                _maxFrameBodySize{ StreamFrameConstant::kDefaultMaxFrameSize };
         int32                _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
-        float64              _pingIntervalSeconds{ 15.0 };                                           ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
-        float64              _handshakeTimeoutSeconds{ 10.0 };                                       ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
+        Duration             _pingIntervalSeconds{ Duration::fromSeconds( 15 ) };                    ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
+        Duration             _handshakeTimeoutSeconds{ Duration::fromSeconds( 10 ) };                ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
         NetCompressionConfig _compression{};                                                         ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
         StreamSecurityConfig _security{};                                                            ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
     };

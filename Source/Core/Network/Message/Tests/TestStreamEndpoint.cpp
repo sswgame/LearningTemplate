@@ -115,7 +115,7 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
 SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillCloses )
 {
     StreamEndpointConfig settings;
-    settings._pingIntervalSeconds = 0.001;
+    settings._pingIntervalSeconds = Duration::fromMilliseconds( 1 );
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );

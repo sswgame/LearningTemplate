@@ -532,10 +532,10 @@ namespace sw
         }
         // 핸드셰이크 시한 — 수락한 뒤 상한 안에 열림(TLS 핸드셰이크 끝)이 알려지지 않은 연결은 닫는다. 위 층은 열림 전의 연결을 볼 수도 끊을 수도 없어서
         // 여기가 막아야 한다(nginx client_header_timeout · 언리얼 Stateless 핸드셰이크 자리, 감사 N-10).
-        if ( _settings->_handshakeTimeoutSeconds > 0.0 )
+        if ( _settings->_handshakeTimeoutSeconds > Duration::zero() )
         {
             const MonotonicNanoseconds     now   = MonotonicClock::now();
-            const Duration                 limit = Duration::fromSeconds( _settings->_handshakeTimeoutSeconds );
+            const Duration                 limit = _settings->_handshakeTimeoutSeconds;
             vector<shared_ptr<Connection>> listConnection;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
@@ -555,10 +555,10 @@ namespace sw
             }
         }
         // 핑은 열린 연결마다 간격이 지났을 때 보낸다(전송의 유휴 시한을 넘지 않게 하고 RTT 를 측정한다).
-        if ( _settings->_pingIntervalSeconds > 0.0 )
+        if ( _settings->_pingIntervalSeconds > Duration::zero() )
         {
             const MonotonicNanoseconds now      = MonotonicClock::now();
-            const Duration             interval = Duration::fromSeconds( _settings->_pingIntervalSeconds );
+            const Duration             interval = _settings->_pingIntervalSeconds;
             uint8                      arrBody[StreamMessageEndpointInternal::kPingBodySize];
             for ( auto& [packed, lastPingNanoseconds] : _mapLastPingTime )
             {
