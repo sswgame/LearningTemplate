@@ -437,6 +437,54 @@ namespace sw::editor
 
     void BehaviorTreePanel::handleEditCommands()
     {
+        // 트리는 루트가 하나라 한 번에 하위 트리 하나만 다룬다(여럿 골랐으면 첫 노드). 노드 자리는 트리 배치가 정하므로 조각에 자리가 없다.
+        // 붙여 넣기는 고른 노드의 맨 뒤 자식으로, 복제는 원본 옆 형제로 넣는다.
+        struct ClipboardPolicy
+        {
+            struct Fragment
+            {
+                uint32 _sourceID{ BehaviorTreeEditModel::kNoNode }; ///< 복사한 하위 트리의 뿌리(복사 버퍼에서 읽은 조각은 없다)
+                string _text{};                                     ///< 하위 트리 XML
+            };
+
+            BehaviorTreePanel& _panel;
+
+            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
+            {
+                const uint32 targetID = inoutListNodeID.empty() ? BehaviorTreeEditModel::kNoNode : inoutListNodeID.front();
+                inoutListNodeID.clear();
+                if ( _panel._model.find( targetID ) == nullptr )
+                    return false;
+                inoutListNodeID.push_back( targetID );
+                outFragment._sourceID = targetID;
+                outFragment._text     = _panel._model.writeSubtree( targetID );
+                return true;
+            }
+            string writeFragment( const Fragment& fragment ) const { return fragment._text; }
+            bool   readFragment( string_view text, Fragment& outFragment ) const
+            {
+                outFragment._text = string{ text }; // 읽기는 pasteSubtree 가 한다(못 읽으면 상태 줄이 이유를 알린다)
+                return true;
+            }
+            void collectFragmentPositions( const Fragment& /*fragment*/, vector<float2>& /*outListPosition*/ ) const {}
+            void insertFragment( Fragment&& fragment, EditorGraphEditCommand command, const float2& /*offset*/ )
+            {
+                if ( command == EditorGraphEditCommand::Duplicate )
+                {
+                    _panel.attachPastedSubtree( _panel._model.duplicateSubtree( fragment._sourceID ) );
+                    return;
+                }
+                const uint32 parentID = _panel._model.getRootID() == BehaviorTreeEditModel::kNoNode ? BehaviorTreeEditModel::kNoNode : _panel._selectedID;
+                if ( parentID == BehaviorTreeEditModel::kNoNode && _panel._model.getRootID() != BehaviorTreeEditModel::kNoNode )
+                {
+                    _panel._statusText = "Select the parent node first";
+                    return;
+                }
+                _panel.attachPastedSubtree( _panel._model.pasteSubtree( parentID, fragment._text, -1 ) );
+            }
+        };
+        ClipboardPolicy policy{ *this };
+
         // 노드 오른쪽 클릭 메뉴(복제 · 지우기) — 애니메이션 그래프 창과 같은 항목이다.
         ed::NodeId contextNode{};
         uint32     duplicateID = BehaviorTreeEditModel::kNoNode;
@@ -455,32 +503,10 @@ namespace sw::editor
         }
         ed::Resume();
         if ( duplicateID != BehaviorTreeEditModel::kNoNode )
-            attachPastedSubtree( _model.duplicateSubtree( duplicateID ) );
+            EditorNodeGraphRules::duplicateNodes( policy, vector<uint32>{ duplicateID } );
 
-        // 트리는 루트가 하나라 한 번에 하위 트리 하나만 다룬다 — 여럿 골랐으면 첫 노드다. 잘라내기의 지우기는 아래 지우기 처리가 같은 프레임에 받는다.
-        _nodeGraph.processEditCommands(
-            BehaviorTreePanelInternal::kClipboardKind,
-            [this]( vector<uint32>& listNodeID )
-        {
-            const uint32 targetID = listNodeID.empty() ? BehaviorTreeEditModel::kNoNode : listNodeID.front();
-            listNodeID.clear();
-            if ( _model.find( targetID ) == nullptr )
-                return string{};
-            listNodeID.push_back( targetID );
-            return _model.writeSubtree( targetID );
-        },
-            [this]( string_view text, const float2& /*pastePosition*/ )
-        {
-            const uint32 parentID = _model.getRootID() == BehaviorTreeEditModel::kNoNode ? BehaviorTreeEditModel::kNoNode : _selectedID;
-            if ( parentID == BehaviorTreeEditModel::kNoNode && _model.getRootID() != BehaviorTreeEditModel::kNoNode )
-            {
-                _statusText = "Select the parent node first";
-                return;
-            }
-            attachPastedSubtree( _model.pasteSubtree( parentID, text, -1 ) );
-        },
-            [this]( const vector<uint32>& listNodeID )
-        { attachPastedSubtree( _model.duplicateSubtree( listNodeID.front() ) ); } );
+        // 잘라내기의 지우기는 아래 지우기 처리가 같은 프레임에 받는다.
+        _nodeGraph.processEditCommands( BehaviorTreePanelInternal::kClipboardKind, policy );
     }
 
     void BehaviorTreePanel::addNodeFromSelection( BehaviorNodeKind type )

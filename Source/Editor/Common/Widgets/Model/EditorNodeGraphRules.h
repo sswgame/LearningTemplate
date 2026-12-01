@@ -88,6 +88,16 @@ namespace sw::editor
         Delete
     };
 
+    /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::processEditCommands`). 조각 넣기(`insertFragment`)는 Paste · Duplicate 로 자리를 가른다. */
+    enum class EditorGraphEditCommand : uint8
+    {
+        None = 0,
+        Copy,      ///< Ctrl+C
+        Cut,       ///< Ctrl+X
+        Paste,     ///< Ctrl+V
+        Duplicate, ///< Ctrl+D
+    };
+
     /** @brief 캔버스 좌표의 노드 사각형 하나입니다(정렬 · 미니맵 입력). */
     struct EditorGraphNodeRect
     {
@@ -109,12 +119,59 @@ namespace sw::editor
 {
     /**
      * @struct EditorNodeGraphRules
-     * @brief 언리얼 SGraphEditor 와 유니티 GraphView 의 공통 판단입니다. 노드 검색, 핀 연결 허용 여부(방향과 타입), 도달하지 못하는 노드를 다룹니다.
+     * @brief 언리얼 SGraphEditor 와 유니티 GraphView 의 공통 판단입니다. 노드 검색, 핀 연결 허용 여부(방향과 타입), 도달하지 못하는 노드, 복사 · 붙여 넣기 · 복제의 차례를 다룹니다.
+     * @details 복사 · 붙여 넣기 · 복제는 모든 그래프 패널이 `copyNodes` · `pasteNodes` · `duplicateNodes` 한 벌을 쓴다(언리얼 `FEdGraphUtilities::ExportNodesToText` ·
+     *          `ImportNodesFromText`, SGraphEditor 의 Duplicate 는 복사한 뒤 붙여 넣기). 패널은 조각을 만들고 넣는 법만 정책 `Policy` 로 준다.
+     *          - `using Fragment` — 조각 형식(애셋 XML 조각, 노드 이름 목록, 하위 트리 글).
+     *          - `bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& out ) const` — 고른 노드의 조각. 복사하지 않을 노드는 목록에서 뺀다(잘라내기는 남은 목록을 지운다). 담을 노드가 없으면 false.
+     *          - `string writeFragment( const Fragment& ) const`, `bool readFragment( string_view, Fragment& out ) const` — 복사 버퍼 글. 읽기는 지금 그래프에 남은 노드만 담는다.
+     *          - `void collectFragmentPositions( const Fragment&, vector<float2>& out ) const` — 조각 노드의 캔버스 자리. 자리를 그래프가 정하면(행동 트리) 비워 둔다.
+     *          - `void insertFragment( Fragment&&, EditorGraphEditCommand command, const float2& offset )` — 조각에 새 id 를 매겨 넣고 되돌리기 한 단계로 남긴다. 노드 자리에 offset 을 더한다.
      */
     struct SW_EDITOR_API EditorNodeGraphRules
     {
         /** @brief 무엇과도 맞는 핀 타입입니다. */
         static constexpr uint32 kWildcardPinType = 0xFFFFFFFFu;
+        /** @brief 복제가 원본에서 비켜 놓는 거리(캔버스 좌표)입니다. 노드 머리줄 하나쯤이라 원본과 사본이 함께 보인다(언리얼 Ctrl+W, 유니티 Ctrl+D 의 비켜 놓기). */
+        static constexpr float32 kDuplicateOffset = 40.0f;
+
+        /** @brief 고른 노드 @p inoutListNodeID 를 복사 버퍼 글로 씁니다. 담을 노드가 없으면 빈 글입니다(복사 버퍼를 그대로 둔다). */
+        template <typename Policy>
+        [[nodiscard]] static string copyNodes( const Policy& policy, vector<uint32>& inoutListNodeID )
+        {
+            typename Policy::Fragment fragment{};
+            if ( policy.copyFragment( inoutListNodeID, fragment ) == false )
+                return string{};
+            return policy.writeFragment( fragment );
+        }
+        /**
+         * @brief 복사 버퍼 글 @p text 를 붙입니다. 조각의 왼쪽 위가 @p anchor(마우스의 캔버스 좌표)에 온다.
+         * @return 글을 읽지 못했으면 false 입니다. 이 편집기가 쓴 같은 종류의 글이라 읽지 못하면 결함이고, 부르는 쪽이 알린다.
+         */
+        template <typename Policy>
+        [[nodiscard]] static bool pasteNodes( Policy& policy, string_view text, const float2& anchor )
+        {
+            typename Policy::Fragment fragment{};
+            if ( policy.readFragment( text, fragment ) == false )
+                return false;
+            vector<float2> listPosition;
+            policy.collectFragmentPositions( fragment, listPosition );
+            const float2 offset = listPosition.empty() ? float2{} : anchor - findTopLeft( listPosition );
+            policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Paste, offset );
+            return true;
+        }
+        /** @brief 노드 @p listNodeID 를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다(Ctrl+D, 노드 메뉴의 Duplicate). 복사 버퍼는 건드리지 않습니다. */
+        template <typename Policy>
+        static void duplicateNodes( Policy& policy, const vector<uint32>& listNodeID )
+        {
+            vector<uint32>            listCopy = listNodeID;
+            typename Policy::Fragment fragment{};
+            if ( listCopy.empty() || policy.copyFragment( listCopy, fragment ) == false )
+                return;
+            policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Duplicate, float2{ kDuplicateOffset, kDuplicateOffset } );
+        }
+        /** @brief 점들의 왼쪽 위(가장 작은 x, y)입니다. @p listPosition 은 비어 있지 않아야 합니다. */
+        static float2 findTopLeft( const vector<float2>& listPosition );
 
         /**
          * @brief 검색어 @p filter 에 맞는 종류를 그룹 순서(처음 나온 그룹 순서)로, 그룹 안에서는 목록 순서로 고릅니다. 먼저 출력 목록을 비웁니다.

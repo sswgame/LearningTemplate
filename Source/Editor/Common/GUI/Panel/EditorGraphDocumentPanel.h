@@ -29,7 +29,6 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -120,6 +119,10 @@ namespace sw::editor
         using LinkList = decltype( AssetType::_listLink );
         using NodeType = typename NodeList::value_type;
         using LinkType = typename LinkList::value_type;
+        /** @brief 링크 양 끝의 노드 id 를 꺼내는 함수입니다(복사 · 붙여 넣기 · 복제). */
+        using LinkNodesFunction = void ( * )( const LinkType& link, uint32& outFromNode, uint32& outToNode );
+        /** @brief 링크 양 끝을 새 노드 id 로 바꾸는 함수입니다(붙여 넣기 · 복제). */
+        using RemapLinkFunction = void ( * )( LinkType& link, uint32 fromNode, uint32 toNode );
 
         /** @brief 인자는 `EditorGraphDocumentPanelBase` 와 같습니다. 패널 .cpp 가 `&ax::NodeEditor::SetCurrentEditor` 를 넘깁니다. */
         EditorGraphDocumentPanel( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy )
@@ -226,42 +229,26 @@ namespace sw::editor
 
         /**
          * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 목록에 반영합니다. 캔버스 안에서 `processCanvasDeletions` 보다 먼저 부릅니다(잘라내기는 지우기 요청을 낸다).
-         * @details 단축키 · 복사 버퍼 · 잘라내기는 `EditorNodeGraph::processEditCommands` 의 공통 길이고, 이 문서 틀은 고른 노드와 그 노드끼리의 링크를 애셋 XML 조각으로
-         *          쓰고 읽는 법만 준다. 붙일 때 노드 · 링크 id 를 새로 매긴다. 패널마다 다른 것은 링크 양 끝이 어느 노드인지(@p linkNodes)와 양 끝을 새 노드 id 로
-         *          바꾸는 법(@p remapLink)뿐이다(대화는 핀 번호에 노드 id 가 들어 있다).
-         * @param linkNodes `( const LinkType&, uint32& outFromNode, uint32& outToNode ) -> void` 시그니처의 콜백입니다.
-         * @param remapLink `( LinkType&, uint32 fromNode, uint32 toNode ) -> void` 시그니처의 콜백입니다. 링크 양 끝을 새 노드 id 로 바꿉니다.
+         * @details 단축키 · 복사 버퍼 · 잘라내기는 `EditorNodeGraph::processEditCommands`, 붙일 자리는 `EditorNodeGraphRules` 의 공통 길이고, 이 문서 틀은 고른 노드와
+         *          그 노드끼리의 링크를 애셋 XML 조각으로 쓰고 읽는 정책(`GraphClipboardPolicy`)만 준다. 붙일 때 노드 · 링크 id 를 새로 매긴다. 패널마다 다른 것은
+         *          링크 양 끝이 어느 노드인지(@p linkNodes)와 양 끝을 새 노드 id 로 바꾸는 법(@p remapLink)뿐이다(대화는 핀 번호에 노드 id 가 들어 있다).
+         * @param linkNodes `( const LinkType&, uint32& outFromNode, uint32& outToNode ) -> void` 시그니처의 함수입니다.
+         * @param remapLink `( LinkType&, uint32 fromNode, uint32 toNode ) -> void` 시그니처의 함수입니다. 링크 양 끝을 새 노드 id 로 바꿉니다.
          */
-        template <typename LinkNodesFn, typename RemapLinkFn>
-        void processCanvasEditCommands( LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pPasteLabel )
+        void processCanvasEditCommands( LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pPasteLabel )
         {
-            _nodeGraph.processEditCommands(
-                getGraphClipboardKind(),
-                [this, &linkNodes]( vector<uint32>& listNodeID )
-            { return copyGraphNodes( listNodeID, linkNodes ).toXML(); },
-                [this, &linkNodes, &remapLink, pPasteLabel]( string_view text, const float2& pastePosition )
-            {
-                // 복사 버퍼는 이 편집기가 쓴 같은 종류의 XML 이다 — 읽지 못하면 결함이라 알리고 붙이지 않는다.
-                AssetType pasted;
-                if ( pasted.loadFromDetachedText( text ) == false )
-                {
-                    SW_LOG_WARNING_ID( "EditorGraphDocumentPanel.ClipboardUnreadable", "Copied graph nodes could not be read - nothing pasted" );
-                    return;
-                }
-                pasteGraphNodes( std::move( pasted ), true, pastePosition, linkNodes, remapLink, pPasteLabel );
-            },
-                [this, &linkNodes, &remapLink, pPasteLabel]( const vector<uint32>& listNodeID )
-            { duplicateGraphNodes( listNodeID, linkNodes, remapLink, pPasteLabel ); } );
+            GraphClipboardPolicy policy{ *this, linkNodes, remapLink, pPasteLabel };
+            _nodeGraph.processEditCommands( getGraphClipboardKind(), policy );
         }
 
         /**
          * @brief 노드 @p listNodeID 를 원본에서 조금 비켜 복제합니다(노드 오른쪽 클릭 메뉴의 Duplicate). 그 노드끼리의 링크도 함께 복제합니다.
          * @param linkNodes · remapLink 는 `processCanvasEditCommands` 와 같습니다.
          */
-        template <typename LinkNodesFn, typename RemapLinkFn>
-        void duplicateGraphNodes( const vector<uint32>& listNodeID, LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pLabel )
+        void duplicateGraphNodes( const vector<uint32>& listNodeID, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
         {
-            pasteGraphNodes( copyGraphNodes( listNodeID, linkNodes ), false, float2{}, linkNodes, remapLink, pLabel );
+            GraphClipboardPolicy policy{ *this, linkNodes, remapLink, pLabel };
+            EditorNodeGraphRules::duplicateNodes( policy, listNodeID );
         }
 
         /**
@@ -347,9 +334,38 @@ namespace sw::editor
             onGraphApplied( path );
         }
 
+        /** @brief 이 문서 틀의 복사 · 붙여 넣기 정책입니다(계약은 `EditorNodeGraphRules` 머리말). 조각은 애셋 XML 이다. */
+        struct GraphClipboardPolicy
+        {
+            using Fragment = AssetType;
+
+            EditorGraphDocumentPanel& _panel;
+            LinkNodesFunction         _linkNodes;
+            RemapLinkFunction         _remapLink;
+            const utf8*               _pLabel; ///< 붙여 넣기 · 복제의 되돌리기 이름
+
+            bool copyFragment( vector<uint32>& inoutListNodeID, AssetType& outFragment ) const
+            {
+                outFragment = _panel.copyGraphNodes( inoutListNodeID, _linkNodes );
+                return outFragment._listNode.empty() == false;
+            }
+            string writeFragment( const AssetType& fragment ) const { return fragment.toXML(); }
+            bool   readFragment( string_view text, AssetType& outFragment ) const { return outFragment.loadFromDetachedText( text ); }
+            void   collectFragmentPositions( const AssetType& fragment, vector<float2>& outListPosition ) const
+            {
+                for ( const NodeType& node : fragment._listNode )
+                {
+                    outListPosition.push_back( node._position );
+                }
+            }
+            void insertFragment( AssetType&& fragment, EditorGraphEditCommand /*command*/, const float2& offset )
+            {
+                _panel.pasteGraphNodes( std::move( fragment ), offset, _linkNodes, _remapLink, _pLabel );
+            }
+        };
+
         /** @brief 노드 @p listNodeID 와 그 노드끼리의 링크만 담은 애셋 조각입니다. */
-        template <typename LinkNodesFn>
-        AssetType copyGraphNodes( const vector<uint32>& listNodeID, LinkNodesFn&& linkNodes ) const
+        AssetType copyGraphNodes( const vector<uint32>& listNodeID, LinkNodesFunction linkNodes ) const
         {
             AssetType copied;
             for ( const NodeType& node : _graph._listNode )
@@ -369,21 +385,13 @@ namespace sw::editor
         }
 
         /**
-         * @brief 조각 @p pieces 의 노드 · 링크에 새 id 를 매겨 그래프에 더합니다. @p bAtPosition 이면 조각의 왼쪽 위를 @p anchor 에, 아니면 원본에서 비켜 놓습니다.
+         * @brief 조각 @p pieces 의 노드 · 링크에 새 id 를 매겨 그래프에 더합니다. 노드 자리에 @p offset 을 더합니다(붙일 자리는 `EditorNodeGraphRules` 가 정한다).
          * @details 붙인 노드는 다음 그리기에 그 자리에 놓이고 고른 노드가 된다(`applyNodePlacement`). 노드가 없으면 아무것도 하지 않는다.
          */
-        template <typename LinkNodesFn, typename RemapLinkFn>
-        void pasteGraphNodes( AssetType&& pieces, bool bAtPosition, const float2& anchor, LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pLabel )
+        void pasteGraphNodes( AssetType&& pieces, const float2& offset, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
         {
             if ( pieces._listNode.empty() )
                 return;
-            float2 corner = pieces._listNode[0]._position;
-            for ( const NodeType& node : pieces._listNode )
-            {
-                corner = float2{ MathUtil::min( corner._x, node._position._x ), MathUtil::min( corner._y, node._position._y ) };
-            }
-            // 복제는 원본 옆에 겹치지 않게(언리얼 Ctrl+W · 유니티 Ctrl+D 의 비켜 놓기), 붙여 넣기는 마우스 자리에.
-            const float2                      offset = bAtPosition ? anchor - corner : float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset };
             vector<std::pair<uint32, uint32>> listIDMap;
             uint32                            newNodeID = nextNodeID();
             for ( NodeType& node : pieces._listNode )

@@ -14,6 +14,60 @@ namespace
     {
         static constexpr float32 kTolerance = 1e-4f;
 
+        /** @brief 노드 id 가 곧 자리 번호인 그래프의 복사 정책입니다. 조각은 노드 id 목록이고, 넣은 명령과 거리를 기록합니다. */
+        struct ClipboardProbePolicy
+        {
+            using Fragment = vector<uint32>;
+
+            vector<float2>         _listPosition{};
+            uint32                 _insertedCount{ 0 };
+            EditorGraphEditCommand _lastCommand{ EditorGraphEditCommand::None };
+            float2                 _lastOffset{};
+
+            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
+            {
+                for ( const uint32 nodeID : inoutListNodeID )
+                {
+                    if ( nodeID < _listPosition.size() )
+                        outFragment.push_back( nodeID );
+                }
+                inoutListNodeID = outFragment; // 없는 노드는 복사하지 않는다(잘라내기도 지우지 않는다)
+                return outFragment.empty() == false;
+            }
+            string writeFragment( const Fragment& fragment ) const
+            {
+                string text;
+                for ( const uint32 nodeID : fragment )
+                {
+                    text.push_back( static_cast<char>( '0' + nodeID ) );
+                }
+                return text;
+            }
+            bool readFragment( string_view text, Fragment& outFragment ) const
+            {
+                for ( const char letter : text )
+                {
+                    if ( letter < '0' || letter > '9' )
+                        return false;
+                    outFragment.push_back( static_cast<uint32>( letter - '0' ) );
+                }
+                return true;
+            }
+            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
+            {
+                for ( const uint32 nodeID : fragment )
+                {
+                    outListPosition.push_back( _listPosition[nodeID] );
+                }
+            }
+            void insertFragment( Fragment&& fragment, EditorGraphEditCommand command, const float2& offset )
+            {
+                _insertedCount += static_cast<uint32>( fragment.size() );
+                _lastCommand = command;
+                _lastOffset  = offset;
+            }
+        };
+
         static vector<EditorGraphNodeRect> makeThreeNodes()
         {
             return {
@@ -80,6 +134,43 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
     SW_EXPECT_NEAR( 200.0f, back._y, TestEditorNodeGraphRulesInternal::kTolerance );
     SW_EXPECT_TRUE( EditorNodeGraphRules::findNearestNode( listRect, float2{ 170.0f, 240.0f } ) == 3 );
     SW_EXPECT_FALSE( EditorNodeGraphRules::fitMinimap( listRect, float2{}, float2{}, float2{ 0.0f, 120.0f }, transform ) );
+}
+
+/**
+ * @brief [EditorNodeGraphRulesTest] 복사는 남은 노드만 글로 쓰고, 붙여 넣기는 조각의 왼쪽 위를 마우스 자리에, 복제는 고정 거리만큼 비켜 넣으며, 못 읽는 글은 넣지 않는다
+ */
+SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
+{
+    TestEditorNodeGraphRulesInternal::ClipboardProbePolicy policy{};
+    policy._listPosition = {
+        float2{100.0f, 50.0f},
+        float2{ 40.0f, 80.0f},
+        float2{300.0f, 10.0f}
+    };
+
+    vector<uint32> listCopy{ 0, 2, 7 };
+    const string   text = EditorNodeGraphRules::copyNodes( policy, listCopy );
+    SW_EXPECT_TRUE( text == "02" );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listCopy.size() ) ); // 잘라내기는 남은 목록만 지운다
+
+    SW_REQUIRE_TRUE( EditorNodeGraphRules::pasteNodes( policy, string_view{ text }, float2{ 500.0f, 500.0f } ) );
+    SW_EXPECT_EQUAL( 2u, policy._insertedCount );
+    SW_EXPECT_TRUE( policy._lastCommand == EditorGraphEditCommand::Paste );
+    // 조각 0 · 2 의 왼쪽 위는 (100, 10) 이고 마우스 (500, 500) 까지의 거리만큼 옮긴다
+    SW_EXPECT_NEAR( 400.0f, policy._lastOffset._x, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( 490.0f, policy._lastOffset._y, TestEditorNodeGraphRulesInternal::kTolerance );
+
+    EditorNodeGraphRules::duplicateNodes( policy, vector<uint32>{ 1 } );
+    SW_EXPECT_EQUAL( 3u, policy._insertedCount );
+    SW_EXPECT_TRUE( policy._lastCommand == EditorGraphEditCommand::Duplicate );
+    SW_EXPECT_NEAR( EditorNodeGraphRules::kDuplicateOffset, policy._lastOffset._x, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( EditorNodeGraphRules::kDuplicateOffset, policy._lastOffset._y, TestEditorNodeGraphRulesInternal::kTolerance );
+
+    EditorNodeGraphRules::duplicateNodes( policy, vector<uint32>{ 9 } ); // 없는 노드만 고르면 넣지 않는다
+    SW_EXPECT_FALSE( EditorNodeGraphRules::pasteNodes( policy, "x", float2{} ) );
+    vector<uint32> listMissing{ 8 };
+    SW_EXPECT_TRUE( EditorNodeGraphRules::copyNodes( policy, listMissing ).empty() );
+    SW_EXPECT_EQUAL( 3u, policy._insertedCount );
 }
 
 /**

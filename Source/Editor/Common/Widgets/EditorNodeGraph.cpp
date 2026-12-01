@@ -5,6 +5,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -231,6 +232,11 @@ namespace sw::editor
             return false;
         outText = state._text;
         return true;
+    }
+
+    void EditorNodeGraph::reportUnreadableClipboard( string_view kind )
+    {
+        SW_LOG_WARNING_ID( "EditorNodeGraph.ClipboardUnreadable", "Copied '%#' graph nodes could not be read - nothing pasted", kind );
     }
 
     void EditorNodeGraph::applyThemeStyle()

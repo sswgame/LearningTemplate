@@ -12,6 +12,17 @@
 
 namespace sw::editor
 {
+    float2 EditorNodeGraphRules::findTopLeft( const vector<float2>& listPosition )
+    {
+        SW_ASSERT( listPosition.empty() == false );
+        float2 corner = listPosition.front();
+        for ( const float2& position : listPosition )
+        {
+            corner = float2{ MathUtil::min( corner._x, position._x ), MathUtil::min( corner._y, position._y ) };
+        }
+        return corner;
+    }
+
     void EditorNodeGraphRules::filterNodeKinds( const vector<EditorGraphNodeKind>& listKind, string_view filter, vector<uint32>& outListIndex )
     {
         outListIndex.clear();

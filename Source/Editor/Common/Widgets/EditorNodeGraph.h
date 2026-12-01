@@ -26,16 +26,6 @@ namespace ax::NodeEditor
 
 namespace sw::editor
 {
-    /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::processEditCommands`). */
-    enum class EditorGraphEditCommand : uint8
-    {
-        None = 0,
-        Copy,      ///< Ctrl+C
-        Cut,       ///< Ctrl+X
-        Paste,     ///< Ctrl+V
-        Duplicate, ///< Ctrl+D
-    };
-
     /** @brief 캔버스가 링크 지우기 요청을 어떻게 받을지입니다. */
     enum class EditorGraphLinkRemoval : uint8
     {
@@ -81,8 +71,6 @@ namespace sw::editor
         static constexpr uint32 kCommentNodeIDBase = 0x40000000;
         /** @brief 캔버스를 여는 최소 변 길이(픽셀)입니다. 노드 하나도 그릴 수 없는 크기에서는 열지 않습니다. */
         static constexpr float32 kMinCanvasExtent = 16.0f;
-        /** @brief 복제가 원본에서 비켜 놓는 거리(캔버스 좌표)입니다. 노드 머리줄 하나쯤이라 원본과 사본이 함께 보인다(언리얼 Ctrl+W · 유니티 Ctrl+D 의 비켜 놓기). */
-        static constexpr float32 kDuplicateOffset = 40.0f;
         /** @brief 캔버스가 옆 인스펙터와 나란히 설 때 캔버스가 차지하는 폭의 비율입니다(나머지는 인스펙터 · 미리보기). 오디오 그래프(0.66)와 머티리얼 그래프(0.68)가 따로 두던 것을 합쳤다. */
         static constexpr float32 kSplitCanvasWidthRatio = 0.68f;
         EditorNodeGraph();
@@ -141,14 +129,12 @@ namespace sw::editor
         /**
          * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 처리합니다. 캔버스 안에서 노드를 그린 뒤, `collectRemovals` 보다 먼저 프레임마다 부릅니다.
          * @details 언리얼 `SGraphEditor` 의 Copy · Cut · Paste · Duplicate 명령 자리다. 단축키 판정, 복사 버퍼(편집기 프로세스 안에 두고 종류 @p clipboardKind 가
-         *          다르면 붙지 않는다), 잘라내기의 지우기 요청을 모든 그래프 패널이 이 한 곳에서 쓰고, 패널은 노드를 글로 쓰고 읽는 법만 준다.
+         *          다르면 붙지 않는다), 잘라내기의 지우기 요청을 모든 그래프 패널이 이 한 곳에서 쓴다. 조각을 만들고 넣는 차례는 `EditorNodeGraphRules` 의
+         *          `copyNodes` · `pasteNodes` · `duplicateNodes` 이고, 패널은 그 정책 @p policy(계약은 `EditorNodeGraphRules` 머리말)만 준다.
          *          잘라내기는 지우기 요청으로만 지운다. 그래서 되돌리기 기록은 지우기와 같은 길(패널의 `collectRemovals` 처리)로 남는다.
-         * @param copyNodes `( vector<uint32>& listNodeID ) -> string`. 고른 노드를 복사 버퍼 글로 씁니다. 복사하지 않을 노드는 목록에서 뺍니다(잘라내기는 남은 목록을 지운다). 빈 글이면 복사 버퍼를 그대로 둡니다.
-         * @param pasteNodes `( string_view text, const float2& pastePosition ) -> void`. 복사 버퍼 글을 마우스 자리(캔버스 좌표)에 붙입니다.
-         * @param duplicateNodes `( const vector<uint32>& listNodeID ) -> void`. 고른 노드(비어 있지 않다)를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다.
          */
-        template <typename CopyFn, typename PasteFn, typename DuplicateFn>
-        void processEditCommands( string_view clipboardKind, CopyFn&& copyNodes, PasteFn&& pasteNodes, DuplicateFn&& duplicateNodes )
+        template <typename Policy>
+        void processEditCommands( string_view clipboardKind, Policy& policy )
         {
             vector<uint32>               listNodeID;
             float2                       pastePosition{};
@@ -158,18 +144,16 @@ namespace sw::editor
             if ( command == EditorGraphEditCommand::Paste )
             {
                 string text;
-                if ( readClipboard( clipboardKind, text ) )
-                    pasteNodes( string_view{ text }, pastePosition );
+                if ( readClipboard( clipboardKind, text ) && EditorNodeGraphRules::pasteNodes( policy, string_view{ text }, pastePosition ) == false )
+                    reportUnreadableClipboard( clipboardKind );
                 return;
             }
             if ( command == EditorGraphEditCommand::Duplicate )
             {
-                const vector<uint32>& listDuplicate = listNodeID;
-                if ( listDuplicate.empty() == false )
-                    duplicateNodes( listDuplicate );
+                EditorNodeGraphRules::duplicateNodes( policy, listNodeID );
                 return;
             }
-            string text = copyNodes( listNodeID );
+            string text = EditorNodeGraphRules::copyNodes( policy, listNodeID );
             if ( text.empty() == false )
                 storeClipboard( clipboardKind, std::move( text ) );
             if ( command != EditorGraphEditCommand::Cut )
@@ -293,6 +277,8 @@ namespace sw::editor
         static void storeClipboard( string_view kind, string text );
         /** @brief 복사 버퍼가 종류 @p kind 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
         [[nodiscard]] static bool readClipboard( string_view kind, string& outText );
+        /** @brief 복사 버퍼의 종류 @p kind 조각을 읽지 못했음을 알립니다. 이 편집기가 쓴 글이라 읽지 못하면 결함이다. */
+        static void reportUnreadableClipboard( string_view kind );
 
         /** @brief 노드 편집기의 색을 지금 테마 토큰으로 칠합니다(`beginCanvas` 가 프레임마다). */
         void applyThemeStyle();
