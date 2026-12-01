@@ -175,6 +175,13 @@ namespace sw
         return PropertySerializerInternal::areValuesEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._typeName, prop.findValueBinding(), context );
     }
 
+    bool PropertySerializer::restorePropertyValue( const PropertyInfo& prop, ObjectAddress defaults, MutableObjectAddress instance, const SerializeContext& context )
+    {
+        if ( canCarryProperty( prop, context ) == false || arePropertyValuesEqual( prop, ObjectAddress{ instance.get() }, defaults, context ) )
+            return true;
+        return copyPropertyValue( prop, defaults, instance, context );
+    }
+
     bool PropertySerializer::applyPropertyText( const PropertyInfo& prop, MutableObjectAddress instance, string_view text, const SerializeContext& context )
     {
         void* const pInstance = instance.get();

@@ -8,6 +8,8 @@
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -895,6 +897,41 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 
     sw::OptionalFieldActor handRead = makeDirty();
     SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, handRead, context, { "after" } ) );
+    SW_EXPECT_EQUAL( 7, handRead._after );
+}
+
+/**
+ * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기와 손 읽기 키만 지금 값을 둔다
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "pick": "Beta" })" ) );
+    const sw::JSONValue root = document.getRoot();
+
+    const auto makeDirty = []()
+    {
+        sw::OptionalFieldActor dirty;
+        dirty._delaySeconds = sw::Duration::fromSeconds( 9 );
+        dirty._pick         = sw::TestTrailingCountEnum::Alpha;
+        dirty._after        = 7;
+        return dirty;
+    };
+
+    sw::OptionalFieldActor reread = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, reread, "Row" ) );
+    SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
+    SW_EXPECT_EQUAL( 0, reread._after );
+
+    sw::OptionalFieldActor overlay = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( root, overlay, "Row" ) );
+    SW_EXPECT_TRUE( overlay._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_TRUE( overlay._delaySeconds == sw::Duration::fromSeconds( 9 ) );
+    SW_EXPECT_EQUAL( 7, overlay._after );
+
+    sw::OptionalFieldActor handRead = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, handRead, "Row", { "after" } ) );
     SW_EXPECT_EQUAL( 7, handRead._after );
 }
 

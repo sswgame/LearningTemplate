@@ -159,11 +159,9 @@ namespace sw
                 const string&       attributeName = listAttributeName[propIndex];
                 const bool          bHandRead     = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() ) );
                 const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
-                if ( listWritten[propIndex] != 0 || bHandRead || ( prop._bIsContainer == SW_TRUE && bOptional == false ) || PropertySerializer::canCarryProperty( prop, serializeContext ) == false )
+                if ( listWritten[propIndex] != 0 || bHandRead || ( prop._bIsContainer == SW_TRUE && bOptional == false ) )
                     continue;
-                if ( PropertySerializer::arePropertyValuesEqual( prop, ObjectAddress{ pInstance }, ObjectAddress{ pDefaults }, serializeContext ) )
-                    continue;
-                if ( PropertySerializer::copyPropertyValue( prop, ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, serializeContext ) == false )
+                if ( PropertySerializer::restorePropertyValue( prop, ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, serializeContext ) == false )
                 {
                     context.addError( "XMLFields.DefaultUnrestored", "<%#> %# could not return to its default (%#)", pElement, attributeName.c_str(), typeInfo._name.c_str() );
                     bOk = false;

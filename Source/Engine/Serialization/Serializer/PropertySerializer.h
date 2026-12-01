@@ -39,6 +39,12 @@ namespace sw
          */
         SW_API static bool arePropertyValuesEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context );
         /**
+         * @brief 칸 하나를 @p defaults 의 값으로 되돌립니다. 값이 이미 같거나 옮길 수 없는 칸(`canCarryProperty` 가 거짓)은 그대로 둡니다.
+         * @details `XMLFields` · `JSONFields` 의 `readProperties` 가 적지 않은 칸을 형식의 기본값으로 되돌릴 때 쓴다. 새 인스턴스면 비교 한 번으로 끝난다.
+         * @return 옮기지 못했으면 false 입니다.
+         */
+        [[nodiscard]] SW_API static bool restorePropertyValue( const PropertyInfo& prop, ObjectAddress defaults, MutableObjectAddress instance, const SerializeContext& context );
+        /**
          * @brief 텍스트 하나를 프로퍼티 값으로 씁니다(비트필드는 그 비트만). 시간 길이 칸은 칸 이름의 단위로 읽습니다(`readKeyUnitDuration`). 읽지 못하면 false 이고 값은 그대로입니다.
          *        컨테이너는 optional 칸만 받습니다(글을 원소로 읽어 값을 채운다. 읽지 못하면 비운다).
          */
