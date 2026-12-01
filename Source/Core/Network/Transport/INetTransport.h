@@ -13,6 +13,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetAddress.h"
+#include "Core/Time/TimePointFwd.h"
 
 namespace sw
 {
@@ -57,7 +58,7 @@ namespace sw
         virtual int32      receiveBatch( NetReceivedDatagram* pOut, int32 maxCount );
         virtual NetAddress getLocalAddress() const = 0;
         /** @brief 시간이 흐릅니다 — 루프백은 날아가는 패킷을 배달하고, 흉내는 때가 된 패킷을 안쪽 전송에 넘긴다. UDP 는 하는 일이 없다. */
-        virtual void update( float64 time ) { (void)time; }
+        virtual void update( MonotonicNanoseconds now );
         /**
          * @brief 받을 것이 생기거나 @p timeout 이 지나거나 `wake` 가 불릴 때까지 잠듭니다. 받을 것이 있으면 true 입니다(전용 네트워크 스레드가 바쁘게 돌지 않게).
          * @details 기본은 그냥 잔다 — 깨어날 수단이 없는 전송도 제한 시간마다 `update` 가 돈다.
@@ -85,7 +86,7 @@ namespace sw
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
         [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
         NetAddress         getLocalAddress() const override { return _address; }
-        void               update( float64 time ) override;
+        void               update( MonotonicNanoseconds now ) override;
         /** @brief 날아가는 패킷을 배달하며(`LoopbackNetwork::deliverInFlight`) 받은 편지함을 짧게 나눠 봅니다 — 엔드포인트 스레드는 다음 기한까지 자므로 남의 `update` 를 기다리지 않는다. */
         bool waitForReceive( Duration timeout ) override;
         void wake() override;

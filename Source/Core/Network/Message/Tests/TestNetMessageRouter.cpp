@@ -384,12 +384,12 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
         SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), NetEndpointConfig{} ) );
         SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
-    float64    time   = 0.0;
-    const auto runAll = [&]( float64 seconds )
+    MonotonicNanoseconds time   = MonotonicNanoseconds{};
+    const auto           runAll = [&]( float64 seconds )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += Duration::fromSeconds( 1 ) / 60;
             server.update( time );
             for ( NetEndpoint& client : arrClient )
             {

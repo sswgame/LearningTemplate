@@ -15,8 +15,6 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include <limits>
-
 // 엔드포인트 — 핸드셰이크(도전 · 가득 참 · 다른 프로토콜 · 다른 와이어 판), 나쁜 망(지연 · 흔들림 · 손실 · 중복 · 깨짐)에서의 신뢰 순서, 끊기 · 타임아웃,
 // 디버거 대기, 잃은 수락, 만료된 도전, 한가할 때의 유지 패킷, 많은 연결, 64 KB 조각, 끊김 뒤 조각 버림, 보내기 상한과 포화.
 
@@ -25,6 +23,9 @@ using test::NetTestUtil;
 
 namespace
 {
+    constexpr MonotonicNanoseconds kStart{};                                 ///< 테스트 시계의 기준점
+    constexpr Duration             kFrame = Duration::fromSeconds( 1 ) / 60; ///< 게임 프레임 한 번
+
     struct NetEndpointTestInternal
     {
         /** @brief 흉내 거르개 — 서버가 보내는 `Accepted` 를 @p _remaining 개만 버린다. */
@@ -263,12 +264,12 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_EXPECT_TRUE( network.createEndpoint( 4000 ) == nullptr );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64    time   = 0.0;
-    const auto runAll = [&]( float64 seconds, bool bServer, bool bFirst )
+    MonotonicNanoseconds time   = kStart;
+    const auto           runAll = [&]( float64 seconds, bool bServer, bool bFirst )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += kFrame;
             if ( bServer )
                 server.update( time );
             if ( bFirst )
@@ -338,12 +339,12 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
     SW_REQUIRE_TRUE( second.initialize( network.createEndpoint( 5102 ), settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
-    float64    time   = 0.0;
-    const auto runAll = [&]( float64 seconds )
+    MonotonicNanoseconds time   = kStart;
+    const auto           runAll = [&]( float64 seconds )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += kFrame;
             server.update( time );
             first.update( time );
             second.update( time );
@@ -391,12 +392,12 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5000 ), clientSettings ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64    time          = 0.0;
-    const auto runForSeconds = [&]( float64 seconds, bool bServer, bool bClient )
+    MonotonicNanoseconds time          = kStart;
+    const auto           runForSeconds = [&]( float64 seconds, bool bServer, bool bClient )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += kFrame;
             if ( bServer )
                 server.update( time );
             if ( bClient )
@@ -415,7 +416,7 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     SW_EXPECT_EQUAL( 1, server.getConnectedCount() );
 
     // 둘 다 6 초 멈춘다 — 서버가 먼저 깨어난다. 클라이언트는 알리지 않았고 쌓인 패킷도 없으니 서버는 가상 시계로만 버틴다.
-    time += 6.0;
+    time += Duration::fromSeconds( 6 );
     server.update( time );
     SW_EXPECT_EQUAL( 1, server.getConnectedCount() );
     client.update( time );
@@ -469,12 +470,12 @@ SW_TEST_CASE( NetEndpointTest, WireVersionMismatchIsRefusedWithReason )
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( current.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     SW_REQUIRE_TRUE( outdated.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64 time = 0.0;
+    MonotonicNanoseconds time = kStart;
     SW_EXPECT_LOG( "Net.ConnectionRefused" ); // 서버가 다른 판의 요청을 이유와 함께 거절한다
     SW_EXPECT_LOG( "Net.ServerRefused" );     // 옛 판 클라이언트가 그 거절을 받는다
     for ( int32 frame = 0; frame < 20; ++frame )
     {
-        time += 1.0 / 60.0;
+        time += kFrame;
         server.update( time );
         current.update( time );
         outdated.update( time );
@@ -509,12 +510,12 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
     SW_REQUIRE_TRUE( first.initialize( network.createEndpoint( 5000 ), NetEndpointConfig{} ) );
     SW_REQUIRE_TRUE( second.initialize( network.createEndpoint( 5001 ), NetEndpointConfig{} ) );
     SW_REQUIRE_TRUE( server.listen() );
-    float64    time   = 0.0;
-    const auto runAll = [&]( float64 seconds )
+    MonotonicNanoseconds time   = kStart;
+    const auto           runAll = [&]( float64 seconds )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += kFrame;
             server.update( time );
             first.update( time );
             second.update( time );
@@ -568,10 +569,10 @@ SW_TEST_CASE( NetEndpointTest, ExpiredChallengeIsRejected )
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( slowClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     SW_REQUIRE_TRUE( fineClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64 time = 0.0;
+    MonotonicNanoseconds time = kStart;
     for ( int32 frame = 0; frame < 60 * 40; ++frame )
     {
-        time += 1.0 / 60.0;
+        time += kFrame;
         server.update( time );
         slowClient.update( time );
         fineClient.update( time );
@@ -623,10 +624,10 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
 // 감사 N-8 — 깨어날 때마다 정원(여기서는 256) 전 슬롯을 훑지 않는다. 한가한 연결은 유지 간격 · 받은 패킷 때만 들여다본다.
 SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
 {
-    constexpr int32   kClientCount  = 8;
-    constexpr int32   kUpdateCount  = 600;
-    constexpr float64 kUpdateSecond = 1.0 / 600.0; // 받을 것이 올 때마다 깨는 네트워크 스레드처럼 잦게 돈다
-    NetEndpointConfig settings;
+    constexpr int32    kClientCount    = 8;
+    constexpr int32    kUpdateCount    = 600;
+    constexpr Duration kUpdateInterval = Duration::fromSeconds( 1 ) / 600; // 받을 것이 올 때마다 깨는 네트워크 스레드처럼 잦게 돈다
+    NetEndpointConfig  settings;
     settings._maxConnections = 256;
     settings._debugHold      = NetDebugHold::Off;
     LoopbackNetwork network;
@@ -639,12 +640,12 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
         SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), settings ) );
         SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
-    float64    time      = 0.0;
-    const auto runSteady = [&]( int32 updateCount )
+    MonotonicNanoseconds time      = kStart;
+    const auto           runSteady = [&]( int32 updateCount )
     {
         for ( int32 step = 0; step < updateCount; ++step )
         {
-            time += kUpdateSecond;
+            time += kUpdateInterval;
             server.update( time );
             for ( NetEndpoint& client : arrClient )
             {
@@ -691,12 +692,12 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
         SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), settings ) );
         SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
-    float64    time   = 0.0;
-    const auto runAll = [&]( float64 seconds )
+    MonotonicNanoseconds time   = kStart;
+    const auto           runAll = [&]( float64 seconds )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += kFrame;
             server.update( time );
             for ( NetEndpoint& client : arrClient )
             {
@@ -893,10 +894,10 @@ SW_TEST_CASE( NetEndpointTest, FullReliableWindowClosesInsteadOfDroppingMessages
     SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5201 ), settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4200 ) } ) );
-    float64 time = 0.0;
+    MonotonicNanoseconds time = kStart;
     for ( int32 step = 0; step < 20; ++step )
     {
-        time += 1.0 / 60.0;
+        time += kFrame;
         server.update( time );
         client.update( time );
     }
@@ -938,21 +939,21 @@ SW_TEST_CASE( NetEndpointTest, NextDueTimeTakesEarliestOfRetryTimeoutAndSendInte
     table.open( 0, NetConnectionState::Connecting );
     NetEndpointSlot& slot = table.get( 0 );
 
-    slot._lastSendTime = -1.0; // 아직 보낸 적이 없다 — 바로
-    SW_EXPECT_EQUAL( 10.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromSeconds( 5 ) ) );
-    slot._connectStartTime = 10.0;
-    slot._lastSendTime     = 10.1; // 재요청이 연결 제한보다 이르다
-    SW_EXPECT_NEAR( 10.3, NetEndpoint::computeNextDueTime( 10.1, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 );
-    slot._connectStartTime = 5.2; // 연결 제한이 재요청보다 이르다
-    SW_EXPECT_NEAR( 10.2, NetEndpoint::computeNextDueTime( 10.1, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 );
+    slot._lastSendTime = MonotonicNanoseconds::min(); // 아직 보낸 적이 없다 — 바로
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 10 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) );
+    slot._connectStartTime = kStart + Duration::fromSeconds( 10 );
+    slot._lastSendTime     = kStart + Duration::fromMilliseconds( 10100 ); // 재요청이 연결 제한보다 이르다
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10300 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromMilliseconds( 10100 ), slot, settings, Duration::fromSeconds( 5 ) ) );
+    slot._connectStartTime = kStart + Duration::fromMilliseconds( 5200 ); // 연결 제한이 재요청보다 이르다
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10200 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromMilliseconds( 10100 ), slot, settings, Duration::fromSeconds( 5 ) ) );
 
     slot._state           = NetConnectionState::Connected;
-    slot._lastSendTime    = 10.0;
-    slot._lastReceiveTime = 10.0;
-    SW_EXPECT_NEAR( 10.25, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 );       // 한가하면 유지(하트비트) 간격
-    SW_EXPECT_NEAR( 10.1, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromMilliseconds( 100 ) ), 1.0e-9 ); // 타임아웃이 더 이르다
+    slot._lastSendTime    = kStart + Duration::fromSeconds( 10 );
+    slot._lastReceiveTime = kStart + Duration::fromSeconds( 10 );
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10250 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) );        // 한가하면 유지(하트비트) 간격
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10100 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromMilliseconds( 100 ) ) ); // 타임아웃이 더 이르다
     SW_REQUIRE_TRUE( slot._connection->sendMessage( NetChannelKind::ReliableOrdered, NetTestUtil::makeMessage( 1 ).data(), 4 ) );
-    SW_EXPECT_NEAR( 10.0 + 1.0 / 30.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 ); // 보낼 것 · 재전송이 있으면 보내기 간격
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 10 ) + settings._sendInterval == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) ); // 보낼 것 · 재전송이 있으면 보내기 간격
 }
 
 SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
@@ -1010,12 +1011,12 @@ SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
 SW_TEST_CASE( NetEndpointTest, WaitSecondsRunToTheNextUpdateWithinTheCap )
 {
     const Duration cap = Duration::fromMilliseconds( 100 );
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 10.05, cap ) == Duration::fromMilliseconds( 50 ) );
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 10.25, cap ) == cap );                                               // 상한
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 9.0, cap ) == Duration::zero() );                                    // 지난 기한은 바로
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, std::numeric_limits<float64>::lowest(), cap ) == Duration::zero() ); // 막 앞당긴 기한
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, std::numeric_limits<float64>::infinity(), cap ) == cap );            // 연결 없음
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 11.0, Duration::fromSeconds( -1 ) ) == Duration::zero() );           // 틀린 상한은 0
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromMilliseconds( 10050 ), cap ) == Duration::fromMilliseconds( 50 ) );
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromMilliseconds( 10250 ), cap ) == cap );                              // 상한
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromSeconds( 9 ), cap ) == Duration::zero() );                          // 지난 기한은 바로
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), MonotonicNanoseconds::min(), cap ) == Duration::zero() );                                  // 막 앞당긴 기한
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), MonotonicNanoseconds::max(), cap ) == cap );                                               // 연결 없음
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromSeconds( 11 ), Duration::fromSeconds( -1 ) ) == Duration::zero() ); // 틀린 상한은 0
 }
 
 SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )
@@ -1097,7 +1098,7 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
     NetTestUtil::sendRaw( *pPadded, NetTestUtil::resizePacket( request, 1200 ), 1 );
     for ( int32 frame = 1; frame <= 120; ++frame )
     {
-        server.update( static_cast<float64>( frame ) / 60.0 );
+        server.update( kStart + kFrame * frame );
     }
     for ( const LoopbackTransport* pPeer : { pRequest, pForeign, pTruncated, pInvalid, pPadded } )
     {
@@ -1133,10 +1134,10 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64    time = 0.0;
-    const auto step = [&]()
+    MonotonicNanoseconds time = kStart;
+    const auto           step = [&]()
     {
-        time += 1.0 / 60.0;
+        time += kFrame;
         client.update( time );
         server.update( time );
     };
@@ -1172,7 +1173,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     serverTransport.clear();
     for ( int32 frame = 0; frame < 60; ++frame )
     {
-        time += 1.0 / 60.0;
+        time += kFrame;
         NetTestUtil::sendRaw( *pClient, payload, 5 );
         server.update( time );
     }
@@ -1187,7 +1188,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     serverTransport.clear();
     for ( int32 frame = 0; frame < 60; ++frame )
     {
-        time += 1.0 / 60.0;
+        time += kFrame;
         NetTestUtil::sendRaw( *pClient, NetTestUtil::resizePacket( payload, 13 ), 5 );
         server.update( time );
     }

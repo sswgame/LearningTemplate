@@ -96,10 +96,10 @@ namespace sw
     /** @brief 하니스 설정입니다. */
     struct NetSimConfig
     {
-        NetEndpointConfig _hostSettings{};             ///< 월드마다 쓰는 호스트 설정. 챌린지 솔트 시드는 `_seed` 로, 송신 상한 · 속도 조절은 엔진 설정 `_netSendThrottle` 로 다시 정한다(게임과 같은 회선 동작)
-        float64           _tickInterval{ 1.0 / 60.0 }; ///< 고정 스텝(초). 오브젝트 틱과 망 시각이 모두 이 간격으로 진행한다
-        uint32            _seed{ 1u };                 ///< 망, 연결별 흉내, 챌린지 솔트의 시드
-        uint16            _serverPort{ 7000 };         ///< 서버 엔드포인트 포트. 클라이언트는 그다음 번호부터 차례로 받고 다시 쓰지 않는다
+        NetEndpointConfig _hostSettings{};                                  ///< 월드마다 쓰는 호스트 설정. 챌린지 솔트 시드는 `_seed` 로, 송신 상한 · 속도 조절은 엔진 설정 `_netSendThrottle` 로 다시 정한다(게임과 같은 회선 동작)
+        Duration          _tickInterval{ Duration::fromSeconds( 1 ) / 60 }; ///< 고정 스텝. 오브젝트 틱과 망 시각이 모두 이 간격으로 진행한다
+        uint32            _seed{ 1u };                                      ///< 망, 연결별 흉내, 챌린지 솔트의 시드
+        uint16            _serverPort{ 7000 };                              ///< 서버 엔드포인트 포트. 클라이언트는 그다음 번호부터 차례로 받고 다시 쓰지 않는다
         /**
          * @brief 월드의 씬을 빌려 주는 쪽입니다. 비우면 하니스가 월드마다 씬을 만들어 가진다(화면 없는 테스트 · 게임 자동화 — 두 가지 다 명시적인 쓰임이다).
          * @details 하니스보다 오래 살아야 한다. 에디터 재생은 `NetSimPreviewSceneSource` 를 준다.
@@ -135,7 +135,7 @@ namespace sw
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
         [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
         NetAddress         getLocalAddress() const override;
-        void               update( float64 time ) override;
+        void               update( MonotonicNanoseconds now ) override;
         bool               waitForReceive( Duration timeout ) override; ///< 안쪽 전송에 넘긴다 — 감싸도 소켓 대기 · 깨움을 잃지 않는다
         void               wake() override;
 
@@ -398,9 +398,9 @@ namespace sw
         /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
         bool areAllClientsConnected() const;
 
-        uint32  getTick() const { return _tick; }
-        float64 getTime() const { return _time; }
-        float64 getTickInterval() const { return _settings._tickInterval; }
+        uint32               getTick() const { return _tick; }
+        MonotonicNanoseconds getTime() const { return _time; }
+        Duration             getTickInterval() const { return _settings._tickInterval; }
         /** @brief 버려진 패킷 수입니다. 엔드포인트 흉내가 버린 패킷(손실, 큐 넘침, 필터)과 받을 엔드포인트가 없어 망이 버린 패킷의 합입니다. */
         uint64 getDroppedPacketCount() const;
 
@@ -428,7 +428,7 @@ namespace sw
         unique_ptr<NetSimWorld>         _pServer;
         vector<unique_ptr<NetSimWorld>> _listClient; ///< 들어온 순서대로 보관한다
         INetSimGame*                    _pGame;
-        float64                         _time;
+        MonotonicNanoseconds            _time;
         uint32                          _tick;
         int32                           _nextWorldIndex;
         uint8                           _bStepping : 1;

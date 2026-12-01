@@ -2,7 +2,6 @@
 
 #include "Core/Hash/RandomMix.h"
 #include "Core/Hash/SecureUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/NetAddress.h"
@@ -38,9 +37,11 @@ namespace sw
         return salt != 0 ? salt : 1u; // 0 은 "아직 솔트를 받지 못했다" 는 뜻이다
     }
 
-    int64 NetChallenge::computeWindow( float64 nowSeconds )
+    int64 NetChallenge::computeWindow( MonotonicNanoseconds now )
     {
-        return static_cast<int64>( MathUtil::floor( nowSeconds / kWindowSeconds ) );
+        constexpr int64 kWindowNanoseconds = kWindow.toNanoseconds();
+        const int64     window             = now.count() / kWindowNanoseconds;
+        return now.count() % kWindowNanoseconds < 0 ? window - 1 : window; // 내림 나눗셈(음수 시각도 윈도우 경계가 같다)
     }
 
     uint64 NetChallenge::makeTokenForWindow( const NetAddress& address, uint64 clientSalt, int64 window ) const
@@ -58,15 +59,15 @@ namespace sw
         return SecureUtil::sipHash24( _key, arrInput, sizeof( arrInput ) ) | 1u; // 0은 "아직 챌린지를 받지 못했다"는 뜻이라 쓰지 않는다.
     }
 
-    uint64 NetChallenge::makeToken( const NetAddress& address, uint64 clientSalt, float64 nowSeconds ) const
+    uint64 NetChallenge::makeToken( const NetAddress& address, uint64 clientSalt, MonotonicNanoseconds now ) const
     {
-        return makeTokenForWindow( address, clientSalt, computeWindow( nowSeconds ) );
+        return makeTokenForWindow( address, clientSalt, computeWindow( now ) );
     }
 
-    bool NetChallenge::isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, float64 nowSeconds ) const
+    bool NetChallenge::isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const
     {
         // 두 윈도우 값을 다 만든 뒤 상수 시간으로 견준다. 어느 바이트 · 어느 윈도우에서 갈렸는지가 응답 시간으로 드러나지 않게 한다.
-        const int64  window    = computeWindow( nowSeconds );
+        const int64  window    = computeWindow( now );
         const uint64 current   = makeTokenForWindow( address, clientSalt, window );
         const uint64 previous  = makeTokenForWindow( address, clientSalt, window - 1 );
         const uint8* pToken    = reinterpret_cast<const uint8*>( &token );

@@ -4,12 +4,15 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include <limits>
-
 // NetSlotTable — 주소 맵은 지금 그 주소를 가진 슬롯만 가리킨다. 풀기는 다른 슬롯이 다시 묶은 같은 주소를 지우지 않는다.
 // 빈 슬롯 · 연결 수 · 연결된 슬롯 찾기는 상태(Disconnected · Connected)로 가른다. 열기 · 닫기 · 놓기가 살아 있는 목록과 빈 슬롯 목록을 맞춘다(감사 N-8).
 
 using namespace sw;
+
+namespace
+{
+    constexpr MonotonicNanoseconds kStart{}; ///< 테스트 시계의 기준점
+} // namespace
 
 SW_TEST_CASE( NetSlotTableTest, ResetMakesEmptySlotsAndClearsAddresses )
 {
@@ -148,34 +151,34 @@ SW_TEST_CASE( NetSlotTableTest, LiveListCollectsOnlyDueSlots )
     SW_EXPECT_EQUAL( 5, listLive[2]._slotIndex );
 
     vector<int32> listDue;
-    table.collectDueSlots( 0.0, listDue );
+    table.collectDueSlots( kStart, listDue );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( listDue.size() ) ); // 막 연 슬롯은 모두 기한이다
 
-    table.setDueTime( 1, 2.0 );
-    table.setDueTime( 3, 1.0 );
-    table.setDueTime( 5, 3.0 );
-    table.collectDueSlots( 0.5, listDue );
+    table.setDueTime( 1, kStart + Duration::fromSeconds( 2 ) );
+    table.setDueTime( 3, kStart + Duration::fromSeconds( 1 ) );
+    table.setDueTime( 5, kStart + Duration::fromSeconds( 3 ) );
+    table.collectDueSlots( kStart + Duration::fromMilliseconds( 500 ), listDue );
     SW_EXPECT_TRUE( listDue.empty() );
-    table.collectDueSlots( 2.0, listDue );
+    table.collectDueSlots( kStart + Duration::fromSeconds( 2 ), listDue );
     SW_REQUIRE_EQUAL( 2, static_cast<int32>( listDue.size() ) );
     SW_EXPECT_EQUAL( 1, listDue[0] );
     SW_EXPECT_EQUAL( 3, listDue[1] );
 
     table.markDue( 5 ); // 받은 패킷 · 넣은 메시지
     table.markDue( 6 ); // 살아 있지 않은 슬롯은 그대로 둔다
-    table.collectDueSlots( 0.5, listDue );
+    table.collectDueSlots( kStart + Duration::fromMilliseconds( 500 ), listDue );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( listDue.size() ) );
     SW_EXPECT_EQUAL( 5, listDue[0] );
 
     table.close( 3, false );
-    table.collectDueSlots( 10.0, listDue );
+    table.collectDueSlots( kStart + Duration::fromSeconds( 10 ), listDue );
     SW_REQUIRE_EQUAL( 2, static_cast<int32>( listDue.size() ) );
     SW_EXPECT_EQUAL( 1, listDue[0] );
     SW_EXPECT_EQUAL( 5, listDue[1] );
 
     table.markAllDue();
-    table.setDueTime( 1, 4.0 );
-    table.collectDueSlots( 0.0, listDue );
+    table.setDueTime( 1, kStart + Duration::fromSeconds( 4 ) );
+    table.collectDueSlots( kStart, listDue );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( listDue.size() ) );
     SW_EXPECT_EQUAL( 5, listDue[0] );
 }
@@ -206,17 +209,17 @@ SW_TEST_CASE( NetSlotTableTest, NextDueTimeIsTheEarliestLiveDeadline )
     // 네트워크 스레드는 이 시각까지만 잔다(`NetEndpoint::getNextUpdateTime`) — 살아 있는 슬롯이 없으면 기한이 없다.
     NetSlotTable table;
     table.reset( 4 );
-    SW_EXPECT_TRUE( table.getNextDueTime() == std::numeric_limits<float64>::infinity() );
+    SW_EXPECT_TRUE( table.getNextDueTime() == MonotonicNanoseconds::max() );
     table.open( 0, NetConnectionState::Connected );
     table.open( 2, NetConnectionState::Connected );
-    SW_EXPECT_TRUE( table.getNextDueTime() == std::numeric_limits<float64>::lowest() ); // 막 연 슬롯은 바로 본다
-    table.setDueTime( 0, 5.0 );
-    table.setDueTime( 2, 3.0 );
-    SW_EXPECT_EQUAL( 3.0, table.getNextDueTime() );
+    SW_EXPECT_TRUE( table.getNextDueTime() == MonotonicNanoseconds::min() ); // 막 연 슬롯은 바로 본다
+    table.setDueTime( 0, kStart + Duration::fromSeconds( 5 ) );
+    table.setDueTime( 2, kStart + Duration::fromSeconds( 3 ) );
+    SW_EXPECT_TRUE( table.getNextDueTime() == kStart + Duration::fromSeconds( 3 ) );
     table.close( 2, false );
-    SW_EXPECT_EQUAL( 5.0, table.getNextDueTime() ); // 닫힌 슬롯의 기한은 빠진다
+    SW_EXPECT_TRUE( table.getNextDueTime() == kStart + Duration::fromSeconds( 5 ) ); // 닫힌 슬롯의 기한은 빠진다
     table.markDue( 0 );
-    SW_EXPECT_TRUE( table.getNextDueTime() == std::numeric_limits<float64>::lowest() );
+    SW_EXPECT_TRUE( table.getNextDueTime() == MonotonicNanoseconds::min() );
 }
 
 SW_TEST_CASE( NetSlotTableTest, ReleasePendingCountsHeldClosedSlots )

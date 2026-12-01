@@ -192,10 +192,10 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
     SW_REQUIRE_TRUE( server.listen() );
     const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ rig._serverAddress } );
 
-    float64    now      = 0.0;
-    const auto stepOnce = [&]()
+    MonotonicNanoseconds now      = MonotonicNanoseconds{};
+    const auto           stepOnce = [&]()
     {
-        now += 1.0 / 60.0;
+        now += Duration::fromSeconds( 1 ) / 60;
         client.update( now );
         rig.pollAll();
         server.update( now );

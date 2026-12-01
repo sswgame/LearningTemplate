@@ -27,29 +27,30 @@ namespace sw
         return {};
     }
 
-    void NetSendThrottle::update( float64 nowSeconds, const NetSendThrottleConfig& config, int32 maxBytesPerSecond, const NetConnectionStats& stats )
+    void NetSendThrottle::update( MonotonicNanoseconds now, const NetSendThrottleConfig& config, int32 maxBytesPerSecond, const NetConnectionStats& stats )
     {
-        const float64 maxRate = static_cast<float64>( maxBytesPerSecond );
-        const float64 rtt     = static_cast<float64>( stats._rtt );
-        if ( _lastAdjustTime < 0.0 )
-            _windowStartTime = nowSeconds;
-        if ( nowSeconds - _windowStartTime >= kMinRttWindowSeconds )
+        const float64 maxRate      = static_cast<float64>( maxBytesPerSecond );
+        const float64 rtt          = static_cast<float64>( stats._rtt );
+        const bool    bFirstUpdate = _lastAdjustTime == MonotonicNanoseconds::min();
+        if ( bFirstUpdate )
+            _windowStartTime = now;
+        if ( now - _windowStartTime >= kMinRttWindow )
         {
             _previousMinRtt  = _minRtt;
             _minRtt          = 0.0;
-            _windowStartTime = nowSeconds;
+            _windowStartTime = now;
         }
         if ( rtt > 0.0 && ( _minRtt <= 0.0 || rtt < _minRtt ) )
             _minRtt = rtt;
-        if ( _lastAdjustTime < 0.0 )
+        if ( bFirstUpdate )
         {
             _bytesPerSecond = maxRate;
-            _lastAdjustTime = nowSeconds;
+            _lastAdjustTime = now;
             return;
         }
-        if ( nowSeconds - _lastAdjustTime < config._adjustIntervalSeconds.toSeconds() )
+        if ( now - _lastAdjustTime < config._adjustIntervalSeconds )
             return;
-        _lastAdjustTime             = nowSeconds;
+        _lastAdjustTime             = now;
         const bool    bLossy        = static_cast<float64>( stats._packetLoss ) > config._lossThreshold;
         const float64 baseRtt       = _previousMinRtt > 0.0 ? MathUtil::min( _minRtt, _previousMinRtt ) : _minRtt;
         const bool    bQueueGrowing = _minRtt > 0.0 && rtt - baseRtt > config._maxQueueDelaySeconds.toSeconds();

@@ -23,6 +23,11 @@ namespace sw
         return false;
     }
 
+    void INetTransport::update( MonotonicNanoseconds now )
+    {
+        (void)now; // UDP 처럼 시간이 흘러도 할 일이 없는 전송의 기본
+    }
+
     int32 INetTransport::sendBatch( const NetDatagramView* pViews, int32 count )
     {
         int32 sentCount = 0;
@@ -179,9 +184,9 @@ namespace sw
         return true;
     }
 
-    void LoopbackTransport::update( float64 time )
+    void LoopbackTransport::update( MonotonicNanoseconds now )
     {
-        (void)time; // 루프백은 시각을 쓰지 않는다 — 날아가는 것을 모두 배달한다
+        (void)now; // 루프백은 시각을 쓰지 않는다 — 날아가는 것을 모두 배달한다
         _pNetwork->deliverInFlight();
     }
 

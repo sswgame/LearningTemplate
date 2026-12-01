@@ -41,6 +41,7 @@
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetProtocol.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -75,22 +76,22 @@ namespace sw
     class SW_API NetConnection
     {
     public:
-        static constexpr int32   kMaxSingleMessageSize      = 1024;      ///< 조각나지 않는 메시지(순서만, 비신뢰)와 신뢰 순서 조각 하나의 상한. 패킷 하나에 통째로 들어간다.
-        static constexpr int32   kMaxReliableMessageSize    = 64 * 1024; ///< 신뢰 순서 메시지 하나의 상한. `kMaxSingleMessageSize` 크기 조각으로 나눠 보내고, 받는 쪽이 모아서 넘긴다.
-        static constexpr int32   kMessageSizeBits           = 11;        ///< 0~1024. 메시지 또는 조각 하나의 길이 필드 비트 수.
-        static constexpr float64 kDefaultAckRequestInterval = 0.25;
-        static constexpr int32   kMaxReliablePerPacket      = 64;  ///< 패킷 하나에 싣는 신뢰 메시지 상한(보낸 패킷 기록이 힙을 쓰지 않게 한다).
-        static constexpr int32   kMaxNotifiedPerPacket      = 8;   ///< 패킷 하나에 싣는 전달 통지 메시지 상한(넘는 것은 다음 패킷에 싣는다).
-        static constexpr int32   kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`KeyedRingBuffer`).
-        static constexpr int32   kReliableBulkWindow        = 128; ///< `NetSendMode::Kind::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
-        static constexpr uint32  kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`KeyedRingBuffer`).
-        static constexpr int32   kPacketHeaderBits          = 16 + 16 + 32;
-        static constexpr int32   kFastResendGap             = 3;    ///< 이만큼 뒤의 패킷이 확인됐는데 확인이 없으면 잃은 것으로 본다.
-        static constexpr float64 kResendMargin              = 0.05; ///< 재전송 시한이 RTT 에 더하는 최소 여유(RFC 6298 의 G — 상대의 보내기 간격을 흡수한다). 흔들림이 크면 4·RTTVAR 가 대신한다.
-        static constexpr float64 kMinResendDelay            = 0.1;  ///< 재전송 시한의 하한(초).
-        static constexpr float64 kRttVarianceMultiplier     = 4.0;  ///< RFC 6298 의 K.
-        static constexpr int32   kMaxResendBackoffShift     = 4;    ///< 시한 재전송마다 시한을 두 배로 — 이 횟수(16 배)에서 멈춘다. 끝내 확인이 없으면 엔드포인트 타임아웃이 끊는다.
-        static constexpr int32   kMaxSpareBuffers           = 64;   ///< 다시 쓸 메시지 버퍼를 이만큼까지 둔다(조각 하나 크기라 연결 하나에 64KB 안쪽).
+        static constexpr int32    kMaxSingleMessageSize      = 1024;      ///< 조각나지 않는 메시지(순서만, 비신뢰)와 신뢰 순서 조각 하나의 상한. 패킷 하나에 통째로 들어간다.
+        static constexpr int32    kMaxReliableMessageSize    = 64 * 1024; ///< 신뢰 순서 메시지 하나의 상한. `kMaxSingleMessageSize` 크기 조각으로 나눠 보내고, 받는 쪽이 모아서 넘긴다.
+        static constexpr int32    kMessageSizeBits           = 11;        ///< 0~1024. 메시지 또는 조각 하나의 길이 필드 비트 수.
+        static constexpr Duration kDefaultAckRequestInterval = Duration::fromMilliseconds( 250 );
+        static constexpr int32    kMaxReliablePerPacket      = 64;  ///< 패킷 하나에 싣는 신뢰 메시지 상한(보낸 패킷 기록이 힙을 쓰지 않게 한다).
+        static constexpr int32    kMaxNotifiedPerPacket      = 8;   ///< 패킷 하나에 싣는 전달 통지 메시지 상한(넘는 것은 다음 패킷에 싣는다).
+        static constexpr int32    kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`KeyedRingBuffer`).
+        static constexpr int32    kReliableBulkWindow        = 128; ///< `NetSendMode::Kind::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
+        static constexpr uint32   kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`KeyedRingBuffer`).
+        static constexpr int32    kPacketHeaderBits          = 16 + 16 + 32;
+        static constexpr int32    kFastResendGap             = 3;                                 ///< 이만큼 뒤의 패킷이 확인됐는데 확인이 없으면 잃은 것으로 본다.
+        static constexpr Duration kResendMargin              = Duration::fromMilliseconds( 50 );  ///< 재전송 시한이 RTT 에 더하는 최소 여유(RFC 6298 의 G — 상대의 보내기 간격을 흡수한다). 흔들림이 크면 4·RTTVAR 가 대신한다.
+        static constexpr Duration kMinResendDelay            = Duration::fromMilliseconds( 100 ); ///< 재전송 시한의 하한.
+        static constexpr float64  kRttVarianceMultiplier     = 4.0;                               ///< RFC 6298 의 K.
+        static constexpr int32    kMaxResendBackoffShift     = 4;                                 ///< 시한 재전송마다 시한을 두 배로 — 이 횟수(16 배)에서 멈춘다. 끝내 확인이 없으면 엔드포인트 타임아웃이 끊는다.
+        static constexpr int32    kMaxSpareBuffers           = 64;                                ///< 다시 쓸 메시지 버퍼를 이만큼까지 둔다(조각 하나 크기라 연결 하나에 64KB 안쪽).
         /**
          * @brief 채널 하나의 받은 큐가 게임이 꺼내기를 기다리며 쌓아 둘 수 있는 바이트(메시지마다 `kIncomingMessageOverheadBytes` 를 더해 센다).
          * @details 비신뢰 채널은 넘기면 가장 오래된 메시지부터 버린다. 신뢰 채널은 버리면 흐름이 끊기므로 `hasReceiveOverflowed` 가 참이 되고 엔드포인트가 연결을 끊는다(`NetDisconnectReason::ReceiveOverflow`).
@@ -101,11 +102,11 @@ namespace sw
         static constexpr int32 kMaxPendingReceiveBytes       = static_cast<int32>( constant::memory::kBytesPerMegabyte );
         static constexpr int32 kIncomingMessageOverheadBytes = 32; ///< 빈 메시지도 큐 칸과 버퍼 머리를 쓴다. 0 바이트 메시지 홍수도 상한에 걸리게 한다.
         /**
-         * @brief 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간(초)의 기본값입니다. 넘으면 싣지 않고 버립니다.
+         * @brief 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간의 기본값입니다. 넘으면 싣지 않고 버립니다.
          * @details 대역폭이 오래 포화되면 옛 비신뢰가 쌓였다가 몰려 나간다. 비신뢰는 늦으면 쓸모가 없으므로(위치 · 효과) 버리는 쪽이 맞다.
          *          언리얼은 포화된 연결(`IsNetReady` 거짓)에 비신뢰 번치를 아예 싣지 않는다. 30 Hz 기준 8 틱쯤이다.
          */
-        static constexpr float64 kDefaultMaxUnreliableAge = 0.25;
+        static constexpr Duration kDefaultMaxUnreliableAge = Duration::fromMilliseconds( 250 );
 
         static_assert( ( 1 << kMessageSizeBits ) > kMaxSingleMessageSize, "the length field must hold one whole fragment" );
         static_assert( kMaxReliableMessageSize % kMaxSingleMessageSize == 0 && kMaxReliableMessageSize / kMaxSingleMessageSize < kReliableWindow,
@@ -143,12 +144,12 @@ namespace sw
          * @param ackRequestInterval 확인만 담은 답이라도 마지막 확인 요청에서 이 간격이 지났으면 확인을 요청합니다.
          *                           양쪽의 연결 유지 시각이 맞물려 한쪽이 늘 답만 보내게 되어도 그쪽 RTT 를 측정하기 위해서입니다(`NetEndpointConfig::_keepAliveInterval`).
          */
-        void writePacket( float64 time, BitWriter& writer, int32 maxBytes, float64 ackRequestInterval = kDefaultAckRequestInterval,
-                          float64 maxUnreliableAgeSeconds = kDefaultMaxUnreliableAge );
+        void writePacket( MonotonicNanoseconds time, BitWriter& writer, int32 maxBytes, Duration ackRequestInterval = kDefaultAckRequestInterval,
+                          Duration maxUnreliableAge = kDefaultMaxUnreliableAge );
         /** @brief 패킷 본문을 읽습니다. 깨졌거나 오래된 중복이면 false 를 반환합니다. */
-        [[nodiscard]] bool readPacket( float64 time, BitReader& reader );
+        [[nodiscard]] bool readPacket( MonotonicNanoseconds time, BitReader& reader );
         /** @brief 보낼 것이 있는지 반환합니다. 새 메시지, 재전송 시각이 된 신뢰 메시지, 확인해 줄 패킷이 해당합니다. */
-        bool hasDataToSend( float64 time ) const;
+        bool hasDataToSend( MonotonicNanoseconds time ) const;
         /** @brief 받은 패킷을 확인해 줘야 하는지 반환합니다. 대역폭 토큰을 다 쓴 엔드포인트가 메시지 없이 확인만 보낼지 정할 때 씁니다. */
         bool isAckPending() const { return _bAckPending != SW_FALSE; }
         /** @brief 어느 신뢰 채널의 받은 큐가 `kMaxPendingReceiveBytes` 를 넘었다(넘친 메시지는 버렸다). 참이면 엔드포인트가 끊는다. `reset` 이 지운다. */
@@ -171,25 +172,25 @@ namespace sw
         {
             static constexpr RingSlotReset kSlotReset = RingSlotReset::Assign;
 
-            uint16  _arrReliableID[kMaxReliablePerPacket]{};
-            uint32  _arrNotifiedTag[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
-            uint8   _arrNotifiedKind[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
-            float64 _time{ 0.0 };
-            int32   _byteCount{ 0 };
-            int32   _reliableCount{ 0 };
-            int32   _notifiedCount{ 0 };
-            uint8   _bAcked{ SW_FALSE };
-            uint8   _bAckRequested{ SW_FALSE };          ///< 상대가 바로 확인한다. RTT와 손실률의 표본이 된다.
-            uint8   _bLossDetected{ SW_FALSE };          ///< 빠른 재전송이 이미 잃은 것으로 판단했다.
-            uint8   _bNotificationCompleted{ SW_FALSE }; ///< 실은 전달 통지의 판정을 냈다(한 번만 낸다).
+            uint16               _arrReliableID[kMaxReliablePerPacket]{};
+            uint32               _arrNotifiedTag[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
+            uint8                _arrNotifiedKind[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
+            MonotonicNanoseconds _time{};
+            int32                _byteCount{ 0 };
+            int32                _reliableCount{ 0 };
+            int32                _notifiedCount{ 0 };
+            uint8                _bAcked{ SW_FALSE };
+            uint8                _bAckRequested{ SW_FALSE };          ///< 상대가 바로 확인한다. RTT와 손실률의 표본이 된다.
+            uint8                _bLossDetected{ SW_FALSE };          ///< 빠른 재전송이 이미 잃은 것으로 판단했다.
+            uint8                _bNotificationCompleted{ SW_FALSE }; ///< 실은 전달 통지의 판정을 냈다(한 번만 낸다).
         };
 
         struct ReceivedPacket
         {
             static constexpr RingSlotReset kSlotReset = RingSlotReset::Assign;
 
-            float64 _time{ 0.0 };
-            int32   _byteCount{ 0 };
+            MonotonicNanoseconds _time{};
+            int32                _byteCount{ 0 };
         };
 
         /** @brief 보낸 신뢰 메시지 하나입니다. 큰 메시지면 그 조각 하나입니다. */
@@ -197,12 +198,12 @@ namespace sw
         {
             static constexpr RingSlotReset kSlotReset = RingSlotReset::ReuseBuffer;
 
-            vector<uint8>  _buffer{};
-            float64        _lastSentTime{ -1.0 };
-            uint8          _bResendNow{ SW_FALSE };                     ///< 실린 패킷을 잃었다. 재전송 간격을 기다리지 않는다.
-            uint8          _backoffShift{ 0 };                          ///< 시한으로 다시 실은 횟수(`kMaxResendBackoffShift` 까지) — 시한은 기본 시한 × 2^이 값이다. 빠른 재전송은 늘리지 않는다
-            uint8          _bMore{ SW_FALSE };                          ///< 다음 ID가 같은 메시지의 이어지는 조각이다(신뢰 순서만).
-            NetChannelKind _channel{ NetChannelKind::ReliableOrdered }; ///< 신뢰 순서와 신뢰 순서 없음이 ID와 창을 하나로 공유한다.
+            vector<uint8>        _buffer{};
+            MonotonicNanoseconds _lastSentTime{ MonotonicNanoseconds::min() }; ///< min() 이면 아직 보내지 않았다
+            uint8                _bResendNow{ SW_FALSE };                      ///< 실린 패킷을 잃었다. 재전송 간격을 기다리지 않는다.
+            uint8                _backoffShift{ 0 };                           ///< 시한으로 다시 실은 횟수(`kMaxResendBackoffShift` 까지) — 시한은 기본 시한 × 2^이 값이다. 빠른 재전송은 늘리지 않는다
+            uint8                _bMore{ SW_FALSE };                           ///< 다음 ID가 같은 메시지의 이어지는 조각이다(신뢰 순서만).
+            NetChannelKind       _channel{ NetChannelKind::ReliableOrdered };  ///< 신뢰 순서와 신뢰 순서 없음이 ID와 창을 하나로 공유한다.
 
             /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`KeyedRingBuffer` 가 슬롯을 다시 쓸 때 부른다). */
             void resetForReuse()
@@ -258,30 +259,30 @@ namespace sw
         /** @brief 보낼 줄의 비신뢰 메시지 하나입니다. */
         struct QueuedUnreliable
         {
-            vector<uint8> _buffer{};
-            float64       _queuedTime{ -1.0 };   ///< 처음 `writePacket` 을 만난 시각. 음수면 아직 만나지 않았다(나이를 세지 않는다)
-            uint32        _notificationTag{ 0 }; ///< `_bNotified` 일 때 판정과 함께 돌려줄 값.
-            uint8         _bNotified{ SW_FALSE };
+            vector<uint8>        _buffer{};
+            MonotonicNanoseconds _queuedTime{ MonotonicNanoseconds::min() }; ///< 처음 `writePacket` 을 만난 시각. min() 이면 아직 만나지 않았다(나이를 세지 않는다)
+            uint32               _notificationTag{ 0 };                      ///< `_bNotified` 일 때 판정과 함께 돌려줄 값.
+            uint8                _bNotified{ SW_FALSE };
         };
 
         /** @brief `writePacket` 이 쓰는 중인 패킷 본문입니다. 채널마다 싣는 함수가 같은 예산과 메시지 수를 나눠 씁니다. */
         struct PacketBody
         {
-            BitWriter*  _pWriter{ nullptr };
-            SentPacket* _pSent{ nullptr };
-            float64     _time{ 0.0 };
-            float64     _resendDelay{ 0.0 };
-            int32       _budgetBits{ 0 };
-            int32       _usedBits{ 0 };
-            int32       _written{ 0 };
-            uint16      _sequence{ 0 }; ///< 이 패킷의 번호 — 비신뢰 · 순서만 메시지의 흐름 id 가 (번호, 패킷 안 자리)다
+            BitWriter*           _pWriter{ nullptr };
+            SentPacket*          _pSent{ nullptr };
+            MonotonicNanoseconds _time{};
+            Duration             _resendDelay{};
+            int32                _budgetBits{ 0 };
+            int32                _usedBits{ 0 };
+            int32                _written{ 0 };
+            uint16               _sequence{ 0 }; ///< 이 패킷의 번호 — 비신뢰 · 순서만 메시지의 흐름 id 가 (번호, 패킷 안 자리)다
 
             /** @brief 메시지 하나를 "더 있다" 1비트와 함께 씁니다. 예산이나 메시지 수 상한을 넘으면 쓰지 않고 false 를 반환합니다. */
             [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const vector<uint8>& buffer, bool bMore );
         };
 
-        /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAgeSeconds 를 넘게 기다린 것은 버립니다. */
-        void expireQueuedUnreliable( float64 time, float64 maxAgeSeconds );
+        /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAge 를 넘게 기다린 것은 버립니다(0 = 상한 없음). */
+        void expireQueuedUnreliable( MonotonicNanoseconds time, Duration maxAge );
         /** @brief 처음 보내거나 재전송 시각이 된 신뢰 메시지(조각)를 오래된 것부터 싣습니다. */
         void writeReliableMessages( PacketBody& body );
         /** @brief 순서만 메시지를 종류마다 가장 새 것 하나씩 싣습니다. 못 실은 것은 다음 패킷으로 남깁니다. */
@@ -310,13 +311,13 @@ namespace sw
         void recycleBuffer( vector<uint8>& buffer );
 
         /** @brief 패킷 @p sent 에 실은 전달 통지를 @p result 로 판정합니다. 이미 판정했으면 아무것도 하지 않습니다. */
-        void    completeNotifications( SentPacket& sent, NetDeliveryResult result );
-        void    processAcks( float64 time, uint16 ack, uint32 ackBits );
-        void    detectLostPackets( uint16 ack );
-        bool    isReliableDue( const OutgoingReliable& message, float64 time, float64 resendDelay ) const;
-        void    updateStats( float64 time );
-        uint32  computeAckBits( uint16 ack ) const;
-        float64 computeResendDelay() const;
+        void     completeNotifications( SentPacket& sent, NetDeliveryResult result );
+        void     processAcks( MonotonicNanoseconds time, uint16 ack, uint32 ackBits );
+        void     detectLostPackets( uint16 ack );
+        bool     isReliableDue( const OutgoingReliable& message, MonotonicNanoseconds time, Duration resendDelay ) const;
+        void     updateStats( MonotonicNanoseconds time );
+        uint32   computeAckBits( uint16 ack ) const;
+        Duration computeResendDelay() const;
         /** @brief 신뢰 메시지를 보낼 큐에 넣습니다(신뢰 순서는 조각으로 나눠 넣습니다). 창이 조각 모두를 받을 수 없으면 아무것도 넣지 않고 false 를 반환합니다. */
         bool queueReliable( NetChannelKind channel, const uint8* pData, int32 size );
         /** @brief 순서가 온 신뢰 조각 하나를 넘기거나(조각이 하나뿐인 경우) 모읍니다(마지막 조각에서 한 메시지로 넘깁니다). */
@@ -341,8 +342,8 @@ namespace sw
         vector<vector<uint8>>                                                                  _listSpareBuffer;          ///< 다 쓴 메시지 버퍼(용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
         vector<NetDeliveryNotification>                                                        _listDeliveryNotification; ///< 판정이 나서 `pollDeliveryNotifications` 를 기다리는 전달 통지.
         NetConnectionStats                                                                     _stats;
-        float64                                                                                _lastStatsTime;
-        float64                                                                                _lastAckRequestTime;   ///< 확인을 요청한 패킷을 마지막으로 보낸 시각.
+        MonotonicNanoseconds                                                                   _lastStatsTime;
+        MonotonicNanoseconds                                                                   _lastAckRequestTime;   ///< 확인을 요청한 패킷을 마지막으로 보낸 시각. min() 이면 아직 없다.
         uint64                                                                                 _orderedSentCount;     ///< 신뢰 순서 채널에 넣은 메시지 수
         uint64                                                                                 _orderedReceivedCount; ///< 신뢰 순서 채널에서 꺼낸 메시지 수
         uint64                                                                                 _flowToken;            ///< 흐름 id 의 연결 토큰(`setFlowIdentity`)

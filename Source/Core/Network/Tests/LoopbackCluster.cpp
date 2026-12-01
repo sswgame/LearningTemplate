@@ -9,7 +9,7 @@ namespace sw::test
         , _listEmulation{}
         , _listEndpoint{}
         , _listThread{}
-        , _time{ 0.0 }
+        , _time{}
         , _seed{ seed }
     {
     }
@@ -97,7 +97,7 @@ namespace sw::test
     void LoopbackCluster::step( float64 deltaTime )
     {
         SW_ASSERT( _listThread.empty() && "LoopbackCluster::step called while endpoint threads run" );
-        _time += deltaTime;
+        _time += Duration::fromSeconds( deltaTime ); // 프레임 길이(실수 초)를 시계에 더한다
         // 흉내 줄을 먼저 모두 비운다 — 이 시각까지 닿을 패킷이 어느 엔드포인트가 받기 전에 배달된다.
         for ( NetEmulationTransport& emulation : _listEmulation )
         {

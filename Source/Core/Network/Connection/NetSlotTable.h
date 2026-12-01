@@ -39,19 +39,19 @@ namespace sw
         NetAddress                  _address{};
         NetAddress                  _probeAddress{}; ///< 확인하는 중인 새 주소(서버) — `_probeToken` 이 0 이면 없다
         uint64                      _probeToken{ 0 };
-        float64                     _probeTime{ 0.0 }; ///< 경로 확인을 마지막으로 보낸 때
+        MonotonicNanoseconds        _probeTime{}; ///< 경로 확인을 마지막으로 보낸 때
         uint64                      _clientSalt{ 0 };
         uint64                      _serverSalt{ 0 };
-        float64                     _lastReceiveTime{ 0.0 };
-        float64                     _lastSendTime{ -1.0 };
-        float64                     _connectStartTime{ 0.0 };
-        Duration                    _linger{};                                  ///< Disconnecting 인 동안 비울 시간. 첫 갱신이 기한으로 바꾼다
-        float64                     _lingerDeadline{ -1.0 };                    ///< 비우기의 기한. 음수면 아직 정하지 않았다
-        float64                     _sendCredit{ 0.0 };                         ///< 대역폭 토큰(바이트). 0보다 크면 꽉 찬 패킷을 보낼 수 있다. 보낸 뒤에는 음수가 될 수 있다.
-        float64                     _lastCreditTime{ -1.0 };                    ///< 토큰을 마지막으로 채운 시각. 음수면 아직 채운 적이 없다는 뜻이며, 연결되면 가득 채운다.
-        NetSendThrottle             _sendThrottle{};                            ///< 토큰이 차는 속도(`NetEndpointConfig::_sendThrottle` 이 있을 때만 조절한다).
-        NetConnectionState          _state{ NetConnectionState::Disconnected }; ///< 서버 슬롯은 Connecting 을 거치지 않는다. 응답이 맞아야 슬롯을 할당하기 때문이다.
-        uint8                       _bRemoteDebugHold{ SW_FALSE };              ///< 상대가 마지막 데이터 패킷에서 디버거 대기를 알렸다(개발 빌드만 읽는다).
+        MonotonicNanoseconds        _lastReceiveTime{};
+        MonotonicNanoseconds        _lastSendTime{ MonotonicNanoseconds::min() };     ///< min() 이면 아직 보내지 않았다
+        MonotonicNanoseconds        _connectStartTime{ MonotonicNanoseconds::min() }; ///< 연결을 시작한 시각. min() 이면 첫 갱신이 정한다
+        Duration                    _linger{};                                        ///< Disconnecting 인 동안 비울 시간. 첫 갱신이 기한으로 바꾼다
+        MonotonicNanoseconds        _lingerDeadline{ MonotonicNanoseconds::min() };   ///< 비우기의 기한. min() 이면 아직 정하지 않았다
+        float64                     _sendCredit{ 0.0 };                               ///< 대역폭 토큰(바이트). 0보다 크면 꽉 찬 패킷을 보낼 수 있다. 보낸 뒤에는 음수가 될 수 있다.
+        MonotonicNanoseconds        _lastCreditTime{ MonotonicNanoseconds::min() };   ///< 토큰을 마지막으로 채운 시각. min() 이면 아직 채운 적이 없다는 뜻이며, 연결되면 가득 채운다.
+        NetSendThrottle             _sendThrottle{};                                  ///< 토큰이 차는 속도(`NetEndpointConfig::_sendThrottle` 이 있을 때만 조절한다).
+        NetConnectionState          _state{ NetConnectionState::Disconnected };       ///< 서버 슬롯은 Connecting 을 거치지 않는다. 응답이 맞아야 슬롯을 할당하기 때문이다.
+        uint8                       _bRemoteDebugHold{ SW_FALSE };                    ///< 상대가 마지막 데이터 패킷에서 디버거 대기를 알렸다(개발 빌드만 읽는다).
         /**
          * @brief 이 슬롯의 Disconnected 사건을 게임 스레드가 아직 꺼내지 않았다 — 그때까지 다른 연결에 주지 않는다(`NetSlotTable::findFreeSlot`).
          * @details 슬롯 번호가 곧 연결 ID 라, 끊긴 A 의 번호를 같은 갱신에서 B 가 받으면 게임 스레드가 A 에게 보내려던 상태 · 스냅샷이 B 에게 갔다(감사 P0-8).
@@ -72,8 +72,8 @@ namespace sw
     /** @brief 살아 있는(Connecting · Connected) 슬롯 하나와 갱신이 그 슬롯을 다시 볼 시각입니다. */
     struct NetLiveSlot
     {
-        float64 _dueTime{ 0.0 }; ///< 이 시각이 되면 `NetEndpoint::updateSlots` 가 본다. 음의 무한대면 다음 갱신에서 바로 본다(`markDue`).
-        int32   _slotIndex{ 0 };
+        MonotonicNanoseconds _dueTime{}; ///< 이 시각이 되면 `NetEndpoint::updateSlots` 가 본다. min() 이면 다음 갱신에서 바로 본다(`markDue`).
+        int32                _slotIndex{ 0 };
     };
 } // namespace sw
 
@@ -109,11 +109,11 @@ namespace sw
         /** @brief 살아 있는 슬롯 모두를 다음 갱신에서 보게 합니다(시계를 민 뒤처럼 기한이 모두 바뀌었을 때). */
         void markAllDue();
         /** @brief 살아 있는 슬롯 @p slotIndex 를 다시 볼 시각을 정합니다. 살아 있지 않으면 단언입니다. */
-        void setDueTime( int32 slotIndex, float64 dueTime );
-        /** @brief 살아 있는 슬롯 가운데 가장 이른 기한입니다. 살아 있는 슬롯이 없으면 양의 무한대입니다(`NetEndpoint` 가 다음 갱신 시각을 정한다). */
-        float64 getNextDueTime() const;
-        /** @brief 기한(@p nowSeconds 이하)이 된 살아 있는 슬롯 번호를 @p outListSlot 에 비운 뒤 번호 순으로 담습니다. */
-        void collectDueSlots( float64 nowSeconds, vector<int32>& outListSlot ) const;
+        void setDueTime( int32 slotIndex, MonotonicNanoseconds dueTime );
+        /** @brief 살아 있는 슬롯 가운데 가장 이른 기한입니다. 살아 있는 슬롯이 없으면 `max()` 입니다(`NetEndpoint` 가 다음 갱신 시각을 정한다). */
+        MonotonicNanoseconds getNextDueTime() const;
+        /** @brief 기한(@p now 이하)이 된 살아 있는 슬롯 번호를 @p outListSlot 에 비운 뒤 번호 순으로 담습니다. */
+        void collectDueSlots( MonotonicNanoseconds now, vector<int32>& outListSlot ) const;
         /** @brief 살아 있는 슬롯 목록(번호 순)입니다. 받은 메시지 꺼내기 · 보내기처럼 연결된 것만 도는 쪽이 씁니다. */
         const vector<NetLiveSlot>& getLiveSlots() const { return _listLiveSlot; }
 

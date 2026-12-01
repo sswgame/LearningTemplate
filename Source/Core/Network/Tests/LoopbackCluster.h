@@ -75,7 +75,7 @@ namespace sw::test
         PagedArray<NetEmulationTransport, PagedArraySequence> _listEmulation; ///< 엔드포인트마다. 주소가 움직이지 않는다(엔드포인트가 들고 있다)
         PagedArray<NetEndpoint, PagedArraySequence>           _listEndpoint;  ///< NetEndpoint 는 옮길 수 없다(잠금을 품는다)
         PagedArray<NetEndpointThread, PagedArraySequence>     _listThread;    ///< `startThreads` 뒤에만. 엔드포인트와 같은 번호
-        float64                                               _time;
+        MonotonicNanoseconds                                  _time;
         uint32                                                _seed;
     };
 } // namespace sw::test
