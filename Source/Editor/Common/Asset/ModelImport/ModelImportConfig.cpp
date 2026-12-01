@@ -87,8 +87,8 @@ namespace sw::editor
             text += textPart.c_str();
         }
         const float32 arrValue[11] = { _fracture._impactPoint._x, _fracture._impactPoint._y, _fracture._impactPoint._z, _fracture._clusterRadius,
-                                       _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._x,
-                                       _fracture._interiorColor._y, _fracture._interiorColor._z, _fracture._interiorColor._w };
+                                       _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._r,
+                                       _fracture._interiorColor._g, _fracture._interiorColor._b, _fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
             StringBuilder<constant::buffer::kMax256> textPart;
