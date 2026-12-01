@@ -104,7 +104,9 @@ namespace sw
         inline constexpr const utf8* kComponentHandle      = "sw::ComponentHandle";
         inline constexpr const utf8* kDynamicBitset        = "sw::DynamicBitset";
         inline constexpr const utf8* kEnumArray            = "sw::EnumArray";
-        inline constexpr const utf8* kMulticastDelegate    = "sw::MulticastDelegate";
+        /** @brief 시각 템플릿입니다 — 컨테이너 원소는 clang 이 별칭(`UnixMilliseconds`)을 벗긴 철자로 주므로 이름이 아니라 정체로 가른다. */
+        inline constexpr const utf8* kTimePoint         = "sw::TimePoint";
+        inline constexpr const utf8* kMulticastDelegate = "sw::MulticastDelegate";
         /** @brief 글(문자 원소가 `char`)로 싣는 문자열 템플릿입니다(`sw::string` 은 자체 클래스). */
         inline constexpr const utf8* kArrStringTemplate[] = { "sw::basic_string", "std::basic_string" };
         /** @brief 가변 길이 시퀀스로 싣는 템플릿입니다. */
