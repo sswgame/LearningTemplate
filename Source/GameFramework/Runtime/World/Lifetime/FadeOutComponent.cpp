@@ -13,7 +13,7 @@
 namespace sw
 {
     FadeOutComponent::FadeOutComponent()
-        : _duration{ 0.0f }
+        : _durationSeconds{}
         , _currentTimer{ 0.0f }
         , _currentAlpha{ 0.0f }
         , _listBaseAlpha{}
@@ -48,10 +48,10 @@ namespace sw
     {
         Component::onTick( context );
 
-        const bool bExpired = LifeSpanUtil::advance( _currentTimer, _duration, context.getDeltaTime().count() );
-        if ( _duration <= 0.0f )
+        const bool bExpired = LifeSpanUtil::advance( _currentTimer, static_cast<float32>( _durationSeconds.toSeconds() ), context.getDeltaTime().count() );
+        if ( _durationSeconds <= Duration::zero() )
             return;
-        _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, _duration );
+        _currentAlpha = LifeSpanUtil::computeFade( _currentTimer, static_cast<float32>( _durationSeconds.toSeconds() ) );
         if ( bExpired )
         {
             // 표시만 해서는 사라지지 않는다. `markPendingDestroy()` 은 무덤 표시일 뿐이라 파괴 목록에 들어가지 않는다. 오브젝트는 틱 · 조회에서
@@ -66,7 +66,7 @@ namespace sw
 
     float32 FadeOutComponent::getDuration() const
     {
-        return _duration;
+        return static_cast<float32>( _durationSeconds.toSeconds() );
     }
 
     float32 FadeOutComponent::getCurrentTimer() const

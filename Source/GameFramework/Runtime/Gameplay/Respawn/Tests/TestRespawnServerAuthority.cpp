@@ -32,8 +32,8 @@ namespace
         RespawnAuthorityServer()
         {
             sw::RespawnPolicyEntry choice;
-            choice._kind          = sw::RespawnPolicyKind::PlayerChoice;
-            choice._choiceTimeout = 30.0f;
+            choice._kind                 = sw::RespawnPolicyKind::PlayerChoice;
+            choice._choiceTimeoutSeconds = sw::Duration::fromSeconds( 30 );
             sw::RespawnPolicyEntry inPlace;
             inPlace._kind         = sw::RespawnPolicyKind::InPlace;
             inPlace._costCurrency = kGold;

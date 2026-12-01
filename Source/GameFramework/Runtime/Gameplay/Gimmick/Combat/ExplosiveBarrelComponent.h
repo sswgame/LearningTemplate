@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
@@ -17,7 +18,7 @@ namespace sw
     /**
      * @class ExplosiveBarrelComponent
      * @brief 피해가 `_health` 를 넘으면 터집니다. `_radius` 안의 오브젝트에 거리 감쇠 피해를 주고(가까울수록 큼, 다른 드럼통도 터짐), "Explosion" 연출을 내고, 몸을 끕니다.
-     * @details 터짐은 스텝(60 Hz) 끝에 한 번 일어난다. 연쇄 폭발은 다음 스텝으로 이어지므로 한 프레임에 무한히 번지지 않는다. `_fuseTime` 이 있으면 플레이 시작부터 그만큼
+     * @details 터짐은 스텝(60 Hz) 끝에 한 번 일어난다. 연쇄 폭발은 다음 스텝으로 이어지므로 한 프레임에 무한히 번지지 않는다. `_fuseTimeSeconds` 이 있으면 플레이 시작부터 그만큼
      *          지난 뒤 스스로 터진다(시한 폭탄, 쇼케이스). 반경에 닿은 파괴 오브젝트(자기 포함)에는
      *          중심 변형 `_fractureStrain` 과 충격량 `_blastImpulse` 의 폭발 피해를 주고, 자기에게 파괴 컴포넌트가 있으면 몸을 끄지 않고 조각으로 날아간다.
      *          반경 안 다른 오브젝트에 쓰는 일(`applyRadialDamage`)은 틱 뒤 게임 스레드에서 한다 — 병렬 틱에서 남의 오브젝트(파괴 조각)에 쓰지 않는다. 같은 프레임의 물리 앞이다.
@@ -51,8 +52,8 @@ namespace sw
         float32 _radius;
         PROPERTY( Category = "Barrel", DisplayName = "Damage", Min = 0.0, Tooltip = "Damage at the centre; falls off linearly to the radius" )
         float32 _damage;
-        PROPERTY( Category = "Barrel", DisplayName = "Fuse Time", Min = 0.0, Tooltip = "Explodes on its own this long after play starts (0 = only from damage)", Units = s )
-        float32 _fuseTime;
+        PROPERTY( Category = "Barrel", DisplayName = "Fuse Time", Min = 0.0, Tooltip = "Explodes on its own this long after play starts (0 = only from damage)" )
+        Duration _fuseTimeSeconds;
         PROPERTY( Category = "Barrel", DisplayName = "Fracture Strain", Min = 0.0, Tooltip = "Strain at the centre for destructible (fractured) objects in the radius" )
         float32 _fractureStrain;
         PROPERTY( Category = "Barrel", DisplayName = "Blast Impulse", Min = 0.0, Tooltip = "Impulse given to pieces broken off by the blast", Units = "N*s" )

@@ -48,7 +48,7 @@
 			<PushBlockComponent _localID="9641762837265305338" _componentName="PushBlockComponent"
 			                    _bActive="true"
 			                    _cellSize="1"
-			                    _moveTime="0.3"
+			                    _moveTimeSeconds="0.3"
 			                    _bPlanar2D="false" />
 		</_listComponent>
 	</GameObject>

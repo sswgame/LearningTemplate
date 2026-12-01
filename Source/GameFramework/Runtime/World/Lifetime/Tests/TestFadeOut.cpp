@@ -29,7 +29,7 @@ namespace
             _pSprite = _pObject->addComponent<SpriteComponent>();
             _pSprite->setTint( float4{ 1.0f, 1.0f, 1.0f, 0.5f } );
             _pFade = _pObject->addComponent<FadeOutComponent>();
-            write( "_duration", duration );
+            write( "_durationSeconds", Duration::fromSeconds( duration ) );
         }
 
         /** @brief 데이터가 정하는 칸(비공개 PROPERTY)을 씬 파일을 읽은 것처럼 씁니다. */

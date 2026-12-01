@@ -15,7 +15,7 @@ namespace sw
     {
         struct MatchGameModeComponentInternal
         {
-            static constexpr float32 kDefaultResultHoldSeconds = 3.0f;
+            static constexpr Duration kDefaultResultHoldSeconds = Duration::fromSeconds( 3 );
         };
     } // namespace
 } // namespace sw
@@ -27,7 +27,7 @@ namespace sw
     {
     }
 
-    MatchGameModeComponent::MatchGameModeComponent( float32 resultHoldSeconds )
+    MatchGameModeComponent::MatchGameModeComponent( Duration resultHoldSeconds )
         : _resultHoldSeconds{ resultHoldSeconds }
         , _matchResult{ MatchResult::Ongoing }
         , _resultHoldLeft{ 0.0f }
@@ -75,8 +75,8 @@ namespace sw
     {
         SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
         _matchResult    = result;
-        _resultHoldLeft = _resultHoldSeconds;
-        if ( _resultHoldSeconds <= 0.0f )
+        _resultHoldLeft = static_cast<float32>( _resultHoldSeconds.toSeconds() );
+        if ( _resultHoldSeconds <= Duration::zero() )
             finishMinigame();
     }
 

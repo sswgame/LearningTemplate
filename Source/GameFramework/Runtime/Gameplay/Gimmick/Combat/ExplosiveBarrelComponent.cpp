@@ -23,7 +23,7 @@ namespace sw
         : _health{ 30.0f }
         , _radius{ 4.0f }
         , _damage{ 80.0f }
-        , _fuseTime{ 0.0f }
+        , _fuseTimeSeconds{}
         , _fractureStrain{ 300.0f }
         , _blastImpulse{ 400.0f }
         , _damageTaken{ 0.0f }
@@ -49,10 +49,10 @@ namespace sw
         GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
         if ( pOwner == nullptr || _bExploded )
             return;
-        if ( _fuseTime > 0.0f )
+        if ( _fuseTimeSeconds > Duration::zero() )
         {
             if ( _fuseStepsLeft < 0 )
-                _fuseStepsLeft = TickTurn::secondsToIntervalCount( kTickInterval, _fuseTime, 1 );
+                _fuseStepsLeft = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _fuseTimeSeconds.toSeconds() ), 1 );
             if ( --_fuseStepsLeft <= 0 )
             {
                 explode( *pOwner );

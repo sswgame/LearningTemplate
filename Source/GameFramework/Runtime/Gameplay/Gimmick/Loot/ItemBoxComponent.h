@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -46,8 +47,8 @@ namespace sw
 {
     /**
      * @class ItemBoxComponent
-     * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemReceiver`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelay` 뒤에 다시 열립니다.
-     * @details 보물 상자는 `_openBy = Use` · `_maxOpenCount = 1` · `_bHideWhenOpened = false`(연 채 남는다), 낚시터는 `Use` · `_respawnDelay = 0`(늘 있다)이다. 쓸 수 없는 동안 상호작용도 끈다.
+     * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemReceiver`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelaySeconds` 뒤에 다시 열립니다.
+     * @details 보물 상자는 `_openBy = Use` · `_maxOpenCount = 1` · `_bHideWhenOpened = false`(연 채 남는다), 낚시터는 `Use` · `_respawnDelaySeconds = 0`(늘 있다)이다. 쓸 수 없는 동안 상호작용도 끈다.
      *          뽑기는 시드(`_seed`)와 지금까지 연 횟수로 정한다. 같은 순서로 열면 같은 아이템이 나오므로 리플레이와 롤백에 쓸 수 있다. 순위 가중치 같은 게임 규칙은
      *          게임의 아이템 규칙(카트 경기 `KartRace` 의 아이템)이 자기 상자로 정한다.
      */
@@ -93,8 +94,8 @@ namespace sw
         bool _bHideWhenOpened;
         PROPERTY( Category = "Item Box", DisplayName = "Choices" )
         vector<ItemBoxChoice> _listChoice;
-        PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
-        float32 _respawnDelay;
+        PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0 )
+        Duration _respawnDelaySeconds;
         PROPERTY( Category = "Item Box", DisplayName = "Seed" )
         uint32 _seed;
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Open Count", Tooltip = "Runtime" )

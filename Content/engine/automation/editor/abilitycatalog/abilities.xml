@@ -6,12 +6,12 @@
 -->
 <AbilityCatalog>
   <!-- 회복 -->
-  <AbilityEffect id="GE_Heal" duration="HasDuration" seconds="1">
+  <AbilityEffect id="GE_Heal" duration="HasDuration" durationSeconds="1">
     <GrantedTag tag="State.Healed"/>
     <Cue tag="AbilityPresentation.Heal.Small"/>
   </AbilityEffect>
   <AbilityEffect id="GE_Cost_Heal" duration="Instant"/>
-  <AbilityEffect id="GE_Cooldown_Heal" duration="HasDuration" seconds="2">
+  <AbilityEffect id="GE_Cooldown_Heal" duration="HasDuration" durationSeconds="2">
     <GrantedTag tag="Cooldown.Skill.Heal"/>
   </AbilityEffect>
 

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -58,7 +59,7 @@ namespace sw
     /**
      * @class TurretComponent
      * @brief 사거리, 시야각, 시야 안에서 태그(`_targetTags`)를 가진 가장 가까운 것을 고르고(`InteractionView` 와 같은 방식), 요를 `_turnSpeed` 로 돌립니다.
-     *        `_aimTolerance` 안에 들어오면 `_fireInterval` 마다 쏩니다. `_projectileSpeed` 가 0 이면 히트스캔이고(시야 광선이 대상에 닿으면 피해), 0 보다 크면 날아가는 탄입니다.
+     *        `_aimTolerance` 안에 들어오면 `_fireIntervalSeconds` 마다 쏩니다. `_projectileSpeed` 가 0 이면 히트스캔이고(시야 광선이 대상에 닿으면 피해), 0 보다 크면 날아가는 탄입니다.
      * @details 회로의 Enable 노드로 켜고 끈다(오브젝트 켜기). 요는 소유자 로컬 회전의 Y 이다(3D). 스텝은 60 Hz 이다.
      *          날아가는 탄은 대상의 속도(스텝 사이 자리 차이)로 앞을 겨눈다(`computeAim` → `Ballistics`). 언리얼 `SuggestProjectileVelocity` 의 자리다(기억에 의존한 비교).
      *          따라잡을 수 없거나 닿지 않는 대상에는 쏘지 않는다. 날아가는 중인 탄은 값 목록(`ProjectileSimulation`)이고 상태로 싣는다(자리는 절대) — 불러온 뒤에도 날아와 맞는다.
@@ -111,8 +112,8 @@ namespace sw
         float32 _turnSpeed;
         PROPERTY( Category = "Turret", DisplayName = "Aim Tolerance", Min = 0.0 )
         Radians _aimTolerance;
-        PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01, Units = s )
-        float32 _fireInterval;
+        PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01 )
+        Duration _fireIntervalSeconds;
         PROPERTY( Category = "Turret", DisplayName = "Damage", Min = 0.0 )
         float32 _damage;
         PROPERTY( Category = "Turret", DisplayName = "Projectile Speed", Min = 0.0, Tooltip = "0 fires hitscan shots; above 0 the shot flies and the turret leads moving targets", Units = "m/s" )

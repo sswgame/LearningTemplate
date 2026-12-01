@@ -39,7 +39,7 @@ namespace
         int64 _roundMoney{ 0 }; ///< 한 판 임시 지갑 — 바탕 판에 쓰지 않는다
 
         MinigameDirectorTestComponent()
-            : MatchGameModeComponent( 0.0f ) // 결과를 보이지 않고 바로 끝낸다
+            : MatchGameModeComponent( Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다
         {
         }
 

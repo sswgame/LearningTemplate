@@ -41,14 +41,14 @@
   </AbilityEffect>
 
   <!-- 불붙음 — 3 초 동안 1 초마다 2. 나와도 남는다. -->
-  <AbilityEffect id="GE_Burning" duration="HasDuration" seconds="3" period="1" executeOnApplication="false" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+  <AbilityEffect id="GE_Burning" duration="HasDuration" durationSeconds="3" periodSeconds="1" executeOnApplication="false" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
     <Modifier attribute="IncomingDamage" op="Add" magnitude="2"/>
     <GrantedTag tag="State.Burning"/>
     <BlockedTag tag="State.Fireproof"/>
   </AbilityEffect>
 
   <!-- 유황 중독 — 4 초 동안 1 초마다 3. 가스를 나와도 묻어 나간다(지역은 지우지 않는다). -->
-  <AbilityEffect id="GE_SulfurPoison" duration="HasDuration" seconds="4" period="1" executeOnApplication="false" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+  <AbilityEffect id="GE_SulfurPoison" duration="HasDuration" durationSeconds="4" periodSeconds="1" executeOnApplication="false" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
     <Modifier attribute="IncomingDamage" op="Add" magnitude="3"/>
     <GrantedTag tag="State.Poisoned"/>
   </AbilityEffect>
@@ -60,17 +60,17 @@
   </AbilityEffect>
 
   <!-- 버프 샘 — 안에 있는 동안 0.5 초마다 회복 5(나오면 지역이 지운다), 들어오면 10 초 가속(나와도 남는다). -->
-  <AbilityEffect id="GE_SpringRegen" duration="Infinite" period="0.5" executeOnApplication="false">
+  <AbilityEffect id="GE_SpringRegen" duration="Infinite" periodSeconds="0.5" executeOnApplication="false">
     <Modifier attribute="IncomingHealing" op="Add" magnitude="5"/>
     <GrantedTag tag="State.Regenerating"/>
   </AbilityEffect>
-  <AbilityEffect id="GE_SpringHaste" duration="HasDuration" seconds="10">
+  <AbilityEffect id="GE_SpringHaste" duration="HasDuration" durationSeconds="10">
     <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="1.5"/>
     <GrantedTag tag="State.Hasted"/>
   </AbilityEffect>
 
   <!-- 스킬 영역 — 영역이 노바를 주고 바로 발동한다. 노바는 5 초 강화 표식을 자기에게 건다. -->
-  <AbilityEffect id="GE_NovaMark" duration="HasDuration" seconds="5">
+  <AbilityEffect id="GE_NovaMark" duration="HasDuration" durationSeconds="5">
     <GrantedTag tag="State.Empowered"/>
   </AbilityEffect>
   <Ability id="GA_ZoneNova" class="ApplyEffects">
@@ -202,7 +202,7 @@
   </AbilityEffect>
 
   <!-- 미니게임 보상 버프 아이템 — 60 초 걷는 속도 +20%. -->
-  <AbilityEffect id="GE_HubRewardHaste" duration="HasDuration" seconds="60">
+  <AbilityEffect id="GE_HubRewardHaste" duration="HasDuration" durationSeconds="60">
     <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="1.2"/>
     <GrantedTag tag="State.Hasted"/>
   </AbilityEffect>
@@ -254,7 +254,7 @@
   </AbilityEffect>
 
   <!-- 화상 — 맞은 뒤 3 초 동안 1 초마다 체력 −3, 세 번까지 쌓인다(쌓일 때 시간을 다시 채운다). -->
-  <AbilityEffect id="GE_Burn" duration="HasDuration" seconds="3" period="1" executeOnApplication="false"
+  <AbilityEffect id="GE_Burn" duration="HasDuration" durationSeconds="3" periodSeconds="1" executeOnApplication="false"
                   stacking="AggregateByTarget" stackLimit="3" refreshOnStack="true">
     <Modifier attribute="IncomingDamage" op="Add" magnitude="3"/>
     <GrantedTag tag="State.Burning"/>
@@ -276,14 +276,14 @@
   </AbilityEffect>
 
   <!-- 대시 — 0.25 초 동안 이동 속도 ×3, 그동안 무적(피해 이펙트의 BlockedTag). -->
-  <AbilityEffect id="GE_Dash" duration="HasDuration" seconds="0.25">
+  <AbilityEffect id="GE_Dash" duration="HasDuration" durationSeconds="0.25">
     <Modifier attribute="MoveSpeed" op="Multiply" magnitude="3"/>
     <GrantedTag tag="State.Invulnerable"/>
     <GrantedTag tag="State.Dashing"/>
   </AbilityEffect>
 
   <!-- 마나 재생 — 지울 때까지 1 초마다 마나 +4. -->
-  <AbilityEffect id="GE_ManaRegen" duration="Infinite" period="1" executeOnApplication="false">
+  <AbilityEffect id="GE_ManaRegen" duration="Infinite" periodSeconds="1" executeOnApplication="false">
     <Modifier attribute="Mana" op="Add" magnitude="4"/>
     <AssetTag tag="Effect.Regen.Mana"/>
   </AbilityEffect>
@@ -295,20 +295,20 @@
   <AbilityEffect id="GE_Cost_Heal" duration="Instant">
     <Modifier attribute="Mana" op="Add" magnitude="-30"/>
   </AbilityEffect>
-  <AbilityEffect id="GE_Cooldown_Melee" duration="HasDuration" seconds="0.45">
+  <AbilityEffect id="GE_Cooldown_Melee" duration="HasDuration" durationSeconds="0.45">
     <GrantedTag tag="Cooldown.Melee"/>
   </AbilityEffect>
-  <AbilityEffect id="GE_Cooldown_Fireball" duration="HasDuration" seconds="0.8">
+  <AbilityEffect id="GE_Cooldown_Fireball" duration="HasDuration" durationSeconds="0.8">
     <GrantedTag tag="Cooldown.Skill.Fireball"/>
   </AbilityEffect>
-  <AbilityEffect id="GE_Cooldown_Heal" duration="HasDuration" seconds="6">
+  <AbilityEffect id="GE_Cooldown_Heal" duration="HasDuration" durationSeconds="6">
     <GrantedTag tag="Cooldown.Skill.Heal"/>
   </AbilityEffect>
-  <AbilityEffect id="GE_Cooldown_Dash" duration="HasDuration" seconds="1.5">
+  <AbilityEffect id="GE_Cooldown_Dash" duration="HasDuration" durationSeconds="1.5">
     <GrantedTag tag="Cooldown.Skill.Dash"/>
   </AbilityEffect>
-  <AbilityEffect id="GE_Cooldown_EnemyMelee" _base="GE_Cooldown_Melee" seconds="1.2"/>
-  <AbilityEffect id="GE_Cooldown_EnemyBolt" _base="GE_Cooldown_Fireball" seconds="2.5"/>
+  <AbilityEffect id="GE_Cooldown_EnemyMelee" _base="GE_Cooldown_Melee" durationSeconds="1.2"/>
+  <AbilityEffect id="GE_Cooldown_EnemyBolt" _base="GE_Cooldown_Fireball" durationSeconds="2.5"/>
 
   <!-- ===================================================================== -->
   <!-- 어빌리티                                                               -->

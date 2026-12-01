@@ -102,7 +102,7 @@ namespace sw
         }
         if ( _phase == RespawnPhase::Selection )
         {
-            const float32 timeout = _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeout;
+            const float32 timeout = static_cast<float32>( _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._choiceTimeoutSeconds.toSeconds() );
             if ( timeout <= 0.0f )
                 return nullopt;
             (void)_choice.update( frameTime );
@@ -133,7 +133,7 @@ namespace sw
             if ( entry._kind == RespawnPolicyKind::PlayerChoice )
             {
                 _choiceEntry = index;
-                _choice.start( entry._choiceTimeout );
+                _choice.start( static_cast<float32>( entry._choiceTimeoutSeconds.toSeconds() ) );
                 _phase = RespawnPhase::Selection;
                 return;
             }
@@ -320,8 +320,8 @@ namespace sw
         if ( context._pHealth != nullptr )
         {
             context._pHealth->respawn();
-            if ( _rules._invulnerableTime > 0.0f )
-                context._pHealth->setInvulnerable( _rules._invulnerableTime );
+            if ( _rules._invulnerableTimeSeconds > Duration::zero() )
+                context._pHealth->setInvulnerable( static_cast<float32>( _rules._invulnerableTimeSeconds.toSeconds() ) );
         }
         _delay.clear();
         _choice.clear();

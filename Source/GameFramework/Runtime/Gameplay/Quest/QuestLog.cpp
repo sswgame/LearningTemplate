@@ -126,8 +126,8 @@ namespace sw
             }
             StringBuilder<constant::buffer::kMax256> state;
             state.appendFormat( "Active stage %# t=%#s", progress._stageID.c_str(), static_cast<int32>( progress._stageTime ) );
-            if ( pStage != nullptr && pStage->_timeLimit > 0.0f )
-                state.appendFormat( "/%#s", static_cast<int32>( pStage->_timeLimit ) );
+            if ( pStage != nullptr && pStage->_timeLimitSeconds > Duration::zero() )
+                state.appendFormat( "/%#s", static_cast<int32>( pStage->_timeLimitSeconds.toSeconds() ) );
             if ( progress._bAwaitingChoice == SW_TRUE )
                 state.append( " (awaiting choice)" );
             add( progress._questID.c_str(), state.view() );
@@ -389,10 +389,10 @@ namespace sw
             if ( progress._status != QuestStatus::Active )
                 continue;
             const QuestStage* pStage = findCurrentStage( progress._questID );
-            if ( pStage == nullptr || pStage->_timeLimit <= 0.0f )
+            if ( pStage == nullptr || pStage->_timeLimitSeconds <= Duration::zero() )
                 continue;
             progress._stageTime += deltaTime;
-            if ( progress._stageTime >= pStage->_timeLimit )
+            if ( progress._stageTime >= pStage->_timeLimitSeconds.toSeconds() )
             {
                 progress._status = QuestStatus::Failed;
                 pushEvent( QuestEvent::Kind::Failed, progress );

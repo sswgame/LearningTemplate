@@ -45,7 +45,7 @@
 			                        _item="herb_wild"
 			                        _count="1"
 			                        _uses="3"
-			                        _respawnDelay="30" />
+			                        _respawnDelaySeconds="30" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

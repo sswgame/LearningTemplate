@@ -42,8 +42,8 @@ namespace sw
 namespace sw
 {
     AutosaveSettings::AutosaveSettings()
-        : _interval{ 300.0f }
-        , _minimumGap{ 30.0f }
+        : _intervalSeconds{ Duration::fromSeconds( 300 ) }
+        , _minimumGapSeconds{ Duration::fromSeconds( 30 ) }
         , _slotCount{ 3 }
         , _bOnAreaChange{ SW_TRUE }
         , _bOnCheckpoint{ SW_TRUE }
@@ -134,7 +134,7 @@ namespace sw
         if ( bNamesValid == false )
         {
             SW_LOG_ERROR_ID( "Autosave.AutosaveControllerRefusedSettingsSlots", "AutosaveController: refused settings - slots %#, interval %# and minimumGap %# (PROPERTY ranges of AutosaveSettings), slot names '%#' (local store slot name rule)",
-                             settings._slotCount, settings._interval, settings._minimumGap, settings.makeInfoSlotName( 0 ).c_str() );
+                             settings._slotCount, settings._intervalSeconds.toSeconds(), settings._minimumGapSeconds.toSeconds(), settings.makeInfoSlotName( 0 ).c_str() );
             return false;
         }
         _settings              = settings;
@@ -169,10 +169,10 @@ namespace sw
         if ( deltaTime > 0.0f )
         {
             _clock += static_cast<float64>( deltaTime );
-            if ( _settings._interval > 0.0f )
+            if ( _settings._intervalSeconds > Duration::zero() )
             {
                 _intervalTimer += deltaTime;
-                if ( _intervalTimer >= _settings._interval )
+                if ( _intervalTimer >= static_cast<float32>( _settings._intervalSeconds.toSeconds() ) )
                 {
                     _intervalTimer = 0.0f;
                     requestSave( AutosaveTrigger::Interval );
@@ -185,7 +185,7 @@ namespace sw
         if ( bNothingToSaveNow )
             return;
         // 최소 간격 — 지역을 빠르게 오가도 저장이 줄지어 서지 않는다. 체크포인트 · 보스 앞은 간격을 지키되 기다렸다 저장한다(버리지 않는다).
-        const bool bTooSoon = _lastSaveTime >= 0.0 && _clock - _lastSaveTime < static_cast<float64>( _settings._minimumGap );
+        const bool bTooSoon = _lastSaveTime >= 0.0 && _clock - _lastSaveTime < _settings._minimumGapSeconds.toSeconds();
         if ( bTooSoon )
             return;
         const AutosaveTrigger trigger = _pendingTrigger;
@@ -339,7 +339,7 @@ namespace sw
         switch ( trigger )
         {
             case AutosaveTrigger::Interval:
-                return _settings._interval > 0.0f;
+                return _settings._intervalSeconds > Duration::zero();
             case AutosaveTrigger::AreaChanged:
                 return _settings._bOnAreaChange == SW_TRUE;
             case AutosaveTrigger::Checkpoint:

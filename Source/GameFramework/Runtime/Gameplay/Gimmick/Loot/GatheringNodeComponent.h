@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -22,8 +23,8 @@ namespace sw
     /**
      * @class GatheringNodeComponent
      * @brief 채집 지점입니다(약초, 광맥, 나무). 같은 오브젝트의 상호작용(Gather)을 끝낸 쪽이 받을 가방(`IItemReceiver`)에 `_item` × `_count` 를 넣고(`GimmickUtil::giveItem`), `_uses` 번 쓰면
-     *        몸과 상호작용을 끈 뒤 `_respawnDelay` 뒤에 복원합니다. 스텝 수로 세므로 결정적입니다.
-     * @details 나무는 `_fallDuration` 동안 마지막에 벤 쪽의 반대로 밑동을 축으로 쓰러진 뒤 사라지고, 복원할 때 다시 선다(오브젝트 원점 = 밑동). 쓰러지는 각은 시간의 제곱이다(무너지는 것처럼 빨라진다).
+     *        몸과 상호작용을 끈 뒤 `_respawnDelaySeconds` 뒤에 복원합니다. 스텝 수로 세므로 결정적입니다.
+     * @details 나무는 `_fallDurationSeconds` 동안 마지막에 벤 쪽의 반대로 밑동을 축으로 쓰러진 뒤 사라지고, 복원할 때 다시 선다(오브젝트 원점 = 밑동). 쓰러지는 각은 시간의 제곱이다(무너지는 것처럼 빨라진다).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gathering Node", Tooltip = "Gives items when gathered, depletes and respawns" )
     class SW_GF_API GatheringNodeComponent : public Component
@@ -49,14 +50,14 @@ namespace sw
         /** @brief 쓰러지는 중이면 true 입니다. */
         bool isFalling() const { return _fallStepsLeft > 0; }
         /** @brief 쓰러지는 시간(초, 0 = 바로 사라진다)을 정합니다. 코드로 만든 지점 · 테스트가 씁니다. */
-        void setFallDuration( float32 fallDuration ) { _fallDuration = fallDuration; }
+        void setFallDuration( Duration fallDuration ) { _fallDurationSeconds = fallDuration; }
         /** @brief 주는 아이템과 횟수를 정합니다. 코드로 만든 지점 · 테스트가 씁니다. */
         void configure( const hashed_string& item, int32 count, int32 uses );
 
     private:
         /** @brief 상호작용(Gather · Chop)을 끝낸 쪽에 줍니다. */
         void handleUsed( const GameObject& user );
-        /** @brief 다 썼다 — 쓰러지기를 시작하거나(`_fallDuration`) 바로 몸을 끕니다. @p who 의 반대쪽으로 쓰러집니다. */
+        /** @brief 다 썼다 — 쓰러지기를 시작하거나(`_fallDurationSeconds`) 바로 몸을 끕니다. @p who 의 반대쪽으로 쓰러집니다. */
         void handleDepleted( const GameObject& who );
         /** @brief 쓰러진 정도(0 = 서 있음, 1 = 누움)를 트랜스폼에 씁니다. */
         void applyFall( float32 amount );
@@ -69,10 +70,10 @@ namespace sw
         int32 _count;
         PROPERTY( Category = "Gathering", DisplayName = "Uses", Min = 1 )
         int32 _uses;
-        PROPERTY( Category = "Gathering", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
-        float32 _respawnDelay;
-        PROPERTY( Category = "Gathering", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last gatherer over this time before it disappears (a felled tree); 0 = disappear at once", Units = s )
-        float32 _fallDuration;
+        PROPERTY( Category = "Gathering", DisplayName = "Respawn Delay", Min = 0.0 )
+        Duration _respawnDelaySeconds;
+        PROPERTY( Category = "Gathering", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last gatherer over this time before it disappears (a felled tree); 0 = disappear at once" )
+        Duration _fallDurationSeconds;
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Uses Taken", Tooltip = "Runtime" )
         int32 _usesTaken;
         PROPERTY( RuntimeState, Category = "Gathering", DisplayName = "Respawn Steps Left", Tooltip = "Runtime" )

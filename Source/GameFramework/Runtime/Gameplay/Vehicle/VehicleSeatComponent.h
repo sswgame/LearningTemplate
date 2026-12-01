@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -53,8 +54,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Smoothing time of the seat acceleration (filters frame noise)" )
-        float32 _smoothingTime{ 0.12f };
+        PROPERTY( Min = 0.0, Tooltip = "Smoothing time of the seat acceleration (filters frame noise)" )
+        Duration _smoothingTimeSeconds{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Min = 0.0, Tooltip = "Rider lean per m/s2 of seat acceleration (rad per m/s2); the rider leans against the acceleration" )
         float32 _leanPerAcceleration{ 0.025f };
         PROPERTY( Min = 0.0, Tooltip = "Largest rider lean" )

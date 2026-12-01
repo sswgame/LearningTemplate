@@ -4,10 +4,10 @@
 <Interactions>
   <Interaction id="OpenChest" prompt="ui.interact.open" mode="Press" maxDistance="3" lineOfSight="false"/>
   <Interaction id="PickUp" prompt="ui.interact.pickup" mode="Press" maxDistance="3" lineOfSight="false"/>
-  <Interaction id="Chop" prompt="ui.interact.chop" mode="Mash" presses="3" decay="0.2" maxDistance="3" lineOfSight="false" requiredTags="Tool.Axe" cooldown="0.2"/>
-  <Interaction id="Fish" maxDistance="3" lineOfSight="false" cooldown="0.2">
+  <Interaction id="Chop" prompt="ui.interact.chop" mode="Mash" presses="3" decay="0.2" maxDistance="3" lineOfSight="false" requiredTags="Tool.Axe" cooldownSeconds="0.2"/>
+  <Interaction id="Fish" maxDistance="3" lineOfSight="false" cooldownSeconds="0.2">
     <Step prompt="ui.fish.cast" mode="Press"/>
-    <Step prompt="ui.fish.wait" mode="Reaction" delayMin="0.6" delayMax="1.4" window="0.8"/>
+    <Step prompt="ui.fish.wait" mode="Reaction" delayMinSeconds="0.6" delayMaxSeconds="1.4" windowSeconds="0.8"/>
     <Step prompt="ui.fish.reel" mode="Mash" presses="3" decay="0.2"/>
   </Interaction>
 </Interactions>

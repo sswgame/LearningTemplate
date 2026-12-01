@@ -62,7 +62,7 @@ namespace
             *pType->findProperty( "_stage" )->getValuePtr<AsymmetricHorrorStage>( pDirector )                  = stage;
             *pType->findProperty( "_killer" )->getValuePtr<CatalogKey<AsymmetricHorrorKillerDef>>( pDirector ) = CatalogKey<AsymmetricHorrorKillerDef>( hashed_string( "trapper" ) );
             *pType->findProperty( "_killerReleaseSeconds" )->getValuePtr<Duration>( pDirector )                = Duration::fromSeconds( killerReleaseSeconds );
-            *pType->findPropertyInHierarchy( "_resultHoldSeconds" )->getValuePtr<float32>( pDirector )         = 1000.0f; // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
+            *pType->findPropertyInHierarchy( "_resultHoldSeconds" )->getValuePtr<Duration>( pDirector )        = Duration::fromSeconds( 1000 ); // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
             *pType->findProperty( "_escapeReward" )->getValuePtr<int32>( pDirector )                           = 10;
             *pType->findProperty( "_checkPassedSound" )->getValuePtr<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
             *pType->findProperty( "_checkFailedSound" )->getValuePtr<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckFailed" );

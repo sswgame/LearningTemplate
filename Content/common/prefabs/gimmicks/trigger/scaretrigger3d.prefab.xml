@@ -38,7 +38,7 @@
 			                       _bActive="true"
 			                       _activatorTag="Player"
 			                       _bOnce="true"
-			                       _cooldown="10" _onEnter="cue.send(Scare)" />
+			                       _cooldownSeconds="10" _onEnter="cue.send(Scare)" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

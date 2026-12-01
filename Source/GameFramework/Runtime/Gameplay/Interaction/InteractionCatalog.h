@@ -5,11 +5,11 @@
  * @details XML 형식은 다음과 같다(`Content/common/data/interactions/default.interactions.xml`).
  * @code
  *     <Interactions>
- *       <Interaction id="Open" prompt="ui.interact.open" mode="Press" maxDistance="2" maxAngle="69.99825" lineOfSight="true" cooldown="0.5"
+ *       <Interaction id="Open" prompt="ui.interact.open" mode="Press" maxDistance="2" maxAngle="69.99825" lineOfSight="true" cooldownSeconds="0.5"
  *                    requiredTags="" forbiddenTags="State.Stunned" alignment="Front" highlight="Outline" authority="Server"/>
- *       <Interaction id="Revive" prompt="ui.interact.revive" mode="Hold" duration="3" maxParticipants="2"/>
+ *       <Interaction id="Revive" prompt="ui.interact.revive" mode="Hold" durationSeconds="3" maxParticipants="2"/>
  *       <Interaction id="Craft" maxDistance="1.5">
- *         <Step prompt="ui.craft.gather" mode="Hold" duration="1"/>
+ *         <Step prompt="ui.craft.gather" mode="Hold" durationSeconds="1"/>
  *         <Step prompt="ui.craft.hammer" mode="Mash" presses="6" decay="0.5"/>
  *       </Interaction>
  *       <Interaction id="Takedown" mode="Press" pairedAnimation="anim/takedown_front.pairedanim.xml;anim/takedown_back.pairedanim.xml"
@@ -25,6 +25,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -53,7 +54,7 @@ namespace sw
         Press = 0, ///< 한 번 누르면 끝
         Hold,      ///< 누르고 있는 동안 차오른다. 떼면 처음부터 다시 시작한다(`InteractionProgress`)
         Mash,      ///< 누를 때마다 차오르고, 쉬면 줄어든다
-        Reaction   ///< 정해지지 않은 때(`_delayMin` ~ `_delayMax`)를 기다렸다가 열린 동안(`_window`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
+        Reaction   ///< 정해지지 않은 때(`_delayMinSeconds` ~ `_delayMaxSeconds`)를 기다렸다가 열린 동안(`_windowSeconds`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
     };
 } // namespace sw
 
@@ -74,20 +75,20 @@ namespace sw
         hashed_string _interactorRole{}; ///< 페어드 애니메이션에서 하는 쪽의 애니메이터가 맡는 역할
         PROPERTY()
         hashed_string _interactableRole{}; ///< 페어드 애니메이션에서 대상 오브젝트의 애니메이터가 맡는 역할
-        PROPERTY( Min = 0.001, Units = s )
-        float32 _duration{ 1.0f }; ///< Hold 에서 쓴다. 혼자 차오르는 데 걸리는 초
+        PROPERTY( Min = 0.001 )
+        Duration _durationSeconds{ Duration::fromSeconds( 1 ) }; ///< Hold 에서 쓴다. 혼자 차오르는 데 걸리는 초
         PROPERTY( Min = 0.0 )
         float32 _decay{ 0.5f }; ///< Mash 에서 쓴다. 쉬는 동안 초당 줄어드는 진행량(0..1)
         PROPERTY( Min = 1 )
         int32 _presses{ 5 }; ///< Mash 에서 쓴다. 끝내는 데 필요한 누름 횟수
         PROPERTY( Min = 1 )
         int32 _maxParticipants{ 1 };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _delayMin{ 1.0f }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 짧은 시간
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _delayMax{ 3.0f }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 긴 시간
-        PROPERTY( Min = 0.001, Units = s )
-        float32 _window{ 0.5f }; ///< Reaction 에서 쓴다. 열려 있는 시간
+        PROPERTY( Min = 0.0 )
+        Duration _delayMinSeconds{ Duration::fromSeconds( 1 ) }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 짧은 시간
+        PROPERTY( Min = 0.0 )
+        Duration _delayMaxSeconds{ Duration::fromSeconds( 3 ) }; ///< Reaction 에서 쓴다. 열릴 때까지의 가장 긴 시간
+        PROPERTY( Min = 0.001 )
+        Duration _windowSeconds{ Duration::fromMilliseconds( 500 ) }; ///< Reaction 에서 쓴다. 열려 있는 시간
         PROPERTY()
         InteractionInputMode _mode{ InteractionInputMode::Press };
     };
@@ -114,8 +115,8 @@ namespace sw
         float32 _maxDistance;
         PROPERTY( Min = 0.0, Max = 180.0 )
         Radians _maxAngle; ///< 시선과 대상 사이의 허용 각(데이터는 도). 0 이면 검사하지 않는다
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _cooldown;
+        PROPERTY( Min = 0.0 )
+        Duration _cooldownSeconds;
         PROPERTY()
         InstanceHighlightStyle _highlight;
         PROPERTY()

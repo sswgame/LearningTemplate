@@ -41,8 +41,8 @@ SW_TEST_CASE( InteractorEffectTest, StartEffectEndsWhenTheTargetIsDestroyed )
     def._bLineOfSight    = SW_FALSE;
     def._bEndStartEffect = SW_TRUE;
     InteractionStepDef step;
-    step._mode     = InteractionInputMode::Hold;
-    step._duration = 10.0f;
+    step._mode            = InteractionInputMode::Hold;
+    step._durationSeconds = Duration::fromSeconds( 10 );
     def._listStep.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
@@ -74,8 +74,8 @@ SW_TEST_CASE( InteractorEffectTest, DeathEndsTheInteraction )
     def._maxDistance  = 5.0f;
     def._bLineOfSight = SW_FALSE;
     InteractionStepDef step;
-    step._mode     = InteractionInputMode::Hold;
-    step._duration = 10.0f;
+    step._mode            = InteractionInputMode::Hold;
+    step._durationSeconds = Duration::fromSeconds( 10 );
     def._listStep.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();

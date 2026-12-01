@@ -20,7 +20,7 @@ namespace sw
 {
     DamageNumberComponent::DamageNumberComponent()
         : _damageValue{ 0 }
-        , _lifeTime{ 0.9f }
+        , _lifeTimeSeconds{ Duration::fromMilliseconds( 900 ) }
         , _currentLife{ 0.0f }
         , _floatSpeed{ 1.2f }
         , _alpha{ 0.0f }
@@ -60,8 +60,8 @@ namespace sw
     {
         Component::onTick( context );
 
-        const bool bExpired = LifeSpanUtil::advance( _currentLife, _lifeTime, context.getDeltaTime().count() );
-        if ( _lifeTime > 0.0f )
+        const bool bExpired = LifeSpanUtil::advance( _currentLife, static_cast<float32>( _lifeTimeSeconds.toSeconds() ), context.getDeltaTime().count() );
+        if ( _lifeTimeSeconds > Duration::zero() )
         {
             _alpha             = computeAlpha();
             GameObject* pOwner = getOwner();
@@ -151,7 +151,7 @@ namespace sw
 
     float32 DamageNumberComponent::computeAlpha() const
     {
-        return LifeSpanUtil::computeFade( _currentLife, _lifeTime );
+        return LifeSpanUtil::computeFade( _currentLife, static_cast<float32>( _lifeTimeSeconds.toSeconds() ) );
     }
 
     void DamageNumberComponent::scheduleRefresh()

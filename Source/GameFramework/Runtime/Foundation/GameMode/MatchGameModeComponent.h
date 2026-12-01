@@ -4,6 +4,7 @@
  * @details 언리얼 `AGameMode` 의 매치 상태(`EndMatch`)에 해당한다 — 끝이 없는 판(마을 · 도시 · 공원)의 디렉터는 `GameModeComponent` 에서 바로 나온다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -47,7 +48,7 @@ namespace sw
 
     protected:
         /** @brief 결과를 보이지 않고 바로 끝내는 디렉터면 @p resultHoldSeconds 를 0 으로 엽니다. */
-        explicit MatchGameModeComponent( float32 resultHoldSeconds );
+        explicit MatchGameModeComponent( Duration resultHoldSeconds );
 
         /** @brief 도는 판의 걸음입니다. 시간이 흐른 프레임에만(@p deltaTime 0 초과), 판이 끝날 때까지 불립니다(`updateGame` 계약). */
         virtual void updateMatch( GameSeconds frameTime ) = 0;
@@ -69,8 +70,8 @@ namespace sw
         void finishMinigame();
 
     private:
-        PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0, Units = s )
-        float32 _resultHoldSeconds;
+        PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0 )
+        Duration _resultHoldSeconds;
 
         PROPERTY( RuntimeState )
         MatchResult _matchResult; ///< 판의 결과(도는 판은 `Ongoing`)

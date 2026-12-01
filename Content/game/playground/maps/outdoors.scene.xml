@@ -123,7 +123,7 @@
 			<GameObject _schemaVersion="0" _name="Pool" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:898a8be1dea64e0493015028c8c39f22" _shape="Box" _halfExtents="5,2,5" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
+					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:898a8be1dea64e0493015028c8c39f22" _shape="Box" _halfExtents="5,2,5" _pullCenterOffset="0,0,0" _lifetimeSeconds="0" _growthRate="0" _maxGrowth="0" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="10,0.02,10" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="8" />
 				</_listComponent>
 			</GameObject>
@@ -167,7 +167,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.4,0" _localRotation="0,0,0" _localScale="1,0.8,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="OpenChest" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
-					<ItemBoxComponent _localID="811355330383306693" _openBy="Use" _maxOpenCount="1" _bHideWhenOpened="false" _respawnDelay="0" _seed="3">
+					<ItemBoxComponent _localID="811355330383306693" _openBy="Use" _maxOpenCount="1" _bHideWhenOpened="false" _respawnDelaySeconds="0" _seed="3">
 						<_listChoice>
 							<ItemBoxChoice _item="potion_health" _weight="1" _count="2" />
 						</_listChoice>
@@ -217,7 +217,7 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="0.5,4,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
 					<MeshComponent _localID="163494941664531515" _localPosition="0,4.2,0" _localRotation="0,0,0" _localScale="2,1.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Chop" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
-					<GatheringNodeComponent _localID="17749173230493077954" _item="wood_log" _count="2" _uses="2" _respawnDelay="2" _fallDuration="1" />
+					<GatheringNodeComponent _localID="17749173230493077954" _item="wood_log" _count="2" _uses="2" _respawnDelaySeconds="2" _fallDurationSeconds="1" />
 					<MinimapMarkerComponent _localID="15882014908331153694" _color="0.4,0.9,0.4,1" _size="8" _bClampToEdge="false" />
 				</_listComponent>
 			</GameObject>
@@ -228,7 +228,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="16,0,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.02,0" _localRotation="0,0,0" _localScale="3,0.04,3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="3" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Fish" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
-					<ItemBoxComponent _localID="811355330383306693" _openBy="Use" _maxOpenCount="0" _bHideWhenOpened="false" _respawnDelay="0" _seed="11">
+					<ItemBoxComponent _localID="811355330383306693" _openBy="Use" _maxOpenCount="0" _bHideWhenOpened="false" _respawnDelaySeconds="0" _seed="11">
 						<_listChoice>
 							<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
 						</_listChoice>

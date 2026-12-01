@@ -15,7 +15,7 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, CleanLinksLoad )
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilitySet id="AS_Start"><Ability id="GA_Strike"/><Effect id="GE_Buff"/></AbilitySet>
   <Ability id="GA_Strike" class="ApplyEffects" cooldown="GE_Cooldown"/>
-  <AbilityEffect id="GE_Cooldown" duration="HasDuration" seconds="1"><GrantedTag tag="Cooldown.Strike"/></AbilityEffect>
+  <AbilityEffect id="GE_Cooldown" duration="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Strike"/></AbilityEffect>
   <AbilityEffect id="GE_Buff" duration="Infinite"><GrantAbility id="GA_Strike"/></AbilityEffect>
 </AbilityCatalog>)",
                                                   "AbilityCatalogReferencesTest" ) );
@@ -41,15 +41,15 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDInOneTextIsAnErrorButMerg
     SW_EXPECT_LOG( "XMLCatalog.DuplicateID" );
     AbilityCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
-  <AbilityEffect id="GE_Twice" duration="HasDuration" seconds="1"/>
-  <AbilityEffect id="GE_Twice" duration="HasDuration" seconds="2"/>
+  <AbilityEffect id="GE_Twice" duration="HasDuration" durationSeconds="1"/>
+  <AbilityEffect id="GE_Twice" duration="HasDuration" durationSeconds="2"/>
 </AbilityCatalog>)",
                                                    "AbilityCatalogReferencesTest" ) ); // 실패한 로드의 내용은 쓰지 않는다(공유 캐시는 실패한 파일을 내주지 않는다)
 
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" seconds="1"/></AbilityCatalog>)", "first" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" durationSeconds="1"/></AbilityCatalog>)", "first" ) );
     const shared_ptr<const AbilityEffectDef> pFirst = catalog.findEffect( "GE_Once" );
     SW_REQUIRE_NOT_NULL( pFirst );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" seconds="2"/></AbilityCatalog>)", "second" ) ); // 뒤 글이 이긴다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Once" duration="HasDuration" durationSeconds="2"/></AbilityCatalog>)", "second" ) ); // 뒤 글이 이긴다
     SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) != pFirst );
 
     const shared_ptr<const AbilityEffectDef> pSecond = catalog.findEffect( "GE_Once" );
@@ -64,8 +64,8 @@ SW_TEST_CASE( AbilityCatalogTest, CooldownEffectWithoutGrantedTagIsRejected )
     SW_EXPECT_LOG( "AbilityCatalog.AbilityInvalidFieldsSkipped" );
     AbilityCatalog catalog;
     (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
-  <AbilityEffect id="GE_NoTag" duration="HasDuration" seconds="1"/>
-  <AbilityEffect id="GE_Tagged" duration="HasDuration" seconds="1"><GrantedTag tag="Cooldown.Good"/></AbilityEffect>
+  <AbilityEffect id="GE_NoTag" duration="HasDuration" durationSeconds="1"/>
+  <AbilityEffect id="GE_Tagged" duration="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Good"/></AbilityEffect>
   <Ability id="GA_Spam" class="ApplyEffects" cooldown="GE_NoTag"/>
   <Ability id="GA_Good" class="ApplyEffects" cooldown="GE_Tagged"/>
 </AbilityCatalog>)",
@@ -80,9 +80,9 @@ SW_TEST_CASE( AbilityCatalogTest, NonPositivePeriodIsRejected )
     SW_EXPECT_LOG( "AbilityCatalog.EffectPeriodInvalid" ); // 둘 — 같은 id 의 선언 하나가 모두 센다
     AbilityCatalog catalog;
     (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
-  <AbilityEffect id="GE_ZeroPeriod" duration="Infinite" period="0"/>
-  <AbilityEffect id="GE_InstantPeriod" duration="Instant" period="1"/>
-  <AbilityEffect id="GE_Regen" duration="Infinite" period="1"/>
+  <AbilityEffect id="GE_ZeroPeriod" duration="Infinite" periodSeconds="0"/>
+  <AbilityEffect id="GE_InstantPeriod" duration="Instant" periodSeconds="1"/>
+  <AbilityEffect id="GE_Regen" duration="Infinite" periodSeconds="1"/>
 </AbilityCatalog>)",
                                         "AbilityCatalogTest" );
     SW_EXPECT_NULL( catalog.findEffect( "GE_ZeroPeriod" ) );
