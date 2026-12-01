@@ -18,20 +18,48 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
+namespace sw
+{
+    template <typename Key, typename T, typename Hash>
+    class LRUCache;
+} // namespace sw
+
 namespace sw::internal
 {
-    /** @brief `LRUCache` 의 엔트리이자 밀집 해시 표의 노드입니다(키 · 값, 충돌 체인 · 해시 태그, 쓴 순서의 앞 · 뒤 번호). */
+    /**
+     * @brief `LRUCache` 의 엔트리이자 밀집 해시 표의 노드입니다(키 · 값, 충돌 체인 · 해시 태그, 쓴 순서의 앞 · 뒤 번호).
+     * @details 순회가 이 노드를 그대로 내주므로 링크 칸은 private 이다. 쓰는 곳은 `_key` · `_value` 만 본다.
+     */
     template <typename Key, typename T>
     struct LRUCacheNode
     {
-        Key    _key;
-        T      _value;
+        Key _key;
+        T   _value;
+
+        LRUCacheNode( const Key& key, T&& value, uint32 next, uint32 tag )
+            : _key( key )
+            , _value( std::move( value ) )
+            , _next{ next }
+            , _tag{ tag }
+            , _older{ constant::invalid_index::kUint32 }
+            , _newer{ constant::invalid_index::kUint32 }
+        {
+        }
+
+        SW_INLINE const Key& getKey() const noexcept { return _key; }
+
+    private:
+        template <typename>
+        friend class DenseHashIndex;
+        template <typename, typename, typename, typename>
+        friend class DenseHashTable;
+        template <typename, typename, typename>
+        friend class sw::LRUCache;
+
         uint32 _next;  ///< 충돌 체인에서 다음 노드 번호(표가 쓴다)
         uint32 _tag;   ///< 접은 해시(표가 쓴다)
         uint32 _older; ///< 이보다 먼저 쓴 엔트리의 번호(가장 오래면 빈 번호)
         uint32 _newer; ///< 이보다 나중에 쓴 엔트리의 번호(가장 최근이면 빈 번호)
-
-        SW_INLINE const Key& getKey() const noexcept { return _key; }
     };
 } // namespace sw::internal
 
@@ -151,7 +179,7 @@ namespace sw
         T& insertOrAssign( const Key& key, T value )
         {
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&key, &value]( uint32 next, uint32 tag )
-            { return Entry{ key, std::move( value ), next, tag, kNoEntry, kNoEntry }; } );
+            { return Entry( key, std::move( value ), next, tag ); } );
             if ( slot.second )
             {
                 linkNewest( slot.first );
