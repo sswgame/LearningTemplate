@@ -252,7 +252,7 @@ namespace sw
             if ( read != TradeResult::Ok )
                 return read;
             // 당사자가 아니면 스냅숏을 싣지 않는다 — 권한 실패 응답에 남의 거래 내용(물건 · 상대 · 상태)이 나갔다(감사 O-4, Steam 교환 · Nakama 자리).
-            if ( session._snapshot.findSideIndex( command._actorID ).has_value() == false )
+            if ( session._snapshot.findSideIndex( command._instigatorID ).has_value() == false )
             {
                 outSnapshot = TradeSnapshot{};
                 return TradeResult::NotParty;
@@ -278,7 +278,7 @@ namespace sw
             if ( command._kind == TradeCommandKind::Lock )
             {
                 // 위에서 당사자를 확인했다 — 그래도 클라이언트 명령 경로라 멈추지 않고 거절한다.
-                const optional<int32> sideIndex = next.findSideIndex( command._actorID );
+                const optional<int32> sideIndex = next.findSideIndex( command._instigatorID );
                 if ( sideIndex.has_value() == false )
                     return TradeResult::NotParty;
                 const TradeServiceResult funds = evaluateFunds( next._arrSide[*sideIndex] );
@@ -460,11 +460,11 @@ namespace sw
         LedgerTransferRequest& request = outStage._request;
         if ( TradeStoreLogicInternal::makeJournalKey( tradeID, request._journalKey ) == false )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-        request._reason    = "trade.settle";
-        request._pPolicy   = _pLedgerPolicy;
-        request._time      = now;
-        request._actorKind = LedgerActorKind::Player;
-        request._actorID   = command._actorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다
+        request._reason         = "trade.settle";
+        request._pPolicy        = _pLedgerPolicy;
+        request._time           = now;
+        request._instigatorKind = LedgerInstigatorKind::Player;
+        request._instigatorID   = command._instigatorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
         {
             const TradeSide& giver    = inoutNext._arrSide[sideIndex];
@@ -508,8 +508,8 @@ namespace sw
         if ( closed._state == TradeState::Cancelled )
             return true;
         ServiceAuditEntry audit;
-        audit._actor  = ServiceAuditLog::kSystemActor;
-        audit._action = closed._state == TradeState::Settled ? "trade.settle" : "trade.fail";
+        audit._instigator = ServiceAuditLog::kSystemInstigator;
+        audit._action     = closed._state == TradeState::Settled ? "trade.settle" : "trade.fail";
         StringBuilder<constant::buffer::kMax64> subject;
         subject.appendFormat( "trade.%#", ServiceKeyUtil::makeHex64( tradeID ) );
         audit._subject = string( subject.view() );

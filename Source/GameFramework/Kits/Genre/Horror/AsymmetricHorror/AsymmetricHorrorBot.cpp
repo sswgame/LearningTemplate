@@ -118,7 +118,7 @@ namespace sw
             return command;
         }
         const InteractionProgress* const pProgress  = match.findActivityProgress( survivor );
-        const bool                       bSkillTime = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckActor() == static_cast<uint32>( survivor ) &&
+        const bool                       bSkillTime = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( survivor ) &&
                                 pProgress->getTime() >= pProgress->getSkillCheckTargetTime();
         if ( bSkillTime )
         {

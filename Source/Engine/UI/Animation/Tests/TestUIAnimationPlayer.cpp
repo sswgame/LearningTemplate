@@ -349,7 +349,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, RadiansTrackBlendsDegreeKeys )
  */
 SW_TEST_CASE( UIAnimationPlayerTest, IntegerPropertiesStayDiscrete )
 {
-    const TypeInfo* pType = PropertyRoleActor::StaticType();
+    const TypeInfo* pType = PropertyRoleSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     UIAnimatedProperty health;
     SW_REQUIRE_TRUE( UIAnimatedProperty::resolve( *pType, "_health", health ).has_value() );

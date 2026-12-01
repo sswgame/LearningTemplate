@@ -818,12 +818,12 @@ namespace sw
                         }
                         transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), *assetID, balance._amount );
                     }
-                    transfer._journalKey = _request._journalKey;
-                    transfer._reason     = Internal::kRefundReason;
-                    transfer._pPolicy    = _pLedgerPolicy;
-                    transfer._time       = _request._now;
-                    transfer._actorID    = _request._accountID;
-                    transfer._actorKind  = LedgerActorKind::Player;
+                    transfer._journalKey     = _request._journalKey;
+                    transfer._reason         = Internal::kRefundReason;
+                    transfer._pPolicy        = _pLedgerPolicy;
+                    transfer._time           = _request._now;
+                    transfer._instigatorID   = _request._accountID;
+                    transfer._instigatorKind = LedgerInstigatorKind::Player;
                     LedgerTransferResult transferResult;
                     const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, inoutTransaction, transferResult );
                     if ( staged != LedgerResult::Ok )
@@ -1081,12 +1081,12 @@ namespace sw
 
                 LedgerTransferRequest transfer;
                 transfer.addPosting( bDeposit ? account : storage, bDeposit ? storage : account, _request._assetID, _request._amount );
-                transfer._journalKey = _request._journalKey;
-                transfer._reason     = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
-                transfer._pPolicy    = _pLedgerPolicy;
-                transfer._time       = _request._now;
-                transfer._actorID    = _request._accountID;
-                transfer._actorKind  = LedgerActorKind::Player;
+                transfer._journalKey     = _request._journalKey;
+                transfer._reason         = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
+                transfer._pPolicy        = _pLedgerPolicy;
+                transfer._time           = _request._now;
+                transfer._instigatorID   = _request._accountID;
+                transfer._instigatorKind = LedgerInstigatorKind::Player;
 
                 if ( bDeposit ) // 길드 레코드 버전을 올려 해산의 "창고가 비었다" 확인과 겹치지 않게 한다. 맡기기끼리도 줄을 세워 몫의 자산 종류 상한을 지킨다
                     transaction.put( Internal::getGuildTable(), ServiceKeyUtil::makeHex64( guildID ), Internal::encodeGuild( info ), guildRecord._version );
@@ -1301,12 +1301,12 @@ namespace sw
                     LedgerTransferRequest                    request;
                     StringBuilder<constant::buffer::kMax128> journalKey;
                     journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID );
-                    request._journalKey = string( journalKey.view() );
-                    request._reason     = "account.delete";
-                    request._time       = now;
-                    request._actorKind  = LedgerActorKind::System;
-                    const size_t count  = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
-                                                                                                                       : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
+                    request._journalKey     = string( journalKey.view() );
+                    request._reason         = "account.delete";
+                    request._time           = now;
+                    request._instigatorKind = LedgerInstigatorKind::System;
+                    const size_t count      = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
+                                                                                                                           : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
                     for ( size_t index = 0; index < count; ++index )
                     {
                         const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( listBalance[index]._assetID );

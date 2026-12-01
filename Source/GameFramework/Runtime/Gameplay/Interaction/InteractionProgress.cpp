@@ -30,7 +30,7 @@ namespace sw
         , _pJudge{ nullptr }
         , _random{}
         , _seed{ GameRandom::kDefaultSeed }
-        , _skillCheckActor{ 0 }
+        , _skillCheckParticipant{ 0 }
         , _progress{ 0.0f }
         , _time{ 0.0f }
         , _skillCheckCountdown{}
@@ -60,13 +60,13 @@ namespace sw
         _listParticipant.clear();
         _eventBuffer.clear();
         _random.setSeed( _seed );
-        _skillCheckActor    = 0;
-        _progress           = 0.0f;
-        _time               = 0.0f;
-        _skillCheckTarget   = 0.0f;
-        _bCompleted         = SW_FALSE;
-        _bSkillCheckPending = SW_FALSE;
-        _bRegressing        = SW_FALSE;
+        _skillCheckParticipant = 0;
+        _progress              = 0.0f;
+        _time                  = 0.0f;
+        _skillCheckTarget      = 0.0f;
+        _bCompleted            = SW_FALSE;
+        _bSkillCheckPending    = SW_FALSE;
+        _bRegressing           = SW_FALSE;
         _skillCheckCountdown.clear();
         scheduleSkillCheck();
     }
@@ -76,47 +76,47 @@ namespace sw
         _skillCheckCountdown.start( _config._skillCheckIntervalSeconds > Duration::zero() ? _config._skillCheckIntervalSeconds.scaledBy( _random.nextRange( 0.5f, 1.5f ) ) : Duration::zero() );
     }
 
-    void InteractionProgress::pushEvent( InteractionEvent::Kind kind, uint32 actorID, float32 value )
+    void InteractionProgress::pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value )
     {
         InteractionEvent event;
-        event._kind    = kind;
-        event._actorID = actorID;
-        event._value   = value;
+        event._kind          = kind;
+        event._participantID = participantID;
+        event._value         = value;
         _eventBuffer.push( event );
     }
 
-    bool InteractionProgress::hasParticipant( uint32 actorID ) const
+    bool InteractionProgress::hasParticipant( uint32 participantID ) const
     {
-        return VectorUtil::contains( _listParticipant, actorID );
+        return VectorUtil::contains( _listParticipant, participantID );
     }
 
-    bool InteractionProgress::join( uint32 actorID )
+    bool InteractionProgress::join( uint32 participantID )
     {
         const bool bFull       = static_cast<int32>( _listParticipant.size() ) >= _config._maxParticipants;
-        const bool bCannotJoin = _bCompleted == SW_TRUE || bFull || hasParticipant( actorID );
+        const bool bCannotJoin = _bCompleted == SW_TRUE || bFull || hasParticipant( participantID );
         if ( bCannotJoin )
             return false;
-        _listParticipant.push_back( actorID );
+        _listParticipant.push_back( participantID );
         _bRegressing = SW_FALSE;
-        pushEvent( InteractionEvent::Kind::Joined, actorID, _progress );
+        pushEvent( InteractionEvent::Kind::Joined, participantID, _progress );
         return true;
     }
 
-    bool InteractionProgress::leave( uint32 actorID )
+    bool InteractionProgress::leave( uint32 participantID )
     {
         for ( size_t index = 0; index < _listParticipant.size(); ++index )
         {
-            if ( _listParticipant[index] != actorID )
+            if ( _listParticipant[index] != participantID )
                 continue;
             _listParticipant.erase( _listParticipant.begin() + static_cast<ptrdiff_t>( index ) );
-            if ( _bSkillCheckPending == SW_TRUE && _skillCheckActor == actorID )
+            if ( _bSkillCheckPending == SW_TRUE && _skillCheckParticipant == participantID )
                 _bSkillCheckPending = SW_FALSE; // 떠난 사람의 체크는 취소한다
-            pushEvent( InteractionEvent::Kind::Left, actorID, _progress );
+            pushEvent( InteractionEvent::Kind::Left, participantID, _progress );
             if ( _listParticipant.empty() && _bCompleted == SW_FALSE )
             {
                 if ( _config._bResetOnInterrupt == SW_TRUE )
                     _progress = 0.0f;
-                pushEvent( InteractionEvent::Kind::Interrupted, actorID, _progress );
+                pushEvent( InteractionEvent::Kind::Interrupted, participantID, _progress );
             }
             return true;
         }
@@ -177,18 +177,18 @@ namespace sw
             _skillCheckCountdown.update( frameTime );
             if ( _skillCheckCountdown.isActive() == false )
             {
-                const int32 pick    = _random.nextInt( 0, participantCount - 1 );
-                _skillCheckActor    = _listParticipant[static_cast<size_t>( pick )];
-                _skillCheckTarget   = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTimeSeconds.toSecondsFloat32() );
-                _bSkillCheckPending = SW_TRUE;
-                pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckActor, _skillCheckTarget );
+                const int32 pick       = _random.nextInt( 0, participantCount - 1 );
+                _skillCheckParticipant = _listParticipant[static_cast<size_t>( pick )];
+                _skillCheckTarget      = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTimeSeconds.toSecondsFloat32() );
+                _bSkillCheckPending    = SW_TRUE;
+                pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckParticipant, _skillCheckTarget );
             }
         }
     }
 
-    bool InteractionProgress::respondSkillCheck( uint32 actorID, float32 pressTime )
+    bool InteractionProgress::respondSkillCheck( uint32 participantID, float32 pressTime )
     {
-        const bool bNoPendingSkillCheck = _bSkillCheckPending == SW_FALSE || _skillCheckActor != actorID || _pJudge == nullptr;
+        const bool bNoPendingSkillCheck = _bSkillCheckPending == SW_FALSE || _skillCheckParticipant != participantID || _pJudge == nullptr;
         if ( bNoPendingSkillCheck )
             return false;
         const TimingResult result = _pJudge->judge( _skillCheckTarget, pressTime );
@@ -198,8 +198,8 @@ namespace sw
 
     void InteractionProgress::resolveSkillCheck( const TimingWindow* pWindow )
     {
-        const uint32 actorID = _skillCheckActor;
-        _bSkillCheckPending  = SW_FALSE;
+        const uint32 participantID = _skillCheckParticipant;
+        _bSkillCheckPending        = SW_FALSE;
         scheduleSkillCheck();
         if ( pWindow != nullptr )
         {
@@ -207,19 +207,19 @@ namespace sw
             const optional<float32> gradeBonus = _config._gradeBonus.findValue( pWindow->_grade );
             const float32           bonus      = gradeBonus.has_value() ? *gradeBonus : _config._skillCheckBonus;
             InteractionEvent        event;
-            event._kind    = InteractionEvent::Kind::SkillCheckSucceeded;
-            event._actorID = actorID;
-            event._grade   = pWindow->_grade;
-            event._value   = bonus;
+            event._kind          = InteractionEvent::Kind::SkillCheckSucceeded;
+            event._participantID = participantID;
+            event._grade         = pWindow->_grade;
+            event._value         = bonus;
             _eventBuffer.push( event );
             addProgress( bonus );
             return;
         }
         InteractionEvent event;
-        event._kind    = InteractionEvent::Kind::SkillCheckFailed;
-        event._actorID = actorID;
-        event._value   = -_config._skillCheckPenalty;
-        event._bNoise  = _config._bSkillCheckFailNoise;
+        event._kind          = InteractionEvent::Kind::SkillCheckFailed;
+        event._participantID = participantID;
+        event._value         = -_config._skillCheckPenalty;
+        event._bNoise        = _config._bSkillCheckFailNoise;
         _eventBuffer.push( event );
         addProgress( -_config._skillCheckPenalty );
     }

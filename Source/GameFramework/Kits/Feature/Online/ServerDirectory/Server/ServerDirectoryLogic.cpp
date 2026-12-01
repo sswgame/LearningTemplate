@@ -472,7 +472,7 @@ namespace sw
         return nullptr;
     }
 
-    void ServerDirectoryLogic::setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::setMaintenance( const MaintenanceWindow& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidWindow( window ) == false )
@@ -489,11 +489,11 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/%#", window._scope );
-        pendingJob.setOperatorAudit( actor, "sd.maintenance.set", subject.view(), now, memo );
+        pendingJob.setOperatorAudit( instigator, "sd.maintenance.set", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( scope != MaintenanceWindow::kScopeAll && ServerRecord::isValidName( scope ) == false )
@@ -505,11 +505,11 @@ namespace sw
         pendingJob._change.erase( Internal::getMaintenanceTable(), scope );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/%#", scope );
-        pendingJob.setOperatorAudit( actor, "sd.maintenance.clear", subject.view(), now, memo );
+        pendingJob.setOperatorAudit( instigator, "sd.maintenance.clear", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidAnnouncement( announcement ) == false )
@@ -527,7 +527,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/notice/%#", announcementKey );
-        pendingJob.setOperatorAudit( actor, "sd.notice.post", subject.view(), now );
+        pendingJob.setOperatorAudit( instigator, "sd.notice.post", subject.view(), now );
         pendingJob._auditEntry._after = announcement._text;
         submitWrite( std::move( pendingJob ), requestTag );
     }
@@ -551,7 +551,7 @@ namespace sw
         return rule;
     }
 
-    void ServerDirectoryLogic::removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal                      = ServerDirectoryLogicInternal;
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcementID );
@@ -559,11 +559,11 @@ namespace sw
         pendingJob._change.erase( Internal::getAnnouncementTable(), announcementKey );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/notice/%#", announcementKey );
-        pendingJob.setOperatorAudit( actor, "sd.notice.remove", subject.view(), now );
+        pendingJob.setOperatorAudit( instigator, "sd.notice.remove", subject.view(), now );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         MaintenanceWindow window;
         window._listAllowedAccount = change._listAllowedAccount;
@@ -571,10 +571,10 @@ namespace sw
         window._messageKey         = change._messageKey;
         window._start              = change._start;
         window._end                = change._end;
-        setMaintenance( window, actor, memo, now, requestTag );
+        setMaintenance( window, instigator, memo, now, requestTag );
     }
 
-    void ServerDirectoryLogic::postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
     {
         ServiceAnnouncement announcement;
         announcement._text           = change._text;
@@ -583,7 +583,7 @@ namespace sw
         announcement._end            = change._end;
         announcement._priority       = change._priority;
         announcement._bLiteralText   = change._bLiteralText;
-        postAnnouncement( announcement, actor, now, requestTag );
+        postAnnouncement( announcement, instigator, now, requestTag );
     }
 
     void ServerDirectoryLogic::takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion )

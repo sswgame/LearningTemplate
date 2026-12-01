@@ -68,13 +68,13 @@ namespace sw
         PROPERTY()
         uint64 _recipientAccountID{ 0 };
         PROPERTY()
-        uint64 _actorID{ 0 };
+        uint64 _instigatorID{ 0 };
         PROPERTY( Name = "_createdMs" )
         UnixMilliseconds _created{};
         PROPERTY( Name = "_expiresMs" )
         UnixMilliseconds _expires{}; ///< 0 = 만료 없음
         PROPERTY()
-        LedgerActorKind _actorKind{ LedgerActorKind::System };
+        LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
         PROPERTY()
         ServiceMailExpiryAction _expiryAction{ ServiceMailExpiryAction::Discard };
         PROPERTY( Min = 0, Max = 1 )

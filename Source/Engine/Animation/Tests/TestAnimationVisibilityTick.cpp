@@ -250,9 +250,9 @@ SW_TEST_CASE( AnimationVisibilityTickTest, HitDetectionRequiresBonesWhenNotRende
 {
     SW_EXPECT_LOG( "SkeletalMeshComponent.HitDetectionNeedsBonesWhenNotRendered" );
     GameObjectManager manager;
-    GameObject*       pActor = manager.createGameObject( hashed_string( "Enemy" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
-    SkeletalMeshComponent* pMesh = pActor->addComponent<SkeletalMeshComponent>();
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Enemy" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_EXPECT_TRUE( pMesh->getVisibilityBasedTickOption() == VisibilityBasedAnimationTickOption::AlwaysTickPose ); // 기본은 싼 쪽이다
     SW_EXPECT_FALSE( pMesh->requireBonesWhenNotRendered( "RagdollComponent" ) );
@@ -265,17 +265,17 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
 {
     using namespace AnimationVisibilityTickTestInternal;
     GameObjectManager manager;
-    GameObject*       pActor = manager.createGameObject( hashed_string( "PooledEnemy" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
-    SkeletalMeshComponent* pMesh = pActor->addComponent<SkeletalMeshComponent>();
+    GameObject*       pObject = manager.createGameObject( hashed_string( "PooledEnemy" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     pMesh->setSkeleton( makeArmSkeleton() );
     ScriptedSwingTask  task; // 늘 일하는 작업 — 꺼짐만이 프레임을 막는다
     const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
     const float32      deltaSeconds = 1.0f / 60.0f;
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 1 ) );
-    pActor->setActive( false );
+    pObject->setActive( false );
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2 ) );
-    pActor->setActive( true );
+    pObject->setActive( true );
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3 ) );
 }

@@ -445,8 +445,8 @@ namespace sw
                 outRequest._memo           = offer._id;
                 outRequest._pPolicy        = &currencies.getLedgerPolicy();
                 outRequest._time           = input._now;
-                outRequest._actorID        = input._accountID;
-                outRequest._actorKind      = LedgerActorKind::Player;
+                outRequest._instigatorID   = input._accountID;
+                outRequest._instigatorKind = LedgerInstigatorKind::Player;
                 for ( const OfferPrice& price : offer._listPrice )
                 {
                     if ( price._amount > LedgerConstant::kMaxAmount / count )
@@ -599,11 +599,11 @@ namespace sw
         LedgerTransferRequest request;
         if ( EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
-        request._reason    = "iap.redeem";
-        request._pPolicy   = &currencies.getLedgerPolicy();
-        request._time      = input._now;
-        request._actorID   = input._accountID;
-        request._actorKind = LedgerActorKind::Player;
+        request._reason         = "iap.redeem";
+        request._pPolicy        = &currencies.getLedgerPolicy();
+        request._time           = input._now;
+        request._instigatorID   = input._accountID;
+        request._instigatorKind = LedgerInstigatorKind::Player;
         LedgerTransferResult       serviceResult;
         const EconomyServiceResult result = EconomyStoreLogicInternal::commitRedeem( connection, offers, request, receipt, LedgerHolder::makeAccount( input._accountID ), serviceResult );
         if ( result != EconomyResult::Ok )
@@ -803,7 +803,7 @@ namespace sw
             request._memo                 = redeem._memo;
             request._pPolicy              = &currencies.getLedgerPolicy();
             request._time                 = now;
-            request._actorKind            = LedgerActorKind::System;
+            request._instigatorKind       = LedgerInstigatorKind::System;
             request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
             const LedgerHolder    account = redeem._listPosting.front()._to;                                  // 지급 분개의 다리는 모두 받은 계정으로 간다
             vector<LedgerPosting> listRevoke;
@@ -882,12 +882,12 @@ namespace sw
             scope.appendFormat( "%#%#", Internal::kWithdrawScopePrefix, input._storeName );
             if ( LedgerJournalKey::makeFromToken( scope.view(), input._transactionID, request._journalKey ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-            request._reason    = "iap.withdraw";
-            request._memo      = redeem._memo;
-            request._pPolicy   = &currencies.getLedgerPolicy();
-            request._time      = input._now;
-            request._actorID   = input._accountID;
-            request._actorKind = LedgerActorKind::Player;
+            request._reason         = "iap.withdraw";
+            request._memo           = redeem._memo;
+            request._pPolicy        = &currencies.getLedgerPolicy();
+            request._time           = input._now;
+            request._instigatorID   = input._accountID;
+            request._instigatorKind = LedgerInstigatorKind::Player;
             outReply._listWithdrawn.clear();
             for ( const LedgerPosting& posting : redeem._listPosting )
             {

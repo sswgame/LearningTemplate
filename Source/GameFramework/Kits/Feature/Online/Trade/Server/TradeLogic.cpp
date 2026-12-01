@@ -136,44 +136,44 @@ namespace sw
     void TradeLogic::respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
-        command._actorID = responderID;
-        command._kind    = bAccept ? TradeCommandKind::Accept : TradeCommandKind::Decline;
+        command._instigatorID = responderID;
+        command._kind         = bAccept ? TradeCommandKind::Accept : TradeCommandKind::Decline;
         submitCommand( TradeOperation::Respond, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::setOffer( AccountID actorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag )
+    void TradeLogic::setOffer( AccountID instigatorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
-        command._actorID = actorID;
-        command._kind    = TradeCommandKind::SetOffer;
-        command._listLeg = listLeg;
+        command._instigatorID = instigatorID;
+        command._kind         = TradeCommandKind::SetOffer;
+        command._listLeg      = listLeg;
         submitCommand( TradeOperation::SetOffer, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::lock( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag )
+    void TradeLogic::lock( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
-        command._actorID = actorID;
-        command._kind    = TradeCommandKind::Lock;
+        command._instigatorID = instigatorID;
+        command._kind         = TradeCommandKind::Lock;
         submitCommand( TradeOperation::Lock, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::confirm( AccountID actorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag )
+    void TradeLogic::confirm( AccountID instigatorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
-        command._actorID          = actorID;
+        command._instigatorID     = instigatorID;
         command._kind             = TradeCommandKind::Confirm;
         command._seenOwnRevision  = seenOwnRevision;
         command._seenPeerRevision = seenPeerRevision;
         submitCommand( TradeOperation::Confirm, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::cancel( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag )
+    void TradeLogic::cancel( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
-        command._actorID = actorID;
-        command._kind    = TradeCommandKind::Cancel;
-        command._reason  = TradeCloseReason::CancelledByParty;
+        command._instigatorID = instigatorID;
+        command._kind         = TradeCommandKind::Cancel;
+        command._reason       = TradeCloseReason::CancelledByParty;
         submitCommand( TradeOperation::Cancel, tradeID, command, now, requestTag );
     }
 

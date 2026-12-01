@@ -34,14 +34,14 @@
 SW_TEST_CASE( ReflectionTypeRegistryTest, FindRegisteredClass )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
 
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
 
-    SW_EXPECT_EQUAL( sw::string( "DummyActor" ), sw::string( info->_name.c_str() ) );
-    SW_EXPECT_EQUAL( sizeof( sw::DummyActor ), info->_size );
+    SW_EXPECT_EQUAL( sw::string( "DummySubject" ), sw::string( info->_name.c_str() ) );
+    SW_EXPECT_EQUAL( sizeof( sw::DummySubject ), info->_size );
 }
 
 /**
@@ -50,14 +50,14 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, FindRegisteredClass )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType )
 {
-    sw::SampleTestActor source;
+    sw::SampleTestSubject source;
     source._hp                 = 42;
     source._name               = "Copied";
     const sw::ReflectedAny any = sw::ReflectedAny::make( source );
     SW_EXPECT_FALSE( any.empty() );
-    SW_EXPECT_EQUAL( sw::string( "sw::SampleTestActor" ), sw::string( any._typeFqn.c_str() ) );
+    SW_EXPECT_EQUAL( sw::string( "sw::SampleTestSubject" ), sw::string( any._typeFqn.c_str() ) );
 
-    sw::SampleTestActor restored;
+    sw::SampleTestSubject restored;
     restored._hp   = 0;
     restored._name = "";
     SW_EXPECT_TRUE( any.tryGet( restored ) );
@@ -66,7 +66,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
 }
 
 // `StaticType()` 의 놓친 경로가 찾는 이름은 컴파일러 시그니처에서 자른 것이라 FQN 과 같아야 한다. 이름 없는 이름공간 마디는 파서 FQN 처럼 빠진다.
-static_assert( sw::SampleTestActor::swStaticTypeName().isSame( "sw::SampleTestActor" ), "REFLECT_BODY name must equal the FQN" );
+static_assert( sw::SampleTestSubject::swStaticTypeName().isSame( "sw::SampleTestSubject" ), "REFLECT_BODY name must equal the FQN" );
 static_assert( sw::ReflectTypeName{ "static sw::ReflectTypeName sw::(anonymous namespace)::Outer::Inner::swStaticTypeName()" }.isSame( "sw::Outer::Inner" ),
                "anonymous namespace scopes are skipped like the parser FQN" );
 
@@ -114,7 +114,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PrimitiveBuiltins )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
@@ -128,7 +128,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
 SW_TEST_CASE( ReflectionTypeInfoTest, FindExistingProperty )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
@@ -285,7 +285,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
 SW_TEST_CASE( ReflectionTypeInfoTest, FindNonExistentProperty )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
@@ -300,12 +300,12 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindNonExistentProperty )
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_SameType )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
 
-    SW_EXPECT_TRUE( info->isDerivedFrom( sw::hashed_string( "sw::DummyActor" ) ) );
+    SW_EXPECT_TRUE( info->isDerivedFrom( sw::hashed_string( "sw::DummySubject" ) ) );
 }
 
 /**
@@ -314,7 +314,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_SameType )
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_ParentType )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
@@ -328,7 +328,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_ParentType )
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_UnrelatedType )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
@@ -342,7 +342,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_UnrelatedType )
 SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
@@ -356,13 +356,13 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
     SW_EXPECT_TRUE( speedProp != nullptr );
 
     if ( hpProp != nullptr )
-        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummyActor, _hp ), hpProp->getOffset() );
+        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _hp ), hpProp->getOffset() );
 
     if ( nameProp != nullptr )
-        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummyActor, _name ), nameProp->getOffset() );
+        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _name ), nameProp->getOffset() );
 
     if ( speedProp != nullptr )
-        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummyActor, _speed ), speedProp->getOffset() );
+        SW_EXPECT_EQUAL( SW_OFFSET_OF( sw::DummySubject, _speed ), speedProp->getOffset() );
 }
 
 /**
@@ -371,20 +371,20 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
 
-    sw::DummyActor actor;
-    actor._hp = 42;
+    sw::DummySubject subject;
+    subject._hp = 42;
 
     const sw::PropertyInfo* hpProp = info->findProperty( sw::hashed_string( "_hp" ) );
     SW_EXPECT_TRUE( hpProp != nullptr );
     if ( hpProp == nullptr )
         return;
 
-    const int32* hpPtr = hpProp->getValuePtr<int32>( &actor );
+    const int32* hpPtr = hpProp->getValuePtr<int32>( &subject );
     SW_EXPECT_TRUE( hpPtr != nullptr );
     SW_EXPECT_EQUAL( 42, *hpPtr );
 }
@@ -395,21 +395,21 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
 
-    sw::DummyActor actor;
-    actor._hp = 0;
+    sw::DummySubject subject;
+    subject._hp = 0;
 
     const sw::PropertyInfo* hpProp = info->findProperty( sw::hashed_string( "_hp" ) );
     SW_EXPECT_TRUE( hpProp != nullptr );
     if ( hpProp == nullptr )
         return;
 
-    hpProp->setValue<int32>( &actor, 999 );
-    SW_EXPECT_EQUAL( 999, actor._hp );
+    hpProp->setValue<int32>( &subject, 999 );
+    SW_EXPECT_EQUAL( 999, subject._hp );
 }
 
 /**
@@ -418,21 +418,21 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
 {
     const sw::TypeInfo* info =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummyActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( info != nullptr );
     if ( info == nullptr )
         return;
 
-    sw::DummyActor actor;
-    actor._hp = 100;
+    sw::DummySubject subject;
+    subject._hp = 100;
 
     const sw::PropertyInfo* hpProp = info->findProperty( sw::hashed_string( "_hp" ) );
     SW_EXPECT_TRUE( hpProp != nullptr );
     if ( hpProp == nullptr )
         return;
 
-    hpProp->setValue<int32>( &actor, 100 );
-    SW_EXPECT_EQUAL( 100, actor._hp );
+    hpProp->setValue<int32>( &subject, 100 );
+    SW_EXPECT_EQUAL( 100, subject._hp );
 }
 
 /**
@@ -441,14 +441,14 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAndEnumAliasLookup )
 {
     const sw::TypeInfo* canonical =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::RenameCompatActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::RenameCompatSubject" ) );
     SW_REQUIRE_NOT_NULL( canonical );
 
     const sw::TypeInfo* viaAlias =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::LegacyRenameActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::LegacyRenameSubject" ) );
     SW_REQUIRE_NOT_NULL( viaAlias );
     SW_EXPECT_EQUAL( canonical->_typeID, viaAlias->_typeID );
-    SW_EXPECT_TRUE( viaAlias->_fullyQualifiedName == sw::hashed_string( "sw::RenameCompatActor" ) );
+    SW_EXPECT_TRUE( viaAlias->_fullyQualifiedName == sw::hashed_string( "sw::RenameCompatSubject" ) );
 
     const sw::EnumInfo* enumCanonical =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::SampleStatus" ) );
@@ -560,14 +560,14 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMet
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
 {
-    struct InvokableTestActor
+    struct InvokableTestSubject
     {
         int32 _score{ 0 };
         void  addScore( int32 delta )
         {
             _score += delta;
         }
-    } actor;
+    } subject;
 
     sw::FunctionInfo funcInfo;
     funcInfo._name     = "addScore";
@@ -578,14 +578,14 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     funcInfo._listParameter.push_back( sw::FunctionParameterInfo( "delta", "int32", {}, &sw::ReflectTypeOpsOf<int32>::kOps ) );
     funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pObjPtr, const sw::TaskArgs& args ) -> sw::TaskValue
     {
-        static_cast<InvokableTestActor*>( pObjPtr )->addScore( args.get<int32>( 0 ) );
+        static_cast<InvokableTestSubject*>( pObjPtr )->addScore( args.get<int32>( 0 ) );
         return sw::TaskValue{};
     } );
 
     sw::TypeInfo info;
-    info._name               = sw::hashed_string( "InvokableTestActor" );
-    info._fullyQualifiedName = sw::hashed_string( "sw::InvokableTestActor" );
-    info._size               = sizeof( InvokableTestActor );
+    info._name               = sw::hashed_string( "InvokableTestSubject" );
+    info._fullyQualifiedName = sw::hashed_string( "sw::InvokableTestSubject" );
+    info._size               = sizeof( InvokableTestSubject );
     info._moduleName         = sw::hashed_string( "TestDynamicInvoke" );
     info._listMethod.push_back( funcInfo );
 
@@ -593,25 +593,25 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     sw::engine::getSubsystem<sw::TypeRegistry>().registerClass( info );
 
     // 이름으로 부르는 길은 `ReflectionInvoke::callByName` 하나다 — 인자는 인자 타입의 변환(`_pType`)을 거친다.
-    const sw::TypeInfo* pRegistered = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InvokableTestActor" ) );
+    const sw::TypeInfo* pRegistered = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InvokableTestSubject" ) );
     SW_REQUIRE_NOT_NULL( pRegistered );
-    const sw::ReflectCallResult result = sw::ReflectionInvoke::callByName( *pRegistered, &actor, sw::hashed_string( "addScore" ), { sw::ReflectedValue::make<int32>( 50 ) } );
+    const sw::ReflectCallResult result = sw::ReflectionInvoke::callByName( *pRegistered, &subject, sw::hashed_string( "addScore" ), { sw::ReflectedValue::make<int32>( 50 ) } );
     SW_EXPECT_TRUE( result == sw::ReflectCallResult::Ok );
-    SW_EXPECT_EQUAL( 50, actor._score );
+    SW_EXPECT_EQUAL( 50, subject._score );
 }
 
 namespace
 {
-    struct MethodTableTestActor
+    struct MethodTableTestSubject
     {
         int32  _score{ 0 };
         int32& _ref; // 참조 멤버 — 기본 생성할 수 없다
 
         static sw::TaskValue invokeAddScore( void* pObject, const sw::TaskArgs& args )
         {
-            MethodTableTestActor& actor = *static_cast<MethodTableTestActor*>( pObject );
-            actor._score += args.get<int32>( 0 );
-            return sw::TaskValue{ actor._score };
+            MethodTableTestSubject& subject = *static_cast<MethodTableTestSubject*>( pObject );
+            subject._score += args.get<int32>( 0 );
+            return sw::TaskValue{ subject._score };
         }
     };
 } // namespace
@@ -621,15 +621,15 @@ namespace
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
 {
-    static_assert( sw::ReflectDefaultCtorOf<MethodTableTestActor>::kConstruct == nullptr );
+    static_assert( sw::ReflectDefaultCtorOf<MethodTableTestSubject>::kConstruct == nullptr );
     static_assert( sw::ReflectDefaultCtorOf<int32>::kConstruct != nullptr );
 
     static constexpr sw::FunctionParameterDesc kParams[] = {
         { "delta", "int32", "1", &sw::ReflectTypeOpsOf<int32>::kOps, nullptr },
     };
     static constexpr sw::FunctionDesc kMethods[] = {
-        { "addScore", "addScore", "int32", &sw::ReflectTypeOpsOf<int32>::kOps, kParams, 1u, &MethodTableTestActor::invokeAddScore, nullptr, sw::FunctionMetadataFlag::kConst },
-        sw::FunctionDesc::defaultConstructor<MethodTableTestActor>( "$ctor", "void" ),
+        { "addScore", "addScore", "int32", &sw::ReflectTypeOpsOf<int32>::kOps, kParams, 1u, &MethodTableTestSubject::invokeAddScore, nullptr, sw::FunctionMetadataFlag::kConst },
+        sw::FunctionDesc::defaultConstructor<MethodTableTestSubject>( "$ctor", "void" ),
     };
 
     const sw::TypeInfo info{ sw::TypeDesc::makePrimitive( "MethodTableTest", "MethodTableTestModule", 16 ).withMethods( kMethods ) };
@@ -642,13 +642,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
     SW_EXPECT_TRUE( method._pReturnType != nullptr );
     SW_EXPECT_TRUE( method._metadata->_bConst == SW_TRUE );
 
-    int32                dummy = 0;
-    MethodTableTestActor actor{ 5, dummy };
-    sw::TaskArgs         args;
+    int32                  dummy = 0;
+    MethodTableTestSubject subject{ 5, dummy };
+    sw::TaskArgs           args;
     args.add( int32{ 7 } );
-    const sw::TaskValue result = method._invoker( &actor, args );
+    const sw::TaskValue result = method._invoker( &subject, args );
     (void)result;
-    SW_EXPECT_EQUAL( 12, actor._score );
+    SW_EXPECT_EQUAL( 12, subject._score );
 }
 
 /**
@@ -657,7 +657,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
 SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
 {
     const sw::TypeInfo* typeInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::CtorDemoActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::CtorDemoSubject" ) );
     SW_REQUIRE_TRUE( typeInfo != nullptr );
     SW_EXPECT_TRUE( typeInfo->canConstruct() );
 
@@ -668,19 +668,19 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
     SW_EXPECT_EQUAL( 1, static_cast<int32>( defaultCtor->_metadata->_bConstructor ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( valueCtor->_metadata->_bConstructor ) );
 
-    alignas( sw::CtorDemoActor ) uint8 defaultStorage[sizeof( sw::CtorDemoActor )]{};
-    sw::CtorDemoActor*                 defaultInstance = reinterpret_cast<sw::CtorDemoActor*>( defaultStorage );
+    alignas( sw::CtorDemoSubject ) uint8 defaultStorage[sizeof( sw::CtorDemoSubject )]{};
+    sw::CtorDemoSubject*                 defaultInstance = reinterpret_cast<sw::CtorDemoSubject*>( defaultStorage );
     defaultCtor->_invoker( defaultInstance, sw::TaskArgs{} );
     SW_EXPECT_EQUAL( 0, defaultInstance->_value );
-    defaultInstance->~CtorDemoActor();
+    defaultInstance->~CtorDemoSubject();
 
-    alignas( sw::CtorDemoActor ) uint8 valueStorage[sizeof( sw::CtorDemoActor )]{};
-    sw::CtorDemoActor*                 valueInstance = reinterpret_cast<sw::CtorDemoActor*>( valueStorage );
-    sw::TaskArgs                       valueArgs;
+    alignas( sw::CtorDemoSubject ) uint8 valueStorage[sizeof( sw::CtorDemoSubject )]{};
+    sw::CtorDemoSubject*                 valueInstance = reinterpret_cast<sw::CtorDemoSubject*>( valueStorage );
+    sw::TaskArgs                         valueArgs;
     valueArgs.add( int32{ 77 } );
     valueCtor->_invoker( valueInstance, valueArgs );
     SW_EXPECT_EQUAL( 77, valueInstance->_value );
-    valueInstance->~CtorDemoActor();
+    valueInstance->~CtorDemoSubject();
 }
 
 /**
@@ -689,7 +689,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
 {
     const sw::TypeInfo* typeInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::MetadataDemoActor" ) );
+        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::MetadataDemoSubject" ) );
     SW_REQUIRE_TRUE( typeInfo != nullptr );
     const sw::PropertyInfo* hp = typeInfo->findProperty( sw::hashed_string( "_hp" ) );
     SW_REQUIRE_TRUE( hp != nullptr );
@@ -704,7 +704,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
  */
 SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     SW_EXPECT_TRUE( pType->getCategory() == "Gameplay" );
@@ -714,7 +714,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
 
     const sw::string* pCustomVal = pType->findCustomMeta( sw::hashed_string( "CustomTag" ) );
     SW_REQUIRE_NOT_NULL( pCustomVal );
-    SW_EXPECT_TRUE( *pCustomVal == "ActorVal" );
+    SW_EXPECT_TRUE( *pCustomVal == "SubjectVal" );
 
     const sw::string* pPriority = pType->findCustomMeta( sw::hashed_string( "Priority" ) );
     SW_REQUIRE_NOT_NULL( pPriority );
@@ -726,7 +726,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pHealth = pType->findProperty( sw::hashed_string( "_health" ) );
@@ -757,7 +757,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ) );
@@ -824,31 +824,31 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestActor>();
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
-    sw::MetaTestActor sourceActor;
-    sourceActor._health = 999;
-    sourceActor._armor  = 77;
+    sw::MetaTestSubject sourceSubject;
+    sourceSubject._health = 999;
+    sourceSubject._armor  = 77;
 
     // 1) JSON 직렬화 검증: _health는 제외되고 _armor만 직렬화되어야 함
-    const sw::string json = sw::JSONSerializer::serialize( &sourceActor, *pType ).value();
+    const sw::string json = sw::JSONSerializer::serialize( &sourceSubject, *pType ).value();
     SW_EXPECT_TRUE( json.find( "_armor" ) != sw::string::npos );
     SW_EXPECT_TRUE( json.find( "_health" ) == sw::string::npos );
     SW_EXPECT_TRUE( json.find( "Health Points" ) == sw::string::npos );
 
-    // 2) JSON 역직렬화 검증: targetActor의 _health는 기본값을 유지해야 함
-    sw::MetaTestActor targetActor;
-    targetActor._health = 50;
-    targetActor._armor  = 0;
-    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &targetActor, *pType, json ).isRead() );
-    SW_EXPECT_EQUAL( 77, targetActor._armor );
-    SW_EXPECT_EQUAL( 50, targetActor._health );
+    // 2) JSON 역직렬화 검증: targetSubject의 _health는 기본값을 유지해야 함
+    sw::MetaTestSubject targetSubject;
+    targetSubject._health = 50;
+    targetSubject._armor  = 0;
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &targetSubject, *pType, json ).isRead() );
+    SW_EXPECT_EQUAL( 77, targetSubject._armor );
+    SW_EXPECT_EQUAL( 50, targetSubject._health );
 
     // 3) Binary 직렬화/역직렬화 검증
     sw::vector<uint8> listBin;
-    SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &sourceActor, *pType, listBin ) );
-    sw::MetaTestActor binTarget;
+    SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &sourceSubject, *pType, listBin ) );
+    sw::MetaTestSubject binTarget;
     binTarget._health = 30;
     binTarget._armor  = 0;
     SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ).isRead() );
@@ -1158,16 +1158,16 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     SW_EXPECT_TRUE( pOrphan->hasAncestorDisplay() );
     SW_EXPECT_TRUE( pOrphan->isDerivedFrom( find( "swtest::DispLateParent" ) ) );
 
-    // (4) 모듈 해제는 내려간 타입의 자손만 다시 짓는다 — 무관한 픽스처(DummyActor → DummyBase)의 표는 그대로 답한다.
+    // (4) 모듈 해제는 내려간 타입의 자손만 다시 짓는다 — 무관한 픽스처(DummySubject → DummyBase)의 표는 그대로 답한다.
     registry.unregisterTypesByModule( "TestAncestorDisplay" );
-    const sw::TypeInfo* pActor = find( "sw::DummyActor" );
-    const sw::TypeInfo* pBase  = find( "sw::DummyBase" );
-    SW_REQUIRE_NOT_NULL( pActor );
+    const sw::TypeInfo* pSubject = find( "sw::DummySubject" );
+    const sw::TypeInfo* pBase    = find( "sw::DummyBase" );
+    SW_REQUIRE_NOT_NULL( pSubject );
     SW_REQUIRE_NOT_NULL( pBase );
-    SW_EXPECT_TRUE( pActor->hasAncestorDisplay() );
-    SW_EXPECT_TRUE( pActor->isDerivedFrom( pBase ) );
-    SW_EXPECT_TRUE( pActor->hasAncestorDisplay() );
-    SW_EXPECT_FALSE( pBase->isDerivedFrom( pActor ) );
+    SW_EXPECT_TRUE( pSubject->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( pSubject->isDerivedFrom( pBase ) );
+    SW_EXPECT_TRUE( pSubject->hasAncestorDisplay() );
+    SW_EXPECT_FALSE( pBase->isDerivedFrom( pSubject ) );
     SW_EXPECT_NULL( find( "swtest::DispLeaf" ) );
 }
 
@@ -1180,28 +1180,28 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
 SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
 {
     const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::TypeInfo*     pActor   = registry.findType( sw::hashed_string( "sw::DummyActor" ) );
+    const sw::TypeInfo*     pSubject = registry.findType( sw::hashed_string( "sw::DummySubject" ) );
     const sw::TypeInfo*     pBase    = registry.findType( sw::hashed_string( "sw::DummyBase" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
+    SW_REQUIRE_NOT_NULL( pSubject );
     SW_REQUIRE_NOT_NULL( pBase );
 
-    const sw::PropertyListView listMerged = pActor->getPropertiesWithBase();
-    SW_EXPECT_TRUE( listMerged.size() >= pActor->_listProperty.size() );
+    const sw::PropertyListView listMerged = pSubject->getPropertiesWithBase();
+    SW_EXPECT_TRUE( listMerged.size() >= pSubject->_listProperty.size() );
     uint32 checkedCount = 0;
     for ( const sw::PropertyInfo& prop : listMerged )
     {
-        const sw::PropertyInfo* pFound = pActor->findPropertyInHierarchy( prop._name );
+        const sw::PropertyInfo* pFound = pSubject->findPropertyInHierarchy( prop._name );
         SW_REQUIRE_NOT_NULL( pFound );
         SW_EXPECT_TRUE( pFound == &prop );
         for ( const sw::hashed_string& alias : prop._listAlias )
         {
             if ( alias.empty() == false )
-                SW_EXPECT_TRUE( pActor->findPropertyInHierarchy( alias ) == &prop );
+                SW_EXPECT_TRUE( pSubject->findPropertyInHierarchy( alias ) == &prop );
         }
         ++checkedCount;
     }
     SW_EXPECT_TRUE( checkedCount > 0 );
-    SW_EXPECT_NULL( pActor->findPropertyInHierarchy( sw::hashed_string( "_noSuchPropertyAnywhere" ) ) );
+    SW_EXPECT_NULL( pSubject->findPropertyInHierarchy( sw::hashed_string( "_noSuchPropertyAnywhere" ) ) );
 
     // 부모가 없는 기반은 자기 목록으로 답한다 — 병합 목록이 곧 자기 목록이다.
     for ( const sw::PropertyInfo& prop : pBase->getPropertiesWithBase() )
@@ -1320,7 +1320,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGenerati
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheDropsAnswerWhenARegistryIsDestroyed )
 {
-    const sw::hashed_string fqn( "sw::DummyActor" );
+    const sw::hashed_string fqn( "sw::DummySubject" );
     sw::TypeLookupCache     cache;
     const sw::TypeInfo*     pFound = cache.find( fqn );
     SW_REQUIRE_NOT_NULL( pFound );
@@ -2135,13 +2135,13 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
  * @details 예전에는 사슬 걷기(`getParentType`)가 세대가 오를 때마다 부모가 미등록인 타입마다 `findType` 을 잠가, 쉬지 않는 쓰기 잠금과 다투다 Release 에서
  *          시한에 걸렸다. 또 등록이 부모 링크 · 조상 표를 비운 뒤 잠금 밖에서 다시 지어, 그 틈에 읽기가 끊긴 사슬을 보거나 표를 함께 지었다.
  *          지금은 쓰기가 독점 잠금 안에서 링크 · 표를 새 값으로 바로 바꾸고(`relinkAffectedLocked`) 읽기는 잠그지 않는다.
- *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummyActor`(자손)를 매번 다시 잇게 하고, 읽기는 그 사이 파생 검사가 늘 참인지 본다.
+ *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummySubject`(자손)를 매번 다시 잇게 하고, 읽기는 그 사이 파생 검사가 늘 참인지 본다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistryLock, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
     sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo* const pBase    = registry.findType<sw::DummyBase>();
-    const sw::TypeInfo* const pDerived = registry.findType<sw::DummyActor>();
+    const sw::TypeInfo* const pDerived = registry.findType<sw::DummySubject>();
     SW_REQUIRE_NOT_NULL( pBase );
     SW_REQUIRE_NOT_NULL( pDerived );
     sw::atomic<bool> bStop{ false };
@@ -2149,8 +2149,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
           {
         while ( bStop.load() == false )
         {
-            registry.registerTypeAlias( "sw::DerivedTypesStressAlias", "sw::SampleTestActor" ); // 쓰기 잠금 + 세대 올림
-            registry.registerTypeAlias( "sw::DerivedTypesStressBaseAlias", "sw::DummyBase" );   // 자손(DummyActor)의 링크 · 표를 다시 짓게 한다
+            registry.registerTypeAlias( "sw::DerivedTypesStressAlias", "sw::SampleTestSubject" ); // 쓰기 잠금 + 세대 올림
+            registry.registerTypeAlias( "sw::DerivedTypesStressBaseAlias", "sw::DummyBase" );     // 자손(DummySubject)의 링크 · 표를 다시 짓게 한다
             // 쉬지 않고 쓰기 잠금을 다시 잡으면 SRW 잠금(푼 스레드가 곧바로 다시 잡는다)의 읽기 쪽이 굶어 시한을 넘긴다 — 이 테스트가 보는 것은 교착 · 사슬 끊김이지
             // 기아가 아니다(실제 별칭 등록은 모듈 로드 때뿐이다). yield 로는 양보되지 않아(2026-11-17 측정: 쓰기 4800 회/초, 읽기 35 바퀴에서 멈춤) 잠깐 잔다.
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );
@@ -2160,7 +2160,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
     uint32           brokenCount  = 0;
     for ( uint32 round = 0; round < 2000; ++round )
     {
-        visitedCount += registry.getDerivedTypes<sw::SampleTestActor>().size();
+        visitedCount += registry.getDerivedTypes<sw::SampleTestSubject>().size();
         brokenCount += pDerived->isDerivedFrom( pBase ) && pDerived->getTypeChain().size() >= 2 ? 0u : 1u;
     }
     bStop.store( true );
@@ -2173,12 +2173,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
  * @brief [ReflectionTypeRegistryTest] 상속 목록 조회는 자손을 다시 잇는 쓰기와 함께 돌아도 멈추지 않고 늘 같은 목록을 본다
  * @details 예전에는 다시 잇기가 독점 잠금 안에서 상속 목록을 비우고(`clearInheritedProperties`) 잠금 밖에서 같은 벡터를 다시 채워, 그 틈의 조회가
  *          "짓지 않았다" 로 멈추거나 반쯤 찬 목록을 읽었다. 지금은 잠금 안에서 새 판을 지어 원자 교체하고 옛 판은 레지스트리 수명 동안 산다(`TypeInheritedPropertySlot`).
- *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummyActor`(자손, 프로퍼티 셋)를 매번 다시 잇게 하고, 읽기는 그 사이 목록 크기와 이름 조회가 늘 맞는지 본다.
+ *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummySubject`(자손, 프로퍼티 셋)를 매번 다시 잇게 하고, 읽기는 그 사이 목록 크기와 이름 조회가 늘 맞는지 본다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDescendantsRelink, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
     sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::TypeInfo* const pDerived = registry.findType<sw::DummyActor>();
+    const sw::TypeInfo* const pDerived = registry.findType<sw::DummySubject>();
     SW_REQUIRE_NOT_NULL( pDerived );
     const size_t propertyCount = pDerived->getPropertiesWithBase().size();
     SW_REQUIRE_EQUAL( size_t( 3 ), propertyCount );
@@ -2187,7 +2187,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
           {
         while ( bStop.load() == false )
         {
-            registry.registerTypeAlias( "sw::InheritedRelinkStressBaseAlias", "sw::DummyBase" ); // 자손(DummyActor)의 상속 목록을 다시 짓게 한다
+            registry.registerTypeAlias( "sw::InheritedRelinkStressBaseAlias", "sw::DummyBase" ); // 자손(DummySubject)의 상속 목록을 다시 짓게 한다
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );                        // 읽기 쪽 기아를 막는다(DerivedTypesQueryDoesNotNestTheRegistryLock 과 같은 이유)
         }
     } );

@@ -22,13 +22,13 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( DisplayName = "Hall Actor Color" )
-        SRGBColor _hallActorColor{ 1.0f, 0.55f, 0.2f, 1.0f };
+        SRGBColor _hallCombatantColor{ 1.0f, 0.55f, 0.2f, 1.0f };
         PROPERTY( DisplayName = "Boss Actor Color" )
-        SRGBColor _bossActorColor{ 1.0f, 0.25f, 0.2f, 1.0f };
+        SRGBColor _bossCombatantColor{ 1.0f, 0.25f, 0.2f, 1.0f };
         PROPERTY( DisplayName = "Projectile Color" )
         SRGBColor _projectileColor{ 1.0f, 0.9f, 0.2f, 1.0f };
         PROPERTY( DisplayName = "Actor Height", Tooltip = "Height of an actor's center above the floor", Units = m )
-        float32 _actorHeight{ 0.5f };
+        float32 _combatantHeight{ 0.5f };
         PROPERTY( DisplayName = "Projectile Height", Tooltip = "Height of a projectile's center above the floor", Units = m )
         float32 _projectileHeight{ 0.4f };
 
@@ -41,9 +41,9 @@ namespace sw
         {
             if ( room.isActive() == false )
                 return;
-            const SRGBColor& actorColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossActorColor : _hallActorColor;
-            room.forEachLiveActor( [this, &show, &actorColor]( const float2& position, float32 radius )
-            { show( makePosition( position, _actorHeight ), radius, actorColor ); } );
+            const SRGBColor& combatantColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossCombatantColor : _hallCombatantColor;
+            room.forEachLiveCombatant( [this, &show, &combatantColor]( const float2& position, float32 radius )
+            { show( makePosition( position, _combatantHeight ), radius, combatantColor ); } );
             for ( const ProjectileState& projectile : room.getProjectiles() )
             {
                 show( makePosition( float2{ projectile._position._x, projectile._position._y }, _projectileHeight ), projectile._radius, _projectileColor );
