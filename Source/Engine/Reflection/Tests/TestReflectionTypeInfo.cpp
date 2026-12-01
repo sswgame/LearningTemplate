@@ -2,10 +2,12 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -1511,6 +1513,38 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
     }
     SW_EXPECT_TRUE( bitFieldCount > 0 ); // 엔진 타입이 등록돼 있어야 이 검사가 무엇을 본다
     SW_EXPECT_TRUE_MSG( listViolation.empty(), report.c_str() );
+}
+
+/**
+ * @brief [ReflectionTypeInfoTest] Min · Max 는 범위 검사가 읽는 형식(수 · 시각 · 벡터)에만 붙는다. 읽지 못하는 형식(글 · 이름 · 오일러 회전)에 적으면 등록이 멈추는 판정이 false 다
+ * @details 범위를 적지 않은 칸은 형식과 상관없이 true 다(음성 대조). 시각은 틱 수 하나, 벡터는 성분마다 읽는다.
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
+{
+    const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
+    {
+        sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
+        prop._metadata.edit()._bHasMinRange = bRanged ? SW_TRUE : SW_FALSE;
+        return prop;
+    };
+    SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "MonotonicMilliseconds", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "float3", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "int32", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_FALSE( makeRanged( "hashed_string", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_FALSE( makeRanged( "EulerAngles", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_FALSE( makeRanged( "IDAllocator", true ).isDeclaredRangeReadable() );
+    SW_EXPECT_TRUE( makeRanged( "hashed_string", false ).isDeclaredRangeReadable() );
+
+    const sw::PropertyInfo time = makeRanged( "UnixMilliseconds", true );
+    SW_EXPECT_EQUAL( uint32( 1 ), uint32( time.getRangeComponentCount( sw::ReflectBuiltinOf<sw::UnixMilliseconds>::kIndex ) ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), uint32( time.getRangeComponentCount( sw::ReflectBuiltinOf<sw::float3>::kIndex ) ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), uint32( time.getRangeComponentCount( sw::ReflectBuiltinOf<sw::string>::kIndex ) ) );
+
+    const sw::UnixMilliseconds openAt{ 1700000000123 };
+    float64                    arrComponent[sw::PropertyInfo::kMaxRangeComponentCount]{};
+    SW_REQUIRE_EQUAL( uint32( 1 ), uint32( time.readRangeComponents( sw::ReflectBuiltinOf<sw::UnixMilliseconds>::kIndex, &openAt, arrComponent ) ) );
+    SW_EXPECT_EQUAL( 1700000000123.0, arrComponent[0] );
 }
 
 /**
