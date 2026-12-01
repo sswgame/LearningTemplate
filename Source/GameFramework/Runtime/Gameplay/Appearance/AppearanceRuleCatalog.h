@@ -142,13 +142,54 @@ namespace sw
         hashed_string _occupied{};
     };
 
-    /**
-     * @brief 규칙 동작(`<Hide>` · `<Variant>` · `<SwapMesh>` · `<SwapMaterial>` · `<Morph>` · `<OverrideSocket>` · `<MaterialValue>`)이 함께 받는 칸입니다.
-     * @details 동작마다 받는 칸이 다르다 — 그 동작이 받지 않는 칸을 적으면 읽기가 오류로 낸다(`AppearanceRuleInternal::kArrActionField`). 배치(`parent` · `offset` · `rotation`)와
-     *          머티리얼 값(`value`, 스칼라 · 벡터 네 모양)은 손으로 푼다.
-     */
+    // 규칙 동작은 원소마다 칸 구조체 하나다. 받는 칸이 구조체에서 나오므로, 그 동작이 받지 않는 칸은 칸 읽기가 오류로 낸다
+    // (언리얼의 동작마다 USTRUCT, Godot 의 종류마다 Resource 와 같은 자리). 읽은 뒤 동작(`AppearanceRuleAction`)으로 옮긴다.
+
+    /** @brief `<Hide>` 의 칸입니다. `target` · `itemTag` · `region` 중 정확히 하나를 적는다(읽기가 본다). */
     REFLECT()
-    struct SW_GF_API AppearanceRuleActionParams
+    struct SW_GF_API AppearanceRuleHideParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        string _itemTag{};
+        PROPERTY()
+        hashed_string _region{};
+    };
+
+    /** @brief `<Variant>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GF_API AppearanceRuleVariantParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _name{};
+    };
+
+    /** @brief `<SwapMesh>` 의 칸입니다. 메시는 GUID 참조(`AssetRefBase`)로 쓴다. */
+    REFLECT()
+    struct SW_GF_API AppearanceRuleSwapMeshParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        AssetRef<MeshAssetFormat> _mesh{};
+    };
+
+    /** @brief `<SwapMaterial>` 의 칸입니다. 머티리얼은 GUID 참조(`AssetRefBase`)로 쓴다. */
+    REFLECT()
+    struct SW_GF_API AppearanceRuleSwapMaterialParams
     {
         REFLECT_BODY();
 
@@ -159,18 +200,47 @@ namespace sw
         PROPERTY()
         hashed_string _section{};
         PROPERTY()
-        string _itemTag{};
+        AssetRef<Material> _material{};
+    };
+
+    /** @brief `<Morph>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GF_API AppearanceRuleMorphParams
+    {
+        REFLECT_BODY();
+
         PROPERTY()
-        hashed_string _region{};
+        hashed_string _target{};
         PROPERTY()
         hashed_string _name{};
-        /** @brief SwapMesh 의 메시 · SwapMaterial 의 머티리얼입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). 읽은 뒤 행동 값(`AppearanceRuleAction::_value`)으로 옮긴다. */
         PROPERTY()
-        AssetRef<MeshAssetFormat> _mesh{};
+        float32 _weight{ 1.0f }; ///< 적지 않으면 모프를 다 건다
+    };
+
+    /** @brief `<OverrideSocket>` 의 칸입니다. 배치(`parent` · `offset` · `rotation`)는 손으로 푼다. */
+    REFLECT()
+    struct SW_GF_API AppearanceRuleOverrideSocketParams
+    {
+        REFLECT_BODY();
+
         PROPERTY()
-        AssetRef<Material> _material{};
+        hashed_string _name{};
+    };
+
+    /** @brief `<MaterialValue>` 의 칸입니다. 값(`value`, 스칼라 · 벡터 네 모양)은 손으로 푼다. */
+    REFLECT()
+    struct SW_GF_API AppearanceRuleMaterialValueParams
+    {
+        REFLECT_BODY();
+
         PROPERTY()
-        float32 _weight{ 1.0f }; ///< Morph — 적지 않으면 모프를 다 건다
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        hashed_string _section{};
+        PROPERTY()
+        hashed_string _name{};
     };
 } // namespace sw
 

@@ -85,7 +85,10 @@ namespace sw
         bool isDrivenSection( const AppearanceSectionDef& section ) const;
     };
 
-    /** @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 함께 받는 칸입니다. 종류마다 받는 칸이 다르다(읽기가 막는다). `default` 는 종류마다 꼴이 달라 손으로 푼다. */
+    /**
+     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸이고, `<Choice>` 의 칸 구조체입니다. `default` 는 종류마다 꼴이 달라 손으로 푼다.
+     * @details 종류마다 받는 칸은 아래 파생 구조체가 정한다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
+     */
     REFLECT()
     struct SW_GF_API CustomizationParamEntryParams
     {
@@ -97,14 +100,38 @@ namespace sw
         hashed_string _category{};
         PROPERTY()
         hashed_string _symmetry{};
-        PROPERTY()
-        hashed_string _socket{};
-        PROPERTY()
-        hashed_string _palette{}; ///< 색 매개변수가 고를 수 있는 견본 묶음(`<Palette id>`). 비어 있으면 자유 색
+    };
+
+    /** @brief `<Slider>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GF_API CustomizationSliderParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
         PROPERTY()
         float32 _min{ 0.0f };
         PROPERTY()
         float32 _max{ 1.0f };
+    };
+
+    /** @brief `<Color>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GF_API CustomizationColorParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _palette{}; ///< 고를 수 있는 견본 묶음(`<Palette id>`). 비어 있으면 자유 색
+    };
+
+    /** @brief `<Attachment>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GF_API CustomizationAttachmentParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _socket{};
     };
 
     /** @brief 선택지(`<Option …/>`)의 칸입니다(파일 스키마 — 회전은 파일 글 그대로 도 단위). */

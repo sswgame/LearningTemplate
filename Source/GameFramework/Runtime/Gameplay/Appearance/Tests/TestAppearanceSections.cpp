@@ -7,8 +7,10 @@
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSlotRequest.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
@@ -187,6 +189,62 @@ SW_TEST_CASE( AppearanceSectionsTest, UnreadablePropertiesFailToLoad )
     SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartSocketMissing" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.SectionUnknown" ), uint32{ 1 } );
+}
+
+/**
+ * @brief [AppearanceSectionsTest] 원소마다 받는 칸은 그 원소의 칸 구조체에서 나온다: 규칙 동작 · 꾸미기 매개변수는 다른 원소의 칸을 모르는 칸으로 거절하고,
+ *        부품 · 변형은 종류가 쓰지 않는 에셋 칸을 거절한다. 맞게 적은 원소는 오류가 없어야 한다(칸을 개명하면 맞게 적은 줄이 모르는 칸이 되어 수가 바뀐다).
+ */
+SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
+{
+    using Util = AppearanceSectionsTestUtil;
+    {
+        XMLDocument document;
+        SW_REQUIRE_TRUE( document.parse( R"(<AppearanceRuleCatalog>
+            <Rule id="Ok"><When occupied="Torso"/>
+              <Hide target="Hair" part="Bangs"/><Hide itemTag="Helmet"/><Hide region="Scalp"/>
+              <Variant target="Torso" name="Short"/>
+              <SwapMesh target="Torso" part="Suit" mesh="suit_alt.mesh"/>
+              <SwapMaterial target="Torso" part="Suit" section="trim" material="trim.material"/>
+              <Morph target="Torso" name="Slim" weight="0.5"/>
+              <OverrideSocket name="Hip" parent="Pelvis" offset="0 0.1 0"/>
+              <MaterialValue target="Torso" part="Suit" section="cloth" name="_glow" value="1"/>
+            </Rule>
+            <Rule id="Wrong"><When occupied="Head"/><Hide target="Hair" mesh="suit_alt.mesh"/><Variant target="Head" name="Short" weight="1"/></Rule>
+        </AppearanceRuleCatalog>)" ) );
+        AppearanceRuleCatalog rules;
+        ValidationContext     context;
+        (void)rules.load( document.getRoot( "AppearanceRuleCatalog" ), context, "test" );
+        SW_EXPECT_EQUAL( context.countWithLogID( "XMLFields.UnknownField" ), uint32{ 2 } );
+    }
+    {
+        XMLDocument document;
+        SW_REQUIRE_TRUE( document.parse( R"(<CustomizationSchemaCatalog><Schema id="Ok">
+            <Slider name="Height" category="Body" symmetry="Size" min="-1" max="1" default="0"/>
+            <Color name="Tint" default="1 1 1 1"/>
+            <Choice name="Hair"><Option name="Short"/></Choice>
+            <Attachment name="Scope" socket="Rail"><Option name="Red" sprite="red"/></Attachment>
+            <Choice name="Look" min="0"><Option name="A"/></Choice>
+            <Slider name="Weight" socket="Hip"/>
+        </Schema></CustomizationSchemaCatalog>)" ) );
+        CustomizationSchemaCatalog schemas;
+        ValidationContext          context;
+        (void)schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" );
+        SW_EXPECT_EQUAL( context.countWithLogID( "XMLFields.UnknownField" ), uint32{ 2 } );
+    }
+    {
+        ItemVisualCatalog catalog;
+        ValidationContext context;
+        (void)Util::loadCatalog( R"(<ItemVisualCatalog>
+            <ItemVisual id="ok"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip"/></ItemVisual>
+            <ItemVisual id="part"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" mesh="gun.mesh" socket="Grip"/></ItemVisual>
+            <ItemVisual id="variant"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head"><Variant name="V" mesh="cap.mesh"/></Part></ItemVisual>
+            <ItemVisual id="missing"><Part name="Coat" kind="Skinned"/></ItemVisual>
+        </ItemVisualCatalog>)",
+                                 catalog, context );
+        SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 2 } );
+        SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAssetMissing" ), uint32{ 1 } );
+    }
 }
 
 /** @brief [AppearanceSectionsTest] 염색(아이템 인스턴스의 색 값)은 메시 해시에 들지 않고 해석 해시에만 든다 — 색마다 같은 메시를 다시 굽지 않는다 */
