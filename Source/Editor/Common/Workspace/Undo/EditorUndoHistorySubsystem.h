@@ -21,7 +21,7 @@ namespace sw::editor
      * @brief Ctrl+Z 가 가는 스택(포커스 창의 스택)의 값 사본입니다 — 게임 단계 끝이 짓고(`EditorUndoHistorySubsystem::publishSnapshot`) UI(History 창)는 이것만 읽는다.
      * @details 포인터 · 참조를 두지 않는다(MVVM 계약). 언리얼 Undo History 창이 트랜잭션 목록을 값으로 받아 그리는 것과 같다.
      */
-    struct EditorUndoHistorySnapshot
+    struct SW_EDITOR_API EditorUndoHistorySnapshot
     {
         vector<string> _listLabel{};            ///< 명령 이름(1 번 단계부터). 이름이 없는 명령은 "Command"
         size_t         _currentIndex{ 0 };      ///< 지금 위치(0 은 처음 상태, n 은 n 번 단계까지 실행)

@@ -80,7 +80,7 @@ namespace sw::editor
      * @details 한 커맨드는 메뉴바, 전역 단축키, 커맨드 팔레트의 최대 세 곳에 나타난다. 곳마다 따로 적으면 서로 어긋나므로
      *          정의는 여기에 한 번만 둔다.
      */
-    struct EditorCommandDesc
+    struct SW_EDITOR_API EditorCommandDesc
     {
         string _id;       ///< "scene.save" 처럼 점으로 구분한 고유 id
         string _label;    ///< 메뉴와 팔레트에 보이는 이름
@@ -157,7 +157,7 @@ namespace sw::editor
 namespace sw::editor
 {
     /** @brief 커맨드의 메뉴 경로 필드에서 만든 메뉴 하나입니다. */
-    struct EditorMenu
+    struct SW_EDITOR_API EditorMenu
     {
         string                 _path;       ///< "MainMenu/File"
         string                 _parentPath; ///< "MainMenu"

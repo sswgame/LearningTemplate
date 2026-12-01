@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 
 #include "Editor/Common/Config/EditorThemeTokens.h"
+#include "Editor/Common/EditorExports.h"
 
 #include "Engine/Config/IConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -22,7 +23,7 @@ namespace sw::editor
      *          것은 `EditorToolDefaults` 에 둡니다.
      */
     REFLECT()
-    struct EditorAppearanceConfig : IConfig
+    struct SW_EDITOR_API EditorAppearanceConfig : IConfig
     {
         REFLECT_BODY();
 
