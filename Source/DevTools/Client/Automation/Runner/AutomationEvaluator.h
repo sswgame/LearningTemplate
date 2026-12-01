@@ -14,11 +14,11 @@
 #include "DevTools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/Scenario/AutomationDeferredValue.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 
+#include "EngineDev/Automation/AutomationDeferredValue.h"
 #include "EngineDev/Automation/AutomationResult.h"
 
 namespace sw

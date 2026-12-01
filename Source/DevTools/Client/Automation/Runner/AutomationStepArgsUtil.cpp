@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationRunnerParams.h"
+#include "EngineDev/Automation/AutomationRunnerParams.h"
 
 namespace sw
 {

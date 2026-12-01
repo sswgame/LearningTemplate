@@ -2,10 +2,11 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
+
+#include "EngineDev/Automation/AutomationRunnerParams.h"
 
 using namespace sw;
 
