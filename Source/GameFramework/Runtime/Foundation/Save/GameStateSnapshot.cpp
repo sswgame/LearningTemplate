@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
@@ -143,20 +144,36 @@ namespace sw
 
         struct ScenePartInternal
         {
-            /** @brief 씬 몫을 씁니다 — 실은 오브젝트(@p listObjectID)의 파일 id 와 스트리밍 셀 상태. 씬이 없으면 빈 바이트입니다. */
-            static void write( const Scene* pScene, const vector<uint64>& listObjectID, vector<uint8>& outBytes )
+            /**
+             * @brief 씬 몫을 씁니다. 살아 있는 오브젝트의 파일 id 와 스트리밍 셀 · 레이어 · 하위 레벨 상태입니다. 씬이 없으면 빈 바이트입니다.
+             * @details 파일 id 표는 셀 · 레이어 상태를 뜬 뒤에 모은다. 뜨기(`Scene::captureCellNodes`)가 id 없는 셀 오브젝트에 파일 id 를 주므로 먼저 모으면 그 오브젝트가 빠진다.
+             *          씬 섹션 밖 오브젝트(셀 · 레이어)도 실어 두면, 되돌릴 때 다시 지은 셀 오브젝트의 새 id 를 파일 id 로 찾아 리플레이 키의 물리 상태를 짝짓는다.
+             */
+            static void write( const Scene* pScene, vector<uint8>& outBytes )
             {
                 outBytes.clear();
-                if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+                GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                if ( pManager == nullptr )
                     return;
-                Archive                    arch;
+                vector<uint8> bytesStreaming;
+                pManager->getSubsystem<SceneStreamingSubsystem>().writeSaveState( bytesStreaming );
+                vector<uint8> bytesDataLayers;
+                pManager->getSubsystem<SceneDataLayerSubsystem>().writeSaveState( bytesDataLayers );
+                vector<uint8> bytesSubLevels;
+                pManager->getSubsystem<SceneSubLevelSubsystem>().writeSaveState( bytesSubLevels );
+
                 vector<Scene::SavedFileID> listFileID;
-                for ( const uint64 objectID : listObjectID )
+                pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [pScene, &listFileID]( const GameObject* pObject )
                 {
-                    const uint64 fileID = pScene->findFileID( objectID );
+                    const uint64 fileID = pScene->findFileID( pObject->getObjectID() );
                     if ( fileID != 0 )
-                        listFileID.push_back( Scene::SavedFileID{ objectID, fileID } );
-                }
+                        listFileID.push_back( Scene::SavedFileID{ pObject->getObjectID(), fileID } );
+                } );
+                // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 순회 차례 대신 id 차례로 적는다.
+                VectorUtil::sort( listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
+                { return lhs._objectID < rhs._objectID; } );
+
+                Archive arch;
                 arch << static_cast<uint32>( listFileID.size() );
                 for ( const Scene::SavedFileID& entry : listFileID )
                 {
@@ -164,14 +181,8 @@ namespace sw
                 }
                 const double3& origin = pScene->getWorldOrigin();
                 arch << origin._x << origin._y << origin._z;
-                vector<uint8> bytesStreaming;
-                pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().writeSaveState( bytesStreaming );
                 arch.writeSection( bytesStreaming.data(), static_cast<uint32>( bytesStreaming.size() ) );
-                vector<uint8> bytesDataLayers;
-                pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().writeSaveState( bytesDataLayers );
                 arch.writeSection( bytesDataLayers.data(), static_cast<uint32>( bytesDataLayers.size() ) );
-                vector<uint8> bytesSubLevels;
-                pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().writeSaveState( bytesSubLevels );
                 arch.writeSection( bytesSubLevels.data(), static_cast<uint32>( bytesSubLevels.size() ) );
                 outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
             }
@@ -200,22 +211,46 @@ namespace sw
                        SceneSubLevelSubsystem::readSaveState( bytesSubLevels.data(), bytesSubLevels.size(), outPart._subLevels );
             }
 
-            /** @brief 교체한 활성 씬에 씬 몫을 얹습니다 — 다시 만든 오브젝트에 파일 id 를 다시 붙이고(@p mapObjectID 찍은 id → 이번 id) 스트리밍 셀에 세이브의 상태를 얹는다. */
-            static void apply( Scene& scene, ScenePart part, const unordered_map<uint64, uint64>& mapObjectID )
+            /**
+             * @brief 교체한 활성 씬에 씬 몫을 얹습니다. 다시 만든 오브젝트에 파일 id 를 다시 붙이고(@p mapObjectID 찍은 id → 이번 id) 셀 · 레이어에 세이브의 상태를 얹습니다.
+             * @details 셀 · 레이어 · 하위 레벨 상태는 @p inoutPart 에서 옮겨 가고 파일 id 표는 남는다(`buildHeld` 가 쓴다).
+             */
+            static void apply( Scene& scene, ScenePart& inoutPart, const unordered_map<uint64, uint64>& mapObjectID )
             {
                 vector<Scene::SavedFileID> listFileID;
-                listFileID.reserve( part._listFileID.size() );
-                for ( const Scene::SavedFileID& entry : part._listFileID )
+                listFileID.reserve( inoutPart._listFileID.size() );
+                for ( const Scene::SavedFileID& entry : inoutPart._listFileID )
                 {
                     const auto liveIt = mapObjectID.find( entry._objectID );
                     if ( liveIt != mapObjectID.end() )
                         listFileID.push_back( Scene::SavedFileID{ liveIt->second, entry._fileID } );
                 }
                 scene.rebindRestoredFileIDs( listFileID );
-                // 켜진 레이어가 먼저다 — 스트리밍 셀 조각도 레이어로 오른다.
-                scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().applySaveState( std::move( part._dataLayers ) );
-                scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().applySaveState( std::move( part._streaming ) );
-                scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().applySaveState( scene, std::move( part._subLevels ) );
+                // 켜진 레이어가 먼저다. 스트리밍 셀 조각도 레이어로 오른다.
+                scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().applySaveState( std::move( inoutPart._dataLayers ) );
+                scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().applySaveState( std::move( inoutPart._streaming ) );
+                scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>().applySaveState( scene, std::move( inoutPart._subLevels ) );
+            }
+
+            /**
+             * @brief 찍을 때 올라 있던 레이어 묶음 · 스트리밍 셀을 지금 짓고, 그 오브젝트의 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다.
+             * @details 다음 갱신에 맡기면 셀이 프레임 끝(`DestroyPost`)에 서서, 그 앞의 물리 스텝이 셀 바디 없이 돌고 리플레이 키의 물리 상태도 셀 바디를 짝짓지 못한다.
+             *          짝 열쇠는 파일 id 하나다. 씬의 파일 id 표가 셀 · 레이어 · 하위 레벨을 통틀어 오브젝트마다 하나라 셀 좌표를 함께 들 까닭이 없다.
+             *          하위 레벨은 문서를 비동기로 읽어 여기서 세우지 않는다(그 오브젝트는 짝이 없어 물리 상태가 거절한다).
+             */
+            static void buildHeld( Scene& scene, const vector<Scene::SavedFileID>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
+            {
+                GameObjectManager& manager = *scene.getObjectManager();
+                manager.getSubsystem<SceneDataLayerSubsystem>().update( 0.0f ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
+                manager.getSubsystem<SceneStreamingSubsystem>().buildRestoredCells();
+                for ( const Scene::SavedFileID& entry : listSavedFileID )
+                {
+                    if ( inoutMapObjectID.find( entry._objectID ) != inoutMapObjectID.end() )
+                        continue;
+                    const uint64 liveObjectID = scene.findObjectIDByFileID( entry._fileID );
+                    if ( liveObjectID != 0 )
+                        inoutMapObjectID.emplace( entry._objectID, liveObjectID );
+                }
             }
         };
 
@@ -337,9 +372,8 @@ namespace sw
         // (GameFrameworkTest.GameInstanceSnapshotAndFileRoundTrip 이 그렇게 쓴다). 그러니 여기서 끊으면 안 된다.
         // 다만 반환값을 흔적 없이 버리면, 씬이 있어야 할 상황에서 오브젝트가 하나도 없는 세이브가 나와도
         // 로드할 때까지 아무도 모른다. 빈 섹션은 그대로 쓰되 단서는 남긴다(지원하는 사용법이라 Warning 이 아니라 Info).
-        vector<uint8>  bytesScene;
-        vector<uint64> listSceneObjectID;
-        const bool     bSceneWritten = serializeSceneObjects( purpose, bytesScene, listSceneObjectID );
+        vector<uint8> bytesScene;
+        const bool    bSceneWritten = serializeSceneObjects( purpose, bytesScene );
         _mapCapturedState.clear();
         if ( bSceneWritten == false )
             SW_LOG_INFO_ID( "GameStateSnapshot.SceneObjectSnapshotEmpty", "The scene object snapshot is empty - there is no active scene or the game service is not bound. Only the custom state is saved." );
@@ -359,10 +393,10 @@ namespace sw
             arch.writeSection( nullptr, 0 );
         }
 
-        // 3) 씬 몫 — 실은 오브젝트의 파일 id(다른 실행에서 새 id 를 받아도 스트리밍 셀이 파일 id 로 찾는다)와 스트리밍 셀 상태(셀에 든 오브젝트는 씬 섹션 대신 여기).
+        // 3) 씬 몫 — 살아 있는 오브젝트의 파일 id(다른 실행에서 새 id 를 받아도 셀 · 물리 상태가 파일 id 로 찾는다)와 스트리밍 셀 상태(셀에 든 오브젝트는 씬 섹션 대신 여기).
         vector<uint8> bytesScenePart;
         if ( bytesScene.empty() == false )
-            ScenePartInternal::write( GameStateSnapshotInternal::findActiveScene(), listSceneObjectID, bytesScenePart );
+            ScenePartInternal::write( GameStateSnapshotInternal::findActiveScene(), bytesScenePart );
         arch.writeSection( bytesScenePart.data(), static_cast<uint32>( bytesScenePart.size() ) );
 
         // 봉투는 한 번 써서 그대로 넘긴다.
@@ -434,9 +468,10 @@ namespace sw
         const unexpected<SnapshotRestoreFailure> broken{ SnapshotRestoreFailure::SceneBroken };
         vector<RestoredState>                    listState;
         unordered_map<uint64, uint64>            mapObjectID;
+        Scene*                                   pPartScene = nullptr;
         if ( bytesScene.empty() == false )
         {
-            // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다) — 오브젝트를 다시 만든 뒤 씬 몫을 얹으면 다음 갱신이 세이브의 상태로 셀을 짓는다.
+            // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `buildHeld` 가 세이브의 상태로 짓는다.
             pLiveManager->clear();
             // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
             Scene* const pActiveScene = GameStateSnapshotInternal::findActiveScene();
@@ -447,7 +482,10 @@ namespace sw
                  deserializeSceneObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pLiveManager, listState, mapObjectID ) == false )
                 return broken;
             if ( bActiveScene )
-                ScenePartInternal::apply( *pActiveScene, std::move( scenePart ), mapObjectID );
+            {
+                ScenePartInternal::apply( *pActiveScene, scenePart, mapObjectID );
+                pPartScene = pActiveScene;
+            }
         }
         if ( bHasState && BinarySerializer::deserialize( pStateInstance, *pStateType, bytesState.data(), bytesState.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() == false )
             return broken;
@@ -458,6 +496,9 @@ namespace sw
             if ( pObject != nullptr )
                 ComponentStateCodec::restoreObject( *pObject, state._bytes );
         }
+        // 셀 · 레이어 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
+        if ( pPartScene != nullptr )
+            ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
         if ( pOutMapObjectID != nullptr )
             *pOutMapObjectID = std::move( mapObjectID );
         return {}; // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
@@ -507,9 +548,8 @@ namespace sw
         return SaveInfo{ std::move( header._sceneID ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
     }
 
-    bool GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes, vector<uint64>& outListObjectID ) const
+    bool GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
-        outListObjectID.clear();
         GameObjectManager* pObjectManager = GameStateSnapshotInternal::findActiveObjectManager();
         if ( pObjectManager == nullptr )
             return false;
@@ -528,11 +568,6 @@ namespace sw
         } );
 
         outBytes.clear();
-        outListObjectID.reserve( listValidObject.size() );
-        for ( const GameObject* pObj : listValidObject )
-        {
-            outListObjectID.push_back( pObj->getObjectID() );
-        }
 
         // 게임오브젝트 개수를 맨 앞에 쓴다.
         const uint32 count   = static_cast<uint32>( listValidObject.size() );

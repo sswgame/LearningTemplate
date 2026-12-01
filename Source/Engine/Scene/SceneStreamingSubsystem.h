@@ -168,6 +168,7 @@ namespace sw
             vector<SceneDocument::SceneObjectNode> _listNode;        ///< 떠 둔 상태(`_bContentHeld` 일 때만 뜻이 있다)
             vector<SceneDocument::SceneObjectNode> _listArrivedNode; ///< 다른 셀에서 들어와 아직 짓지 않은 씬 오브젝트
             bool                                   _bContentHeld{ false };
+            bool                                   _bLoaded{ false }; ///< 찍을 때 올라 있었다 — 복원이 다음 갱신을 기다리지 않고 짓는다(`buildRestoredCells`)
         };
         /** @brief 세이브의 스트리밍 몫입니다. */
         struct SaveState
@@ -183,6 +184,12 @@ namespace sw
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 상태를 조각에 얹습니다(없는 조각은 만든다). 매니저를 비운 뒤(`onSceneCleared` — 조각이 문서 내용으로 돌아왔다) 부릅니다. 올라 있는 조각은 먼저 상태 없이 내립니다. */
         void applySaveState( SaveState state );
+        /**
+         * @brief `applySaveState` 가 받은 조각 가운데 찍을 때 올라 있던 것(`SavedCell::_bLoaded`, 켜진 레이어)을 예산 없이 지금 짓습니다. 짓고 나면 목록을 비웁니다.
+         * @details 세이브 · 리플레이 키 복원이 씬 섹션 오브젝트를 세운 뒤 부른다. 다음 갱신에 맡기면 셀이 프레임 끝에 서서 그 앞의 물리 스텝이 셀 바디 없이 돈다.
+         *          조각 차례로 지어 같은 좌표의 앞 조각이 먼저 선다. 카메라 원점이 다시 서면 다음 갱신이 반경 밖 조각을 상태를 떠 내린다.
+         */
+        void buildRestoredCells();
         /** @brief 오브젝트(또는 그 조상)가 셀에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(셀 몫은 `writeSaveState` 가 싣는다). */
         bool isCellObject( uint64 objectID ) const;
         /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
@@ -371,5 +378,6 @@ namespace sw
         vector<uint32>                        _listScratchUnload;    ///< 갱신 중 내릴 셀 인덱스
         vector<uint32>                        _listScratchActive;    ///< 갱신 중 활성 조각의 사본(도는 동안 활성 목록이 바뀐다)
         vector<LoadOrderKey>                  _listScratchLoadKey;   ///< 갱신 중 올릴 셀의 정렬 키(셀마다 한 번 잰다)
+        vector<uint32>                        _listRestoredSlot;     ///< 세이브에서 찍을 때 올라 있던 조각(`applySaveState` → `buildRestoredCells`)
     };
 } // namespace sw

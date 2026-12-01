@@ -436,6 +436,7 @@ namespace sw
         float32          _gravityFactor{ 1.0f };
         float32          _vertexRadius{ 0.01f }; ///< 정점의 충돌 반지름(m). 다른 바디 표면에서 이만큼 떨어진다
         uint32           _iterationCount{ 5 };   ///< 스텝마다 구속을 푸는 횟수
+        uint64           _userData{ 0 };         ///< 주인 오브젝트 id(`PhysicsBodyDesc::_userData` 와 같은 뜻). 리플레이 키의 물리 상태가 이 값과 차례로 소프트 바디를 짝짓는다
         uint8            _layer{ 0 };
 
         /**

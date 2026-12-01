@@ -114,6 +114,7 @@ namespace sw
 
         Record record;
         record._bodyID           = bodyID;
+        record._userData         = desc._userData;
         record._listPinnedVertex = desc._listPinnedVertex;
         record._listPinnedRestLocal.reserve( desc._listPinnedVertex.size() );
         for ( const uint32 vertexIndex : desc._listPinnedVertex )

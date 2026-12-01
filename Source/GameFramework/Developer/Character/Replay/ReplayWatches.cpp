@@ -1,6 +1,7 @@
 /**
  * @file ReplayWatches.cpp
- * @brief 리플레이의 자동화 감시 값 `Replay.PlaybackTick` · `Replay.Recording` · `Replay.Playing` · `Replay.FreeCamera` 입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @brief 리플레이의 자동화 감시 값 `Replay.PlaybackTick` · `Replay.Recording` · `Replay.Playing` · `Replay.Seeking` · `Replay.FreeCamera` 입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @details 시나리오가 `replay.record` · `replay.play` 뒤에 기록 · 재생이 끝나기를 조건으로 기다린다(`<WaitUntil watch="Replay.Playing" equals="0"/>`).
  */
 #include "pch.h"
 
@@ -45,6 +46,17 @@ namespace sw
             return true;
         }
 
+        /** @brief 감시 값 `Replay.Seeking` 입니다. 트는 기록을 탐색하는 중이면 1, 아니면 0 입니다(게임 인스턴스가 없으면 값이 없다). */
+        [[nodiscard]] bool readReplaySeeking( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+            if ( pReplay == nullptr )
+                return false;
+            const ReplayPlayer* const pPlayer = pReplay->findPlayer();
+            outValue                          = pPlayer != nullptr && pPlayer->isSeeking() ? 1.0 : 0.0;
+            return true;
+        }
+
         /** @brief 감시 값 `Replay.FreeCamera` 입니다. 재생 중에 자유 시점을 켰으면 1, 아니면 0 입니다(게임 인스턴스가 없으면 값이 없다). */
         [[nodiscard]] bool readReplayFreeCamera( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -59,5 +71,6 @@ namespace sw
     SW_AUTOMATION_WATCH( replayPlaybackTick, "Replay.PlaybackTick", "Tick of the playing replay counted from its recording start (no value when nothing plays)", &readReplayPlaybackTick, Simulation );
     SW_AUTOMATION_WATCH( replayRecording, "Replay.Recording", "1 while a replay is being recorded (also during a killcam), else 0", &readReplayRecording, Simulation );
     SW_AUTOMATION_WATCH( replayPlaying, "Replay.Playing", "1 while a replay or a killcam plays, else 0", &readReplayPlaying, Simulation );
+    SW_AUTOMATION_WATCH( replaySeeking, "Replay.Seeking", "1 while the playing replay seeks to a tick", &readReplaySeeking, Simulation );
     SW_AUTOMATION_WATCH( replayFreeCamera, "Replay.FreeCamera", "1 while the playing replay looks through its free camera, else 0", &readReplayFreeCamera, Simulation );
 } // namespace sw

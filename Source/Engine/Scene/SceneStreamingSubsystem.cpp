@@ -42,6 +42,9 @@ namespace sw
             /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 든 표시 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `readCount` 가 쓴다. */
             static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 ) * 4;
             static constexpr const utf8* kSaveSource      = "save game (streaming cells)";
+            /** @brief 조각마다의 표시 바이트입니다. 옛 세이브는 든 표시(0 · 1)만 쓴다. */
+            static constexpr uint8 kSavedHeldBit   = 1u;
+            static constexpr uint8 kSavedLoadedBit = 2u;
 
             /** @brief 세이브 씬 오브젝트 목록(`SceneDocument::writeSavedNodes`)을 섹션 하나로 씁니다. */
             static void writeNodes( Archive& arch, const vector<SceneDocument::SceneObjectNode>& listNode )
@@ -84,6 +87,7 @@ namespace sw
         , _listScratchUnload{}
         , _listScratchActive{}
         , _listScratchLoadKey{}
+        , _listRestoredSlot{}
     {
     }
 
@@ -203,6 +207,7 @@ namespace sw
         _listHLODDirty.clear();
         _listLayeredHLOD.clear();
         _mapObjectSlot.clear();
+        _listRestoredSlot.clear(); // 번호가 가리키던 조각이 사라졌다
     }
 
     SceneStreamingSubsystem::CellSlot& SceneStreamingSubsystem::addSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
@@ -1042,9 +1047,10 @@ namespace sw
             vector<SceneDocument::SceneObjectNode> listCaptured;
             if ( pSlot->_state == CellState::Loaded )
                 _pScene->captureCellNodes( pSlot->_listObjectID, listCaptured );
-            const bool                                    bHeld     = pSlot->_state == CellState::Loaded || pSlot->_bContentHeld;
-            const vector<SceneDocument::SceneObjectNode>& listState = pSlot->_state == CellState::Loaded ? listCaptured : ( bHeld ? pSlot->_listNode : listNone );
-            arch << static_cast<uint8>( bHeld ? 1u : 0u );
+            const bool                                    bHeld      = pSlot->_state == CellState::Loaded || pSlot->_bContentHeld;
+            const vector<SceneDocument::SceneObjectNode>& listState  = pSlot->_state == CellState::Loaded ? listCaptured : ( bHeld ? pSlot->_listNode : listNone );
+            const uint8                                   bLoadedBit = pSlot->_state == CellState::Loaded ? SceneStreamingSaveInternal::kSavedLoadedBit : uint8{ 0 };
+            arch << static_cast<uint8>( ( bHeld ? SceneStreamingSaveInternal::kSavedHeldBit : uint8{ 0 } ) | bLoadedBit );
             SceneStreamingSaveInternal::writeNodes( arch, listState );
             SceneStreamingSaveInternal::writeNodes( arch, pSlot->_listArrivedNode );
         }
@@ -1077,7 +1083,8 @@ namespace sw
             }
             uint8 held{ 0 };
             arch >> held;
-            saved._bContentHeld = held != 0;
+            saved._bContentHeld = ( held & SceneStreamingSaveInternal::kSavedHeldBit ) != 0;
+            saved._bLoaded      = ( held & SceneStreamingSaveInternal::kSavedLoadedBit ) != 0;
             if ( SceneStreamingSaveInternal::readNodes( arch, saved._listNode ) == false || SceneStreamingSaveInternal::readNodes( arch, saved._listArrivedNode ) == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsCorrupted", "Save game streaming cell %# of %# could not be read - the save is not used", cellIndex, cellCount );
@@ -1119,6 +1126,28 @@ namespace sw
                 slot._bContentHeld = SW_FALSE;
             }
             slot._listArrivedNode = std::move( saved._listArrivedNode );
+            if ( saved._bLoaded )
+                _listRestoredSlot.push_back( slotIndex );
+        }
+    }
+
+    void SceneStreamingSubsystem::buildRestoredCells()
+    {
+        vector<uint32> listSlot;
+        listSlot.swap( _listRestoredSlot );
+        if ( _pScene == nullptr )
+            return;
+        VectorUtil::sortUnique( listSlot ); // 조각 차례 — 같은 좌표의 앞 조각이 먼저 선다(`areEarlierSlotsBuilt`)
+        const FrameTimeBudget unlimited{};
+        for ( const uint32 slotIndex : listSlot )
+        {
+            CellSlot& slot = getSlot( slotIndex );
+            if ( slot._state != CellState::Unloaded || areSlotLayersActive( slot ) == false )
+                continue;
+            setSlotState( slot, CellState::Ready );
+            const bool bFinished = buildCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
+            SW_ASSERT( bFinished );
+            (void)bFinished;
         }
     }
 } // namespace sw
