@@ -734,7 +734,7 @@ namespace sw
             parts._registration.setCapacity( parts._context._serverDescriptor._capacity );
             parts._registration.setLoad( load );
             if ( load > parts._reportedLoad ) // 들어온 만큼 예약을 확정한다 — 부하와 예약을 두 번 세지 않게(누가 예약한 좌석인지는 가리지 않는다: 늘어난 부하는 예약된 사람이 먼저다)
-                parts._registration.confirmSeats( load - parts._reportedLoad, Duration::fromSeconds( parts._config._seatReservationSeconds ) );
+                parts._registration.confirmSeats( load - parts._reportedLoad, parts._config._seatReservationSeconds );
             parts._reportedLoad = load;
             parts._registration.update( nowMs );
         }

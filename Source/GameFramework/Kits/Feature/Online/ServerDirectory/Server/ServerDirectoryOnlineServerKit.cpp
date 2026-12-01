@@ -60,7 +60,7 @@ namespace sw
                 dependencies._pStore          = context._pStore;
                 dependencies._pRouter         = context._pRouter;
                 dependencies._pBus            = context._pBus;
-                _settings._seatReservationTTL = Duration::fromSeconds( context._pConfig->_seatReservationSeconds );
+                _settings._seatReservationTTL = context._pConfig->_seatReservationSeconds;
                 _settings._connectKind        = context._serverDescriptor._kind;
                 _service.initialize( dependencies, _settings );
                 // 게임 포트의 점검 정책은 표를 읽은 뒤에만 선다. 못 읽으면 모르는 채로 받거나 모두 거절하는 서버가 되므로 기동을 멈춘다(폴백 없음)

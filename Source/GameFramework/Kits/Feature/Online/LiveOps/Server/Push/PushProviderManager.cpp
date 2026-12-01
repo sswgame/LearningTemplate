@@ -73,7 +73,7 @@ namespace sw
                 settings._keyID           = config._keyID;
                 settings._teamID          = config._teamID;
                 settings._topic           = config._topic;
-                settings._tokenRefreshMin = Duration::fromSeconds( config._tokenRefreshMinSeconds );
+                settings._tokenRefreshMin = config._tokenRefreshMin;
                 if ( config._sendBaseURL.empty() == false )
                 {
                     expected<SecureURL> baseURL = SecureURL::parse( config._sendBaseURL ); // HTTP/2 라 개발 빌드의 평문 루프백도 받지 않는다
@@ -140,9 +140,9 @@ namespace sw
         const optional<int64> refreshMinSeconds = entry.get( "tokenRefreshMinSeconds" ).read<int64>();
         if ( refreshMinSeconds.has_value() == false || *refreshMinSeconds < Internal::kTokenRefreshFloorSeconds || *refreshMinSeconds > Internal::kTokenRefreshCeilingSeconds )
             return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 2400] (APNs refuses refreshes more often than every 20 minutes, and the token is re-signed every 40 minutes)" } );
-        outConfig._tokenRefreshMinSeconds = *refreshMinSeconds;
-        const bool bKeyMissing            = outConfig._keyEnvironment.empty() || outConfig._keyID.empty();
-        const bool bIdentityMissing       = outConfig._teamID.empty() || outConfig._topic.empty();
+        outConfig._tokenRefreshMin  = Duration::fromSeconds( *refreshMinSeconds ); // 범위를 본 뒤에 바꾼다(큰 초를 먼저 나노초로 곱하면 넘쳐 범위 검사를 지나친다)
+        const bool bKeyMissing      = outConfig._keyEnvironment.empty() || outConfig._keyID.empty();
+        const bool bIdentityMissing = outConfig._teamID.empty() || outConfig._topic.empty();
         if ( bKeyMissing || bIdentityMissing )
             return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs keyEnvironment, keyId, teamId and topic" } );
         return {};

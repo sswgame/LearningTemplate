@@ -96,7 +96,7 @@ namespace sw
                 dependencies._serverID           = context._serverID;
                 dependencies._cancelConfirmWait  = _cancelConfirmWait;
                 dependencies._policy             = _queuePolicy;
-                dependencies._seatReservationTTL = Duration::fromSeconds( context._pConfig->_seatReservationSeconds );
+                dependencies._seatReservationTTL = context._pConfig->_seatReservationSeconds;
                 dependencies._pStatSource        = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
                 if ( _queue.initialize( dependencies, _listMode ) == false )
                 {
