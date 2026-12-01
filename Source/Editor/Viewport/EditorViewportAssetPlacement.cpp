@@ -103,11 +103,12 @@ namespace sw::editor
     void EditorViewportAssetPlacement::drawGhost( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const string& assetPath,
                                                   const EditorPlacementGhost& ghost ) const
     {
-        const EditorPlacementHit& hit = ghost._hit;
-        using Internal                = EditorViewportAssetPlacementInternal;
-        const ImVec2 mousePos         = ImGui::GetMousePos();
-        const ImVec2 labelPos{ mousePos.x + 16.0f * EditorThemeUtil::getDPIScale(), mousePos.y + 16.0f * EditorThemeUtil::getDPIScale() };
-        const string fileName{ PathText::getFileNamePart( assetPath ) };
+        const EditorPlacementHit& hit    = ghost._hit;
+        using Internal                   = EditorViewportAssetPlacementInternal;
+        const ImVec2      mousePos       = ImGui::GetMousePos();
+        constexpr float32 kLabelOffsetPx = 16.0f; ///< 기준 배율(DPI 1)의 px
+        const ImVec2      labelPos{ mousePos.x + kLabelOffsetPx * EditorThemeUtil::getDPIScale(), mousePos.y + kLabelOffsetPx * EditorThemeUtil::getDPIScale() };
+        const string      fileName{ PathText::getFileNamePart( assetPath ) };
         EditorAutomationMarks::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )
@@ -145,7 +146,8 @@ namespace sw::editor
         if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPos, canvasSize, base, tip ) )
         {
             pDrawList->AddLine( base, tip, markerColor, 2.0f );
-            pDrawList->AddCircleFilled( base, 3.0f * EditorThemeUtil::getDPIScale(), markerColor );
+            constexpr float32 kMarkerRadiusPx = 3.0f; ///< 기준 배율(DPI 1)의 px
+            pDrawList->AddCircleFilled( base, kMarkerRadiusPx * EditorThemeUtil::getDPIScale(), markerColor );
         }
 
         // 앞쪽 화살표: 놓기 전에 고른 회전(요)이 어디를 보게 하는지 — 고리 면 위에서 회전만큼 돈 접선 방향이다.

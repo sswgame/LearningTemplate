@@ -192,7 +192,8 @@ namespace sw::editor
             _selfTests.setCases( test::TestRunner::collectMatchingCaseNames( EditorSelfTestCase::kDefaultFilter, EditorSelfTestCase::kSourceFolder ) );
         }
 
-        ImGui::SetNextItemWidth( 220.0f * EditorThemeUtil::getDPIScale() );
+        constexpr float32 kFilterWidthPx = 220.0f; ///< 기준 배율(DPI 1)의 px
+        ImGui::SetNextItemWidth( kFilterWidthPx * EditorThemeUtil::getDPIScale() );
         (void)EditorWidgets::drawHintField( "##SelfTestFilter", _arrFilter, sizeof( _arrFilter ), "Filter tests...", "testRunner.filter" );
         _selfTests.setFilter( _arrFilter );
 

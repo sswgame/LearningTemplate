@@ -115,9 +115,10 @@ namespace sw::editor
                     ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "CurveEditorHint" ) );
                     return false;
                 }
-                FloatCurveKey& key       = curve._listKey[state.getSelectedKey()];
-                bool           bFinished = false;
-                const float32  width     = 110.0f * EditorThemeUtil::getDPIScale();
+                FloatCurveKey&    key              = curve._listKey[state.getSelectedKey()];
+                bool              bFinished        = false;
+                constexpr float32 kKeyFieldWidthPx = 110.0f; ///< 기준 배율(DPI 1)의 px
+                const float32     width            = kKeyFieldWidthPx * EditorThemeUtil::getDPIScale();
                 // 이름을 필드 앞에 둔다(ImGui 기본은 필드 뒤라 "0.000 Time 0.240 Value" 처럼 이름과 값이 어긋나 읽힌다).
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Time" ) );
