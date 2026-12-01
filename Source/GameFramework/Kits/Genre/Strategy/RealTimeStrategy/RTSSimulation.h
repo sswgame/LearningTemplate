@@ -241,8 +241,7 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated,
-            GameOver ///< _player 가 이긴 팀이다
+            PlayerDefeated ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchOver` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `endMatch` 한다
         };
         hashed_string   _defID{};
         float3          _position{};
@@ -378,8 +377,10 @@ namespace sw
         bool isVisibleTo( int32 player, RTSUnitID unitID ) const;
         /** @brief 두 플레이어가 서로 적인지 반환합니다. 팀이 다르면 적이며(`isHostileTeam`), 주인 없음 같은 없는 플레이어는 누구와도 적이 아닙니다. */
         bool areEnemies( int32 playerA, int32 playerB ) const;
-        /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지면 없습니다. */
+        /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지거나 무승부면 없습니다. */
         optional<int32> getWinningTeam() const;
+        /** @brief 남은 팀이 하나 이하라 판이 끝났으면 true 입니다. 마지막 팀들이 같은 걸음에 함께 탈락하면 이긴 팀 없이 끝난다(무승부). */
+        bool isMatchOver() const { return _bMatchOver != SW_FALSE; }
 
         const NavGrid&     getGrid() const { return _grid; }
         const RTSCatalog*  getCatalog() const { return _pCatalog; }
@@ -471,7 +472,8 @@ namespace sw
         FixedStepTimer                          _stepTimer;
         float32                                 _time;
         LandBinding                             _land;         ///< 빌린 공유 땅(없으면 단독 동작)
-        int32                                   _winningTeam;  ///< 판이 이어지면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
+        int32                                   _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
         uint32                                  _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
+        uint8                                   _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
     };
 } // namespace sw

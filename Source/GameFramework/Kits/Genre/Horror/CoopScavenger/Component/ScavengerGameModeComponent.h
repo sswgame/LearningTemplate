@@ -115,7 +115,7 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const ScavengerCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
+        bool isAcceptingInput() const override { return isMatchInProgress(); }
         bool isHuman( int32 player ) const;
         /** @brief 승무원 @p player 가 있는 곳에서 @p direction(x 오른쪽 · y 앞) 쪽의 이웃입니다. 그쪽에 이웃이 없으면 빈 이름입니다(잠긴 문의 이웃도 답한다). */
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;

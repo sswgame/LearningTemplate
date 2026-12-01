@@ -464,9 +464,9 @@ namespace sw
                         result = MatchResult::Win;
                     break;
                 }
-                case Kind::GameOver:
+                case Kind::QuotaMissed:
                 {
-                    result = MatchResult::Lose;
+                    result = _expedition.getQuota().getResult();
                     break;
                 }
                 default:

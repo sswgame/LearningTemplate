@@ -5,7 +5,7 @@
   플레이어와 같은 입력(Move 축으로 커서 한 칸씩, 입력 맵 액션 KitDemo.Confirm)으로만 움직인다. 적 페이즈는 키트 AI(SRPGCommanderAI)가 한다.
   씬: 6 x 3 평지, 기사(아군 0번, 이동 4) (0,1), 경비병 둘(이동 0) (3,1) · (5,1). 칼은 반드시 맞고 경비병을 한 번에 쓰러뜨린다(data/kitdemo/demo.srpg.xml).
   디렉터는 키트 SRPGGameModeComponent, 커서 · 입력은 클라이언트 모듈 GF_Client_TacticsSRPG 의 SRPGCursorComponent.
-  감시 값: SRPG.PhaseTeam(0 아군, 1 적, 2 제3) · .Turn · .Result(0 진행, 1 승리, 2 패배) · .CursorX · .CursorY · .Selected · .EnemiesAlive · .PlayersAlive.
+  감시 값: SRPG.PhaseTeam(0 아군, 1 적, 2 제3) · .Turn · .Result(MatchResult 이름: Ongoing · Win · Lose) · .CursorX · .CursorY · .Selected · .EnemiesAlive · .PlayersAlive.
   실행: ctest -R Scenario.game.playground.kitdemo_tactics
 -->
 <Scenario name="game.playground.kitdemo_tactics" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

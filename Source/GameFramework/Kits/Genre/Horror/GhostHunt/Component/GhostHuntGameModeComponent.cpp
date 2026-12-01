@@ -320,12 +320,11 @@ namespace sw
                 SW_LOG_INFO_ID( "GhostHunt.KeyAwarded", "[GhostHunt] got key '%#'", event._id.c_str() );
         }
         const bool bLost = _health <= 0.0f;
-        const bool bWon  = bLost == false && countLitRooms() == countRooms();
-        if ( bLost == false && bWon == false )
+        if ( bLost == false && countLitRooms() != countRooms() )
             return;
-        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( bWon ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bWon ? "every room is lit" : "the hunter fell", getCoins() );
+        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
+        SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
     }
 
     void GhostHuntGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

@@ -39,7 +39,7 @@ namespace sw
     class Wallet;
     class WorldClock;
 
-    /** @brief 판의 진행 단계입니다. 할당량을 못 채운 끝은 단계가 아니라 `ScavengerQuota::isGameOver` 하나다(디렉터는 그것을 `MatchResult::Lose` 로 낸다). */
+    /** @brief 판의 진행 단계입니다. 할당량을 못 채운 끝은 단계가 아니라 할당량의 결과(`ScavengerQuota::getResult`)이고, 디렉터는 그 값을 `endMatch` 로 낸다. */
     ENUM()
     enum class ScavengerPhase : uint8
     {
@@ -91,7 +91,7 @@ namespace sw
         FinePaid,      ///< `_value` 는 벌금이다
         ScrapSold,     ///< `_value` 는 받은 크레딧이다
         QuotaMet,      ///< `_value` 는 새 할당량이다
-        GameOver,
+        QuotaMissed,   ///< 마감에 할당량을 못 채웠다. `_value` 는 채운 양이다
         Count
     };
 
@@ -216,7 +216,9 @@ namespace sw
         float32 computeThreatScale() const;
 
     private:
-        bool    isValidPlayer( int32 player ) const { return player >= 0 && player < static_cast<int32>( _listCrew.size() ); }
+        bool isValidPlayer( int32 player ) const { return player >= 0 && player < static_cast<int32>( _listCrew.size() ); }
+        /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
+        bool    isEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
         float32 computeWeatherValue( const utf8* pName ) const;
         void    handleDeath( int32 player, bool bLeftBehind );
         void    departShip( bool bAuto );

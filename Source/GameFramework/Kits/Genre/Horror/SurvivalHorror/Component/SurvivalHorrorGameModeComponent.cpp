@@ -371,12 +371,11 @@ namespace sw
                 SW_LOG_INFO_ID( "SurvivalHorror.Saved", "[SurvivalHorror] save point used %# times", event._value );
         }
         const bool bLost = _session.isDead();
-        const bool bWon  = bLost == false && _session.getCurrentArea() == _stage._goalArea;
-        if ( bLost == false && bWon == false )
+        if ( bLost == false && _session.getCurrentArea() != _stage._goalArea )
             return;
-        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( bWon ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bWon ? "got out" : "died", getHealth(), getSanity() );
+        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
+        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }
 
     void SurvivalHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

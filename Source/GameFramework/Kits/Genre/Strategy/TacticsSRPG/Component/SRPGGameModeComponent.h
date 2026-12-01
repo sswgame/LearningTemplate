@@ -24,8 +24,7 @@
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Progression/GrowthLog.h"
 
 namespace sw
@@ -35,7 +34,7 @@ namespace sw
      * @brief 배치 → 아군 페이즈(명령: 고르기 · 이동 · 공격 · 대기 · 페이즈 끝) ↔ 적 페이즈(AI) → 승패를 진행합니다.
      */
     REFLECT( Category = "TacticsSRPG", DisplayName = "SRPG Game Mode", Tooltip = "Runs one TacticsSRPG battle: player phase from commands, enemy phase by the commander AI, to victory or defeat" )
-    class SW_KIT_API SRPGGameModeComponent : public GameModeComponent
+    class SW_KIT_API SRPGGameModeComponent : public MatchGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -59,23 +58,21 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
         const GrowthLog&   getGrowthLog() const { return _growthLog; }
-        MatchResult        getBattleResult() const { return _result; }
         /** @brief 판이 열렸고 진행 중이며 아군 페이즈라 명령을 받으면 true 입니다. */
-        bool        isAwaitingCommand() const;
-        bool        isAcceptingInput() const override { return isAwaitingCommand(); }
-        int32       getPhaseTeam() const { return _field.getPhaseTeam(); }
-        int32       getTurn() const { return _field.getTurn(); }
-        MatchResult getResult() const { return _result; }
-        int32       getSelectedUnit() const { return _selectedUnit; }
-        int32       getEnemiesAlive() const { return _field.countAlive( kSRPGEnemyTeam ); }
-        int32       getPlayersAlive() const { return _field.countAlive( kSRPGPlayerTeam ); }
+        bool  isAwaitingCommand() const;
+        bool  isAcceptingInput() const override { return isAwaitingCommand(); }
+        int32 getPhaseTeam() const { return _field.getPhaseTeam(); }
+        int32 getTurn() const { return _field.getTurn(); }
+        int32 getSelectedUnit() const { return _selectedUnit; }
+        int32 getEnemiesAlive() const { return _field.countAlive( kSRPGEnemyTeam ); }
+        int32 getPlayersAlive() const { return _field.countAlive( kSRPGPlayerTeam ); }
         /** @brief 성장 기록에 남은 레벨 오름 수입니다(감시 값 `SRPG.LevelUps`). */
         int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
-        void               updateGame( GameSeconds frameTime ) override;
+        void               updateMatch( GameSeconds frameTime ) override;
 
     private:
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 목록 길이가 다르거나 놓을 수 없는 유닛이 있으면 오류를 남기고 false 입니다. */
@@ -117,9 +114,7 @@ namespace sw
         ConsumerLease                  _eventLease;
         SW_TRANSIENT vector<SRPGEvent> _listEvent;
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _selectedUnit;
-        PROPERTY( RuntimeState )
-        MatchResult            _result;
+        int32                  _selectedUnit;
         SW_TRANSIENT GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };
 } // namespace sw

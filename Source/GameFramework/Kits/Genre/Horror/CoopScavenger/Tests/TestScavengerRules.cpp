@@ -341,11 +341,11 @@ SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
     SW_EXPECT_EQUAL( 2, bonus ); // 12 / 5
 
     SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.endDay( random, bonus ) );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::GameOver, quota.endDay( random, bonus ) );
-    SW_EXPECT_TRUE( quota.isGameOver() );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMissed, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, quota.getResult() );
     quota.addFulfilled( 999999 );
     SW_EXPECT_EQUAL( 0, quota.getFulfilled() );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::GameOver, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMissed, quota.endDay( random, bonus ) );
 
     sw::ScavengerQuota noBonus;
     noBonus.initialize( ScavengerTestUtil::makeQuota( 10, 0, 0.0f ) ); // 나누는 값 0 은 보너스 없음, 날 0 은 첫날이 마감
@@ -373,7 +373,7 @@ SW_TEST_CASE( ScavengerQuotaTest, ReadStateChecksRange )
     SW_EXPECT_EQUAL( 30, restored.getFulfilled() );
     SW_EXPECT_EQUAL( 2, restored.getDaysLeft() );
 
-    const auto readFixture = [&restored]( int32 quotaValue, int32 fulfilled, int32 daysLeft, int32 cycle, uint8 bGameOver )
+    const auto readFixture = [&restored]( int32 quotaValue, int32 fulfilled, int32 daysLeft, int32 cycle, int64 result )
     {
         sw::Archive fixture;
         ScavengerStateBytes::writeHeader<sw::ScavengerQuota>( fixture );
@@ -381,7 +381,7 @@ SW_TEST_CASE( ScavengerQuotaTest, ReadStateChecksRange )
         fixture << fulfilled;
         fixture << daysLeft;
         fixture << cycle;
-        fixture << bGameOver;
+        fixture << result; // 리플렉션 열거는 int64 로 놓인다
         sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
         return restored.readState( readingFixture );
     };
@@ -391,7 +391,8 @@ SW_TEST_CASE( ScavengerQuotaTest, ReadStateChecksRange )
     SW_EXPECT_FALSE( readFixture( 10, -1, 0, 0, 0 ) );
     SW_EXPECT_FALSE( readFixture( 10, 0, -1, 0, 0 ) );
     SW_EXPECT_FALSE( readFixture( 10, 0, 0, -1, 0 ) );
-    SW_EXPECT_FALSE( readFixture( 10, 0, 0, 0, 2 ) );
+    SW_EXPECT_TRUE( readFixture( 10, 0, 0, 0, static_cast<int64>( sw::MatchResult::Lose ) ) );
+    SW_EXPECT_FALSE( readFixture( 10, 0, 0, 0, 99 ) ); // 선언되지 않은 결과
     SW_EXPECT_EQUAL( 10, restored.getQuota() );
 }
 
@@ -917,18 +918,19 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, SellingFulfilsQuota )
 }
 
 /**
- * @brief [ScavengerExpeditionTest] 마감에 못 채우면 게임 오버이고 그 뒤로는 내리지도 사지도 못한다
+ * @brief [ScavengerExpeditionTest] 마감에 못 채우면 판이 Lose 로 끝나 궤도에 머물고, 그 뒤로는 내리지도 옮기지도 사지도 못한다
  */
 SW_TEST_CASE_F( ScavengerExpeditionTest, MissingQuotaEndsTheGame )
 {
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition.land() );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition.takeOff() );
     SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition.getPhase() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _expedition.getQuota().getResult() );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition.land() );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition.takeOff() );
-    SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition.getPhase() ); // 끝은 단계가 아니라 할당량의 게임 오버 하나다
-    SW_EXPECT_TRUE( _expedition.getQuota().isGameOver() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::GameOver ) );
+    SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition.getPhase() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _expedition.getQuota().getResult() );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::QuotaMissed ) );
 
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition.land() );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition.routeTo( "rust" ) );

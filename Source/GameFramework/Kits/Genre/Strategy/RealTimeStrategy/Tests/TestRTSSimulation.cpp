@@ -196,6 +196,7 @@ namespace
         uint8                         _bFlowField{ SW_FALSE };
         uint8                         _bWithOrder{ SW_FALSE };
         uint8                         _bDeadSecondSlot{ SW_FALSE };
+        uint8                         _bMatchOver{ SW_FALSE };
 
         static void writeDeadSlot( sw::Archive& outArchive )
         {
@@ -280,6 +281,7 @@ namespace
             sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{ 0.05f, 0.25f } );
             written << _time;
             written << _winningTeam;
+            written << _bMatchOver;
             sw::Archive reading( written.getData(), written.getSize() );
             return inoutWorld.readState( reading );
         }
@@ -392,6 +394,14 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     winnerNegative._winningTeam = -2;
     SW_EXPECT_FALSE( winnerNegative.readInto( world ) );
 
+    RTSFixture winnerWithoutEnd   = valid; // 이긴 팀이 있으면 판은 끝난 것이다
+    winnerWithoutEnd._winningTeam = 0;
+    SW_EXPECT_FALSE( winnerWithoutEnd.readInto( world ) );
+
+    RTSFixture matchOverNotFlag  = valid;
+    matchOverNotFlag._bMatchOver = 2;
+    SW_EXPECT_FALSE( matchOverNotFlag.readInto( world ) );
+
     RTSFixture freeAlive    = valid;
     freeAlive._listFreeSlot = { 0 };
     SW_EXPECT_FALSE( freeAlive.readInto( world ) );
@@ -421,6 +431,70 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     SW_EXPECT_TRUE( world.findUnit( unitID ) != nullptr );
     SW_EXPECT_NEAR( 40.0f, world.findUnit( unitID )->_hp, 1.0e-5f );
     SW_EXPECT_FALSE( world.getWinningTeam().has_value() );
+}
+
+namespace
+{
+    /** @brief 두 팀이 보급고 하나 · 해병 하나씩 갖고, 해병이 서로의 보급고를 맞대칭 자리에서 친다. 두 보급고가 같은 걸음에 무너진다. */
+    struct MutualDestruction
+    {
+        sw::RTSSimulation _world;
+        sw::Wallet        _arrWallet[2];
+
+        bool setUp( const sw::RTSCatalog& catalog )
+        {
+            if ( _world.initialize( catalog, kMapSize, kMapSize ) == false )
+                return false;
+            for ( int32 player = 0; player < 2; ++player )
+                (void)_world.addPlayer( player, _arrWallet[player], sw::float3{} );
+            // 보급고 0 은 x 4..6, 보급고 1 은 x 20..22 를 덮는다. 해병은 겨누는 보급고 가장자리에서 같은 거리(2.5)에 선다.
+            const sw::RTSUnitID depot0  = _world.spawnUnit( kSupply, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
+            const sw::RTSUnitID depot1  = _world.spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
+            const sw::RTSUnitID marine0 = _world.spawnUnit( kMarine, 0, sw::float3{ 17.5f, 0.0f, 5.0f } );
+            const sw::RTSUnitID marine1 = _world.spawnUnit( kMarine, 1, sw::float3{ 8.5f, 0.0f, 5.0f } );
+            return _world.issueAttack( marine0, depot1 ) == sw::RTSCommandResult::Ok && _world.issueAttack( marine1, depot0 ) == sw::RTSCommandResult::Ok;
+        }
+
+        /** @brief 판이 끝날 때까지(넉넉히 200 초 상한) 고정 걸음으로 돌립니다. */
+        void runUntilOver()
+        {
+            for ( int32 step = 0; step < 4000 && _world.isMatchOver() == false; ++step )
+                (void)_world.update( sw::GameSeconds{ 0.05f }, 1.0f );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [RTSSimulationTest] 결함: 마지막 두 팀이 같은 걸음에 함께 탈락하면 남은 팀이 0 이라 이긴 팀이 정해지지 않았고, 판이 끝나지 않았다. 이긴 팀 없이 끝난 판(무승부)이 되고, 같은 판을 돌린 두 월드(락스텝 두 프로세스)가 같은 바이트를 내며, 쓰고 읽어도 무승부다
+ */
+SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    MutualDestruction first;
+    MutualDestruction second;
+    SW_REQUIRE_TRUE( first.setUp( catalog ) );
+    SW_REQUIRE_TRUE( second.setUp( catalog ) );
+    first.runUntilOver();
+    second.runUntilOver();
+
+    SW_REQUIRE_TRUE( first._world.isMatchOver() );
+    SW_EXPECT_FALSE( first._world.getWinningTeam().has_value() );
+    SW_EXPECT_TRUE( first._world.findPlayer( 0 )->_bDefeated != SW_FALSE && first._world.findPlayer( 1 )->_bDefeated != SW_FALSE );
+
+    sw::Archive firstBytes;
+    sw::Archive secondBytes;
+    first._world.writeState( firstBytes );
+    second._world.writeState( secondBytes );
+    SW_REQUIRE_EQUAL( firstBytes.getSize(), secondBytes.getSize() );
+    SW_EXPECT_TRUE( std::memcmp( firstBytes.getData(), secondBytes.getData(), firstBytes.getSize() ) == 0 );
+
+    MutualDestruction restored;
+    SW_REQUIRE_TRUE( restored.setUp( catalog ) );
+    sw::Archive reading( firstBytes.getData(), firstBytes.getSize() );
+    SW_REQUIRE_TRUE( restored._world.readState( reading ) );
+    SW_EXPECT_TRUE( restored._world.isMatchOver() );
+    SW_EXPECT_FALSE( restored._world.getWinningTeam().has_value() );
 }
 
 /**
