@@ -74,7 +74,7 @@ namespace sw
     {
         if ( _phase != MatchPhase::Waiting )
             return;
-        setPhase( _settings._warmupTime > 0.0f ? MatchPhase::Warmup : MatchPhase::InProgress );
+        setPhase( _settings._warmupSeconds > Duration::zero() ? MatchPhase::Warmup : MatchPhase::InProgress );
     }
 
     float32 MatchState::getRemaining() const
@@ -94,7 +94,7 @@ namespace sw
         _phaseTime += deltaTime;
         if ( _phase == MatchPhase::Warmup )
         {
-            if ( _phaseTime >= _settings._warmupTime )
+            if ( _phaseTime >= static_cast<float32>( _settings._warmupSeconds.toSeconds() ) )
                 setPhase( MatchPhase::InProgress );
             return;
         }
@@ -154,7 +154,7 @@ namespace sw
         }
         for ( const MatchParticipant::DamageRecord& record : dead._listDamage )
         {
-            if ( killer == record._attacker || _elapsed - record._time > _settings._assistWindow )
+            if ( killer == record._attacker || _elapsed - record._time > static_cast<float32>( _settings._assistWindowSeconds.toSeconds() ) )
                 continue;
             MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
             if ( isHostileTeam( helper._team, dead._team ) == false )

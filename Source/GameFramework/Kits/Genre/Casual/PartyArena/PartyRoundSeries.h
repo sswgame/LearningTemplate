@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -35,8 +36,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{}; ///< 미니 게임 이름이다(게임이 읽는다)
-        PROPERTY( Name = "time", Min = 0.0 )
-        float32 _timeLimit{ 0.0f }; ///< 0 이면 제한이 없다
+        PROPERTY( Min = 0.0 )
+        Duration _timeLimitSeconds{}; ///< 0 이면 제한이 없다
         PROPERTY( Min = 0 )
         int32 _scoreLimit{ 0 }; ///< 0 이면 제한이 없다
     };
@@ -64,7 +65,7 @@ namespace sw
 {
     /**
      * @class PartyRoundSeries
-     * @brief `<PartySeries winScore="5" placementPoints="3,2,1,0"><Round id="trampoline" time="60" scoreLimit="5"/>...</PartySeries>` 를 읽습니다.
+     * @brief `<PartySeries winScore="5" placementPoints="3,2,1,0"><Round id="trampoline" timeLimitSeconds="60" scoreLimit="5"/>...</PartySeries>` 를 읽습니다.
      * @details 라운드 목록이 끝나면 처음부터 다시 돈다.
      */
     class SW_KIT_API PartyRoundSeries : public XMLCatalog<PartyRoundSeries>

@@ -7,7 +7,7 @@
  *          콤보가 하나 오르고, 튀는 높이는 `_baseBounceHeight + 콤보 x _comboHeightStep` 이다(콤보는 `_maxCombo` 에서 멈춘다).
  *          미리 누른 입력(닿기 전 창 안)도, 눌려 있는 동안의 입력(닿은 뒤 창 안)도 받는다. 창을 놓치면 콤보가 0 으로 돌아간다.
  *          공중 공격은 그 방향으로 짧게 돌진하고 닿은 상대를 밀어낸다. 내려찍기는 곧장 떨어져 닿는 위치 둘레를 밀어내고 콤보를 끊는다.
- *          트램펄린 밖에 떨어지면 탈락(링 아웃)이고, 최근 `_creditWindow` 초 안에 민 사람이 점수를 받는다(기반 `MatchState` 의 처치, 도움, 부활 대기를 쓴다).
+ *          트램펄린 밖에 떨어지면 탈락(링 아웃)이고, 최근 `_creditWindowSeconds` 안에 민 사람이 점수를 받는다(기반 `MatchState` 의 처치, 도움, 부활 대기를 쓴다).
  *          고정 걸음과 시드 난수(아이템)를 쓰므로 같은 입력이면 같은 판이 나온다(락스텝이며 입력은 `writeInput` 과 `readInput` 으로 주고받는다).
  */
 #pragma once
@@ -97,13 +97,13 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _poundHitHeight{ 1.0f }; ///< 이보다 낮은 상대만 내려찍기에 밀린다
         PROPERTY( Min = 0.0 )
-        float32 _creditWindow{ 3.0f };
+        Duration _creditWindowSeconds{ Duration::fromSeconds( 3 ) };
         PROPERTY( Max = 0.0 )
         float32 _fallDepth{ -4.0f }; ///< 밖으로 떨어져 이 높이 아래가 되면 탈락한다
         PROPERTY( Min = 0.0 )
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
-        float32 _spawnInvulnerable{ 1.0f };
+        Duration _spawnInvulnerableSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _pickupRadius{ 1.0f };
         PROPERTY( Min = 0 )
@@ -225,7 +225,7 @@ namespace sw
          *          아이템이 나오는 판(`getItemSpawner` 에 줄이 있다)은 @p pItemCatalog 가 있어야 하고, 나오는 아이템마다 `PartyItem` 조각이 있어야 합니다. 아니면 오류와 false 입니다.
          * @param pItemCatalog 공통 아이템 카탈로그(효과는 `PartyItem` 조각, 수치는 `<Stats>`). 빌려 쓰므로 무대보다 오래 살아야 합니다. 아이템 없는 판이면 nullptr 이어도 됩니다.
          */
-        [[nodiscard]] bool      initialize( const TrampolineSettings& settings, int32 playerCount, float32 roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog );
+        [[nodiscard]] bool      initialize( const TrampolineSettings& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog );
         PartyItemSpawner&       getItemSpawner() { return _itemSpawner; }
         const PartyItemSpawner& getItemSpawner() const { return _itemSpawner; }
         void                    start();

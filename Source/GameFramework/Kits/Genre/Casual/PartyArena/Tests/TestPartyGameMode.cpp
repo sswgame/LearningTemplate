@@ -23,7 +23,7 @@ namespace
     constexpr float32 kPartyFrame     = 1.0f / 60.0f;
     constexpr int32   kMaxPartyFrames = 60 * 60; ///< 라운드 상한까지 하고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
 
-    constexpr const utf8* kPartyRoundXML = R"(<PartySeries winScore="100" placementPoints="3,2,1"><Round id="trampoline" time="3"/></PartySeries>)";
+    constexpr const utf8* kPartyRoundXML = R"(<PartySeries winScore="100" placementPoints="3,2,1"><Round id="trampoline" timeLimitSeconds="3"/></PartySeries>)";
 
     /** @brief 3 초 라운드 시리즈를 건 게임 범위와 디렉터 하나입니다. */
     struct PartyGameModeTest
