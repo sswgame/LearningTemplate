@@ -8,7 +8,6 @@ Scripts/lint/rules/folder_layout.py
   4. 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 · 별칭 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X`(또는 `X` 의 앞머리 형식)의 멤버를 정의하거나
      진입점(`main` · 테스트 케이스)이다. `*Fwd.h` · `*Macros.h` · `pch.h` · 생성 파일 · `<Kit>Types.h` 는 뺀다. 여러 형식을 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께.
      파일 이름으로 형식을 찾는다(언리얼 · 유니티도 형식 하나에 파일 하나) — `ParserDefines` · `AppearanceTypes` 처럼 이름이 내용을 말하지 못한 파일이 쌓였다(2026-11-27 이름 점검).
-  5. 문서 자리(`_documentBannedShapes`): 할 일 문서(`docs/NEXT.md`)에 규칙 · 결정 절, 진행 상태 표, 하지 않기로 한 목록의 꼴이 오면 옮길 곳을 알린다 — docs 는 계획 · 할 일 · 규칙만이고 규칙은 `docs/agents/` 다(CLAUDE.md).
 
 왜 린트인가. 폴더 자리는 형식이 말하지 못한다. 기준표 없이 "처음 쓰는 쪽" · 이름 낱말로 자리를 정해 RegistrationList(String 폴더) · StringUtil(Container) 같은
 어긋남이 쌓였다(FolderMoves 13 절, 2026-11-08 전수 조사). 1 · 2 · 3 은 경로만, 4 는 헤더 · .cpp 글을 본다.
@@ -25,7 +24,7 @@ from common.paths import find_module_path, is_test_path
 from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, read_staged_renames, read_text
+from lint.lint_scope import LintScope, read_staged_renames
 from lint.name_collection import split_words
 from lint.rule_tables import Baseline, ExceptionTable
 
@@ -120,18 +119,6 @@ def find_problems(list_path: list[str], table: dict) -> list[str]:
     return list_problem
 
 
-def find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]) -> list[str]:
-    """문서 @p path 의 줄 가운데 `shapes`(줄 정규식 → 옮길 곳, `_comment` 제외)에 맞는 줄마다 안내 하나."""
-    list_problem: list[str] = []
-    for pattern, hint in shapes.items():
-        if pattern == "_comment":
-            continue
-        for match in re.finditer(pattern, text, re.M):
-            line = text.count("\n", 0, match.start()) + 1
-            list_problem.append(f"{path}:{line}: {hint}(FolderLayout.json _documentBannedShapes)")
-    return list_problem
-
-
 def compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline, list_path: Sequence[str], map_old: Mapping[str, str]) -> list[str]:
     """(종류, 안내) 를 파일마다 기준선과 견준다 — 늘면 그 종류의 안내, 줄면 래칫 안내."""
     list_problem: list[str] = []
@@ -157,7 +144,7 @@ def count_rows(found: Mapping[str, list[tuple[str, str]]]) -> dict[str, dict[str
 class FolderLayoutRule(LintRule):
     id = "folder-layout"
     group = "경계"
-    blocks = "잡동사니 폴더 · Component 폴더 · 잡동사니 파일 줄기 · 파일 이름 = 주 형식 · 할 일 문서의 규칙 · 진행 상태 꼴"
+    blocks = "잡동사니 폴더 · Component 폴더 · 잡동사니 파일 줄기 · 파일 이름 = 주 형식"
     why_not_type = "파일 자리 · 이름은 형식이 아니다"
     tables = ("", "Baseline")
 
@@ -193,10 +180,6 @@ class FolderLayoutRule(LintRule):
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_problem = find_problems(scope.select(("Source",)), table) + compare_rows(found, baseline, list_path, map_old)
-        for document, shapes in table["_documentBannedShapes"].items():
-            text = read_text(self.root / document) if document in scope.list_file else None
-            if text is not None:
-                list_problem += find_document_shape_problems(document, text, shapes)
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
         return list_problem + exceptions.list_problems(scope.whole_repo)
@@ -238,12 +221,6 @@ class FolderLayoutRule(LintRule):
         assert find_main_type_problem("Source/A/Bend.cpp", "class Bend final : public Modifier {};", False) is None   # .cpp 안에서 정의한 형식
         assert find_main_type_problem("Source/A/FooWatches.cpp", "SW_WATCH( a );", False, ["Watches"]) is None   # 등록 파일
         assert not is_main_type_target("Source/A/FooFwd.h") and not is_main_type_target("Source/A/Foo.gen.h") and not is_main_type_target("Source/A/pch.h")
-
-        shapes = {"_comment": "t", "^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
-        assert find_document_shape_problems("docs/NEXT.md", "# 할 일\n\n## 지킬 결정\n- a. 남김(까닭)\n", shapes) == [   # 양성: 머리말 · 목록 꼴, 줄 번호
-            "docs/NEXT.md:3: agents 로(FolderLayout.json _documentBannedShapes)",
-            "docs/NEXT.md:4: 커밋으로(FolderLayout.json _documentBannedShapes)"]
-        assert find_document_shape_problems("docs/NEXT.md", "## 0.1 통합\n- 결정을 지킬 곳을 본다. 남긴 몫\n", shapes) == []   # 음성: 머리말이 아닌 줄 · 다른 활용
 
         baseline = Baseline("t.json", {"_comment": "t", "_files": {"Source/A/B.h": {"main-type": 1}}})
         found = {"Source/A/B.h": [("main-type", "b")], "Source/A/C.h": [("stem:Types", "c")]}
