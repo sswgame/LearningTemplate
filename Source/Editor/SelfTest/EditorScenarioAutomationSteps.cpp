@@ -18,12 +18,12 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/SelfTest/EditorScenarioStepValidation.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
 
 #include "Engine/Automation/AutomationResult.h"

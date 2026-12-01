@@ -10,10 +10,10 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
 #include "Editor/Panels/Scene/SceneViewPanel.h"
-#include "Editor/SelfTest/EditorWatchState.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"

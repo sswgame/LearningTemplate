@@ -10,7 +10,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
