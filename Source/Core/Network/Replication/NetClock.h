@@ -93,7 +93,7 @@ namespace sw
      * @class NetRenderClock
      * @brief 기능 하나가 그리는 시각입니다 — 월드의 서버 시계보다 보간 지연만큼 뒤이고, 받은 표본을 지나치지 않으며, 되돌아가지 않습니다. 단위는 그 기능의 틱(소수)입니다.
      * @details 지연 = max( `_interpolationDelaySeconds`, 표본 간격 x `kSampleIntervalsBehind`(2) ). 표본이 두 간격 뒤에 있어야 하나를 잃거나 흔들림으로 늦어도 그다음 표본과의 사이를 보간할 수 있다.
-     *          한 간격뿐이면 표본을 기다리며 멈춰 선다. 유니티 Netcode for Entities `InterpolationTick`(지연 기본 2틱)에 해당한다.
+     *          한 간격뿐이면 표본을 기다리며 멈춰 선다. 유니티 Netcode for NetObjects `InterpolationTick`(지연 기본 2틱)에 해당한다.
      * @code
      *     render.observeSample( tick );        // 표본을 받을 때마다
      *     render.follow( worldClock );         // 프레임에 한 번

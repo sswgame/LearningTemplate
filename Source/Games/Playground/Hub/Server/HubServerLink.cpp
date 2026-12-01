@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    static_assert( HubEntityType::kAvatar == 1 && HubEntityType::kHerb == 3, "HubEntityNetState::_typeID 의 Min · Max 를 엔티티 종류 번호와 맞춘다" );
+    static_assert( HubNetObjectType::kAvatar == 1 && HubNetObjectType::kHerb == 3, "HubNetObjectState::_typeID 의 Min · Max 를 복제 객체 종류 번호와 맞춘다" );
 
     namespace
     {
@@ -176,7 +176,7 @@ namespace sw
         }
         if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosaveSeconds, true ) )
             saveAll();
-        publishEntities();
+        publishNetObjects();
         _replicator.update( deltaSeconds );
     }
 
@@ -352,12 +352,12 @@ namespace sw
         } );
     }
 
-    void HubServerLink::publishEntities()
+    void HubServerLink::publishNetObjects()
     {
-        // 매 틱 모두를 다시 싣지 않는다 — 위치 · 상태 값이 지난번 올린 것과 다른 엔티티만 올린다(가만히 있는 아바타 · 짐승 · 버섯은 건너뛴다).
+        // 매 틱 모두를 다시 싣지 않는다 — 위치 · 상태 값이 지난번 올린 것과 다른 복제 객체만 올린다(가만히 있는 아바타 · 짐승 · 버섯은 건너뛴다).
         _world.forEachAvatar( [this]( const HubAvatar& avatar )
         {
-            publishEntity( avatar._avatarID, HubPublishedEntity{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubEntityType::kAvatar }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
+            publishNetObject( avatar._avatarID, HubPublishedEntity{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetObjectType::kAvatar }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
         } );
         for ( const HubPlacementState& spawn : _world.getPlacements() )
         {
@@ -366,18 +366,18 @@ namespace sw
                 removePublishedEntity( spawn._placementID );
                 continue;
             }
-            const uint32 typeID = spawn._def._kind == HubPlacementKind::Creature ? HubEntityType::kCreature : HubEntityType::kHerb;
-            publishEntity( spawn._placementID, HubPublishedEntity{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
+            const uint32 typeID = spawn._def._kind == HubPlacementKind::Creature ? HubNetObjectType::kCreature : HubNetObjectType::kHerb;
+            publishNetObject( spawn._placementID, HubPublishedEntity{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
         }
     }
 
-    void HubServerLink::publishEntity( uint32 entityID, const HubPublishedEntity& value, float32 importance )
+    void HubServerLink::publishNetObject( uint32 netObjectID, const HubPublishedEntity& value, float32 importance )
     {
-        const auto iter = _mapPublished.find( entityID );
+        const auto iter = _mapPublished.find( netObjectID );
         if ( iter != _mapPublished.end() && iter->second == value )
             return;
-        // 상태 바이트는 칸 선언(`HubEntityNetState`)이 정한다. 위치는 엔티티 칸이 싣는다.
-        HubEntityNetState state;
+        // 상태 바이트는 칸 선언(`HubNetObjectState`)이 정한다. 위치는 복제 객체 칸이 싣는다.
+        HubNetObjectState state;
         state._typeID     = value._typeID;
         state._stateValue = value._stateValue;
         BitWriter writer( std::move( _listStateScratch ) );
@@ -386,24 +386,24 @@ namespace sw
         _listStateScratch   = writer.releaseBytes();
         if ( bWritten == false )
         {
-            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range (type %#) - not published", entityID, value._typeID );
+            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range (type %#) - not published", netObjectID, value._typeID );
             return;
         }
-        MMONetObject entity;
-        entity._listState  = _listStateScratch;
-        entity._position   = value._position;
-        entity._entityID   = entityID;
-        entity._typeID     = value._typeID;
-        entity._importance = importance;
-        _replicator.setNetObject( entity );
-        _mapPublished[entityID] = value;
+        MMONetObject netObject;
+        netObject._listState   = _listStateScratch;
+        netObject._position    = value._position;
+        netObject._netObjectID = netObjectID;
+        netObject._typeID      = value._typeID;
+        netObject._importance  = importance;
+        _replicator.setNetObject( netObject );
+        _mapPublished[netObjectID] = value;
         ++_stats._publishCount;
     }
 
-    void HubServerLink::removePublishedEntity( uint32 entityID )
+    void HubServerLink::removePublishedEntity( uint32 netObjectID )
     {
-        if ( _mapPublished.erase( entityID ) != 0 )
-            _replicator.removeNetObject( entityID );
+        if ( _mapPublished.erase( netObjectID ) != 0 )
+            _replicator.removeNetObject( netObjectID );
     }
 
     // ------------------------------------------------------------------------------

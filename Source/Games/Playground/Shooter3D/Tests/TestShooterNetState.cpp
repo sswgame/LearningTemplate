@@ -1,4 +1,4 @@
-// ShooterNetStateTest — 슈터의 복제 상태(적 엔티티 · 소유자 상태)는 칸 선언(`PROPERTY( Replicated, … )`)이 바이트를 정한다.
+// ShooterNetStateTest — 슈터의 복제 상태(적 복제 객체 · 소유자 상태)는 칸 선언(`PROPERTY( Replicated, … )`)이 바이트를 정한다.
 // 쓰고 읽으면 양자화 간격 안에서 같은 값이고, 선언 범위 밖 · 깨진 바이트는 읽기가 거절한다(nogpu, 에셋 없음).
 // ShooterNetPawnTest — 네트워크 몸이 세션의 수명을 따른다(연결 없음).
 #include "pch.h"
@@ -46,7 +46,7 @@ SW_TEST_CASE( ShooterNetStateTest, EnemyStateRoundTripsWithinQuantizationStep )
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( badPhase, badWriter ) );
 }
 
-/** @brief [ShooterNetStateTest] 남의 몸 상태는 양자화 간격 안에서 돌아오고, 없는 무기 슬롯은 쓰지 않는다. 몸과 적의 엔티티 번호는 겹치지 않는다. */
+/** @brief [ShooterNetStateTest] 남의 몸 상태는 양자화 간격 안에서 돌아오고, 없는 무기 슬롯은 쓰지 않는다. 몸과 적의 복제 객체 번호는 겹치지 않는다. */
 SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
 {
     ShooterPawnNetState sent;
@@ -67,10 +67,10 @@ SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
     sent._weaponIndex = 3;
     BitWriter badWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( sent, badWriter ) );
-    SW_EXPECT_TRUE( ShooterNetPawnComponent::kPawnEntityID + ShooterNetPawnComponent::kMaxSeat <= ShooterNetPawnComponent::kEnemyEntityIDBase );
+    SW_EXPECT_TRUE( ShooterNetPawnComponent::kPawnNetObjectID + ShooterNetPawnComponent::kMaxSeat <= ShooterNetPawnComponent::kEnemyNetObjectIDBase );
 }
 
-/** @brief [ShooterNetStateTest] 소유자 상태는 걸음 상태 · 서버 판정 결과 · 내 몸의 엔티티를 한 선언으로 왕복하고, 잘린 바이트는 읽지 않는다. */
+/** @brief [ShooterNetStateTest] 소유자 상태는 걸음 상태 · 서버 판정 결과 · 내 몸의 복제 객체를 한 선언으로 왕복하고, 잘린 바이트는 읽지 않는다. */
 SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
 {
     ShooterOwnerNetState sent;
@@ -79,7 +79,7 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
     sent._move._bOnGround     = SW_FALSE;
     sent._confirmedHitCount   = 17;
     sent._killCount           = 9;
-    sent._pawnEntityID        = ShooterNetPawnComponent::kPawnEntityID + 1u;
+    sent._pawnNetObjectID     = ShooterNetPawnComponent::kPawnNetObjectID + 1u;
     sent._bOut                = SW_TRUE;
     sent._health              = 62.5f;
     vector<uint8> bytes;
@@ -92,7 +92,7 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
     SW_EXPECT_EQUAL( sent._move._bOnGround, received._move._bOnGround );
     SW_EXPECT_EQUAL( sent._confirmedHitCount, received._confirmedHitCount );
     SW_EXPECT_EQUAL( sent._killCount, received._killCount );
-    SW_EXPECT_EQUAL( sent._pawnEntityID, received._pawnEntityID );
+    SW_EXPECT_EQUAL( sent._pawnNetObjectID, received._pawnNetObjectID );
     SW_EXPECT_EQUAL( sent._bOut, received._bOut );
     SW_EXPECT_EQUAL( sent._health, received._health );
 

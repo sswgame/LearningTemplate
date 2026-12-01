@@ -202,7 +202,7 @@ namespace sw
     class HubSimulation final
     {
     public:
-        /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 엔티티 id 로 쓰므로 범위는 `PlaygroundNetIDs` 표가 나눠 준다. */
+        /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `PlaygroundNetIDs` 표가 나눠 준다. */
         static constexpr uint32 kPlacementIDBase = PlaygroundNetIDs::kHubPlacementIDs._first;
         static constexpr uint32 kMaxPlacement    = PlaygroundNetIDs::kHubPlacementIDs.getCount();
         static constexpr int32  kMaxLevelStep    = 64;

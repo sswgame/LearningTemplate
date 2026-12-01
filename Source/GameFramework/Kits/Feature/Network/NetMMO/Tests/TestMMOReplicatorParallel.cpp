@@ -63,7 +63,7 @@ namespace
             SW_EXPECT_TRUE( StreamingCellGrid::tryCreate( cellGridDef, cellGrid ) );
             SW_EXPECT_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid ) );
             server.setTaskManager( pTaskManager, 1 );
-            const auto placeEntities = [&server]( uint32 tick )
+            const auto placeNetObjects = [&server]( uint32 tick )
             {
                 for ( uint32 index = 0; index < 600; ++index )
                 {
@@ -73,8 +73,8 @@ namespace
                         index, 1, 1.0f + static_cast<float32>( index % 3 ) } );
                 }
             };
-            placeEntities( 0 );
-            // 관찰자마다 자기 엔티티(1000 + n)가 맵 위 다른 자리에서 천천히 움직인다.
+            placeNetObjects( 0 );
+            // 관찰자마다 자기 복제 객체(1000 + n)가 맵 위 다른 자리에서 천천히 움직인다.
             for ( int32 index = 0; index < kClientCount; ++index )
             {
                 server.setObserver( index, 1000u + static_cast<uint32>( index ) );
@@ -85,7 +85,7 @@ namespace
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
                 if ( tick % 4 == 0 )
-                    placeEntities( tick );
+                    placeNetObjects( tick );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
                     server.setNetObject( MMONetObject{

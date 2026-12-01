@@ -108,7 +108,7 @@ namespace sw
                 const HubAvatarAgent&                    agent = pHub->getClient().getAgent();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel, agent._shownExperience,
-                                           agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize, pHub->getClient().getView().getEntityCount() );
+                                           agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize, pHub->getClient().getView().getNetObjectCount() );
                 outReply = string( replyBuilder.view() );
                 SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", outReply.c_str() );
                 return true;
@@ -182,21 +182,21 @@ namespace sw
                 return hub.getClient().isActive() && hub.getClient().getAgent()._resultCount > 0;
             }
 
-            [[nodiscard]] static bool readVisibleEntities( const HubSimulationComponent& hub, float64& outValue )
+            [[nodiscard]] static bool readVisibleNetObjects( const HubSimulationComponent& hub, float64& outValue )
             {
-                outValue = static_cast<float64>( hub.getClient().getView().getEntityCount() );
+                outValue = static_cast<float64>( hub.getClient().getView().getNetObjectCount() );
                 return hub.getClient().isActive();
             }
 
             /** @brief 첫 짐승(`HubSimulation::kPlacementIDBase`)의 복제된 체력입니다. 보이지 않거나 쓰러졌으면 값이 없습니다. */
             [[nodiscard]] static bool readFirstCreatureHealth( const HubSimulationComponent& hub, float64& outValue )
             {
-                const MMONetObject* pEntity = hub.getClient().isActive() ? hub.getClient().getView().findNetObject( HubSimulation::kPlacementIDBase ) : nullptr;
-                if ( pEntity == nullptr )
+                const MMONetObject* pNetObject = hub.getClient().isActive() ? hub.getClient().getView().findNetObject( HubSimulation::kPlacementIDBase ) : nullptr;
+                if ( pNetObject == nullptr )
                     return false;
-                BitReader         reader( pEntity->_listState.data(), static_cast<int32>( pEntity->_listState.size() ) );
-                HubEntityNetState state;
-                if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok || state._typeID != HubEntityType::kCreature )
+                BitReader         reader( pNetObject->_listState.data(), static_cast<int32>( pNetObject->_listState.size() ) );
+                HubNetObjectState state;
+                if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok || state._typeID != HubNetObjectType::kCreature )
                     return false;
                 outValue = static_cast<float64>( state._stateValue );
                 return true;
@@ -273,8 +273,8 @@ namespace sw
     SW_AUTOMATION_COMPONENT_WATCH( hubPartySize, "Hub.PartySize", "Party size the server last sent (1 alone)", HubSimulationComponent, &HubSimulationComponentDevInternal::readPartySize, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( hubResultCount, "Hub.ResultCount", "Action results the server sent", HubSimulationComponent, &HubSimulationComponentDevInternal::readResultCount, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( hubLastResult, "Hub.LastResult", "HubActionResult name of the last action result the server sent", HubSimulationComponent, &HubSimulationComponentDevInternal::readLastResult, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( hubVisibleEntities, "Hub.VisibleEntities", "Creatures, herbs and avatars the MMO replication shows this client", HubSimulationComponent,
-                                   &HubSimulationComponentDevInternal::readVisibleEntities, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( hubVisibleNetObjects, "Hub.VisibleNetObjects", "Creatures, herbs and avatars the MMO replication shows this client", HubSimulationComponent,
+                                   &HubSimulationComponentDevInternal::readVisibleNetObjects, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( hubFirstCreatureHealth, "Hub.FirstCreatureHealth", "Replicated health of creature 100000 (no value while felled or unseen)", HubSimulationComponent,
                                    &HubSimulationComponentDevInternal::readFirstCreatureHealth, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( hubAttackReady, "Hub.AttackReady", "1 once the world's server clock is past the attack cooldown the server last sent", HubSimulationComponent,

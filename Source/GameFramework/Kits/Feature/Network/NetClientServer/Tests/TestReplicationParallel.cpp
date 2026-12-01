@@ -32,13 +32,13 @@ namespace
         class StripedPolicy final : public IReplicationPolicy
         {
         public:
-            bool isRelevant( int32 connectionID, const NetObjectState& entity ) const override
+            bool isRelevant( int32 connectionID, const NetObjectState& netObject ) const override
             {
-                return ( entity._entityID + static_cast<uint32>( connectionID ) ) % 3 != 0;
+                return ( netObject._netObjectID + static_cast<uint32>( connectionID ) ) % 3 != 0;
             }
-            float32 computePriority( int32 connectionID, const NetObjectState& entity ) const override
+            float32 computePriority( int32 connectionID, const NetObjectState& netObject ) const override
             {
-                return static_cast<float32>( ( entity._entityID * 7u + static_cast<uint32>( connectionID ) * 13u ) % 31u );
+                return static_cast<float32>( ( netObject._netObjectID * 7u + static_cast<uint32>( connectionID ) * 13u ) % 31u );
             }
         };
 
@@ -85,11 +85,11 @@ namespace
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
                 server.beginTick( tick );
-                for ( uint32 entityID = 0; entityID < 120; ++entityID )
+                for ( uint32 netObjectID = 0; netObjectID < 120; ++netObjectID )
                 {
                     BitWriter writer;
-                    writer.writeVarUint( ( entityID * 31u + tick * ( entityID % 5u ) ) % 1000u );
-                    server.setNetObject( entityID, test::kArrIndexedTestType[entityID % 4u], writer.getBytes() );
+                    writer.writeVarUint( ( netObjectID * 31u + tick * ( netObjectID % 5u ) ) % 1000u );
+                    server.setNetObject( netObjectID, test::kArrIndexedTestType[netObjectID % 4u], writer.getBytes() );
                 }
                 server.endTick();
                 server.sendSnapshots();

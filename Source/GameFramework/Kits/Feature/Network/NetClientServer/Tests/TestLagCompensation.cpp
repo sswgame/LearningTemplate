@@ -22,7 +22,7 @@ namespace
                 record._position         = float3{ static_cast<float32>( tick ), 0.0f, 10.0f };
                 record._radius           = radius;
                 record._height           = height;
-                record._entityID         = kWalkerID;
+                record._netObjectID      = kWalkerID;
                 history.record( tick, listRecord );
             }
         }
@@ -136,7 +136,7 @@ SW_TEST_CASE( LagCompensationTest, AbsentAndTeleportedBodiesFollowTheDisplayRule
     vector<LagRecord>       listBody;
     LagRecord&              body = listBody.emplace_back();
     body._position               = float3{ 0.0f, 0.0f, 10.0f };
-    body._entityID               = 1;
+    body._netObjectID            = 1;
     history.record( 0, listNobody ); // 틱 1 에 생겨난다
     history.record( 1, listBody );
     history.record( 2, listBody );

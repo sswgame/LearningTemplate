@@ -174,7 +174,7 @@ namespace sw
         , _bReplica{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _enemyNetIDAllocator.restore( ShooterNetPawnComponent::kEnemyEntityIDBase ); // 그 아래 번호는 자리마다의 몸 엔티티 몫이다
+        _enemyNetIDAllocator.restore( ShooterNetPawnComponent::kEnemyNetObjectIDBase ); // 그 아래 번호는 자리마다의 몸 복제 객체 몫이다
     }
 
     ShooterGameModeComponent::~ShooterGameModeComponent() = default;
@@ -793,10 +793,10 @@ namespace sw
         EnemyRecord record;
         record._object         = pObject->getHandle();
         record._spawnID        = request._spawnID;
-        record._netEntityID    = _enemyNetIDAllocator.allocate();
+        record._netObjectID    = _enemyNetIDAllocator.allocate();
         record._appearanceSeed = seed;
         record._kindIndex      = kindIndex;
-        pEnemy->setNetEntityID( record._netEntityID );
+        pEnemy->setNetObjectID( record._netObjectID );
         _listEnemy.push_back( record );
     }
 
@@ -841,10 +841,10 @@ namespace sw
         if ( pAppearance != nullptr )
             pAppearance->setPreset( kind._preset.key(), replica._appearanceSeed );
         pEnemy->launchReplica( getOwner()->getHandle(), replica._position, replica._yaw );
-        pEnemy->setNetEntityID( replica._netEntityID );
+        pEnemy->setNetObjectID( replica._netObjectID );
         EnemyRecord record;
         record._object         = pObject->getHandle();
-        record._netEntityID    = replica._netEntityID;
+        record._netObjectID    = replica._netObjectID;
         record._appearanceSeed = replica._appearanceSeed;
         record._kindIndex      = replica._kindIndex;
         _listEnemy.push_back( record );
@@ -867,7 +867,7 @@ namespace sw
             const EnemyRecord&            record  = _listEnemy[enemyIndex];
             GameObject*                   pObject = pManager->resolveGameObject( record._object );
             ShooterEnemyComponent*        pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-            const ShooterReplicatedEnemy* pSample = VectorUtil::findBy<&ShooterReplicatedEnemy::_netEntityID>( _listReplicaSample, record._netEntityID );
+            const ShooterReplicatedEnemy* pSample = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _listReplicaSample, record._netObjectID );
             if ( pEnemy == nullptr || pSample == nullptr )
             {
                 // 스냅샷에서 빠졌다(서버에서 쓰러졌거나 관심 영역 밖) — 복제 모습은 시체를 남기지 않는다.
@@ -884,7 +884,7 @@ namespace sw
             view._position       = pSample->_position;
             view._radius         = pEnemy->getRadius();
             view._height         = pEnemy->getHeight();
-            view._netEntityID    = record._netEntityID;
+            view._netObjectID    = record._netObjectID;
             view._appearanceSeed = record._appearanceSeed;
             view._yaw            = pSample->_yaw;
             view._phase          = pSample->_phase;
@@ -893,16 +893,16 @@ namespace sw
         }
         for ( const ShooterReplicatedEnemy& sample : _listReplicaSample )
         {
-            const bool bSpawned = VectorUtil::findBy<&EnemyRecord::_netEntityID>( _listEnemy, sample._netEntityID ) != nullptr;
-            const bool bPending = VectorUtil::findBy<&ShooterReplicatedEnemy::_netEntityID>( _listPendingReplica, sample._netEntityID ) != nullptr;
+            const bool bSpawned = VectorUtil::findBy<&EnemyRecord::_netObjectID>( _listEnemy, sample._netObjectID ) != nullptr;
+            const bool bPending = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _listPendingReplica, sample._netObjectID ) != nullptr;
             if ( bSpawned == false && bPending == false )
                 _listPendingReplica.push_back( sample );
         }
     }
 
-    GameObjectHandle ShooterGameModeComponent::findEnemyObject( uint32 netEntityID ) const
+    GameObjectHandle ShooterGameModeComponent::findEnemyObject( uint32 netObjectID ) const
     {
-        const EnemyRecord* const pRecord = VectorUtil::findBy<&EnemyRecord::_netEntityID>( _listEnemy, netEntityID );
+        const EnemyRecord* const pRecord = VectorUtil::findBy<&EnemyRecord::_netObjectID>( _listEnemy, netObjectID );
         return pRecord != nullptr ? pRecord->_object : GameObjectHandle{};
     }
 
@@ -955,7 +955,7 @@ namespace sw
             view._position       = pEnemy->getPosition();
             view._radius         = pEnemy->getRadius();
             view._height         = pEnemy->getHeight();
-            view._netEntityID    = record._netEntityID;
+            view._netObjectID    = record._netObjectID;
             view._appearanceSeed = record._appearanceSeed;
             view._yaw            = pEnemy->getYaw();
             view._phase          = pEnemy->getPhase();
