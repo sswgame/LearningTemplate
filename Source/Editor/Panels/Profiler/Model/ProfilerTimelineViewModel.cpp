@@ -28,7 +28,7 @@ namespace sw::editor
         , _listCallFrame{}
         , _listCallFrameBegin{}
         , _callTreeFrameEnd{ 0 }
-        , _callTreeOrderTime{ -1.0 }
+        , _callTreeOrderTime{ MonotonicNanoseconds::min() }
         , _bTimelineFrozen{ SW_FALSE }
         , _bTimelineZoomed{ SW_FALSE }
         , _bCallTreeFrozen{ SW_FALSE }
@@ -268,7 +268,7 @@ namespace sw::editor
         _callTreeFrameEnd = 0;
     }
 
-    void ProfilerTimelineViewModel::updateCallTree( const ProfilerTimeline& timeline, float64 nowSeconds )
+    void ProfilerTimelineViewModel::updateCallTree( const ProfilerTimeline& timeline, MonotonicNanoseconds now )
     {
         // 프레임 수는 Timeline 탭과 같이 쓴다. 창 크기가 바뀌었으면 처음부터 다시 채운다.
         if ( _callTree.getFrameCapacity() != _frameCount )
@@ -289,12 +289,12 @@ namespace sw::editor
             _callTree.addFrame( _listCallFrame );
             _callTreeFrameEnd = _listCallFrameBegin[beginIndex + 1];
         }
-        const bool bOrderDue            = Duration::fromSeconds( nowSeconds - _callTreeOrderTime ) >= kCallTreeOrderInterval;
+        const bool bOrderDue            = now - _callTreeOrderTime >= kCallTreeOrderInterval;
         const bool bFirstRootsAvailable = _callTree.getRoots().empty() && _callTree.getFrameCount() > 0;
         if ( bOrderDue || bFirstRootsAvailable )
         {
             _callTree.refreshOrder();
-            _callTreeOrderTime = nowSeconds;
+            _callTreeOrderTime = now;
         }
     }
 } // namespace sw::editor

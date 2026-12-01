@@ -13,6 +13,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/TimePoint.h"
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
@@ -182,9 +183,9 @@ namespace sw::editor
         void setCallTreeFrozen( bool bFrozen ) { _bCallTreeFrozen = bFrozen ? SW_TRUE : SW_FALSE; }
         /**
          * @brief 끝난 마지막 프레임을 호출 트리에 더하고, 정렬 주기가 되었으면 순서를 다시 짓습니다. Freeze 면 프레임 수만 맞춥니다.
-         * @param nowSeconds 지금 시각(초). 정렬 주기를 잰다.
+         * @param now 지금 시각. 정렬 주기를 잰다.
          */
-        void                          updateCallTree( const ProfilerTimeline& timeline, float64 nowSeconds );
+        void                          updateCallTree( const ProfilerTimeline& timeline, MonotonicNanoseconds now );
         const ProfilerCallTreeWindow& getCallTree() const { return _callTree; }
 
     private:
@@ -209,7 +210,7 @@ namespace sw::editor
         vector<ProfilerTimelineThread> _listCallFrame;       ///< 호출 트리에 더할 한 프레임의 사건(다시 쓰는 버퍼)
         vector<uint64>                 _listCallFrameBegin;  ///< 호출 트리에 아직 더하지 않은 프레임 시작 시각(다시 쓰는 버퍼)
         uint64                         _callTreeFrameEnd;    ///< 호출 트리에 마지막으로 더한 프레임의 끝(같으면 새 프레임이 없다)
-        float64                        _callTreeOrderTime;   ///< 호출 트리의 정렬을 마지막으로 다시 지은 시각(초)
+        MonotonicNanoseconds           _callTreeOrderTime;   ///< 호출 트리의 정렬을 마지막으로 다시 지은 시각(`min()` 이면 아직 없다)
         uint8                          _bTimelineFrozen : 1; ///< Freeze 상태다. 녹화는 계속하고 화면만 멈춘다
         uint8                          _bTimelineZoomed : 1; ///< 사용자가 확대하거나 이동했다. 아니면 보이는 범위가 수집한 구간을 따라간다
         uint8                          _bCallTreeFrozen : 1; ///< 호출 트리를 다시 합치지 않는다

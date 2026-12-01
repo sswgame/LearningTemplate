@@ -172,7 +172,7 @@ namespace sw
         , _deferredUnloadQueue{ kMaxDeferredUnloadBatchCount }
         , _shadowCopySerials{}
         , _cascadePhases{}
-        , _buildFinishedSeconds{ 0.0 }
+        , _buildFinished{ MonotonicNanoseconds::min() }
         , _openMode{ openMode }
         , _completedReloadCount{ 0 }
         , _bReloadGraphBroken{ SW_FALSE }
@@ -415,8 +415,8 @@ namespace sw
             }
             else
             {
-                if ( _buildFinishedSeconds == 0.0 )
-                    _buildFinishedSeconds = MonotonicClock::nowSeconds(); // 대기 구간의 시작 — 디바운스 · 리로드 잡음을 지나 연쇄가 시작할 때까지
+                if ( _buildFinished == MonotonicNanoseconds::min() )
+                    _buildFinished = MonotonicClock::now(); // 대기 구간의 시작 — 디바운스 · 리로드 잡음을 지나 연쇄가 시작할 때까지
                 if ( event._moduleName.empty() == false && _mapModule.find( event._moduleName ) != _mapModule.end() )
                     triggerReload( event._moduleName );
             }
@@ -443,8 +443,8 @@ namespace sw
             {
                 _seenBuildToken      = std::move( currentToken );
                 _bBuildMarkerPending = SW_TRUE;
-                if ( _buildFinishedSeconds == 0.0 )
-                    _buildFinishedSeconds = MonotonicClock::nowSeconds(); // 바깥 빌드의 끝 — 연쇄 시작까지의 대기 구간을 잰다
+                if ( _buildFinished == MonotonicNanoseconds::min() )
+                    _buildFinished = MonotonicClock::now(); // 바깥 빌드의 끝 — 연쇄 시작까지의 대기 구간을 잰다
             }
         }
 
@@ -1147,11 +1147,11 @@ namespace sw
 
     void ModuleHotReloadManager::reloadCascade( const vector<string>& listSubgraphName )
     {
-        const float64 startSeconds    = MonotonicClock::nowSeconds();
-        const uint32  completedBefore = _completedReloadCount;
-        _cascadePhases                = ModuleReloadPhases{};
-        _cascadePhases._waitMs        = _buildFinishedSeconds > 0.0 ? ( startSeconds - _buildFinishedSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) : 0.0;
-        _buildFinishedSeconds         = 0.0;
+        const MonotonicNanoseconds start           = MonotonicClock::now();
+        const uint32               completedBefore = _completedReloadCount;
+        _cascadePhases                             = ModuleReloadPhases{};
+        _cascadePhases._waitMs                     = _buildFinished != MonotonicNanoseconds::min() ? ( start - _buildFinished ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) : 0.0;
+        _buildFinished                             = MonotonicNanoseconds::min();
         if ( runCascade( listSubgraphName ) == false )
             return;
         HotReloadTrackerSubsystem* const pTracker = engine::areEngineSubsystemsBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr;
@@ -1160,7 +1160,7 @@ namespace sw
         const bool bSucceeded = _completedReloadCount > completedBefore;
         for ( const string& moduleName : listSubgraphName )
             pTracker->record( HotReloadKind::Module, moduleName, bSucceeded ? ReloadResult::Reloaded : ReloadResult::Failed, "the module swap failed - see the ModuleHotReloadManager log" );
-        pTracker->recordElapsed( HotReloadKind::Module, ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        pTracker->recordElapsed( HotReloadKind::Module, MonotonicClock::now() - start );
         pTracker->recordModulePhases( _cascadePhases );
         SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases._waitMs, _cascadePhases._prepareMs,
                         _cascadePhases._suspendMs, _cascadePhases._commitMs );
@@ -1180,10 +1180,10 @@ namespace sw
         SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( listOrder.size() ) );
 
         const float64         msPerSecond = static_cast<float64>( constant::time::kMillisecondsPerSecond );
-        float64               phaseStart  = MonotonicClock::nowSeconds();
+        Stopwatch             phaseWatch;
         vector<PreparedEntry> listPrepared;
         const bool            bPrepared = prepareCascade( listOrder, listPrepared );
-        _cascadePhases._prepareMs       = ( MonotonicClock::nowSeconds() - phaseStart ) * msPerSecond;
+        _cascadePhases._prepareMs       = phaseWatch.getElapsed().toSeconds() * msPerSecond;
         if ( bPrepared == false )
         {
             abortPrepared( listPrepared, 0 );
@@ -1192,10 +1192,10 @@ namespace sw
 
         // 배치 직전 콜백의 거절은 적용 전 실패다. 아무것도 언로드하지 않았으니 새 라이브러리만 버리고 옛 라이브러리로 계속 돈다.
         // 나중에 더한 것(바깥 층)부터 부르고 처음 거절에서 멈춘다. 콜백이 자기 구독을 놓아도 그 항목은 순회가 끝난 뒤 빠진다.
-        phaseStart                 = MonotonicClock::nowSeconds();
+        phaseWatch.restart();
         const bool bCommitAccepted = _onBeforeCommitBatch.broadcastUntilReverse( []( bool bAccepted )
         { return bAccepted == false; }, listOrder ) == false;
-        _cascadePhases._suspendMs  = ( MonotonicClock::nowSeconds() - phaseStart ) * msPerSecond;
+        _cascadePhases._suspendMs  = phaseWatch.getElapsed().toSeconds() * msPerSecond;
         if ( bCommitAccepted == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeReloadRefusedBefore", "Cascade reload refused before the first commit — keeping the previous modules" );
@@ -1204,9 +1204,9 @@ namespace sw
         }
 
         _deferredUnloadQueue.beginBatch();
-        phaseStart               = MonotonicClock::nowSeconds();
+        phaseWatch.restart();
         const bool bCommitted    = commitCascade( listPrepared );
-        _cascadePhases._commitMs = ( MonotonicClock::nowSeconds() - phaseStart ) * msPerSecond;
+        _cascadePhases._commitMs = phaseWatch.getElapsed().toSeconds() * msPerSecond;
         if ( bCommitted == false )
             return true;
 

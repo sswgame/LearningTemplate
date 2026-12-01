@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetStatsReport.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h"
 
@@ -61,7 +62,7 @@ namespace sw::editor
         EditorNetProfilerSeries      _series{};
         NetStatsReport               _lastReport{};
         vector<EditorNetReplicaRate> _listReplicaRate{}; ///< 마지막 두 보고의 복제 셈 차(앞 보고가 없으면 비어 있다)
-        float64                      _lastTimeSeconds{ 0.0 };
+        MonotonicNanoseconds         _lastTime{};
         uint32                       _seenReportCount{ 0 }; ///< 세션이 받은 보고 수 가운데 이미 넣은 것(`EditorNetPlayProcessStatus::_statsReportCount`)
         bool                         _bHasReport{ false };
     };
@@ -80,9 +81,9 @@ namespace sw::editor
         EditorNetProfilerHistory();
 
         /** @brief 간격이 지났으면 돌고 있는 프로세스마다 `net.stats` 를 묻고, 세션에 새로 온 보고를 표본으로 넣습니다. */
-        void update( EditorNetPlaySessionSubsystem& session, float64 nowSeconds );
+        void update( EditorNetPlaySessionSubsystem& session, MonotonicNanoseconds now );
         /** @brief 프로세스 @p processIndex 의 보고 하나를 표본으로 넣습니다. 그 프로세스의 슬롯이 없으면 늘립니다. */
-        void ingest( int32 processIndex, const NetStatsReport& report, float64 timeSeconds );
+        void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
         void clear();
 
         int32                         getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
@@ -96,7 +97,7 @@ namespace sw::editor
 
     private:
         vector<EditorNetProfilerTrack> _listTrack;
-        float64                        _lastQuerySeconds;
+        MonotonicNanoseconds           _lastQuery;
         uint16                         _sessionPort;  ///< `_listTrack` 이 맞춰진 세션(포트)
         uint8                          _bQueried : 1; ///< 이 세션에 한 번이라도 물었다
     };

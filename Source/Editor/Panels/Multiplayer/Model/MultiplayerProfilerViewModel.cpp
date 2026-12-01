@@ -59,7 +59,7 @@ namespace sw::editor
                 EditorNetProfilerHistory& history = getHistory();
                 pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
                 {
-                    history.update( *pSession, MonotonicClock::nowSeconds() );
+                    history.update( *pSession, MonotonicClock::now() );
                     return false; // 시한까지 모은다
                 } );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -91,7 +91,7 @@ namespace sw::editor
 
     void MultiplayerProfilerViewModel::update()
     {
-        MultiplayerProfilerViewModelInternal::getHistory().update( MultiplayerSessionViewModel::getSession(), MonotonicClock::nowSeconds() );
+        MultiplayerProfilerViewModelInternal::getHistory().update( MultiplayerSessionViewModel::getSession(), MonotonicClock::now() );
     }
 
     void MultiplayerProfilerViewModel::gather( optional<int32> targetIndex, bool bAllProcessKinds, bool bSentKinds, MultiplayerProfilerViewState& outState )
