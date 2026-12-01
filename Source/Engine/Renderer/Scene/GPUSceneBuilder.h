@@ -430,12 +430,23 @@ namespace sw
                 const uint64 flagKey    = ( static_cast<uint64>( _bReverseCulling ) << 8 ) | _bStaticShadowCaster;
                 return Hash::compute<HashAlgorithm::Local>( _pMesh, sectionKey, _pMaterial, _pInstance, _permutationHash, flagKey );
             }
-            /** @brief 불투명 그리기 순서(띠 → 차례)가 @p other 보다 앞서면 true 입니다. 나누기 정렬의 앞 두 키와 같은 규칙입니다(`rebuildPartitionTables`). */
-            bool isDrawnBefore( const SortKey& other ) const
+            /**
+             * @brief 나누기 정렬의 순위 앞 키(띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자)로 @p other 와 견줍니다. 앞이면 음수, 뒤면 양수, 같으면 0 입니다.
+             * @details 0 이면 순서는 순위(머티리얼 · 메시 · 인스턴스를 처음 쓴 칸)가 정한다(`SortEntry::isDrawnBefore`).
+             */
+            int32 compareStateOrder( const SortKey& other ) const
             {
                 if ( _drawBand != other._drawBand )
-                    return _drawBand < other._drawBand;
-                return _renderQueue < other._renderQueue;
+                    return _drawBand < other._drawBand ? -1 : 1;
+                if ( _renderQueue != other._renderQueue )
+                    return _renderQueue < other._renderQueue ? -1 : 1;
+                if ( _permutationHash != other._permutationHash )
+                    return _permutationHash < other._permutationHash ? -1 : 1;
+                if ( _bReverseCulling != other._bReverseCulling )
+                    return _bReverseCulling < other._bReverseCulling ? -1 : 1;
+                if ( _bStaticShadowCaster != other._bStaticShadowCaster )
+                    return _bStaticShadowCaster < other._bStaticShadowCaster ? -1 : 1;
+                return 0;
             }
         };
 
@@ -515,16 +526,9 @@ namespace sw
              */
             static bool isDrawnBefore( const SortEntry& entryA, const SortEntry& entryB )
             {
-                if ( entryA._key._drawBand != entryB._key._drawBand )
-                    return entryA._key._drawBand < entryB._key._drawBand;
-                if ( entryA._key._renderQueue != entryB._key._renderQueue )
-                    return entryA._key._renderQueue < entryB._key._renderQueue;
-                if ( entryA._key._permutationHash != entryB._key._permutationHash )
-                    return entryA._key._permutationHash < entryB._key._permutationHash;
-                if ( entryA._key._bReverseCulling != entryB._key._bReverseCulling )
-                    return entryA._key._bReverseCulling < entryB._key._bReverseCulling;
-                if ( entryA._key._bStaticShadowCaster != entryB._key._bStaticShadowCaster )
-                    return entryA._key._bStaticShadowCaster < entryB._key._bStaticShadowCaster;
+                const int32 stateOrder = entryA._key.compareStateOrder( entryB._key );
+                if ( stateOrder != 0 )
+                    return stateOrder < 0;
                 if ( entryA._materialRank != entryB._materialRank )
                     return entryA._materialRank < entryB._materialRank;
                 if ( entryA._meshRank != entryB._meshRank )

@@ -595,6 +595,8 @@ namespace sw
             _listScratchBatchInfo[argIndex]._uvDensity           = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
             _listScratchBatchInfo[argIndex]._meanEdgeLength      = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
             // 투명은 압축한 뒤 GPU 가 깊이순으로 다시 정렬한다. 한 워크그룹에 안 담기는 큰 배치는 여러 디스패치로 정렬한다.
+            // 불투명은 정렬하지 않아 배치 안 차례가 웨이브의 원자 연산 차례를 따른다(gpu_cull.hlsl appendVisible, 실행마다 다를 수 있다). 깊이 판정이 덮지 못하는 것은
+            // 같은 깊이의 겹친 인스턴스뿐이라 언리얼 FInstanceCullingContext 처럼 차례를 지키는 압축(블록 접두 합 패스)은 순서가 그림을 바꾸는 배치에만 쓴다 — 여기서는 투명이 그 몫이다.
             GPUBatchSortMode sortMode = GPUBatchSortMode::None;
             if ( infoBatch._blendMode == BlendMode::Transparent )
                 sortMode = ( infoBatch._instanceCount <= kGPUSortMaxElements ) ? GPUBatchSortMode::OneGroup : GPUBatchSortMode::MultiPass;
