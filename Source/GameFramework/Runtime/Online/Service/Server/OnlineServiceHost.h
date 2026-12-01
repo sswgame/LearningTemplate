@@ -179,8 +179,8 @@ namespace sw
         int64                 _requestRefillMsPerAccount{ 100 };
         int32                 _requestBurstPerRemote{ 0 }; ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
         int64                 _requestRefillMsPerRemote{ 500 };
-        int64                 _helloTimeoutMs{ 5000 };       ///< 연결이 Hello 를 끝내야 하는 기한. 넘으면 닫는다(열기만 하고 슬롯을 잡는 연결을 막는다)
-        int32                 _maxConnectionsPerRemote{ 0 }; ///< 필수(온라인 서버 설정) — 주소(IP)마다 동시 연결 상한. 넘는 연결은 바로 닫는다. 한 주소에서 많이 붙이는 부하 봇은 올린다
+        Duration              _helloTimeout{ Duration::fromSeconds( 5 ) }; ///< 연결이 Hello 를 끝내야 하는 기한. 넘으면 닫는다(열기만 하고 슬롯을 잡는 연결을 막는다)
+        int32                 _maxConnectionsPerRemote{ 0 };               ///< 필수(온라인 서버 설정) — 주소(IP)마다 동시 연결 상한. 넘는 연결은 바로 닫는다. 한 주소에서 많이 붙이는 부하 봇은 올린다
         /**
          * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.
          * @details 저장소 대기열(SQL 워커 큐)은 상한이 없어 로그인 폭주가 원장 · 우편 · 거래를 뒤에 세웠다(감사 O-3). 서비스마다 상한을 두면 대기열 길이가 서비스 수 × 상한으로 묶인다.
@@ -289,7 +289,7 @@ namespace sw
         {
             uint64    _remoteKey{ 0 };
             AccountID _accountID{ kInvalidAccountID };
-            int64     _openedMs{ 0 }; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeoutMs`)의 기준
+            int64     _openedMs{ 0 }; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeout`)의 기준
             uint8     _bHelloDone{ SW_FALSE };
             uint8     _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
             uint8     _bClosing{ SW_FALSE };       ///< 주소별 상한이나 Hello 기한으로 닫는 중 — 요청을 받지 않는다
@@ -331,7 +331,7 @@ namespace sw
         bool                  sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
         void                  dispatchServerBusMessage( const ServerBusMessage& message );
         void                  notifyAccountLeft( AccountID accountID );
-        /** @brief Hello 를 `_helloTimeoutMs` 안에 끝내지 않은 연결을 닫습니다. `update` 가 부르며 `kHelloSweepIntervalMs` 마다 한 번 표를 돈다. */
+        /** @brief Hello 를 `_helloTimeout` 안에 끝내지 않은 연결을 닫습니다. `update` 가 부르며 `kHelloSweepInterval` 마다 한 번 표를 돈다. */
         void closeExpiredHelloConnections();
 
     private:

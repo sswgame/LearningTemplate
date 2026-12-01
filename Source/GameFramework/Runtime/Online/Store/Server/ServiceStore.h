@@ -550,15 +550,15 @@ namespace sw
         }
         /** @brief 새 일을 받지 않고, 돌지 못한 일은 닫힌 연결로 돌려 완료 큐에 넣습니다(그 쓰기는 사라진다 — 먼저 `drain` 한다). 그 뒤 `pollCompletions` 한 번으로 모두 거둘 수 있습니다. */
         virtual void shutdown() = 0;
-        /** @brief 멈추기 전에 남은 일을 기다리는 최대 시간(밀리초)입니다 — 저장소에 닿지 못하는 종료가 끝없이 서지 않게 한다. */
-        static constexpr int64 kStopDrainMilliseconds = 10000;
-        /** @brief 서비스 종료 대기(`flushUntilIdle`)의 시간 제한(ms)입니다. 넘기면 남은 작업은 호출부가 실패로 정리한다. */
-        static constexpr int64 kShutdownWaitMilliseconds = 5000;
-        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간(ms)입니다. */
-        static constexpr int64 kIdlePollSleepMilliseconds = 1;
+        /** @brief 멈추기 전에 남은 일을 기다리는 최대 시간입니다 — 저장소에 닿지 못하는 종료가 끝없이 서지 않게 한다. */
+        static constexpr Duration kStopDrain = Duration::fromSeconds( 10 );
+        /** @brief 서비스 종료 대기(`flushUntilIdle`)의 시간 제한입니다. 넘기면 남은 작업은 호출부가 실패로 정리한다. */
+        static constexpr Duration kShutdownWait = Duration::fromSeconds( 5 );
+        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간입니다. */
+        static constexpr Duration kIdlePollSleep = Duration::fromMilliseconds( 1 );
 
         /**
-         * @brief @p isIdle() 이 true 가 되거나 시간 제한(`kShutdownWaitMilliseconds`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
+         * @brief @p isIdle() 이 true 가 되거나 시간 제한(`kShutdownWait`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
          * @details 걸음마다 @p onPoll() 을 먼저 부른 뒤 `pollCompletions` 를 부르고, 회수한 것이 없으면 1 ms 쉰다.
          *          @p onPoll 은 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증 등)가 넘긴다. 남은 작업의 정리와 오류 로그는 호출부가 한다.
          */
@@ -566,12 +566,12 @@ namespace sw
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
         {
             // 저장소 스레드의 실제 완료를 기다린다. 가짜 시각(ManualClock)으로 재면 걸린 일이 끝나지 않을 때 영영 돈다.
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kShutdownWaitMilliseconds ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kShutdownWait );
             while ( isIdle() == false && deadline.isExpired() == false )
             {
                 onPoll();
                 if ( pollCompletions() == 0 )
-                    SystemMonotonicClock::sleep( Duration::fromMilliseconds( kIdlePollSleepMilliseconds ) );
+                    SystemMonotonicClock::sleep( kIdlePollSleep );
             }
         }
         /** @brief 저장소 완료만 회수하는 `flushUntilIdle` 입니다. */

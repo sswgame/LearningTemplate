@@ -838,25 +838,25 @@ namespace sw
         { applyHistoryWrite( write._bCommitted == SW_TRUE, messageCount - write._rejectedCount, write._rejectedCount, listIndexKey, completion ); } );
     }
 
-    ServiceTTLRule ChatLogic::makeTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ChatLogic::makeTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = ChatLogicInternal::getHistoryTable();
         rule._ttlIndexTable   = ChatLogicInternal::getHistoryIndexTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &ChatLogicInternal::readHistoryTimeMs;
         rule._pBackfillSource = make_shared<ChatHistoryBackfillSource>();
         rule._backfillVersion = 0;
         return rule;
     }
 
-    ServiceTTLRule ChatLogic::makeSenderTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ChatLogic::makeSenderTTLRule( Duration expireAfter )
     {
         // 백필은 없다 — 색인보다 먼저 쓴 기록은 보낸 사람 줄이 없고, 기록 TTL(같은 기간)이 지운다
         ServiceTTLRule rule;
         rule._table         = ChatLogicInternal::getSenderTable();
         rule._ttlIndexTable = ChatLogicInternal::getSenderIndexTable();
-        rule._expireAfterMs = expireAfterMs;
+        rule._expireAfter   = expireAfter;
         rule._pfnReadTime   = &ChatLogicInternal::readSenderTimeMs;
         return rule;
     }

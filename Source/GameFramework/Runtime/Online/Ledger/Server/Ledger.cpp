@@ -596,12 +596,12 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    ServiceTTLRule Ledger::makeJournalTTLRule( int64 retentionMs )
+    ServiceTTLRule Ledger::makeJournalTTLRule( Duration retention )
     {
         ServiceTTLRule rule;
         rule._table           = getJournalTable();
         rule._ttlIndexTable   = LedgerInternal::getJournalExpiryTable();
-        rule._expireAfterMs   = retentionMs;
+        rule._expireAfter     = retention;
         rule._pfnReadTime     = &LedgerInternal::readJournalTimeMs;
         rule._pfnStageErase   = &LedgerInternal::stageJournalErase;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&LedgerInternal::readJournalTimeMs>();

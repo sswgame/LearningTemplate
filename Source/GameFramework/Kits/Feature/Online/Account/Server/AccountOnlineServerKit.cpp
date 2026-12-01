@@ -102,7 +102,7 @@ namespace sw
                         .and_then( [&]
                 { return exposeAccount( context, entry, kitConfig ); } )
                         .and_then( [&]
-                { return addTTLRule( context, entry, LoginStoreLogic::makeSessionTTLRule( kitConfig._expiredSessionTTL.getExpireAfterMs() ), kitConfig._expiredSessionTTL ); } );
+                { return addTTLRule( context, entry, LoginStoreLogic::makeSessionTTLRule( kitConfig._expiredSessionTTL.getExpireAfter() ), kitConfig._expiredSessionTTL ); } );
                 if ( assembled.has_value() == false )
                     shutdown();
                 return assembled;
