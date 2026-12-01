@@ -38,25 +38,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Auto Play", DisplayName = "Cycle Seconds", Tooltip = "Length of one walk, break and place cycle", Min = 0.1 )
-        Duration _cycleSeconds;
+        Duration _cycleSeconds{ Duration::fromSeconds( 12 ) };
         PROPERTY( Category = "Auto Play", DisplayName = "Turn Right Rate", Tooltip = "Yaw speed in the first half of the cycle", Units = "rad/s" )
-        float32 _turnRightRate;
+        float32 _turnRightRate{ 0.25f };
         PROPERTY( Category = "Auto Play", DisplayName = "Turn Left Rate", Tooltip = "Yaw speed in the second half of the cycle", Units = "rad/s" )
-        float32 _turnLeftRate;
+        float32 _turnLeftRate{ -0.15f };
         PROPERTY( Category = "Auto Play", DisplayName = "Look Down Pitch", Tooltip = "Pitch held while walking (negative looks down)" )
-        Radians _lookDownPitch;
+        Radians _lookDownPitch{ Radians::fromRadians( -0.35f ) };
         PROPERTY( Category = "Auto Play", DisplayName = "Break Start", Tooltip = "Time in the cycle at which Break is held", Min = 0.0, Units = s )
-        float32 _breakStart;
+        float32 _breakStart{ 3.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Break End", Tooltip = "Time in the cycle at which Break is released", Min = 0.0, Units = s )
-        float32 _breakEnd;
+        float32 _breakEnd{ 6.5f };
         PROPERTY( Category = "Auto Play", DisplayName = "Place At", Tooltip = "Time in the cycle at which one block is placed", Min = 0.0, Units = s )
-        float32 _placeAt;
+        float32 _placeAt{ 9.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Focus Distance", Tooltip = "Distance to the point looked at (turns the control rotation toward it)", Min = 0.0, Units = m )
-        float32 _focusDistance;
+        float32 _focusDistance{ 10.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Walk Look Ahead", Tooltip = "Distance to the walk target, set again ahead every tick", Min = 0.0, Units = m )
-        float32 _walkLookAhead;
+        float32 _walkLookAhead{ 4.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Block Look Ahead", Tooltip = "Distance ahead checked for a blocking block", Min = 0.0, Units = m )
-        float32 _blockLookAhead;
+        float32 _blockLookAhead{ 0.6f };
 
         SW_TRANSIENT float32 _timer; ///< 행동 주기를 측정하는 시간(감각이 판이 도는 판단마다 더한다)
     };

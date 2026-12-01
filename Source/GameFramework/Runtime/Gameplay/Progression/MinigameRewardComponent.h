@@ -120,15 +120,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Reward", DisplayName = "Effects", Tooltip = "Result value name to effect on this object; a value missing from every table is an error" )
-        vector<MinigameRewardEffect> _listReward;
+        vector<MinigameRewardEffect> _listReward{};
         PROPERTY( Category = "Reward", DisplayName = "Player State", Tooltip = "Object that holds the player's wallet, reputation and quest log (the player controller object); needed by the tables below" )
-        GameObjectHandle _playerState;
+        GameObjectHandle _playerState{};
         PROPERTY( Category = "Reward", DisplayName = "Currencies", Tooltip = "Result value name to currency added to the player's wallet" )
-        vector<MinigameRewardCurrency> _listCurrency;
+        vector<MinigameRewardCurrency> _listCurrency{};
         PROPERTY( Category = "Reward", DisplayName = "Reputation", Tooltip = "Result value name to faction reputation of the player" )
-        vector<MinigameRewardReputation> _listReputation;
+        vector<MinigameRewardReputation> _listReputation{};
         PROPERTY( Category = "Reward", DisplayName = "Quests", Tooltip = "Result value name to quest objective of the player's quest log" )
-        vector<MinigameRewardQuest> _listQuest;
+        vector<MinigameRewardQuest> _listQuest{};
 
         Subscription _finishedSubscription; ///< `MinigameSubsystem::onFinished` 구독(플레이 시작에 걸고 끝에 푼다)
         DevCounter   _appliedCount;         ///< 준 보상 수

@@ -174,29 +174,7 @@ namespace sw
 namespace sw
 {
     ShooterPlayerComponent::ShooterPlayerComponent()
-        : _spawnPosition{ 0.0f, 0.0f, -16.0f }
-        , _bodyPrefab{}
-        , _listWeaponID{}
-        , _eyeHeight{ 1.6f }
-        , _maxHealth{ 100.0f }
-        , _regenDelaySeconds{ Duration::fromSeconds( 4 ) }
-        , _regenPerSecond{ 6.0f }
-        , _downSeconds{ Duration::fromMilliseconds( 2500 ) }
-        , _shotImpulse{ 30.0f }
-        , _meleeDamage{ 25.0f }
-        , _meleeImpulse{ 40.0f }
-        , _meleeReach{ 2.2f }
-        , _meleeRadius{ 0.15f }
-        , _meleeArc{ Radians::fromRadians( 1.4f ) }
-        , _meleeDurationSeconds{ Duration::fromMilliseconds( 250 ) }
-        , _hitEffectLifetimeSeconds{ Duration::fromMilliseconds( 120 ) }
-        , _bodyDecalReach{ 2.5f }
-        , _tracerLifetimeSeconds{ Duration::fromMilliseconds( 70 ) }
-        , _muzzleFlashColor{ 4.0f, 2.8f, 0.8f, 1.0f }
-        , _landSound{}
-        , _hitEnemySound{}
-        , _hitCoverSound{}
-        , _arrWeapon{}
+        : _arrWeapon{}
         , _healthMachine{}
         , _weaponSockets{}
         , _listPendingShot{}

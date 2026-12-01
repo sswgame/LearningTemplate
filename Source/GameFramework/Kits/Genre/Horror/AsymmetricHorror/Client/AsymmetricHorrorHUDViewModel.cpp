@@ -8,13 +8,6 @@ namespace sw
 {
     AsymmetricHorrorHUDViewModel::AsymmetricHorrorHUDViewModel()
         : UIViewModel{}
-        , _remainingGenerators{ 0 }
-        , _activityRatio{ 0.0f }
-        , _heartbeat{ 0.0f }
-        , _skillCheckVisibility{ WidgetVisibility::Collapsed }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _drawVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

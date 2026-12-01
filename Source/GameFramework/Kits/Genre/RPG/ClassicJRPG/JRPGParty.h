@@ -190,7 +190,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<JRPGMember> _listMember;
+        vector<JRPGMember> _listMember{};
         SW_TRANSIENT NotificationBuffer<JRPGPartyEvent> _eventBuffer;
         SW_TRANSIENT string                             _equipLayout;
         const JRPGCatalog*                              _pCatalog;

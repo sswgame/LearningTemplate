@@ -175,9 +175,6 @@ namespace sw
 {
     GridPanel::GridPanel()
         : PanelWidget{}
-        , _listColumn{}
-        , _listRow{}
-        , _cellSpacing{}
         , _listArrangedColumnSize{}
         , _listArrangedRowSize{}
         , _outOfRangeCellCount{ 0 }

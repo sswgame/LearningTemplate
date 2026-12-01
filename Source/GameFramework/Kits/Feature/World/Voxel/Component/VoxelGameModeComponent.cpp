@@ -33,15 +33,7 @@ namespace sw
 namespace sw
 {
     VoxelGameModeComponent::VoxelGameModeComponent()
-        : _autoPlayPrefab{}
-        , _player{}
-        , _terrain{}
-        , _chunkCountX{ 0 }
-        , _chunkCountZ{ 0 }
-        , _residentChunkRadius{ 0 }
-        , _chunkLoadsPerFrame{ 0 }
-        , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
-        , _pCatalog{}
+        : _pCatalog{}
         , _world{}
         , _autoPlayController{}
         , _centerChunkX{ 0 }

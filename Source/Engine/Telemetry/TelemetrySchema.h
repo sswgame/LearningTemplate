@@ -55,9 +55,9 @@ namespace sw
         TelemetryFieldDef();
 
         PROPERTY( Required )
-        hashed_string _name;
+        hashed_string _name{};
         PROPERTY( Required )
-        TelemetryFieldKind _type;
+        TelemetryFieldKind _type{ TelemetryFieldKind::String };
         PROPERTY()
         uint8 _bRequired : 1; ///< 적지 않으면 선택 칸이다
     };

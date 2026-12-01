@@ -67,6 +67,6 @@ namespace sw
         const MetroidvaniaCatalog*      _pCatalog;
         SW_TRANSIENT PlatformerSettings _baseSettings;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listAbility; ///< 얻은 순서
+        vector<hashed_string> _listAbility{}; ///< 얻은 순서
     };
 } // namespace sw

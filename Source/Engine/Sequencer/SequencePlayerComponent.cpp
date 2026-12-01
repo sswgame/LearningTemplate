@@ -41,16 +41,7 @@ namespace sw
 namespace sw
 {
     SequencePlayerComponent::SequencePlayerComponent()
-        : _sequencePath{}
-        , _listBinding{}
-        , _framesPerSecond{ 30.0f }
-        , _playRate{ 1.0f }
-        , _loopMode{ LoopMode::Once }
-        , _playerMovement{ SequencePlayerMovement::Free }
-        , _confineTarget{}
-        , _confineCenter{}
-        , _confineRadius{ 0.0f }
-        , _bAutoPlay{ SW_TRUE }
+        : _bAutoPlay{ SW_TRUE }
         , _bHideHUD{ SW_FALSE }
         , _bSkippable{ SW_FALSE }
         , _bAllowFastForward{ SW_FALSE }

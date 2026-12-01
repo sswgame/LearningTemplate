@@ -89,14 +89,7 @@ namespace sw
     }
 
     GrabberComponent::GrabberComponent()
-        : _holdOffset{ 0.0f, 1.0f, 0.6f }
-        , _held{}
-        , _heldBodyType{ PhysicsBodyType::Dynamic }
-        , _grabButton{}
-        , _grabbableTags{}
-        , _reach{ 1.5f }
-        , _throwSpeed{ 0.0f }
-        , _fallback{}
+        : _fallback{}
         , _grabIndex{}
         , _listTagged{}
         , _unloadSubscription{}

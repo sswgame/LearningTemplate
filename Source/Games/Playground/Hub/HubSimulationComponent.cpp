@@ -18,9 +18,7 @@
 namespace sw
 {
     HubSimulationComponent::HubSimulationComponent()
-        : _rules{}
-        , _interestGrid{}
-        , _pServer{}
+        : _pServer{}
         , _client{}
         , _linkSessionSerial{ 0 }
         , _bRulesValid{ SW_FALSE }

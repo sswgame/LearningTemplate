@@ -30,9 +30,7 @@
 namespace sw
 {
     DestructionNetSessionComponent::DestructionNetSessionComponent()
-        : _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) }
-        , _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }
-        , _session{}
+        : _session{}
         , _hashSubscription{}
     {
         setCanEverTick( true );

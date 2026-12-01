@@ -34,27 +34,7 @@ namespace sw
 namespace sw
 {
     MountMovementComponent::MountMovementComponent()
-        : _sprintButton{}
-        , _gaitParameter{}
-        , _turnParameter{}
-        , _walkSpeed{ 1.8f }
-        , _trotSpeed{ 4.0f }
-        , _canterSpeed{ 7.0f }
-        , _gallopSpeed{ 11.0f }
-        , _acceleration{ 6.0f }
-        , _deceleration{ 9.0f }
-        , _idleTurnRate{ 1.5f }
-        , _walkTurnRate{ 2.0f }
-        , _trotTurnRate{ 1.8f }
-        , _canterTurnRate{ 1.4f }
-        , _gallopTurnRate{ 1.0f }
-        , _bUseRootMotion{ false }
-        , _inertia{}
-        , _forwardSpeed{ 0.0f }
-        , _facingYaw{ 0.0f }
-        , _sprintIndex{}
-        , _gait{ MountGait::Idle }
-        , _maxGait{ MountGait::Gallop }
+        : _sprintIndex{}
         , _netPosition{}
         , _bGallopAllowed{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }

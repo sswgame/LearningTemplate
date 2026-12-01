@@ -104,21 +104,21 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rudder", DisplayName = "Max Rudder Angle", Min = 0.0, Max = 85.9, Tooltip = "Rudder angle at full helm" )
-        Radians _maxRudderAngle;
+        Radians _maxRudderAngle{ Radians::fromRadians( 0.6f ) };
         PROPERTY( Category = "Rudder", DisplayName = "Rudder Force", Min = 0.0, Meta = "Units=N*s/m", Tooltip = "Side force at the rudder per m/s of forward speed through the water at a 90 degree rudder" )
-        float32 _rudderForce;
+        float32 _rudderForce{ 150.0f };
         PROPERTY( Category = "Rudder", DisplayName = "Rudder Position", Units = m, Tooltip = "Where the rudder pushes, body local (the stern: negative z)" )
-        float3 _rudderPosition;
+        float3 _rudderPosition{ 0.0f, -0.3f, -2.8f };
         PROPERTY( Category = "Propulsion", DisplayName = "Engine Thrust", Min = 0.0, Units = N, Tooltip = "Oars or engine force along the bow at full throttle (0: none)" )
-        float32 _engineThrust;
+        float32 _engineThrust{ 0.0f };
         PROPERTY( Category = "Propulsion", DisplayName = "Sail Area", Min = 0.0, Meta = "Units=m2", Tooltip = "Sail area (0: no sail)" )
-        float32 _sailArea;
+        float32 _sailArea{ 0.0f };
         PROPERTY( Category = "Propulsion", DisplayName = "Sail Efficiency", Tooltip = "Apparent wind angle off the stern (0 = running before the wind, pi = head to wind) -> force coefficient" )
-        FloatCurve _sailEfficiency;
+        FloatCurve _sailEfficiency{};
         PROPERTY( Category = "Water", DisplayName = "Water Drag", Min = 0.0, Meta = "Units=N*s/m", Tooltip = "Drag per m/s through the water along the hull axes: x side (keel), y vertical, z forward" )
-        float3 _waterDrag;
+        float3 _waterDrag{ 3000.0f, 3000.0f, 150.0f };
         PROPERTY( Category = "Water", DisplayName = "Yaw Drag", Min = 0.0, Meta = "Units=N*m*s/rad", Tooltip = "Turning drag per rad/s about the up axis while in the water" )
-        float32 _yawDrag;
+        float32 _yawDrag{ 2000.0f };
 
         SW_TRANSIENT BoatHelmInput _input;
         SW_TRANSIENT BoatState     _state;

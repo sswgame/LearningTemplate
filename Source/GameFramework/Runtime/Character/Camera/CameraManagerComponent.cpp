@@ -27,12 +27,7 @@
 namespace sw
 {
     CameraManagerComponent::CameraManagerComponent()
-        : _viewTarget{}
-        , _defaultBlend{}
-        , _localPlayerIndex{ 0 }
-        , _cycleAction{}
-        , _cycleRole{ CameraRole::Custom }
-        , _previousTarget{}
+        : _previousTarget{}
         , _pendingView{}
         , _pendingViewMulticast{}
         , _pendingViewID{ 0 }

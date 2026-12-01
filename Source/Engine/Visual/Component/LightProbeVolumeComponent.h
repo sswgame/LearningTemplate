@@ -125,7 +125,7 @@ namespace sw
         PROPERTY( Category = "Light Probe", DisplayName = "Spacing", Min = 0.1, Tooltip = "Target distance between neighbouring probes", Units = m )
         float32 _spacing;
         PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes asset path (written by the probe bake)" )
-        AssetRef<LightProbeGrid> _probeDataPath;
+        AssetRef<LightProbeGrid> _probeDataPath{};
         PROPERTY( Category = "Light Probe Bake", DisplayName = "Samples Per Probe", Min = 16, Max = 65536, Tooltip = "Uniform sphere rays each probe casts while baking" )
         uint32 _bakeSampleCount;
         PROPERTY( Category = "Light Probe Bake", DisplayName = "Bounce Albedo", Min = 0.0, Max = 1.0, Tooltip = "Reflectance assumed for every surface a bake ray hits" )
@@ -141,9 +141,9 @@ namespace sw
         PROPERTY( Category = "Light Probe Realtime", DisplayName = "Blend", Min = 0.01, Max = 1.0, Tooltip = "Share of a fresh result mixed into the stored probe (1 replaces it)" )
         float32 _realtimeBlend;
         PROPERTY( Category = "Light Probe Realtime", DisplayName = "Sky Occlusion", Min = 0.0, Max = 1.0, Tooltip = "How strongly the probes' sky visibility darkens the specular sky ambient inside the volume (0 keeps it)" )
-        float32 _realtimeSkyOcclusion;
+        float32 _realtimeSkyOcclusion{ 0.0f };
         PROPERTY( Category = "Light Probe Realtime", DisplayName = "Emissive Intensity", Min = 0.0, Tooltip = "Scale on emissive meshes (material _emissiveColor) a probe ray hits (0 ignores emission)" )
-        float32 _realtimeEmissiveIntensity;
+        float32 _realtimeEmissiveIntensity{ 0.0f };
 
         SW_TRANSIENT LightProbeGrid _probeData;         ///< 읽은 베이크 데이터(비었으면 베이크하지 않았거나 읽지 못했다)
         SW_TRANSIENT uint32         _probeDataRevision; ///< `_probeData` 를 바꿀 때마다 오른다(`getProbeDataRevision`)

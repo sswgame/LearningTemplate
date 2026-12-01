@@ -40,11 +40,6 @@ namespace sw
         , _random{}
         , _listGhost{}
         , _eventBuffer{}
-        , _strobeCharge{ 0.0f }
-        , _surgeGauge{ 0.0f }
-        , _suctionTarget{ 0 }
-        , _ghostIDAllocator{}
-        , _vacuumStage{ 0 }
     {
     }
 

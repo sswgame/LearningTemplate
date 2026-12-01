@@ -29,16 +29,6 @@ namespace sw
 {
     FarmFieldViewComponent::FarmFieldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
-        , _soilPrefab{}
-        , _cropPrefab{}
-        , _grassSoilColor{}
-        , _tilledSoilColor{}
-        , _wateredSoilColor{}
-        , _witheredCropColor{}
-        , _cameraRig{}
-        , _cameraFollow{ 0.4f }
-        , _listCropModel{}
-        , _listDefaultGrowingModel{}
         , _listTileObject{}
         , _tintCache{}
         , _listCropLook{}

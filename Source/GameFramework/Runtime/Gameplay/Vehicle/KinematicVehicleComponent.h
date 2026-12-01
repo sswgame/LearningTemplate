@@ -95,17 +95,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Vehicle", DisplayName = "Tuning", Required, Tooltip = "Vehicle tuning data (*.vehicle.xml): mass, drive, resistances, handling modules" )
-        AssetRef<KinematicVehicleSettings> _tuning;
+        AssetRef<KinematicVehicleSettings> _tuning{};
         PROPERTY( Category = "Vehicle", DisplayName = "Rail", Tooltip = "Object with the spline the rail module rides (rail tuning only)" )
-        GameObjectHandle _rail;
+        GameObjectHandle _rail{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Drift Button", Tooltip = "Intent button held to drift" )
-        hashed_string _driftButton;
+        hashed_string _driftButton{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Boost Button", Tooltip = "Intent button that fires a nitro" )
-        hashed_string _boostButton;
+        hashed_string _boostButton{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Jump Button", Tooltip = "Intent button that hops" )
-        hashed_string _jumpButton;
+        hashed_string _jumpButton{};
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
-        bool _bUsePhysicsGround;
+        bool _bUsePhysicsGround{ true };
 
         SW_CODEC_STATE KinematicVehicleMotor _motor;
         SW_CODEC_STATE DeferredStateRestore  _restore; ///< 튜닝을 읽기 전에 받은 복원 바이트

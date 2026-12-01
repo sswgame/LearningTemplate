@@ -8,15 +8,6 @@ namespace sw
 {
     MechArenaHUDViewModel::MechArenaHUDViewModel()
         : UIViewModel{}
-        , _healthRatio{ 1.0f }
-        , _boostRatio{ 1.0f }
-        , _ammo{ 0 }
-        , _playerGauge{ 0 }
-        , _enemyGauge{ 0 }
-        , _overheatVisibility{ WidgetVisibility::Collapsed }
-        , _destroyedVisibility{ WidgetVisibility::Collapsed }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

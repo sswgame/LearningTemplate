@@ -53,38 +53,38 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Member Name", Tooltip = "Localization key (the source text when the table has no entry)" )
-        string _memberName;
+        string _memberName{};
         PROPERTY( DisplayName = "Target Name", Tooltip = "Localization key (the source text when the table has no entry)" )
-        string _targetName;
+        string _targetName{};
         PROPERTY( DisplayName = "Member HP" )
-        int32 _memberHP;
+        int32 _memberHP{ 0 };
         PROPERTY( DisplayName = "Member Max HP" )
-        int32 _memberMaxHP;
+        int32 _memberMaxHP{ 0 };
         PROPERTY( DisplayName = "Member MP" )
-        int32 _memberMP;
+        int32 _memberMP{ 0 };
         PROPERTY( DisplayName = "Target HP" )
-        int32 _targetHP;
+        int32 _targetHP{ 0 };
         PROPERTY( DisplayName = "Gold" )
-        int32 _gold;
+        int32 _gold{ 0 };
         PROPERTY( DisplayName = "Leader Attack" )
-        int32 _leaderAttack;
+        int32 _leaderAttack{ 0 };
         PROPERTY( DisplayName = "Timing Ratio" )
-        float32 _timingRatio;
+        float32 _timingRatio{ 0.0f };
         PROPERTY( DisplayName = "Timing Visibility" )
-        WidgetVisibility _timingVisibility;
+        WidgetVisibility _timingVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Swing Visibility" )
-        WidgetVisibility _swingVisibility;
+        WidgetVisibility _swingVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Block Visibility" )
-        WidgetVisibility _blockVisibility;
+        WidgetVisibility _blockVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Explore Visibility" )
-        WidgetVisibility _exploreVisibility;
+        WidgetVisibility _exploreVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Rest Visibility" )
-        WidgetVisibility _restVisibility;
+        WidgetVisibility _restVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Battle Visibility" )
-        WidgetVisibility _battleVisibility;
+        WidgetVisibility _battleVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Victory Visibility" )
-        WidgetVisibility _victoryVisibility;
+        WidgetVisibility _victoryVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Defeat Visibility" )
-        WidgetVisibility _defeatVisibility;
+        WidgetVisibility _defeatVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

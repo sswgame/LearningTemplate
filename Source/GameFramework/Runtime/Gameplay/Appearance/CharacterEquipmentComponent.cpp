@@ -39,9 +39,6 @@ namespace sw
         , _equipment{}
         , _bag{}
         , _pendingStateBytes{}
-        , _bagSlotCount{ 16 }
-        , _bagMaxWeight{ 0.0f }
-        , _pickupPrefab{}
         , _bStarted{ SW_FALSE }
         , _itemReceiverPort{}
     {

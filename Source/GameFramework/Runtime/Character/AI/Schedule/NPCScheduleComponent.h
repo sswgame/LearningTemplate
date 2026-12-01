@@ -31,7 +31,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NPCScheduleComponent();
+        NPCScheduleComponent()           = default;
         ~NPCScheduleComponent() override = default;
 
         const hashed_string& getNPCID() const { return _npcID.key(); }
@@ -42,6 +42,6 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "AI", DisplayName = "NPC ID", Tooltip = "NPC id in the schedule catalog" )
-        CatalogKey<NPCScheduleDef> _npcID;
+        CatalogKey<NPCScheduleDef> _npcID{};
     };
 } // namespace sw

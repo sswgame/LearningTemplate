@@ -186,26 +186,26 @@ namespace sw
     private:
         SW_TRANSIENT RespawnRules _rules;
         PROPERTY( RuntimeState )
-        vector<int32> _listUses; ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
+        vector<int32> _listUses{}; ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
         PROPERTY( RuntimeState )
-        float3 _deathPosition;
+        float3 _deathPosition{};
         PROPERTY( RuntimeState )
-        float3 _pendingPosition;
+        float3 _pendingPosition{};
         PROPERTY( RuntimeState )
-        hashed_string _pendingPointID;
+        hashed_string _pendingPointID{};
         PROPERTY( RuntimeState )
-        float32 _deathYaw;
+        float32 _deathYaw{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _pendingYaw;
+        float32                  _pendingYaw{ 0.0f };
         SW_CODEC_STATE Countdown _delay;  ///< 손 본문
         SW_CODEC_STATE Countdown _choice; ///< 손 본문
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _cursor; ///< 다음에 시도할 정책 항목 자리
+        int32 _cursor{ 0 }; ///< 다음에 시도할 정책 항목 자리
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _choiceEntry; ///< 고르기 단계를 연 `PlayerChoice` 항목(−1 이면 없음)
+        int32 _choiceEntry{ constant::invalid_index::kInt32 }; ///< 고르기 단계를 연 `PlayerChoice` 항목(−1 이면 없음)
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _pendingEntry; ///< 고른 자리를 낸 정책 항목(−1 이면 아직 고르지 않음)
+        int32 _pendingEntry{ constant::invalid_index::kInt32 }; ///< 고른 자리를 낸 정책 항목(−1 이면 아직 고르지 않음)
         PROPERTY( RuntimeState )
-        RespawnPhase _phase;
+        RespawnPhase _phase{ RespawnPhase::Alive };
     };
 } // namespace sw

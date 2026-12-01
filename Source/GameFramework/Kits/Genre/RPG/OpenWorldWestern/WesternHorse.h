@@ -119,7 +119,7 @@ namespace sw
     private:
         SW_TRANSIENT NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<hashed_string>     _listAbility; ///< 지금 단계까지 열린 능력
+        vector<hashed_string>     _listAbility{}; ///< 지금 단계까지 열린 능력
         SW_CODEC_STATE RegenGauge _health;
         SW_CODEC_STATE RegenGauge _stamina;
         SW_CODEC_STATE GameRandom _random;
@@ -127,20 +127,20 @@ namespace sw
         const ItemCatalog*        _pItemCatalog; ///< 먹이 조각
         const WesternHorseDef*    _pDef;
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
-        float32 _healthCore;
+        float32 _healthCore{ kCoreMax };
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
-        float32 _staminaCore;
+        float32 _staminaCore{ kCoreMax };
         PROPERTY( RuntimeState )
-        LevelProgress _bond; ///< 유대 단계다. 레벨 L 은 카탈로그 단계의 L − 1 번째다(`WesternCatalog::getBondCurve`)
+        LevelProgress _bond{}; ///< 유대 단계다. 레벨 L 은 카탈로그 단계의 L − 1 번째다(`WesternCatalog::getBondCurve`)
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _bondXPCarry; ///< 아직 1이 안 된 유대 경험치(타기는 초당 소수로 쌓인다)
+        float32 _bondXPCarry{ 0.0f }; ///< 아직 1이 안 된 유대 경험치(타기는 초당 소수로 쌓인다)
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _fear;
+        float32 _fear{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _hoursSinceBrush;
+        float32 _hoursSinceBrush{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bRidden;
+        uint8 _bRidden{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bGalloping; ///< 이번 `update` 앞에 질주했다(코어가 더 줄어든다)
+        uint8 _bGalloping{ SW_FALSE }; ///< 이번 `update` 앞에 질주했다(코어가 더 줄어든다)
     };
 } // namespace sw

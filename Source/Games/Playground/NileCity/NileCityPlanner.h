@@ -138,8 +138,8 @@ namespace sw
     private:
         SW_CODEC_STATE vector<PlanStep> _listStep;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _nextStep;
+        int32 _nextStep{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _skippedCount;
+        int32 _skippedCount{ 0 };
     };
 } // namespace sw

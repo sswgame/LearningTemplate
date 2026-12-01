@@ -17,12 +17,7 @@
 namespace sw
 {
     SurfaceChannelDef::SurfaceChannelDef()
-        : _name{}
-        , _decayPerSecond{ 0.0f }
-        , _washPerSecond{ 0.0f }
-        , _maxValue{ 1.0f }
-        , _maskResolution{ 0 }
-        , _bClip{ SW_FALSE }
+        : _bClip{ SW_FALSE }
     {
     }
 

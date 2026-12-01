@@ -10,14 +10,6 @@ namespace sw
 {
     FightingHUDViewModel::FightingHUDViewModel()
         : UIViewModel{}
-        , _playerHealthRatio{ 1.0f }
-        , _opponentHealthRatio{ 1.0f }
-        , _playerRounds{ 0 }
-        , _opponentRounds{ 0 }
-        , _secondsRemaining{ 0 }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
-        , _drawVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

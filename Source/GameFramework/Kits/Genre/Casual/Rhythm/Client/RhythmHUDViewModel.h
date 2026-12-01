@@ -51,16 +51,16 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Score" )
-        int32 _score;
+        int32 _score{ 0 };
         PROPERTY( DisplayName = "Combo" )
-        int32 _combo;
+        int32 _combo{ 0 };
         PROPERTY( DisplayName = "Accuracy" )
-        int32 _accuracy;
+        int32 _accuracy{ 0 };
         PROPERTY( DisplayName = "Life Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _lifeRatio;
+        float32 _lifeRatio{ 0.0f };
         PROPERTY( DisplayName = "Cleared Visibility" )
-        WidgetVisibility _clearedVisibility;
+        WidgetVisibility _clearedVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Failed Visibility" )
-        WidgetVisibility _failedVisibility;
+        WidgetVisibility _failedVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

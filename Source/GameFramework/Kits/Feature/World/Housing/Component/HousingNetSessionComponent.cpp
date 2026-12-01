@@ -17,8 +17,7 @@
 namespace sw
 {
     HousingNetSessionComponent::HousingNetSessionComponent()
-        : _maxRequestsPerTick{ 8 }
-        , _server{}
+        : _server{}
         , _client{}
         , _locateCaller{}
         , _listPlot{}

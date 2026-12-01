@@ -15,8 +15,7 @@
 namespace sw
 {
     MountInteractionComponent::MountInteractionComponent()
-        : _interactButton{}
-        , _interactIndex{}
+        : _interactIndex{}
     {
         setCanEverTick( true );
     }

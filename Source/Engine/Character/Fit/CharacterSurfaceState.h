@@ -46,15 +46,15 @@ namespace sw
         SurfaceChannelDef();
 
         PROPERTY( Required )
-        hashed_string _name;
+        hashed_string _name{};
         PROPERTY( Min = 0.0 )
-        float32 _decayPerSecond;
+        float32 _decayPerSecond{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Extra decay per second while the body is under water, scaled by how deep it is (0 = water does not wash this channel: wounds, tears)" )
-        float32 _washPerSecond; ///< 물이 씻는 빠르기(초당, 완전히 잠겼을 때) — 흙 · 피만 쓰고 상처 · 찢김은 0 으로 보존한다
+        float32 _washPerSecond{ 0.0f }; ///< 물이 씻는 빠르기(초당, 완전히 잠겼을 때) — 흙 · 피만 쓰고 상처 · 찢김은 0 으로 보존한다
         PROPERTY( Name = "max", Min = 0.0001 )
-        float32 _maxValue;
+        float32 _maxValue{ 1.0f };
         PROPERTY( Max = 4096 )
-        uint16 _maskResolution;
+        uint16 _maskResolution{ 0 };
         PROPERTY()
         uint8 _bClip : 1; ///< 머티리얼이 알파로 잘라 구멍을 낸다(찢김)
     };

@@ -6,9 +6,6 @@ namespace sw
 {
     ActionCombatRoomHUDViewModel::ActionCombatRoomHUDViewModel()
         : UIViewModel{}
-        , _gateLockedVisibility{ WidgetVisibility::Collapsed }
-        , _clearedVisibility{ WidgetVisibility::Collapsed }
-        , _defeatedVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

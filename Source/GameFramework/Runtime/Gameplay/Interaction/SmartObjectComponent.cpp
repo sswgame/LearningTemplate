@@ -86,9 +86,7 @@ namespace sw
     }
 
     SmartObjectComponent::SmartObjectComponent()
-        : _smartObjectID{}
-        , _catalogPath{}
-        , _listClaimant{}
+        : _listClaimant{}
         , _slots{}
         , _mutex{}
         , _catalogReload{}

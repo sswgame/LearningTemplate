@@ -131,9 +131,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Socket", DisplayName = "Return Blend", Tooltip = "Curve and length of the blend from the released transform back to the socket" )
-        BlendCurveDef _returnBlend;
+        BlendCurveDef _returnBlend{};
         PROPERTY( Category = "Socket", DisplayName = "State", ReadOnly, Transient )
-        SocketBindingState _state;
+        SocketBindingState _state{ SocketBindingState::ReleasedAnimated };
 
         SW_TRANSIENT float4x4         _socketInHolder;
         SW_TRANSIENT float4x4         _returnFrom;

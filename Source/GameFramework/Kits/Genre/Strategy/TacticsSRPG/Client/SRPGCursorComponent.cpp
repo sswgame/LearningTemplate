@@ -38,20 +38,6 @@ namespace sw
     SRPGCursorComponent::SRPGCursorComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&SRPGCursorComponent::updateCursor, &SRPGCursorComponent::submitInput>() )
         , _moveAction{ CommonInputActions::kMove }
-        , _confirmAction{}
-        , _endTurnAction{}
-        , _cubePrefab{}
-        , _spherePrefab{}
-        , _tileHalfExtent{ 0.48f, 0.05f, 0.48f }
-        , _tileColor{}
-        , _unitRadius{ 0.35f }
-        , _unitHeight{ 0.4f }
-        , _playerColor{}
-        , _selectedColor{}
-        , _enemyColor{}
-        , _cursorHalfExtent{ 0.5f, 0.02f, 0.5f }
-        , _cursorHeight{ 0.05f }
-        , _cursorColor{}
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}

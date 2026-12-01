@@ -5,7 +5,6 @@
 namespace sw
 {
     AudioAmbientEmitterComponent::AudioAmbientEmitterComponent()
-        : _volume{}
     {
         // 영역 소리는 벽을 넘어 번진다 — 레이캐스트 가림은 기본으로 끈다.
         setOcclusion( false );

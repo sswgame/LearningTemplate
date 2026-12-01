@@ -103,13 +103,13 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Combatant> _listCombatant;
+        vector<Combatant> _listCombatant{};
         PROPERTY( RuntimeState )
-        vector<int32>             _listRoundQueue; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
+        vector<int32>             _listRoundQueue{}; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
         SW_CODEC_STATE GameRandom _random;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _round;
+        int32 _round{ 0 };
         PROPERTY( RuntimeState )
-        TurnOrderMode _mode;
+        TurnOrderMode _mode{ TurnOrderMode::Rounds };
     };
 } // namespace sw

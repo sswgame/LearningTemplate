@@ -149,11 +149,6 @@ namespace sw
 {
     BoxCollider2DComponent::BoxCollider2DComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
-        , _offsetPos{ 0.0f, 0.0f }
-        , _halfExtents{ 0.0f, 0.0f }
-        , _layer{}
-        , _bContinuous{ false }
-        , _bTrigger{ false }
         , _body{}
         , _bodyCenter{}
         , _bodyHalfExtent{}

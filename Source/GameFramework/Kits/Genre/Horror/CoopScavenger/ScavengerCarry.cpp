@@ -12,8 +12,7 @@
 namespace sw
 {
     ScavengerCarry::ScavengerCarry()
-        : _listScrap{}
-        , _settings{}
+        : _settings{}
     {
     }
 

@@ -24,7 +24,6 @@ namespace sw
 
     OverworldTileMover::OverworldTileMover()
         : _pTileMap{ nullptr }
-        , _pendingWarpMap{}
         , _loco{}
         , _tile{ 1, 1 }
         , _pendingWarpSpawn{ 1, 1 }

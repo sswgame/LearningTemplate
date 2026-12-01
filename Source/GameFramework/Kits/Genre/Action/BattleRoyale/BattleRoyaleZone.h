@@ -134,22 +134,22 @@ namespace sw
 
         // 실수의 범위는 NaN · 무한대를 거절하는 경계다(바이트는 실수 비트 그대로). 음수 남은 시간은 `update` 의 시간을 늘리고 음수 반지름은 모두를 원 밖으로 만든다.
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1024 )
-        int32 _phaseIndex;
+        int32 _phaseIndex{ 0 };
         PROPERTY( RuntimeState, Replicated )
-        BattleRoyaleZoneStage _stage;
+        BattleRoyaleZoneStage _stage{ BattleRoyaleZoneStage::Final };
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _stageRemaining;
+        float32 _stageRemaining{ 0.0f };
         PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
-        float2 _center;
+        float2 _center{};
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _radius;
+        float32 _radius{ 0.0f };
         PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
-        float2 _fromCenter; ///< 줄기 시작할 때의 원
+        float2 _fromCenter{}; ///< 줄기 시작할 때의 원
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _fromRadius;
+        float32 _fromRadius{ 0.0f };
         PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
-        float2 _nextCenter;
+        float2 _nextCenter{};
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _nextRadius;
+        float32 _nextRadius{ 0.0f };
     };
 } // namespace sw

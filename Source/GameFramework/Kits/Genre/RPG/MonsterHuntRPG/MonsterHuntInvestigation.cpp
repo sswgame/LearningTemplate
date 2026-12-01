@@ -30,12 +30,10 @@ namespace sw
 namespace sw
 {
     MonsterHuntInvestigation::MonsterHuntInvestigation()
-        : _listFound{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
         , _pContract{ nullptr }
         , _pQuestLog{ nullptr }
-        , _stepIndex{ 0 }
     {
     }
 

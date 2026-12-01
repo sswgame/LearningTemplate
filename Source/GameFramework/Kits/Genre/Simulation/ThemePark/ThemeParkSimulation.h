@@ -390,13 +390,13 @@ namespace sw
     private:
         SW_CODEC_STATE ThemeParkSettings _settings;
         PROPERTY( RuntimeState )
-        vector<ParkRide> _listRide;
+        vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )
-        vector<ParkGuest>              _listGuest;
+        vector<ParkGuest>              _listGuest{};
         SW_CODEC_STATE RateAccumulator _arrival;     ///< 손님 도착(명)
         SW_CODEC_STATE RateAccumulator _runningCost; ///< 운영비(돈)
         PROPERTY( RuntimeState, Min = 0 )
-        float32                       _elapsedTime;
+        float32                       _elapsedTime{ 0.0f };
         SW_CODEC_STATE FixedStepTimer _stepTimer;
         SW_CODEC_STATE GameRandom     _random;
         Wallet*                       _pWallet;    ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
@@ -404,11 +404,11 @@ namespace sw
         const NavGrid*                _pWalkGrid;  ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
         SW_TRANSIENT GridPathfinder   _pathfinder; ///< 길 찾기의 작업 배열 — 싣지 않는다
         PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
-        int32               _parkRating;
+        int32               _parkRating{ 0 };
         SW_TRANSIENT uint16 _landOwner;
         PROPERTY( RuntimeState )
-        IDAllocator<uint32> _guestIDAllocator; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
+        IDAllocator<uint32> _guestIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
         PROPERTY( RuntimeState )
-        uint32 _totalVisitorCount;
+        uint32 _totalVisitorCount{ 0 };
     };
 } // namespace sw

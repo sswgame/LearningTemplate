@@ -34,18 +34,8 @@ namespace sw
 
     RespawnFlow::RespawnFlow()
         : _rules{}
-        , _listUses{}
-        , _deathPosition{}
-        , _pendingPosition{}
-        , _pendingPointID{}
-        , _deathYaw{ 0.0f }
-        , _pendingYaw{ 0.0f }
         , _delay{}
         , _choice{}
-        , _cursor{ 0 }
-        , _choiceEntry{ constant::invalid_index::kInt32 }
-        , _pendingEntry{ constant::invalid_index::kInt32 }
-        , _phase{ RespawnPhase::Alive }
     {
     }
 

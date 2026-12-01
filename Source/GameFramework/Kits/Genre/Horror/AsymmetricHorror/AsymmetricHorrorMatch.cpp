@@ -66,20 +66,9 @@ namespace sw
         , _listInteractionScratch{}
         , _match{}
         , _timer{}
-        , _hatchPosition{}
         , _pCatalog{ nullptr }
         , _collapseRemaining{}
-        , _completedGeneratorCount{ 0 }
-        , _survivorTeam{ constant::invalid_index::kInt32 }
-        , _killerTeam{ constant::invalid_index::kInt32 }
-        , _tick{ 0 }
         , _bStarted{ SW_FALSE }
-        , _bGatesPowered{ SW_FALSE }
-        , _bHatchPlaced{ SW_FALSE }
-        , _bHatchOpen{ SW_FALSE }
-        , _bHatchClosed{ SW_FALSE }
-        , _bCollapseStarted{ SW_FALSE }
-        , _bEndReported{ SW_FALSE }
     {
     }
 

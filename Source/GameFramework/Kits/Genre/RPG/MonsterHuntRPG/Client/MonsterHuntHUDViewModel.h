@@ -47,36 +47,36 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Reward" )
-        int32 _reward;
+        int32 _reward{ 0 };
         PROPERTY( DisplayName = "Hunter HP" )
-        int32 _hunterHP;
+        int32 _hunterHP{ 0 };
         PROPERTY( DisplayName = "Stamina" )
-        int32 _stamina;
+        int32 _stamina{ 0 };
         PROPERTY( DisplayName = "Monster HP" )
-        int32 _monsterHP;
+        int32 _monsterHP{ 0 };
         PROPERTY( DisplayName = "Oil Hits" )
-        int32 _oilHits;
+        int32 _oilHits{ 0 };
         PROPERTY( DisplayName = "Toxicity" )
-        int32 _toxicity;
+        int32 _toxicity{ 0 };
         PROPERTY( DisplayName = "Skill Points" )
-        int32 _skillPoints;
+        int32 _skillPoints{ 0 };
         PROPERTY( DisplayName = "Sign Intensity" )
-        int32 _signIntensity;
+        int32 _signIntensity{ 0 };
         PROPERTY( DisplayName = "Found Clues" )
-        int32 _foundClueCount;
+        int32 _foundClueCount{ 0 };
         PROPERTY( DisplayName = "Haggle Visibility" )
-        WidgetVisibility _haggleVisibility;
+        WidgetVisibility _haggleVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Investigate Visibility" )
-        WidgetVisibility _investigateVisibility;
+        WidgetVisibility _investigateVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Sense Visibility" )
-        WidgetVisibility _senseVisibility;
+        WidgetVisibility _senseVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Hunt Visibility" )
-        WidgetVisibility _huntVisibility;
+        WidgetVisibility _huntVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Weakness Visibility" )
-        WidgetVisibility _weaknessVisibility;
+        WidgetVisibility _weaknessVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Victory Visibility" )
-        WidgetVisibility _victoryVisibility;
+        WidgetVisibility _victoryVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Defeat Visibility" )
-        WidgetVisibility _defeatVisibility;
+        WidgetVisibility _defeatVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

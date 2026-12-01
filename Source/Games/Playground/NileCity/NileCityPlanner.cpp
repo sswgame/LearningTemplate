@@ -63,8 +63,6 @@ namespace sw
 {
     NileCityPlanner::NileCityPlanner()
         : _listStep{}
-        , _nextStep{ 0 }
-        , _skippedCount{ 0 }
     {
     }
 

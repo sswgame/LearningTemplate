@@ -33,14 +33,7 @@ namespace sw
 namespace sw
 {
     NavMeshLinkComponent::NavMeshLinkComponent()
-        : _startOffset{ 0.0f, 0.0f, 0.0f }
-        , _endOffset{ 0.0f, 0.0f, 2.0f }
-        , _width{ 0.5f }
-        , _areaName{}
-        , _linkType{}
-        , _bBidirectional{ true }
-        , _bLinkEnabled{ true }
-        , _reportedBounds{ AABB::empty() }
+        : _reportedBounds{ AABB::empty() }
         , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _bEnabledDirty{ SW_FALSE }
         , _reserved{ 0 }

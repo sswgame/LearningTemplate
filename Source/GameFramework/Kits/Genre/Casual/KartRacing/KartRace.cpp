@@ -145,12 +145,8 @@ namespace sw
         , _pRankTableCatalog{ nullptr }
         , _pProjectileCatalog{ nullptr }
         , _pGhost{ nullptr }
-        , _raceTime{ 0.0f }
         , _countdown{}
-        , _bestLapTime{ 0.0f }
-        , _firstFinishTime{ -1.0f }
         , _ghostRacer{ constant::invalid_index::kInt32 }
-        , _finishedCount{ 0 }
         , _phase{ MatchPhase::Waiting }
     {
     }

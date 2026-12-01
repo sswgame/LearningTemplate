@@ -50,31 +50,31 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "levels", Min = 1 )
-        vector<uint32> _listLevelCount; ///< 클러스터 레벨마다 클러스터 수다(위에서 아래로). 비면 루트 하나다.
+        vector<uint32> _listLevelCount{}; ///< 클러스터 레벨마다 클러스터 수다(위에서 아래로). 비면 루트 하나다.
         PROPERTY()
-        SRGBColor _interiorColor; ///< 안쪽 면의 색이다. 정점 색으로 구울 때 선형으로 푼다.
+        SRGBColor _interiorColor{ 0.809f, 0.786f, 0.748f, 1.0f }; ///< 안쪽 면의 색이다. 정점 색으로 구울 때 선형으로 푼다.
         PROPERTY()
-        float3 _impactPoint; ///< Clustered 에서 맞은 지점이다(메시 공간).
+        float3 _impactPoint{}; ///< Clustered 에서 맞은 지점이다(메시 공간).
         PROPERTY( Min = 0.0 )
-        float32 _clusterRadius; ///< Clustered 에서 시드가 몰리는 반경이다(미터).
+        float32 _clusterRadius{ 0.5f }; ///< Clustered 에서 시드가 몰리는 반경이다(미터).
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _clusterFraction; ///< Clustered 에서 반경 안에 놓을 시드의 비율이다(0..1).
+        float32 _clusterFraction{ 0.7f }; ///< Clustered 에서 반경 안에 놓을 시드의 비율이다(0..1).
         PROPERTY( Min = 0.0 )
-        float32 _interiorUvScale; ///< 안쪽 면 평면 투영 UV 의 미터당 배율이다.
+        float32 _interiorUvScale{ 1.0f }; ///< 안쪽 면 평면 투영 UV 의 미터당 배율이다.
         PROPERTY( Min = 0.0, Max = 0.5 )
-        float32 _sliceJitter; ///< Slices 에서 셀 크기에 대한 흔들림이다(0..0.5).
+        float32 _sliceJitter{ 0.15f }; ///< Slices 에서 셀 크기에 대한 흔들림이다(0..0.5).
         PROPERTY( Min = 1 )
-        uint64 _seed;
+        uint64 _seed{ 1 };
         PROPERTY( Name = "pieces", Min = 1 )
-        uint32 _pieceCount; ///< Uniform, Clustered 에서 조각 수다(시드 수이며, 메시 밖 셀은 빠진다).
+        uint32 _pieceCount{ 16 }; ///< Uniform, Clustered 에서 조각 수다(시드 수이며, 메시 밖 셀은 빠진다).
         PROPERTY( Name = "slices", Min = 1 )
         uint32 _arrSliceCount[3]; ///< Slices 에서 축마다 셀 수다.
         PROPERTY( Name = "maxHullPoints", Min = 1 )
-        uint32 _maxHullPoint; ///< 조각 껍질 점의 상한이다. 넘으면 고른 방향의 끝점만 남긴다.
+        uint32 _maxHullPoint{ 48 }; ///< 조각 껍질 점의 상한이다. 넘으면 고른 방향의 끝점만 남긴다.
         PROPERTY()
-        FracturePattern _pattern;
+        FracturePattern _pattern{ FracturePattern::Uniform };
         PROPERTY()
-        FractureVolume _volume; ///< 부피다(닫히지 않은 모델은 Bounds 나 Hull 을 쓴다).
+        FractureVolume _volume{ FractureVolume::Mesh }; ///< 부피다(닫히지 않은 모델은 Bounds 나 Hull 을 쓴다).
 
         FractureSettings();
     };

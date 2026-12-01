@@ -10,8 +10,7 @@
 namespace sw
 {
     TagComponent::TagComponent()
-        : _tags{}
-        , _spawnTags{}
+        : _spawnTags{}
         , _pTagIndex{ nullptr }
     {
     }

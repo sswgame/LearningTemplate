@@ -24,41 +24,14 @@ namespace sw
     } // namespace
 
     MonsterCollectorGameModeComponent::MonsterCollectorGameModeComponent()
-        : _elementChart{}
-        , _listStarter{}
-        , _starterLevel{ 10 }
-        , _boxCapacity{ 30 }
-        , _area{}
-        , _timeOfDay{}
-        , _encounterRate{ 0.2f }
-        , _graceSteps{ 3 }
-        , _ballCount{ 5 }
-        , _ballMultiplier{ 1.0f }
-        , _captureGoal{ 2 }
-        , _captureReward{ 10 }
-        , _startPosition{ 0.0f, 0.0f }
-        , _restPosition{ 0.0f, 2.0f }
-        , _fieldMin{ -8.0f, -4.0f }
-        , _fieldMax{ 16.0f, 4.0f }
-        , _useRadius{ 1.0f }
-        , _moveSpeed{ 4.0f }
-        , _bodyRadius{ 0.3f }
-        , _stepLength{ 1.0f }
-        , _seed{ 7 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pChart{}
         , _storage{}
         , _battle{}
         , _encounterCounter{}
         , _random{}
         , _listBattleEvent{}
-        , _playerPosition{ 0.0f, 0.0f }
         , _commandMove{ 0.0f, 0.0f }
-        , _strideProgress{ 0.0f }
-        , _remainingBallCount{ 0 }
-        , _captureCount{ 0 }
-        , _battleCount{ 0 }
-        , _phase{ MonsterCollectorPhase::Explore }
     {
     }
 

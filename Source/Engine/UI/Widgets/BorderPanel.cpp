@@ -12,11 +12,6 @@ namespace sw
 {
     BorderPanel::BorderPanel()
         : PanelWidget{}
-        , _background{}
-        , _contentPadding{}
-        , _shadowColor{}
-        , _shadowOffset{}
-        , _shadowBlur{ 0.0f }
     {
     }
 

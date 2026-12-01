@@ -104,19 +104,10 @@ namespace sw
     }
 
     SpawnDirector::SpawnDirector()
-        : _listAlive{}
-        , _listAliveCount{}
-        , _listAllowedTag{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pTable{ nullptr }
         , _random{}
         , _intervalTimer{}
-        , _budget{ 0.0f }
-        , _budgetScale{ 1.0f }
-        , _time{ 0.0f }
-        , _pendingIndex{ constant::invalid_index::kInt32 }
-        , _spawnIDAllocator{}
-        , _bRefundOnDespawn{ SW_FALSE }
     {
     }
 

@@ -257,15 +257,15 @@ namespace sw
         SW_CODEC_STATE GameRandom                           _random;
         SW_CODEC_STATE MonsterInstance                      _captured;
         PROPERTY( RuntimeState )
-        hashed_string                  _weatherID;
+        hashed_string                  _weatherID{};
         const MonsterCollectorCatalog* _pCatalog;
         const ElementChart*            _pChart;
         PROPERTY( RuntimeState )
-        int32 _weatherTurns;
+        int32 _weatherTurns{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _escapeAttempts;
+        int32 _escapeAttempts{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult _result;
+        MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )
         bool _bWild; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
     };

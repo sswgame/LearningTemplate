@@ -115,13 +115,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Commander Tree", Tooltip = "Behavior tree (.bt.xml) of the computer opponent; its task names are the rts.* tasks of the RTS kit" )
-        AssetRef<BehaviorTreeAsset> _commanderTreePath;
+        AssetRef<BehaviorTreeAsset> _commanderTreePath{};
         PROPERTY( Category = "Map", DisplayName = "Map", Tooltip = "Ground, player starts and first units of the match; required" )
-        SkirmishMap _map;
+        SkirmishMap _map{};
         PROPERTY( Required, Category = "Rules", DisplayName = "Match", Tooltip = "Rules, AI units and AI styles of the match; every value is required" )
-        SkirmishMatchSettings _matchSettings;
+        SkirmishMatchSettings _matchSettings{};
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
-        GameSpeedRange _speedRange;
+        GameSpeedRange _speedRange{};
 
         BoundAssetRef<BehaviorTreeAsset>  _pCommanderTree;
         SW_TRANSIENT CommanderDebugSource _commanderDebugSource;

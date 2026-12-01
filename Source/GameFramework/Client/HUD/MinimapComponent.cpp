@@ -61,11 +61,7 @@ namespace sw
     } // namespace
 
     MinimapComponent::MinimapComponent()
-        : _panelName{ "Minimap" }
-        , _range{ 30.0f }
-        , _bRotateWithView{ false }
-        , _captureCamera{}
-        , _followTarget{}
+        : _followTarget{}
         , _possessionSubscription{}
         , _listDotMarker{}
     {

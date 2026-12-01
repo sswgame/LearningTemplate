@@ -158,7 +158,7 @@ namespace sw
         void pushWrinkles( SkeletalMeshComponent& skeletalMesh );
 
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )
-        AssetRef<FacialRig> _facialRigPath;
+        AssetRef<FacialRig> _facialRigPath{};
 
         Subscription                    _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         SharedAssetRef<FacialRig>       _pRig;                  ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr

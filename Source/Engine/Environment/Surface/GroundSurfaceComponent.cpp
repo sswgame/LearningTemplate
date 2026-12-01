@@ -40,8 +40,7 @@ namespace sw
     }
 
     GroundSurfaceComponent::GroundSurfaceComponent()
-        : _probeLength{ 0.6f }
-        , _lastSample{}
+        : _lastSample{}
         , _groundKind{}
         , _bSampledThisFrame{ SW_FALSE }
         , _reserved{ 0 }

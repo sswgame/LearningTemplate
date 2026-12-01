@@ -11,10 +11,6 @@ namespace sw
     ImageWidget::ImageWidget()
         : Widget{}
         , _image{}
-        , _imagePath{}
-        , _brush{}
-        , _imageSize{}
-        , _bMirrorInRTL{ false }
     {
     }
 

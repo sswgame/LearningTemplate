@@ -27,12 +27,9 @@ namespace sw
     }
 
     WesternLawState::WesternLawState()
-        : _listRecord{}
-        , _listPending{}
+        : _listPending{}
         , _eventBuffer{}
         , _pCatalog{ nullptr }
-        , _incidentIDAllocator{}
-        , _bDisguised{ SW_FALSE }
     {
     }
 

@@ -8,13 +8,6 @@ namespace sw
 {
     MetroidvaniaHUDViewModel::MetroidvaniaHUDViewModel()
         : UIViewModel{}
-        , _healthRatio{ 1.0f }
-        , _staminaRatio{ 1.0f }
-        , _flaskCount{ 0 }
-        , _currency{ 0 }
-        , _completion{ 0 }
-        , _deadVisibility{ WidgetVisibility::Collapsed }
-        , _winVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

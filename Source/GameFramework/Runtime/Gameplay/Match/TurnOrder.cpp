@@ -16,11 +16,7 @@
 namespace sw
 {
     TurnOrder::TurnOrder()
-        : _listCombatant{}
-        , _listRoundQueue{}
-        , _random{}
-        , _round{ 0 }
-        , _mode{ TurnOrderMode::Rounds }
+        : _random{}
     {
     }
 

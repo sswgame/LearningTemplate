@@ -150,22 +150,22 @@ namespace sw
         size_t   getIndexOf( int32 x, int32 y ) const { return static_cast<size_t>( y ) * static_cast<size_t>( _map._width ) + static_cast<size_t>( x ); }
 
         PROPERTY( Category = "Tile Map", DisplayName = "Tile Map", Tooltip = "Tile map XML whose tile layer is drawn" )
-        AssetRef<TileMapXMLData> _tileMapPath;
+        AssetRef<TileMapXMLData> _tileMapPath{};
         PROPERTY( Category = "Tile Map", DisplayName = "Material", Tooltip = "Sprite material for the tiles (point filter or lit). Empty uses the engine default tile map material" )
-        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_tileMapMaterial` 이다
+        AssetRef<Material> _materialPath{}; ///< 비면 엔진 기본 에셋 표의 `_tileMapMaterial` 이다
         PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from render2d.xml", NameSource = SortingLayer )
         hashed_string _sortingLayer{ "Default" };
         PROPERTY( Category = "Sorting", DisplayName = "Order In Layer", Tooltip = "Draw order inside the sorting layer", Min = -32767.0, Max = 32767.0 )
-        int32 _orderInLayer;
+        int32 _orderInLayer{ 0 };
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Passes and render layers the tiles draw in" )
-        PrimitiveRenderFlags _renderFlags;
+        PrimitiveRenderFlags _renderFlags{};
         PROPERTY( Category = "Physics", DisplayName = "Collider Layer", Tooltip = "Collision layer of the merged solid rectangles" )
-        int32 _colliderLayer;
+        int32 _colliderLayer{ 0 };
         /** @brief 단단한 타일 바디의 물리 재질입니다 — 표면 질의(`SurfaceSample`)가 이 이름으로 표면 종류(발소리 · 발자국 · 이동 계수)를 고른다(타일맵의 표면 어댑터). 비면 첫 재질. */
         PROPERTY( Category = "Physics", DisplayName = "Collider Material", Tooltip = "Physics material of the solid tile bodies; also the surface kind footsteps read. Empty: the first material", NameSource = PhysicsMaterial )
-        hashed_string _colliderMaterial;
+        hashed_string _colliderMaterial{};
         PROPERTY( Category = "Physics", DisplayName = "Generate Colliders", Tooltip = "Turn solid tiles into merged rectangle bodies" )
-        bool _bGenerateColliders;
+        bool _bGenerateColliders{ true };
 
         SW_TRANSIENT TileMapXMLData    _map;                                    ///< 읽은 맵에 칠한 것을 얹은 것. 맵 파일과 칠한 칸에서 다시 선다
         shared_ptr<const TileSetAsset> _pTileSet;                               ///< 읽은 타일셋(공유 캐시의 한 벌). 읽기 전이면 nullptr

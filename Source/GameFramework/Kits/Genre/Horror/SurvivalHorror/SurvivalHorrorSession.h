@@ -224,21 +224,21 @@ namespace sw
         SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
         SW_CODEC_STATE vector<SequenceRuntime> _listSequence;               ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
-        vector<SurvivalHorrorClueLink> _listClueLink;
+        vector<SurvivalHorrorClueLink> _listClueLink{};
         SW_TRANSIENT NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        hashed_string                _currentArea;
+        hashed_string                _currentArea{};
         const SurvivalHorrorCatalog* _pCatalog;
         GridInventory*               _pInventory; ///< 격자 가방(빌림)
         Inventory*                   _pItemBox;   ///< 아이템 상자(빌림, 세계 보관함)
         GameFlags*                   _pFlags;     ///< 빌린 플래그
         AreaGraph*                   _pAreaGraph;
         PROPERTY( RuntimeState )
-        float32 _health;
+        float32 _health{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _saveCount;
+        int32 _saveCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _wrongDeductionCount;
+        int32 _wrongDeductionCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bFlashlightOn;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

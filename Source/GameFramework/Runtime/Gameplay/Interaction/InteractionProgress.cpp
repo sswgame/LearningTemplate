@@ -25,19 +25,10 @@ namespace sw
 
     InteractionProgress::InteractionProgress()
         : _config{}
-        , _listParticipant{}
         , _eventBuffer{}
         , _pJudge{ nullptr }
         , _random{}
-        , _seed{ GameRandom::kDefaultSeed }
-        , _skillCheckParticipant{ 0 }
-        , _progress{ 0.0f }
-        , _time{ 0.0f }
         , _skillCheckCountdown{}
-        , _skillCheckTarget{ 0.0f }
-        , _bCompleted{ SW_FALSE }
-        , _bSkillCheckPending{ SW_FALSE }
-        , _bRegressing{ SW_FALSE }
     {
     }
 

@@ -55,21 +55,15 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "includePatterns" )
-        vector<string> _listIncludePattern;
+        vector<string> _listIncludePattern{};
         PROPERTY( Name = "excludePatterns" )
-        vector<string> _listExcludePattern;
+        vector<string> _listExcludePattern{};
         PROPERTY( Name = "includePaths" )
-        vector<string> _listIncludePath;
+        vector<string> _listIncludePath{};
         PROPERTY( Name = "excludePaths" )
-        vector<string> _listExcludePath;
+        vector<string> _listExcludePath{};
 
-        AssetImportPathFilter()
-            : _listIncludePattern{}
-            , _listExcludePattern{}
-            , _listIncludePath{}
-            , _listExcludePath{}
-        {
-        }
+        AssetImportPathFilter() = default;
 
         /** @brief @p relativePath(콘텐츠 루트 기준)가 조건에 맞는지 봅니다. */
         bool matchesPath( string_view relativePath ) const;

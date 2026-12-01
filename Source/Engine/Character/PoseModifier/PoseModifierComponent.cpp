@@ -159,10 +159,7 @@ namespace sw
     }
 
     PoseModifierComponent::PoseModifierComponent()
-        : _rigPath{}
-        , _socketSetPath{}
-        , _physicsAssetPath{}
-        , _curveSource{ *this }
+        : _curveSource{ *this }
         , _socketResolver{ *this }
         , _instance{}
         , _asset{}

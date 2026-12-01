@@ -426,29 +426,29 @@ namespace sw
         SW_CODEC_STATE MatchState             _match;
         SW_CODEC_STATE FixedStepTimer         _timer;
         PROPERTY( RuntimeState )
-        float3                              _hatchPosition;
+        float3                              _hatchPosition{};
         const AsymmetricHorrorRulesCatalog* _pCatalog;
         SW_CODEC_STATE Countdown            _collapseRemaining;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _completedGeneratorCount;
+        int32 _completedGeneratorCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _survivorTeam;
+        int32 _survivorTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
-        int32 _killerTeam;
+        int32 _killerTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
-        uint32               _tick;
+        uint32               _tick{ 0 };
         SW_CODEC_STATE uint8 _bStarted;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bGatesPowered;
+        uint8 _bGatesPowered{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bHatchPlaced;
+        uint8 _bHatchPlaced{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bHatchOpen;
+        uint8 _bHatchOpen{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bHatchClosed;
+        uint8 _bHatchClosed{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bCollapseStarted;
+        uint8 _bCollapseStarted{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bEndReported;
+        uint8 _bEndReported{ SW_FALSE };
     };
 } // namespace sw

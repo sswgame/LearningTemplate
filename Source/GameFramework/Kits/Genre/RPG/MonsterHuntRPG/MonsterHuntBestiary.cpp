@@ -15,8 +15,7 @@
 namespace sw
 {
     MonsterHuntBestiary::MonsterHuntBestiary()
-        : _listEntry{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
         , _pChart{ nullptr }
     {

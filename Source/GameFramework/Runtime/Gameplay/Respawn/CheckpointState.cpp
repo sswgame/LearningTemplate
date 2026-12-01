@@ -11,9 +11,7 @@
 namespace sw
 {
     CheckpointState::CheckpointState()
-        : _listActivated{}
-        , _currentIndex{ constant::invalid_index::kInt32 }
-        , _bForwardOnly{ SW_FALSE }
+        : _bForwardOnly{ SW_FALSE }
     {
     }
 

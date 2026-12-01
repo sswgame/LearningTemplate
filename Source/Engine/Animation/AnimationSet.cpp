@@ -47,15 +47,6 @@ namespace sw
         SW_DATA_INHERITANCE_SCHEMA( AnimationSet, &AnimationSetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
 
-    AnimationSetClipParams::AnimationSetClipParams()
-        : _name{}
-        , _path{}
-        , _set{}
-        , _source{}
-        , _retarget{}
-    {
-    }
-
     const string* AnimationSet::findClipPath( const hashed_string& name ) const
     {
         const string lowered = StringUtil::toLower( name.c_str() );

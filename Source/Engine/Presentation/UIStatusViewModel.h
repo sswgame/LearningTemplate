@@ -25,6 +25,6 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Status" )
-        string _status;
+        string _status{};
     };
 } // namespace sw

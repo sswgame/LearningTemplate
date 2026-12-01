@@ -83,9 +83,9 @@ namespace sw
         PROPERTY( Category = "Cone", DisplayName = "Outer Cone Angle", Min = 0.0, Tooltip = "Half angle where the light reaches zero", Meta = "Shape=Cone, ShapeRange=_radius" )
         Radians _outerConeAngle;
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
-        LightShadowSettings _shadowSettings;
+        LightShadowSettings _shadowSettings{};
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Texture multiplied into the light color; it covers the outer cone, +U along the light's local +X" )
-        AssetRef<Texture2D> _cookieTexturePath;
+        AssetRef<Texture2D> _cookieTexturePath{};
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into one cell of the shadow atlas" )
         uint8                  _bCastShadow       : 1;
         [[maybe_unused]] uint8 _reservedSpotLight : 7;

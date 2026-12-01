@@ -112,12 +112,12 @@ namespace sw
     private:
         SW_CODEC_STATE RunMap _runMap;
         PROPERTY( RuntimeState )
-        vector<SRPGRosterEntry> _listRoster;
+        vector<SRPGRosterEntry> _listRoster{};
         PROPERTY( RuntimeState )
-        uint32 _seed;
+        uint32 _seed{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bInMission;
+        uint8 _bInMission{ SW_FALSE };
         PROPERTY( RuntimeState )
-        MatchResult _result;
+        MatchResult _result{ MatchResult::Ongoing };
     };
 } // namespace sw

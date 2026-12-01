@@ -42,6 +42,6 @@ namespace sw
 
     private:
         PROPERTY( Category = "Ambience", DisplayName = "Shape", Tooltip = "Box, sphere (radius 0 is a point) or unbound area the ambience sounds from" )
-        VolumeShape _volume;
+        VolumeShape _volume{};
     };
 } // namespace sw

@@ -39,8 +39,7 @@ namespace sw
     }
 
     AnimationNotifyComponent::AnimationNotifyComponent()
-        : _notifyTablePath{}
-        , _binding{ *this }
+        : _binding{ *this }
         , _table{}
         , _listActiveState{}
         , _listAction{}

@@ -30,8 +30,7 @@ namespace sw
 namespace sw
 {
     IngredientStock::IngredientStock()
-        : _listBatch{}
-        , _pInventory{ nullptr }
+        : _pInventory{ nullptr }
     {
     }
 

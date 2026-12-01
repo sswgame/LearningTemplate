@@ -184,36 +184,36 @@ namespace sw
         void drivePoweredMotors( IPhysicsScene3D& scene );
 
         PROPERTY( Category = "Ragdoll", DisplayName = "Physics Asset", Tooltip = "Bodies, joints and hit zones (*.physics.xml)" )
-        AssetRef<PhysicsAsset> _physicsAssetPath;
+        AssetRef<PhysicsAsset> _physicsAssetPath{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Get Up Clip (Face Up)", Tooltip = "Clip played when getting up lying on the back" )
-        hashed_string _getUpClipFaceUp;
+        hashed_string _getUpClipFaceUp{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Get Up Clip (Face Down)", Tooltip = "Clip played when getting up lying on the front (empty: the face-up clip)" )
-        hashed_string _getUpClipFaceDown;
+        hashed_string _getUpClipFaceDown{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Get Up Exit State", Tooltip = "State played when the get-up clip ends (empty: stay)" )
-        hashed_string _getUpExitState;
+        hashed_string _getUpExitState{};
         PROPERTY( Category = "Hit Reaction", DisplayName = "Flinch Clip", Tooltip = "Additive clip played once on a non-fatal hit (empty: none)" )
-        hashed_string _flinchClip;
+        hashed_string _flinchClip{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Blend Back Seconds", Min = 0.0, Max = 3.0 )
-        Duration _blendBackSeconds;
+        Duration _blendBackSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Ragdoll", DisplayName = "Settle Speed", Min = 0.0, Tooltip = "Bodies slower than this count as resting", Units = "m/s" )
-        float32 _sleepSpeed;
+        float32 _sleepSpeed{ 0.15f };
         PROPERTY( Category = "Ragdoll", DisplayName = "Settle Seconds", Min = 0.0 )
-        Duration _sleepSeconds;
+        Duration _sleepSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Seconds", Min = 0.0, Max = 3.0 )
-        Duration _hitReactionSeconds;
+        Duration _hitReactionSeconds{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Reaction Weight", Min = 0.0, Max = 1.0, Tooltip = "Physics blend weight right after a hit" )
-        float32 _hitReactionWeight;
+        float32 _hitReactionWeight{ 0.6f };
         PROPERTY( Category = "Hit Reaction", DisplayName = "Flinch Seconds", Min = 0.0, Max = 3.0 )
-        Duration _flinchSeconds;
+        Duration _flinchSeconds{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Ragdoll", DisplayName = "Powered Max Torque", Min = 0.0, Units = "N*m",
                   Tooltip = "Joint motors pull the ragdoll toward the animation pose with at most this torque (0: limp ragdoll)" )
-        float32 _poweredMaxTorque;
+        float32 _poweredMaxTorque{ 0.0f };
         PROPERTY( Category = "Ragdoll", DisplayName = "State", ReadOnly, Transient )
-        RagdollState _state;
+        RagdollState _state{ RagdollState::Animated };
         PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
-        bool _bRagdollOnFatalHit;
+        bool _bRagdollOnFatalHit{ true };
         PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
-        bool _bAutoGetUp;
+        bool _bAutoGetUp{ false };
 
         Subscription                 _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         Subscription                 _boneRequirement;       ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)

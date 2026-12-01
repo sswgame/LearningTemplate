@@ -17,11 +17,6 @@
 
 namespace sw
 {
-    WesternWitnessComponent::WesternWitnessComponent()
-        : _bLawman{ false }
-    {
-    }
-
     void WesternWitnessComponent::collect( const GameObjectManager& manager, vector<WesternWitness>& outListWitness )
     {
         outListWitness.clear();
@@ -41,23 +36,6 @@ namespace sw
         }
         VectorUtil::sort( outListWitness, []( const WesternWitness& lhs, const WesternWitness& rhs )
         { return lhs._id < rhs._id; } );
-    }
-
-    WesternDeedComponent::WesternDeedComponent()
-        : _kind{ WesternDeedKind::HonorAction }
-        , _crime{}
-        , _honorAction{}
-        , _animal{}
-        , _food{}
-        , _clothing{}
-        , _weapon{}
-        , _zone{}
-        , _hitCount{ 1 }
-        , _reach{ 2.5f }
-        , _useCount{ 0 }
-        , _bOnce{ false }
-        , _bHideWhenUsed{ false }
-    {
     }
 
     WesternDeed WesternDeedComponent::makeDeed( const float3& position ) const

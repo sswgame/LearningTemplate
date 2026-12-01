@@ -59,9 +59,7 @@ namespace sw
 namespace sw
 {
     CinematicCameraComponent::CinematicCameraComponent()
-        : _cinematicBlendCurve{ BlendCurve::SmoothStep }
-        , _localPlayerIndex{ 0 }
-        , _shakeFrequency{ CinematicCameraComponentInternal::kDefaultShakeFrequency }
+        : _shakeFrequency{ CinematicCameraComponentInternal::kDefaultShakeFrequency }
         , _currentCutCamera{}
         , _signalSubscription{}
         , _pendingView{}

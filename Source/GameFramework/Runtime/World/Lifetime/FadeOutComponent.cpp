@@ -12,14 +12,6 @@
 
 namespace sw
 {
-    FadeOutComponent::FadeOutComponent()
-        : _durationSeconds{}
-        , _currentTimer{ 0.0f }
-        , _currentAlpha{ 0.0f }
-        , _listBaseAlpha{}
-    {
-    }
-
     void FadeOutComponent::onBeginPlay()
     {
         Component::onBeginPlay();

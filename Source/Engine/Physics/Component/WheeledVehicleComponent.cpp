@@ -14,22 +14,6 @@ namespace sw
 {
     WheeledVehicleComponent::WheeledVehicleComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _wheelRadius{ 0.35f }
-        , _wheelWidth{ 0.25f }
-        , _halfTrack{ 0.85f }
-        , _frontAxle{ 1.3f }
-        , _rearAxle{ -1.3f }
-        , _wheelMountHeight{ -0.2f }
-        , _suspensionMinLength{ 0.1f }
-        , _suspensionMaxLength{ 0.35f }
-        , _suspensionFrequency{ 1.5f }
-        , _suspensionDamping{ 0.5f }
-        , _maxSteerAngle{ Radians::fromRadians( 0.52f ) }
-        , _maxBrakeTorque{ 1500.0f }
-        , _maxHandBrakeTorque{ 4000.0f }
-        , _engineMaxTorque{ 500.0f }
-        , _engineMaxRpm{ 6000.0f }
-        , _drive{ WheelDrive::Rear }
         , _pInputPage{ nullptr }
         , _inputSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _state{}

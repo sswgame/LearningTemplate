@@ -138,16 +138,16 @@ namespace sw
 
         RoundSeriesSettings _settings;
         PROPERTY( MaxCount = kMaxParticipantCount )
-        vector<int32> _listTotal; ///< 참가자마다 총점
+        vector<int32> _listTotal{}; ///< 참가자마다 총점
         PROPERTY( Min = 0 )
-        int32 _roundIndex;
+        int32 _roundIndex{ 0 };
         PROPERTY( Min = 0 )
-        int32 _roundTicksRemaining;
+        int32 _roundTicksRemaining{ 0 };
         PROPERTY( Min = 0 )
-        int32 _intermissionTicksRemaining;
+        int32 _intermissionTicksRemaining{ 0 };
         PROPERTY( Min = -1 )
-        int32 _winner;
+        int32 _winner{ kNoWinner };
         PROPERTY()
-        RoundSeriesPhase _phase;
+        RoundSeriesPhase _phase{ RoundSeriesPhase::Waiting };
     };
 } // namespace sw

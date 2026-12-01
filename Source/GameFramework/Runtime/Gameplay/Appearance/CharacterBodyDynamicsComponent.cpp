@@ -56,11 +56,7 @@ namespace sw
 namespace sw
 {
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent()
-        : _hitImpulseScale{ 0.02f }
-        , _sunTraceDistance{ 50.0f }
-        , _wipeEvent{}
-        , _fluidSmearStrength{ 0.6f }
-        , _listFluid{}
+        : _listFluid{}
         , _listManualTrigger{}
         , _listSmear{}
         , _pendingStateBytes{}

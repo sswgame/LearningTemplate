@@ -24,7 +24,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( MinimapMarkerComponent );
 
-        MinimapMarkerComponent();
+        MinimapMarkerComponent()           = default;
         ~MinimapMarkerComponent() override = default;
 
         const float4& getColor() const { return _color; }
@@ -33,10 +33,10 @@ namespace sw
 
     private:
         PROPERTY( Category = "Minimap", DisplayName = "Color" )
-        float4 _color;
+        float4 _color{ 1.0f, 0.82f, 0.25f, 1.0f };
         PROPERTY( Category = "Minimap", DisplayName = "Size", Min = 1.0, Meta = "Units=ui" )
-        float32 _size;
+        float32 _size{ 8.0f };
         PROPERTY( Category = "Minimap", DisplayName = "Clamp To Edge", Tooltip = "Out of range it stays on the edge (objective); off: it disappears" )
-        bool _bClampToEdge;
+        bool _bClampToEdge{ false };
     };
 } // namespace sw

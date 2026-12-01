@@ -109,20 +109,20 @@ namespace sw
     private:
         SW_CODEC_STATE AreaGraph _graph;
         PROPERTY( RuntimeState )
-        vector<ScavengerScrap> _listGroundScrap;
+        vector<ScavengerScrap> _listGroundScrap{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listUnlockedFlag; ///< 이 시설이 빌린 플래그에 둔 것이다(하루가 끝나면 이것만 지운다)
+        vector<hashed_string> _listUnlockedFlag{}; ///< 이 시설이 빌린 플래그에 둔 것이다(하루가 끝나면 이것만 지운다)
         PROPERTY( RuntimeState )
-        hashed_string           _layoutMoonID; ///< 그래프를 만든 위성이다(비어 있으면 만든 적이 없다. `clear` 뒤에도 그래프와 함께 남는다)
-        GameFlags*              _pFlags;       ///< 빌린 플래그
-        const ScavengerCatalog* _pCatalog;     ///< 빌린 카탈로그이다(지도를 다시 만들 때 쓴다)
+        hashed_string           _layoutMoonID{}; ///< 그래프를 만든 위성이다(비어 있으면 만든 적이 없다. `clear` 뒤에도 그래프와 함께 남는다)
+        GameFlags*              _pFlags;         ///< 빌린 플래그
+        const ScavengerCatalog* _pCatalog;       ///< 빌린 카탈로그이다(지도를 다시 만들 때 쓴다)
         PROPERTY( RuntimeState )
-        uint32 _layoutSeed; ///< 그래프를 만든 시드
+        uint32 _layoutSeed{ 0u }; ///< 그래프를 만든 시드
         PROPERTY( RuntimeState, Min = 1 )
-        uint32 _nextUid;
+        uint32 _nextUid{ 1u };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _roomCount;
+        int32 _roomCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _lockedDoorCount;
+        int32 _lockedDoorCount{ 0 };
     };
 } // namespace sw

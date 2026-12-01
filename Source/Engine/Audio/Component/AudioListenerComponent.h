@@ -60,11 +60,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Listener", DisplayName = "Screen Half Width", Min = 0.01, Tooltip = "Screen2D: horizontal distance where panning reaches full left/right", Units = m )
-        float32 _screenHalfWidth;
+        float32 _screenHalfWidth{ 10.0f };
         PROPERTY( Category = "Listener", DisplayName = "Listener Index", Min = 0, Max = 3, Tooltip = "Listener slot (split screen)" )
-        uint32 _listenerIndex;
+        uint32 _listenerIndex{ 0 };
         PROPERTY( Category = "Listener", DisplayName = "Mode", Tooltip = "World3D (camera axes) or Screen2D (screen-plane panning, no elevation)" )
-        AudioSpatialMode _mode;
+        AudioSpatialMode _mode{ AudioSpatialMode::World3D };
         /** @brief 씬 오디오 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다). */
         Subscription _sceneAudioSubscription;
     };

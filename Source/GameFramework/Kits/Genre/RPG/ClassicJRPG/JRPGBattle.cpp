@@ -37,10 +37,7 @@ namespace sw
 namespace sw
 {
     JRPGBattle::JRPGBattle()
-        : _listEnemy{}
-        , _listCommand{}
-        , _listDefending{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _turnOrder{}
         , _random{}
         , _settings{}
@@ -48,12 +45,6 @@ namespace sw
         , _pJudge{ nullptr }
         , _pTimingInput{ nullptr }
         , _pParty{ nullptr }
-        , _rewardExp{ 0 }
-        , _rewardGold{ 0 }
-        , _comboPoints{ 0 }
-        , _round{ 0 }
-        , _fleeAttempts{ 0 }
-        , _result{ MatchResult::Ongoing }
     {
     }
 

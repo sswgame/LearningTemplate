@@ -150,18 +150,18 @@ namespace sw
         SW_CODEC_STATE vector<hashed_string> _listSecretCommitted; ///< 체크포인트나 클리어로 확정된 것
         SW_CODEC_STATE vector<hashed_string> _listSecretPending;   ///< 주웠지만 아직 확정되지 않은 것
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _elapsed;
+        float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _lives;
+        int32 _lives{ 0 };
         PROPERTY( RuntimeState )
-        CheckpointState _checkpoints; ///< 지난 체크포인트(앞으로만, 순번은 스테이지 목록 자리)
+        CheckpointState _checkpoints{}; ///< 지난 체크포인트(앞으로만, 순번은 스테이지 목록 자리)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _hitCount;
+        int32 _hitCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _deathCount;
+        int32 _deathCount{ 0 };
         PROPERTY( RuntimeState )
-        ActionStageState _state;
+        ActionStageState _state{ ActionStageState::NotStarted };
         PROPERTY( RuntimeState )
-        MatchResult _result; ///< 판이 끝났을 때만 Ongoing 이 아니다(읽기가 어긋난 짝을 거절한다)
+        MatchResult _result{ MatchResult::Ongoing }; ///< 판이 끝났을 때만 Ongoing 이 아니다(읽기가 어긋난 짝을 거절한다)
     };
 } // namespace sw

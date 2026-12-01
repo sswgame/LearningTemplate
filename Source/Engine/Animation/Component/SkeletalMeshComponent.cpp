@@ -154,11 +154,7 @@ namespace sw
     }
 
     SkeletalMeshComponent::SkeletalMeshComponent()
-        : _skeletonPath{}
-        , _updateRateDivisor{ 1 }
-        , _skinningMethod{ SkinningMethod::Linear }
-        , _visibilityBasedTickOption{ VisibilityBasedAnimationTickOption::AlwaysTickPose }
-        , _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
+        : _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
         , _skinSourceMesh{}
         , _skinSourceContentID{}
         , _localPose{}

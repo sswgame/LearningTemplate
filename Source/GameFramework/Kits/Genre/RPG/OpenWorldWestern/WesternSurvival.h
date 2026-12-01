@@ -99,17 +99,17 @@ namespace sw
         static constexpr size_t kCoreCount = static_cast<size_t>( WesternCore::Count );
 
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listClothing;
+        vector<hashed_string> _listClothing{};
         PROPERTY( RuntimeState )
-        vector<uint64>            _listMark;
+        vector<uint64>            _listMark{};
         SW_CODEC_STATE RegenGauge _arrGauge[kCoreCount];
         PROPERTY( RuntimeState, Min = 0, Max = WesternSurvival::kCoreMax )
         float32               _arrCore[kCoreCount];
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 음식 · 옷 조각
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _deadEyeLevel;
+        int32 _deadEyeLevel{ 1 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bDeadEyeActive;
+        uint8 _bDeadEyeActive{ SW_FALSE };
     };
 } // namespace sw

@@ -199,18 +199,18 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<MatchTeam> _listTeam;
+        vector<MatchTeam> _listTeam{};
         PROPERTY( RuntimeState )
-        vector<MatchParticipant> _listParticipant;
+        vector<MatchParticipant> _listParticipant{};
         SW_TRANSIENT NotificationBuffer<MatchEvent> _eventBuffer;
         SW_TRANSIENT MatchSettings                  _settings;
         PROPERTY( RuntimeState )
-        float32 _elapsed;
+        float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _phaseTime;
+        float32 _phaseTime{ 0.0f };
         PROPERTY( RuntimeState, Min = -1 ) // 승리 팀 없음은 팀 정본의 `kNoTeam`(-1, `TeamAttitude.h`)이다. 밖으로는 `getWinningTeam` 이 optional 로 낸다
         int32 _winningTeam;
         PROPERTY( RuntimeState )
-        MatchPhase _phase;
+        MatchPhase _phase{ MatchPhase::Waiting };
     };
 } // namespace sw

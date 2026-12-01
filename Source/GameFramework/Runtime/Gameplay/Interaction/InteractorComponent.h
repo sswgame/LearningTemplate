@@ -117,17 +117,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Interaction", DisplayName = "Space", Tooltip = "3D distance and view, or the 2D XY plane" )
-        InteractionSpace _space;
+        InteractionSpace _space{ InteractionSpace::Space3D };
         PROPERTY( Category = "Interaction", DisplayName = "Eye Offset", Tooltip = "Eye point above the owner origin", Units = m )
-        float3 _eyeOffset;
+        float3 _eyeOffset{ 0.0f, 1.6f, 0.0f };
         PROPERTY( Category = "Interaction", DisplayName = "Facing 2D", Tooltip = "View direction in 2D (left or right)" )
-        float3 _facing2D;
+        float3 _facing2D{ 1.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Interaction", DisplayName = "Interact Button", Tooltip = "Intent button of this object's pawn that interacts (empty: the game feeds the input)" )
-        hashed_string _interactButton;
+        hashed_string _interactButton{};
         PROPERTY( Category = "Interaction", DisplayName = "Line Of Sight", Tooltip = "Ask the physics world whether the target is visible" )
-        bool _bUseLineOfSight;
+        bool _bUseLineOfSight{ true };
         PROPERTY( Category = "Interaction", DisplayName = "Keep Distance Scale", Tooltip = "A focused target stays focused until it is this many times its reach away (hysteresis)", Min = 1.0 )
-        float32 _keepDistanceScale;
+        float32 _keepDistanceScale{ 1.25f };
 
         SW_TRANSIENT InteractionSession _session;
         SW_TRANSIENT optional<int32>   _interactIndex;   ///< 폰 스키마의 `_interactButton` 번호(시작할 때 한 번 찾는다)

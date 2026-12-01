@@ -30,19 +30,8 @@ namespace sw
 
 namespace sw
 {
-    TriggerWeightOverrideComponent::TriggerWeightOverrideComponent()
-        : _weight{ 1.0f }
-    {
-    }
-
     GimmickTriggerComponent::GimmickTriggerComponent()
-        : _requiredTags{}
-        , _listOccupant{}
-        , _listBodyOccupant{}
-        , _listTriggerOccupant{}
-        , _defaultWeight{ 1.0f }
-        , _bCountTriggers{ false }
-        , _pendingDamage{ 0.0f }
+        : _pendingDamage{ 0.0f }
         , _pendingUse{ 0.0f }
         , _seenCompletedCount{ 0 }
         , _signal{ 0.0f }

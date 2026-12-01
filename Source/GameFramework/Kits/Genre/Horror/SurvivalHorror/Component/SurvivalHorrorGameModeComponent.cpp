@@ -25,19 +25,7 @@ namespace sw
     } // namespace
 
     SurvivalHorrorGameModeComponent::SurvivalHorrorGameModeComponent()
-        : _areaGraph{}
-        , _stage{}
-        , _boxSlotCount{ 8 }
-        , _seed{ 3 }
-        , _moveSpeed{ 4.0f }
-        , _useRadius{ 1.5f }
-        , _investigator{}
-        , _ammoItem{}
-        , _ammoStrength{ 0 }
-        , _damagePerPoint{ 10.0f }
-        , _turnSeconds{ Duration::fromSeconds( 0.5 ) }
-        , _winReward{ 0 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pGraphAsset{}
         , _pItemCatalog{}
         , _graph{}
@@ -50,9 +38,6 @@ namespace sw
         , _listEvent{}
         , _listUsedSpot{}
         , _turn{}
-        , _playerPosition{ 0.0f, 0.0f }
-        , _encounterSpot{ constant::invalid_index::kInt32 }
-        , _bArmed{ SW_FALSE }
     {
     }
 

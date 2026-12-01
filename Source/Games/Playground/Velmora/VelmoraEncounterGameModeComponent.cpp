@@ -32,9 +32,7 @@ namespace sw
     } // namespace
 
     VelmoraEncounterGameModeComponent::VelmoraEncounterGameModeComponent()
-        : _bossDelaySeconds{ Duration::fromSeconds( 1 ) }
-        , _roomSettings{}
-        , _room{}
+        : _room{}
         , _bossDelay{}
         , _phase{ VelmoraPhase::Explore }
         , _bAttackQueued{ SW_FALSE }

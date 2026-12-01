@@ -71,11 +71,11 @@ namespace sw
         bool captureOrigin();
 
         PROPERTY( Category = "Parallax", DisplayName = "Scroll Factor", Tooltip = "Fraction of the camera motion this layer follows on screen; 1 = world, 0 = fixed to the camera" )
-        float2 _scrollFactor;
+        float2 _scrollFactor{ 0.5f, 0.5f };
         PROPERTY( Category = "Parallax", DisplayName = "Repeat Size", Tooltip = "Content repeats every this many units per axis (0 = no wrap)", Min = 0.0, Units = m )
-        float2 _repeatSize;
+        float2 _repeatSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Parallax", DisplayName = "Reference Point", Tooltip = "Camera position at which the layer sits where it was authored", Units = m )
-        float2              _referencePoint;
+        float2              _referencePoint{ 0.0f, 0.0f };
         SW_TRANSIENT float3 _origin;     ///< 저작한 자리(`getZeroOriginPosition` — 시작할 때 잡습니다). 저장하지 않습니다
         SW_TRANSIENT uint8  _bHasOrigin; ///< `_origin` 을 잡았는가
     };

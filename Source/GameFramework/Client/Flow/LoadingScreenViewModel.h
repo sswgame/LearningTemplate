@@ -33,12 +33,12 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Progress", Min = 0.0, Max = 1.0 )
-        float32 _progress;
+        float32 _progress{ 0.0f };
         PROPERTY( DisplayName = "Progress Visibility" )
-        WidgetVisibility _progressVisibility;
+        WidgetVisibility _progressVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Tip" )
-        string _tip;
+        string _tip{};
         PROPERTY( DisplayName = "Tip Visibility" )
-        WidgetVisibility _tipVisibility;
+        WidgetVisibility _tipVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

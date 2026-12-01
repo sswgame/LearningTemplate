@@ -16,14 +16,9 @@
 namespace sw
 {
     MatchState::MatchState()
-        : _listTeam{}
-        , _listParticipant{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _settings{}
-        , _elapsed{ 0.0f }
-        , _phaseTime{ 0.0f }
         , _winningTeam{ kNoTeam }
-        , _phase{ MatchPhase::Waiting }
     {
     }
 

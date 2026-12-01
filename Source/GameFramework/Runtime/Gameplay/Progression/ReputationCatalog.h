@@ -181,7 +181,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Entry> _listEntry;
+        vector<Entry> _listEntry{};
         SW_TRANSIENT NotificationBuffer<ReputationEvent> _eventBuffer;
         const ReputationCatalog*                         _pCatalog;
     };

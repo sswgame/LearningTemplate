@@ -4,8 +4,4 @@
 
 namespace sw
 {
-    GameFrameworkComponent::GameFrameworkComponent()
-        : _gameMode{}
-    {
-    }
 } // namespace sw

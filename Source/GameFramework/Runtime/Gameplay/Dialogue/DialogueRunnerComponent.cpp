@@ -35,10 +35,7 @@ namespace sw
     } // namespace
 
     DialogueRunnerComponent::DialogueRunnerComponent()
-        : _graphPath{}
-        , _bPostSubtitles{ false }
-        , _listSpeakerSlot{}
-        , _graph{}
+        : _graph{}
         , _listCompiled{}
         , _pFlags{ nullptr }
         , _world{}

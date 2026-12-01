@@ -50,13 +50,7 @@ namespace sw
 namespace sw
 {
     ShooterAutoAimControllerComponent::ShooterAutoAimControllerComponent()
-        : _engageDistance{ 7.0f }
-        , _closeRangeDistance{ 8.0f }
-        , _aimTolerance{ Radians::fromDegrees( 3.0f ) }
-        , _chestHeight{ 0.55f }
-        , _circleTangent{ 0.08f }
-        , _circleInward{ 0.04f }
-        , _bMelee{ SW_FALSE }
+        : _bMelee{ SW_FALSE }
     {
         // 사람처럼 돈다 — 표적이 바뀔 때 한 프레임에 수십 도 돌면 3인칭 몸 · 카메라가 튄다.
         setTurnRate( 3.0f );

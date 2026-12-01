@@ -58,17 +58,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Auto Play", DisplayName = "Engage Distance", Tooltip = "Shoots at enemies inside this distance", Min = 0.0, Units = m )
-        float32 _engageDistance;
+        float32 _engageDistance{ 7.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Close Range Distance", Tooltip = "Inside this distance the shotgun, outside it the rifle", Min = 0.0, Units = m )
-        float32 _closeRangeDistance;
+        float32 _closeRangeDistance{ 8.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Aim Tolerance", Tooltip = "Fires when the aim is off by less than this (blackboard AimTolerance, radians)", Min = 0.0 )
-        Radians _aimTolerance;
+        Radians _aimTolerance{ Radians::fromDegrees( 3.0f ) };
         PROPERTY( Category = "Auto Play", DisplayName = "Chest Height", Tooltip = "Fraction of the enemy's height aimed at", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _chestHeight;
+        float32 _chestHeight{ 0.55f };
         PROPERTY( Category = "Auto Play", DisplayName = "Circle Tangent", Tooltip = "Sideways part of the circling move, multiplied by the position", Min = 0.0 )
-        float32 _circleTangent;
+        float32 _circleTangent{ 0.08f };
         PROPERTY( Category = "Auto Play", DisplayName = "Circle Inward", Tooltip = "Part of the circling move that pulls toward the centre, multiplied by the position", Min = 0.0 )
-        float32 _circleInward;
+        float32 _circleInward{ 0.04f };
         PROPERTY( Category = "Auto Play", DisplayName = "Melee", Tooltip = "Also presses Melee when a visible enemy is inside the player's melee reach" )
         uint8 _bMelee : 1;
     };

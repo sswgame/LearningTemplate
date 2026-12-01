@@ -6,24 +6,6 @@ namespace sw
 {
     RestaurantHUDViewModel::RestaurantHUDViewModel()
         : UIViewModel{}
-        , _dishName{}
-        , _day{ 0 }
-        , _dayCount{ 0 }
-        , _gold{ 0 }
-        , _totalProfit{ 0 }
-        , _targetProfit{ 0 }
-        , _reputation{ 0 }
-        , _cookLevel{ 0 }
-        , _hour{ 0 }
-        , _servedCount{ 0 }
-        , _seatedCount{ 0 }
-        , _price{ 0 }
-        , _ingredientCount{ 0 }
-        , _prepareVisibility{ WidgetVisibility::Collapsed }
-        , _openVisibility{ WidgetVisibility::Collapsed }
-        , _closedVisibility{ WidgetVisibility::Collapsed }
-        , _victoryVisibility{ WidgetVisibility::Collapsed }
-        , _defeatVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

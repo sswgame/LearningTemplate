@@ -131,19 +131,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
-        float3 _holdOffset;
+        float3 _holdOffset{ 0.0f, 1.0f, 0.6f };
         PROPERTY( Category = "Grab", DisplayName = "Held", Tooltip = "Object held now (runtime)" )
-        GameObjectHandle _held;
+        GameObjectHandle _held{};
         PROPERTY( RuntimeState )
-        PhysicsBodyType _heldBodyType; ///< 집기 전의 강체 종류. 쥔 채 저장 · 되살아난 뒤 놓아도 그 종류로 돌아간다
+        PhysicsBodyType _heldBodyType{ PhysicsBodyType::Dynamic }; ///< 집기 전의 강체 종류. 쥔 채 저장 · 되살아난 뒤 놓아도 그 종류로 돌아간다
         PROPERTY( Category = "Input", DisplayName = "Grab Button", Tooltip = "Pawn intent button that picks up or puts down (empty: no input, code and dev commands only)" )
-        hashed_string _grabButton;
+        hashed_string _grabButton{};
         PROPERTY( Category = "Input", DisplayName = "Grabbable Tags", Tooltip = "Only objects with these tags are picked up by the button" )
-        TagContainer _grabbableTags;
+        TagContainer _grabbableTags{};
         PROPERTY( Category = "Input", DisplayName = "Reach", Min = 0.0, Tooltip = "Farthest object the button picks up", Units = m )
-        float32 _reach;
+        float32 _reach{ 1.5f };
         PROPERTY( Category = "Input", DisplayName = "Throw Speed", Min = 0.0, Tooltip = "Forward speed given when the button lets go (0: put down)", Units = "m/s" )
-        float32 _throwSpeed;
+        float32 _throwSpeed{ 0.0f };
 
         SW_TRANSIENT RigidBodyGrabPhysics _fallback;
         SW_TRANSIENT optional<int32> _grabIndex;                  ///< `_grabButton` 의 폰 버튼 번호(없으면 비어 있다)

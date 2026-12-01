@@ -37,8 +37,6 @@ namespace sw
         , _survival{}
         , _sight{ AIPerceptionSettings{}, nullptr }
         , _random{}
-        , _listCarcass{}
-        , _listPelt{}
         , _pWallet{ nullptr }
         , _pReputation{ nullptr }
         , _pClock{ nullptr }
@@ -51,7 +49,6 @@ namespace sw
         , _pLoot{ nullptr }
         , _lastClockHours{ 0.0 }
         , _regionBaseTemperature{ 0.0f }
-        , _centsCarry{ 0 }
         , _bClockSeen{ SW_FALSE }
     {
     }

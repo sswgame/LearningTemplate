@@ -67,13 +67,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Horse", DisplayName = "Game Mode", Tooltip = "Object with the western game mode whose catalog has this breed" )
-        GameObjectHandle _gameMode;
+        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Horse", DisplayName = "Breed", Tooltip = "<Horse id> in the western catalog" )
-        CatalogKey<WesternHorseDef> _breed;
+        CatalogKey<WesternHorseDef> _breed{};
         PROPERTY( Category = "Horse", DisplayName = "Seed", Min = 0, Tooltip = "Random seed for fear reactions" )
-        int32 _seed;
+        int32 _seed{ 1 };
         PROPERTY( Category = "Horse", DisplayName = "Game Hours Per Second", Min = 0.0, Tooltip = "Game time that passes per real second (core drain, brush cooldown)" )
-        float32 _gameHoursPerSecond;
+        float32 _gameHoursPerSecond{ 0.0f };
 
         SW_CODEC_STATE WesternHorse _horse;
         SW_TRANSIENT vector<uint8> _pendingStateBytes; ///< 말을 열기 전에 받은 복원 바이트

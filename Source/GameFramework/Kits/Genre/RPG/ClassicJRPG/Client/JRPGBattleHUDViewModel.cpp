@@ -6,23 +6,6 @@ namespace sw
 {
     JRPGBattleHUDViewModel::JRPGBattleHUDViewModel()
         : UIViewModel{}
-        , _memberName{}
-        , _targetName{}
-        , _memberHP{ 0 }
-        , _memberMaxHP{ 0 }
-        , _memberMP{ 0 }
-        , _targetHP{ 0 }
-        , _gold{ 0 }
-        , _leaderAttack{ 0 }
-        , _timingRatio{ 0.0f }
-        , _timingVisibility{ WidgetVisibility::Collapsed }
-        , _swingVisibility{ WidgetVisibility::Collapsed }
-        , _blockVisibility{ WidgetVisibility::Collapsed }
-        , _exploreVisibility{ WidgetVisibility::Collapsed }
-        , _restVisibility{ WidgetVisibility::Collapsed }
-        , _battleVisibility{ WidgetVisibility::Collapsed }
-        , _victoryVisibility{ WidgetVisibility::Collapsed }
-        , _defeatVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

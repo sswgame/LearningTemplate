@@ -88,10 +88,6 @@ namespace sw
 
     SRPGCampaign::SRPGCampaign()
         : _runMap{}
-        , _listRoster{}
-        , _seed{ 0 }
-        , _bInMission{ SW_FALSE }
-        , _result{ MatchResult::Ongoing }
     {
     }
 

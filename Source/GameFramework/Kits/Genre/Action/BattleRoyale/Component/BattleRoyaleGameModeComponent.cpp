@@ -42,29 +42,7 @@ namespace sw
     } // namespace
 
     BattleRoyaleGameModeComponent::BattleRoyaleGameModeComponent()
-        : _squadCount{ 3 }
-        , _squadSize{ 2 }
-        , _seed{ 7 }
-        , _matchSeed{ 1 }
-        , _groundHeight{ 0.0f }
-        , _playerSpeed{ 5.0f }
-        , _botSpeed{ 4.0f }
-        , _bodyRadius{ 0.35f }
-        , _eyeHeight{ 1.2f }
-        , _botRouteIntervalSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _listWeaponID{}
-        , _startReserveAmmo{ 24 }
-        , _playerHitChance{ 0.75f }
-        , _botHitChance{ 0.3f }
-        , _headChance{ 0.2f }
-        , _pickupRadius{ 1.5f }
-        , _reviveRange{ 1.5f }
-        , _botRescueRange{ 20.0f }
-        , _botLootRange{ 40.0f }
-        , _lootDataPath{}
-        , _lootSpotKind{}
-        , _listLootPosition{}
-        , _victoryMoney{ 60 }
+        : _matchSeed{ 1 }
         , _pCatalog{}
         , _pWeaponCatalog{}
         , _pProjectileCatalog{}
@@ -79,8 +57,6 @@ namespace sw
         , _listGroundItem{}
         , _listEvent{}
         , _listZoneEvent{}
-        , _flightTime{ 0.0f }
-        , _phase{ BattleRoyalePhase::Drop }
         , _groundItemRevision{ 0 }
         , _commandMove{ 0.0f, 0.0f }
         , _bFireHeld{ SW_FALSE }

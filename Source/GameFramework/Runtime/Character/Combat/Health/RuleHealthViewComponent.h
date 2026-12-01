@@ -49,9 +49,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Health", DisplayName = "Health", Tooltip = "Rule health of the last snapshot", Transient, ReadOnly )
-        float32 _health;
+        float32 _health{ 0.0f };
         PROPERTY( Category = "Health", DisplayName = "Max Health", Tooltip = "Rule max health of the last snapshot", Transient, ReadOnly )
-        float32                _maxHealth;
+        float32                _maxHealth{ 0.0f };
         SW_TRANSIENT uint8     _bHasSnapshot : 1; ///< 스냅숏을 받았다(전이면 체력이 없는 주인으로 읽힌다)
         [[maybe_unused]] uint8 _reserved     : 7;
 

@@ -39,9 +39,7 @@ namespace sw
 {
     BuoyancyComponent::BuoyancyComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _listPontoon{ BuoyancyPontoon{} }
         , _waterDensity{ PhysicsMaterialDef::kWaterDensity }
-        , _linearDrag{ 200.0f }
         , _submergedPontoonCount{ 0 }
         , _rigidBody{}
     {

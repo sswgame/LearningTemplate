@@ -257,8 +257,8 @@ namespace sw
         const WeatherDef*         _pPrevious;
         SW_CODEC_STATE GameRandom _random;
         PROPERTY( RuntimeState )
-        float32 _remaining;
+        float32 _remaining{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _transitionElapsed;
+        float32 _transitionElapsed{ 0.0f };
     };
 } // namespace sw

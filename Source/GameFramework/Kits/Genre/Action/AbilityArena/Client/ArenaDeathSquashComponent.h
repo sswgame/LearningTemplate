@@ -37,7 +37,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Look", DisplayName = "Min Squash Ratio", Tooltip = "Height the fallen body keeps at the end, as a share of its spawn height", Min = 0.0, Max = 1.0 )
-        float32 _minSquashRatio;
+        float32 _minSquashRatio{ 0.05f };
 
         SW_TRANSIENT optional<float3> _spawnScale; ///< 줄이기 시작할 때의 크기. 줄이지 않았으면 비어 있다
     };

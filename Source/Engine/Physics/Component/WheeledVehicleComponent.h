@@ -78,37 +78,37 @@ namespace sw
         void editInput( TFunction&& function ) const;
 
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )
-        float32 _wheelRadius;
+        float32 _wheelRadius{ 0.35f };
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Width", Min = 0.01, Units = m )
-        float32 _wheelWidth;
+        float32 _wheelWidth{ 0.25f };
         PROPERTY( Category = "Wheels", DisplayName = "Half Track", Min = 0.0, Tooltip = "Sideways distance from the center to each wheel", Units = m )
-        float32 _halfTrack;
+        float32 _halfTrack{ 0.85f };
         PROPERTY( Category = "Wheels", DisplayName = "Front Axle", Tooltip = "Forward position of the front wheels in chassis space", Units = m )
-        float32 _frontAxle;
+        float32 _frontAxle{ 1.3f };
         PROPERTY( Category = "Wheels", DisplayName = "Rear Axle", Tooltip = "Forward position of the rear wheels in chassis space (negative: behind)", Units = m )
-        float32 _rearAxle;
+        float32 _rearAxle{ -1.3f };
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Mount Height", Tooltip = "Height of the suspension top in chassis space", Units = m )
-        float32 _wheelMountHeight;
+        float32 _wheelMountHeight{ -0.2f };
         PROPERTY( Category = "Suspension", DisplayName = "Min Length", Min = 0.0, Units = m )
-        float32 _suspensionMinLength;
+        float32 _suspensionMinLength{ 0.1f };
         PROPERTY( Category = "Suspension", DisplayName = "Max Length", Min = 0.0, Units = m )
-        float32 _suspensionMaxLength;
+        float32 _suspensionMaxLength{ 0.35f };
         PROPERTY( Category = "Suspension", DisplayName = "Frequency", Min = 0.0, Tooltip = "Spring natural frequency", Units = Hz )
-        float32 _suspensionFrequency;
+        float32 _suspensionFrequency{ 1.5f };
         PROPERTY( Category = "Suspension", DisplayName = "Damping", Min = 0.0, Tooltip = "Damping ratio" )
-        float32 _suspensionDamping;
+        float32 _suspensionDamping{ 0.5f };
         PROPERTY( Category = "Steering", DisplayName = "Max Steer Angle", Min = 0.0, Max = 85.9 )
-        Radians _maxSteerAngle;
+        Radians _maxSteerAngle{ Radians::fromRadians( 0.52f ) };
         PROPERTY( Category = "Brakes", DisplayName = "Max Brake Torque", Min = 0.0, Units = "N*m" )
-        float32 _maxBrakeTorque;
+        float32 _maxBrakeTorque{ 1500.0f };
         PROPERTY( Category = "Brakes", DisplayName = "Max Hand Brake Torque", Min = 0.0, Tooltip = "Rear wheels only", Units = "N*m" )
-        float32 _maxHandBrakeTorque;
+        float32 _maxHandBrakeTorque{ 4000.0f };
         PROPERTY( Category = "Engine", DisplayName = "Max Torque", Min = 0.0, Units = "N*m" )
-        float32 _engineMaxTorque;
+        float32 _engineMaxTorque{ 500.0f };
         PROPERTY( Category = "Engine", DisplayName = "Max RPM", Min = 0.0 )
-        float32 _engineMaxRpm;
+        float32 _engineMaxRpm{ 6000.0f };
         PROPERTY( Category = "Engine", DisplayName = "Drive", Tooltip = "Which wheels the engine drives" )
-        WheelDrive _drive;
+        WheelDrive _drive{ WheelDrive::Rear };
 
         PhysicsCommandPage<VehicleDriverInput>* _pInputPage; ///< 입력 칸이 든 페이지(`PhysicsPoseStorageSubsystem::getCommandPool`)
         SW_TRANSIENT uint32                     _inputSlot;  ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)

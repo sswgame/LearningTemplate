@@ -14,12 +14,6 @@
 
 namespace sw
 {
-    ShadowCaster2DComponent::ShadowCaster2DComponent()
-        : _size{ 1.0f, 1.0f }
-        , _bUseTileMap{ true }
-    {
-    }
-
     void ShadowCaster2DComponent::computeWorldSegments( vector<float4>& outListSegment, vector<float2>& outListOutward ) const
     {
         outListSegment.clear();

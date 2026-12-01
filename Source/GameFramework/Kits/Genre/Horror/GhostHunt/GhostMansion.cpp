@@ -26,18 +26,14 @@ namespace sw
         , _random{}
         , _listBoo{}
         , _listSearched{}
-        , _listPendingKeyRoom{}
-        , _listRewardedGhost{}
         , _eventBuffer{}
         , _listGhostEvent{}
-        , _currentRoom{}
         , _pCatalog{ nullptr }
         , _pLoot{ nullptr }
         , _pAreaGraph{ nullptr }
         , _pFlags{ nullptr }
         , _pInventory{ nullptr }
         , _pWallet{ nullptr }
-        , _seed{ 0 }
     {
     }
 

@@ -15,17 +15,6 @@
 
 namespace sw
 {
-    NoiseEmitterComponent::NoiseEmitterComponent()
-        : _radius{ 8.0f }
-        , _intervalSeconds{}
-        , _bOnStep{ true }
-        , _noiseRadius{ 0.0f }
-        , _steps{ 0 }
-        , _lastOccupantCount{ 0 }
-        , _emitCount{ 0 }
-    {
-    }
-
     void NoiseEmitterComponent::onBeginPlay()
     {
         Component::onBeginPlay();

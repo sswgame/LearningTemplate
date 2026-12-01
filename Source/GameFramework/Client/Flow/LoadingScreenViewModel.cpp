@@ -8,10 +8,6 @@ namespace sw
 {
     LoadingScreenViewModel::LoadingScreenViewModel()
         : UIViewModel{}
-        , _progress{ 0.0f }
-        , _progressVisibility{ WidgetVisibility::Collapsed }
-        , _tip{}
-        , _tipVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

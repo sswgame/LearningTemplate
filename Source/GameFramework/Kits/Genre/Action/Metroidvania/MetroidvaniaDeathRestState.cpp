@@ -21,16 +21,9 @@ namespace sw
 {
     MetroidvaniaDeathRestState::MetroidvaniaDeathRestState()
         : _pCatalog{ nullptr }
-        , _listKill{}
         , _eventBuffer{}
-        , _corpse{}
-        , _checkpoints{}
         , _pWallet{ nullptr }
         , _pLoot{ nullptr }
-        , _lostCurrency{ 0 }
-        , _flaskCharges{ 0 }
-        , _flaskMaxCharges{ 0 }
-        , _flaskPotencyLevel{ 0 }
     {
     }
 

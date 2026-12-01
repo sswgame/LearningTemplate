@@ -29,8 +29,7 @@ namespace sw
 namespace sw
 {
     SocketSetComponent::SocketSetComponent()
-        : _socketSetPath{}
-        , _socketSet{}
+        : _socketSet{}
         , _boneRequirement{}
     {
         setCanEverTick( false );

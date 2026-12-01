@@ -37,13 +37,6 @@ namespace sw
 {
     TextWidget::TextWidget()
         : Widget{}
-        , _text{}
-        , _style{}
-        , _color{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f }
-        , _outlineWidth{ 0.0f }
-        , _bRichText{ false }
-        , _bLocalized{ true }
         , _displayText{}
         , _displayRevision{ 0 }
         , _bDisplayValid{ false }

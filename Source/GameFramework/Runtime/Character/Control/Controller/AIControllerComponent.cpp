@@ -55,11 +55,7 @@ namespace sw
 namespace sw
 {
     AIControllerComponent::AIControllerComponent()
-        : _turnRate{ 6.0f }
-        , _arriveDistance{ 0.3f }
-        , _behaviorTree{}
-        , _thinkInterval{ 1 }
-        , _pBehaviorTree{}
+        : _pBehaviorTree{}
         , _runner{}
         , _thinkSchedule{}
         , _blackboard{}

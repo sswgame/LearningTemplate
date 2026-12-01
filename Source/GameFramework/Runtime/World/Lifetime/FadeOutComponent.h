@@ -29,8 +29,8 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
-        FadeOutComponent();
-        ~FadeOutComponent() override = default;
+        FadeOutComponent()                    = default;
+        ~FadeOutComponent() override          = default;
 
         /**
          * @brief 타이머와 알파를 처음으로 두고, 스프라이트들의 지금 알파를 기준으로 적어 둡니다.
@@ -51,13 +51,13 @@ namespace sw
         void applyAlphaToSprites();
 
         PROPERTY( Category = "Effect", DisplayName = "Duration", Tooltip = "Seconds until the effect has faded out; 0 keeps it", Min = 0.0 )
-        Duration _durationSeconds;
+        Duration _durationSeconds{};
         PROPERTY( Category = "Effect", DisplayName = "Current Timer", Tooltip = "Seconds since the effect started", ReadOnly, Units = s )
-        float32 _currentTimer;
+        float32 _currentTimer{ 0.0f };
         PROPERTY( Category = "Effect", DisplayName = "Current Alpha", Tooltip = "Fade multiplied into the sprites' alpha (1 to 0)", Min = 0.0, Max = 1.0 )
-        float32 _currentAlpha;
+        float32 _currentAlpha{ 0.0f };
         /** @brief 시작할 때 스프라이트마다의 색 알파입니다. 컴포넌트 순서대로 담으며, 페이드 중에 다시 읽은 상태가 같은 기준으로 이어 가도록 저장합니다. */
         PROPERTY( HideInInspector )
-        vector<float32> _listBaseAlpha;
+        vector<float32> _listBaseAlpha{};
     };
 } // namespace sw

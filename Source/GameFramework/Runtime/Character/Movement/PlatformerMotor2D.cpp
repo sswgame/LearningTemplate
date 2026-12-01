@@ -133,22 +133,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     PlatformerMotor2D::PlatformerMotor2D()
         : _settings{}
-        , _position{}
-        , _velocity{}
         , _coyote{}
         , _jumpBuffer{}
         , _wallLock{}
         , _dash{}
         , _dashCooldown{}
         , _dropThrough{}
-        , _extraJumpsLeft{ 0 }
-        , _airDashesLeft{ 0 }
-        , _wallSide{ 0 }
-        , _facing{ 1 }
         , _events{ 0 }
-        , _bGrounded{ SW_FALSE }
-        , _bClimbing{ SW_FALSE }
-        , _bRising{ SW_FALSE }
     {
     }
 

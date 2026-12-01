@@ -178,31 +178,31 @@ namespace sw
         PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene );
 
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
-        PhysicsBodyType _bodyType;
+        PhysicsBodyType _bodyType{ PhysicsBodyType::Dynamic };
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
-        vector<PhysicsShapeDesc3D> _listShape;
+        vector<PhysicsShapeDesc3D> _listShape{ PhysicsShapeDesc3D{} };
         PROPERTY( DefaultName, Category = "Body", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Default" };
         PROPERTY( Category = "Body", Tooltip = "Physics material name (empty: the first material)", NameSource = PhysicsMaterial )
-        hashed_string _material;
+        hashed_string _material{};
         PROPERTY( Category = "Body", Tooltip = "Hit zone of this body for weapon traces (name and damage multiplier); empty name is no zone" )
-        PhysicsHitZoneDef _hitZone;
+        PhysicsHitZoneDef _hitZone{};
         PROPERTY( Category = "Body", Min = 0.0, Tooltip = "Mass in kg; 0 computes it from the shapes and material density", Units = kg )
-        float32 _mass;
+        float32 _mass{ 0.0f };
         PROPERTY( Category = "Body", Min = 0.0, Tooltip = "Linear velocity damping" )
-        float32 _linearDamping;
+        float32 _linearDamping{ 0.05f };
         PROPERTY( Category = "Body", Min = 0.0, Tooltip = "Angular velocity damping" )
-        float32 _angularDamping;
+        float32 _angularDamping{ 0.05f };
         PROPERTY( Category = "Body", Tooltip = "Multiplier on gravity (0 floats)" )
-        float32 _gravityFactor;
+        float32 _gravityFactor{ 1.0f };
         PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
-        bool _bTrigger;
+        bool _bTrigger{ false };
         PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
-        bool _bContinuous;
+        bool _bContinuous{ false };
         PROPERTY( Category = "Body", Tooltip = "Never rotates" )
-        bool _bLockRotation;
+        bool _bLockRotation{ false };
         PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
-        bool _bInterpolate;
+        bool _bInterpolate{ true };
 
         SW_TRANSIENT RigidBodySocketPhysics  _socketPhysics;
         PhysicsBodyPage<PhysicsDimension3D>* _pPosePage;    ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)

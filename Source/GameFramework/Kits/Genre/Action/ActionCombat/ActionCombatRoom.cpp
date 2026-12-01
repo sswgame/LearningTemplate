@@ -67,7 +67,6 @@ namespace sw
         : _site{}
         , _settings{}
         , _layout{}
-        , _kind{ ActionCombatRoomKind::None }
         , _layers{}
         , _listCombatant{}
         , _projectiles{}

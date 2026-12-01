@@ -102,19 +102,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Arena item spawn file (which items and how often; the items are PartyItem fragments in the item catalog); empty plays without items" )
-        AssetRef<PartyItemSpawner> _items;
+        AssetRef<PartyItemSpawner> _items{};
         PROPERTY( Category = "Match", DisplayName = "Bots", Tooltip = "Players moved by bots", Min = 1, Max = 3 )
-        int32 _botCount;
+        int32 _botCount{ 2 };
         PROPERTY( Category = "Match", DisplayName = "Round Limit", Tooltip = "The series ends after this many rounds even without a winner", Min = 1 )
-        int32 _roundLimit;
+        int32 _roundLimit{ 5 };
         PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1 )
-        Duration _intermissionSeconds;
+        Duration _intermissionSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
         uint32 _seed;
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the series", Min = 0 )
-        int32 _winReward;
+        int32 _winReward{ 0 };
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
-        TrampolineSettings _arenaSettings;
+        TrampolineSettings _arenaSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
         EnumArray<TrampolineEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Round Sound" )
@@ -138,10 +138,10 @@ namespace sw
         SW_TRANSIENT vector<PartySeriesEvent> _listSeriesEvent;
         SW_CODEC_STATE Countdown              _phaseTimer; ///< 쉬는 시간
         PROPERTY( RuntimeState )
-        PartyGamePhase _phase;
+        PartyGamePhase _phase{ PartyGamePhase::Round };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _winner;
+        int32 _winner{ kNoWinner };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _playerRingOutCount; ///< 사람이 떨어진 수(모든 라운드)
+        int32 _playerRingOutCount{ 0 }; ///< 사람이 떨어진 수(모든 라운드)
     };
 } // namespace sw

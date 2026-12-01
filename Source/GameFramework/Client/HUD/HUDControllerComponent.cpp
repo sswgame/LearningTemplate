@@ -18,7 +18,6 @@ namespace sw
         , _pViewModel{ nullptr }
         , _viewModelWatch{}
         , _viewModelSubscription{}
-        , _documentPath{}
     {
         _viewModelWatch._pOwner = this;
     }

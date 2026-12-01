@@ -82,9 +82,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Group>             _listGroup;
+        vector<Group>             _listGroup{};
         const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState )
-        int32 _characterLevel;
+        int32 _characterLevel{ 1 };
     };
 } // namespace sw

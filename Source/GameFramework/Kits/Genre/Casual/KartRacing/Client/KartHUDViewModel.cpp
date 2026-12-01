@@ -6,16 +6,6 @@ namespace sw
 {
     KartHUDViewModel::KartHUDViewModel()
         : UIViewModel{}
-        , _place{ 0 }
-        , _racerCount{ 0 }
-        , _lap{ 0 }
-        , _lapCount{ 0 }
-        , _speed{ 0 }
-        , _countdown{ 0 }
-        , _countdownVisibility{ WidgetVisibility::Collapsed }
-        , _itemVisibility{ WidgetVisibility::Collapsed }
-        , _wrongWayVisibility{ WidgetVisibility::Collapsed }
-        , _finishVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

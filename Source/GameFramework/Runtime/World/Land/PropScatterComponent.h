@@ -172,35 +172,35 @@ namespace sw
 
     private:
         PROPERTY( Category = "Scatter", DisplayName = "Models", Tooltip = "Meshes to pick from, with weights" )
-        vector<PropScatterModel> _listModel;
+        vector<PropScatterModel> _listModel{};
         PROPERTY( Category = "Scatter", DisplayName = "Exclusions", Tooltip = "Ground circles left empty" )
-        vector<PropScatterExclusion> _listExclusion;
+        vector<PropScatterExclusion> _listExclusion{};
         PROPERTY( Category = "Scatter", DisplayName = "Material", Tooltip = "Material of every prop; empty uses the scene default" )
-        AssetRef<Material> _materialPath;
+        AssetRef<Material> _materialPath{};
         PROPERTY( Required, Category = "Scatter", DisplayName = "Prop Name", Tooltip = "Name of the spawned objects" )
-        string _propName;
+        string _propName{};
         PROPERTY( Category = "Scatter", DisplayName = "Region Min", Units = m )
-        float3 _regionMin;
+        float3 _regionMin{ -10.0f, 0.0f, -10.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Region Max", Units = m )
-        float3 _regionMax;
+        float3 _regionMax{ 10.0f, 0.0f, 10.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Spacing", Tooltip = "Distance between rows or grid cells", Min = 0.5, Units = m )
-        float32 _spacing;
+        float32 _spacing{ 5.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Along Jitter", Tooltip = "Random offset along an edge row", Min = 0.0, Units = m )
-        float32 _alongJitter;
+        float32 _alongJitter{ 1.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Inward Jitter", Tooltip = "Random offset inwards from an edge (both axes in Fill mode)", Min = 0.0, Units = m )
-        float32 _inwardJitter;
+        float32 _inwardJitter{ 1.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Scale Min", Min = 0.01 )
-        float32 _scaleMin;
+        float32 _scaleMin{ 1.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Scale Max", Min = 0.01 )
-        float32 _scaleMax;
+        float32 _scaleMax{ 1.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Seed", Tooltip = "Same seed, same layout" )
         uint32 _seed;
         PROPERTY( Category = "Scatter", DisplayName = "Mode", Tooltip = "Edge rows, a filled grid or placement rules" )
-        PropScatterMode _mode;
+        PropScatterMode _mode{ PropScatterMode::Edge };
         PROPERTY( Category = "Scatter", DisplayName = "Rule", Tooltip = "Density, spacing and filters used in Rules mode (on the terrain below the region)" )
-        PlacementRule _rule;
+        PlacementRule _rule{};
 
         PROPERTY( Category = "Scatter", DisplayName = "Spawned", Tooltip = "Props spawned at play start (runtime)" )
-        vector<GameObjectHandle> _listSpawned;
+        vector<GameObjectHandle> _listSpawned{};
     };
 } // namespace sw

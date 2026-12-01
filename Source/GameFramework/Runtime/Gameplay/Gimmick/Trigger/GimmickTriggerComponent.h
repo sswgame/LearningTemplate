@@ -30,7 +30,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        TriggerWeightOverrideComponent();
+        TriggerWeightOverrideComponent()           = default;
         ~TriggerWeightOverrideComponent() override = default;
 
         float32 getWeight() const { return _weight; }
@@ -38,7 +38,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Gimmick", DisplayName = "Weight", Min = 0.0, Units = kg )
-        float32 _weight;
+        float32 _weight{ 1.0f };
     };
 } // namespace sw
 
@@ -121,17 +121,17 @@ namespace sw
         Subscription _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
-        TagContainer _requiredTags;
+        TagContainer _requiredTags{};
         PROPERTY( Category = "Trigger", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )
-        vector<GameObjectHandle> _listOccupant;
+        vector<GameObjectHandle> _listOccupant{};
         PROPERTY( Category = "Trigger", DisplayName = "Body Occupants", Tooltip = "Objects whose body overlaps now (runtime)" )
-        vector<GameObjectHandle> _listBodyOccupant;
+        vector<GameObjectHandle> _listBodyOccupant{};
         PROPERTY( Category = "Trigger", DisplayName = "Trigger Occupants", Tooltip = "Objects whose trigger overlaps now, counted with Count Triggers (runtime)" )
-        vector<GameObjectHandle> _listTriggerOccupant;
+        vector<GameObjectHandle> _listTriggerOccupant{};
         PROPERTY( Category = "Trigger", DisplayName = "Default Weight", Min = 0.0, Tooltip = "Weight of an occupant without a TriggerWeightOverrideComponent", Units = kg )
-        float32 _defaultWeight;
+        float32 _defaultWeight{ 1.0f };
         PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
-        bool _bCountTriggers;
+        bool _bCountTriggers{ false };
 
         SW_TRANSIENT atomic<float32> _pendingDamage;
         SW_TRANSIENT atomic<float32> _pendingUse;

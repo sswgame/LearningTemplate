@@ -104,23 +104,23 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Building Views", Tooltip = "Building id to kit model table (*.views.xml); a building without a row (or a city without a table) is drawn as a coloured block" )
-        AssetRef<RuleViewCatalog> _buildingViewPath;
+        AssetRef<RuleViewCatalog> _buildingViewPath{};
         PROPERTY( Category = "Prefabs", Tooltip = "Unit box stretched under the tiles; empty when something else draws the ground" )
-        AssetRef<PrefabAsset> _groundPrefab;
+        AssetRef<PrefabAsset> _groundPrefab{};
         PROPERTY( Category = "Prefabs", Tooltip = "One road tile; its own position and scale are kept relative to the tile centre" )
-        AssetRef<PrefabAsset> _roadPrefab;
+        AssetRef<PrefabAsset> _roadPrefab{};
         PROPERTY( Category = "Prefabs", Tooltip = "Building drawn with a kit model (a mesh and a City Building View)" )
-        AssetRef<PrefabAsset> _modelBuildingPrefab;
+        AssetRef<PrefabAsset> _modelBuildingPrefab{};
         PROPERTY( Category = "Prefabs", Tooltip = "Building drawn as a coloured block (a mesh and a City Building View)" )
-        AssetRef<PrefabAsset> _blockBuildingPrefab;
+        AssetRef<PrefabAsset> _blockBuildingPrefab{};
         PROPERTY( Category = "Prefabs", Tooltip = "One walker (a mesh and a City Walker View); empty when walkers are not drawn" )
-        AssetRef<PrefabAsset> _walkerPrefab;
+        AssetRef<PrefabAsset> _walkerPrefab{};
 
         PROPERTY( Required, Category = "Look", DisplayName = "Road Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
-        SRGBColor _roadColor;
+        SRGBColor _roadColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Walker Colors",
                   Tooltip = "Colour per walker kind; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
-        EnumArray<CityWalkerKind, SRGBColor> _arrWalkerColor;
+        EnumArray<CityWalkerKind, SRGBColor> _arrWalkerColor{};
 
         SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;
         shared_ptr<const RuleViewCatalog> _shownBuildingViews;        ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다

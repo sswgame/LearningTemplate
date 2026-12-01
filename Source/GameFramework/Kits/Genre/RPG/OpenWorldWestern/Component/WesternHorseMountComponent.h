@@ -50,9 +50,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Western", DisplayName = "Gallop Ability", Tooltip = "Bond ability the horse needs before it can gallop (empty: any horse gallops)" )
-        hashed_string _gallopAbility;
+        hashed_string _gallopAbility{};
         PROPERTY( Category = "Western", DisplayName = "Resume Gallop Ratio", Min = 0.0, Max = 1.0, Tooltip = "Stamina ratio at which a horse that ran out may gallop again" )
-        float32 _resumeGallopRatio;
+        float32 _resumeGallopRatio{ 0.25f };
 
         WesternHorse* _pHorse; ///< 빌려 온 말 상태(게임이나 디렉터가 소유한다)
     };

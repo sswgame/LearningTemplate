@@ -124,25 +124,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Look", DisplayName = "Yaw", Tooltip = "Starting yaw from +Z towards +X" )
-        Radians _yaw;
+        Radians _yaw{};
         PROPERTY( Category = "Look", DisplayName = "Pitch", Tooltip = "Starting pitch, up is positive" )
-        Radians _pitch;
+        Radians _pitch{};
         PROPERTY( Category = "Look", DisplayName = "Max Pitch", Tooltip = "Pitch limit up and down (keep it equal to the pawn's Max Pitch)", Min = 0.0, Max = 90.0 )
-        Radians _maxPitch;
+        Radians _maxPitch{ Radians::fromDegrees( 85.0f ) };
         PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = 5.7, Max = 171.9 )
-        Radians _fieldOfViewY;
+        Radians _fieldOfViewY{ Radians::fromDegrees( 75.0f ) };
         PROPERTY( Category = "Lens", DisplayName = "Near Plane", Min = 0.001, Units = m )
-        float32 _nearPlane;
+        float32 _nearPlane{ 0.05f };
         PROPERTY( Category = "Lens", DisplayName = "Far Plane", Min = 0.01, Units = m )
-        float32 _farPlane;
+        float32 _farPlane{ 120.0f };
         PROPERTY( Category = "View Model", DisplayName = "View Model", Tooltip = "Component name of the mesh held in front of the eye (empty: none)" )
-        hashed_string _viewModelName;
+        hashed_string _viewModelName{};
         PROPERTY( Category = "View Model", DisplayName = "Offset", Tooltip = "Right, up and forward of the eye", Units = m )
-        float3 _viewModelOffset;
+        float3 _viewModelOffset{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "View Model", DisplayName = "Yaw Offset", Tooltip = "Turns the model so its front faces the view (180 when the muzzle is -Z)" )
-        Radians _viewModelYawOffset;
+        Radians _viewModelYawOffset{};
         PROPERTY( Category = "Head Bob", DisplayName = "Head Bob", Tooltip = "Walking bob of the view; zero amplitude turns it off" )
-        CameraHeadBobDef _headBob;
+        CameraHeadBobDef _headBob{};
 
         SW_TRANSIENT FirstPersonLook _look;
         SW_TRANSIENT float3          _eyePosition;

@@ -90,33 +90,33 @@ namespace sw
 
     private:
         PROPERTY( Category = "Room", DisplayName = "Hall Monsters", Tooltip = "Monster ids (MonsterCatalog) of the hall fight, one per position" )
-        vector<hashed_string> _listHallMonster;
+        vector<hashed_string> _listHallMonster{};
         PROPERTY( Category = "Room", DisplayName = "Hall Positions", Tooltip = "Room-plane positions (m) of the hall monsters" )
-        vector<float2> _listHallPosition;
+        vector<float2> _listHallPosition{};
         PROPERTY( Category = "Room", DisplayName = "Boss Monsters", Tooltip = "Monster ids (MonsterCatalog) of the boss fight, one per position" )
-        vector<hashed_string> _listBossMonster;
+        vector<hashed_string> _listBossMonster{};
         PROPERTY( Category = "Room", DisplayName = "Boss Positions", Tooltip = "Room-plane positions (m) of the boss monsters" )
-        vector<float2> _listBossPosition;
+        vector<float2> _listBossPosition{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
-        ActionCombatRoomSettings _roomSettings;
+        ActionCombatRoomSettings _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Max HP", Min = 1 )
-        int32 _playerMaxHP;
+        int32 _playerMaxHP{ 100 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _playerSpeed;
+        float32 _playerSpeed{ 4.0f };
         PROPERTY( Category = "Room", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall and the boss fight", Min = 0.1 )
-        Duration _bossDelaySeconds;
+        Duration _bossDelaySeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
-        int32 _victoryHeal;
+        int32 _victoryHeal{ 25 };
 
         SW_CODEC_STATE ActionCombatRoom _room;
         SW_CODEC_STATE Countdown        _bossDelay;
         PROPERTY( RuntimeState )
-        float2                         _playerPosition;
+        float2                         _playerPosition{ 0.0f, 0.0f };
         SW_CODEC_STATE FacingDirection _facing; ///< 손 본문(`serializeGameState`)이 싣는다
         PROPERTY( RuntimeState )
-        int32 _playerHP;
+        int32 _playerHP{ 100 };
         PROPERTY( RuntimeState )
-        ActionCombatPhase      _phase;
+        ActionCombatPhase      _phase{ ActionCombatPhase::Hall };
         SW_TRANSIENT float2    _commandMove;       ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         SW_TRANSIENT uint8     _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
         SW_TRANSIENT uint8     _bDashQueued   : 1; ///< 다음 걸음이 쓸 대시 누름

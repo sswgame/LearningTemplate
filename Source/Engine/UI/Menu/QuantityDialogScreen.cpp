@@ -13,8 +13,6 @@ namespace sw
 {
     QuantityDialogViewModel::QuantityDialogViewModel()
         : UIViewModel{}
-        , _title{}
-        , _count{ 0 }
     {
     }
 

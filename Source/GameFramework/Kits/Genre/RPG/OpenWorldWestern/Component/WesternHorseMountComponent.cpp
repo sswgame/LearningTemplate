@@ -13,9 +13,7 @@
 namespace sw
 {
     WesternHorseMountComponent::WesternHorseMountComponent()
-        : _gallopAbility{}
-        , _resumeGallopRatio{ 0.25f }
-        , _pHorse{ nullptr }
+        : _pHorse{ nullptr }
     {
         setCanEverTick( true );
     }

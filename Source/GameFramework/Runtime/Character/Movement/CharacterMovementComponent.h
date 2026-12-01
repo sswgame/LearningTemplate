@@ -141,40 +141,40 @@ namespace sw
 
     private:
         PROPERTY( Category = "Movement", DisplayName = "Sprint Button", Tooltip = "Intent button that sprints while held (empty: no sprint)" )
-        hashed_string _sprintButton;
+        hashed_string _sprintButton{};
         PROPERTY( Category = "Movement", DisplayName = "Jump Button", Tooltip = "Intent button that jumps when triggered (empty: no jump)" )
-        hashed_string _jumpButton;
+        hashed_string _jumpButton{};
         PROPERTY( Category = "Movement", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
-        float32 _walkSpeed;
+        float32 _walkSpeed{ 4.0f };
         PROPERTY( Category = "Movement", DisplayName = "Sprint Speed", Min = 0.0, Units = "m/s" )
-        float32 _sprintSpeed;
+        float32 _sprintSpeed{ 7.0f };
         PROPERTY( Category = "Movement", DisplayName = "Acceleration", Min = 0.0, Tooltip = "How fast the speed rises toward the intent", Units = "m/s2" )
-        float32 _acceleration;
+        float32 _acceleration{ 30.0f };
         PROPERTY( Category = "Movement", DisplayName = "Deceleration", Min = 0.0, Tooltip = "How fast the speed falls when the intent stops", Units = "m/s2" )
-        float32 _deceleration;
+        float32 _deceleration{ 40.0f };
         PROPERTY( Category = "Movement", DisplayName = "Jump Speed", Min = 0.0, Units = "m/s" )
-        float32 _jumpSpeed;
+        float32 _jumpSpeed{ 5.0f };
         PROPERTY( Category = "Movement", DisplayName = "Swim Speed", Min = 0.0, Tooltip = "Speed in a fluid, sideways and up or down", Units = "m/s" )
-        float32 _swimSpeed;
+        float32 _swimSpeed{ 2.5f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Push Off Speed", Min = 0.0, Tooltip = "Horizontal speed of a jump off a ladder, rope or climbable wall", Units = "m/s" )
-        float32 _climbPushOffSpeed;
+        float32 _climbPushOffSpeed{ 3.0f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again" )
-        Duration _climbReleaseSeconds;
+        Duration _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Category = "Movement", DisplayName = "Turn Rate", Min = 0.0, Tooltip = "How fast the body turns to its facing", Units = "rad/s" )
-        float32 _turnRate;
+        float32 _turnRate{ 12.0f };
         PROPERTY( Category = "Movement", DisplayName = "Facing", Tooltip = "Body faces the control yaw (shooter) or the move direction (third person, NPC)" )
-        PawnFacingMode _facingMode;
+        PawnFacingMode _facingMode{ PawnFacingMode::MoveDirection };
 
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Velocity", Tooltip = "Runtime: horizontal velocity" )
-        float3 _velocity; ///< 지금 수평 속도 — 상태 칸이라 스냅샷에서 돌아와도 같은 가감속을 잇는다
+        float3 _velocity{}; ///< 지금 수평 속도 — 상태 칸이라 스냅샷에서 돌아와도 같은 가감속을 잇는다
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
-        float32 _climbReleaseLeft;
+        float32 _climbReleaseLeft{ 0.0f };
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
-        bool _bClimbing;
+        bool _bClimbing{ false };
 
         SW_TRANSIENT SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다
         PROPERTY( RuntimeState )
-        float32      _facingYaw; ///< 몸의 요
+        float32      _facingYaw{ 0.0f }; ///< 몸의 요
         SW_TRANSIENT optional<int32> _sprintIndex;
         SW_TRANSIENT optional<int32> _jumpIndex;
         SW_TRANSIENT uint8           _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)

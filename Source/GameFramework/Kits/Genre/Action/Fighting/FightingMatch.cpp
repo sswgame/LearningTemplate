@@ -76,11 +76,8 @@ namespace sw
     FightingMatch::FightingMatch()
         : _arrFighter{}
         , _settings{}
-        , _series{}
         , _eventBuffer{}
         , _listHitboxScratch{}
-        , _frame{ 0 }
-        , _lastRoundWinner{ constant::invalid_index::kInt32 }
     {
     }
 

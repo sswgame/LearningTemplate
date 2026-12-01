@@ -191,20 +191,20 @@ namespace sw
         SW_CODEC_STATE GameRandom                          _random;
         SW_TRANSIENT optional<SipHashKey> _shuffleKey; ///< 있으면 다시 섞을 때 난수 대신 이 키를 쓴다(`initializeSecret`)
         PROPERTY( RuntimeState )
-        uint64 _dealID; ///< 비밀 섞기의 판 번호
+        uint64 _dealID{ 0 }; ///< 비밀 섞기의 판 번호
         PROPERTY( RuntimeState )
-        uint32 _shuffleCount; ///< 비밀 섞기를 한 횟수(섞을 때마다 순서가 다르게)
+        uint32 _shuffleCount{ 0 }; ///< 비밀 섞기를 한 횟수(섞을 때마다 순서가 다르게)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _currentPlayer;
+        int32 _currentPlayer{ 0 };
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
-        int32 _direction;
+        int32 _direction{ 1 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _pendingDraw;
+        int32 _pendingDraw{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _lastCardTarget; ///< 마지막 한 장을 선언하지 않고 한 장을 남긴 사람이다(-1 이면 없다)
+        int32 _lastCardTarget{ constant::invalid_index::kInt32 }; ///< 마지막 한 장을 선언하지 않고 한 장을 남긴 사람이다(-1 이면 없다)
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _winner;
+        int32 _winner{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
-        SheddingCardColor _color;
+        SheddingCardColor _color{ SheddingCardColor::Red };
     };
 } // namespace sw

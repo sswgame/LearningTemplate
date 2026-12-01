@@ -12,9 +12,7 @@
 namespace sw
 {
     FogComponent::FogComponent()
-        : _color{ 0.50f, 0.60f, 0.70f }
-        , _inscatterColor{ 1.0f, 0.9f, 0.7f }
-        , _densityScale{ 1.0f }
+        : _densityScale{ 1.0f }
     {
     }
 

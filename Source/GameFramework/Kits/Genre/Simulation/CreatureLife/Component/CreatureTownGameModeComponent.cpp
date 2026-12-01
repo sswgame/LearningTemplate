@@ -15,16 +15,7 @@
 namespace sw
 {
     CreatureTownGameModeComponent::CreatureTownGameModeComponent()
-        : _creatureDataPath{}
-        , _questDataPath{}
-        , _friendshipDataPath{}
-        , _townSize{ 0 }
-        , _fixedWeatherID{}
-        , _listStartObject{}
-        , _upgradeHabitat{}
-        , _upgradePrice{ 0 }
-        , _listUpgradeObject{}
-        , _pCatalog{}
+        : _pCatalog{}
         , _pQuestCatalog{}
         , _pFriendshipCatalog{}
         , _town{}

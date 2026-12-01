@@ -107,19 +107,19 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Text", Meta = "Localizable, LocalizableIf=_bLocalized", Tooltip = "Localization key, or the text itself when the tables have no such key" )
-        string _text;
+        string _text{};
         PROPERTY( DisplayName = "Style" )
-        TextLayoutStyle _style;
+        TextLayoutStyle _style{};
         PROPERTY( DisplayName = "Color" )
-        float4 _color;
+        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( DisplayName = "Outline Color" )
-        float4 _outlineColor;
+        float4 _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
         PROPERTY( DisplayName = "Outline Width", Min = 0.0, Meta = "Units=ui" )
-        float32 _outlineWidth;
+        float32 _outlineWidth{ 0.0f };
         PROPERTY( DisplayName = "Rich Text", Tooltip = "Read [b] [i] [color=] [size=] markup" )
-        bool _bRichText;
+        bool _bRichText{ false };
         PROPERTY( DisplayName = "Localized", Tooltip = "Resolve the text as a localization key (off for text the player typed)" )
-        bool _bLocalized;
+        bool _bLocalized{ true };
 
         mutable string _displayText;     ///< 해석한 보이는 텍스트입니다(`_bDisplayValid` 일 때 유효).
         mutable uint32 _displayRevision; ///< 그 해석의 텍스트 버전입니다.

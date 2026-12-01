@@ -52,7 +52,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Surface", DisplayName = "Probe Length", Min = 0.05, Units = m, Tooltip = "How far below the feet the ground is looked for" )
-        float32 _probeLength;
+        float32 _probeLength{ 0.6f };
 
         SW_TRANSIENT SurfaceSample _lastSample;
         SW_TRANSIENT hashed_string _groundKind;

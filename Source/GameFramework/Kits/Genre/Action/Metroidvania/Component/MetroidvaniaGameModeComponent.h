@@ -163,53 +163,53 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Area Data", Tooltip = "Area graph of the rooms, rectangles in tile units (required)" )
-        AssetRef<AreaGraph> _areaDataPath;
+        AssetRef<AreaGraph> _areaDataPath{};
         PROPERTY( Category = "Map", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'H' ladder, '^' hazard, anything else empty)" )
-        vector<string> _listTerrainRow;
+        vector<string> _listTerrainRow{};
         PROPERTY( Category = "Map", DisplayName = "Start", Units = m )
-        float2 _startPosition;
+        float2 _startPosition{ 2.5f, 1.5f };
         PROPERTY( Category = "Map", DisplayName = "Fall Y", Tooltip = "Below this Y the player dies", Units = m )
-        float32 _fallY;
+        float32 _fallY{ -3.0f };
         PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m )
-        float32 _markerReach;
+        float32 _markerReach{ 1.0f };
         PROPERTY( Category = "Map", DisplayName = "Enemies", Tooltip = "Enemy ids (catalog), one per position" )
-        vector<CatalogKey<MetroidvaniaEnemyDef>> _listEnemyKind;
+        vector<CatalogKey<MetroidvaniaEnemyDef>> _listEnemyKind{};
         PROPERTY( Category = "Map", DisplayName = "Enemy Positions", Units = m )
-        vector<float2> _listEnemyPosition;
+        vector<float2> _listEnemyPosition{};
         PROPERTY( Category = "Map", DisplayName = "Pickups", Tooltip = "Pickup ids (catalog), one per position" )
-        vector<CatalogKey<MetroidvaniaPickupDef>> _listPickup;
+        vector<CatalogKey<MetroidvaniaPickupDef>> _listPickup{};
         PROPERTY( Category = "Map", DisplayName = "Pickup Positions", Units = m )
-        vector<float2> _listPickupPosition;
+        vector<float2> _listPickupPosition{};
         PROPERTY( Category = "Map", DisplayName = "Sites", Tooltip = "Site ids (catalog), one per position" )
-        vector<CatalogKey<MetroidvaniaSiteDef>> _listSite;
+        vector<CatalogKey<MetroidvaniaSiteDef>> _listSite{};
         PROPERTY( Category = "Map", DisplayName = "Site Positions", Units = m )
-        vector<float2> _listSitePosition;
+        vector<float2> _listSitePosition{};
         PROPERTY( Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
-        hashed_string _goalFlag;
+        hashed_string _goalFlag{};
         PROPERTY( Category = "Player", DisplayName = "Damage", Min = 0.0 )
-        float32 _playerDamage;
+        float32 _playerDamage{ 50.0f };
         PROPERTY( Category = "Player", DisplayName = "Poise Damage", Min = 0.0 )
-        float32 _playerPoiseDamage;
+        float32 _playerPoiseDamage{ 10.0f };
         PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m )
-        float32 _playerReach;
+        float32 _playerReach{ 2.0f };
         PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05 )
-        Duration _playerAttackIntervalSeconds;
+        Duration _playerAttackIntervalSeconds{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Min = 0.0 )
-        float32 _enemyDamage;
+        float32 _enemyDamage{ 10.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage", Min = 0.0 )
-        float32 _bossDamage;
+        float32 _bossDamage{ 15.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
-        float32 _bossDamageTakenScale;
+        float32 _bossDamageTakenScale{ 0.4f };
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
-        float32 _enemyReach;
+        float32 _enemyReach{ 1.8f };
         PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05 )
-        Duration _enemyStartupSeconds;
+        Duration _enemyStartupSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Interval", Min = 0.05 )
-        Duration _enemyIntervalSeconds;
+        Duration _enemyIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Respawn Delay", Min = 0.05 )
-        Duration _respawnDelaySeconds;
+        Duration _respawnDelaySeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
-        uint32 _seed;
+        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDefenseResult Sounds", Tooltip = "Sound event per MetroidvaniaDefenseResult; an empty value is silent (every key must be written)" )
         EnumArray<MetroidvaniaDefenseResult, hashed_string> _arrDefenseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
@@ -246,8 +246,8 @@ namespace sw
         SW_TRANSIENT vector<MetroidvaniaDeathRestEvent> _listEvent;
         SW_TRANSIENT MetroidvaniaPlayerCommand          _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
-        hashed_string _area; ///< 지금 방(어느 방도 아니면 마지막 방)
+        hashed_string _area{}; ///< 지금 방(어느 방도 아니면 마지막 방)
         PROPERTY( RuntimeState )
-        MetroidvaniaPhase _phase;
+        MetroidvaniaPhase _phase{ MetroidvaniaPhase::Explore };
     };
 } // namespace sw

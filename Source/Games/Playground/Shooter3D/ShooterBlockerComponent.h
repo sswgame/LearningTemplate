@@ -61,7 +61,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterBlockerComponent );
 
-        ShooterBlockerComponent();
+        ShooterBlockerComponent()           = default;
         ~ShooterBlockerComponent() override = default;
 
         /** @brief 같은 상자의 정적 강체를 만듭니다(이미 있으면 모양과 자리만 맞춥니다). */
@@ -73,7 +73,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Blocker", DisplayName = "Half Size", Tooltip = "Half extents of the box around the object position", Units = m )
-        float3 _halfSize;
+        float3 _halfSize{ 0.5f, 0.5f, 0.5f };
         PROPERTY( DefaultName, Category = "Blocker", DisplayName = "Body Layer", Tooltip = "Physics layer of the static body made from the box (physics settings)" )
         hashed_string _bodyLayer{ "Static" };
     };

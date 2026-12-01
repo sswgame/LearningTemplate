@@ -238,19 +238,19 @@ namespace sw
         SW_CODEC_STATE CardPile      _discardPile;
         SW_CODEC_STATE CardPile      _exhaustPile;
         PROPERTY( RuntimeState )
-        CardBattleEnemy                   _enemy;
+        CardBattleEnemy                   _enemy{};
         SW_CODEC_STATE CardBattleSettings _settings;
         SW_CODEC_STATE GameRandom         _random;
         const CardBattleCatalog*          _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _playerHP;
+        int32 _playerHP{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _playerBlock;
+        int32 _playerBlock{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _energy;
+        int32 _energy{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _turn;
+        int32 _turn{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult _phase;
+        MatchResult _phase{ MatchResult::Lose };
     };
 } // namespace sw

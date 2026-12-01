@@ -193,15 +193,15 @@ namespace sw
         PROPERTY( Category = "Shadow", DisplayName = "Shadow View Distance", Min = 0.0, Tooltip = "Fit the shadow volume to the camera view up to this distance (0 = fixed volume around the origin)", Units = m )
         float32 _shadowViewDistance;
         PROPERTY( Category = "Shadow", DisplayName = "Receiver Min Height", Tooltip = "Lowest world height that receives shadows when fitting to the view", Units = m )
-        float32 _shadowReceiverMinHeight;
+        float32 _shadowReceiverMinHeight{ 0.0f };
         PROPERTY( Category = "Shadow", DisplayName = "Receiver Max Height", Tooltip = "Highest world height that receives shadows when fitting to the view (equal to min = no band)", Units = m )
-        float32 _shadowReceiverMaxHeight;
+        float32 _shadowReceiverMaxHeight{ 0.0f };
         PROPERTY( Category = "Shadow", DisplayName = "Cascade Count", Min = 1, Max = 4, Tooltip = "Cascades for a perspective camera when fitting to the view (orthographic cameras use one)" )
         uint32 _shadowCascadeCount;
         PROPERTY( Category = "Shadow", DisplayName = "Distance Fade", Min = 0.0, Max = 1.0, Tooltip = "Fraction of the shadow view distance over which shadows fade out at its end (0 = hard cut)" )
-        float32 _shadowFadeFraction;
+        float32 _shadowFadeFraction{ 0.0f };
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
-        LightShadowSettings _shadowSettings;
+        LightShadowSettings _shadowSettings{};
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into the shadow map" )
         uint8                  _bCastShadow   : 1;
         [[maybe_unused]] uint8 _reservedLight : 7;

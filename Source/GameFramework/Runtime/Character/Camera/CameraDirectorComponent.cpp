@@ -98,13 +98,7 @@ namespace sw
 namespace sw
 {
     CameraDirectorComponent::CameraDirectorComponent()
-        : _catalogPath{}
-        , _initialPreset{}
-        , _target{}
-        , _listGroupTarget{}
-        , _focusPoint{ 0.0f, 0.0f, 0.0f }
-        , _cycleAction{}
-        , _panAction{ CommonInputActions::kCameraPan }
+        : _panAction{ CommonInputActions::kCameraPan }
         , _rotateAction{ CommonInputActions::kCameraRotate }
         , _lookAction{ CommonInputActions::kCameraLook }
         , _lookHoldAction{ CommonInputActions::kCameraLookHold }
@@ -114,11 +108,6 @@ namespace sw
         , _photoZoomStep{ PhotoModeSettings{}._zoomStep }
         , _photoMaxExposureOffset{ PhotoModeSettings{}._maxExposureOffset }
         , _photoHiddenUILayers{ EnumUtil::setFlag( EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::GameMenu ), UILayerMask::Overlay ) }
-        , _bReadInput{ true }
-        , _overrideBlend{}
-        , _fieldOfViewOverride{}
-        , _focusDistanceOverride{ 0.0f }
-        , _exposureOffset{ 0.0f }
         , _overrideDef{}
         , _presetBeforeOverride{}
         , _viewRequest{}

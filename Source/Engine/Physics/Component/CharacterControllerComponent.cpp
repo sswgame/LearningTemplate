@@ -22,19 +22,7 @@ namespace sw
 {
     CharacterControllerComponent::CharacterControllerComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Character }
-        , _radius{ 0.3f }
-        , _halfHeight{ 0.6f }
-        , _stepHeight{ 0.3f }
         , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
-        , _gravityScale{ 1.0f }
-        , _mass{ 70.0f }
-        , _bInnerBody{ true }
-        , _walkVelocity{}
-        , _fieldVelocity{}
-        , _airVelocity{}
-        , _verticalSpeed{ 0.0f }
-        , _movementMode{ CharacterMovementMode::Walking }
-        , _bGrounded{ false }
         , _character{}
         , _state{}
         , _pCommandPage{ nullptr }

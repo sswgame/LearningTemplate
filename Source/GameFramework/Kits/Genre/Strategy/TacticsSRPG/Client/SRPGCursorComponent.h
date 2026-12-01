@@ -63,33 +63,33 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that steps the cursor one cell per tilt (required)" )
         hashed_string _moveAction;
         PROPERTY( Required, Category = "Input", DisplayName = "Confirm Action", Tooltip = "InputMap action that confirms the cursor cell: select, wait, move or attack (required)" )
-        hashed_string _confirmAction;
+        hashed_string _confirmAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "End Turn Action", Tooltip = "InputMap action that ends the player phase (required)" )
-        hashed_string _endTurnAction;
+        hashed_string _endTurnAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the cells and the cursor" )
-        AssetRef<PrefabAsset> _cubePrefab;
+        AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )
-        AssetRef<PrefabAsset> _spherePrefab;
+        AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Tile Half Extent", Tooltip = "Half size of one drawn cell; its top is the floor", Units = m )
-        float3 _tileHalfExtent;
+        float3 _tileHalfExtent{ 0.48f, 0.05f, 0.48f };
         PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
-        SRGBColor _tileColor;
+        SRGBColor _tileColor{};
         PROPERTY( Category = "View", DisplayName = "Unit Radius", Min = 0.01, Units = m )
-        float32 _unitRadius;
+        float32 _unitRadius{ 0.35f };
         PROPERTY( Category = "View", DisplayName = "Unit Height", Tooltip = "Height of a unit's center above the floor", Units = m )
-        float32 _unitHeight;
+        float32 _unitHeight{ 0.4f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Selected Color" )
-        SRGBColor _selectedColor;
+        SRGBColor _selectedColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
-        SRGBColor _enemyColor;
+        SRGBColor _enemyColor{};
         PROPERTY( Category = "View", DisplayName = "Cursor Half Extent", Units = m )
-        float3 _cursorHalfExtent;
+        float3 _cursorHalfExtent{ 0.5f, 0.02f, 0.5f };
         PROPERTY( Category = "View", DisplayName = "Cursor Height", Units = m )
-        float32 _cursorHeight;
+        float32 _cursorHeight{ 0.05f };
         PROPERTY( Required, Category = "View", DisplayName = "Cursor Color" )
-        SRGBColor _cursorColor;
+        SRGBColor _cursorColor{};
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
         SW_TRANSIENT PrefabViewBatch _unitViews;

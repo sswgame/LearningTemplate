@@ -60,13 +60,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Element", DisplayName = "Rule Table", Tooltip = "Element rule table (required)" )
-        AssetRef<ElementRuleCatalog> _tablePath;
+        AssetRef<ElementRuleCatalog> _tablePath{};
         PROPERTY( Required, Category = "Element", DisplayName = "Material", Tooltip = "Material name in the table" )
-        hashed_string _elementMaterial;
+        hashed_string _elementMaterial{};
         PROPERTY( Required, Category = "Element", DisplayName = "Signal Status", Tooltip = "Status that sets the gimmick trigger signal (Burning for torches)" )
-        hashed_string _signalStatus;
+        hashed_string _signalStatus{};
         PROPERTY( Category = "Element", DisplayName = "Start Status", Tooltip = "Stimulus applied at play start (Fire for a lit torch)" )
-        hashed_string _startStimulus;
+        hashed_string _startStimulus{};
 
         SW_CODEC_STATE ElementGrid           _grid;
         SW_CODEC_STATE DeferredStateRestore  _restore;                  ///< 테이블을 읽기 전에 받은 복원 바이트

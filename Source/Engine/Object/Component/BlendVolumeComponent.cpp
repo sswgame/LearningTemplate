@@ -21,10 +21,7 @@ namespace sw
 namespace sw
 {
     BlendVolumeComponent::BlendVolumeComponent()
-        : _volume{}
-        , _blendRadius{ BlendVolumeComponentInternal::kDefaultBlendRadius }
-        , _blendWeight{ 1.0f }
-        , _priority{ 0.0f }
+        : _blendRadius{ BlendVolumeComponentInternal::kDefaultBlendRadius }
     {
     }
 

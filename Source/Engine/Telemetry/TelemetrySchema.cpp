@@ -44,9 +44,7 @@ namespace sw
 namespace sw
 {
     TelemetryFieldDef::TelemetryFieldDef()
-        : _name{}
-        , _type{ TelemetryFieldKind::String }
-        , _bRequired{ SW_FALSE }
+        : _bRequired{ SW_FALSE }
     {
     }
 

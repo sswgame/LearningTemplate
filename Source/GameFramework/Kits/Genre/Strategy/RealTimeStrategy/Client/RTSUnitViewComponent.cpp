@@ -19,10 +19,7 @@
 namespace sw
 {
     RTSUnitViewComponent::RTSUnitViewComponent()
-        : _airHeight{ 2.5f }
-        , _footprintFill{ 0.9f }
-        , _unitFill{ 1.6f }
-        , _lastPosition{ 0.0f, 0.0f, 0.0f }
+        : _lastPosition{ 0.0f, 0.0f, 0.0f }
         , _unitID{}
         , _modelWidth{ 1.0f }
         , _yaw{ MathUtil::kPi }

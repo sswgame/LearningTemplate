@@ -28,8 +28,6 @@ namespace sw
 
     WesternRiderViewComponent::WesternRiderViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&WesternRiderViewComponent::updateView>() )
-        , _cameraRig{}
-        , _lowCoreWarning{ 30.0f }
         , _hudViewModel{}
     {
     }

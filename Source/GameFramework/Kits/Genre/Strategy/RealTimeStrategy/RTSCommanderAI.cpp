@@ -32,7 +32,6 @@ namespace sw
         , _pWorld{ nullptr }
         , _thinkTimer{}
         , _player{ constant::invalid_index::kInt32 }
-        , _attackWaveCount{ 0 }
     {
     }
 

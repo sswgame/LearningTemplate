@@ -59,13 +59,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Minigame", DisplayName = "Portal Prefab", Tooltip = "Entrance prefab with a MinigameTriggerComponent; its minigame name is filled per definition" )
-        AssetRef<PrefabAsset> _portalPrefab;
+        AssetRef<PrefabAsset> _portalPrefab{};
         PROPERTY( Category = "Minigame", DisplayName = "Columns", Min = 1, Tooltip = "Portal slots per row along X; the next row goes along Z" )
-        int32 _columnCount;
+        int32 _columnCount{ 8 };
         PROPERTY( Category = "Minigame", DisplayName = "Preload Prefab", Tooltip = "Volume with a MinigamePreloadTriggerComponent spawned around each entrance (empty: map files are read on entry)" )
-        AssetRef<PrefabAsset> _preloadPrefab;
+        AssetRef<PrefabAsset> _preloadPrefab{};
         PROPERTY( Category = "Minigame", DisplayName = "Slot Spacing", Tooltip = "Distance between slots along X and Z", Units = m )
-        float2 _slotSpacing;
+        float2 _slotSpacing{ 7.0f, 7.0f };
 
         SW_TRANSIENT vector<GameObjectHandle> _listPortal; ///< 세운 입구와 미리 읽기 볼륨
     };

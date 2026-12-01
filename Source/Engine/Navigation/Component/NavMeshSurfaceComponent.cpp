@@ -10,14 +10,6 @@
 
 namespace sw
 {
-    NavMeshSurfaceComponent::NavMeshSurfaceComponent()
-        : _listAgentType{}
-        , _geometrySource{ NavGeometrySource::RenderMeshes }
-        , _listExcludeTag{}
-        , _boundsHalfExtents{ 0.0f, 0.0f, 0.0f }
-    {
-    }
-
     void NavMeshSurfaceComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );

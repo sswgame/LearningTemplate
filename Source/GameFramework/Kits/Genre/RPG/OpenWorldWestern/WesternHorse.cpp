@@ -27,21 +27,12 @@ namespace sw
 {
     WesternHorse::WesternHorse()
         : _eventBuffer{}
-        , _listAbility{}
         , _health{}
         , _stamina{}
         , _random{}
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
         , _pDef{ nullptr }
-        , _healthCore{ kCoreMax }
-        , _staminaCore{ kCoreMax }
-        , _bond{}
-        , _bondXPCarry{ 0.0f }
-        , _fear{ 0.0f }
-        , _hoursSinceBrush{ 0.0f }
-        , _bRidden{ SW_FALSE }
-        , _bGalloping{ SW_FALSE }
     {
     }
 

@@ -153,9 +153,9 @@ namespace sw
         static constexpr uint32 kDigitCount = 10;
 
         PROPERTY( Required, Tooltip = "Culture code in its normalized form (ko_kr) - the catalog key that _base points at" )
-        string _code;
+        string _code{};
         PROPERTY( Tooltip = "Name in its own language (language menu)" )
-        string _nativeName;
+        string _nativeName{};
         PROPERTY( Required, Tooltip = "Numbering system id declared in <numberingSystems>" )
         string _numberingSystem; ///< 숫자 체계 id(`latn` · `arab` — 표의 `<numberingSystems>`)
         PROPERTY( Required )
@@ -169,25 +169,25 @@ namespace sw
         PROPERTY( Required )
         string _currencyPattern; ///< `#` 위치에 숫자가, `¤` 위치에 통화 기호가 들어갑니다(`¤#`, `# ¤`).
         PROPERTY( Required )
-        CultureDatePatternSet _datePatterns;
+        CultureDatePatternSet _datePatterns{};
         PROPERTY( Required )
-        CultureTimePatternSet _timePatterns;
+        CultureTimePatternSet _timePatterns{};
         PROPERTY()
-        vector<string> _listMonthName; ///< 12 개이며 날짜 패턴의 `MMMM` 에 씁니다.
+        vector<string> _listMonthName{}; ///< 12 개이며 날짜 패턴의 `MMMM` 에 씁니다.
         PROPERTY()
-        vector<string> _listMonthAbbreviation; ///< 12 개이며 `MMM` 에 씁니다.
+        vector<string> _listMonthAbbreviation{}; ///< 12 개이며 `MMM` 에 씁니다.
         PROPERTY()
-        vector<string> _listDayPeriod; ///< 2 개(오전, 오후)이며 `a` 에 씁니다.
+        vector<string> _listDayPeriod{}; ///< 2 개(오전, 오후)이며 `a` 에 씁니다.
         PROPERTY()
-        vector<string> _listFont; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). UI 폰트 렌더러가 읽습니다.
+        vector<string> _listFont{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). UI 폰트 렌더러가 읽습니다.
         PROPERTY( Required, Tooltip = "Plural category keyword -> CLDR rule text with its samples (empty when every number is other)" )
-        map<string, string> _pluralRules;
+        map<string, string> _pluralRules{};
         PROPERTY( Tooltip = "Ordinal category keyword -> CLDR rule text with its samples" )
-        map<string, string> _ordinalRules;
+        map<string, string> _ordinalRules{};
         PROPERTY()
-        PseudoLocaleMode _pseudoMode;
+        PseudoLocaleMode _pseudoMode{ PseudoLocaleMode::None };
         PROPERTY( Tooltip = "Writing direction of the culture; the UI root lays out in it" )
-        TextDirection _textDirection;
+        TextDirection _textDirection{ TextDirection::LeftToRight };
 
         vector<string>                         _listDigit;      ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
         PluralRuleSet                          _pluralRuleSet;  ///< `_pluralRules` 를 컴파일한 것(`plural`)

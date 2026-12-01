@@ -8,14 +8,6 @@ namespace sw
 {
     ShooterHUDViewModel::ShooterHUDViewModel()
         : UIViewModel{}
-        , _health{ 0 }
-        , _healthRatio{ 0.0f }
-        , _magazineAmmo{ 0 }
-        , _reserveAmmo{ 0 }
-        , _weaponName{}
-        , _itemName{}
-        , _crosshairVisibility{ WidgetVisibility::Collapsed }
-        , _hitMarkerVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

@@ -86,25 +86,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Field", DisplayName = "Width", Min = 1 )
-        int32 _width;
+        int32 _width{ 6 };
         PROPERTY( Category = "Field", DisplayName = "Height", Min = 1 )
-        int32 _height;
+        int32 _height{ 3 };
         PROPERTY( Category = "Field", DisplayName = "Terrain", Tooltip = "Terrain id every cell starts with" )
-        CatalogKey<SRPGTerrainDef> _defaultTerrain;
+        CatalogKey<SRPGTerrainDef> _defaultTerrain{};
         PROPERTY( Category = "Field", DisplayName = "Seed" )
-        uint32 _seed;
+        uint32 _seed{ 7 };
         PROPERTY( Category = "Units", DisplayName = "Player Units", Tooltip = "Unit ids (catalog) of the player team, one per cell" )
-        vector<CatalogKey<SRPGUnitDef>> _listPlayerUnit;
+        vector<CatalogKey<SRPGUnitDef>> _listPlayerUnit{};
         PROPERTY( Category = "Units", DisplayName = "Player Cells", Tooltip = "Cells of the player units" )
-        vector<int2> _listPlayerCell;
+        vector<int2> _listPlayerCell{};
         PROPERTY( Category = "Units", DisplayName = "Enemy Units", Tooltip = "Unit ids (catalog) of the enemy team, one per cell" )
-        vector<CatalogKey<SRPGUnitDef>> _listEnemyUnit;
+        vector<CatalogKey<SRPGUnitDef>> _listEnemyUnit{};
         PROPERTY( Category = "Units", DisplayName = "Enemy Cells", Tooltip = "Cells of the enemy units" )
-        vector<int2> _listEnemyCell;
+        vector<int2> _listEnemyCell{};
         PROPERTY( Category = "Units", DisplayName = "Pilot", Tooltip = "Pilot id (catalog) every unit flies with" )
-        CatalogKey<SRPGPilotDef> _pilot;
+        CatalogKey<SRPGPilotDef> _pilot{};
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )
-        SRPGCommanderAISettings _aiSettings;
+        SRPGCommanderAISettings _aiSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventKind Sounds", Tooltip = "Sound event per SRPGEventKind; an empty value is silent (every key must be written)" )
         EnumArray<SRPGEventKind, hashed_string> _arrEventSound;
 

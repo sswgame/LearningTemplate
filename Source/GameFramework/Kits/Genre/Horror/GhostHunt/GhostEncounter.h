@@ -171,14 +171,14 @@ namespace sw
         SW_CODEC_STATE vector<GhostInstance> _listGhost;
         SW_TRANSIENT NotificationBuffer<GhostEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _strobeCharge;
+        float32 _strobeCharge{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        float32 _surgeGauge; ///< 0..1
+        float32 _surgeGauge{ 0.0f }; ///< 0..1
         PROPERTY( RuntimeState )
-        uint32 _suctionTarget;
+        uint32 _suctionTarget{ 0 };
         PROPERTY( RuntimeState )
-        IDAllocator<uint32> _ghostIDAllocator;
+        IDAllocator<uint32> _ghostIDAllocator{};
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _vacuumStage;
+        int32 _vacuumStage{ 0 };
     };
 } // namespace sw

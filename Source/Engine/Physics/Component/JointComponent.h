@@ -60,31 +60,31 @@ namespace sw
         const RigidBodyComponent* findConnectedBody() const;
 
         PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist), Distance or Slider" )
-        PhysicsJointType _jointType;
+        PhysicsJointType _jointType{ PhysicsJointType::Hinge };
         PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )
-        float3 _axis;
+        float3 _axis{ 0.0f, 1.0f, 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel" )
-        float3 _normalAxis;
+        float3 _normalAxis{ 1.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Hinge angle (-pi..0) / slider distance / distance length / cone twist lower limit (-pi..pi)" )
-        float32 _minLimit;
+        float32 _minLimit{ 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Upper limit (hinge 0..pi, above the lower limit)" )
-        float32 _maxLimit;
+        float32 _maxLimit{ 0.0f };
         PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the normal axis" )
-        Radians _swingLimitNormal;
+        Radians _swingLimitNormal{ Radians::fromRadians( 0.5f ) };
         PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the third axis" )
-        Radians _swingLimitPlane;
+        Radians _swingLimitPlane{ Radians::fromRadians( 0.5f ) };
         PROPERTY( Category = "Motor", Tooltip = "Off, Velocity or Position" )
-        PhysicsMotorMode _motorMode;
+        PhysicsMotorMode _motorMode{ PhysicsMotorMode::Off };
         PROPERTY( Category = "Motor", Tooltip = "Target velocity or position" )
-        float32 _motorTarget;
+        float32 _motorTarget{ 0.0f };
         PROPERTY( Category = "Motor", Min = 0.0, Tooltip = "Largest force / torque the motor applies" )
-        float32 _motorMaxForce;
+        float32 _motorMaxForce{ 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Hinge / slider / distance limits are applied" )
-        bool _bLimitsEnabled;
+        bool _bLimitsEnabled{ false };
         PROPERTY( Category = "Joint", Tooltip = "The two connected bodies collide with each other" )
-        bool _bCollideConnectedBodies;
+        bool _bCollideConnectedBodies{ false };
         PROPERTY( Category = "Joint", Tooltip = "Connect to the world instead of the parent's body" )
-        bool _bConnectToWorld;
+        bool _bConnectToWorld{ false };
 
         SW_TRANSIENT PhysicsJointHandle _joint;
         SW_TRANSIENT PhysicsBodyHandle  _jointBodyA; ///< 관절을 만들 때의 바디(바뀌면 다시 짓는다)

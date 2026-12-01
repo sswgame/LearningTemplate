@@ -249,17 +249,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "Presets", Tooltip = "Camera preset XML (<CameraPresetCatalog>)" )
-        AssetRef<CameraPresetCatalog> _catalogPath;
+        AssetRef<CameraPresetCatalog> _catalogPath{};
         PROPERTY( Category = "Camera", DisplayName = "Initial Preset", Tooltip = "Preset active at begin play; empty uses the first preset" )
-        CatalogKey<CameraPresetDef> _initialPreset;
+        CatalogKey<CameraPresetDef> _initialPreset{};
         PROPERTY( Category = "Camera", DisplayName = "Target", Tooltip = "Object the presets follow (focus = its world position, yaw / pitch = its facing)" )
-        GameObjectHandle _target;
+        GameObjectHandle _target{};
         PROPERTY( Category = "Camera", DisplayName = "Group Targets", Tooltip = "Objects framed together (group framing); empty follows Target" )
-        vector<GameObjectHandle> _listGroupTarget;
+        vector<GameObjectHandle> _listGroupTarget{};
         PROPERTY( Category = "Camera", DisplayName = "Focus Point", Tooltip = "World focus used when there is no Target (top-down rigs: the panned ground point)", Units = m )
-        float3 _focusPoint;
+        float3 _focusPoint{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Camera", DisplayName = "Cycle Preset Action", Tooltip = "InputMap action that switches to the next preset in catalog order (empty: none)" )
-        hashed_string _cycleAction;
+        hashed_string _cycleAction{};
         PROPERTY( Category = "Camera", DisplayName = "Pan Action", Tooltip = "InputMap action (2D vector) that pans presets with a pan speed; missing from the map: no pan" )
         hashed_string _panAction;
         PROPERTY( Category = "Camera", DisplayName = "Rotate Action", Tooltip = "InputMap action (1D axis, Pressed) whose sign steps presets with a rotate step" )
@@ -283,17 +283,17 @@ namespace sw
                   Tooltip = "UI layers hidden while photo mode is on (HUD, in-game menus, notifications by default); the engine only provides the layer visibility request, the game data decides which layers" )
         UILayerMask _photoHiddenUILayers;
         PROPERTY( Category = "Camera", DisplayName = "Read Input", Tooltip = "Feed the look, zoom, pan and rotate actions to presets with an <Input> section" )
-        bool _bReadInput;
+        bool _bReadInput{ true };
         PROPERTY( Category = "Camera", DisplayName = "Override Blend", Tooltip = "Blend into and out of a view override (ride camera)" )
-        BlendCurveDef _overrideBlend;
+        BlendCurveDef _overrideBlend{};
         PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = 179.9,
                   Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's" )
-        Radians _fieldOfViewOverride;
+        Radians _fieldOfViewOverride{};
         PROPERTY( Category = "Sequencer", DisplayName = "Focus Distance Override", Min = 0.0,
                   Tooltip = "Focus distance a sequencer value track keys on top of the preset; 0 keeps the preset's", Units = m )
-        float32 _focusDistanceOverride;
+        float32 _focusDistanceOverride{ 0.0f };
         PROPERTY( Category = "Sequencer", DisplayName = "Exposure Offset", Tooltip = "Exposure compensation a sequencer value track adds to the preset's", Meta = "Units=EV" )
-        float32 _exposureOffset;
+        float32 _exposureOffset{ 0.0f };
 
         SW_TRANSIENT CameraPresetDef    _overrideDef;          ///< 덮어쓴 시점의 고정 프리셋
         SW_TRANSIENT hashed_string      _presetBeforeOverride; ///< 덮어쓰기를 풀 때 돌아갈 프리셋

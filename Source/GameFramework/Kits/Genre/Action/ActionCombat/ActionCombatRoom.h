@@ -350,7 +350,7 @@ namespace sw
         SW_TRANSIENT ActionCombatRoomSettings _settings;
         SW_TRANSIENT ActionCombatRoomLayout   _layout;
         PROPERTY( RuntimeState )
-        ActionCombatRoomKind         _kind;
+        ActionCombatRoomKind         _kind{ ActionCombatRoomKind::None };
         SW_TRANSIENT CollisionLayers _layers;
         SW_CODEC_STATE vector<Combatant>    _listCombatant;
         SW_CODEC_STATE ProjectileSimulation _projectiles;

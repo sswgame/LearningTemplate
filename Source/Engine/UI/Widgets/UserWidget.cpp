@@ -8,7 +8,6 @@ namespace sw
 {
     UserWidget::UserWidget()
         : OverlayPanel{}
-        , _document{}
     {
     }
 

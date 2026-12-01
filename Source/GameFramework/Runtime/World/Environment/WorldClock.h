@@ -149,12 +149,12 @@ namespace sw
         SW_CODEC_STATE WorldClockSettings _settings;
         SW_TRANSIENT NotificationBuffer<WorldClockEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _day;
+        int32 _day{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        float64 _secondOfDay; ///< 0.._dayLengthSeconds. float64 다 — 작은 걸음(1 분 · 프레임)을 하루 내내 더해도 자정에 닿는다(float32 는 하루 5000 초에서 0.1 초 남짓 모자라 날이 넘어가지 않았다, 언리얼 FTimespan 의 정수 틱 자리)
+        float64 _secondOfDay{ 0.0 }; ///< 0.._dayLengthSeconds. float64 다 — 작은 걸음(1 분 · 프레임)을 하루 내내 더해도 자정에 닿는다(float32 는 하루 5000 초에서 0.1 초 남짓 모자라 날이 넘어가지 않았다, 언리얼 FTimespan 의 정수 틱 자리)
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _timeScale;
+        float32 _timeScale{ 1.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bPaused;
+        uint8 _bPaused{ SW_FALSE };
     };
 } // namespace sw

@@ -60,38 +60,38 @@ namespace sw
 
     private:
         PROPERTY( Category = "Perception", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
-        int32 _team;
+        int32 _team{ 1 };
         PROPERTY( Category = "Perception", DisplayName = "Sight Range", Min = 0.0, Units = m )
-        float32 _sightRange;
+        float32 _sightRange{ 12.0f };
         PROPERTY( Category = "Perception", DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to this distance" )
-        float32 _loseSightRange;
+        float32 _loseSightRange{ 14.0f };
         PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle" )
-        Radians _sightHalfAngle;
+        Radians _sightHalfAngle{ Radians::fromDegrees( 60.0f ) };
         PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0 )
-        Duration _memoryDurationSeconds;
+        Duration _memoryDurationSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
-        hashed_string _wallName;
+        hashed_string _wallName{};
         PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m )
-        float3 _gridOrigin;
+        float3 _gridOrigin{ -16.0f, 0.0f, -16.0f };
         PROPERTY( Category = "Perception", DisplayName = "Grid Size", Min = 1, Tooltip = "Cells along each side of the sight grid" )
-        int32 _gridSize;
+        int32 _gridSize{ 32 };
         PROPERTY( Category = "Perception", DisplayName = "Grid Cell Size", Min = 0.01, Units = m )
-        float32 _gridCellSize;
+        float32 _gridCellSize{ 1.0f };
         PROPERTY( Category = "Lock On", DisplayName = "Max Distance", Min = 0.01, Units = m )
-        float32 _lockMaxDistance;
+        float32 _lockMaxDistance{ 9.0f };
         PROPERTY( Category = "Lock On", DisplayName = "Break Distance", Min = 0.01, Units = m )
-        float32 _lockBreakDistance;
+        float32 _lockBreakDistance{ 10.0f };
         PROPERTY( Category = "Lock On", DisplayName = "Lost Sight Grace", Min = 0.0 )
-        Duration _lockLostSightGraceSeconds;
+        Duration _lockLostSightGraceSeconds{ Duration::fromMilliseconds( 500 ) };
 
         PROPERTY( RuntimeState )
-        hashed_string _seenTarget; ///< 지금 보이는 대상 가운데 가장 가까운 것(없으면 빈 이름)
+        hashed_string _seenTarget{}; ///< 지금 보이는 대상 가운데 가장 가까운 것(없으면 빈 이름)
         PROPERTY( RuntimeState )
-        hashed_string _heardTarget; ///< 이번에 들린 대상(없으면 빈 이름)
+        hashed_string _heardTarget{}; ///< 이번에 들린 대상(없으면 빈 이름)
         PROPERTY( RuntimeState )
-        hashed_string _lockedTarget; ///< 쥔 대상(없으면 빈 이름)
+        hashed_string _lockedTarget{}; ///< 쥔 대상(없으면 빈 이름)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _rememberedCount; ///< 기억하는 대상 수(보이지 않아도 기억 시간 안이면 센다)
+        int32 _rememberedCount{ 0 }; ///< 기억하는 대상 수(보이지 않아도 기억 시간 안이면 센다)
 
         SW_TRANSIENT AIPerception   _perception;
         SW_TRANSIENT LockOnSelector _lockOn;

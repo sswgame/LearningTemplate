@@ -7,13 +7,6 @@
 
 namespace sw
 {
-    LocalFogVolumeComponent::LocalFogVolumeComponent()
-        : _color{ 0.8f, 0.85f, 0.9f }
-        , _density{ 0.2f }
-        , _heightFalloff{ 0.0f }
-    {
-    }
-
     void LocalFogVolumeComponent::writeDrawData( LocalFogVolumeDrawData& outData ) const
     {
         outData._world         = getWorldMatrix();

@@ -42,9 +42,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Villager", DisplayName = "NPC Index", Tooltip = "Index of the schedule NPC this body follows" )
-        int32 _npcIndex;
+        int32 _npcIndex{ constant::invalid_index::kInt32 };
         PROPERTY( Category = "Villager", DisplayName = "Height Offset", Tooltip = "Lift above the ground point", Units = m )
-        float32 _heightOffset;
+        float32 _heightOffset{ 0.5f };
 
         SW_TRANSIENT NavAgent _agent;
         SW_TRANSIENT vector<float3> _listGoal;     ///< 목표 한 점(`NavAgent::followPath` 가 받는 모양)

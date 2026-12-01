@@ -15,20 +15,6 @@
 
 namespace sw
 {
-    GatheringNodeComponent::GatheringNodeComponent()
-        : _item{}
-        , _count{ 1 }
-        , _uses{ 3 }
-        , _respawnDelaySeconds{ Duration::fromSeconds( 30 ) }
-        , _fallDurationSeconds{}
-        , _usesTaken{ 0 }
-        , _respawnStepsLeft{ 0 }
-        , _fallStepsLeft{ 0 }
-        , _fallYaw{ 0.0f }
-        , _standingRotation{}
-    {
-    }
-
     void GatheringNodeComponent::onBeginPlay()
     {
         Component::onBeginPlay();

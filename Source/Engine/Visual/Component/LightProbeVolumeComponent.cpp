@@ -48,7 +48,6 @@ namespace sw
     LightProbeVolumeComponent::LightProbeVolumeComponent()
         : _extent{ LightProbeVolumeComponentInternal::kDefaultExtent }
         , _spacing{ LightProbeVolumeComponentInternal::kDefaultSpacing }
-        , _probeDataPath{}
         , _bakeSampleCount{ LightProbeVolumeComponentInternal::kDefaultBakeSampleCount }
         , _bounceAlbedo{ LightProbeVolumeComponentInternal::kDefaultBounceAlbedo }
         , _bRealtime{ SW_FALSE }
@@ -56,8 +55,6 @@ namespace sw
         , _realtimeRayCount{ LightProbeVolumeComponentInternal::kDefaultRealtimeRayCount }
         , _realtimeUpdatePeriod{ LightProbeVolumeComponentInternal::kDefaultRealtimeUpdatePeriod }
         , _realtimeBlend{ LightProbeVolumeComponentInternal::kDefaultRealtimeBlend }
-        , _realtimeSkyOcclusion{ 0.0f }
-        , _realtimeEmissiveIntensity{ 0.0f }
         , _probeData{}
         , _probeDataRevision{ 0 }
         , _pRealtimeVoxelScene{}

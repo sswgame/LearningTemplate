@@ -113,17 +113,12 @@ namespace sw
         , _uniqueSolvedPuzzle{}
         , _mapDialAttempt{}
         , _listSequence{}
-        , _listClueLink{}
         , _eventBuffer{}
-        , _currentArea{}
         , _pCatalog{ nullptr }
         , _pInventory{ nullptr }
         , _pItemBox{ nullptr }
         , _pFlags{ nullptr }
         , _pAreaGraph{ nullptr }
-        , _health{ 0.0f }
-        , _saveCount{ 0 }
-        , _wrongDeductionCount{ 0 }
         , _bFlashlightOn{ SW_FALSE }
         , _bHallucinating{ SW_FALSE }
     {

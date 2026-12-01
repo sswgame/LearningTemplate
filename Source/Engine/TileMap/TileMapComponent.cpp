@@ -39,14 +39,7 @@ namespace sw
     } // namespace
 
     TileMapComponent::TileMapComponent()
-        : _tileMapPath{}
-        , _materialPath{}
-        , _orderInLayer{ 0 }
-        , _renderFlags{}
-        , _colliderLayer{ 0 }
-        , _colliderMaterial{}
-        , _bGenerateColliders{ true }
-        , _map{}
+        : _map{}
         , _pTileSet{}
         , _chunkGrid{}
         , _listPaintedFlag{}

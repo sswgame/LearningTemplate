@@ -14,8 +14,7 @@
 namespace sw
 {
     ArenaProjectileComponent::ArenaProjectileComponent()
-        : _visualLift{ 0.9f }
-        , _projectileID{ 0 }
+        : _projectileID{ 0 }
         , _bFinished{ SW_FALSE }
         , _reserved{ 0 }
     {

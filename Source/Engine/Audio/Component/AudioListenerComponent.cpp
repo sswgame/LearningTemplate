@@ -12,9 +12,6 @@ namespace sw
         : _lastState{}
         , _seenTransformVersion{ 0 }
         , _bHasLastState{ false }
-        , _screenHalfWidth{ 10.0f }
-        , _listenerIndex{ 0 }
-        , _mode{ AudioSpatialMode::World3D }
         , _sceneAudioSubscription{}
     {
     }

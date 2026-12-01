@@ -49,10 +49,7 @@ namespace sw
 namespace sw
 {
     VoxelChunkComponent::VoxelChunkComponent()
-        : _chunkX{ 0 }
-        , _chunkZ{ 0 }
-        , _waterMeshName{}
-        , _scratchMesh{}
+        : _scratchMesh{}
         , _bRebuildRequested{ SW_FALSE }
         , _bApplyScheduled{ SW_FALSE }
         , _reserved{ 0 }

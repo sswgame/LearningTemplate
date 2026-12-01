@@ -82,25 +82,18 @@ namespace sw
     }
 
     SpriteAnimatorComponent::SpriteAnimatorComponent()
-        : _animationGraphPath{}
-        , _graph{}
-        , _currentAnimation{}
-        , _listAnimation{}
+        : _graph{}
         , _clipSource{ *this }
         , _playable{}
         , _graphPlayer{}
         , _listFiredNotify{}
         , _pNotifyListener{ nullptr }
         , _lodClient{ *this }
-        , _currentFrame{ 0 }
-        , _totalFrames{ 1 }
         , _pRangeClip{ nullptr }
         , _pAnimationSystem{ nullptr }
         , _firstClipFrame{ 0 }
         , _updatePhase{ 0 }
-        , _frameRate{ 12.0f }
         , _lodState{}
-        , _loopMode{ LoopMode::Once }
         , _bPlaying{ SW_FALSE }
         , _bPaused{ SW_FALSE }
         , _bGraphLoaded{ SW_FALSE }

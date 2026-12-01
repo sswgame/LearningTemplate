@@ -36,7 +36,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WesternWitnessComponent );
 
-        WesternWitnessComponent();
+        WesternWitnessComponent()           = default;
         ~WesternWitnessComponent() override = default;
 
         /** @brief 씬의 목격자 후보를 오브젝트 id 순서로 모읍니다(방문 순서를 결과에 내지 않는다). */
@@ -44,7 +44,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Witness", DisplayName = "Lawman", Tooltip = "Reports what he sees at once and keeps the wanted level from cooling while he sees the player" )
-        bool _bLawman;
+        bool _bLawman{ false };
     };
 } // namespace sw
 
@@ -64,7 +64,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WesternDeedComponent );
 
-        WesternDeedComponent();
+        WesternDeedComponent()           = default;
         ~WesternDeedComponent() override = default;
 
         /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리를 @p outlaw 에게 행하게 합니다. 게임 스레드에서 부릅니다. 행했으면 그 자리이고, 없거나 거절되면 nullptr 입니다. */
@@ -83,30 +83,30 @@ namespace sw
 
     private:
         PROPERTY( Category = "Deed", DisplayName = "Kind", Tooltip = "What the player does here" )
-        WesternDeedKind _kind;
+        WesternDeedKind _kind{ WesternDeedKind::HonorAction };
         PROPERTY( Category = "Deed", DisplayName = "Crime", Tooltip = "Crime: <Crime id> in the western catalog", EditCondition = "_kind == Crime", EditConditionHides )
-        CatalogKey<WesternCrimeDef> _crime;
+        CatalogKey<WesternCrimeDef> _crime{};
         PROPERTY( Category = "Deed", DisplayName = "Honor Action", Tooltip = "Honor action: <Honor><Action id> in the western catalog", EditCondition = "_kind == HonorAction", EditConditionHides )
-        CatalogKey<WesternHonorActionDef> _honorAction;
+        CatalogKey<WesternHonorActionDef> _honorAction{};
         PROPERTY( Category = "Hunt", DisplayName = "Animal", Tooltip = "Hunt: <Animal id> in the western catalog", EditCondition = "_kind == Hunt", EditConditionHides )
-        CatalogKey<WesternAnimalDef> _animal;
+        CatalogKey<WesternAnimalDef> _animal{};
         PROPERTY( Category = "Deed", DisplayName = "Food", Tooltip = "Eat: <Item id> with a WesternFood fragment in the item catalog", EditCondition = "_kind == Eat", EditConditionHides )
-        CatalogKey<ItemDef> _food;
+        CatalogKey<ItemDef> _food{};
         PROPERTY( Category = "Deed", DisplayName = "Clothing", Tooltip = "Change clothes: <Item id> with a WesternClothing fragment in the item catalog", EditCondition = "_kind == ChangeClothes", EditConditionHides )
-        CatalogKey<ItemDef> _clothing;
+        CatalogKey<ItemDef> _clothing{};
         PROPERTY( Category = "Hunt", DisplayName = "Weapon", Tooltip = "Hunt: <Item id> of the killing shot (its WesternHuntWeapon fragment)" )
-        CatalogKey<ItemDef> _weapon;
+        CatalogKey<ItemDef> _weapon{};
         PROPERTY( Category = "Hunt", DisplayName = "Hit Zone", Tooltip = "Hunt: <HitZone id> of the killing shot" )
-        CatalogKey<WesternHitZoneDef> _zone;
+        CatalogKey<WesternHitZoneDef> _zone{};
         PROPERTY( Category = "Hunt", DisplayName = "Hit Count", Min = 1, Tooltip = "Hunt: shots that hit; more than one lowers the pelt" )
-        int32 _hitCount;
+        int32 _hitCount{ 1 };
         PROPERTY( Category = "Deed", DisplayName = "Reach", Min = 0.1, Units = m )
-        float32 _reach;
+        float32 _reach{ 2.5f };
         PROPERTY( RuntimeState, Category = "Deed", DisplayName = "Use Count", Tooltip = "Runtime" )
-        int32 _useCount;
+        int32 _useCount{ 0 };
         PROPERTY( Category = "Deed", DisplayName = "Once", Tooltip = "Usable only the first time" )
-        bool _bOnce;
+        bool _bOnce{ false };
         PROPERTY( Category = "Deed", DisplayName = "Hide When Used", Tooltip = "Turn the object off after it is used (a hunted animal)" )
-        bool _bHideWhenUsed;
+        bool _bHideWhenUsed{ false };
     };
 } // namespace sw

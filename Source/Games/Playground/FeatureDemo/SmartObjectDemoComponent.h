@@ -55,18 +55,18 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Schedules", Tooltip = "Schedule catalog (*.schedules.xml)" )
-        AssetRef<ScheduleCatalog> _scheduleDataPath;
+        AssetRef<ScheduleCatalog> _scheduleDataPath{};
         PROPERTY( Category = "Data", DisplayName = "Start Minute", Min = 0, Max = 1439, Tooltip = "Minute of day 0 the schedule starts at" )
-        int32 _startMinute;
+        int32 _startMinute{ 0 };
 
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _minute; ///< 흘린 시각(첫날의 분)
+        int32 _minute{ 0 }; ///< 흘린 시각(첫날의 분)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _claimCount;
+        int32 _claimCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _refusedCount; ///< 예약했지만 다른 쪽(플레이어)이 차지해 앉지 못한 수
+        int32 _refusedCount{ 0 }; ///< 예약했지만 다른 쪽(플레이어)이 차지해 앉지 못한 수
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _releaseCount;
+        int32 _releaseCount{ 0 };
 
         BoundAssetRef<ScheduleCatalog>            _pCatalog; ///< 일정이 빌려 쓴다
         SW_CODEC_STATE SmartObjectScheduleLocator _locator;  ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)

@@ -35,6 +35,6 @@ namespace sw
 
     private:
         PROPERTY( Category = "Minigame", DisplayName = "Minigame", Tooltip = "Minigame whose map files are read ahead (<pack>/minigames/<name>.minigame.xml)" )
-        hashed_string _minigame;
+        hashed_string _minigame{};
     };
 } // namespace sw

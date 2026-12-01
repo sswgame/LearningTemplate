@@ -161,19 +161,19 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        BlendFactor _srcColor;
+        BlendFactor _srcColor{ BlendFactor::One };
         PROPERTY()
-        BlendFactor _dstColor;
+        BlendFactor _dstColor{ BlendFactor::Zero };
         PROPERTY()
-        BlendOp _colorOp;
+        BlendOp _colorOp{ BlendOp::Add };
         PROPERTY()
-        BlendFactor _srcAlpha;
+        BlendFactor _srcAlpha{ BlendFactor::One };
         PROPERTY()
-        BlendFactor _dstAlpha;
+        BlendFactor _dstAlpha{ BlendFactor::Zero };
         PROPERTY()
-        BlendOp _alphaOp;
+        BlendOp _alphaOp{ BlendOp::Add };
         PROPERTY()
-        ColorWriteMask _colorWriteMask;
+        ColorWriteMask _colorWriteMask{ ColorWriteMask::RGBA };
         PROPERTY()
         uint8                  _bEnableBlend  : 1; ///< 꺼져 있으면 계수를 보지 않고 덮어쓴다
         [[maybe_unused]] uint8 _reservedFlags : 7;
@@ -210,18 +210,18 @@ namespace sw
          *          (보기 모드 ShadedWireframe) 선이 면과 z-fighting 하지 않게 한다.
          */
         PROPERTY()
-        int32 _depthBias;
+        int32 _depthBias{ 0 };
         PROPERTY()
-        float32 _slopeScaledDepthBias;
+        float32 _slopeScaledDepthBias{ 0.0f };
 
         PROPERTY()
-        CullMode _cullMode;
+        CullMode _cullMode{ CullMode::Back };
         PROPERTY()
-        FillMode _fillMode;
+        FillMode _fillMode{ FillMode::Solid };
         PROPERTY()
-        FrontFace _frontFace;
+        FrontFace _frontFace{ FrontFace::Clockwise };
         PROPERTY()
-        CompareOp _depthCompare; ///< LessEqual 이 기본이다. Less 로 두면 깊이 프리패스 뒤 같은 깊이를 다시 그리는 기본 패스가 모두 탈락한다
+        CompareOp _depthCompare{ CompareOp::LessEqual }; ///< LessEqual 이 기본이다. Less 로 두면 깊이 프리패스 뒤 같은 깊이를 다시 그리는 기본 패스가 모두 탈락한다
 
         PROPERTY()
         uint8 _bEnableDepthTest : 1; ///< 깊이 첨부를 붙이는지이기도 하다(꺼지면 PSO 의 깊이 형식이 없다). 머티리얼은 덮을 수 없다 — 항상 통과는 `_depthCompare` 의 `Always` 다
@@ -234,28 +234,28 @@ namespace sw
         [[maybe_unused]] uint8 _reservedFlags  : 4;
 
         PROPERTY()
-        uint8 _stencilRef;
+        uint8 _stencilRef{ 0 };
         PROPERTY()
-        uint8 _stencilReadMask;
+        uint8 _stencilReadMask{ 0xFF };
         PROPERTY()
-        uint8 _stencilWriteMask;
+        uint8 _stencilWriteMask{ 0xFF };
 
         PROPERTY()
-        StencilOp _stencilFrontFail;
+        StencilOp _stencilFrontFail{ StencilOp::Keep };
         PROPERTY()
-        StencilOp _stencilFrontDepthFail;
+        StencilOp _stencilFrontDepthFail{ StencilOp::Keep };
         PROPERTY()
-        StencilOp _stencilFrontPass;
+        StencilOp _stencilFrontPass{ StencilOp::Keep };
         PROPERTY()
-        CompareOp _stencilFrontCompare;
+        CompareOp _stencilFrontCompare{ CompareOp::Always };
         PROPERTY()
-        StencilOp _stencilBackFail;
+        StencilOp _stencilBackFail{ StencilOp::Keep };
         PROPERTY()
-        StencilOp _stencilBackDepthFail;
+        StencilOp _stencilBackDepthFail{ StencilOp::Keep };
         PROPERTY()
-        StencilOp _stencilBackPass;
+        StencilOp _stencilBackPass{ StencilOp::Keep };
         PROPERTY()
-        CompareOp _stencilBackCompare;
+        CompareOp _stencilBackCompare{ CompareOp::Always };
 
         /** @brief 패스의 일반적인 값(클래스 설명)으로 만듭니다. */
         FixedRenderState() noexcept;

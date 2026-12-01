@@ -47,9 +47,7 @@ namespace sw
 namespace sw
 {
     SocketBindingComponent::SocketBindingComponent()
-        : _returnBlend{}
-        , _state{ SocketBindingState::ReleasedAnimated }
-        , _socketInHolder{}
+        : _socketInHolder{}
         , _returnFrom{}
         , _socketName{}
         , _holder{}

@@ -157,23 +157,7 @@ namespace sw
 namespace sw
 {
     TerrainComponent::TerrainComponent()
-        : _heightfieldPath{}
-        , _materialPath{}
-        , _layerWeightsPath{}
-        , _detailTexturePath{}
-        , _listLayer{}
-        , _size{ 256.0f, 256.0f }
-        , _heightMin{ 0.0f }
-        , _heightMax{ 32.0f }
-        , _detailTiling{ 0.25f }
-        , _heightBlendDepth{ 0.0f }
-        , _puddleScale{ 6.0f }
-        , _sparkleDensity{ 40.0f }
-        , _snowSparkle{ 0.04f }
-        , _chunkCells{ 32 }
-        , _lodDistance{ 40.0f }
-        , _bGeomorph{ SW_FALSE }
-        , _heightfield{}
+        : _heightfield{}
         , _listBaseHeight{}
         , _heightOverlay{}
         , _layout{}

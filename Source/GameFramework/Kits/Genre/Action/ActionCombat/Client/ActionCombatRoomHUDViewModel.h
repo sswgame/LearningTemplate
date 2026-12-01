@@ -38,10 +38,10 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Gate Locked Visibility" )
-        WidgetVisibility _gateLockedVisibility;
+        WidgetVisibility _gateLockedVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Cleared Visibility" )
-        WidgetVisibility _clearedVisibility;
+        WidgetVisibility _clearedVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Defeated Visibility" )
-        WidgetVisibility _defeatedVisibility;
+        WidgetVisibility _defeatedVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

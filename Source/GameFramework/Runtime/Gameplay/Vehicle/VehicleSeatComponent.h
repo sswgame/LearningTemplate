@@ -155,22 +155,22 @@ namespace sw
 
     private:
         PROPERTY( Category = "Seat", DisplayName = "Socket", Tooltip = "Socket on the vehicle's appearance the rider binds to (empty: Seat Offset on the vehicle root)" )
-        hashed_string _socketName;
+        hashed_string _socketName{};
         PROPERTY( Category = "Seat", DisplayName = "Rider Pose", Tooltip = "Animator float parameter set to 1 on the rider while seated (RideHorse, DriveCar)" )
-        hashed_string _riderPoseParameter;
+        hashed_string _riderPoseParameter{};
         PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket", Units = m )
-        float3 _seatOffset;
+        float3 _seatOffset{ 0.0f, 1.0f, 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Exit Offset", Tooltip = "Where the rider stands after exiting, in vehicle space", Units = m )
-        float3 _exitOffset;
+        float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m )
-        float32 _enterDistance;
+        float32 _enterDistance{ 3.0f };
         PROPERTY( Category = "Seat", DisplayName = "Driver Seat", Tooltip = "The rider here controls the vehicle" )
-        bool _bDriverSeat;
+        bool _bDriverSeat{ true };
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
-        RideFeelSettings _rideFeel;
+        RideFeelSettings _rideFeel{};
 
         PROPERTY( RuntimeState )
-        GameObjectHandle _occupant;                                                    ///< 앉은 탑승자의 오브젝트. 저장 · 스냅샷(미니게임에서 돌아오기 · 되감기 · 핫 리로드)에 실리고 되살아난 뒤 다시 앉힌다(`restoreRider`)
+        GameObjectHandle _occupant{};                                                  ///< 앉은 탑승자의 오브젝트. 저장 · 스냅샷(미니게임에서 돌아오기 · 되감기 · 핫 리로드)에 실리고 되살아난 뒤 다시 앉힌다(`restoreRider`)
         SW_TRANSIENT TComponentHandle<ControllerComponent> _occupantController;        ///< 탈 때 탑승자를 쥐고 있던 조종자. 운전석에서 쓰며 내릴 때 탑승자에게 돌려준다
         SW_TRANSIENT TComponentHandle<ControllerComponent> _previousVehicleController; ///< 탈 때 탈것에 빙의해 있던 조종자. 주인을 따라오던 말 AI 가 해당하며, 내리면 다시 빙의한다
         Subscription                                       _unloadSubscription;        ///< 탈것이 셀 · 레이어와 함께 내려가는 알림(`handleUnloading`)

@@ -198,27 +198,27 @@ namespace sw
         void applyConfine();
 
         PROPERTY( Category = "Sequence", DisplayName = "Sequence", Tooltip = "Sequence asset (.seq.xml)" )
-        AssetRef<SequenceAsset> _sequencePath;
+        AssetRef<SequenceAsset> _sequencePath{};
         /** @brief 시퀀스의 바인딩 id 마다 이 씬의 오브젝트입니다. 같은 시퀀스를 다른 씬에서 다른 오브젝트에 묶어 다시 쓴다. */
         PROPERTY( Category = "Sequence", DisplayName = "Bindings", Tooltip = "Scene object for each binding id of the sequence" )
-        vector<SequenceBindingSlot> _listBinding;
+        vector<SequenceBindingSlot> _listBinding{};
         PROPERTY( Category = "Playback", DisplayName = "Frames Per Second", Min = 1.0, Max = 120.0 )
-        float32 _framesPerSecond;
+        float32 _framesPerSecond{ 30.0f };
         /** @brief 재생 속도의 크기입니다. 방향은 `play` 의 `PlayDirection` 이다. 0 이하면 시작에서 오류로 틀지 않는다. */
         PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed above 0; the direction comes from Play (0 or below is rejected)" )
-        float32 _playRate;
+        float32 _playRate{ 1.0f };
         PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "At the end of the range: stop, loop, or ping-pong" )
-        LoopMode _loopMode;
+        LoopMode _loopMode{ LoopMode::Once };
         PROPERTY( Category = "Cutscene", DisplayName = "Player Movement", Tooltip = "Player input during playback: free, blocked (movement, look and game actions), or confined to a radius" )
-        SequencePlayerMovement _playerMovement;
+        SequencePlayerMovement _playerMovement{ SequencePlayerMovement::Free };
         /** @brief 범위 제한을 받는 오브젝트(보통 플레이어 폰)입니다. `Confined` 일 때 필수입니다. */
         PROPERTY( Category = "Cutscene", DisplayName = "Confine Target", Tooltip = "Confined: object kept inside the radius (usually the player pawn)" )
-        GameObjectHandle _confineTarget;
+        GameObjectHandle _confineTarget{};
         /** @brief 범위 제한의 중심 오브젝트입니다. `Confined` 일 때 필수입니다. */
         PROPERTY( Category = "Cutscene", DisplayName = "Confine Center", Tooltip = "Confined: object at the center of the allowed circle" )
-        GameObjectHandle _confineCenter;
+        GameObjectHandle _confineCenter{};
         PROPERTY( Category = "Cutscene", DisplayName = "Confine Radius", Min = 0.0, Units = m, Tooltip = "Confined: radius of the allowed circle on the ground plane" )
-        float32 _confineRadius;
+        float32 _confineRadius{ 0.0f };
         PROPERTY( Category = "Playback", DisplayName = "Auto Play" )
         uint8 _bAutoPlay : 1;
         PROPERTY( Category = "Cutscene", DisplayName = "Hide HUD", Tooltip = "Hide the game HUD layer during playback" )

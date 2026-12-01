@@ -32,9 +32,9 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Title" )
-        string _title;
+        string _title{};
         PROPERTY( DisplayName = "Count" )
-        int32 _count;
+        int32 _count{ 0 };
     };
 } // namespace sw
 

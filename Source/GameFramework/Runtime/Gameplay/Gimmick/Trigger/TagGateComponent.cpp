@@ -13,11 +13,7 @@
 namespace sw
 {
     TagGateComponent::TagGateComponent()
-        : _requiredTags{}
-        , _openRadius{ 2.0f }
-        , _bStaysOpen{ true }
-        , _bPlanar{ SW_FALSE }
-        , _bOpen{ false }
+        : _bPlanar{ SW_FALSE }
         , _listTagged{}
     {
     }

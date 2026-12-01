@@ -67,27 +67,7 @@ namespace sw
 namespace sw
 {
     ArenaGameModeComponent::ArenaGameModeComponent()
-        : _arrAbilitySet{}
-        , _playerPrefab{}
-        , _gruntPrefab{}
-        , _casterPrefab{}
-        , _gruntAIPrefab{}
-        , _casterAIPrefab{}
-        , _autoBattleAIPrefab{}
-        , _enemyPool{}
-        , _enemyAIPool{}
-        , _arenaHalfSize{ 14.0f }
-        , _waveRadius{ 11.0f }
-        , _baseGruntCount{ 2u }
-        , _wavesPerCaster{ 2u }
-        , _wavesPerLevel{ 2u }
-        , _statScalePerLevel{ 0.15f }
-        , _hostileSearchRadius{ 0.0f }
-        , _deathLifeSpanSeconds{ Duration::fromSeconds( 0.8 ) }
-        , _playerRespawnDelaySeconds{ Duration::fromSeconds( 2.5 ) }
-        , _statusLogIntervalSeconds{ Duration::fromSeconds( 5.0 ) }
-        , _unitRadius{ 0.5f }
-        , _listUnit{}
+        : _listUnit{}
         , _listUnitView{}
         , _projectiles{}
         , _listProjectileCargo{}
@@ -96,8 +76,6 @@ namespace sw
         , _playerObject{}
         , _autoBattleObject{}
         , _playerRespawn{}
-        , _wave{ 0 }
-        , _killCount{ 0 }
         , _playerShotCount{ 0 }
         , _unitIDs{}
         , _bUnitsRequested{ SW_FALSE }

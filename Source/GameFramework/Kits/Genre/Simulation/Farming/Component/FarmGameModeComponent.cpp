@@ -71,48 +71,18 @@ namespace sw
 namespace sw
 {
     FarmGameModeComponent::FarmGameModeComponent()
-        : _cropDataPath{}
-        , _fieldWidth{ 12 }
-        , _fieldHeight{ 8 }
-        , _shippingBin{}
-        , _shop{}
-        , _farmer{}
-        , _autoFarmerPrefab{}
-        , _playerStart{ 6.0f, 0.0f, -1.2f }
-        , _walkSpeed{ 4.0f }
-        , _bodyRadius{ 0.3f }
-        , _reach{ 0.9f }
-        , _nearDistance{ 1.7f }
-        , _walkMarginMin{ 5.0f }
-        , _walkMarginMax{ 4.0f }
-        , _weatherPath{}
-        , _maxStamina{ 100 }
-        , _startingGold{ 500 }
-        , _dayLengthSeconds{ Duration::fromSeconds( 144 ) }
-        , _daysPerSeason{ 28 }
-        , _wakeHour{ 6.0f }
-        , _passOutHour{ 2.0f }
-        , _hoeStaminaCost{ 4 }
-        , _wateringStaminaCost{ 2 }
-        , _handStaminaCost{ 1 }
-        , _startingSeedCount{ 10 }
-        , _itemStackSize{ 99 }
-        , _pCropCatalog{}
+        : _pCropCatalog{}
         , _itemCatalog{}
         , _field{}
         , _shipment{}
         , _listSeed{}
         , _playerPosition{ _playerStart }
-        , _facing{ 0.0f, 0.0f, 1.0f }
         , _shippingBinPosition{}
         , _shopPosition{}
         , _autoFarmerObject{}
         , _stamina{ _maxStamina }
-        , _selectedSeedIndex{ 0 }
         , _lastLoggedHour{ -1 }
-        , _dayStarted{ 0 }
         , _hourOfDay{ _wakeHour }
-        , _tool{ FarmTool::Hoe }
         , _lastUsedTool{ FarmTool::Hoe }
         , _toolUseCount{ 0 }
         , _bRaining{ SW_FALSE }

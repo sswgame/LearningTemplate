@@ -30,15 +30,6 @@ namespace sw
 
     InventoryShopDemoComponent::InventoryShopDemoComponent()
         : GameModeComponent{}
-        , _shopsPath{}
-        , _shopID{}
-        , _startingGold{ 0 }
-        , _characterName{}
-        , _inventoryDocument{}
-        , _shopDocument{}
-        , _boughtSound{}
-        , _soldSound{}
-        , _restockedSound{}
         , _pShops{}
         , _shop{}
         , _listShopEvent{}

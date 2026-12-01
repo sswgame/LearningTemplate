@@ -329,11 +329,11 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<JRPGEnemyState> _listEnemy;
+        vector<JRPGEnemyState> _listEnemy{};
         PROPERTY( RuntimeState )
-        vector<JRPGCommand> _listCommand; ///< 멤버 인덱스마다의 명령
+        vector<JRPGCommand> _listCommand{}; ///< 멤버 인덱스마다의 명령
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<uint8> _listDefending; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
+        vector<uint8> _listDefending{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
         SW_TRANSIENT NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         SW_CODEC_STATE TurnOrder                         _turnOrder;
         SW_CODEC_STATE GameRandom                        _random;
@@ -343,16 +343,16 @@ namespace sw
         const IJRPGTimingInput*                          _pTimingInput;
         JRPGParty*                                       _pParty;
         PROPERTY( RuntimeState, Min = 0 )
-        int64 _rewardExp;
+        int64 _rewardExp{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int64 _rewardGold;
+        int64 _rewardGold{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _comboPoints;
+        int32 _comboPoints{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _round;
+        int32 _round{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _fleeAttempts;
+        int32 _fleeAttempts{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult _result;
+        MatchResult _result{ MatchResult::Ongoing };
     };
 } // namespace sw

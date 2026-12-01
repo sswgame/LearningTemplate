@@ -84,13 +84,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Audio", DisplayName = "Event", Tooltip = "Event posted on begin play" )
-        hashed_string _event;
+        hashed_string _event{};
         PROPERTY( Category = "Audio", DisplayName = "Play On Begin Play", Tooltip = "Post the event when play begins" )
-        bool _bPlayOnBeginPlay;
+        bool _bPlayOnBeginPlay{ true };
         PROPERTY( Category = "Audio", DisplayName = "Stop On End Play", Tooltip = "Stop this emitter's sounds when play ends" )
-        bool _bStopOnEndPlay;
+        bool _bStopOnEndPlay{ true };
         PROPERTY( Category = "Audio", DisplayName = "Occlusion", Tooltip = "Raycast between listener and emitter to muffle sound behind walls" )
-        bool _bOcclusion;
+        bool _bOcclusion{ true };
         /** @brief 씬 오디오 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다 — 놓으면 엔진의 에미터도 지운다). */
         Subscription _sceneAudioSubscription;
     };

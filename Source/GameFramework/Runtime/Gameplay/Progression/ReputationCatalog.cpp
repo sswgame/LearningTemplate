@@ -77,8 +77,7 @@ namespace sw
     }
 
     ReputationState::ReputationState()
-        : _listEntry{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
     {
     }

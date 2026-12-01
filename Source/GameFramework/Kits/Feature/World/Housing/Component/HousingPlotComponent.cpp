@@ -35,12 +35,7 @@ namespace sw
 namespace sw
 {
     HousingPlotComponent::HousingPlotComponent()
-        : _settings{}
-        , _partCatalog{}
-        , _startingFunds{ 0 }
-        , _ghostPlaceablePrefab{}
-        , _ghostBlockedPrefab{}
-        , _pCatalog{}
+        : _pCatalog{}
         , _layout{}
         , _wallet{}
         , _listView{}

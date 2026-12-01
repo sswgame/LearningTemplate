@@ -28,21 +28,13 @@ namespace sw
         , _meshLoad{}
         , _pMaterial{ nullptr }
         , _materialInstance{}
-        , _meshID{}
-        , _materialPath{}
         , _acquiredMaterialPath{}
         , _requestedMaterialPath{}
         , _resolvedMeshID{}
-        , _boundsRadius{ 0.866f }
-        , _gpuSpinSeed{ 0 }
-        , _sectionName{}
         , _spriteFrame{}
-        , _customData0{}
-        , _customData1{}
         , _vertexAnimationPhase{ 0.0f }
         , _sortKey{ 0 }
         , _highlight{}
-        , _appearSeconds{ Duration::fromMilliseconds( 400 ) }
         , _appearance{ 1.0f }
         , _appearanceRate{ 0.0f }
         , _cameraFade{}
@@ -54,7 +46,6 @@ namespace sw
         , _bAwaitingAppearance{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
-        , _renderFlags{}
     {
         // 월드가 바뀌면 트랜스폼 칸의 프리미티브 번호로 렌더 더티가 찍힌다(`PrimitiveComponent::setPrimitiveIndex`). 훅은 받지 않는다.
         setWorldTransformNotify( false );

@@ -168,9 +168,9 @@ namespace sw
         string_view getEffectiveTexture() const;
 
         PROPERTY( Category = "Rendering", DisplayName = "Texture", Tooltip = "Texture asset name; empty uses the clip atlas" )
-        AssetRef<Texture2D> _textureName;
+        AssetRef<Texture2D> _textureName{};
         PROPERTY( Category = "Rendering", DisplayName = "Normal Map", Tooltip = "Normal map read by the lit sprite material" )
-        AssetRef<Texture2D>        _normalMapName;
+        AssetRef<Texture2D>        _normalMapName{};
         SW_TRANSIENT hashed_string _appliedTexture;   ///< 이 컴포넌트가 등록한 텍스처 인스턴스의 텍스처다. 비어 있으면 등록한 것이 없다
         SW_TRANSIENT hashed_string _appliedNormalMap; ///< 그 인스턴스의 노멀 맵
         /**
@@ -178,15 +178,15 @@ namespace sw
          *        파싱하지 않고 번호 하나를 넘깁니다.
          */
         PROPERTY( Category = "Rendering", DisplayName = "Sprite Clip", Tooltip = "Sprite clip (.sprite.xml): atlas frames and named animations" )
-        AssetRef<SpriteClipAsset> _clipPath;
+        AssetRef<SpriteClipAsset> _clipPath{};
         PROPERTY( Category = "Rendering", DisplayName = "Sprite Library", Tooltip = "Sprite library (.spritelib.xml): category and label to frame; swapping it gives the same clip another picture" )
-        AssetRef<SpriteLibrary> _spriteLibraryPath;
+        AssetRef<SpriteLibrary> _spriteLibraryPath{};
         PROPERTY( Category = "Rendering", DisplayName = "Clip Frame", Tooltip = "Frame of the sprite clip to show", Min = 0.0 )
-        int32 _clipFrame;
+        int32 _clipFrame{ 0 };
         PROPERTY( Category = "Rendering", DisplayName = "UV Rect", Tooltip = "Atlas rectangle (u, v, width, height) shown when there is no clip" )
-        float4 _uvRect;
+        float4 _uvRect{ 0.0f, 0.0f, 1.0f, 1.0f };
         PROPERTY( Category = "Rendering", DisplayName = "Tint", Tooltip = "Color multiplied into the sprite; alpha is opacity" )
-        SRGBColor _tint;
+        SRGBColor _tint{ 1.0f, 1.0f, 1.0f, 1.0f };
         /**
          * @brief 정렬 레이어 이름입니다. 투명 큐는 레이어, 레이어 안 순서, 깊이 순으로 그립니다(유니티의 Sorting Layer, Godot 의 CanvasLayer).
          * @details 같은 Z 의 월드 UI 와 스프라이트처럼 깊이가 같은 것의 앞뒤를 데이터로 정한다. 이름은 `render2d.xml` 의 테이블에 있어야 한다.
@@ -194,16 +194,16 @@ namespace sw
         PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from render2d.xml; earlier layers draw first", NameSource = SortingLayer )
         hashed_string _sortingLayer{ "Default" };
         PROPERTY( Category = "Rendering", DisplayName = "Draw Mode", Tooltip = "Simple stretches the quad; Sliced keeps the corners; Tiled repeats the middle" )
-        SpriteDrawMode _drawMode;
+        SpriteDrawMode _drawMode{ SpriteDrawMode::Simple };
         PROPERTY( Category = "Rendering", DisplayName = "Size", Tooltip = "Local width and height used when the draw mode slices or repeats the sprite", Min = 0.0, Units = m )
-        float2 _size;
+        float2 _size{ 1.0f, 1.0f };
         PROPERTY( Category = "Rendering", DisplayName = "Slice Border",
                   Tooltip = "9-slice border (left, bottom, right, top) as frame fractions; used when the clip frame has none", Min = 0.0, Max = 1.0 )
-        float4             _sliceBorder;
+        float4             _sliceBorder{ 0.0f, 0.0f, 0.0f, 0.0f };
         SW_TRANSIENT uint8 _bSliceMeshApplied; ///< 슬라이스 메시를 설정한 상태인지 나타낸다. Simple 로 돌아갈 때 사각형을 다시 설정한다. 저장하지 않는다
         PROPERTY( Category = "Sorting", DisplayName = "Order In Layer", Tooltip = "Draw order inside the sorting layer; higher draws on top", Min = -32767.0,
                   Max = 32767.0 )
-        int32                           _orderInLayer;
+        int32                           _orderInLayer{ 0 };
         SharedAssetRef<SpriteClipAsset> _clip;              ///< 읽은 클립(공유하는 것)이다. 저장하지 않는다
         SW_TRANSIENT string             _loadedClipPath;    ///< `_clip` 이 어느 경로의 것인지 나타낸다. 실패한 경로도 기록해 같은 실패를 되풀이해 읽지 않는다
         SharedAssetRef<SpriteLibrary>   _library;           ///< 읽은 라이브러리(공유하는 것)다. 저장하지 않는다

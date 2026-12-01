@@ -18,8 +18,6 @@ namespace sw
         , _scrollOffset{ 0.0f }
         , _viewportHeight{ 0.0f }
         , _itemCount{ 0 }
-        , _rowHeight{ 32.0f }
-        , _wheelStep{ 96.0f }
     {
         setClipChildren( true );
     }

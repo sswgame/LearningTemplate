@@ -59,15 +59,6 @@ namespace sw
 
 namespace sw
 {
-    RetargetProfileRootParams::RetargetProfileRootParams()
-        : _sourceSkeleton{}
-        , _targetSkeleton{}
-        , _translation{ RetargetTranslationMode::ScaleByPelvisHeight }
-        , _bMapSameNames{ false }
-        , _heightRatio{ 0.0f }
-    {
-    }
-
     RetargetProfile::RetargetProfile()
         : _listChain{}
         , _listBonePair{}

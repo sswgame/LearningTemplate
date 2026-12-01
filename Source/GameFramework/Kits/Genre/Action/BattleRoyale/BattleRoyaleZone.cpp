@@ -42,15 +42,6 @@ namespace sw
         , _pTerrain{ nullptr }
         , _random{}
         , _mapSize{ 1.0f }
-        , _phaseIndex{ 0 }
-        , _stage{ BattleRoyaleZoneStage::Final }
-        , _stageRemaining{ 0.0f }
-        , _center{}
-        , _radius{ 0.0f }
-        , _fromCenter{}
-        , _fromRadius{ 0.0f }
-        , _nextCenter{}
-        , _nextRadius{ 0.0f }
     {
     }
 

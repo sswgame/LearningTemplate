@@ -147,17 +147,17 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "The base skeleton (a variant may base on a variant)" )
-        AssetRef<Skeleton> _base;
+        AssetRef<Skeleton> _base{};
         PROPERTY( Tooltip = "Bones appended after the base bones; base bone numbers stay, so its meshes and clips keep working" )
-        vector<SkeletonAddedBone> _listAddedBone;
+        vector<SkeletonAddedBone> _listAddedBone{};
         PROPERTY( Tooltip = "Reference pose and proportion changes of base bones" )
-        vector<SkeletonBoneOverride> _listBoneOverride;
+        vector<SkeletonBoneOverride> _listBoneOverride{};
         PROPERTY( Tooltip = "Sockets added to the base" )
-        vector<SkeletonSocket> _listSocket;
+        vector<SkeletonSocket> _listSocket{};
         PROPERTY( Tooltip = "Meshes the import found under bones of this model (read only, the base for socket files)" )
-        vector<SkeletonAttachment> _listAttachment;
+        vector<SkeletonAttachment> _listAttachment{};
         PROPERTY( Tooltip = "Pelvis bone; required when an override uses ScaleByPelvisHeight" )
-        hashed_string _pelvisBone;
+        hashed_string _pelvisBone{};
         PROPERTY( Tooltip = "This skeleton is a part of another one; clip tracks and leader bones it lacks are not errors" )
         uint8                  _bPartial : 1;
         [[maybe_unused]] uint8 _reserved : 7;
@@ -174,15 +174,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Translation of the top skeleton the clips were authored on" )
-        float3 _sourceTranslation;
+        float3 _sourceTranslation{};
         PROPERTY( Tooltip = "Reference translation of this skeleton" )
-        float3 _translation;
+        float3 _translation{};
         PROPERTY( Tooltip = "Rotation multiplied onto clip rotation tracks" )
-        quaternion _rotation;
+        quaternion _rotation{ quaternion::Identity };
         PROPERTY( Tooltip = "Scale multiplied onto clip scale tracks" )
-        float3 _scale;
+        float3 _scale{ 1.0f, 1.0f, 1.0f };
         PROPERTY( Tooltip = "How clip translation tracks reach this bone" )
-        RetargetTranslationMode _translationMode;
+        RetargetTranslationMode _translationMode{ RetargetTranslationMode::Copy };
         PROPERTY( Tooltip = "A variant changed this bone" )
         uint8                  _bActive  : 1;
         [[maybe_unused]] uint8 _reserved : 7;
@@ -200,13 +200,13 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Clip rules per bone" )
-        vector<SkeletonClipRule> _listClipRule;
+        vector<SkeletonClipRule> _listClipRule{};
         PROPERTY( Tooltip = "Bases, nearest first" )
-        vector<string> _listBasePath;
+        vector<string> _listBasePath{};
         PROPERTY( Tooltip = "First bone a variant appended" )
         uint32 _firstAddedBone;
         PROPERTY( Tooltip = "Pelvis height ratio to the top skeleton" )
-        float32 _translationRatio;
+        float32 _translationRatio{ 1.0f };
 
         SkeletonVariantState();
     };
@@ -329,17 +329,17 @@ namespace sw
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
 
         PROPERTY( Required, Tooltip = "Bones; a parent comes before its children" )
-        vector<SkeletonBone> _listBone;
+        vector<SkeletonBone> _listBone{};
         /** @brief 본마다 부모 인덱스입니다. `_listBone` 에서 다시 만들므로 파일에 적지 않습니다. */
         vector<int32> _listParentIndex;
         /** @brief n 번째 칸이 앞 n + 1 개 본의 배치 지문입니다(`getHierarchyHash`). `addBone` 이 채웁니다. */
         vector<uint64> _listHierarchyHash;
         PROPERTY( Required, Tooltip = "Meshes the import found under bones (read only, the base for socket files)" )
-        vector<SkeletonAttachment> _listAttachment;
+        vector<SkeletonAttachment> _listAttachment{};
         PROPERTY( Tooltip = "Sockets this skeleton defines" )
-        vector<SkeletonSocket> _listSocket;
+        vector<SkeletonSocket> _listSocket{};
         PROPERTY( SkipIfEmpty, Tooltip = "What stacking variants produced; only a flattened variant has it (read into the fields below)" )
-        vector<SkeletonVariantState> _listVariantState;
+        vector<SkeletonVariantState> _listVariantState{};
         /** @brief 변형의 클립 재생 규칙입니다(본 번호 순). 변형이 본을 고치지 않았으면 비어 있고, 파일에는 차이로 적습니다. */
         vector<SkeletonClipRule> _listClipRule;
         /** @brief 변형의 부모 경로입니다(`getBasePaths`). */

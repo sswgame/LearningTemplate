@@ -37,19 +37,7 @@ namespace sw
     } // namespace
 
     ZoneVolumeComponent::ZoneVolumeComponent()
-        : _zoneProfile{}
-        , _listModuleOverride{}
-        , _shape{ ZoneVolumeShape::Box }
-        , _halfExtents{ 2.0f, 1.0f, 2.0f }
-        , _pullCenterOffset{}
-        , _listFlowPoint{}
-        , _spawnInside{ TriggerSpawnInside::Activate }
-        , _lifetimeSeconds{}
-        , _growthRate{ 0.0f }
-        , _maxGrowth{ 0.0f }
-        , _age{ 0.0f }
-        , _growth{ 0.0f }
-        , _compiled{}
+        : _compiled{}
         , _tracker{}
         , _listCandidateScratch{}
         , _listKeyScratch{}

@@ -8,12 +8,6 @@ namespace sw
 {
     RhythmHUDViewModel::RhythmHUDViewModel()
         : UIViewModel{}
-        , _score{ 0 }
-        , _combo{ 0 }
-        , _accuracy{ 0 }
-        , _lifeRatio{ 0.0f }
-        , _clearedVisibility{ WidgetVisibility::Collapsed }
-        , _failedVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

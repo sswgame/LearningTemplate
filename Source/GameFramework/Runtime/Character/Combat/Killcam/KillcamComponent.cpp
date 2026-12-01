@@ -20,9 +20,7 @@
 namespace sw
 {
     KillcamComponent::KillcamComponent()
-        : _settings{}
-        , _shotCapacity{ 8 }
-        , _listShot{}
+        : _listShot{}
         , _playing{}
         , _pose{}
         , _elapsed{ 0.0f }

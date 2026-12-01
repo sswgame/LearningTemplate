@@ -45,8 +45,8 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Spacing", Meta = "Units=ui" )
-        float32 _spacing;
+        float32 _spacing{ 0.0f };
         PROPERTY( DisplayName = "Orientation" )
-        UIOrientation _orientation;
+        UIOrientation _orientation{ UIOrientation::Horizontal };
     };
 } // namespace sw

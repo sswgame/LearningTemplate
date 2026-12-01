@@ -96,20 +96,9 @@ namespace sw
 namespace sw
 {
     InteractionDef::InteractionDef()
-        : _id{}
-        , _listStep{}
+        : _listStep{}
         , _requiredTags{}
         , _forbiddenTags{}
-        , _alignmentMarker{}
-        , _maxDistance{ 2.0f }
-        , _maxAngle{}
-        , _cooldownSeconds{}
-        , _highlight{ InstanceHighlightStyle::Outline }
-        , _highlightColor{ 1.0f, 0.9309f, 0.5838f }
-        , _authority{ GameplayAuthority::Local }
-        , _startEffect{}
-        , _completeEffect{}
-        , _cancelEffect{}
         , _bLineOfSight{ SW_TRUE }
         , _bEndStartEffect{ SW_TRUE }
     {

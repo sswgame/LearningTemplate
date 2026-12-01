@@ -26,10 +26,6 @@ namespace sw
     WorldClock::WorldClock()
         : _settings{}
         , _eventBuffer{}
-        , _day{ 0 }
-        , _secondOfDay{ 0.0 }
-        , _timeScale{ 1.0f }
-        , _bPaused{ SW_FALSE }
     {
     }
 

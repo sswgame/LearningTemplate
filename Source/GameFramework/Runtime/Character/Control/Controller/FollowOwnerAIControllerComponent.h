@@ -44,6 +44,6 @@ namespace sw
 
     private:
         PROPERTY( Category = "Follow", DisplayName = "Owner", Tooltip = "Object this pawn follows" )
-        GameObjectHandle _ownerObject;
+        GameObjectHandle _ownerObject{};
     };
 } // namespace sw

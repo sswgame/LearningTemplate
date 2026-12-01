@@ -23,7 +23,6 @@ namespace sw
 {
     FractureComponent::FractureComponent()
         : FractureBaseComponent()
-        , _fracturePath{}
         , _navGeometrySource{ *this }
         , _pSceneNavigation{ nullptr }
         , _fractureReload{}

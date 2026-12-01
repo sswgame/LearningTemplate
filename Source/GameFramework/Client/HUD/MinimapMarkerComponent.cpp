@@ -7,10 +7,4 @@
 
 namespace sw
 {
-    MinimapMarkerComponent::MinimapMarkerComponent()
-        : _color{ 1.0f, 0.82f, 0.25f, 1.0f }
-        , _size{ 8.0f }
-        , _bClampToEdge{ false }
-    {
-    }
 } // namespace sw

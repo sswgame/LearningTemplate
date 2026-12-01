@@ -14,14 +14,10 @@
 namespace sw
 {
     SurvivalHorrorEncounter::SurvivalHorrorEncounter()
-        : _listInvestigator{}
-        , _monster{}
+        : _monster{}
         , _turnOrder{}
         , _random{}
-        , _monsterToughness{ 0 }
         , _successFace{ 5 }
-        , _turnCount{ 0 }
-        , _state{ MatchResult::Ongoing }
     {
     }
 

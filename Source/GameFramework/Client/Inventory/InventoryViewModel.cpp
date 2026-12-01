@@ -6,10 +6,6 @@ namespace sw
 {
     InventoryViewModel::InventoryViewModel()
         : UIViewModel{}
-        , _details{}
-        , _stats{}
-        , _weight{}
-        , _status{}
     {
     }
 

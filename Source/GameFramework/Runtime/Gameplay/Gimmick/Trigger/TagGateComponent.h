@@ -38,15 +38,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Gate", DisplayName = "Required Tags", Tooltip = "Ability tags that open the gate" )
-        TagContainer _requiredTags;
+        TagContainer _requiredTags{};
         PROPERTY( Category = "Gate", DisplayName = "Open Radius", Min = 0.0, Units = m )
-        float32 _openRadius;
+        float32 _openRadius{ 2.0f };
         PROPERTY( Category = "Gate", DisplayName = "Stays Open" )
-        bool _bStaysOpen;
+        bool _bStaysOpen{ true };
         PROPERTY( Category = "Gate", DisplayName = "Planar", Tooltip = "2D distance (ignore Z)" )
         bool _bPlanar;
         PROPERTY( RuntimeState, Category = "Gate", DisplayName = "Open", Tooltip = "Runtime / progress" )
-        bool _bOpen; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        bool _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
 
         SW_TRANSIENT vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
     };

@@ -35,20 +35,9 @@ namespace sw
     RhythmPlaySession::RhythmPlaySession()
         : _settings{}
         , _listLane{}
-        , _listGradeCount{}
         , _eventBuffer{}
-        , _listInputRecord{}
         , _pChart{ nullptr }
         , _pJudge{ nullptr }
-        , _score{ 0 }
-        , _accuracyWeightSum{ 0.0 }
-        , _life{ 0.0f }
-        , _now{ 0.0f }
-        , _combo{ 0 }
-        , _maxCombo{ 0 }
-        , _missCount{ 0 }
-        , _judgedCount{ 0 }
-        , _state{ MatchResult::Ongoing }
         , _bAutoPlay{ SW_FALSE }
     {
     }

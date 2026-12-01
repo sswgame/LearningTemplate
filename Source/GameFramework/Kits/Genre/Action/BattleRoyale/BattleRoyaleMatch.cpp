@@ -21,7 +21,6 @@ namespace sw
 {
     BattleRoyaleMatch::BattleRoyaleMatch()
         : _listPlayer{}
-        , _listSupplyDrop{}
         , _eventBuffer{}
         , _matchState{}
         , _zone{}
@@ -30,8 +29,6 @@ namespace sw
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
         , _pLootCatalog{ nullptr }
-        , _time{ 0.0f }
-        , _nextSupplyDrop{ 0 }
     {
     }
 

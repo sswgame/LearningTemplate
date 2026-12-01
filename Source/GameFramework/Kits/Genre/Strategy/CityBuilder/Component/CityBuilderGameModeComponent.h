@@ -87,12 +87,12 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )
-        AssetRef<CityCatalog> _cityDataPath;
+        AssetRef<CityCatalog> _cityDataPath{};
         PROPERTY( Category = "Economy", DisplayName = "Starting Money", Tooltip = "City money a fresh game starts with (the currency of the city catalog)", Min = 0 )
-        int32 _startingMoney;
+        int32 _startingMoney{ 0 };
 
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
-        GameSpeedRange _speedRange;
+        GameSpeedRange _speedRange{};
 
         BoundAssetRef<CityCatalog>  _pCatalog;
         SW_TRANSIENT CitySimulation _city;

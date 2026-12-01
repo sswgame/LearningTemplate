@@ -113,15 +113,15 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY()
-        string _name; ///< 규칙 이름(로그 · 경고에 나온다). 프리셋은 키가 이름이다
+        string _name{}; ///< 규칙 이름(로그 · 경고에 나온다). 프리셋은 키가 이름이다
         PROPERTY()
-        string _inherits; ///< 값을 물려받을 프리셋 이름 — 위에 정의되지 않은 이름은 로드 오류
+        string _inherits{}; ///< 값을 물려받을 프리셋 이름 — 위에 정의되지 않은 이름은 로드 오류
         PROPERTY()
-        AssetImportPathFilter _filter;
+        AssetImportPathFilter _filter{};
         PROPERTY()
-        TextureImportFormat _format;
+        TextureImportFormat _format{ TextureImportFormat::BC7 };
         PROPERTY()
-        TextureSwizzle _swizzle;
+        TextureSwizzle _swizzle{ TextureSwizzle::RGBA };
         PROPERTY()
         uint8 _bGenerateMips : 1;
         PROPERTY()
@@ -136,36 +136,27 @@ namespace sw::editor
         uint8                  _bDilateColor : 1; ///< 알파 0 칸의 색을 가장 가까운 불투명 칸들의 평균으로 채운다. 밉 · 쌍선형 필터가 투명 칸의 색을 끌어와 테두리가 번지는 것을 막는다
         [[maybe_unused]] uint8 _reserved     : 2;
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _mipCoverageAlphaRef; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
+        float32 _mipCoverageAlphaRef{ 0.5f }; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
         PROPERTY( Name = "channelSources" )
-        vector<string> _listChannelSource; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
+        vector<string> _listChannelSource{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
         /**
          * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)의 이름 짝 목록이다. 글 둘씩 [이 원본 이름의 조각, 노멀 맵 이름의 조각]이고, 원본 파일 이름에서
          * 앞 조각(마지막 자리)을 뒤 조각으로 바꾼 같은 폴더 파일이 노멀 맵이다. 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
          * 앞 조각이 이름에 없는 원본(공유 원본의 내용 키 이름)은 고치지 않는다. 비면 끈다
          */
         PROPERTY( Name = "normalRoughnessSuffix" )
-        vector<string> _listNormalRoughnessSuffix;
+        vector<string> _listNormalRoughnessSuffix{};
         PROPERTY()
-        TextureRoughnessChannel _normalRoughnessChannel; ///< 노멀 분산 거칠기가 고치는 채널
+        TextureRoughnessChannel _normalRoughnessChannel{ TextureRoughnessChannel::Green }; ///< 노멀 분산 거칠기가 고치는 채널
 
         TextureImportRule()
-            : _name{}
-            , _inherits{}
-            , _filter{}
-            , _format{ TextureImportFormat::BC7 }
-            , _swizzle{ TextureSwizzle::RGBA }
-            , _bGenerateMips{ SW_TRUE }
+            : _bGenerateMips{ SW_TRUE }
             , _bSRGB{ SW_TRUE }
             , _bInvertGreen{ SW_FALSE }
             , _bQuickCompress{ SW_FALSE }
             , _bPreserveMipCoverage{ SW_FALSE }
             , _bDilateColor{ SW_FALSE }
             , _reserved{ 0 }
-            , _mipCoverageAlphaRef{ 0.5f }
-            , _listChannelSource{}
-            , _listNormalRoughnessSuffix{}
-            , _normalRoughnessChannel{ TextureRoughnessChannel::Green }
         {
         }
     };

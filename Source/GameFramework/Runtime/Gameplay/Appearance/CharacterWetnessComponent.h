@@ -57,17 +57,17 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Surface", DisplayName = "Wet Channel", Tooltip = "Surface channel rain and water raise" )
-        hashed_string _wetChannel;
+        hashed_string _wetChannel{};
         PROPERTY( Required, Category = "Rain", DisplayName = "Precipitation Value", Tooltip = "Weather value read as rain strength (WeatherCatalog <Values>)" )
-        hashed_string _precipitationValue;
+        hashed_string _precipitationValue{};
         PROPERTY( Category = "Rain", DisplayName = "Rain Wet Rate", Min = 0.0, Tooltip = "Wetness gained per second at precipitation 1 while under the open sky" )
-        float32 _rainWetPerSecond;
+        float32 _rainWetPerSecond{ 0.1f };
         PROPERTY( Category = "Rain", DisplayName = "Shelter Distance", Min = 0.0, Units = m, Tooltip = "A hit within this distance straight above the head keeps the rain off (0 = no shelter test)" )
-        float32 _shelterDistance;
+        float32 _shelterDistance{ 20.0f };
         PROPERTY( Category = "Water", DisplayName = "Immersion Wet Rate", Min = 0.0, Tooltip = "Wetness gained per second when fully under water (scaled by the submerged fraction)" )
-        float32 _immersionWetPerSecond;
+        float32 _immersionWetPerSecond{ 0.5f };
         PROPERTY( Category = "Water", DisplayName = "Body Height", Min = 0.1, Units = m, Tooltip = "Height that counts as fully submerged (water depth at the feet / this = submerged fraction)" )
-        float32 _bodyHeight;
+        float32 _bodyHeight{ 1.8f };
 
         SW_TRANSIENT float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 적용이 쓰는 게임 초
         SW_TRANSIENT float32 _submersion;

@@ -61,14 +61,14 @@ namespace sw
 
     private:
         PROPERTY( Category = "Stamp", DisplayName = "Stamp", Tooltip = "Shape, size, depth, rim, fill speed and spin of the stamp" )
-        SurfaceStampDef _stamp;
+        SurfaceStampDef _stamp{};
         PROPERTY( Category = "Stamp", DisplayName = "Mode", Tooltip = "Hold: one stamp follows the object. Trail: bands along the path" )
-        SurfaceStampMode _mode;
+        SurfaceStampMode _mode{ SurfaceStampMode::Hold };
         PROPERTY( Category = "Stamp", DisplayName = "Trail Step", Min = 0.01, Units = m, EditCondition = "_mode == Trail", Tooltip = "Distance moved before the next band is stamped" )
-        float32 _trailStep;
+        float32 _trailStep{ 0.1f };
         PROPERTY( Category = "Stamp", DisplayName = "Trail Break", Min = 0.01, Units = m, EditCondition = "_mode == Trail",
                   Tooltip = "A single move longer than this is a teleport: the path is not joined across it" )
-        float32 _trailBreak;
+        float32 _trailBreak{ 2.0f };
 
         SW_TRANSIENT SurfaceStampHandle  _held;
         SW_TRANSIENT float3              _lastPoint;

@@ -97,19 +97,6 @@ namespace sw
         , _bHidden{ SW_FALSE }
         , _gpuState{ 0 }
         , _bGPUSlotDirty{ SW_TRUE }
-        , _documentPath{}
-        , _space{ WidgetSpace::Screen }
-        , _drawSize{}
-        , _pivot{ 0.5f, 1.0f }
-        , _worldSize{ 1.0f, 0.5f }
-        , _screenOffset{}
-        , _worldOffset{}
-        , _maxDistance{ 0.0f }
-        , _referenceDistance{ 10.0f }
-        , _bClampToScreenEdge{ false }
-        , _bScaleWithDistance{ false }
-        , _bAcceptsInput{ false }
-        , _bOccludedByPhysics{ false }
     {
     }
 

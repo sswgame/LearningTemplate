@@ -52,43 +52,43 @@ namespace sw
         WeaponDef();
 
         PROPERTY( Required )
-        hashed_string _id;
+        hashed_string _id{};
         PROPERTY( Name = "ammo" )
-        CatalogKey<ItemDef> _ammoID; ///< 예비탄으로 쓰는 아이템 id. 인벤토리와 연결하는 게임이 읽는다. 비면 무기 자체 예비탄을 쓴다. 세이브의 탄 id 는 이 칸을 그대로 잇는다
+        CatalogKey<ItemDef> _ammoID{}; ///< 예비탄으로 쓰는 아이템 id. 인벤토리와 연결하는 게임이 읽는다. 비면 무기 자체 예비탄을 쓴다. 세이브의 탄 id 는 이 칸을 그대로 잇는다
         PROPERTY( Name = "item" )
-        CatalogKey<ItemDef> _itemID; ///< 이 무기를 나타내는 장비 아이템 id. 표시 이름과 외형은 그 아이템이 정한다(이름을 무기 표에 또 적지 않는다). 아이템 표를 쓰지 않는 게임은 비운다
+        CatalogKey<ItemDef> _itemID{}; ///< 이 무기를 나타내는 장비 아이템 id. 표시 이름과 외형은 그 아이템이 정한다(이름을 무기 표에 또 적지 않는다). 아이템 표를 쓰지 않는 게임은 비운다
         PROPERTY( Name = "projectile", Required )
-        CatalogKey<ProjectileDef> _projectileID; ///< 기본으로 장전하는 탄(`ProjectileCatalog` 의 id)
+        CatalogKey<ProjectileDef> _projectileID{}; ///< 기본으로 장전하는 탄(`ProjectileCatalog` 의 id)
         PROPERTY()
-        string _accepts; ///< 받는 탄의 태그 조건식(`Ammo.Rifle || Ammo.Pistol`). 그냥 이름은 태그다. 비면 모든 탄을 받는다
+        string _accepts{}; ///< 받는 탄의 태그 조건식(`Ammo.Rifle || Ammo.Pistol`). 그냥 이름은 태그다. 비면 모든 탄을 받는다
         PROPERTY()
-        string _name; ///< 로그용 이름. 데이터에 `name` 이 없으면 id 다
+        string _name{}; ///< 로그용 이름. 데이터에 `name` 이 없으면 id 다
         PROPERTY()
-        hashed_string _fireSound; ///< 쏠 때의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다(아래도). `WeaponState::queueSound` 가 낸다
+        hashed_string _fireSound{}; ///< 쏠 때의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다(아래도). `WeaponState::queueSound` 가 낸다
         PROPERTY()
-        hashed_string _reloadSound; ///< 재장전을 시작할 때
+        hashed_string _reloadSound{}; ///< 재장전을 시작할 때
         PROPERTY()
-        hashed_string _emptySound; ///< 탄창도 예비탄도 없는 총의 방아쇠를 새로 당겼을 때
+        hashed_string _emptySound{}; ///< 탄창도 예비탄도 없는 총의 방아쇠를 새로 당겼을 때
         PROPERTY( Min = 0.01 )
-        Duration _fireIntervalSeconds; ///< 발사 사이 최소 간격
+        Duration _fireIntervalSeconds{ Duration::fromSeconds( 0.1 ) }; ///< 발사 사이 최소 간격
         PROPERTY( Min = 0.0 )
-        Duration _reloadTimeSeconds;
+        Duration _reloadTimeSeconds{ Duration::fromSeconds( 1.8 ) };
         PROPERTY( Min = 0.0 )
-        Radians _minSpread; ///< 가만히 쏠 때의 원뿔 반각. 데이터 · 범위는 도다(`Radians`)
+        Radians _minSpread{ Radians::fromDegrees( 0.5f ) }; ///< 가만히 쏠 때의 원뿔 반각. 데이터 · 범위는 도다(`Radians`)
         PROPERTY( Min = "_minSpread" )
-        Radians _maxSpread;
+        Radians _maxSpread{ Radians::fromDegrees( 4.0f ) };
         PROPERTY( Min = 0.0 )
-        Radians _spreadPerShot;
+        Radians _spreadPerShot{ Radians::fromDegrees( 0.6f ) };
         PROPERTY( Min = 0.0 )
-        Radians _spreadRecovery; ///< 초당 줄어드는 퍼짐(각속도 — 데이터는 도/초)
+        Radians _spreadRecovery{ Radians::fromDegrees( 6.0f ) }; ///< 초당 줄어드는 퍼짐(각속도 — 데이터는 도/초)
         PROPERTY()
-        Radians _recoilPitch; ///< 한 발의 반동(위로)
+        Radians _recoilPitch{ Radians::fromDegrees( 0.6f ) }; ///< 한 발의 반동(위로)
         PROPERTY( Min = 1 )
-        int32 _magazineSize;
+        int32 _magazineSize{ 30 };
         PROPERTY( Min = 0 )
-        int32 _maxReserveAmmo;
+        int32 _maxReserveAmmo{ 180 };
         PROPERTY( Min = 1 )
-        int32 _pelletCount; ///< 한 번에 나가는 알 수(산탄)
+        int32 _pelletCount{ 1 }; ///< 한 번에 나가는 알 수(산탄)
         PROPERTY()
         uint8 _bAutomatic : 1; ///< 누르고 있으면 계속 쏜다(아니면 누를 때마다 한 발)
         PROPERTY()
@@ -259,9 +259,9 @@ namespace sw
         SW_CODEC_STATE Countdown    _reload;
         SW_CODEC_STATE Radians      _currentSpread;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _magazineAmmo;
+        int32 _magazineAmmo{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32                  _reserveAmmo;
+        int32                  _reserveAmmo{ 0 };
         SW_TRANSIENT uint8     _bFireSound   : 1; ///< 낼 소리(`queueSound` 가 비운다) — 싣지 않는다(아래도)
         SW_TRANSIENT uint8     _bReloadSound : 1;
         SW_TRANSIENT uint8     _bEmptySound  : 1;

@@ -99,23 +99,23 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Creature Data", Tooltip = "Creature life catalog XML" )
-        AssetRef<CreatureLifeCatalog> _creatureDataPath;
+        AssetRef<CreatureLifeCatalog> _creatureDataPath{};
         PROPERTY( Category = "Data", DisplayName = "Quest Data", Tooltip = "Quest catalog XML of the creature requests" )
-        AssetRef<QuestCatalog> _questDataPath;
+        AssetRef<QuestCatalog> _questDataPath{};
         PROPERTY( Category = "Data", DisplayName = "Friendship Data", Tooltip = "Reputation catalog XML, one faction (creature.<species>) per creature" )
-        AssetRef<ReputationCatalog> _friendshipDataPath;
+        AssetRef<ReputationCatalog> _friendshipDataPath{};
         PROPERTY( Category = "World", DisplayName = "Town Size", Tooltip = "Cells on one side of the square town (1 cell = 1 m); required", Min = 1 )
-        int32 _townSize;
+        int32 _townSize{ 0 };
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )
-        hashed_string _fixedWeatherID;
+        hashed_string _fixedWeatherID{};
         PROPERTY( Category = "Layout", DisplayName = "Start Objects", Tooltip = "Objects a fresh town starts with" )
-        vector<CreatureTownPlacement> _listStartObject;
+        vector<CreatureTownPlacement> _listStartObject{};
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Habitat", Tooltip = "Habitat the town buys once the player can pay for it (empty: no upgrade)" )
-        CatalogKey<HabitatDef> _upgradeHabitat;
+        CatalogKey<HabitatDef> _upgradeHabitat{};
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Price", Tooltip = "Price of the upgrade in the default currency of the player wallet", Min = 0 )
-        int32 _upgradePrice;
+        int32 _upgradePrice{ 0 };
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Objects", Tooltip = "Objects that form the upgrade habitat" )
-        vector<CreatureTownPlacement> _listUpgradeObject;
+        vector<CreatureTownPlacement> _listUpgradeObject{};
         PROPERTY( Required, Category = "Sound", DisplayName = "CreatureTownEventKind Sounds", Tooltip = "Sound event per CreatureTownEventKind; an empty value is silent (every key must be written)" )
         EnumArray<CreatureTownEventKind, hashed_string> _arrEventSound;
 

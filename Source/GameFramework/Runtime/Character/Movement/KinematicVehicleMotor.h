@@ -376,24 +376,24 @@ namespace sw
         const IVehicleGround*                                  _pGround;
         const SplinePath*                                      _pRail;
         PROPERTY( RuntimeState )
-        float3 _position;
+        float3 _position{};
         PROPERTY( RuntimeState )
-        float3 _velocity; ///< 월드 속도(_y 는 위아래)
+        float3 _velocity{}; ///< 월드 속도(_y 는 위아래)
         PROPERTY( RuntimeState )
-        float32 _yaw;
+        float32 _yaw{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _driftCharge; ///< 이번 드리프트의 시간
+        float32                  _driftCharge{ 0.0f }; ///< 이번 드리프트의 시간
         SW_CODEC_STATE Countdown _boost;
         PROPERTY( RuntimeState )
-        float32 _nitroGauge; ///< 0..1
+        float32 _nitroGauge{ 0.0f }; ///< 0..1
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _railDistance; ///< 레일 위 거리(레일 모듈)
+        float32 _railDistance{ 0.0f }; ///< 레일 위 거리(레일 모듈)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _nitroCount;
+        int32 _nitroCount{ 0 };
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
-        int32 _driftDirection; ///< -1 은 왼쪽, 1 은 오른쪽, 0 은 드리프트 아님
+        int32 _driftDirection{ 0 }; ///< -1 은 왼쪽, 1 은 오른쪽, 0 은 드리프트 아님
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8                  _bAirborne;
+        uint8                  _bAirborne{ SW_FALSE };
         SW_TRANSIENT uint8     _bBoostQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 부스트 눌림
         SW_TRANSIENT uint8     _bJumpQueued  : 1; ///< `advance` 가 걸음 없는 프레임에 받은 점프 눌림
         [[maybe_unused]] uint8 _reserved     : 6;

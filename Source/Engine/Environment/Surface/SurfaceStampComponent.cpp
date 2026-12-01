@@ -14,11 +14,7 @@
 namespace sw
 {
     SurfaceStampComponent::SurfaceStampComponent()
-        : _stamp{}
-        , _mode{ SurfaceStampMode::Hold }
-        , _trailStep{ 0.1f }
-        , _trailBreak{ 2.0f }
-        , _held{}
+        : _held{}
         , _lastPoint{}
         , _teleport{}
         , _bHasLastPoint{ SW_FALSE }

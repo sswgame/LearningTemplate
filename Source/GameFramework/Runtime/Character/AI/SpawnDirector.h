@@ -279,26 +279,26 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<SpawnAlive> _listAlive;
+        vector<SpawnAlive> _listAlive{};
         PROPERTY( RuntimeState )
-        vector<int32> _listAliveCount; ///< 항목마다
+        vector<int32> _listAliveCount{}; ///< 항목마다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listAllowedTag;
+        vector<hashed_string> _listAllowedTag{};
         SW_TRANSIENT NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*                           _pTable;
         SW_CODEC_STATE GameRandom                   _random;
         SW_CODEC_STATE Countdown                    _intervalTimer; ///< 간격 방식에서 다음 것까지
         PROPERTY( RuntimeState )
-        float32 _budget;
+        float32 _budget{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _budgetScale;
+        float32 _budgetScale{ 1.0f };
         PROPERTY( RuntimeState )
-        float32 _time;
+        float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _pendingIndex; ///< -1 이면 골라 둔 것이 없다
+        int32 _pendingIndex{ constant::invalid_index::kInt32 }; ///< -1 이면 골라 둔 것이 없다
         PROPERTY( RuntimeState )
-        IDAllocator<uint32> _spawnIDAllocator;
+        IDAllocator<uint32> _spawnIDAllocator{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bRefundOnDespawn;
+        uint8 _bRefundOnDespawn{ SW_FALSE };
     };
 } // namespace sw

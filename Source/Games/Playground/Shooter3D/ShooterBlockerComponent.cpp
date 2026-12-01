@@ -40,11 +40,6 @@ namespace sw
         return true;
     }
 
-    ShooterBlockerComponent::ShooterBlockerComponent()
-        : _halfSize{ 0.5f, 0.5f, 0.5f }
-    {
-    }
-
     void ShooterBlockerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
