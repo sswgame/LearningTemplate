@@ -27,7 +27,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 from common.command import find_command
 from common.exit_code import ExitCode
-from common.git import run_git_or_raise
+from common.git import get_main_working_tree, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
 from common.run_process import run_process, spawn_process
@@ -35,7 +35,7 @@ from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
-                                  read_failures, reset_failures)
+                                  read_failures, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
@@ -111,8 +111,9 @@ class PreflightParams:
     dry_run: bool = False
     no_linux: bool = False
     record: bool = False   # --record
-    rerun_tests: tuple[str, ...] = ()   # --rerun-failed 가 고른 ctest 이름(비면 단계 전체)
+    rerun_tests: tuple[str, ...] = ()   # --rerun-failed 가 고른 테스트 이름(비면 단계 전체)
     rerun_base: str = ""                # 그 이름이 진 커밋 — 다시 져도 진 기록은 이 커밋에 둔다(앞 단계가 통과한 커밋)
+    rerun_record: str = ""              # 그 이름을 적은 기록 칸(build/verify.failed_tests.json) — 이 칸을 적는 일만 진 이름으로 좁힌다
     full: bool = False                  # --full: gpu-release 가 바뀐 것만 대신 Release ctest 전부를 돈다
 
 
@@ -350,6 +351,30 @@ class StageContext:
             if report["result"] not in PASSED_RESULTS:
                 list_failure.append(VerifyFailure.from_report(self.stage_scope[0], report))
         return list_failure
+
+    def find_rerun_tests(self, record: str) -> tuple[str, ...]:
+        """--rerun-failed 가 @p record 칸을 골랐으면 그 진 이름, 아니면 빈 것(일 전체를 돈다)."""
+        return self.options.rerun_tests if self.options.rerun_record == record else ()
+
+    def record_failed_tests(self, record: str, list_failed: Sequence[str]) -> None:
+        """
+        진 테스트 이름을 @p record 칸에 적는다(비면 칸을 지운다). --rerun-failed 가 고른 칸이면 다시 져도 진 커밋에 둔다. --from 이 면제한 앞 단계를 함께 적어
+        다음 --rerun-failed 가 면제를 잇는다. 진 이름을 적는 일(gpu-release · ASan nogpu · linux)이 모두 이것 하나로 적는다.
+        """
+        if self.options.dry_run:
+            return
+        sha = self.options.rerun_base if self.options.rerun_record == record else self.sha
+        if not self.run_record_command("verify-history", "failed", record, sha, *list_failed, *(f"--skipped={skipped}" for skipped in self.skipped_records)):
+            raise StageFailedError("진 테스트 기록")
+
+    def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool) -> None:
+        """`run_tests(preset, name)` 의 끝 요약에서 진 ctest 이름을 읽어 `record_failed_tests` 로 적는다."""
+        if not self.options.dry_run:
+            self.record_failed_tests(record, [] if passed else list_failed_ctest(read_lines(self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log")))
+
+    def read_stage_record(self, record: str) -> str:
+        """통과 기록(build/verify.stages.json)의 sha, 없으면 빈 글. 테스트는 이것만 갈아 끼운다."""
+        return read_stages(get_main_working_tree(self.root)).get(record, "")
 
     def find_scope_base(self, *records: str) -> str:
         """바뀐 파일만 보는 갈래의 기준 커밋(`verify_record.find_scope_base`, 없으면 `PUSHED_BASE`) — 고른 까닭을 한 줄 찍는다. 테스트는 이것만 갈아 끼운다."""
@@ -634,6 +659,11 @@ class PreflightRun:
         """
         if self.shell.run_record_command("verify-history", "skip", record, self.shell.sha):
             self.shell.write_line(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)")
+            return True
+        # --rerun-failed 는 진 커밋 뒤 바뀐 파일이 진 테스트에만 닿을 때만 받는다(decide_rerun). 그 커밋에서 통과한 하위 일은 다시 돌지 않는다.
+        base = self.shell.options.rerun_base
+        if base and self.shell.read_stage_record(record) == base:
+            self.shell.write_line(f"{record}: 건너뜀(진 커밋 {base[:10]} 에서 통과했다 - --rerun-failed 는 진 것만 돈다)")
             return True
         if not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
             raise StageFailedError(f"{record} 통과 기록 지우기")

@@ -19,7 +19,7 @@ Scripts/verify/verify_history.py
   py -3 -m Scripts verify-history pass <단계> <sha>                         # 단계 통과를 적는다(build/verify.stages.json)
   py -3 -m Scripts verify-history clear <단계>                             # 단계 통과 기록을 지운다(다시 도는 하위 일이 지면 옛 기록이 남지 않게)
   py -3 -m Scripts verify-history ok <sha>                                 # Windows 통과를 적는다(build/verify.ok)
-  py -3 -m Scripts verify-history failed <단계> <sha> [ctest 이름 …]         # 진 ctest 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 지운다)
+  py -3 -m Scripts verify-history failed <기록 칸> <sha> [테스트 이름 …]     # 진 테스트 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 지운다)
   py -3 -m Scripts verify-history pre-push                                 # git pre-push 훅 — 표준 입력은 `<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>` 줄
   py -3 -m Scripts verify-history failures [--new]                         # 이번 검증의 실패 요약(build/verify.failures.jsonl). --new 는 지난 --new 뒤에 덧붙은 줄만
 
@@ -89,7 +89,7 @@ class VerifyHistoryCommand(Command):
             record_parser.add_argument("sha")
         sub.add_parser("clear", help="단계 통과 기록을 지운다(build/verify.stages.json)").add_argument("stage")
         sub.add_parser("ok", help="Windows 통과를 적는다(build/verify.ok)").add_argument("sha")
-        failed_parser = sub.add_parser("failed", help="단계의 진 ctest 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — preflight --rerun-failed 가 읽는다)")
+        failed_parser = sub.add_parser("failed", help="기록 칸(gpu-release · cpu.nogpu · linux)의 진 테스트 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — preflight --rerun-failed 가 읽는다)")
         failed_parser.add_argument("stage")
         failed_parser.add_argument("sha")
         failed_parser.add_argument("tests", nargs="*")

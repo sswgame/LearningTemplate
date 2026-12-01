@@ -16,7 +16,8 @@ from pathlib import Path
 
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
-from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, list_failed_ctest, list_tree_changes, read_lines
+from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
+from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, list_tree_changes, read_lines
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
@@ -108,13 +109,20 @@ class StdContainerBuildJob(Job):
 
 
 class SanitizerCpuJob(Job):
-    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서."""
+    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서. 진 ctest 이름을 `cpu.nogpu` 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다."""
 
     name = "ASan nogpu"
     record = "nogpu"
 
+    @property
+    def failed_record(self) -> str:
+        return f"{CpuStage.record}.{self.record}"
+
     def run(self, shell: StageContext) -> bool:
-        if not shell.run_tests(SANITIZER.preset, "nogpu", "-L", "nogpu"):
+        list_rerun = shell.find_rerun_tests(self.failed_record)
+        passed = shell.run_tests(SANITIZER.preset, "nogpu", *(("-R", make_ctest_name_regex(list_rerun)) if list_rerun else ("-L", "nogpu")))
+        shell.record_failed_ctest(self.failed_record, SANITIZER.preset, "nogpu", passed)
+        if not passed:
             return False
         if not shell.options.dry_run:
             self._report_case_counts(shell)
@@ -285,7 +293,8 @@ class GpuReleaseStage(Stage):
     """Release ctest(부하 측정 라벨 load 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(gpu_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
-    --full 이면 전체를 돈다. 진 ctest 이름을 build/verify.failed_tests.json 에 적고, --rerun-failed 면 그 이름만 -R 로 돈다(고르는 조건은 verify_record.py decide_rerun)."""
+    --full 이면 전체를 돈다. 진 ctest 이름을 build/verify.failed_tests.json 의 gpu-release 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다
+    (고르는 조건은 verify_record.py decide_rerun)."""
 
     name = "gpu-release"
     last_start = "gpu-release"
@@ -294,10 +303,11 @@ class GpuReleaseStage(Stage):
 
     def run(self, shell: StageContext) -> None:
         options = shell.options
-        filters: tuple[str, ...] = ("-R", make_ctest_name_regex(options.rerun_tests))
+        list_rerun = shell.find_rerun_tests(self.record)
+        filters: tuple[str, ...] = ("-R", make_ctest_name_regex(list_rerun))
         exclude: tuple[str, ...] = ()
         skip_scenarios: tuple[str, ...] = ()
-        if not options.rerun_tests:
+        if not list_rerun:
             try:
                 plan = shell.plan_gpu_release(RELEASE.preset, None if options.full else shell.find_scope_base(self.record))
             except (RuntimeError, OSError, ValueError, KeyError) as error:
@@ -308,17 +318,13 @@ class GpuReleaseStage(Stage):
             shell.write_line(f"[범위] {plan.reason}")
             if plan.list_run == ():
                 shell.write_line("돌 항목이 없다 - 범위 항목이 없거나 changed 가 모두 통과시켰다")
-                if not options.dry_run and not shell.run_record_command("verify-history", "failed", self.record, shell.sha):
-                    raise StageFailedError("진 테스트 기록")
+                shell.record_failed_tests(self.record, [])
                 return
             filters = ("-LE", "^load$") if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", "^load$")
             exclude = plan.list_excluded if plan.list_run is None else ()
             skip_scenarios = plan.list_skip_scenario
         passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
-        if not options.dry_run:
-            list_failed = [] if passed else list_failed_ctest(read_lines(shell.root / f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.all.log"))
-            if not shell.run_record_command("verify-history", "failed", self.record, options.rerun_base or shell.sha, *list_failed, *(f"--skipped={record}" for record in shell.skipped_records)):
-                raise StageFailedError("진 테스트 기록")
+        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed)
         if not passed:
             raise StageFailedError(f"{RELEASE.preset} ctest")
 
@@ -372,7 +378,8 @@ class LoadStage(Stage):
 
 
 class LinuxStage(Stage):
-    """Linux 빌드 · 단위 · 체인(`linux-verify all`) — 묶음마다가 아니라 모아서 돈다(--no-linux)."""
+    """Linux 빌드 · 단위 · 체인(`linux-verify all`) — 묶음마다가 아니라 모아서 돈다(--no-linux). 끝의 LINUX_FAILED_TESTS= 줄(진 일 · 체인 이름)을 linux 칸에 적고,
+    --rerun-failed 가 그 칸을 고르면 빌드 뒤 그 일 · 체인만 돈다(`all --only=`)."""
 
     name = "linux"
     last_start = "linux"
@@ -382,8 +389,12 @@ class LinuxStage(Stage):
 
     def run(self, shell: StageContext) -> None:
         shell.announce("linux 시작")
-        code = shell.run([*SCRIPTS, "linux-verify", "all", *(["--record"] if shell.options.record else [])], self.log, utf8=True)
+        list_rerun = shell.find_rerun_tests(self.record)
+        code = shell.run([*SCRIPTS, "linux-verify", "all", *(["--record"] if shell.options.record else []), *([f"{LINUX_ONLY_OPTION}{','.join(list_rerun)}"] if list_rerun else [])],
+                         self.log, utf8=True)
         shell.show_tail(self.log, 40)
+        list_line = [] if code == 0 or shell.options.dry_run else read_lines(shell.root / self.log)
+        shell.record_failed_tests(self.record, next((line[len(LINUX_FAILED_TESTS):].split() for line in reversed(list_line) if line.startswith(LINUX_FAILED_TESTS)), []))
         if code != 0:
             raise StageFailedError("linux")
 
@@ -425,6 +436,11 @@ class SanitizeStage(Stage):
 def list_stages() -> list[Stage]:
     """이 파일에 적은 차례 그대로의 단계."""
     return [value() for value in globals().values() if inspect.isclass(value) and issubclass(value, Stage) and value.__module__ == __name__]
+
+
+def list_rerun_targets(no_linux: bool = False) -> list[tuple[str, str]]:
+    """--rerun-failed 가 고를 수 있는 (진 이름 기록 칸, 그 칸을 적는 단계) — 단계 차례대로. 진 이름을 적는 일을 더하면 여기에 더한다. --no-linux 면 linux 칸은 고르지 않는다."""
+    return [(SanitizerCpuJob().failed_record, CpuStage.name), (GpuReleaseStage.record, GpuReleaseStage.name), *([] if no_linux else [(LinuxStage.record, LinuxStage.name)])]
 
 
 def list_records_before(name: str) -> list[str]:
