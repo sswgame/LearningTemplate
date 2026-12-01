@@ -34,7 +34,7 @@ namespace sw
                                                           "buyerLoginProvider" };
 
             static constexpr int64 kMinPollSeconds     = 60;
-            static constexpr int64 kDefaultPollSeconds = 3600;
+            static constexpr int64 kDefaultPollSeconds = constant::time::kSecondsPerHour;
 
             static constexpr const utf8* kBuyerNone         = "none";
             static constexpr const utf8* kBuyerLinkedLogin  = "linkedLogin";

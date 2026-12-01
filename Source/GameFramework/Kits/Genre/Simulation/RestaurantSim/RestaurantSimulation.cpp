@@ -78,7 +78,7 @@ namespace sw
         , _market{}
         , _settings{}
         , _today{}
-        , _stepTimer{ kStepMinutes, 24.0f * 60.0f }
+        , _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) }
         , _random{}
         , _weatherID{}
         , _pCatalog{ nullptr }
@@ -115,7 +115,7 @@ namespace sw
         _crafter.initialize( recipeCatalog );
         _market.initialize( shopCatalog, itemCatalog );
         _random.setSeed( settings._randomSeed );
-        _stepTimer = FixedStepTimer( kStepMinutes, 24.0f * 60.0f );
+        _stepTimer = FixedStepTimer( kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) );
         _listStaff.clear();
         _listCustomer.clear();
         _listOrder.clear();

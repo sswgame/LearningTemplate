@@ -228,7 +228,8 @@ namespace sw
         if ( pOutTiming != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> outTimingBuilder;
-            outTimingBuilder.appendFormat( "re-init resources %#ms, restart stages %#ms", initMicroseconds / 1000, ( rebindWatch.getElapsed().toMicroseconds() - initMicroseconds ) / 1000 );
+            outTimingBuilder.appendFormat( "re-init resources %#ms, restart stages %#ms", initMicroseconds / constant::time::kMicrosecondsPerMillisecond,
+                                           ( rebindWatch.getElapsed().toMicroseconds() - initMicroseconds ) / constant::time::kMicrosecondsPerMillisecond );
             *pOutTiming = string( outTimingBuilder.view() );
         }
         if ( bRestarted == false )
@@ -462,8 +463,9 @@ namespace sw
             _deviceRecreateCount.add();
             SW_LOG_INFO_ID( "Render.DeviceRecreated", "The lost device was recreated on %# (recreate %#)", RHI::getBackendTypeName( _pRHI->getCommittedBackend() ), _deviceRecreateCount.get() );
         }
-        SW_LOG_INFO_ID( "Engine.BackendSwapTookMs", "Backend swap took %#ms (shut down %#ms, device %#ms, %#)", swapWatch.getElapsed().toMicroseconds() / 1000, shutdownMicroseconds / 1000,
-                        ( recreateMicroseconds - shutdownMicroseconds ) / 1000, rebindTiming.c_str() );
+        SW_LOG_INFO_ID( "Engine.BackendSwapTookMs", "Backend swap took %#ms (shut down %#ms, device %#ms, %#)", swapWatch.getElapsed().toMicroseconds() / constant::time::kMicrosecondsPerMillisecond,
+                        shutdownMicroseconds / constant::time::kMicrosecondsPerMillisecond,
+                        ( recreateMicroseconds - shutdownMicroseconds ) / constant::time::kMicrosecondsPerMillisecond, rebindTiming.c_str() );
         // 교체 뒤 디바이스에 매인 설정이 새 디바이스를 따르는지 한 줄로 남긴다.
         SW_LOG_INFO_ID( "Engine.ActiveBackendNowMerge", "Active backend is now %# (merge batches across materials %#, native bindless sampling %#)", RHI::getBackendTypeName( _pRHI->getCommittedBackend() ),
                         _pPacketBuilder->isMergeBatchesAcrossMaterials() ? 1 : 0,

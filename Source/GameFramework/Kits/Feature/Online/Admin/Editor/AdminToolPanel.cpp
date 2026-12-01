@@ -34,8 +34,8 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize            = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             static constexpr int64           kDefaultAmount          = 100;
-            static constexpr int64           kDefaultSanctionSeconds = 3600;
-            static constexpr int64           kDefaultWindowSeconds   = 3600;
+            static constexpr int64           kDefaultSanctionSeconds = constant::time::kSecondsPerHour;
+            static constexpr int64           kDefaultWindowSeconds   = constant::time::kSecondsPerHour;
         };
     } // namespace
 } // namespace sw::editor

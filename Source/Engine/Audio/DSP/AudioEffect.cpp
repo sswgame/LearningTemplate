@@ -128,7 +128,7 @@ namespace sw
             /** @brief 시간 상수(ms)에 대한 한 극 계수를 반환합니다. e^(-1 / (τ·fs)) 입니다. */
             static float32 computeTimeCoefficient( float32 milliseconds )
             {
-                const float32 samples = MathUtil::max( 1.0f, milliseconds * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) );
+                const float32 samples = MathUtil::max( 1.0f, milliseconds * AudioBlockView::kSamplesPerMillisecond );
                 return MathUtil::pow( MathUtil::kEuler, -1.0f / samples );
             }
 
@@ -235,9 +235,9 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                const float32 releaseSamples = MathUtil::max( 1.0f, _listParameter[1] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) );
+                const float32 releaseSamples = MathUtil::max( 1.0f, _listParameter[1] * AudioBlockView::kSamplesPerMillisecond );
                 _releaseCoefficient          = MathUtil::pow( MathUtil::kEuler, -1.0f / releaseSamples );
-                const uint32 window          = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
+                const uint32 window          = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * AudioBlockView::kSamplesPerMillisecond ) );
                 if ( window != _windowLength || _listDelay.empty() )
                 {
                     _windowLength = window;
@@ -410,7 +410,7 @@ namespace sw
                 _wetCross             = wet * ( ( 1.0f - width ) * 0.5f );
                 _dry                  = _listParameter[3];
                 const size_t maxSlots = _listPreDelay.size() / 2;
-                _preDelayLength       = MathUtil::min( maxSlots - 1, static_cast<size_t>( _listParameter[5] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
+                _preDelayLength       = MathUtil::min( maxSlots - 1, static_cast<size_t>( _listParameter[5] * AudioBlockView::kSamplesPerMillisecond ) );
             }
 
         private:
@@ -505,7 +505,7 @@ namespace sw
             void onParameterChanged() override
             {
                 const uint32 slotCount = static_cast<uint32>( _listBuffer.size() / _channelCount );
-                _delayFrames           = MathUtil::clamp( static_cast<uint32>( _listParameter[0] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) ), 1u, slotCount - 1 );
+                _delayFrames           = MathUtil::clamp( static_cast<uint32>( _listParameter[0] * AudioBlockView::kSamplesPerMillisecond ), 1u, slotCount - 1 );
                 const float32 cutoff   = _listParameter[4];
                 _dampCoefficient       = cutoff >= AudioMath::kFilterOpenHz ? 0.0f
                                                                             : MathUtil::pow( MathUtil::kEuler, -2.0f * MathUtil::kPi * cutoff / static_cast<float32>( AudioBlockView::kSampleRate ) );

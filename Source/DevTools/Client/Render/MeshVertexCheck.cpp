@@ -22,7 +22,7 @@ namespace sw
         struct MeshVertexCheckInternal
         {
             /// 한 번에 견주는 CPU 정점의 상한입니다. 넘는 메시는 견주지 않고 수를 로그에 적는다 — 시나리오 무대의 메시는 모두 든다.
-            static constexpr uint32 kMaxExpectedBytes = 16u * 1024u * 1024u;
+            static constexpr uint32 kMaxExpectedBytes = static_cast<uint32>( 16 * constant::memory::kBytesPerMegabyte );
             static constexpr uint32 kWordBytes        = static_cast<uint32>( sizeof( uint32 ) );
             static constexpr uint32 kMaxReportedWords = 32u; ///< 메시 하나에 남기는 다른 단어의 상한
 

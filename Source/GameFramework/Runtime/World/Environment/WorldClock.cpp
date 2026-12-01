@@ -94,7 +94,7 @@ namespace sw
     int32 WorldClock::getMinute() const
     {
         const float32 hour = getHour();
-        return static_cast<int32>( ( hour - static_cast<float32>( static_cast<int32>( hour ) ) ) * 60.0f );
+        return static_cast<int32>( ( hour - static_cast<float32>( static_cast<int32>( hour ) ) ) * static_cast<float32>( constant::time::kMinutesPerHour ) );
     }
 
     int32 WorldClock::getDayOfSeason() const

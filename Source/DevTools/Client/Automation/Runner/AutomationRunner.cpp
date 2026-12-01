@@ -666,7 +666,7 @@ namespace sw
         _run._compileBusyAtStart                       = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ) : Duration::zero();
         _startedUnixMs                                 = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
-        if ( WallClock::toLocalCalendar( _startedUnixMs / 1000, calendar ) == false )
+        if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%04d-%02d-%02d %02d:%02d:%02d", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );

@@ -86,7 +86,7 @@ namespace sw
         SecureURL                 _tokenURL{};                               ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
         SecureURL                 _revokeURL{};                              ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
         Duration                  _clockSkew{ Duration::fromSeconds( 60 ) }; ///< exp 와 iat 의 허용 오차이다
-        Duration                  _jwksRefreshInterval{ Duration::fromSeconds( 3600 ) };
+        Duration                  _jwksRefreshInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         Duration                  _minRefetchInterval{ Duration::fromSeconds( 30 ) }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
         Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
         PlatformLoginProviderKind _kind{ PlatformLoginProviderKind::Oidc };

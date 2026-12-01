@@ -1015,7 +1015,7 @@ namespace sw
             return;
         }
 
-        const uint64 budgetNanos = static_cast<uint64>( budgetMilliseconds ) * 1000000ull;
+        const uint64 budgetNanos = static_cast<uint64>( budgetMilliseconds ) * static_cast<uint64>( constant::time::kNanosecondsPerMillisecond );
         if ( frameEndNanos <= frameBeginNanos || frameEndNanos - frameBeginNanos <= budgetNanos )
             return;
         if ( capture._slowSavedFileCount >= kSlowFrameMaxFileCount || MonotonicClock::now() < capture._slowCooldownEnd )

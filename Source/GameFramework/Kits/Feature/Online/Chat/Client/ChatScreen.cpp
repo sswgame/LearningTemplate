@@ -89,7 +89,7 @@ namespace sw
         if ( result._result == ChatResult::Ok )
             return "";
         // 글이 쓰지 않는 인자는 무시된다(`ChatResult` 의 DisplayName 이 고른다). 와이어에서 온 모르는 값은 공통 키 `Enum.Unknown` 이다
-        return LocalizedMessage( LocalizedText::makeEnumKey( result._result ) ).addInteger( "seconds", retryAfter.toMilliseconds() / 1000 ).addInteger( "milliseconds", retryAfter.toMilliseconds() ).str();
+        return LocalizedMessage( LocalizedText::makeEnumKey( result._result ) ).addInteger( "seconds", retryAfter.toMilliseconds() / constant::time::kMillisecondsPerSecond ).addInteger( "milliseconds", retryAfter.toMilliseconds() ).str();
     }
 
     bool ChatScreen::onCommand( const hashed_string& command, Widget& source )
