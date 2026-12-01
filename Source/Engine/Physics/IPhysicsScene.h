@@ -78,6 +78,8 @@ namespace sw
         static constexpr bool supportsSoftBody() { return TDimension::kSupportsSoftBody; }
         /** @brief 이 차원이 부력을 거는지입니다(언리얼 Water `BuoyancyComponent`). 2D 는 거짓이다(Box2D 에 잠긴 넓이 계산이 없다). */
         static constexpr bool supportsBuoyancy() { return TDimension::kSupportsBuoyancy; }
+        /** @brief 이 차원이 시뮬레이션 상태를 뜨고 되돌리는지입니다(Jolt `PhysicsSystem::SaveState`). 2D 는 거짓이다(Box2D v3 에 없다). */
+        static constexpr bool supportsSimulationState() { return TDimension::kSupportsSimulationState; }
 
         // --- 시뮬레이션 ---------------------------------------------------------------------------------------------------
 
@@ -88,6 +90,27 @@ namespace sw
         virtual void step( float32 fixedDeltaTime ) = 0;
         /** @brief 마지막 `step` 이 낸 접촉과 트리거 이벤트를 반환합니다(결정적 순서, `PhysicsContactTracker`). 다음 `step` 까지 그대로입니다. */
         virtual const vector<ContactEvent>& getContactEvents() const = 0;
+        /**
+         * @brief 스텝이 바꾸는 상태(바디 자세 · 속도 · 잠 · 접촉 캐시와 웜스타트 충격량)를 @p outBytes 에 뜹니다. 스텝 밖에서 부릅니다.
+         * @details 리플레이 키가 싣는다. 키로 되돌린 뒤 다음 스텝이 기록과 같으려면 자세만이 아니라 접촉 캐시까지 같아야 한다(Jolt Docs/Architecture.md
+         *          "Rolling Back a Simulation"). 바디는 (사용자 값, 같은 사용자 값 안의 핸들 차례)로 짝짓는다. 관절 구속 · 캐릭터 · 소프트 바디는 싣지 않는다.
+         *          뜰 수 없으면(구현 고유 실패) 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const
+        {
+            static_assert( supportsSimulationState(), "이 차원의 물리 씬은 시뮬레이션 상태를 뜨지 못한다(supportsSimulationState)" );
+            return saveValidSimulationState( outBytes );
+        }
+        /**
+         * @brief `saveSimulationState` 가 뜬 상태로 되돌립니다. 같은 바디(사용자 값 · 차례)가 이미 다시 서 있어야 합니다. 스텝 밖에서 부릅니다.
+         * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`) — 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
+         *          엔진 핸들은 그대로다. 짝이 없는 바디가 있거나(더해지거나 빠진 바디), 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes )
+        {
+            static_assert( supportsSimulationState(), "이 차원의 물리 씬은 시뮬레이션 상태를 되돌리지 못한다(supportsSimulationState)" );
+            return restoreValidSimulationState( bytes );
+        }
         /**
          * @brief 사용자 값 @p userData 를 실은 바디가 낀 쌍이 유지 이벤트를 낼지 정합니다. 처음에는 아무도 듣지 않아 유지가 나오지 않습니다(시작 · 끝은 늘 나온다).
          * @details 언리얼 `bNotifyRigidBodyCollision` · Godot `contact_monitor` 처럼 켠 쪽만 알린다. 듣지 않는 쌍은 유지 값(충격량 어림)도 구하지 않는다(감사 S-1).
@@ -383,6 +406,9 @@ namespace sw
         virtual PhysicsVehicleHandle createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
         /** @brief 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
         virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
+        /** @brief `supportsSimulationState` 가 참인 차원만 불린다(입구의 static_assert). */
+        virtual bool saveValidSimulationState( vector<uint8>& outBytes ) const = 0;
+        virtual bool restoreValidSimulationState( span<const uint8> bytes )    = 0;
     };
 
     template <typename TDimension>

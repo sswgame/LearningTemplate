@@ -327,7 +327,9 @@ namespace sw
         // 이 세이브를 찍은 미니게임 — 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션).
         arch.writeSection( minigameBytes.data(), static_cast<uint32>( minigameBytes.size() ) );
         // 슬롯마다의 플레이 시간 · 저장 시각 — 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다.
-        arch << playTime << static_cast<uint64>( WallClock::nowUnixMilliseconds().count() );
+        // 벽시계는 세이브에만 적는다. 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있다.
+        const uint64 savedTime = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( WallClock::nowUnixMilliseconds().count() ) : 0;
+        arch << playTime << savedTime;
 
         // 1) 씬 오브젝트 바이너리 스냅샷
         //

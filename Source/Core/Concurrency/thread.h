@@ -195,5 +195,11 @@ namespace sw
          * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.
          */
         static SW_API void setCurrentThreadTimeCritical();
+        /**
+         * @brief 지금 스레드의 부동소수 모드를 시뮬레이션 기준(가까운 값 반올림, 비정규 수 유지 — FTZ · DAZ 끔)으로 맞춥니다. 모든 `thread` 가 시작할 때, 메인 스레드는 작업 풀이 설 때 부릅니다.
+         * @details 워커마다 모드가 다르면 같은 일을 어느 워커가 돌았는지에 따라 결과가 갈린다(Jolt Docs/Architecture.md "Deterministic Simulation"). 비정규 수를 유지하는 쪽인
+         *          까닭은 웹(wasm)이 그 모드를 바꿀 수 없어 모든 플랫폼이 같은 값을 내는 쪽이 그것뿐이어서다. 드라이버 · 서드파티가 바꾼 스레드 모드도 되돌린다.
+         */
+        static SW_API void setSimulationFloatingPointMode();
     };
 } // namespace sw
