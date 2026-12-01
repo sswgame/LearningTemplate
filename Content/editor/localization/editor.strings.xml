@@ -6577,12 +6577,6 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInputMap.MapPathTip"
-		       source="Asset path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it.">
-			<origins>
-				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorInputMap.NewActionNameTip"
 		       source="Name game code uses to query the new action, for example Jump or Move.">
 			<origins>
@@ -10004,12 +9998,6 @@
 		<entry key="EditorUIPreview.BuildFailed" source="Could not build the document (see the log).">
 			<origins>
 				<item>Source/Editor/Panels/UIPreview/Model/UIPreviewViewModel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorUIPreview.DocumentPathTip"
-		       source="Asset path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes.">
-			<origins>
-				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorUIPreview.EnterPathHint" source="Enter a UI document path (*.ui.xml).">

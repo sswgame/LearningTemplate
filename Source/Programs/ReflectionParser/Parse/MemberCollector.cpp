@@ -149,6 +149,12 @@ namespace sw
             result->_kind = LayoutValueKind::Bitset;
             return result;
         }
+        // 시각은 메모리가 int64 틱 하나다 — int64 칸과 같은 정수 칸으로 싣는다. 원소 자리(`vector<UnixMilliseconds>`)는 별칭 이름이 없어 정체로 가른다.
+        if ( identity == typeidentity::kTimePoint )
+        {
+            result->_kind = LayoutValueKind::Integer;
+            return result;
+        }
         // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 칸 이름의 단위로 적혀 생성기가 나노초로 바꾼다.
         if ( result->_typeName == "Duration" )
         {
@@ -173,12 +179,6 @@ namespace sw
             {
                 result->_kind   = LayoutValueKind::Float32;
                 result->_bAngle = SW_TRUE;
-                return result;
-            }
-            // 시각은 메모리가 int64 틱 하나다 — int64 칸과 같은 정수 칸으로 싣는다(값 형식은 `getLayoutScalarType` 이 `TickCount` 로 읽는다). 스키마 바이트가 int64 칸과 같다.
-            if ( pTraits->_layout == ReflectBuiltinLayout::Ticks )
-            {
-                result->_kind = LayoutValueKind::Integer;
                 return result;
             }
         }
