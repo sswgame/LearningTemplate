@@ -139,9 +139,7 @@ namespace sw
         io.value( _random );
         // 상한(카탈로그)만 손으로 — 음수는 칸의 Min, NaN · 무한은 실수 읽기가 거절한다. 상한 밖은 포인트 변환(`static_cast<int32>`)과 피해 배율을 깨뜨린다.
         if ( io.isReading() )
-        {
             io.check( _adrenaline <= _pCatalog->getCombat()._adrenalineMax );
-        }
     }
 
 } // namespace sw

@@ -653,7 +653,9 @@ namespace sw::editor
                 break;
             }
             case PropertyRowChild::None:
+            {
                 break;
+            }
         }
         ImGui::SetNextItemWidth( -FLT_MIN );
         _listRowDisabledScope.push_back( EditorChrome::beginDisabled( row._bDisabled != SW_FALSE ) );
@@ -664,7 +666,9 @@ namespace sw::editor
                               row._kind == PropertyRowKind::Struct;
         bool bTreeOpen = false;
         if ( bNodeRow )
+        {
             bTreeOpen = drawRowWidget( row, inoutListOpenNode );
+        }
         else
         {
             EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
@@ -720,7 +724,9 @@ namespace sw::editor
             case PropertyRowKind::KeyedSequence:
             case PropertyRowKind::Map:
             case PropertyRowKind::Struct:
+            {
                 return drawNodeHeader( row, inoutListOpenNode );
+            }
             default:
             {
                 // 그리지 못하는 값도 글을 남긴다 — 빈 칸이면 값이 비었는지, 그리지 못하는 것인지 화면만 보고는 구분할 수 없다.
@@ -939,13 +945,17 @@ namespace sw::editor
             // 반환값이 없으면(void) 빈 값 표시는 회색 대시다(앱 화면 규칙: 없는 값은 대시).
             const string_view returnText = result._returnText.empty() ? string_view( "-" ) : string_view( result._returnText );
             if ( result._targetCount > 1 )
+            {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastResultTargets",
                                                             TextArgumentList()
                                                                 .addText( "lastInvokeResult", returnText )
                                                                 .addInteger( "targetCount", static_cast<int64>( result._targetCount ) ) )
                                                .c_str() );
+            }
             else
+            {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastResult", TextArgumentList().addText( "lastInvokeResult", returnText ) ).c_str() );
+            }
             return;
         }
         // 실패는 그 블록 안의 한 문장이고 신호색은 작은 아이콘에만 둔다(앱 화면 규칙: 오류 상태). 글은 본문 색 — 흐린 글이면 지나친다.
@@ -1003,9 +1013,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax128> buttonLabel;
                 formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
-                {
                     _model.invokeMethod( method, {} );
-                }
                 EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
                 EditorWidgets::drawTooltip( bNetRole ? SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) : method._metadata->getEditor()._tooltip.c_str() );
             }
@@ -1052,9 +1060,7 @@ namespace sw::editor
         {
             const bool bInvoke = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
             if ( EditorAutomationMarks::isEnabled() )
-            {
                 EditorAutomationMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
-            }
             if ( bInvoke )
                 _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( listSlot ) );
         }

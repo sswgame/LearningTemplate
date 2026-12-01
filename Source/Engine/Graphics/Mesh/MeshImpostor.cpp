@@ -378,11 +378,13 @@ namespace sw
         const float32 fractionY = MathUtil::saturate( gridY - static_cast<float32>( cellY ) );
         // 칸을 (1, 0)-(0, 1) 대각선으로 나눈 두 삼각형의 무게 중심 좌표다.
         if ( fractionX + fractionY <= 1.0f )
+        {
             return FrameBlend{
                 {                       cellX, cellX + 1u,      cellX},
                 {                       cellY,      cellY, cellY + 1u},
                 {1.0f - fractionX - fractionY,  fractionX,  fractionY}
             };
+        }
         return FrameBlend{
             {                  cellX + 1u,       cellX + 1u,            cellX},
             {                  cellY + 1u,            cellY,       cellY + 1u},

@@ -144,9 +144,13 @@ namespace sw
                 const size_t      space = line.find( ' ' );
                 const string_view token = space == string_view::npos ? line : line.substr( 0, space );
                 if ( SecureUtil::equalsConstantTime( token, _settings->_token.reveal() ) == false )
+                {
                     bReject = true;
+                }
                 else if ( static_cast<int32>( _listRequest.size() ) >= _settings->_maxQueuedLines )
+                {
                     bTooBusy = true;
+                }
                 else if ( space != string_view::npos )
                 {
                     Request& request      = _listRequest.emplace_back();

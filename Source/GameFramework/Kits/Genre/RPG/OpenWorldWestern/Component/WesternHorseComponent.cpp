@@ -137,9 +137,7 @@ namespace sw
         uint8 bOpened = _bOpened;
         io.value( bOpened );
         if ( bOpened == SW_TRUE )
-        {
             io.valueAtomic( _horse );
-        }
         io.end();
     }
 

@@ -1,5 +1,5 @@
 {
-    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다.",
+    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. facilityOwner 는 규칙 23 의 시설 구현 파일(경로 → 까닭)이다.",
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",
@@ -8,6 +8,14 @@
                             "^measure", "rtt", "roundTrip", "^_?(?:average|min|max|p[0-9]+)Milliseconds$", "expected", "peak", "calm",
                             "heldSeconds$", "shownSeconds$", "^_?(?:age|hover|press|listen|stickRepeat|preview|history|input|now|emitter)Seconds$",
                             "^_?(?:start|end)Seconds$", "(?-i:[a-z](?:Start|End)Seconds$)", "beatToSeconds$"],
+    "_facilityOwner": {
+        "Source/Core/Concurrency/mutex.h": "sw::mutex · sw::shared_mutex 자신이다(std 잠금을 감싸 잠금 관찰 · 쥔 수 세기를 붙인다)",
+        "Source/Core/Concurrency/Futex.cpp": "주소 대기(futex) 대체 구현의 버킷 잠금이다. 엔진 잠금 아래 원시 층이라 std 잠금을 쓴다",
+        "Source/Core/Foundation/Macros.cpp": "치명 보고 자신이다(reportFatal 이 std::abort 로 멈춘다). Foundation 층이라 Concurrency 의 sw::mutex 를 쓸 수 없다",
+        "Source/Core/Time/WallClock.cpp": "WallClock 자신이다(벽시계를 읽는 곳은 이 파일 하나)",
+        "Source/Core/Process/Posix/PosixProcess.cpp": "Process::tryReadEnvironment 의 POSIX 구현이다",
+        "Source/DevTools/Diagnostics/CrashInjector.cpp": "일부러 죽는 개발 기능이다. std::abort 경로를 크래시 처리기가 잡는지 재현한다"
+    },
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
         "Source/DevTools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",

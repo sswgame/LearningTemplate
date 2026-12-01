@@ -327,10 +327,14 @@ namespace sw::editor
                 for ( const GBufferDecodedValue& decoded : _probe._listDecodedValue )
                 {
                     if ( decoded._componentCount == 3 )
+                    {
                         ImGui::Text( "%s (%.3f, %.3f, %.3f)", decoded._pName, static_cast<float64>( decoded._value._x ), static_cast<float64>( decoded._value._y ),
                                      static_cast<float64>( decoded._value._z ) );
+                    }
                     else
+                    {
                         ImGui::Text( "%s %.3f", decoded._pName, static_cast<float64>( decoded._value._x ) );
+                    }
                 }
                 ImGui::TextDisabled( "G-buffer layout v%u", GBufferLayout::kVersion );
             }
@@ -365,9 +369,11 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Producers", TextArgumentList().addText( "passes", joinPasses( pSelected->_listProducer ) ) ).c_str() );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Consumers", TextArgumentList().addText( "passes", joinPasses( pSelected->_listConsumer ) ) ).c_str() );
         if ( pSelected->_firstPass.has_value() && pSelected->_lastPass.has_value() ) // 쓰는 패스가 없는 첨부는 수명 줄이 없다
+        {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Lifetime",
                                                         TextArgumentList().addInteger( "firstPass", static_cast<int64>( *pSelected->_firstPass ) ).addInteger( "lastPass", static_cast<int64>( *pSelected->_lastPass ) ) )
                                            .c_str() );
+        }
 
         drawFrameTimeControls( *pSelected );
 
@@ -386,13 +392,9 @@ namespace sw::editor
         if ( _viewState._bProbedPixel != SW_FALSE )
         {
             if ( bDepth )
-            {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PixelDepth", TextArgumentList().addInteger( "probedTexelX", static_cast<int64>( probedTexel._x ) ).addInteger( "probedTexelY", static_cast<int64>( probedTexel._y ) ).addDecimal( "probedPixelX", static_cast<float64>( probedPixel._x ), 6 ) ).c_str() );
-            }
             else
-            {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Pixel", TextArgumentList().addInteger( "probedTexelX", static_cast<int64>( probedTexel._x ) ).addInteger( "probedTexelY", static_cast<int64>( probedTexel._y ) ).addDecimal( "probedPixelX", static_cast<float64>( probedPixel._x ), 4 ).addDecimal( "probedPixelY", static_cast<float64>( probedPixel._y ), 4 ).addDecimal( "probedPixelZ", static_cast<float64>( probedPixel._z ), 4 ).addDecimal( "probedPixelW", static_cast<float64>( probedPixel._w ), 4 ) ).c_str() );
-            }
         }
 
         // 색 그대로(RGBA · 노출 0 · 밉 0)는 GPU 텍스처를 그대로 보인다(매 프레임 최신). 깊이 · 채널 하나 · 노출 · 다른 밉은 CPU 스냅샷으로 만든 이미지다.

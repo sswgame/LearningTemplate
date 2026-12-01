@@ -130,9 +130,7 @@ namespace sw
         const utf8*    pID        = XMLReadUtil::findRequiredID( node, context );
         MechRangeClass rangeClass = MechRangeClass::Near;
         if ( pID == nullptr )
-        {
             return false;
-        }
         if ( parseRangeClass( string_view( pID ), rangeClass ) == false )
         {
             context.addError( "MechCatalog.UnknownMechClassNear", "unknown mech class '%#' (Near, Mid, Far)", pID );

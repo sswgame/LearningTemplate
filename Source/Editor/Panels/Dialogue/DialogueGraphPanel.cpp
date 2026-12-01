@@ -327,9 +327,7 @@ namespace sw::editor
         uint32 fromPin{ 0 };
         uint32 toPin{ 0 };
         if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &DialogueGraphPanel::findGraphPin, this ), fromPin, toPin ) )
-        {
             DialogueGraphEditModel::linkPins( _graph, getDocumentEditRecorder(), nextLinkID(), fromPin, toPin );
-        }
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다.
         vector<EditorGraphNodeKind> listKind;
@@ -414,9 +412,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) );
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
-        {
             (void)DialogueGraphEditModel::addSpeaker( _graph, getDocumentEditRecorder(), "Speaker" );
-        }
     }
 
     void DialogueGraphPanel::ensureDefaults()
@@ -679,9 +675,7 @@ namespace sw::editor
             for ( const string& name : _listActionName )
             {
                 if ( EditorWidgets::drawSelectable( { name.c_str(), string_view{ name } == currentName } ) )
-                {
                     DialogueGraphEditModel::setNodeActionCommand( node, getDocumentEditRecorder(), name );
-                }
             }
         }
         if ( _pActionEntry == nullptr )
@@ -716,16 +710,12 @@ namespace sw::editor
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Speaker" ), "Speaker" ), pPreview ) )
             {
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" ), node._speaker == kDialogueNoSpeaker } ) && node._speaker != kDialogueNoSpeaker )
-                {
                     DialogueGraphEditModel::setNodeSpeaker( node, getDocumentEditRecorder(), kDialogueNoSpeaker );
-                }
                 for ( const DialogueSpeaker& speaker : _graph._listSpeaker )
                 {
                     const EditorIDScope idScope( static_cast<int32>( speaker._id ) );
                     if ( EditorWidgets::drawSelectable( { speaker._name.c_str(), node._speaker == speaker._id } ) && node._speaker != speaker._id )
-                    {
                         DialogueGraphEditModel::setNodeSpeaker( node, getDocumentEditRecorder(), speaker._id );
-                    }
                 }
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerTip" ) );
@@ -782,9 +772,7 @@ namespace sw::editor
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "+ Add Choice Option" } ) )
-        {
             DialogueGraphEditModel::addChoice( node, getDocumentEditRecorder(), "New choice option" );
-        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddChoiceTip" ) );
     }
 

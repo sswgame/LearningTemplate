@@ -26,8 +26,10 @@ namespace sw::editor
     EditorStateTextHistory& EditorStateDocumentPanel::getStateHistory()
     {
         if ( _pStateHistory == nullptr )
+        {
             _pStateHistory = make_unique<EditorStateTextHistory>( getDocumentCommandStack(), SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
             { return EditorWidgets::getEditInteraction(); } ) );
+        }
         return *_pStateHistory;
     }
 

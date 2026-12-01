@@ -390,9 +390,11 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( bEditorActive )
+                {
                     editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
                                                                                 SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
                                                                                 NotificationKind::Warning } );
+                }
                 return true;
             }
         };
@@ -823,10 +825,14 @@ namespace sw::editor
             pWorkspace->notifyAssetsMoved( event );
         }
         if ( outPlan._listMove.size() == 1 )
+        {
             SW_LOG_INFO_ID( "Asset.Moved", "Moved '%#' to '%#' and fixed %# referencing file(s)", outPlan._listOldID.front(), outPlan._listNewID.front(), outPlan._fixedFileCount );
+        }
         else
+        {
             SW_LOG_INFO_ID( "Asset.MovedSet", "Moved %# asset(s) (first '%#' to '%#') and fixed %# referencing file(s)", outPlan._listMove.size(), outPlan._listOldID.front(),
                             outPlan._listNewID.front(), outPlan._fixedFileCount );
+        }
         return true;
     }
 

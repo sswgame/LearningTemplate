@@ -180,8 +180,10 @@ namespace sw
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
+        {
             _shakeSubscription = pManager->getCameraRegistry().getShakeChannel().add(
                 SW_DELEGATE_METHOD( CameraShakeRequestCallback, &CameraDirectorComponent::onCameraShakeRequested, this ) );
+        }
         if ( _catalogPath.empty() == false )
         {
             // 프리셋 표는 공유 캐시의 한 벌이다 — 같은 표를 쓰는 디렉터 · 에디터가 같은 객체를 읽고, 다시 읽은 판이 이 참조에 닿는다.
@@ -447,10 +449,14 @@ namespace sw
         if ( bActive == bWasActive )
             return true;
         if ( bActive )
+        {
             _listContext.push_back( name );
+        }
         else
+        {
             VectorUtil::removeIf( _listContext, [&]( const hashed_string& active )
             { return active == name; } );
+        }
         refreshContextPreset();
         return true;
     }
@@ -497,7 +503,9 @@ namespace sw
             return;
         // 포토 모드는 게임이 멈춰도 움직이므로 실제 경과로 돌고, 게임 카메라에는 입력을 주지 않는다.
         if ( _photoMode.isActive() )
+        {
             gatherPhotoModeInput( game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+        }
         else
         {
             gatherContextInput();
@@ -575,8 +583,10 @@ namespace sw
         {
             const bool bMissing = pAction != nullptr && pAction->empty() == false && inputMap.getActionHandle( *pAction ).isValid() == false;
             if ( bMissing )
+            {
                 SW_LOG_WARNING_ID( "Camera.PresetActionNotInInputMap", "Camera preset '%#' reads action '%#', which the InputMap does not have - that control does nothing", _inputCheckedPresetID.c_str(),
                                    pAction->c_str() );
+            }
         }
     }
 

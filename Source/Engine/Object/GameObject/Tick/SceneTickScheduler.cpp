@@ -162,8 +162,10 @@ namespace sw
                         const TickBatchList& batchList = _pBatchList[listIndex];
                         const uint32         rangeEnd  = MathUtil::min( end, _pBatchStart[listIndex + 1] );
                         if ( cursor < rangeEnd )
+                        {
                             batchList._pFunction( scope._threadState, batchList._listElement.data() + ( cursor - _pBatchStart[listIndex] ), rangeEnd - cursor,
                                                   TickBatchCall{ _time, batchList._subTickID, batchList._interval } );
+                        }
                         cursor = MathUtil::max( cursor, rangeEnd );
                     }
                 }
@@ -187,8 +189,10 @@ namespace sw
         const SceneTickSchedulerInternal::TickThreadScope scope{ *_pHierarchy, _dispatchOrdinal, _group };
         const TickBatchList&                              batchList = *_pBatchList;
         if ( batchList._listElement.empty() == false )
+        {
             batchList._pFunction( scope._threadState, batchList._listElement.data(), static_cast<uint32>( batchList._listElement.size() ),
                                   TickBatchCall{ _time, batchList._subTickID, batchList._interval } );
+        }
     }
 
     SceneTickScheduler::SceneTickScheduler( GameObjectManager& manager, SceneTransformHierarchy& hierarchy, PrimitiveRegistry& primitiveRegistry,

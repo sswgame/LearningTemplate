@@ -232,9 +232,7 @@ namespace sw::editor
             {
                 expected<string> text = readScratchText( listArgument, "asset.snapshotScratch" );
                 if ( text.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( text.error() ) );
-                }
                 getEditorState<ScratchSnapshotState>()._mapTextByID.insert_or_assign( listArgument[0], std::move( *text ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "snapshot of %#", listArgument[0] );
@@ -249,9 +247,7 @@ namespace sw::editor
             {
                 const expected<string> text = readScratchText( listArgument, "asset.expectScratchUnchanged" );
                 if ( text.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( text.error() ) );
-                }
                 const unordered_map<string, string>& mapSnapshot = getEditorState<ScratchSnapshotState>()._mapTextByID;
                 const auto                           iter        = mapSnapshot.find( listArgument[0] );
                 if ( iter == mapSnapshot.end() )
@@ -278,9 +274,7 @@ namespace sw::editor
             static DevCommandResult runSelectAsset( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                {
                     return DevCommandFailure::make( "asset.select takes one asset id" );
-                }
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( listArgument[0] );
                 if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
                 {
@@ -323,14 +317,10 @@ namespace sw::editor
             static DevCommandResult runExpectScratchContains( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 2 )
-                {
                     return DevCommandFailure::make( "asset.expectScratchContains takes an asset id under the scratch folder and one word" );
-                }
                 const expected<string> text = readScratchText( vector<string>{ listArgument[0] }, "asset.expectScratchContains" );
                 if ( text.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( text.error() ) );
-                }
                 if ( text->find( listArgument[1] ) == string::npos )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -368,15 +358,11 @@ namespace sw::editor
             {
                 const expected<EditorAssetMove> move = readScratchMove( listArgument, 2, "asset.moveScratch" );
                 if ( move.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( move.error() ) );
-                }
                 AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
                 EditorAssetIndex* const  pIndex    = hotReload.findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
-                {
                     return DevCommandFailure::make( "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first" );
-                }
                 EditorAssetMovePlan plan;
                 const bool          bMoved = EditorAssetFileCommands::applyAssetMoves( vector<EditorAssetMove>{ *move }, *pIndex, plan );
                 hotReload.restartPendingReferenceScan();
@@ -399,14 +385,10 @@ namespace sw::editor
             {
                 const expected<EditorAssetMove> move = readScratchMove( listArgument, 3, "asset.expectScratchMoveRefused" );
                 if ( move.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( move.error() ) );
-                }
                 const EditorAssetIndex* const pIndex = editor::getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
-                {
                     return DevCommandFailure::make( "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first" );
-                }
                 EditorAssetMovePlan plan;
                 if ( EditorAssetFileCommands::planAssetMoves( vector<EditorAssetMove>{ *move }, *pIndex, plan ) )
                 {
@@ -501,9 +483,7 @@ namespace sw::editor
                 const AbsolutePath&          sourcePath = *readSourcePath;
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[1] );
                 if ( folderPath.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( folderPath.error() ) );
-                }
                 if ( EditorAssetFileCommands::importFiles( *folderPath, { sourcePath } ) != 1 )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -576,9 +556,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[0] );
                 if ( folderPath.has_value() == false )
-                {
                     return DevCommandFailure::make( AutomationStep::describeReason( folderPath.error() ) );
-                }
                 if ( FileUtil::removeFolder( *folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -612,20 +590,14 @@ namespace sw::editor
                     return DevCommandFailure::make( readAbsolutePath.error()._reason );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create prefab" ) ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
-                {
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
-                }
                 // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
                 GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
                 if ( pObject == nullptr )
-                {
                     return DevCommandFailure::make( "select the object to turn into a prefab first" );
-                }
                 const EditorInspectorCommands::AttachResult applied = EditorInspectorCommands::attachChildPrefabInstances( pObject ); // 옮긴 수는 로그가 알린다
                 if ( applied.isRejected() )
-                {
                     return DevCommandFailure::make( applied._rejectReason );
-                }
                 PrefabAsset asset;
                 asset.setFromGameObject( pObject );
                 if ( asset.saveToFile( absolutePath ) == false )

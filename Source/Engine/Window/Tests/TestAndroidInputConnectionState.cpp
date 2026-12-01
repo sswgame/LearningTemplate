@@ -20,19 +20,27 @@ namespace
             switch ( action._kind )
             {
                 case AndroidTextActionKind::Composition:
+                {
                     text += "C:";
                     text += action._text;
                     break;
+                }
                 case AndroidTextActionKind::Commit:
+                {
                     text += "T:";
                     text += action._text;
                     break;
+                }
                 case AndroidTextActionKind::BackspaceKey:
+                {
                     text += "B";
                     break;
+                }
                 case AndroidTextActionKind::DeleteKey:
+                {
                     text += "D";
                     break;
+                }
             }
         }
         return text;

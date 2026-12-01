@@ -94,8 +94,10 @@ namespace sw
                 bKnownChannel = state.addRegionValue( region, _wetChannel, wetGain ) && bKnownChannel;
             }
             if ( bKnownChannel == false )
+            {
                 SW_LOG_ERROR_ONCE_ID( "CharacterWetness.WetChannelUnknown", "'%#': wet channel '%#' is not in the appearance surface channels - nothing gets wet", pOwner->getName().c_str(),
                                       _wetChannel.c_str() );
+            }
         }
         state.applyWater( seconds, _submersion );
     }

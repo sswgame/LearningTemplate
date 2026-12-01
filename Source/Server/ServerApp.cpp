@@ -727,8 +727,10 @@ namespace sw
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
+        {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),
                             ShutdownSignal::getCauseName( cause ) );
+        }
     }
 
     bool ServerApp::isDrainFinished( MonotonicNanoseconds now ) const

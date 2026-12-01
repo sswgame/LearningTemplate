@@ -417,33 +417,49 @@ namespace sw
         switch ( command )
         {
             case APP_CMD_TERM_WINDOW:
+            {
                 // 이 콜백이 돌아오면 ANativeWindow 가 사라진다 — 수명 구독자(렌더러)가 스왑체인 · 표면을 지금 놓는다.
                 pWindow->notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
                 break;
+            }
             case APP_CMD_INIT_WINDOW:
+            {
                 pWindow->syncSurfaceMetrics();
                 pWindow->notifyLifecycleEvent( WindowLifecycleEvent::SurfaceRestored );
                 break;
+            }
             case APP_CMD_WINDOW_RESIZED:
             case APP_CMD_CONFIG_CHANGED:
             case APP_CMD_CONTENT_RECT_CHANGED:
+            {
                 pWindow->syncSurfaceMetrics(); // 회전 · 분할 화면 · 접힘
                 break;
+            }
             case APP_CMD_PAUSE:
+            {
                 pWindow->notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );
                 break;
+            }
             case APP_CMD_RESUME:
+            {
                 pWindow->notifyLifecycleEvent( WindowLifecycleEvent::AppResumed );
                 break;
+            }
             case APP_CMD_GAINED_FOCUS:
             case APP_CMD_LOST_FOCUS:
+            {
                 pWindow->applyPlatformFocus( command == APP_CMD_GAINED_FOCUS );
                 break;
+            }
             case APP_CMD_DESTROY:
+            {
                 pWindow->requestClose();
                 break;
+            }
             default:
+            {
                 break; // 저장 상태 · 메모리 부족 · 시작 · 멈춤은 엔진이 받지 않는다
+            }
         }
     }
 

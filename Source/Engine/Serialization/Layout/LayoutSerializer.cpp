@@ -507,9 +507,13 @@ namespace sw
                         } );
                     }
                     case LayoutFieldKind::String:
+                    {
                         return LayoutFieldCodec::writeString( writer, *static_cast<const string*>( pValue ), desc._maxCount );
+                    }
                     case LayoutFieldKind::Bitset:
+                    {
                         return LayoutFieldCodec::writeBitset( writer, *static_cast<const DynamicBitset*>( pValue ), desc._maxCount );
+                    }
                     case LayoutFieldKind::Vector:
                     {
                         if ( LayoutFieldCodec::writeCount( writer, desc._pSequenceOps->_pSize( pValue ), desc._maxCount ) == false )
@@ -517,16 +521,22 @@ namespace sw
                         return writeElements( schema, desc, writer, pValue, scope );
                     }
                     case LayoutFieldKind::StaticArray:
+                    {
                         return writeElements( schema, desc, writer, pValue, scope );
+                    }
                     case LayoutFieldKind::Math:
+                    {
                         return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, scope );
+                    }
                     case LayoutFieldKind::Inline:
                     {
                         const LayoutScope inner{ pValue, &scope, scope._depth + 1 };
                         return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, inner );
                     }
                     case LayoutFieldKind::Dependency:
+                    {
                         return writeObject( requireDependency( schema, desc._dependencyIndex ), writer, pValue );
+                    }
                 }
                 return false;
             }
@@ -673,9 +683,13 @@ namespace sw
                         } );
                     }
                     case LayoutFieldKind::String:
+                    {
                         return LayoutFieldCodec::readString( reader, desc._maxCount, *static_cast<string*>( pValue ) );
+                    }
                     case LayoutFieldKind::Bitset:
+                    {
                         return LayoutFieldCodec::readBitset( reader, desc._maxCount, *static_cast<DynamicBitset*>( pValue ) );
+                    }
                     case LayoutFieldKind::Vector:
                     {
                         uint32                 count  = 0;
@@ -686,16 +700,22 @@ namespace sw
                         return readElements( schema, desc, reader, pValue, scope );
                     }
                     case LayoutFieldKind::StaticArray:
+                    {
                         return readElements( schema, desc, reader, pValue, scope );
+                    }
                     case LayoutFieldKind::Math:
+                    {
                         return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, scope );
+                    }
                     case LayoutFieldKind::Inline:
                     {
                         const LayoutScope inner{ pValue, &scope, scope._depth + 1 };
                         return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, inner );
                     }
                     case LayoutFieldKind::Dependency:
+                    {
                         return readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
+                    }
                 }
                 return LayoutReadResult::OutOfRange;
             }
@@ -742,9 +762,13 @@ namespace sw
                 switch ( desc._kind )
                 {
                     case LayoutFieldKind::Bool:
+                    {
                         return *static_cast<const bool*>( pA ) == *static_cast<const bool*>( pB );
+                    }
                     case LayoutFieldKind::BitFieldBool:
+                    {
                         return desc._pGetBit( pBaseA ) == desc._pGetBit( pBaseB );
+                    }
                     case LayoutFieldKind::Integer:
                     case LayoutFieldKind::Enum:
                     case LayoutFieldKind::FlagEnum:
@@ -756,13 +780,21 @@ namespace sw
                         } );
                     }
                     case LayoutFieldKind::Float32:
+                    {
                         return LayoutFieldCodec::isBitEqual( *static_cast<const float32*>( pA ), *static_cast<const float32*>( pB ) );
+                    }
                     case LayoutFieldKind::Float64:
+                    {
                         return LayoutFieldCodec::isBitEqual( *static_cast<const float64*>( pA ), *static_cast<const float64*>( pB ) );
+                    }
                     case LayoutFieldKind::String:
+                    {
                         return *static_cast<const string*>( pA ) == *static_cast<const string*>( pB );
+                    }
                     case LayoutFieldKind::Bitset:
+                    {
                         return *static_cast<const DynamicBitset*>( pA ) == *static_cast<const DynamicBitset*>( pB );
+                    }
                     case LayoutFieldKind::Vector:
                     {
                         if ( desc._pSequenceOps->_pSize( pA ) != desc._pSequenceOps->_pSize( pB ) )
@@ -770,12 +802,18 @@ namespace sw
                         return equalsElements( schema, desc, pA, pB );
                     }
                     case LayoutFieldKind::StaticArray:
+                    {
                         return equalsElements( schema, desc, pA, pB );
+                    }
                     case LayoutFieldKind::Math:
                     case LayoutFieldKind::Inline:
+                    {
                         return equalsChildren( schema, desc._firstChild, desc._childCount, pA, pB );
+                    }
                     case LayoutFieldKind::Dependency:
+                    {
                         return equalsObject( requireDependency( schema, desc._dependencyIndex ), pA, pB );
+                    }
                 }
                 return false;
             }

@@ -438,7 +438,9 @@ namespace sw::editor
         switch ( target )
         {
             case CharacterGizmoTarget::None:
+            {
                 break;
+            }
             case CharacterGizmoTarget::Bone:
             {
                 // 부모 월드의 역으로 본의 로컬을 구해 레퍼런스 포즈 덮어쓰기에 넣는다(끄는 동안은 한 되돌리기 단계).

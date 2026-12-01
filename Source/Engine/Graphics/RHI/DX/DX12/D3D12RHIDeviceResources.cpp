@@ -81,7 +81,9 @@ namespace sw
         {
             case RHIBufferKind::Constant:
             case RHIBufferKind::ConstantPage: // 업로드 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
+            {
                 return createConstantBufferResource( desc._sizeBytes );
+            }
             case RHIBufferKind::Structured:
             {
                 const RHIBufferHandle buffer = uploadInitialContent( createStructuredBufferResource( desc._elementSize, desc._elementCount ), desc );
@@ -95,13 +97,21 @@ namespace sw
                 return buffer;
             }
             case RHIBufferKind::Vertex:
+            {
                 return createDefaultBufferWithData( desc._pInitialData, desc._sizeBytes, kVertexRead );
+            }
             case RHIBufferKind::GPUVertex:
+            {
                 return createGPUVertexBufferResource( desc._sizeBytes );
+            }
             case RHIBufferKind::Index:
+            {
                 return createDefaultBufferWithData( desc._pInitialData, desc._sizeBytes, D3D12_RESOURCE_STATE_INDEX_BUFFER );
+            }
             case RHIBufferKind::Readback:
+            {
                 return createReadbackBufferResource( desc._elementSize, desc._elementCount );
+            }
         }
         return nullptr;
     }

@@ -130,9 +130,11 @@ namespace sw
                     const optional<int32> topY         = _world.findTopSolidY( x, z );
                     const bool            bOpenAirSpot = topY.has_value() && _world.getBlock( x, *topY + 1, z ) != water && _world.getBlock( x, *topY + 1, z ) == kVoxelAirBlock;
                     if ( bOpenAirSpot )
+                    {
                         return AbsolutePosition{
                             float3{ static_cast<float32>( x ) + 0.5f, static_cast<float32>( *topY + 1 ) + 0.01f, static_cast<float32>( z ) + 0.5f }
                         };
+                    }
                 }
             }
         }

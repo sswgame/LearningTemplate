@@ -73,17 +73,25 @@ namespace sw
                 switch ( outCondition._kind )
                 {
                     case AppearanceRuleConditionKind::TargetTag:
+                    {
                         text.appendFormat( "targetTag(%#, %#)", outCondition._target.c_str(), params._tag->c_str() );
                         break;
+                    }
                     case AppearanceRuleConditionKind::AnyTag:
+                    {
                         text.appendFormat( "anyTag(%#)", params._tag->c_str() );
                         break;
+                    }
                     case AppearanceRuleConditionKind::CharacterTag:
+                    {
                         text.appendFormat( "tag(%#)", params._characterTag->c_str() );
                         break;
+                    }
                     case AppearanceRuleConditionKind::Occupied:
+                    {
                         text.appendFormat( "occupied(%#)", outCondition._target.c_str() );
                         break;
+                    }
                     case AppearanceRuleConditionKind::BodyShape:
                     case AppearanceRuleConditionKind::BodyType:
                     {
@@ -323,8 +331,10 @@ namespace sw
                     {
                         const bool bConflict = left.isHide() == false && left.hasSameTarget( right ) && left.hasSameValue( right ) == false;
                         if ( bConflict )
+                        {
                             context.addError( "Appearance.RuleConflict", "%#: rules '%#' and '%#' both %# '%#' differently at priority %# - give one a higher priority", sourceName, lhs._id.c_str(), rhs._id.c_str(),
                                               getEnumName( left._kind ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
+                        }
                     }
                 }
             }

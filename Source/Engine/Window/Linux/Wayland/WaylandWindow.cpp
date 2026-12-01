@@ -176,7 +176,9 @@ namespace sw
                 zwp_text_input_v3_set_cursor_rectangle( _pTextInput, _textInputArea._position._x, _textInputArea._position._y, 1, _textInputArea._lineHeight );
             }
             else
+            {
                 zwp_text_input_v3_disable( _pTextInput );
+            }
             zwp_text_input_v3_commit( _pTextInput );
         }
 
@@ -370,27 +372,49 @@ namespace sw
             {
                 State& state = *static_cast<State*>( pData );
                 if ( StringUtil::equals( pInterface, wl_compositor_interface.name ) )
+                {
                     state._pCompositor = static_cast<wl_compositor*>( wl_registry_bind( pRegistry, name, &wl_compositor_interface, version < kCompositorVersion ? version : kCompositorVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wl_subcompositor_interface.name ) )
+                {
                     state._pSubcompositor = static_cast<wl_subcompositor*>( wl_registry_bind( pRegistry, name, &wl_subcompositor_interface, kSubcompositorVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wl_shm_interface.name ) )
+                {
                     state._pShm = static_cast<wl_shm*>( wl_registry_bind( pRegistry, name, &wl_shm_interface, kShmVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, xdg_wm_base_interface.name ) )
+                {
                     state._pWmBase = static_cast<xdg_wm_base*>( wl_registry_bind( pRegistry, name, &xdg_wm_base_interface, kWmBaseVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wl_seat_interface.name ) && state._pSeat == nullptr ) // 자리는 하나만 쓴다 — 뒤에 생긴 자리가 쓰던 자리를 덮지 않는다
+                {
                     state._pSeat = static_cast<wl_seat*>( wl_registry_bind( pRegistry, name, &wl_seat_interface, version < kSeatVersion ? version : kSeatVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wl_data_device_manager_interface.name ) )
+                {
                     state._pDataDeviceManager = static_cast<wl_data_device_manager*>( wl_registry_bind( pRegistry, name, &wl_data_device_manager_interface, kDataDeviceManagerVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wp_fractional_scale_manager_v1_interface.name ) )
+                {
                     state._pFractionalScaleManager = static_cast<wp_fractional_scale_manager_v1*>( wl_registry_bind( pRegistry, name, &wp_fractional_scale_manager_v1_interface, kFractionalScaleVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wp_cursor_shape_manager_v1_interface.name ) )
+                {
                     state._pCursorShapeManager = static_cast<wp_cursor_shape_manager_v1*>( wl_registry_bind( pRegistry, name, &wp_cursor_shape_manager_v1_interface, kCursorShapeVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, zwp_pointer_constraints_v1_interface.name ) )
+                {
                     state._pPointerConstraints = static_cast<zwp_pointer_constraints_v1*>( wl_registry_bind( pRegistry, name, &zwp_pointer_constraints_v1_interface, kPointerConstraintsVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, zwp_relative_pointer_manager_v1_interface.name ) )
+                {
                     state._pRelativePointerManager = static_cast<zwp_relative_pointer_manager_v1*>( wl_registry_bind( pRegistry, name, &zwp_relative_pointer_manager_v1_interface, kRelativePointerVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, zwp_text_input_manager_v3_interface.name ) )
+                {
                     state._pTextInputManager = static_cast<zwp_text_input_manager_v3*>( wl_registry_bind( pRegistry, name, &zwp_text_input_manager_v3_interface, kTextInputVersion ) );
+                }
                 else if ( StringUtil::equals( pInterface, wl_output_interface.name ) )
                 {
                     WaylandOutput output;

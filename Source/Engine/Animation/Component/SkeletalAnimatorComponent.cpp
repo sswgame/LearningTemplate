@@ -1570,10 +1570,14 @@ namespace sw
                 // 실패(본 수가 바뀜)는 begin 이 오류를 남기고 즉시 새 포즈다.
                 const Pose* pSource = layer._history.findLast();
                 if ( pSource == nullptr )
+                {
                     layer._inertializer.reset();
+                }
                 else
+                {
                     (void)layer._inertializer.begin( *pSource, layer._history.findPrevious(), _scratchLayerPose, nullptr, layer._history.getRecordDeltaSeconds(),
                                                      layer._desc._halfLifeSeconds );
+                }
                 layer._bRestartPending = SW_FALSE;
             }
             layer._inertializer.apply( _scratchLayerPose );

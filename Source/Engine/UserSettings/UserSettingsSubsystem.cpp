@@ -660,7 +660,9 @@ namespace sw
             }
             // `Immediate` 는 보류 때 이미 넣었다. 다시 넣어도 같은 값이라 나머지와 한 길로 둔다(핸들러는 같은 값을 다시 받아도 된다).
             if ( applyToTarget( settingIndex, state._committedValue, false ) )
+            {
                 ++result._appliedCount;
+            }
             else
             {
                 // 대상이 거절한 값은 저장은 되지만 지금 실행에는 반영되지 않았다. 어느 설정인지 남긴다(메뉴와 에디터는 개수만 받는다).
@@ -1227,7 +1229,9 @@ namespace sw
                 setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryKind::Folder ).join( UserSettingsFileEntry::kFileName ) );
             }
             else
+            {
                 setUserFilePath( makeDefaultUserFilePath( gameName ) );
+            }
         }
         if ( loadUserFile( getUserFilePath() ) == false && bAutomatedRun == false )
             (void)applyAutoDetectedPreset( HardwareDetectionResult::probe() ); // 맞는 프리셋이 없으면 기본값 그대로다

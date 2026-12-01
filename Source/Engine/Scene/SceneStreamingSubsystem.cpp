@@ -979,19 +979,24 @@ namespace sw
         switch ( slot._state )
         {
             case CellState::Loading:
+            {
                 // 큐에 있으면 OS 에 넘기지 않고, 진행 중이면 읽은 뒤 버린다. 결과는 완료 콜백이 쥔 사본과 함께 사라진다.
                 (void)slot._readHandle.cancel();
                 slot._pRead.reset();
                 slot._readHandle = AsyncReadHandle{};
                 break;
+            }
             case CellState::Ready:
+            {
                 if ( slot._bContentHeld == false )
                 {
                     slot._listNode.clear();
                     slot._listNode.shrink_to_fit();
                 }
                 break;
+            }
             case CellState::Building:
+            {
                 // 드러난 적이 없다 — 상태를 뜨지 않는다. 진행을 먼저 버리고(배치를 잇지 않는다, `_listNode` 를 가리킨다) 지은 오브젝트를 지운다.
                 slot._pBuild.reset();
                 _pScene->unloadCell( slot._listObjectID );
@@ -1002,7 +1007,9 @@ namespace sw
                     slot._listNode.shrink_to_fit();
                 }
                 break;
+            }
             case CellState::Loaded:
+            {
                 // 다시 올릴 때 이 상태로 짓는다 — 내리기 전에 뜬다(언리얼 레벨 스트리밍의 상태 보존 · 세이브 델타).
                 if ( bKeepState )
                 {
@@ -1017,9 +1024,12 @@ namespace sw
                 slot._listObjectID.clear();
                 slot._changeSerial = ++_changeSerial;
                 break;
+            }
             case CellState::Unloaded:
             case CellState::Failed:
+            {
                 return;
+            }
         }
         setSlotState( slot, CellState::Unloaded );
     }
@@ -1101,8 +1111,10 @@ namespace sw
         if ( _pScene == nullptr )
         {
             if ( state._listCell.empty() == false )
+            {
                 SW_LOG_ERROR_ID( "SceneStreaming.SaveCellsWithoutStreaming", "The save carries %# streaming cells but the active scene does not stream cells - those objects are not restored",
                                  static_cast<uint32>( state._listCell.size() ) );
+            }
             return;
         }
         for ( SavedCell& saved : state._listCell )

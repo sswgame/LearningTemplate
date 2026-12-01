@@ -58,8 +58,10 @@ namespace sw
     {
         Component::onTick( context );
         if ( _catalog.get() != _pBoundCatalog.get() )
+        {
             context.deferPostTickOnComponent( *this, []( QuestLogComponent& log )
             { log.relinkCatalog(); } );
+        }
     }
 
     void QuestLogComponent::relinkCatalog()

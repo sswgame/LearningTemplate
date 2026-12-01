@@ -144,8 +144,10 @@ namespace sw
     {
         using Internal = PushProviderConfigInternal;
         if ( config._kind == Internal::kKindFCM )
+        {
             return clients.startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient )
             { return Internal::createFCM( config, trustFile, *pClient ); } );
+        }
         return clients.startHTTP2Client().and_then( [&]( OwnedHTTP2Client* pClient )
         { return Internal::createAPNS( config, trustFile, *pClient ); } );
     }

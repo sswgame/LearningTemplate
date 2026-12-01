@@ -59,7 +59,9 @@ namespace sw
         {
             vector<FileChangeEvent> listOutput;
             if ( _bBuildOnly )
+            {
                 diffTree( nullptr );
+            }
             else
             {
                 vector<FileChangeEvent> listRaw;
@@ -89,9 +91,11 @@ namespace sw
             {
                 case FileWatcherAction::Removed:
                 case FileWatcherAction::RenamedOldName:
+                {
                     if ( _mapEntry.erase( key ) == 0 && _depth == ScanDepth::Recursive )
                         outUniqueSetRemovedFolderKey.insert( key ); // 파일로 모르는 경로 — 폴더였을 수 있다
                     return;
+                }
                 case FileWatcherAction::Added:
                 case FileWatcherAction::RenamedNewName:
                 case FileWatcherAction::Modified:

@@ -579,10 +579,14 @@ namespace sw
                     {
                         const RenderGraphPassDesc& pass = desc._listPass[passIndex];
                         if ( isOpenedAttachment( pass, name ) )
+                        {
                             listOpener.push_back( passIndex );
+                        }
                         else
+                        {
                             bRead = VectorUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == name; } );
+                        }
                     }
                     if ( bRead || listOpener.empty() || canShareRenderPass( desc._listPass[listOpener.back()] ) == false )
                         continue;
@@ -740,8 +744,10 @@ namespace sw
                 {
                     const RenderGraphPassDesc& pass = desc._listFramePass[passIndex];
                     if ( RenderPassKindInfo::find( pass._type ).isFramePass() == false )
+                    {
                         report( "RenderPipelineAsset.FramePassType", pass._name, "_type must be a frame pass type (DepthHistory, HZBBuild, VFXSimulation, VFXParticleSort, VFXMeshInstance, InstanceAnimation, MeshMorph, MeshSkin, "
                                                                                  "GPUCull, LightGrid, SceneVoxelize, ProbeUpdate, CanvasMarker)" );
+                    }
                     const bool bTableOwnsShader = pass._shaderPath.empty() && pass._vertexEntryPoint.empty() && pass._pixelEntryPoint.empty() && pass._computeEntryPoint.empty() &&
                                                   pass._geometryEntryPoint.empty() && pass._hullEntryPoint.empty() && pass._domainEntryPoint.empty() && pass._listPermutation.empty();
                     if ( bTableOwnsShader == false )
@@ -2117,8 +2123,10 @@ namespace sw
         if ( issueCount == 0 )
             issueCount += Internal::validateGraphsCompile( *this, sourcePath );
         if ( issueCount > 0 )
+        {
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineValidationFoundIssues", "[%#] Pipeline validation found %# issues - the render result may be wrong or the GPU may die",
                              sourcePath, issueCount );
+        }
         return issueCount;
     }
 

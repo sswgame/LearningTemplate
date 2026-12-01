@@ -563,8 +563,10 @@ namespace sw
             }
             DXGI_ADAPTER_DESC1 adapterDesc{};
             if ( SUCCEEDED( adapter->GetDesc1( &adapterDesc ) ) )
+            {
                 SW_LOG_INFO_ID( "D3D11.AdapterSelected", "Direct3D 11 adapter: %# (VRAM %# MB)", StringUtil::utf16ToUTF8( adapterDesc.Description ).c_str(),
                                 static_cast<uint32>( adapterDesc.DedicatedVideoMemory / constant::memory::kBytesPerMegabyte ) );
+            }
         }
         markInitPhase( "adapter" );
         // 어댑터를 넘기면 드라이버 종류는 UNKNOWN 이어야 한다(D3D11CreateDevice 규칙).
@@ -1189,8 +1191,10 @@ namespace sw
             (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 busySerial )
             {
                 if ( waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), D3D11RHIDeviceInternal::kIdleWaitTimeout ) == false )
+                {
                     SW_LOG_ERROR_ID( "D3D11.EndFrameGPUDidNot", "endFrame: the GPU did not finish frame %# within %# ms", busySerial,
                                      D3D11RHIDeviceInternal::kIdleWaitTimeout.toMilliseconds() );
+                }
                 return true; // 시한을 넘겨도 칸은 다시 쓴다(이전과 같다 — 쿼리는 다시 End 하면 새 구간이다)
             } );
             context->End( _arrFrameDoneQuery[_frameFenceRing.getRecordingSlot()].Get() );

@@ -243,7 +243,9 @@ namespace sw
             (void)_pUnit->requireBonesWhenNotRendered( "RagdollComponent" );
         }
         else
+        {
             SW_LOG_WARNING_ID( "Ragdoll.RagdollNoSkeletalMeshComponentObject", "'%#': ragdoll has no SkeletalMeshComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+        }
         requirePhysicsBones();
     }
 

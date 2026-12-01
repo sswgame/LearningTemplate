@@ -284,7 +284,9 @@ namespace sw::editor
             const cgltf_image& image = data.images[imageIndex];
             string             baseName;
             if ( image.name != nullptr && image.name[0] != '\0' )
+            {
                 baseName = ModelImportUtil::makeFileStem( image.name );
+            }
             else
             {
                 StringBuilder<constant::buffer::kMax32> nameBuilder;

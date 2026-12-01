@@ -93,7 +93,9 @@ namespace sw
 
                 glFrontFace( state._frontFace == FrontFace::CounterClockwise ? GL_CCW : GL_CW ); // 기본은 DirectX · 클립 제어 경로와 같은 앞면 방향
                 if ( state._cullMode == CullMode::None )
+                {
                     glDisable( GL_CULL_FACE );
+                }
                 else
                 {
                     glEnable( GL_CULL_FACE );
@@ -127,7 +129,9 @@ namespace sw
                     glStencilMask( state._stencilWriteMask );
                 }
                 else
+                {
                     glDisable( GL_STENCIL_TEST );
+                }
 
                 for ( uint32 targetIndex = 0; targetIndex < kMaxColorAttachments; ++targetIndex )
                 {
@@ -318,14 +322,22 @@ namespace sw
         const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && colorHandles[0] != kRHIBackBufferTexture;
         const bool bDepthAsColor      = bSingleColorTarget && bDepthOnly; // 깊이 텍스처를 컬러 자리로 건 경우 — 그 텍스처를 깊이 첨부로 쓴다
         if ( bUseColorComposite )
+        {
             fbo = _pDevice->ensureCompositeFboMrt( colorHandles, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
                                                    beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
+        }
         else if ( bDepthAsColor )
+        {
             fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, colorHandles[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
+        }
         else if ( bBindColor == false && bHasDepth )
+        {
             fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, beginInfo._depthTarget, beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
+        }
         else if ( bBackBufferTarget )
+        {
             fbo = _pDevice->getBackBufferFramebuffer( *pSwapChain ); // 강제 회전 중인 메인 창만 FBO 이고, 아래는 오프스크린처럼(UPPER_LEFT · 컬러 첨부 0) 연다
+        }
 
         const bool bOffscreenRequested = bUseColorComposite || bDepthAsColor || ( bBindColor == false && bHasDepth );
         if ( bOffscreenRequested && fbo == 0 )
@@ -375,10 +387,14 @@ namespace sw
                     glDrawBuffers( static_cast<GLsizei>( colorCount ), drawBuffers );
                 }
                 else
+                {
                     glDrawBuffer( GL_COLOR_ATTACHMENT0 );
+                }
             }
             else
+            {
                 glDrawBuffer( GL_BACK );
+            }
 
             // 첨부마다 드로우 버퍼 상태를 건드리지 않고 지운다.
             //
@@ -555,7 +571,9 @@ namespace sw
         // GL 에는 루트 상수가 없다 — 계약 슬롯(b SW_SLOT_ROOT_CB_EMUL → UBO binding, SW_ROOT_CONSTANTS_BEGIN)의 작은 UBO 로 흉내 낸다. 바인드 포인트마다 따로다.
         const GLuint ubo = _pDevice->_arrRootConstantUbo[static_cast<uint32>( point )];
         if ( glad_glNamedBufferSubData != nullptr )
+        {
             glNamedBufferSubData( ubo, 0, static_cast<GLsizeiptr>( sizeof( constants._arrDword ) ), constants._arrDword );
+        }
         else
         {
             glBindBuffer( GL_UNIFORM_BUFFER, ubo );
@@ -614,7 +632,9 @@ namespace sw
         // 스테이지 한도(프래그먼트 32)는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다 — 초기화가 결합 유닛 수를 확인한다.
         static_assert( RHIShaderSlots::kShaderResourceCount <= shaderslot::gl::kTextureUnitLimit, "엔진 텍스처 유닛이 GL 텍스처 유닛 한도를 넘는다" );
         if ( glad_glBindTextureUnit != nullptr )
+        {
             glBindTextureUnit( slot, name );
+        }
         else
         {
             glActiveTexture( GL_TEXTURE0 + slot );
@@ -841,7 +861,9 @@ namespace sw
             glBindBuffer( GL_PARAMETER_BUFFER, 0 );
         }
         else if ( drawCount > 1 && glad_glMultiDrawArraysIndirect != nullptr )
+        {
             glMultiDrawArraysIndirect( mode, pOffset, static_cast<GLsizei>( drawCount ), stride );
+        }
         else if ( glad_glDrawArraysIndirect != nullptr )
         {
             for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
@@ -926,7 +948,9 @@ namespace sw
             glBindBuffer( GL_PARAMETER_BUFFER, 0 );
         }
         else if ( drawCount > 1 && glad_glMultiDrawElementsIndirect != nullptr )
+        {
             glMultiDrawElementsIndirect( mode, indexType, pOffset, static_cast<GLsizei>( drawCount ), stride );
+        }
         else if ( glad_glDrawElementsIndirect != nullptr )
         {
             for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )

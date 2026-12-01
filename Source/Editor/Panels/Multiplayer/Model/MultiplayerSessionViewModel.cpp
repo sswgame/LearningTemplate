@@ -124,9 +124,7 @@ namespace sw::editor
                 (void)listArgument;
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
                     return "no multiplayer session is running";
-                }
                 pSession->requestStop();
                 return "multiplayer session stopping (done when Editor.NetPlayStopping is 0)";
             }

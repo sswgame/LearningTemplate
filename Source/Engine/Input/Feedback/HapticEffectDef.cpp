@@ -53,7 +53,9 @@ namespace sw
         const float32 duration  = getDuration().toSecondsFloat32(); // 키 시각이 float 초다
         float32       localTime = time;
         if ( _loopMode == LoopMode::Loop && duration > 0.0f )
+        {
             localTime = MathUtil::fmod( time, duration );
+        }
         else if ( _loopMode == LoopMode::PingPong && duration > 0.0f )
         {
             // 두 길이를 한 바퀴로 감고 뒤 절반은 끝에서 거꾸로 읽는다.

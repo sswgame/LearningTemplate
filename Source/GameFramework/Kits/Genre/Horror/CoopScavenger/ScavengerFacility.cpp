@@ -298,9 +298,7 @@ namespace sw
                 return;
             ScavengerFacility built;
             if ( io.check( built.createLayout( *_pCatalog, *pMoon, _layoutSeed, 1.0f ) ) )
-            {
                 _graph = std::move( built._graph );
-            }
         }
     }
 

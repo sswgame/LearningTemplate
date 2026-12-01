@@ -496,8 +496,10 @@ namespace sw
             if ( saved.has_value() == false )
                 SW_LOG_INFO_ID( "AssetManager.IdentityScanCacheNotSaved", "%# '%#' - the next run scans again", saved.error().message(), saved.error().detail() );
             if ( listIssue.empty() == false )
+            {
                 SW_LOG_WARNING_ID( "AssetManager.SourceIndexIssues", "Source content: %# asset identity issues (first: %#) - their GUID references will not resolve; run py -3 -m Scripts asset-ids --fix",
                                    listIssue.size(), listIssue.front().toString() );
+            }
             outListLayer.push_back( database.makeIndexLayer( roots._content.str() ) );
         }
         return true;

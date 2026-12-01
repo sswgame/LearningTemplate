@@ -108,7 +108,9 @@ namespace sw
             TestRunCaseState state{ TestRunCaseState::Running };
             string_view      rest;
             if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kRunPrefix ) )
+            {
                 rest = line.substr( TestRunOutputParserInternal::kRunPrefix.size() );
+            }
             else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kOkPrefix ) )
             {
                 state = TestRunCaseState::Passed;

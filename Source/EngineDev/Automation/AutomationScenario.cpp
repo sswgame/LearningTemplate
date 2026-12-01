@@ -117,7 +117,9 @@ namespace sw
                         read._bRender = *bRender;
                     }
                     else
+                    {
                         return unexpected( Error{ ErrorKind::InvalidArgument, "unknown <AdvanceSimulation> attribute (frames · render)", name } );
+                    }
                 }
                 if ( bFramesGiven == false || read._frames == 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs frames=\"N\" (more than zero)" } );
@@ -515,14 +517,18 @@ namespace sw
                 continue;
             }
             if ( atNode.isNamed( "At" ) )
+            {
                 return unexpected( Error{ ErrorKind::Unsupported,
                                           "<At frame> is gone - write the steps in the order they run and put <WaitUntil> where something must finish and <AdvanceSimulation frames=\"N\"/> where simulated time itself is the test",
                                           _sourcePath } );
+            }
             if ( atNode.isNamed( "Wait" ) )
+            {
                 return unexpected( Error{ ErrorKind::Unsupported,
                                           "<Wait> is gone - put <WaitUntil> where something must finish, <AdvanceSimulation frames=\"N\"/> where simulated time itself is the test "
                                           "and <AdvanceSimulation frames=\"N\" render=\"true\"/> where every drawn frame is the test (frame time · load windows)",
                                           _sourcePath } );
+            }
             if ( atNode.isNamed( "AdvanceSimulation" ) )
             {
                 const expected<Internal::AdvanceRead> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE && _bRealTime == SW_FALSE );
@@ -629,10 +635,12 @@ namespace sw
             for ( const AutomationAttribute& attribute : step._listAttribute )
             {
                 if ( attribute._value.find( outputFolderText.c_str() ) != string::npos )
+                {
                     return unexpected( Error{ ErrorKind::InvalidArgument,
                                               "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "
                                               "overwrite each other's files",
                                               step.describe() } );
+                }
             }
             if ( _testParams._load._bDeclared && step._kind == "Pass" )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
@@ -707,7 +715,9 @@ namespace sw
                 _testParams._load._network = pText;
             }
             else
+            {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> has an unknown attribute", name } );
+            }
         }
         if ( _testParams._load._durationSeconds <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs durationSeconds > 0 (the measurement window)" } );

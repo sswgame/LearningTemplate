@@ -40,9 +40,7 @@ namespace sw
                 if ( io.check( -1 <= driftSide && driftSide <= 1 ) == false )
                     return;
                 if ( io.isReading() )
-                {
                     kart._ai.setDriftSide( driftSide );
-                }
                 io.list( kart._listLapTime );
                 io.value( kart._itemID );
                 io.value( kart._previousPosition );
@@ -464,7 +462,9 @@ namespace sw
                 passCheckpoints(); // 결승선 바로 뒤의 문도 같은 걸음에 지난다
             }
             else
+            {
                 pushEvent( KartRaceEvent::Kind::CheckpointMissed, racer, nullopt, kart._nextCheckpoint, _raceTime );
+            }
         }
         else if ( bCrossedFinishBackward )
         {
@@ -982,9 +982,7 @@ namespace sw
         if ( io.check( placeCount == 0 || placeCount == static_cast<uint32>( racerCount ) ) == false )
             return;
         if ( io.isReading() )
-        {
             _listPlaceOrder.assign( placeCount, constant::invalid_index::kInt32 );
-        }
         for ( int32& racer : _listPlaceOrder )
         {
             io.value( racer );
@@ -997,9 +995,7 @@ namespace sw
         // 실수의 NaN 은 아카이브 읽기가 거절한다(시한이 영영 끝나지 않는 값). 상한은 사람 수가 정한다.
         io.check( _finishedCount <= racerCount );
         if ( io.isReading() )
-        {
             _eventBuffer.clear();
-        }
     }
 
     bool KartRace::isKnownItem( const hashed_string& itemID ) const

@@ -192,7 +192,9 @@ namespace sw
                         ++_position;
                     }
                     else if ( bInlineSpace )
+                    {
                         ++_position;
+                    }
                     else if ( isPair( '/', '/' ) )
                     {
                         while ( _position < _text.size() && _text[_position] != '\n' )
@@ -201,9 +203,13 @@ namespace sw
                         }
                     }
                     else if ( isPair( '/', '*' ) )
+                    {
                         skipBlockComment();
+                    }
                     else
+                    {
                         break;
+                    }
                 }
             }
 
@@ -560,9 +566,13 @@ namespace sw
                         outEnumerator._bHasDisplayName = SW_TRUE;
                     }
                     else if ( key == "Tooltip" && bText )
+                    {
                         outEnumerator._tooltip = std::move( value );
+                    }
                     else if ( key == "Hidden" )
+                    {
                         outEnumerator._bHidden = value != "false" ? SW_TRUE : SW_FALSE;
+                    }
                 }
             }
 
@@ -991,7 +1001,9 @@ namespace sw
                 report._listChanged.push_back( text._key );
             }
             else
+            {
                 ++report._unchangedCount;
+            }
             if ( pEntry->_context.empty() )
                 pEntry->_context = text._context;
             if ( pEntry->_maxLength == 0 )

@@ -328,9 +328,7 @@ namespace sw::editor
     {
         LocalizationSubsystem* pGame = editor::findSubsystem<LocalizationSubsystem>();
         if ( _listLanguage.empty() )
-        {
             UIPreviewLogic::makeLanguageChoices( pGame != nullptr ? pGame->getAvailableLanguages() : vector<string>{}, _listLanguage );
-        }
         if ( _language.empty() || pGame == nullptr )
         {
             if ( _pLocalization != nullptr )

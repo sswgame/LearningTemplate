@@ -134,7 +134,9 @@ namespace sw::editor
             const string_view word  = pattern.substr( start, end - start );
             const size_t      colon = word.find( ':' );
             if ( colon != string_view::npos && colon > 0 && colon + 1 < word.size() )
+            {
                 query._listFacet.emplace_back( StringUtil::toLower( word.substr( 0, colon ) ), string( word.substr( colon + 1 ) ) );
+            }
             else if ( word.empty() == false )
             {
                 if ( query._text.empty() == false )

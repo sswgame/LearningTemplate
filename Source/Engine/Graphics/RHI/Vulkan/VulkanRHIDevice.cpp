@@ -111,12 +111,13 @@ namespace sw
         {
         public:
             /** @brief 일회성 풀 락을 잡고 커맨드 버퍼를 하나 할당해 기록을 시작합니다. 실패하면 `isValid()` 가 false 입니다. */
-            VulkanOneShotCommands( VkDevice device, VkCommandPool commandPool, mutex& poolMutex )
-                : _deferredLog{}
-                , _poolLock{ poolMutex }
-                , _device{ device }
-                , _commandPool{ commandPool }
-                , _commandBuffer{ VK_NULL_HANDLE }
+            // 멤버 가드(`_poolLock`)는 객체 수명 동안 쥔다. 분석이 함수 범위로 따라가지 못해 생성자 · 소멸자 · endSubmitAndWait 는 분석을 끈다.
+            VulkanOneShotCommands( VkDevice device, VkCommandPool commandPool, mutex& poolMutex ) SW_NO_THREAD_SAFETY_ANALYSIS
+                : _deferredLog{},
+                  _poolLock{ poolMutex },
+                  _device{ device },
+                  _commandPool{ commandPool },
+                  _commandBuffer{ VK_NULL_HANDLE }
             {
                 VkCommandBufferAllocateInfo allocInfo{};
                 allocInfo.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -140,7 +141,7 @@ namespace sw
                 }
             }
 
-            ~VulkanOneShotCommands()
+            ~VulkanOneShotCommands() SW_NO_THREAD_SAFETY_ANALYSIS
             {
                 if ( _commandBuffer != VK_NULL_HANDLE )
                     vkFreeCommandBuffers( _device, _commandPool, 1, &_commandBuffer );
@@ -162,7 +163,7 @@ namespace sw
              *          호출 스레드는 자기 제출이 끝날 때까지 기다린다. 제출은 @p submit ( const VkSubmitInfo&, VkFence ) → VkResult 가 한다(장치의 그래픽스 큐 제출 도우미).
              */
             template <typename FnSubmit>
-            bool endSubmitAndWait( FnSubmit&& submit )
+            bool endSubmitAndWait( FnSubmit&& submit ) SW_NO_THREAD_SAFETY_ANALYSIS
             {
                 if ( isValid() == false )
                     return false;
@@ -200,7 +201,7 @@ namespace sw
 
         private:
             const ScopedDeferredLog _deferredLog; ///< 풀 잠금보다 먼저 — 잠금을 쥔 동안 남긴 줄은 놓은 뒤에 쓴다
-            std::unique_lock<mutex> _poolLock;
+            UniqueLock<mutex>       _poolLock;
             VkDevice                _device;
             VkCommandPool           _commandPool;
             VkCommandBuffer         _commandBuffer;
@@ -944,93 +945,181 @@ namespace sw
                 switch ( feature )
                 {
                     case RHIDeviceFeature::IndirectFirstInstance:
+                    {
                         return makeCore( &Core::drawIndirectFirstInstance );
+                    }
                     case RHIDeviceFeature::IndependentBlend:
+                    {
                         return makeCore( &Core::independentBlend );
+                    }
                     case RHIDeviceFeature::Float32Filterable:
+                    {
                         return FeatureSlot{};
+                    }
                     case RHIDeviceFeature::ShaderGeometry:
+                    {
                         return makeCore( &Core::geometryShader );
+                    }
                     case RHIDeviceFeature::ShaderTessellation:
+                    {
                         return makeCore( &Core::tessellationShader );
+                    }
                     case RHIDeviceFeature::ShaderPointSize:
+                    {
                         return makeCore( &Core::shaderTessellationAndGeometryPointSize );
+                    }
                     case RHIDeviceFeature::ShaderFloat64:
+                    {
                         return makeCore( &Core::shaderFloat64 );
+                    }
                     case RHIDeviceFeature::ShaderInt64:
+                    {
                         return makeCore( &Core::shaderInt64 );
+                    }
                     case RHIDeviceFeature::ShaderInt16:
+                    {
                         return makeCore( &Core::shaderInt16 );
+                    }
                     case RHIDeviceFeature::ShaderClipDistance:
+                    {
                         return makeCore( &Core::shaderClipDistance );
+                    }
                     case RHIDeviceFeature::ShaderCullDistance:
+                    {
                         return makeCore( &Core::shaderCullDistance );
+                    }
                     case RHIDeviceFeature::ShaderSampleRate:
+                    {
                         return makeCore( &Core::sampleRateShading );
+                    }
                     case RHIDeviceFeature::ShaderImageCubeArray:
+                    {
                         return makeCore( &Core::imageCubeArray );
+                    }
                     case RHIDeviceFeature::ShaderImageGatherExtended:
+                    {
                         return makeCore( &Core::shaderImageGatherExtended );
+                    }
                     case RHIDeviceFeature::ShaderResourceMinLOD:
+                    {
                         return makeCore( &Core::shaderResourceMinLod );
+                    }
                     case RHIDeviceFeature::ShaderStorageImageMultisample:
+                    {
                         return makeCore( &Core::shaderStorageImageMultisample );
+                    }
                     case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
+                    {
                         return makeCore( &Core::shaderStorageImageReadWithoutFormat );
+                    }
                     case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
+                    {
                         return makeCore( &Core::shaderStorageImageWriteWithoutFormat );
+                    }
                     case RHIDeviceFeature::ShaderMultiViewport:
+                    {
                         return makeCore( &Core::multiViewport );
+                    }
                     case RHIDeviceFeature::VertexPipelineStores:
+                    {
                         return makeCore( &Core::vertexPipelineStoresAndAtomics );
+                    }
                     case RHIDeviceFeature::FragmentStores:
+                    {
                         return makeCore( &Core::fragmentStoresAndAtomics );
+                    }
                     case RHIDeviceFeature::ShaderDrawParameters:
+                    {
                         return make11( &V11::shaderDrawParameters );
+                    }
                     case RHIDeviceFeature::StorageBuffer16BitAccess:
+                    {
                         return make11( &V11::storageBuffer16BitAccess );
+                    }
                     case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
+                    {
                         return make11( &V11::uniformAndStorageBuffer16BitAccess );
+                    }
                     case RHIDeviceFeature::StoragePushConstant16:
+                    {
                         return make11( &V11::storagePushConstant16 );
+                    }
                     case RHIDeviceFeature::StorageInputOutput16:
+                    {
                         return make11( &V11::storageInputOutput16 );
+                    }
                     case RHIDeviceFeature::ShaderMultiview:
+                    {
                         return make11( &V11::multiview );
+                    }
                     case RHIDeviceFeature::VariablePointersStorageBuffer:
+                    {
                         return make11( &V11::variablePointersStorageBuffer );
+                    }
                     case RHIDeviceFeature::VariablePointers:
+                    {
                         return make11( &V11::variablePointers );
+                    }
                     case RHIDeviceFeature::ShaderFloat16:
+                    {
                         return make12( &V12::shaderFloat16 );
+                    }
                     case RHIDeviceFeature::ShaderInt8:
+                    {
                         return make12( &V12::shaderInt8 );
+                    }
                     case RHIDeviceFeature::StorageBuffer8BitAccess:
+                    {
                         return make12( &V12::storageBuffer8BitAccess );
+                    }
                     case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
+                    {
                         return make12( &V12::uniformAndStorageBuffer8BitAccess );
+                    }
                     case RHIDeviceFeature::StoragePushConstant8:
+                    {
                         return make12( &V12::storagePushConstant8 );
+                    }
                     case RHIDeviceFeature::ShaderInt64Atomics:
+                    {
                         return make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics );
+                    }
                     case RHIDeviceFeature::ShaderOutputLayer:
+                    {
                         return make12( &V12::shaderOutputLayer );
+                    }
                     case RHIDeviceFeature::ShaderOutputViewportIndex:
+                    {
                         return make12( &V12::shaderOutputViewportIndex );
+                    }
                     case RHIDeviceFeature::RuntimeDescriptorArray:
+                    {
                         return make12( &V12::runtimeDescriptorArray );
+                    }
                     case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
+                    {
                         return make12( &V12::shaderUniformBufferArrayNonUniformIndexing );
+                    }
                     case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
+                    {
                         return make12( &V12::shaderSampledImageArrayNonUniformIndexing );
+                    }
                     case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
+                    {
                         return make12( &V12::shaderStorageBufferArrayNonUniformIndexing );
+                    }
                     case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
+                    {
                         return make12( &V12::shaderStorageImageArrayNonUniformIndexing );
+                    }
                     case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
+                    {
                         return make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing );
+                    }
                     case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
+                    {
                         return make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing );
+                    }
                     case RHIDeviceFeature::VulkanMemoryModel:
                     {
                         // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSpirv-vulkanMemoryModel-06265).
@@ -1040,7 +1129,9 @@ namespace sw
                         return slot;
                     }
                     case RHIDeviceFeature::BufferDeviceAddress:
+                    {
                         return make12( &V12::bufferDeviceAddress );
+                    }
                 }
                 return FeatureSlot{};
             }
@@ -1261,7 +1352,9 @@ namespace sw
         if ( _bSwapChainColorSpace != SW_FALSE )
             listExtension.push_back( VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME );
         if ( _bEnableValidationLayers == SW_TRUE && VulkanRHIUtil::hasExtension( listAvailableExt, VK_EXT_DEBUG_UTILS_EXTENSION_NAME ) )
+        {
             listExtension.push_back( VK_EXT_DEBUG_UTILS_EXTENSION_NAME );
+        }
         else if ( _bEnableValidationLayers == SW_TRUE )
         {
             SW_LOG_WARNING_ID( "Vulkan.VulkanValidationLayerFound", "Vulkan validation layer found but VK_EXT_debug_utils is not available - running without validation" );
@@ -1304,7 +1397,9 @@ namespace sw
             createInfo.ppEnabledLayerNames = s_listValidationLayers.data();
         }
         else
+        {
             createInfo.enabledLayerCount = 0;
+        }
 
         VkResult result = vkCreateInstance( &createInfo, nullptr, &_instance );
         if ( result != VK_SUCCESS )
@@ -1443,8 +1538,10 @@ namespace sw
         }
 #endif
         else if ( _physicalDevice == nullptr )
+        {
             SW_LOG_ERROR_ID( "Vulkan.NoVulkanDeviceGraphics", "No Vulkan %#.%# device meets the renderer's requirements and has a graphics and compute queue that can present to this surface", constant::render::kVulkanRequiredMajor,
                              constant::render::kVulkanRequiredMinor );
+        }
         return _physicalDevice != nullptr;
     }
 
@@ -2132,8 +2229,10 @@ namespace sw
             return false; // 서피스 크기 0(최소화)은 오류가 아니다 — 다음 획득이 다시 시도한다
         const bool bBuilt = swapChain.createFramebuffers( _device ) && swapChain.createSemaphores( _device, constant::render::kMaxFrameCountInFlight );
         if ( bBuilt == false )
+        {
             SW_LOG_ERROR_ONCE_ID( "Vulkan.WindowSwapChainBuildFailed", "Failed to build the framebuffers or semaphores of a window swap chain (%#x%#)", requestedExtent._width,
                                   requestedExtent._height );
+        }
         return bBuilt;
     }
 
@@ -2240,11 +2339,17 @@ namespace sw
             pFailedStep = "swapchain";
         }
         else if ( _swapChain.createFramebuffers( _device ) == false )
+        {
             pFailedStep = "swapchain render pass or framebuffers";
+        }
         else if ( _swapChain.createSemaphores( _device, constant::render::kMaxFrameCountInFlight ) == false )
+        {
             pFailedStep = "swapchain semaphores";
+        }
         else if ( createFrameFences() == false )
+        {
             pFailedStep = "frame fences";
+        }
         if ( pFailedStep != nullptr )
         {
             if ( _bSwapChainRecreateFailing == SW_FALSE )
@@ -2931,7 +3036,9 @@ namespace sw
         {
             const VulkanSwapChainStatus presentStatus = _swapChain.present( _graphicsQueue ); // 큐 락 안(위의 queueLock)
             if ( presentStatus == VulkanSwapChainStatus::DeviceLost )
+            {
                 reportQueueResult( static_cast<int32>( VK_ERROR_DEVICE_LOST ), "endFrame: vkQueuePresentKHR" );
+            }
             else if ( presentStatus == VulkanSwapChainStatus::OutOfDate || ( presentStatus == VulkanSwapChainStatus::Suboptimal && _swapChain.hasSurfaceChanged( _physicalDevice ) ) )
             {
                 // 다음 beginFrame 에서 스왑체인을 다시 만든다.

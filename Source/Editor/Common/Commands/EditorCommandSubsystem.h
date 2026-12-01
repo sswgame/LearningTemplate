@@ -348,7 +348,9 @@ namespace sw::editor
         static constexpr EditorSceneCommandActionFn getSceneActionFor()
         {
             if constexpr ( isTransacted( TEdit ) == false )
+            {
                 return nullptr;
+            }
             else
             {
                 static_assert( std::is_null_pointer_v<decltype( TFunction )> == false, "Scene 명령은 거래를 받는 동작이 있어야 한다 — 동작이 없거나 거래를 열지 않으면 SceneUnrecorded" );

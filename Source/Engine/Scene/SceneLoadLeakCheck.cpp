@@ -195,13 +195,19 @@ namespace sw
         }
         _result = LeakCurveCriteria{}.evaluate( _listPoint );
         if ( _result._bValid == false )
+        {
             SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckToo", "Scene leak probe: too few rounds finished for a verdict (%# points)", _listPoint.size() );
+        }
         else if ( _result._bFlat )
+        {
             SW_LOG_INFO_ID( "SceneLoadLeakCheck.SceneLeakCheckFLAT", "Scene leak probe: FLAT - slope %# B/round, %# blocks/round over %# rounds", static_cast<int64>( _result._slopeBytesPerRound ),
                             static_cast<int64>( _result._slopeBlocksPerRound ), _result._sampleCount );
+        }
         else
+        {
             SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckLEAK", "Scene leak probe: LEAK - slope %# B/round, %# blocks/round over %# rounds ('%#' keeps memory after every load)", static_cast<int64>( _result._slopeBytesPerRound ),
                              static_cast<int64>( _result._slopeBlocksPerRound ), _result._sampleCount, _scenePath );
+        }
         _phase = Phase::Idle;
     }
 } // namespace sw

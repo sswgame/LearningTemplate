@@ -398,9 +398,7 @@ namespace sw
             {
                 const VulkanRHISwapChain* pSwapChain = _pDevice->useSwapChain( beginInfo._pSwapChain );
                 if ( pSwapChain == nullptr || pSwapChain->getRenderPass() == VK_NULL_HANDLE || pSwapChain->getCurrentFramebuffer() == VK_NULL_HANDLE )
-                {
                     return RHIRenderPassBeginResult::NoBackBuffer; // 그릴 백버퍼가 없다(최소화 · 스왑체인 재생성 중) — 이 패스의 드로우는 알리지 않고 버린다
-                }
                 framebuffer = pSwapChain->getCurrentFramebuffer();
                 extent      = { pSwapChain->getImageExtent()._width, pSwapChain->getImageExtent()._height };
                 // 스왑체인 렌더패스는 loadOp 이 렌더패스 객체에 박혀 있어 begin 시점에 못 고른다.

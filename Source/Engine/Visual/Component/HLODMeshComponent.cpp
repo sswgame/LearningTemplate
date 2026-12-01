@@ -122,10 +122,14 @@ namespace sw
             const bool          bAsset = MeshAssetFormat::isMeshAssetPath( part._meshID.path() );
             shared_ptr<Mesh>    mesh   = bAsset ? ( load.isValid() ? load.get() : nullptr ) : PrimitiveMeshBuilder::acquirePrimitive( part._meshID.path() );
             if ( mesh != nullptr && appendPart( part, *mesh, listVertex, listIndex ) )
+            {
                 ++mergedCount;
+            }
             else
+            {
                 SW_LOG_WARNING_ID( "HLODMeshComponent.PartNotMerged", "HLOD mesh part '%#' (section '%#') could not be read - it is left out of the merged mesh", part._meshID.path(),
                                    part._sectionName.c_str() );
+            }
         }
         _listPartLoad.clear(); // 합친 것은 사본이다 — 부품 메시를 쥐지 않는다
         if ( mergedCount == 0 )

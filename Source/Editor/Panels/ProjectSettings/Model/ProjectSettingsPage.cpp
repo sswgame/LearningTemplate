@@ -30,8 +30,10 @@ namespace sw::editor
             const expected<void> opened = _tableDocument.open( _absolutePath );
             _bTypeFound                 = opened.has_value();
             if ( opened.has_value() == false )
+            {
                 SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsTableCouldNot", "Project settings: %# could not be opened - %# (%#)", _absolutePath.c_str(), opened.error().message(),
                                    opened.error().detail() );
+            }
             return;
         }
         const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( _entry._typeName.c_str() ) );

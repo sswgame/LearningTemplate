@@ -106,7 +106,9 @@ namespace sw
         // 메타데이터가 실패하면 색 공간을 SDR(G22)로 되돌린다 — 알린 색 공간과 메타데이터가 어긋난 채(G2084 + 메타데이터 없음) 남지 않게. 부르는 쪽이 포맷 · 옛 색 공간을 되돌린다.
         HRESULT metadataHr = S_OK;
         if ( colorSpace != RHIColorSpace::HDR10ST2084 )
+        {
             metadataHr = swapChain4->SetHDRMetaData( DXGI_HDR_METADATA_TYPE_NONE, 0, nullptr );
+        }
         else
         {
             constexpr float32       kPrimaryScale   = 50000.0f;

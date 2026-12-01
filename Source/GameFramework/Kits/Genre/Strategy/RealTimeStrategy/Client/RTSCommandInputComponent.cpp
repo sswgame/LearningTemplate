@@ -160,7 +160,9 @@ namespace sw
                             director.getLocalPlayer() == 0 ? "blue" : "red" );
         }
         else
+        {
             SW_LOG_INFO_ID( "RTSCommandInput.WatchingComputerVsComputer", "[Skirmish] watching computer vs computer - arrows/WASD pan, wheel zoom, - = speed, P pause, F1 status" );
+        }
     }
 
     bool RTSCommandInputComponent::hasValidNames( const SkirmishGameModeComponent& director ) const
@@ -308,7 +310,9 @@ namespace sw
                 _selection.clear();
         }
         else
+        {
             _selection.selectInRect( world, _dragStart, end, bShift ? SelectionMode::Add : SelectionMode::Replace );
+        }
         const RTSUnit* pPrimary = world.findUnit( _selection.getPrimary() );
         if ( pPrimary != nullptr )
         {

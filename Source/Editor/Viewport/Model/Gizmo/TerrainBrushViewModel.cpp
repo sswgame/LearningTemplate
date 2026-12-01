@@ -324,9 +324,11 @@ namespace sw::editor
                             break;
                         }
                         case TerrainBrushCommandKind::End:
+                        {
                             if ( _bStroking )
                                 endStroke();
                             break;
+                        }
                         case TerrainBrushCommandKind::Resize:
                         {
                             TerrainComponent* pTerrain = findResizeTarget();
@@ -335,8 +337,10 @@ namespace sw::editor
                             break;
                         }
                         case TerrainBrushCommandKind::Save:
+                        {
                             saveLastEdited();
                             break;
+                        }
                     }
                 }
             }
@@ -456,7 +460,9 @@ namespace sw::editor
                 TerrainBrushParams               params = get()._params;
                 const optional<TerrainBrushMode> mode   = tryParseEnum<TerrainBrushMode>( listArgument[0] );
                 if ( mode.has_value() )
+                {
                     params._mode = *mode;
+                }
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -487,9 +493,7 @@ namespace sw::editor
                 TerrainBrushToolState& state    = get();
                 TerrainComponent*      pTerrain = state.findResizeTarget();
                 if ( pTerrain == nullptr )
-                {
                     return DevCommandFailure::make( "no terrain to resize (brush or hover a terrain first)" );
-                }
                 const uint32 resolution = static_cast<uint32>( value );
                 if ( state.resizeTerrain( *pTerrain, resolution ) == false )
                 {

@@ -282,9 +282,13 @@ namespace sw
             const hashed_string sound = findEventSound( event );
             getSoundQueue().queueEvent( sound );
             if ( event._kind == MechArenaEvent::Kind::Destroyed )
+            {
                 SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), getEnemyGauge() );
+            }
             else if ( event._kind == MechArenaEvent::Kind::Respawned )
+            {
                 SW_LOG_INFO_ID( "MechArena.Respawned", "[MechArena] pilot %# launches again with '%#'", event._pilot.value(), event._id.c_str() );
+            }
             else if ( event._kind == MechArenaEvent::Kind::MatchEnded )
             {
                 MatchResult result = MatchResult::Draw;

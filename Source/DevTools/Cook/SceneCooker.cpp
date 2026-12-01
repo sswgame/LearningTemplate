@@ -544,16 +544,24 @@ namespace sw
         switch ( pass._status )
         {
             case CookPassStatus::NoCookedDir:
+            {
                 SW_LOG_ERROR_ID( "SceneCooker.SceneCookNeedsOutput", "Scene cook needs an output directory (--cooked-dir)." );
                 return 0;
+            }
             case CookPassStatus::NoSourceRoot:
+            {
                 SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot2", "Scene cook could not resolve the content root." );
                 return 0;
+            }
             case CookPassStatus::ListFailed:
+            {
                 SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", sourceRoot.str() );
                 return 0;
+            }
             case CookPassStatus::Ran:
+            {
                 break;
+            }
         }
         SW_LOG_INFO_ID( "SceneCooker.SceneCookReusedDDC", "Scene cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
         SW_LOG_INFO_ID( "SceneCooker.SceneCookTime", "Scene cook time: %# ms over %# cooked scenes, slowest %# ms ('%#')", cookedNanoseconds / constant::time::kNanosecondsPerMillisecond,

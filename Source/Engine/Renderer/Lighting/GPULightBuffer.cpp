@@ -113,7 +113,9 @@ namespace sw
                     volume.setRealtimeVoxelScene( pVoxelScene, primitives.getSetGeneration(), primitives.getMeshChangeGeneration() );
                 }
                 else if ( cacheGeneration != primitives.getSetGeneration() || cacheChangeGeneration != primitives.getMeshChangeGeneration() )
+                {
                     pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cacheGeneration, cacheChangeGeneration );
+                }
                 if ( pVoxelScene->_grid.isEmpty() )
                     return; // 상자가 유효하지 않다 — 갱신할 장면이 없다
 

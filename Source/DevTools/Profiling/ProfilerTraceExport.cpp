@@ -317,15 +317,11 @@ namespace sw
             [[nodiscard]] static expected<void> readMergeSource( const ProfilerTraceMergeInput& input, size_t index, MergeSource& outSource )
             {
                 if ( outSource._document.parse( input._json ) == false )
-                {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "is not valid JSON", outSource._document.getLastError() } );
-                }
                 const JSONValue root = outSource._document.getRoot();
                 outSource._listEvent = root.isArray() ? root : root.get( "traceEvents" );
                 if ( outSource._listEvent.isArray() == false )
-                {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "has no traceEvents array" } );
-                }
                 const JSONValue other         = root.isObject() ? root.get( "otherData" ) : JSONValue{};
                 const bool      bHasClockData = other.isObject() && other.has( "wallUnixMilliseconds" ) && other.has( "monotonicNanoseconds" );
                 if ( bHasClockData )
@@ -335,9 +331,7 @@ namespace sw
                     const bool bClockRead           = other.readMember( "wallUnixMilliseconds", Requirement::Required, wallMilliseconds ) &&
                                             other.readMember( "monotonicNanoseconds", Requirement::Required, monotonicNanoseconds );
                     if ( bClockRead == false )
-                    {
                         return unexpected( Error{ ErrorKind::InvalidArgument, "has a clock header that is not integers" } );
-                    }
                     outSource._bHasClock            = true;
                     outSource._hostName             = other.get( "hostName" ).asString();
                     outSource._wallUnixMilliseconds = wallMilliseconds;
@@ -359,9 +353,7 @@ namespace sw
                     {
                         const optional<int64> sourcePID = pid.read<int64>();
                         if ( sourcePID.has_value() == false )
-                        {
                             return unexpected( Error{ ErrorKind::InvalidArgument, "has a pid that is not an integer" } );
-                        }
                         outSource._sourcePID = *sourcePID;
                         break;
                     }
@@ -553,7 +545,9 @@ namespace sw
                         writer.beginObject();
                         writer.key( "name" );
                         if ( bSlotNamed )
+                        {
                             writer.valueString( listSlotName[event._slot] );
+                        }
                         else
                         {
                             StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -660,9 +654,7 @@ namespace sw
             {
                 // 프로세스마다 저장한 파일(서버 · 클라이언트)을 한 타임라인으로 — 첫 입력이 시간 기준이다.
                 if ( listArgument.size() < 4 )
-                {
                     return DevCommandFailure::make( "usage: profile.trace merge <out> <in1> <in2> [...]" );
-                }
                 // 파일 인자는 모두 절대 경로다(`DevCommandRegistrySubsystem::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
                 const expected<AbsolutePath, DevCommandFailure> outputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( outputPath.has_value() == false )
@@ -692,9 +684,7 @@ namespace sw
             if ( word == ProfilerTraceExport::CommandWord::Record )
             {
                 if ( listArgument.size() < 2 )
-                {
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
-                }
                 AbsolutePath recordPath;
                 uint32       budget = 0;
                 for ( size_t index = 2; index < listArgument.size(); ++index )
@@ -702,7 +692,9 @@ namespace sw
                     const string& argument = listArgument[index];
                     int32         number{ 0 };
                     if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
+                    {
                         budget = static_cast<uint32>( number );
+                    }
                     else
                     {
                         expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
@@ -715,9 +707,7 @@ namespace sw
                 float64  seconds{ 0.0 };
                 Duration length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
                 if ( StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0 || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
-                {
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
-                }
                 return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget );
             }
             AbsolutePath path;
@@ -727,7 +717,9 @@ namespace sw
                 const string& argument = listArgument[index];
                 int32         number{ 0 };
                 if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
+                {
                     frameCount = static_cast<uint32>( number );
+                }
                 else
                 {
                     expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );

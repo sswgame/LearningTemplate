@@ -279,7 +279,9 @@ namespace sw
                 StringBuilder<constant::buffer::kMax1024> replyBuilder;
                 replyBuilder.appendFormat( "replay: the records first differ at tick %#; ", tick );
                 if ( listName.empty() )
+                {
                     replyBuilder.append( "no object differs at the start of that tick (the difference arose inside the tick before the control step)" );
+                }
                 else
                 {
                     replyBuilder.appendFormat( "%# object(s) differ:", listName.size() );

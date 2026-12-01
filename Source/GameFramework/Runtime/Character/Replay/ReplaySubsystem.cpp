@@ -137,7 +137,9 @@ namespace sw
             else
                 written = unexpected( finished.error() ); // 기록이 중간에 끊겼다(씬이 바뀌거나 내려감) — 그 까닭은 앞서 남겼다
             if ( written.has_value() )
+            {
                 SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordWritten", "Replay recording written to '%#' (%# chunks)", _launchRecordPath.c_str(), finished->getChunks().size() );
+            }
             else
             {
                 SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %# (%#)", _launchRecordPath.c_str(), written.error().message(),
@@ -324,8 +326,10 @@ namespace sw
         // 재생기는 이 틱에서 같은 키로 돌아가므로 해시가 달라도 기록은 맞다. 다르면 키 복원이 상태를 잃는 것이라 플레이어가 본 게임이 바뀐다.
         const uint64 restoredHash = ControlSystem::computeStateHash( recording._manager );
         if ( restoredHash != recording._killcamHash )
+        {
             SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam - the key snapshot loses state", deathTick, restoredHash,
                              recording._killcamHash );
+        }
         if ( ControlSystem::getOrCreate( recording._manager ).attachReplayRecorder( *recording._pRecorder ) == false )
         {
             stopRecording(); // 조종 시스템이 까닭을 남겼다

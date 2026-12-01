@@ -549,7 +549,9 @@ namespace sw
                 Internal::collectIDs( targetDoc.getRoot(), rule, listTargetID );
             }
             else if ( rule._bInEntry == false )
+            {
                 Internal::collectIDs( root, rule, listTargetID );
+            }
             for ( XMLNode entry = root.findChild( rule._listOwnerPath[0].c_str() ); entry.isValid(); entry = entry.findNextSibling( rule._listOwnerPath[0].c_str() ) )
             {
                 if ( rule._bInEntry )
@@ -709,8 +711,10 @@ namespace sw
                 listPath.emplace_back( part );
             }
             if ( listPath.empty() == false )
+            {
                 DataCatalogReferencesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& node )
                 { collectTypedUses( node, element._type, true, inoutListUse ); } );
+            }
         }
         collectUses( root, inoutListUse );
     }
@@ -744,7 +748,9 @@ namespace sw
                 Internal::visitIDs( node.getAttributeText( attribute.c_str() ), false, addUse ); // `XMLFields` 목록은 쉼표 목록이다
             }
             else
+            {
                 Internal::visitFieldValues( node, field._field, addUse );
+            }
         }
         // 물려받은 형식이면 바탕의 칸 줄도 이 원소의 것이다(원소 이름은 가장 아래 형식이다).
         const DataCatalogKeyDerived* pDerived = findKeyDerived( typeName );

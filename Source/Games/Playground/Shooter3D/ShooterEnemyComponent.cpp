@@ -237,8 +237,10 @@ namespace sw
             return;
         const RagdollComponent* pRagdoll = pOwner->getComponent<RagdollComponent>();
         if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHit() == false )
+        {
             SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyNoRagdollComponentCannot", "Enemy '%#' has no RagdollComponent with _bRagdollOnFatalHit - it cannot collapse into a ragdoll",
                              pOwner->getName().c_str() );
+        }
         CharacterRayHit::deliverFatalHit( *pOwner, hit );
     }
 

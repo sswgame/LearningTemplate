@@ -196,9 +196,13 @@ namespace sw
             const bool bPassEnded = static_cast<int32>( listRecord.size() ) < pageSize;
             bool       bNewPass   = false;
             if ( bPassEnded == false )
+            {
                 progress._cursor = listRecord.back()._key;
+            }
             else if ( progress._passStart >= progress._activated + rule._backfillRollout )
+            {
                 progress._bDone = true; // 배포 창이 지난 뒤 시작한 바퀴다 - 옛 판 서버가 쓴 레코드까지 주웠다
+            }
             else
             {
                 progress._cursor.clear(); // 창 안에 끝난 바퀴다. 아직 옛 판으로 쓰는 서버가 있을 수 있어 처음부터 다시 돈다

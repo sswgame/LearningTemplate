@@ -213,9 +213,13 @@ namespace sw
         if ( XMLFields::readPropertiesAndReport( root, params, sourceName ) == false )
             return false; // 옛 기록(patching 이 없는 것)은 다시 굽는다 — 없는 값을 Chain 으로 보지 않는다
         if ( params._patching == PackPatchInternal::kPatchingChain )
+        {
             outRecord._patching = PackPatching::Chain;
+        }
         else if ( params._patching == PackPatchInternal::kPatchingNone )
+        {
             outRecord._patching = PackPatching::None;
+        }
         else
         {
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching", "Pack build record %#: patching '%#' is neither '%#' nor '%#'", sourceName, params._patching, PackPatchInternal::kPatchingChain, PackPatchInternal::kPatchingNone );

@@ -113,9 +113,13 @@ namespace sw
                             quote = '\0';
                     }
                     else if ( character == '"' || character == '\'' )
+                    {
                         quote = character;
+                    }
                     else if ( character == '>' )
+                    {
                         return index + 1;
+                    }
                 }
                 return text.size();
             }
@@ -532,14 +536,20 @@ namespace sw
         switch ( syntax )
         {
             case AssetReferenceSyntax::XML:
+            {
                 extractXML( text, listLineStart, outListReference );
                 return;
+            }
             case AssetReferenceSyntax::JSON:
+            {
                 extractJSON( text, listLineStart, outListReference );
                 return;
+            }
             case AssetReferenceSyntax::CMake:
+            {
                 extractCMake( text, listLineStart, outListReference );
                 return;
+            }
         }
     }
 

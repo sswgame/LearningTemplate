@@ -286,7 +286,9 @@ namespace sw::editor
         // 활성 팩이 없는 에디터만 game/ 의 팩을 모두 루트로 둔다.
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
         if ( packRoot.empty() == false )
+        {
             addRoot( packRoot, findAssetFile( packRoot ) );
+        }
         else
         {
             vector<string> listPackDomain;

@@ -63,10 +63,14 @@ namespace sw
         created._sceneKey   = sceneKey;
         const bool bStarted = created._renderer->initializeOffscreen( pDevice, mainRenderer, bMainPipeline ? RenderPipelineRequest{} : wanted );
         if ( bStarted )
+        {
             SW_LOG_INFO_ID( "Renderer.OffscreenStarted", "Offscreen renderer started for scene key %# ('%#')", sceneKey, created._renderer->getPipelinePath().c_str() );
+        }
         else
+        {
             SW_LOG_ERROR_ID( "FrameRenderer.OffscreenRendererSceneKey", "Offscreen renderer for scene key %# ('%#') could not start: %#", sceneKey,
                              created._renderer->getPipelinePath().c_str(), created._renderer->getStatusMessage() );
+        }
         FrameRenderer* const pRenderer = created._renderer.get();
         _listEntry.push_back( std::move( created ) );
         publishCounts();

@@ -73,9 +73,13 @@ namespace sw
             StringUtil::forEachToken( search, XMLReadUtil::kListSeparators, [&]( string_view token )
             {
                 if ( StringUtil::equals( token, string_view( "Vacuum" ) ) )
+                {
                     furniture._bVacuum = true;
+                }
                 else if ( StringUtil::equals( token, string_view( "Shake" ) ) )
+                {
                     furniture._bShake = true;
+                }
                 else
                 {
                     context.addError( "GhostCatalog.FurnitureUnknownSearchMode", "furniture '%#' has an unknown search mode '%#' (Vacuum, Shake)", furniture._id.c_str(), token );

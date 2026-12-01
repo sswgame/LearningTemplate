@@ -103,16 +103,21 @@ namespace sw
                     {
                         case JSONImpl::parse_event_t::object_start:
                         case JSONImpl::parse_event_t::array_start:
+                        {
                             if ( depth > kMaxValueDepth && outProblem.empty() )
                                 outProblem = "nesting deeper than 256 levels";
                             if ( event == JSONImpl::parse_event_t::object_start )
                                 listKeyCount.push_back( 0 );
                             break;
+                        }
                         case JSONImpl::parse_event_t::key:
+                        {
                             if ( listKeyCount.empty() == false )
                                 ++listKeyCount.back();
                             break;
+                        }
                         case JSONImpl::parse_event_t::object_end:
+                        {
                             if ( listKeyCount.empty() == false )
                             {
                                 if ( parsed.is_object() && listKeyCount.back() > parsed.size() && outProblem.empty() )
@@ -136,8 +141,11 @@ namespace sw
                                 }
                             }
                             break;
+                        }
                         default:
+                        {
                             break;
+                        }
                     }
                     return true;
                 };

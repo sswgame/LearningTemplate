@@ -68,45 +68,71 @@ namespace sw
                 switch ( row._field )
                 {
                     case EditorMetadataField::Category:
+                    {
                         outMetadata._category = row._pText;
                         break;
+                    }
                     case EditorMetadataField::DisplayName:
+                    {
                         outMetadata._displayName = row._pText;
                         break;
+                    }
                     case EditorMetadataField::Tooltip:
+                    {
                         outMetadata._tooltip = row._pText;
                         break;
+                    }
                     case EditorMetadataField::CustomMeta:
+                    {
                         addCustomMeta( outMetadata._mapCustomMeta, row );
                         break;
+                    }
                     case EditorMetadataField::EditCondition:
+                    {
                         outMetadata._editCondition = row._pText;
                         break;
+                    }
                     case EditorMetadataField::FileFilter:
+                    {
                         outMetadata._fileFilter = row._pText;
                         break;
+                    }
                     case EditorMetadataField::HideInInspector:
+                    {
                         outMetadata._bHideInInspector = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::EditConditionHides:
+                    {
                         outMetadata._bEditConditionHides = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::ColorHDR:
+                    {
                         outMetadata._bColorHDR = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::Multiline:
+                    {
                         outMetadata._bMultiline = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::UIMinRange:
+                    {
                         outMetadata._uiMinRange     = row._number;
                         outMetadata._bHasUIMinRange = SW_TRUE;
                         break;
+                    }
                     case EditorMetadataField::UIMaxRange:
+                    {
                         outMetadata._uiMaxRange     = row._number;
                         outMetadata._bHasUIMaxRange = SW_TRUE;
                         break;
+                    }
                     default:
+                    {
                         failUnknownField( row );
+                    }
                 }
             }
 

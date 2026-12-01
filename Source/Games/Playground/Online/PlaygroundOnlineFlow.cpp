@@ -50,10 +50,14 @@ namespace sw
             static void onServiceStatus( const OnlineResult<ServerDirectoryStatus>& result )
             {
                 if ( result.isOk() )
+                {
                     SW_LOG_INFO_ID( "Playground.OnlineServiceStatus", "[Playground] online service status: %# announcements, %# maintenance windows", static_cast<uint32>( result._reply._listAnnouncement.size() ),
                                     static_cast<uint32>( result._reply._listMaintenance.size() ) );
+                }
                 else
+                {
                     SW_LOG_WARNING_ID( "Playground.OnlineServiceStatusFailed", "[Playground] online service status failed (error %#)", result._errorCode );
+                }
             }
 
             static void onMailList( const OnlineResult<MailboxListReply>& result )
@@ -203,9 +207,13 @@ namespace sw
                     onGameTicketRefused();
             }
             else if ( reply._operation == AccountMethodName::Login )
+            {
                 SW_LOG_INFO_ID( "Playground.OnlineLoggedIn", "[Playground] online login done" );
+            }
             else if ( reply._operation == AccountMethodName::IssueGameTicket )
+            {
                 onGameTicket( session, reply._ticket );
+            }
         }
         pollMatches( session );
         updateMatchConnect( session );
@@ -316,7 +324,9 @@ namespace sw
     void PlaygroundOnlineFlow::onGameTicketRefused()
     {
         if ( _matchState == PlaygroundMatchState::MatchTicket )
+        {
             clearMatch(); // 아직 허브를 떠나지 않았다
+        }
         else if ( _matchState == PlaygroundMatchState::HubTicket )
         {
             SW_LOG_ERROR_ID( "Playground.HubTicketRefused", "[Playground] the hub server ticket was refused - the player leaves the server's hub" );

@@ -91,8 +91,10 @@ namespace sw::editor
                 const bool bValid = playParams._bArrangeWindows == false ||
                                     ( playParams._windowColumnCount >= 1 && playParams._windowWidth >= kMinWindowSide && playParams._windowHeight >= kMinWindowSide );
                 if ( bValid == false )
+                {
                     SW_LOG_ERROR_ID( "NetPlay.WindowLayoutXColumn", "Window layout %#x%# in %# column(s) is not usable - each side needs at least %# pixels and one column", playParams._windowWidth,
                                      playParams._windowHeight, playParams._windowColumnCount, kMinWindowSide );
+                }
                 return bValid;
             }
 
@@ -488,7 +490,9 @@ namespace sw::editor
                 _traceFolder = ProcessRoots::get()._saved.join( "Traces" ).join( folderName.view() );
             }
             else
+            {
                 _traceFolder = FileUtil::toDiskPath( playParams._traceFolder );
+            }
             if ( FileUtil::ensureFolderExists( _traceFolder ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "NetPlay.TraceFolderCouldNot", "Trace folder %# could not be created - the multiplayer session was not started", _traceFolder.str() );
@@ -759,7 +763,9 @@ namespace sw::editor
         switch ( _stopPhase )
         {
             case StopPhase::Idle:
+            {
                 return;
+            }
             case StopPhase::WaitingForExit:
             {
                 bool bAllExited = true;

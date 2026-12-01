@@ -230,10 +230,14 @@ namespace sw
                 [[maybe_unused]] const bool            bHumanResult = _humanMask == kHumanPlayer0; // 혼자 하는 판만 "승리 · 패배" 다(2 인 대전은 두 사람이다)
                 logStatus();
                 if ( winningTeam.has_value() == false )
+                {
                     SW_LOG_INFO_ID( "SkirmishMatch.GameOverDraw", "[Skirmish] game over at t=%#s - draw, the last teams fell together", static_cast<int32>( _world.getTime() ) );
+                }
                 else
+                {
                     SW_LOG_INFO_ID( "SkirmishMatch.GameOverTeam", "[Skirmish] game over at t=%#s - team %# wins%#", static_cast<int32>( _world.getTime() ), *winningTeam,
                                     bHumanResult ? ( *winningTeam == _listPlayer.front()._start._team ? " (victory!)" : " (defeat)" ) : "" );
+                }
             }
             return;
         }

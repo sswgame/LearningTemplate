@@ -703,13 +703,9 @@ namespace sw
             if ( cookedDir.empty() || listExisting.empty() == false || rule.has_value() == false )
             {
                 if ( rule.has_value() == false )
-                {
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#: %#", rule.error().message(), rule.error().detail() );
-                }
                 else
-                {
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleNeedsEmptyStaging", "A sample cook needs an empty cooked folder (it would remove the binaries it does not cook): '%#'", cookedDir.str() );
-                }
                 ShaderCookSummary nothingCooked{};
                 nothingCooked._failedCount = 1;
                 return nothingCooked;
@@ -783,8 +779,10 @@ namespace sw
                 switch ( listAxis[axisIndex] )
                 {
                     case ShaderCookSampleAxis::Source:
+                    {
                         listValue.push_back( request._shaderPath );
                         break;
+                    }
                     case ShaderCookSampleAxis::EntryPoint:
                     {
                         StringBuilder<constant::buffer::kMax256> valueBuilder;
@@ -793,13 +791,17 @@ namespace sw
                     }
                     break;
                     case ShaderCookSampleAxis::Stage:
+                    {
                         listValue.push_back( to_string( static_cast<uint32>( request._stage ) ) );
                         break;
+                    }
                     case ShaderCookSampleAxis::PermutationDefine:
+                    {
                         if ( request._listPermutation.empty() )
                             listValue.emplace_back(); // 퍼뮤테이션이 없는 갈래도 한 번 덮는다
                         listValue.insert( listValue.end(), request._listPermutation.begin(), request._listPermutation.end() );
                         break;
+                    }
                 }
                 for ( const string& value : listValue )
                 {

@@ -21,7 +21,9 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 AbsolutePath path;
                 if ( listArgument.empty() )
+                {
                     path = ScreenshotLocalTime::makeDefaultPathNow();
+                }
                 else
                 {
                     const expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );

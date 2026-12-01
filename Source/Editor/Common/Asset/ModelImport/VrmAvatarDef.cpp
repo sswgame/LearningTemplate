@@ -981,7 +981,9 @@ namespace sw::editor
                 auto flush           = [&]()
                 {
                     if ( current._listBone.size() >= 2 )
+                    {
                         inoutListChain.push_back( current );
+                    }
                     else if ( current._listBone.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> ignoredBuilder;

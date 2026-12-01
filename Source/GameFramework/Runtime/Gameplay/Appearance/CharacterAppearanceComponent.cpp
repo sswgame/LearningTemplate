@@ -237,8 +237,10 @@ namespace sw
                 GameObject* const   pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, asset.view(), SpawnLifetime::Derived, partName.c_str() ) : nullptr;
                 // 같은 메시를 머티리얼만 달리한 변형(`material` · `<MaterialVariant>`)이다.
                 if ( pObject != nullptr && material.empty() == false )
+                {
                     forEachMesh( *pObject, [&material]( MeshComponent& mesh )
                     { mesh.setMaterialPath( material.view() ); } );
+                }
                 return pObject;
             }
 
@@ -376,8 +378,10 @@ namespace sw
             _surface.update( context.getDeltaTime().count() ); // 감쇠한다. 바뀐 프레임에만 머티리얼로 올라간다
             // 부품은 다른 오브젝트의 메시라 머티리얼 올리기는 틱 뒤(같은 프레임)에 한다.
             if ( _surfaceAppliedRevision != _surface.getRevision() )
+            {
                 context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& self, GameObjectManager& manager )
                 { self.applySurface( manager, false ); } );
+            }
         }
         if ( _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE )
             return; // 베이크한 메시를 기다리거나(`waitMeshAssembly`) 걸기가 틱 뒤로 예약됐다 — 걸기 전의 원본 내용 id 는 0 이라 낡음으로 보이면 조립을 끝없이 다시 한다
@@ -810,8 +814,10 @@ namespace sw
         }
         GameObject* pObject = manager.resolveGameObject( spawned._object );
         if ( pObject != nullptr )
+        {
             CharacterAppearanceComponentInternal::forEachMesh( *pObject, [&func]( MeshComponent& mesh )
             { func( mesh, mesh.getSectionName() ); } ); // 합치지 않은 부품은 주 메시 · 구간 컴포넌트가 원본 구간 이름을 그대로 가진다(`applyPartSections`)
+        }
     }
 
     bool CharacterAppearanceComponent::isMergedPart( const ResolvedPart& part, int32 partIndex ) const
@@ -1120,8 +1126,10 @@ namespace sw
         AppearanceSelectionReport report;
         AppearanceSelection::applySelection( database, _selection, base, nullptr, outSpec, report );
         if ( report.isClean() == false )
+        {
             SW_LOG_WARNING_ID( "CharacterAppearance.SelectedAppearanceBaseDropped", "Selected appearance on base '%#' dropped %# values, clamped %# and reset %# slots to their defaults", presetID.c_str(),
                                static_cast<uint32>( report._listDroppedParameter.size() ), static_cast<uint32>( report._listClampedParameter.size() ), static_cast<uint32>( report._listSlotFallback.size() ) );
+        }
         return true;
     }
 
@@ -1181,9 +1189,7 @@ namespace sw
                 listValue.push_back( BodyShapeValue{ proportion._name, proportion._value } );
         }
         if ( bHasShapes == false && listValue.empty() == false )
-        {
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceDrivesBodyShape", "Appearance '%#' drives %# body shape axes but its body part has no 'bodyShapes' - the sliders do nothing", _presetID.c_str(), static_cast<uint32>( listValue.size() ) );
-        }
         _footLift = 0.0f;
         if ( _bodyShapeSet != nullptr )
         {
@@ -1361,7 +1367,9 @@ namespace sw
             if ( matched < 0 || bAlive == false )
             {
                 if ( spawned._bMerged == SW_TRUE )
+                {
                     retireMergedPart( manager, spawned );
+                }
                 else if ( pObject != nullptr && releaseDetachedPart( *pObject, spawned, listDetachEvent ) )
                 {
                     VectorUtil::removeIf( _listReleasedPart, [&manager]( const ReleasedPart& released )
@@ -1369,7 +1377,9 @@ namespace sw
                     _listReleasedPart.push_back( ReleasedPart{ spawned._object, spawned._partName, spawned._asset, spawned._material, float4x4::Identity } ); // 놓은 차례가 정체다
                 }
                 else if ( pObject != nullptr )
+                {
                     retirePart( manager, *pObject, spawned, true ); // 바꾼 무기는 쉬게 해 두고 다른 캐릭터가 꺼내 쓴다
+                }
                 continue;
             }
             listPartCovered[static_cast<size_t>( matched )] = SW_TRUE;
@@ -1551,8 +1561,10 @@ namespace sw
         using Internal     = CharacterAppearanceComponentInternal;
         GameObject* pOwner = getOwner();
         if ( pOwner != nullptr )
+        {
             Internal::forEachMesh( *pOwner, [this]( MeshComponent& mesh )
             { mesh.setVisible( _bPartsVisible ); } );
+        }
         for ( SpawnedPart& spawned : _listSpawnedPart )
         {
             // 숨기는 칸의 부품은 몸이 보여도 숨긴다(1인칭의 머리 · 손 무기).
@@ -1776,8 +1788,10 @@ namespace sw
         {
             GameObject* pObject = manager.resolveGameObject( spawned._object );
             if ( pObject != nullptr && isAwaitingFit( spawned ) )
+            {
                 CharacterAppearanceComponentInternal::forEachMesh( *pObject, []( MeshComponent& mesh )
                 { mesh.setVisible( false ); } );
+            }
         }
     }
 
@@ -2016,7 +2030,9 @@ namespace sw
             ++_fitResultRevision;
         }
         else if ( job._bBakeBuilt )
+        {
             AppearanceBakedMeshCache::store( job._bakeKey, job._listBaked, job._listSource, job._listSourceContent );
+        }
         if ( job._bMergeBuilt )
             AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent );
         // 합친 메시가 있으면 몸 유닛에 건다. 합치지 못했으면(오류는 워커가 남겼다) 몸 원본만 그려지고 아래 부품별 길로 간다.

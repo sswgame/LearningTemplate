@@ -472,9 +472,13 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TargetObject" ) );
         string targetName;
         if ( node._target.isValid() == false )
+        {
             ImGui::TextDisabled( "(the object that owns this circuit)" );
+        }
         else if ( _session.findObjectName( node._target, targetName ) )
+        {
             ImGui::Text( "%s", targetName.c_str() );
+        }
         else
         {
             StringBuilder<constant::buffer::kMax64> missing;

@@ -127,9 +127,7 @@ namespace sw
             io.value( entry._value );
         } );
         if ( io.isReading() && io.isOk() )
-        {
             restoreEntries( listEntry );
-        }
     }
 
 } // namespace sw

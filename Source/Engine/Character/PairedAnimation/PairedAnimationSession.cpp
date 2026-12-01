@@ -481,8 +481,10 @@ namespace sw
         // 창이 끝까지 열려 있었는데 목표에 없다 — 루트 모션을 뽑지 않거나 워핑이 애니메이터에 붙지 않았다. 조용히 넘기지 않는다.
         const bool bMissed = bCheckReached && pTarget != nullptr && pRoot != nullptr && ( pTarget->_position - pRoot->getWorldPosition() ).getLength() > kWarpReachToleranceMeters;
         if ( bMissed )
+        {
             SW_LOG_ERROR_ID( "PairedAnimation.PairedRoleDidNot", "'%#': paired role '%#' did not reach its warp target (is root motion extracted?)", PairedAnimationSessionInternal::findOwnerName( *pAnimator ).c_str(),
                              _def->getRoles()[roleIndex]._name.c_str() );
+        }
         pWarping->endWindow( PairedAnimationSessionInternal::getWarpTargetName(), role._pClip );
         pWarping->clearWarpTarget( PairedAnimationSessionInternal::getWarpTargetName() );
     }

@@ -115,8 +115,10 @@ namespace sw
                 if ( pPlayer == nullptr )
                     return;
                 if ( _motionTrace.empty() )
+                {
                     _motionTrace = "frame,dt,feetX,feetZ,lookYaw,bodyX,bodyY,bodyZ,bodyYaw,pelvisX,pelvisY,pelvisZ,spineX,spineY,spineZ,handRX,handRY,handRZ,handLX,handLY,handLZ,"
                                    "camX,camY,camZ,camYaw,viewGunX,viewGunY,viewGunZ,bodyGunX,bodyGunY,bodyGunZ,enemyX,enemyZ,state\n";
+                }
                 static constexpr const utf8* kArrBone[4] = { "pelvis", "spine_03", "hand_r", "hand_l" };
                 float3                       arrBone[4]{};
                 float3                       body{};

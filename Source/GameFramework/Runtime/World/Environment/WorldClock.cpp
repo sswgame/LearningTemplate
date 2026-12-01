@@ -229,9 +229,7 @@ namespace sw
         io.reflected( *this );                                              // 하한 · 깃발은 칸의 `PROPERTY( Min · Max )` 가 지킨다(판 · 칸 배치는 리플렉션 머리)
         io.check( _secondOfDay < _settings._dayLengthSeconds.toSeconds() ); // 칸 사이 검사 — 하루 길이는 설정이다
         if ( io.isReading() )
-        {
             _eventBuffer.clear();
-        }
     }
 
 } // namespace sw

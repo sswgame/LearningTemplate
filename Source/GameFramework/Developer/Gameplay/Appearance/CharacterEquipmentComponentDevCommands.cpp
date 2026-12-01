@@ -153,7 +153,9 @@ namespace sw
                 const size_t valueSize = listArgument.size() - 3;
                 bool         bRead     = false;
                 if ( pParam->_kind == CustomizationKind::Slider )
+                {
                     bRead = valueSize == 1 && StringUtil::parseFloat( listArgument[3], value._number._x );
+                }
                 else if ( pParam->_kind == CustomizationKind::Color )
                 {
                     value._number._w = 1.0f;

@@ -401,7 +401,9 @@ namespace sw
                                          data._listConstantBuffer.size(), data._listResource.size() );
                     }
                     else
+                    {
                         return unexpected( makeHrError( "IDxcUtils::CreateReflection failed for DXIL", hr ) );
+                    }
                 }
 
                 return data;

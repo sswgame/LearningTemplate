@@ -150,8 +150,10 @@ namespace sw
         for ( const TextureHandle& handle : set._listHandle )
         {
             if ( handle.hasFailed() )
+            {
                 SW_LOG_ERROR_ONCE_FOR_ID( "SkinLayerBake.InputFailed", handle.getPath(), "Skin layer bake input '%#' could not be loaded (%#) - the skin layers are not baked",
                                           handle.getPath().c_str(), handle.getError().c_str() );
+            }
             bReady = bReady && handle.isReady();
         }
         return bReady;

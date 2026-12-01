@@ -102,13 +102,21 @@ namespace sw
         for ( XMLNode child = node.findChild(); bValid && child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Camp" ) )
+            {
                 bValid = Internal::readSite( child, context, region._camp ) && Internal::validateInside( region, region._camp._position, "camp", context );
+            }
             else if ( child.isNamed( "Beacon" ) )
+            {
                 bValid = Internal::readSite( child, context, region._beacon ) && Internal::validateInside( region, region._beacon._position, "beacon", context );
+            }
             else if ( child.isNamed( "Hall" ) )
+            {
                 bValid = Internal::readSpawn( child, context, region._listHallSpawn ) && Internal::validateInside( region, region._listHallSpawn.back()._position, "hall spawn", context );
+            }
             else if ( child.isNamed( "Boss" ) )
+            {
                 bValid = Internal::readSpawn( child, context, region._listBossSpawn ) && Internal::validateInside( region, region._listBossSpawn.back()._position, "boss spawn", context );
+            }
             else
             {
                 context.addError( "Adventure.RegionUnknownChild", "<Region id=\"%#\">: unknown child <%#>", pID, child.getName() );

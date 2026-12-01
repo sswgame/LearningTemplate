@@ -170,9 +170,7 @@ namespace sw
         const bool bRead = readState( archive );
         _pendingStateBytes.clear();
         if ( bRead == false )
-        {
             SW_LOG_WARNING_ID( "VoxelPlayer.SavedPlayerStateDoes", "[Voxel] the saved player state does not match this build - starting at the spawn" );
-        }
     }
 
     void VoxelPlayerComponent::onTick( TickContext& context )

@@ -99,8 +99,10 @@ namespace sw
         }
         // 로그는 잠금을 놓은 뒤 남긴다(잠금은 잎 잠금, 결정 5-3).
         if ( setAsidePath.empty() == false )
+        {
             SW_LOG_WARNING_ID( "LocalDeviceKeyProvider.UnreadableKeyReplaced", "The local store key file could not be opened on this device/user - kept it as '%#' and made a new key (slots sealed with the old key read as WrongKey)",
                                setAsidePath.c_str() );
+        }
         if ( failure.has_value() == false )
             return true;
         SW_LOG_ERROR_ID( "LocalDeviceKeyProvider.KeyUnavailable", "%# (%#)", failure->message(), failure->detail() );

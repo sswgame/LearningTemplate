@@ -111,7 +111,9 @@ namespace sw
             {
                 GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 if ( pWindow == nullptr )
+                {
                     runner.recordFailure( step, "there is no window to send a message to" );
+                }
                 else if ( pWindow->sendFocusEvent( bFocused ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reason;

@@ -26,9 +26,7 @@ namespace sw
                 io.value( pose._position );
                 io.value( rotation );
                 if ( io.isReading() )
-                {
                     pose._rotation = quaternion( rotation );
-                }
                 io.value( pose._fieldOfViewY );
                 io.value( pose._orthoHeight );
                 io.value( pose._nearPlane );
@@ -267,7 +265,9 @@ namespace sw
             if ( overlay._source != source )
                 continue;
             if ( weight <= 0.0f )
+            {
                 _listPostProcessOverlay.erase( _listPostProcessOverlay.begin() + static_cast<ptrdiff_t>( index ) );
+            }
             else
             {
                 overlay._values = values;
@@ -362,9 +362,7 @@ namespace sw
         // 읽기는 임시에 다 받고 끝까지 맞을 때만 바꾼다 — 반쯤 읽은 스택을 남기지 않는다.
         vector<Layer> restoredLayer;
         if ( io.isReading() )
-        {
             restoredLayer.resize( layerCount );
-        }
         for ( Layer& layer : io.isWriting() ? _listLayer : restoredLayer )
         {
             hashed_string id = layer._def._id;

@@ -155,21 +155,37 @@ namespace sw
             switch ( data._type )
             {
                 case BehaviorNodeKind::Selector:
+                {
                     return _tree.addSelector( parent, name.c_str(), data._params.find<BehaviorSelectorParams>()->_bReactive );
+                }
                 case BehaviorNodeKind::Sequence:
+                {
                     return _tree.addSequence( parent, name.c_str() );
+                }
                 case BehaviorNodeKind::Inverter:
+                {
                     return _tree.addInverter( parent );
+                }
                 case BehaviorNodeKind::ForceSuccess:
+                {
                     return _tree.addForceSuccess( parent );
+                }
                 case BehaviorNodeKind::Repeat:
+                {
                     return _tree.addRepeat( parent, data._params.find<BehaviorRepeatParams>()->_count );
+                }
                 case BehaviorNodeKind::Cooldown:
+                {
                     return _tree.addCooldown( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
+                }
                 case BehaviorNodeKind::TimeLimit:
+                {
                     return _tree.addTimeLimit( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
+                }
                 case BehaviorNodeKind::Wait:
+                {
                     return _tree.addWait( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
+                }
                 case BehaviorNodeKind::MoveTo:
                 {
                     const BehaviorMoveToParams* pParams = data._params.find<BehaviorMoveToParams>();
@@ -201,7 +217,9 @@ namespace sw
                     break;
                 }
                 case BehaviorNodeKind::SubTree:
+                {
                     return _tree.addSubTreeSlot( parent, name.c_str(), hashed_string( data._params.find<BehaviorSubTreeParams>()->_slot ) );
+                }
             }
             inoutbValid = false;
             return unexpected( Error{ ErrorKind::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
@@ -326,9 +344,7 @@ namespace sw
         inoutData._name      = string( node.getAttributeText( "name" ) );
         const InstancedStruct defaults( *inoutData._params.getOps() );
         if ( type != BehaviorNodeKind::Action )
-        {
             return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, { "id", "name" } );
-        }
         bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, {}, &Internal::isNotTaskField );
         const ActionEntry* const pEntry = ActionRegistry::find( inoutData._params.find<BehaviorActionParams>()->_task );
         if ( pEntry != nullptr )

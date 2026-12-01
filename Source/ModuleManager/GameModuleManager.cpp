@@ -217,9 +217,7 @@ namespace sw
         // 들어가는 태스크를 놓쳐 언로드 뒤 해제된 코드를 실행한다. 그래서 영구 태스크는 두지 않는 것이 계약이다(엔진 소스에는 없다). 있으면 대기의
         // 주기 진단이 도는 태스크 이름과 함께 드러낸다.
         if ( engine::isEveryEngineSubsystemBound() )
-        {
             engine::getSubsystem<TaskSubsystem>().waitAll( "GameModuleManager::flushRenderWorkers" );
-        }
     }
 
     void GameModuleManager::onGameReloadFault( uint32 faultCode )
@@ -446,9 +444,7 @@ namespace sw
             (void)outScope.bind( pKitLocator );
         // 호스트 전용 서비스 — 에디터 모듈만 찾는다(게임 모듈의 범위에는 걸지 않는다).
         if ( bGameModule == false )
-        {
             (void)outScope.bind( getModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 이 매니저의 멤버라 직접 건다
-        }
     }
 
     void GameModuleManager::relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const

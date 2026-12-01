@@ -52,9 +52,7 @@ namespace sw
     void FarmField::serializeTile( StateIO& io, FarmTile& tile ) const
     {
         if ( io.isReading() )
-        {
             tile = FarmTile{};
-        }
         io.value( tile._cropID );
         io.value( tile._growth );
         uint8 flags = static_cast<uint8>( ( tile._bTilled != SW_FALSE ? 1u : 0u ) | ( tile._bWatered != SW_FALSE ? 2u : 0u ) |

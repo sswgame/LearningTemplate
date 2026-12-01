@@ -456,7 +456,9 @@ namespace sw
             }
             size_t decoded{ rawSize };
             if ( pCodec == nullptr )
+            {
                 Memory::copy( pRaw, pStored, rawSize );
+            }
             else if ( pCodec->decompress( pStored, storedSize, pRaw, rawSize, decoded ) == false || decoded != rawSize )
             {
                 SW_LOG_ERROR_ID( "PackReader.DecompressionFailedEntryPack", "Decompression failed for block %# of an entry in pack: %#", static_cast<uint64>( plan._firstBlockIndex + ordinal ), packPath );

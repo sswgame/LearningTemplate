@@ -169,17 +169,11 @@ namespace sw::editor
             if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
             {
                 if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
-                {
                     drawSelfTestTab();
-                }
                 if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
-                {
                     drawScenarioTab();
-                }
                 if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
-                {
                     drawUnitTestTab();
-                }
             }
         }
     }

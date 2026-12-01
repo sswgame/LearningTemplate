@@ -530,13 +530,19 @@ namespace sw
             switch ( feature )
             {
                 case RHIDeviceFeature::IndirectFirstInstance:
+                {
                     outName = WGPUFeatureName_IndirectFirstInstance;
                     return true;
+                }
                 case RHIDeviceFeature::Float32Filterable:
+                {
                     outName = WGPUFeatureName_Float32Filterable;
                     return true;
+                }
                 case RHIDeviceFeature::IndependentBlend:
+                {
                     return false;
+                }
                 // 셰이더 기능은 SPIR-V capability 의 짝이다. WebGPU 셰이더 꾸러미는 그 대조를 받지 않는다(`RHICapabilities::_deviceFeatures` 는 모두 켠 것으로 둔다).
                 case RHIDeviceFeature::ShaderGeometry:
                 case RHIDeviceFeature::ShaderTessellation:
@@ -581,7 +587,9 @@ namespace sw
                 case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
                 case RHIDeviceFeature::VulkanMemoryModel:
                 case RHIDeviceFeature::BufferDeviceAddress:
+                {
                     return false;
+                }
             }
             return false;
         };

@@ -100,8 +100,10 @@ namespace sw
         if ( format == RHIFormat::Unknown )
             return false;
         if ( _bMismatchLogged.exchange( 1 ) == 0 )
+        {
             SW_LOG_WARNING_ID( "FrameRenderer.PresentCaptureSkippedOutput", "Present capture skipped - the output render target (%#x%#, format %#) does not match the capture (%#x%#, format %#)",
                                width, height, static_cast<uint32>( format ), _texture._width, _texture._height, static_cast<uint32>( _format ) );
+        }
         return false;
     }
 

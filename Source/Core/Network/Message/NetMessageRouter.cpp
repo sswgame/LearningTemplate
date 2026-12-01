@@ -744,8 +744,10 @@ namespace sw
             return;
         }
         if ( _unclaimedNotificationCount == 0 )
+        {
             SW_LOG_ERROR_ID( "Net.RouterUnclaimedNotification", "NetMessageRouter: a delivery notice of message kind 0x%02x has no handler - the sender did not register (getNotifiedKindMask); further ones are only counted",
                              static_cast<int32>( notification._kind ) );
+        }
         ++_unclaimedNotificationCount;
     }
 

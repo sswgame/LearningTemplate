@@ -46,55 +46,37 @@ namespace sw
         using Internal = NavMeshSettingsInternal;
         // 영역과 에이전트 종류는 데이터가 선언한다 — 비었다고 코드가 "Default" 를 지어 채우지 않는다.
         if ( _listArea.empty() || _listAgentType.empty() )
-        {
             context.addError( "NavMeshSettings.NavigationSettingsNeedLeast", "Navigation settings need at least one area and one agent type (%# areas, %# agent types declared)", _listArea.size(), _listAgentType.size() );
-        }
         if ( _listArea.size() > NavigationConstant::kMaxAreaCount )
-        {
             context.addError( "NavMeshSettings.NavigationSettingsDeclareAreas", "Navigation settings declare %# areas - at most %# are supported", _listArea.size(), NavigationConstant::kMaxAreaCount );
-        }
         if ( _maxConcurrentTileBakeCount == 0 || _obstacleMoveThreshold < 0.0f || _maxPathRequestsPerUpdate == 0 )
-        {
             context.addError( "NavMeshSettings.NavigationSettingsNeedLeast2", "Navigation settings need at least one concurrent tile build, a non-negative obstacle move threshold and at least one path request per update" );
-        }
         for ( size_t areaIndex = 0; areaIndex < _listArea.size(); ++areaIndex )
         {
             const NavAreaDef& area = _listArea[areaIndex];
             if ( area._name.empty() || area._cost < 1.0f )
-            {
                 context.addError( "NavMeshSettings.NavigationAreaNeedsName", "Navigation area %# needs a name and a cost of at least 1", areaIndex );
-            }
             for ( size_t otherIndex = areaIndex + 1; otherIndex < _listArea.size(); ++otherIndex )
             {
                 if ( _listArea[otherIndex]._name == area._name )
-                {
                     context.addError( "NavMeshSettings.NavigationAreaDeclaredTwice", "Navigation area '%#' is declared twice", area._name.c_str() );
-                }
             }
         }
         for ( size_t typeIndex = 0; typeIndex < _listAgentType.size(); ++typeIndex )
         {
             const NavAgentTypeDef& agentType = _listAgentType[typeIndex];
             if ( agentType._name.empty() )
-            {
                 context.addError( "NavMeshSettings.NavigationAgentTypeNo", "Navigation agent type %# has no name", typeIndex );
-            }
             if ( Internal::isAgentTypeInRange( agentType ) == false )
-            {
                 context.addError( "NavMeshSettings.NavigationAgentTypeValue", "Navigation agent type '%#' has a value out of range (radius, height, climb, slope, cell, tile, detail or crowd size)", agentType._name.c_str() );
-            }
             for ( size_t otherIndex = typeIndex + 1; otherIndex < _listAgentType.size(); ++otherIndex )
             {
                 if ( _listAgentType[otherIndex]._name == agentType._name )
-                {
                     context.addError( "NavMeshSettings.NavigationAgentTypeDeclared", "Navigation agent type '%#' is declared twice", agentType._name.c_str() );
-                }
             }
         }
         if ( _defaultAgentType.empty() == false && findAgentType( _defaultAgentType ) == nullptr )
-        {
             context.addError( "NavMeshSettings.NavigationDefaultAgentType", "Navigation default agent type '%#' is not declared", _defaultAgentType.c_str() );
-        }
     }
 
     const NavAgentTypeDef* NavMeshSettings::findAgentType( const hashed_string& name ) const

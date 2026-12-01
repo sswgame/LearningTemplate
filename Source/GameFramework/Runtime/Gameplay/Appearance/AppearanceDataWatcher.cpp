@@ -96,7 +96,9 @@ namespace sw
             const shared_ptr<FolderRead>            pRead    = std::move( _pRead );
             const expected<void, ValidationContext> reloaded = database.applyReloaded( pRead->_fresh, pRead->_bRead, pItemCatalog );
             if ( reloaded.has_value() )
+            {
                 SW_LOG_INFO_ID( "AppearanceDataWatcher.AppearanceDataReloaded", "Appearance data reloaded from '%#'", _folder.c_str() );
+            }
             else
             {
                 (void)reloaded.error().report();

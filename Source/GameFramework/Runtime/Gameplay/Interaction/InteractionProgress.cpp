@@ -227,9 +227,7 @@ namespace sw
         io.value( _skillCheckCountdown );
         io.check( _listParticipant.size() <= static_cast<size_t>( _config._maxParticipants ) ); // 칸 사이 검사 — 상한은 규칙이다
         if ( io.isReading() )
-        {
             _eventBuffer.clear();
-        }
     }
 
 } // namespace sw

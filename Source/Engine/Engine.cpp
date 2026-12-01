@@ -518,10 +518,12 @@ namespace sw
                 pTickScene->getObjectManager()->getCameraRegistry().setViewportSize( vpWidth, vpHeight );
             // 입력의 게임 화면도 같은 값이다(포인터 비율 · 가상 커서 영역). 창 안 위치는 주 출력이 그린 이미지의 위치다(ViewportTarget::_windowX · _windowY, 백버퍼면 0).
             if ( _pInputManager != nullptr )
+            {
                 _pInputManager->setGameViewRect( InputViewRect{
                     int2{          mainOutput._windowX,            mainOutput._windowY},
                     int2{static_cast<int32>( vpWidth ), static_cast<int32>( vpHeight )}
                 } );
+            }
             if ( _pSceneManager != nullptr && bTickScene )
             {
                 AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>();

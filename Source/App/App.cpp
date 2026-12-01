@@ -460,7 +460,9 @@ namespace sw
             _bShowWindowPending = SW_TRUE;
         }
         else
+        {
             splash.dismiss();
+        }
 
         if ( pRunningDevLayer != nullptr )
             pRunningDevLayer->logStartupPhases();

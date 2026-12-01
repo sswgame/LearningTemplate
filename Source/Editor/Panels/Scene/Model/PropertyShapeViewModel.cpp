@@ -158,40 +158,56 @@ namespace sw::editor
                 {
                     // 월드 행렬 그대로 — 쓰는 쪽이 로컬 공간에서 판정한다(지역 볼륨 `sampleInWorld`). 구 · 원기둥은 축마다 다른 배율이 타원이 된다.
                     if ( inoutValue._kind == PropertyShapeKind::Sphere )
+                    {
                         inoutValue._axisScale = scale;
+                    }
                     else if ( inoutValue._kind == PropertyShapeKind::Cylinder )
                     {
                         inoutValue._vectorScale = float3{ 1.0f, scale._y, 1.0f };
                         inoutValue._axisScale   = float3{ scale._x, 1.0f, scale._z };
                     }
                     else
+                    {
                         inoutValue._vectorScale = scale; // 점 목록 · 상자
+                    }
                     return;
                 }
                 const bool bPhysics2D = rule == PropertyShapeScaleRule::Physics2D;
                 switch ( inoutValue._kind )
                 {
                     case PropertyShapeKind::Box:
+                    {
                         inoutValue._vectorScale = float3{ scale._x, scale._y, bPhysics2D ? 1.0f : scale._z };
                         break;
+                    }
                     case PropertyShapeKind::Sphere:
+                    {
                         inoutValue._numberScale = bPhysics2D ? MathUtil::max( scale._x, scale._y ) : MathUtil::max( MathUtil::max( scale._x, scale._z ), scale._y );
                         break;
+                    }
                     case PropertyShapeKind::Circle:
+                    {
                         inoutValue._numberScale = bPhysics2D ? MathUtil::max( scale._x, scale._y ) : MathUtil::max( scale._x, scale._z );
                         break;
+                    }
                     case PropertyShapeKind::Capsule:
+                    {
                         inoutValue._numberScale = bPhysics2D ? scale._x : MathUtil::max( scale._x, scale._z );
                         inoutValue._rangeScale  = scale._y;
                         break;
+                    }
                     case PropertyShapeKind::Cylinder: // 반지름(x)은 캡슐처럼 max(X, Z), 반 높이(y)는 Y — 내비 장애물의 원기둥 식과 같다
+                    {
                         inoutValue._vectorScale = float3{ bPhysics2D ? scale._x : MathUtil::max( scale._x, scale._z ), scale._y, 1.0f };
                         break;
+                    }
                     case PropertyShapeKind::Cone:
                     case PropertyShapeKind::Arrow:
                     case PropertyShapeKind::Points:
                     case PropertyShapeKind::Rect: // 면광원 크기는 배율을 먹지 않는다(스폿 반경과 같다)
+                    {
                         break;
+                    }
                 }
             }
 
@@ -479,9 +495,11 @@ namespace sw::editor
                 if ( kind.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown Shape (Sphere, Box, Cone, Arrow, Circle, Capsule, Cylinder, Points, Rect)", prop._name.view() } );
                 if ( Internal::isValueTypeAccepted( *kind, prop ) == false )
+                {
                     return unexpected( Error{ ErrorKind::InvalidArgument,
                                               "Shape value type mismatch (Box/Arrow/Cylinder: float3 or float2, Cone: Radians, Points: vector<float3>, the others: float32 or the x of a float3/float2)",
                                               prop._name.view() } );
+                }
                 listKind.push_back( *kind );
             }
             PropertyShapeDecl decl{};
@@ -566,9 +584,11 @@ namespace sw::editor
                 const bool bFits         = rule.has_value() &&
                                    ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
                 if ( bFits == false || bScalable == false )
+                {
                     return unexpected( Error{ ErrorKind::InvalidArgument,
                                               "ShapeScale is None, Physics, Physics2D or Transform, not for Shape=Cone/Arrow; Transform is for Points/Box/Sphere/Cylinder, Points takes None or Transform",
                                               prop._name.view() } );
+                }
                 decl._scaleRule = *rule;
             }
             outListDecl.push_back( decl );

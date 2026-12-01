@@ -142,10 +142,14 @@ namespace sw::editor
     {
         const expected<void> attached = MultiplayerInspectorViewModelInternal::attachToSession( MultiplayerSessionViewModel::getSession() );
         if ( attached.has_value() )
+        {
             MultiplayerInspectorViewModelInternal::refreshTreeOrWarn( MultiplayerInspectorViewModelInternal::getInspector() );
+        }
         else
+        {
             SW_LOG_WARNING_ID( "MultiplayerInspector.InspectorCouldNotAttach", "Inspector could not attach to the session server: %#",
                                MultiplayerInspectorViewModelInternal::describeAttachFailure( attached.error() ) );
+        }
     }
 
     void MultiplayerInspectorViewModel::attachByAddress( string_view address, string_view token )

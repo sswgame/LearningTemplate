@@ -58,7 +58,9 @@ namespace sw
                         pRagdoll->applyHitReaction( *hit._bodyIndex, hit._direction * hit._impulse, hit._point );
                     }
                     else
+                    {
                         CharacterRayHit::deliverHit( *pObject, hit );
+                    }
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                     return string( builder.view() );

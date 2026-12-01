@@ -31,7 +31,9 @@ namespace sw::editor
                     selection.selectObject( pTarget, SelectionMode::Remove );
             }
             else if ( pTarget != nullptr )
+            {
                 selection.selectObject( pTarget, SelectionMode::Replace );
+            }
         }
         _listPending.clear();
     }

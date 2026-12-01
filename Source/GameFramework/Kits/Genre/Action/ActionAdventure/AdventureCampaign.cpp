@@ -125,7 +125,9 @@ namespace sw
             {
                 const int32 amount = static_cast<int32>( reward._value );
                 if ( reward._name == s_gold )
+                {
                     wallet.add( Wallet::getDefaultCurrency(), amount );
+                }
                 else if ( reward._name == s_heart )
                 {
                     for ( int32 index = 0; index < amount; ++index )
@@ -135,8 +137,10 @@ namespace sw
                     }
                 }
                 else
+                {
                     SW_LOG_WARNING_ID( "Adventure.UnknownReward", "Quest '%#' stage '%#' gives '%#', which the adventure does not know (gold, heart)", event._questID.c_str(), event._stageID.c_str(),
                                        reward._name.c_str() );
+                }
             }
         }
         return completedCount;

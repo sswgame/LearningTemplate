@@ -69,7 +69,9 @@ namespace sw
         writer.key( "aps" );
         writer.beginObject();
         if ( message.hasAlert() )
+        {
             PushPayloadUtil::writeAlert( writer, message, argumentCount );
+        }
         else
         {
             writer.key( "content-available" ); // 조용한 알림 — 앱이 깨어나 스스로 갱신한다

@@ -187,9 +187,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 FacialAnimationComponent* pFace = findFace( listArgument[0] );
                 if ( pFace == nullptr )
-                {
                     return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );
-                }
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) == false )
                 {
@@ -207,9 +205,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 FacialAnimationComponent* pFace = findFace( listArgument[0] );
                 if ( pFace == nullptr )
-                {
                     return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );
-                }
                 const bool                               bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );

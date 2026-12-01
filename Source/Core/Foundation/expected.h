@@ -215,7 +215,6 @@ namespace sw
         [[noreturn]] inline void failExpectedAccess( const utf8* pWhat )
         {
             SW_LOW_LEVEL_FATAL( "sw::expected: %s", pWhat );
-            std::abort();
         }
     } // namespace internal
 
@@ -319,9 +318,13 @@ namespace sw
             if ( this == &other )
                 return *this;
             if ( _bHasValue && other._bHasValue )
+            {
                 _storage._value = other._storage._value;
+            }
             else if ( _bHasValue == false && other._bHasValue == false )
+            {
                 _storage._error = other._storage._error;
+            }
             else
             {
                 destroy();
@@ -336,9 +339,13 @@ namespace sw
             if ( this == &other )
                 return *this;
             if ( _bHasValue && other._bHasValue )
+            {
                 _storage._value = std::move( other._storage._value );
+            }
             else if ( _bHasValue == false && other._bHasValue == false )
+            {
                 _storage._error = std::move( other._storage._error );
+            }
             else
             {
                 destroy();
@@ -576,7 +583,9 @@ namespace sw
                 return Result();
             }
             else
+            {
                 return Result( std::invoke( std::forward<F>( f ), std::forward<Self>( self )._storage._value ) );
+            }
         }
 
         template <typename Self, typename F>
@@ -772,7 +781,9 @@ namespace sw
                 return Result();
             }
             else
+            {
                 return Result( std::invoke( std::forward<F>( f ) ) );
+            }
         }
 
         /** @brief 실패면 `f( error )`(`expected<void, G>` 를 돌려줘야 한다), 성공이면 성공을 넘깁니다. */

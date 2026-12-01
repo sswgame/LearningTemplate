@@ -94,16 +94,22 @@ namespace
                 {
                     case FileWatcherAction::Removed:
                     case FileWatcherAction::RenamedOldName:
+                    {
                         _uniqueSetFile.erase( key );
                         break;
+                    }
                     case FileWatcherAction::Modified:
+                    {
                         ++_modifiedCount;
                         _uniqueSetFile.insert( key );
                         break;
+                    }
                     case FileWatcherAction::Added:
                     case FileWatcherAction::RenamedNewName:
+                    {
                         _uniqueSetFile.insert( key );
                         break;
+                    }
                 }
             }
         }

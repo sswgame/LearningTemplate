@@ -563,7 +563,9 @@ namespace sw
                 return readJSONSource( doc, bRead, origin );
             }
             case SerializeFormat::Binary:
+            {
                 return readCookedBinary( assetID );
+            }
         }
         return false;
     }

@@ -410,7 +410,9 @@ namespace sw::editor
                     // 패널 텍스처는 텍스처마다 한 번만 등록한다 — 번호는 텍스처의 파괴가 놓으므로, 다시 열 때마다 등록하면 텍스처가 사는 동안 번호가 쌓인다.
                     const auto it = _mapForeignSRV.find( slot._texture );
                     if ( it != _mapForeignSRV.end() )
+                    {
                         slot._srv = it->second;
+                    }
                     else if ( device.isTextureReadyToSample( slot._texture ) )
                     {
                         slot._srv = device.registerBindlessTexture( slot._texture );

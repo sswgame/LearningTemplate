@@ -358,9 +358,13 @@ namespace sw::editor
             const MeshModifierParamKind kind  = _listParamDef[index]._kind;
             const float3&               value = _listParamValue[index]._value;
             if ( MeshModifierInternal::isScalarKind( kind ) )
+            {
                 outListValue.push_back( float4{ value._x, 0.0f, 0.0f, 0.0f } );
+            }
             else if ( kind == MeshModifierParamKind::Vector3 )
+            {
                 outListValue.push_back( float4{ value._x, value._y, value._z, 0.0f } );
+            }
             else if ( kind == MeshModifierParamKind::Curve )
             {
                 float32 arrSample[kGPUCurveSampleCount];

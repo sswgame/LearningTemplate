@@ -111,7 +111,9 @@ namespace sw
                 listDeltaEntry.push_back( DeltaEntry{ chunk._tick, seconds } );
             }
             else if ( chunk._track == ReplayTrack::KeySnapshot )
+            {
                 listKey.push_back( KeyEntry{ chunk._tick, chunkIndex } );
+            }
             else if ( chunk._track == ReplayTrack::Restore )
             {
                 // 복원 표시는 그 틱에 찍은 키(`ReplayRecorder::captureRestorePoint`, 표시 바로 앞 덩이)로 돌아간다. 아직 덩이 차례 그대로인 키 목록의 뒤에서 찾는다.

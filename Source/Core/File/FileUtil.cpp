@@ -1111,7 +1111,9 @@ namespace sw
         bool                           bRemovedSelf = false;
         size_t                         removedCount = 0;
         if ( bRealFolder )
+        {
             removedCount = FileUtilInternal::removeTree( folder, bRemovedSelf );
+        }
         else
         {
             bRemovedSelf = PlatformFileSystem::removeEntry( folder );

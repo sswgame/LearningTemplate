@@ -152,21 +152,29 @@ namespace sw::editor
         switch ( content )
         {
             case InspectorContent::Single:
+            {
                 rules._scope = EditorPropertyGridScope::MainScene;
                 break;
+            }
             case InspectorContent::Multi:
+            {
                 rules._scope      = EditorPropertyGridScope::MainScene;
                 rules._bMultiEdit = SW_TRUE;
                 break;
+            }
             case InspectorContent::Preview:
+            {
                 rules._scope = EditorPropertyGridScope::FocusedPreview;
                 break;
+            }
             case InspectorContent::NothingSelected:
             case InspectorContent::NoActiveScene:
             case InspectorContent::SelectionGone:
             case InspectorContent::PreviewEmpty:
             case InspectorContent::ImportParams:
+            {
                 break;
+            }
         }
         return rules;
     }
@@ -416,8 +424,10 @@ namespace sw::editor
         {
             GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
             if ( pObject != nullptr )
+            {
                 PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Unparent GameObject", [pObject]()
                 { pObject->detachFromParent(); } );
+            }
         } );
     }
 
@@ -429,8 +439,10 @@ namespace sw::editor
             GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
             Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
             if ( pComp != nullptr )
+            {
                 PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Toggle Component Active", [pComp, bActive]()
                 { pComp->setActive( bActive ); } );
+            }
         } );
     }
 

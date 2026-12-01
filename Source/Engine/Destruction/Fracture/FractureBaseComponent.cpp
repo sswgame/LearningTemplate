@@ -1183,7 +1183,9 @@ namespace sw
             const bool              bAnchored  = pGroup != nullptr && pGroup->_bAnchored == SW_TRUE;
             const bool              bHasStatic = _listLeafStaticBody[leaf].isValid();
             if ( bAnchored && bHasStatic == false )
+            {
                 listCreate.push_back( leaf );
+            }
             else if ( bAnchored == false && bHasStatic )
             {
                 inoutListDestroy.push_back( _listLeafStaticBody[leaf] );

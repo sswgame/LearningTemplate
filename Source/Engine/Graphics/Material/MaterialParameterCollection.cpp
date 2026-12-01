@@ -24,14 +24,10 @@ namespace sw
             {
                 bBadName = bBadName || _listParameter[otherIndex]._name == _listParameter[index]._name;
                 if ( _listParameter[index]._global != MaterialGlobalSlot::None && _listParameter[otherIndex]._global == _listParameter[index]._global )
-                {
                     context.addError( "MaterialParameterCollection.GlobalRepeated", "'%#' and '%#' feed the same shader global", _listParameter[otherIndex]._name, _listParameter[index]._name );
-                }
             }
             if ( bBadName )
-            {
                 context.addError( "MaterialParameterCollection.BadName", "parameter %# has an empty or repeated name '%#'", index, _listParameter[index]._name );
-            }
         }
     }
 
@@ -120,7 +116,9 @@ namespace sw
             switch ( entry._global )
             {
                 case MaterialGlobalSlot::None:
+                {
                     break;
+                }
                 case MaterialGlobalSlot::Weather:
                 {
                     inoutGlobals._weather = entry._value;

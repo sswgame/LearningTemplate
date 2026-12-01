@@ -91,7 +91,9 @@ namespace sw
                         }
                     }
                     else if ( text.encoding_is_wchar == 0 && text.string.multi_byte != nullptr )
+                    {
                         (void)X11InputMethod::appendLocaleText( text.string.multi_byte, inserted ); // 틀린 바이트는 함수가 오류로 남겼다 — 그 앞까지만 조합 글이다
+                    }
                 }
                 const uint32 first = pCall->chg_first > 0 ? static_cast<uint32>( pCall->chg_first ) : 0;
                 const uint32 count = pCall->chg_length > 0 ? static_cast<uint32>( pCall->chg_length ) : 0;
@@ -251,7 +253,9 @@ namespace sw
             XFree( preedit );
         }
         else if ( bHasNothing )
+        {
             pContext = XCreateIC( pIM, XNInputStyle, kNothingStyle, XNClientWindow, static_cast<Window>( _clientWindow ), XNFocusWindow, static_cast<Window>( _focusWindow ), nullptr );
+        }
 
         if ( pContext == nullptr )
         {

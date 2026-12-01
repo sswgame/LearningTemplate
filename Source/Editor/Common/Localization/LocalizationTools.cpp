@@ -531,7 +531,9 @@ namespace sw
             }
         }
         else
+        {
             SW_LOG_ERROR_ID( "LocalizationTools.EngineDefaultAssetsNot", "Engine default assets are not loaded - the engine localization project is left out" );
+        }
         // 에디터 UI 문구 — 명령줄 도구는 에디터 범위 없이 돌므로 표를 직접 읽는다.
         editor::EditorDefaultAssets editorAssets;
         if ( editor::EditorDefaultAssets::load( editorAssets ) )
@@ -551,7 +553,9 @@ namespace sw
             }
         }
         else
+        {
             listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), localizationFolder ) ) );
+        }
 
         for ( const DiskPath& gameFolder : listGameFolder )
         {
@@ -681,7 +685,9 @@ namespace sw
                 outResult._bWritten = writer.saveAsset( outResult._gatherTablePath, gatherTable ) == editor::AssetWriteResult::Written;
             }
             else
+            {
                 outResult._bOutOfDate = true;
+            }
         }
 
         // 4) 번역 테이블. 해시 기록, 상태, 검사를 한다

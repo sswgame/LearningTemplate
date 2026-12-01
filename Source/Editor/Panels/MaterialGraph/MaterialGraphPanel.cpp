@@ -427,7 +427,9 @@ namespace sw::editor
             case MaterialGraphValueKind::Any:
             case MaterialGraphValueKind::String:
             case MaterialGraphValueKind::Invalid:
+            {
                 break;
+            }
         }
         if ( bChanged )
         {

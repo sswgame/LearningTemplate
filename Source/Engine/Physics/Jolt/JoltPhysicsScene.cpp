@@ -2348,9 +2348,7 @@ namespace sw
             quaternion rotationB{};
             record._anchorB = desc._anchorB;
             if ( getBodyTransform( desc._bodyB, positionB, rotationB ) )
-            {
                 record._anchorB = float3::transform( desc._anchorB - positionB, rotationB.inverse() );
-            }
         }
         JoltPhysicsSceneInternal::applyMotor( *pConstraint, desc._type, desc._motor );
         _system.AddConstraint( pConstraint );
@@ -2640,8 +2638,10 @@ namespace sw
             {
                 const float32 normalDotGravity = virtualCharacter.GetGroundNormal().Dot( gravity );
                 if ( normalDotGravity < 0.0f )
+                {
                     bodyInterface.AddImpulse( groundBodyID, -( virtualCharacter.GetMass() * normalDotGravity / gravity.Length() * deltaTime ) * gravity,
                                               virtualCharacter.GetGroundPosition() );
+                }
             }
         }
         PhysicsCharacterState3D& state = record._state;

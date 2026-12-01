@@ -86,7 +86,9 @@ namespace sw
                     pChild->setWorldTransform( world );
             }
             else
+            {
                 _listChild.pop_back();
+            }
         }
         detachFromParentImmediate();
         engine::getSubsystem<SceneTransformStorageSubsystem>().freeSlot( _transformSlot );
@@ -373,7 +375,9 @@ namespace sw
                                                           &parentPage._arrWorldPositionLwc[parentPageIndex] );
         }
         else
+        {
             SceneTransformStorageSubsystem::composeWorld( *_pTransformPage, getPageIndex(), nullptr, nullptr );
+        }
         _bIsTransformDirty.store( SW_FALSE, std::memory_order_relaxed );
         notifyWorldTransformUpdated();
     }

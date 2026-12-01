@@ -539,8 +539,10 @@ namespace sw
     {
         const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
         if ( pSnapshot == nullptr )
+        {
             reportFatalError( "TypeInfo %# has a parent but its inherited property list was not built - only TypeRegistry-owned types (rebuildDerivedCaches) can list inherited properties",
                               _fullyQualifiedName.c_str() );
+        }
         return *pSnapshot;
     }
 

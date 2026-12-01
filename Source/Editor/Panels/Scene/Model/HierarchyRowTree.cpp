@@ -81,9 +81,7 @@ namespace sw::editor
 
         // 1) 타입 문법 "t:ComponentName"
         if ( pFilter[0] == 't' && pFilter[1] == ':' )
-        {
             return HierarchyRowTreeInternal::typeMatchesFilter( pObject, string_view{ pFilter + 2 } );
-        }
 
         // 2) 태그 문법 "tag:TagName"
         if ( StringUtil::startsWith( pFilter, "tag:", TextCase::IgnoreCase ) )

@@ -284,9 +284,7 @@ namespace sw
         for ( JRPGMember& member : _listMember )
         {
             if ( io.isReading() )
-            {
                 member._equipment.initialize( *_pItemCatalog, _equipLayout, nullptr, nullptr );
-            }
             const size_t slotTotal = member._equipment.getSlots().size();
             uint32       slotCount = static_cast<uint32>( slotTotal );
             io.count( Inventory::kSlotStateMinBytes, slotCount );
@@ -308,9 +306,7 @@ namespace sw
             }
             // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다(레벨 칸은 안쪽 구조체라 그 형식의 손 검사를 여기서 한다)
             if ( io.isReading() && io.isOk() )
-            {
                 io.check( member.isStateValid( *_pCatalog ) && member._level.getXP() <= member._level.getTotalXP() );
-            }
         }
         if ( io.isWriting() || io.isOk() == false )
             return;

@@ -57,9 +57,7 @@ namespace sw
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
-                {
                     return DevCommandFailure::make( "no GPU pixel inspector in this process" );
-                }
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     pInspector->clearSelection();
@@ -127,9 +125,7 @@ namespace sw
                     return bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off";
                 }
                 if ( pProfiler->isEnabled() == false )
-                {
                     return DevCommandFailure::make( "the profiler is off - run gpu.timings on first" );
-                }
                 const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
                 for ( const GPUTimingRow& row : listRow )
                 {

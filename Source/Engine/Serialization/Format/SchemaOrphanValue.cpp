@@ -275,13 +275,21 @@ namespace sw
                 shape._wrapper->constructEmpty( pPropPointer );
             }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_string ) )
+            {
                 sw_placement_new( pPropPointer ) string();
+            }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
+            {
                 sw_placement_new( pPropPointer ) hashed_string();
+            }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) )
+            {
                 sw_placement_new( pPropPointer ) reflected_atomic<bool>();
+            }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_TagID ) )
+            {
                 sw_placement_new( pPropPointer ) TagID();
+            }
             else
             {
                 const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
@@ -312,13 +320,21 @@ namespace sw
                 shape._wrapper->destroyContainer( pPropPointer );
             }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_string ) )
+            {
                 std::destroy_at( static_cast<string*>( pPropPointer ) );
+            }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
+            {
                 std::destroy_at( static_cast<hashed_string*>( pPropPointer ) );
+            }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) )
+            {
                 std::destroy_at( static_cast<reflected_atomic<bool>*>( pPropPointer ) );
+            }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_TagID ) )
+            {
                 std::destroy_at( static_cast<TagID*>( pPropPointer ) );
+            }
             else
             {
                 const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
@@ -519,7 +535,9 @@ namespace sw
                     hashed_string( stripped.data(), static_cast<uint32>( stripped.size() ) );
             }
             else
+            {
                 *static_cast<string*>( pValuePointer ) = string( stripped );
+            }
             return true;
         }
 

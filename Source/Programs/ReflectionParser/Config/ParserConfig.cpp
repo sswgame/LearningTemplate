@@ -199,9 +199,11 @@ namespace sw
                     if ( sectionIt.value().is_object() == false || defaultsIt->is_object() == false )
                     {
                         if ( *defaultsIt != sectionIt.value() )
+                        {
                             SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults", "%#: '%#' differs from parser_config.defaults.json and is ignored - only parser_args.extra and "
                                                                                            "parser_args.force_include are local settings",
                                                localPath, section.c_str() );
+                        }
                         continue;
                     }
                     for ( auto keyIt = sectionIt.value().begin(); keyIt != sectionIt.value().end(); ++keyIt )

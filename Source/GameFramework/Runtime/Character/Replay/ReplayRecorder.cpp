@@ -172,8 +172,10 @@ namespace sw
                 continue;
             const uint32 oldestTick = ControlIntentHistory::computeOldestTick( track );
             if ( oldestTick != track._firstTick )
+            {
                 SW_LOG_WARNING_ID( "ControlIntentHistory.IntentTrackLostFirst", "Intent track '%#' lost its first %# tick(s) to the ring - a replay from the scene start will not match", track._pawnName.c_str(),
                                    oldestTick - track._firstTick );
+            }
             firstTick = MathUtil::min( firstTick, oldestTick );
             lastTick  = MathUtil::max( lastTick, track._lastTick );
         }

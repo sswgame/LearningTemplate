@@ -417,8 +417,10 @@ namespace sw
         }
         const uint64 handle = findRegisteredHandle( access, slot );
         if ( handle == 0 )
+        {
             SW_LOG_ERROR_ONCE_ID( "Renderer.GraphUnregisteredResource", "Render graph pass '%#' declared '%#' but nothing registered slot %# this frame - it gets no handle", _passName.c_str(),
                                   access._resource.c_str(), slot );
+        }
         return handle;
     }
 

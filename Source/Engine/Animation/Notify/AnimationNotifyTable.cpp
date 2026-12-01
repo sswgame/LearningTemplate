@@ -250,7 +250,9 @@ namespace sw
         for ( const AnimationNotifyParamDesc& def : listDef )
         {
             if ( node.hasAttribute( def._pName ) )
+            {
                 entry._listParam.push_back( AnimationNotifyTableInternal::readParam( node, def, reader ) );
+            }
             else if ( def._bRequired )
             {
                 fixed_string<constant::buffer::kMax512> message;
@@ -258,7 +260,9 @@ namespace sw
                 reader.addError( "Character.NotifyArgumentMissing", node, message );
             }
             else
+            {
                 entry._listParam.push_back( AnimationNotifyTableInternal::makeAbsentParam( def ) );
+            }
         }
         if ( findEntry( entry._notify ) != nullptr )
         {

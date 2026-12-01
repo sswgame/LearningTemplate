@@ -62,7 +62,9 @@ namespace sw::editor
         _lastError.clear();
         const expected<void> started = session.start( settings );
         if ( started.has_value() )
+        {
             (void)session.setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다
+        }
         else
         {
             StringBuilder<constant::buffer::kMax512> error;

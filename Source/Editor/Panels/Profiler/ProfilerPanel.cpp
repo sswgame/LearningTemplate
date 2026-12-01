@@ -261,17 +261,11 @@ namespace sw::editor
         if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "ProfilerTabs" ) )
         {
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "CPUScopes" ) ) )
-            {
                 drawScopeTab( ProfilerScopeKind::CPU );
-            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GPUPasses" ) ) )
-            {
                 drawScopeTab( ProfilerScopeKind::GPU );
-            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Counters" ) ) )
-            {
                 drawScopeTab( ProfilerScopeKind::Counter );
-            }
 #if !defined( SW_SHIPPING )
             const ImGuiTabItemFlags timelineFlags = _timeline.consumeTimelineTabRequest() ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
 #else
@@ -290,17 +284,11 @@ namespace sw::editor
                     drawCallTreeTab();
             }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "PerformanceScene" ) ) )
-            {
                 drawPerformanceTab();
-            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Memory" ) ) )
-            {
                 drawMemoryTab();
-            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GPUMemory" ) ) )
-            {
                 drawGPUMemoryTab();
-            }
         }
     }
 
@@ -341,7 +329,9 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "ResumeCapture" ) );
         }
         else if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Pause" ) } ) )
+        {
             _capture.pause();
+        }
         EditorAutomationMarks::record( "profiler.capture.pause" );
         EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize( "Pause on spike" ).x );
         bool bPauseOnSpike = _capture.isPauseOnSpike();
@@ -381,9 +371,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( TracyProfilerBackend::isCompiled() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenTracy" ) } ) )
-            {
                 _viewModel.openTracyViewer();
-            }
         }
         if ( _viewModel.getTracyError().empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", _viewModel.getTracyError().c_str() );
@@ -809,7 +797,9 @@ namespace sw::editor
                 ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "TotalAttachedComponents", TextArgumentList().addInteger( "componentCount", static_cast<int64>( stats._componentCount ) ) ).c_str() );
 
                 if ( stats._listRow.empty() )
+                {
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorProfiler", "NoComponents" ) );
+                }
                 else if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "CompDistributionTable", { { "Component Type" }, { "Active Instances" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
                 {
                     for ( const ProfilerComponentRow& row : stats._listRow )
@@ -895,7 +885,9 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "OutsideTrackerSwapChain", TextArgumentList().addText( "negative", bNegative ? "-" : "" ).addText( "bytesBuf", arrBytesBuffer.c_str() ) ).c_str() );
             }
             else
+            {
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "OutsideTrackerUnknownNoPerProcessDriverUsage" ) );
+            }
         }
     }
 

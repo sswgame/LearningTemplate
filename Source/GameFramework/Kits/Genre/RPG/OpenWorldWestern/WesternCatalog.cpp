@@ -59,11 +59,17 @@ namespace sw
                 StringUtil::forEachToken( sizes, XMLReadUtil::kListSeparators, [&]( string_view token )
                 {
                     if ( StringUtil::equals( token, string_view( "Small" ) ) )
+                    {
                         mask |= 1u << static_cast<uint32>( WesternAnimalSize::Small );
+                    }
                     else if ( StringUtil::equals( token, string_view( "Medium" ) ) )
+                    {
                         mask |= 1u << static_cast<uint32>( WesternAnimalSize::Medium );
+                    }
                     else if ( StringUtil::equals( token, string_view( "Large" ) ) )
+                    {
                         mask |= 1u << static_cast<uint32>( WesternAnimalSize::Large );
+                    }
                     else
                     {
                         context.addError( "WesternCatalog.HuntWeaponSizesUnknownSize", "<HuntWeapon sizes> has an unknown size '%#' (Small, Medium, Large)", token );

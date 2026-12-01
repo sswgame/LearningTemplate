@@ -106,7 +106,9 @@ namespace sw
                     reader.addError( "Character.FitLayerRepeated", child, message );
                 }
                 else
+                {
                     _listLayer.push_back( layer );
+                }
             }
             else if ( XMLNode::isSameName( pName, "Region" ) )
             {
@@ -126,7 +128,9 @@ namespace sw
                     reader.addError( "Character.FitRegionRepeated", child, message );
                 }
                 else
+                {
                     _listRegion.push_back( std::move( region ) );
+                }
             }
             else if ( XMLNode::isSameName( pName, "Profile" ) )
             {
@@ -141,7 +145,9 @@ namespace sw
                     reader.addError( "Character.FitProfileRepeated", child, message );
                 }
                 else
+                {
                     _listProfile.push_back( profile );
+                }
             }
             else if ( XMLNode::isSameName( pName, "Interaction" ) )
             {

@@ -385,7 +385,9 @@ namespace sw
                     return false;
                 optional<UnixMilliseconds> base;
                 if ( _kind == Kind::Score )
+                {
                     base = LeaderboardLogicInternal::computeScoreExpiryBase( *pBoard, periodID );
+                }
                 else
                 {
                     for ( const LeaderboardSeason& season : pBoard->_listSeason )
@@ -484,9 +486,7 @@ namespace sw
                     {
                         const ServiceStoreResult replayed = findReplayedValue( attempt, input, write._finalValue );
                         if ( replayed == ServiceStoreResult::Ok )
-                        {
                             return LeaderboardServiceResult{ LeaderboardResult::Ok }; // 이미 적용했다 — 그때의 값을 돌려준다
-                        }
                         if ( replayed != ServiceStoreResult::NotFound )
                             return write._result;
                     }
@@ -499,14 +499,14 @@ namespace sw
                     bool       bChanged = false;
                     write._finalValue   = Internal::applyUpdate( input._update, input._order, bHasOld, oldValue, input._value, bChanged );
                     if ( bChanged == false )
-                    {
                         return LeaderboardServiceResult{ LeaderboardResult::Ok }; // 더 좋지 않으므로 쓰지 않는다
-                    }
                     ServiceTransaction transaction;
                     transaction.put( *input._pTable, input._key, Internal::encodeScore( write._finalValue, input._now, input._displayName ), record._version );
                     if ( readResult == ServiceStoreResult::NotFound && input._expiryBase.has_value() ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
+                    {
                         transaction.put( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *input._expiryBase, input._key ),
                                                 ServiceRecord::kAnyVersion );
+                    }
                     ServiceStoreResult committed = ServiceStoreResult::Ok;
                     if ( bRecorded )
                     {
@@ -515,7 +515,9 @@ namespace sw
                         committed = ServiceIdempotency::commit( attempt, transaction, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), std::move( listReply ) );
                     }
                     else
+                    {
                         committed = attempt.commit( transaction );
+                    }
                     if ( committed == ServiceStoreResult::Conflict )
                         return nullopt;
                     if ( committed != ServiceStoreResult::Ok )
@@ -914,8 +916,10 @@ namespace sw
         if ( bValid == false || bSourceOk == false || bRewardOk == false || LeaderboardLogicInternal::isEverySeasonValid( definition ) == false )
         {
             if ( bRewardOk == false )
+            {
                 SW_LOG_ERROR_ID( "LeaderboardLogic.ClientSubmitBoardHasReward", "Leaderboard '%#' takes client-submitted scores and cannot pay season rewards - remove ClientSubmit or the Reward tiers",
                                  definition._boardID.c_str() );
+            }
             return false;
         }
         const bool bAlreadyRegistered = _boardCatalog.replace( definition ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)

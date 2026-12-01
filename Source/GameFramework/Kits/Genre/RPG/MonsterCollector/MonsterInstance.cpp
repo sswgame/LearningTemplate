@@ -65,9 +65,7 @@ namespace sw
     {
         io.reflected( *this );
         if ( io.isReading() && io.isOk() )
-        {
             io.check( isStateConsistent() ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
-        }
     }
 
     bool MonsterInstance::isStateConsistent() const

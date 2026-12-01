@@ -449,7 +449,9 @@ namespace sw
         int32            seat         = constant::invalid_index::kInt32;
         TurnRejectReason reason       = TurnRejectReason::UnknownRoom;
         if ( pRoom != nullptr && pRoom->_generation != body._generation )
+        {
             reason = TurnRejectReason::RoomClosed; // 같은 번호를 다시 쓴 방이다 — 지난 판의 늦은 행동은 닿지 않는다
+        }
         else if ( pRoom != nullptr )
         {
             for ( size_t index = 0; index < pRoom->_listSeat.size(); ++index )
@@ -458,15 +460,25 @@ namespace sw
                     seat = static_cast<int32>( index );
             }
             if ( seat < 0 )
+            {
                 reason = TurnRejectReason::UnknownRoom;
+            }
             else if ( pRoom->_bStarted == SW_FALSE )
+            {
                 reason = TurnRejectReason::NotStarted;
+            }
             else if ( pRoom->_bFinished != SW_FALSE )
+            {
                 reason = TurnRejectReason::RoomClosed;
+            }
             else if ( _pPolicy->isActionAllowed( *pRoom, seat, actionBuffer ) == false )
+            {
                 reason = seat != pRoom->_currentSeat ? TurnRejectReason::NotYourTurn : TurnRejectReason::InvalidAction;
+            }
             else if ( static_cast<int32>( pRoom->_listAction.size() ) >= _maxActionsPerRoom )
+            {
                 reason = TurnRejectReason::HistoryFull;
+            }
             else
             {
                 pRoom->_listAction.push_back( TurnAction{ actionBuffer, seat } );

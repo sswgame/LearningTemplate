@@ -108,9 +108,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
-                {
                     return DevCommandFailure::make( "reload.status: the reload tracker is not running in this host" );
-                }
                 const string_view option = listArgument.empty() ? string_view{} : string_view( listArgument[0] );
                 if ( option == "clear" )
                 {

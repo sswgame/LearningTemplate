@@ -131,12 +131,14 @@ namespace sw
             releasePhysics( physics );
             // 꺼진 동안의 충격(점프 · 발사 · 오르기)은 버린다 — 켜진 첫 걸음에 몰아 나가지 않는다(3D 와 같다). 시작 전 · 스트리밍이 붙잡은 동안의 것은 첫 걸음의 것이라 남긴다.
             if ( hasBegunPlay() && isActive() == false )
+            {
                 editCommand( []( CharacterCommand2D& command )
                 {
                     CharacterCommand2D kept{};
                     kept._moveVelocity = command._moveVelocity;
                     command            = kept;
                 } );
+            }
             return;
         }
         IPhysicsScene2D* pScene = physics.getScene2D();
@@ -247,7 +249,9 @@ namespace sw
             _airVelocity   = launch._x;
         }
         else if ( jumpSpeed > 0.0f )
+        {
             _verticalSpeed = jumpSpeed;
+        }
         // 오르기: 중력 · 공중 관성 없이 이동기가 준 속도만 쓴다. 이 스텝의 점프 · 발사는 매달림을 놓는 것이라 이긴다(3D 와 같다).
         const bool bClimb = _bFrameClimb == SW_TRUE && jumpSpeed <= 0.0f && bLaunched == false;
         if ( bClimb )
@@ -270,7 +274,9 @@ namespace sw
             _airVelocity   = 0.0f;
         }
         else if ( _state.isRiseBlocked( _verticalSpeed ) )
+        {
             _verticalSpeed = _state._velocity._y;
+        }
         // 결정: 바닥을 떠나는 스텝에 바닥이 실어 나르던 속도를 관성으로 잇는다(3D `CharacterControllerComponent` 와 같다 — 천장 판정 뒤에 둔다).
         const bool bLeftGround = _state._bGrounded == false && _state._carriedVelocity.getLengthSquared() > 0.0f;
         if ( bLeftGround )

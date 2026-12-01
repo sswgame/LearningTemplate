@@ -164,8 +164,10 @@ namespace sw::editor
         {
             const ImGuiTableSortSpecs* pSortState = ImGui::TableGetSortSpecs();
             if ( pSortState != nullptr && pSortState->SpecsCount > 0 )
+            {
                 model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortState->Specs[0].ColumnUserID ),
                                    pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending, listRow );
+            }
 
             const vector<ParkRidePreview>& listRide = model.getRides();
             for ( const uint32 rideIndex : listRow )

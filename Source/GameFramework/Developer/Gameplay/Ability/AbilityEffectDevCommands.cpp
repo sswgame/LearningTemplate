@@ -30,9 +30,7 @@ namespace sw
                 const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
                 AbilitySystemComponent* const  pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( key, *pManager ) : nullptr;
                 if ( pAbility == nullptr )
-                {
                     return DevCommandFailure::make( "ability.apply: no ability component in the active scene" );
-                }
                 AbilityEffectSpec effect = pAbility->makeOutgoingSpecByID( hashed_string( listArgument[0] ) );
                 if ( effect.isValid() == false )
                 {

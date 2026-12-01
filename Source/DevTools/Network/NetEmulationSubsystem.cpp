@@ -72,24 +72,16 @@ namespace sw
                 GameNetSessionSubsystem* const pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 NetEmulationSubsystem* const   pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
-                {
                     return "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
-                }
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
                 NetEmulationTransport* pEmulation = pTool->find( *pSession, 0 );
                 if ( pEmulation == nullptr )
-                {
                     return "net emulation: the session opened before the emulation was installed";
-                }
                 if ( listArgument.empty() )
-                {
                     return describeEmulation( *pEmulation );
-                }
                 const string& verb = listArgument[0];
                 if ( verb == "stats" )
-                {
                     return pTool->makeReport( *pSession ).makeLine();
-                }
                 if ( verb == "spike" )
                 {
                     float32    seconds                = 0.0f;

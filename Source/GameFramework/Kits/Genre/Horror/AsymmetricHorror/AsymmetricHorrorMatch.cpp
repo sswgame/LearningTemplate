@@ -1222,9 +1222,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-        {
             _match.initialize( bStarted == SW_TRUE ? makeMatchRules() : MatchRules{} );
-        }
         io.value( _match );
         io.value( _collapseRemaining ); // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
         if ( io.isOk() == false )
@@ -1461,9 +1459,7 @@ namespace sw
             float3 position = io.isWriting() ? _listHook[index] : float3{};
             io.value( position );
             if ( io.isReading() )
-            {
                 (void)addHook( position );
-            }
         }
         inoutPalletCount = static_cast<uint32>( _listPallet.size() );
         io.count( 13, inoutPalletCount );
@@ -1476,9 +1472,7 @@ namespace sw
             if ( io.check( state <= static_cast<uint8>( PalletState::Broken ) ) == false )
                 return;
             if ( io.isReading() )
-            {
                 _listPalletState[static_cast<size_t>( addPallet( position ) )] = static_cast<PalletState>( state );
-            }
         }
         uint32 lockerCount = static_cast<uint32>( _listLocker.size() );
         io.count( 16, lockerCount );
@@ -1489,9 +1483,7 @@ namespace sw
             io.value( position );
             io.value( occupant );
             if ( io.isReading() )
-            {
                 _listLockerOccupant[static_cast<size_t>( addLocker( position ) )] = occupant;
-            }
         }
         uint32 windowCount = static_cast<uint32>( _listWindow.size() );
         io.count( 20, windowCount );

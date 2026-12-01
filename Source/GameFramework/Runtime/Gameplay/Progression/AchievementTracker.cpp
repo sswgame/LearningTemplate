@@ -101,8 +101,10 @@ namespace sw
         _listUnlocked.push_back( achievement._id );
         SW_LOG_INFO_ID( "AchievementTracker.Unlocked", "Achievement unlocked: %# (%#)", achievement._name.c_str(), achievement._id.c_str() );
         if ( _pPlatform->unlockAchievement( achievement._id.c_str() ) == false )
+        {
             SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedUnlock", "Platform '%#' refused achievement '%#' - it stays unlocked here and is sent again on the next sync", _pPlatform->getStoreName(),
                                achievement._id.c_str() );
+        }
         _unlockMulticast.broadcast( achievement );
     }
 

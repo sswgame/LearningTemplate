@@ -194,22 +194,16 @@ namespace sw
             return;
         // 감독은 단계 · 웨이브 · 예산 · 산 스폰까지 잇는다. 적 모습은 복원 뒤 걷히고(`onViewsDespawned`) 감독 예산으로 섰던 것만 같은 스폰 id 로 다시 선다.
         if ( bPacing == SW_TRUE )
-        {
             io.value( _director );
-        }
         io.end();
     }
 
     void ShooterGameModeComponent::onStateRestored( bool bRestored )
     {
         if ( bRestored )
-        {
             SW_LOG_INFO_ID( "ShooterGameMode.ArenaStateRestoredKills", "[Shooter] arena state restored - %# kills, wave %#", _killCount, getWave() );
-        }
         else
-        {
             SW_LOG_WARNING_ID( "ShooterGameMode.SavedArenaStateDoes", "[Shooter] the saved arena state does not match this build - the current round goes on" );
-        }
     }
 
     void ShooterGameModeComponent::applyReloadedProfile()

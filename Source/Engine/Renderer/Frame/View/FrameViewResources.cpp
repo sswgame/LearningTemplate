@@ -497,8 +497,10 @@ namespace sw
         historyDesc._bIsRenderTarget   = SW_TRUE;
         historyDesc._bIsShaderResource = SW_TRUE;
         if ( output._texture == nullptr || history.ensure( *_pDevice, historyDesc, pDebugName ) == false )
+        {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateOutputHistory", "Failed to create '%#' (%#x%#, copy of '%#') - that pass does not accumulate on this view", pDebugName, output._width, output._height,
                                   outputName.c_str() );
+        }
     }
 
     void FrameViewResources::syncAttachmentHistories( FrameViewTarget& view )

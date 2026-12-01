@@ -187,9 +187,13 @@ namespace sw::editor
                     // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다 — 사본이 오래된 원본 위에 덮여 남의 일을 지우지 않게.
                     // 바뀜은 내용 해시로 본다 — 쓰기 시각은 체크아웃 · 복사가 내용과 따로 바꾸고, 같은 틱의 다시 쓰기는 시각이 같다.
                     if ( PathText::isSameDiskPath( entry._projectRoot, projectRoot.str() ) == false )
+                    {
                         entry._refusal = "it was written for another project";
+                    }
                     else if ( source.has_value() == false )
+                    {
                         entry._refusal = "the original scene is gone";
+                    }
                     else if ( entry._sourceID.empty() == false ) // 새 씬(원본 없음)은 견줄 원본이 없다 — 프로젝트만 본다
                     {
                         const uint64 currentHash = EditorAutosaveCommands::computeSourceHash( entry._sourceID );
@@ -335,8 +339,10 @@ namespace sw::editor
                                     state._pendingSourceID.empty() ? string( "Untitled" ) : state._pendingSourceID );
                 }
                 else
+                {
                     SW_LOG_INFO_ID( "EditorAutosaveCommands.RestoreAbandoned", "Autosave: the copy '%#' was not opened (cancelled or another scene opened) - it stays in Recovered Work",
                                     state._pendingSnapshotID );
+                }
                 state._pendingSnapshotID.clear();
                 state._pendingSourceID.clear();
                 state._pendingSlotFolder = {};

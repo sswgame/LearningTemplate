@@ -254,9 +254,11 @@ namespace sw
             if ( bPlaced == false )
             {
                 if ( bWarnedFull == false )
+                {
                     SW_LOG_WARNING_ID( "GPUMeshVertexPool.VertexPoolFullVertices",
                                        "The vertex pool is full (%# vertices, %# indices) - the remaining meshes are drawn with their own vertex and index buffers (they cannot join multi-draw).",
                                        maxVertexCount, kIndicesPerVertex * maxVertexCount );
+                }
                 bWarnedFull = true;
                 return;
             }

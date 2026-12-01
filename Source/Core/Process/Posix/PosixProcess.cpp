@@ -387,10 +387,14 @@ namespace sw
             if ( waitpid( childPid, &status, WNOHANG ) == 0 )
             {
                 if ( _releaseMode == ProcessReleaseMode::Terminate )
+                {
                     (void)terminate();
+                }
                 else
+                {
                     SW_LOG_WARNING_ID( "Process.WaitingOnRelease", "Releasing a running child (pid %#) - waiting for it to exit; call terminate() first or launch with ProcessReleaseMode::Terminate",
                                        static_cast<int32>( childPid ) );
+                }
                 pid_t reaped = 0;
                 do
                 {

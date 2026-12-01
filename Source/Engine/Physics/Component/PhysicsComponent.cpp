@@ -155,8 +155,10 @@ namespace sw
     {
         // 차례는 단계 버킷 안의 등록 차례다(바디 → 관절 → 캐릭터) — 컴포넌트마다 `onRegister` 에서 넣으므로 예전 단계 목록과 같은 차례다.
         if ( manager.getFixedStepTickList().addFunction( *this, group, getFixedStepPhase(), pFunction ) == false )
+        {
             SW_LOG_ERROR_ID( "PhysicsComponent.FixedStepTwice", "Physics component registered fixed step group %# twice - the later method is ignored",
                              static_cast<uint32>( group ) );
+        }
     }
 
     TickPhase PhysicsComponent::getFixedStepPhase() const

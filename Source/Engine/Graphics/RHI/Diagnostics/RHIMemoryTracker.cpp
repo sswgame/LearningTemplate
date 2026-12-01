@@ -162,7 +162,9 @@ namespace sw
 
         RHIMemoryKindStats& stat = _arrStat[kindIndex];
         if ( bytes == kRHIMemoryUnknownBytes )
+        {
             ++stat._unknownSizeCount;
+        }
         else
         {
             stat._liveBytes += bytes;

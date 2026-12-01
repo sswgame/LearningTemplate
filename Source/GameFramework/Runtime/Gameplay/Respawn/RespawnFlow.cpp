@@ -195,7 +195,9 @@ namespace sw
             }
             case RespawnPolicyKind::PlayerChoice:
             case RespawnPolicyKind::Count:
+            {
                 break;
+            }
         }
         return RespawnRequestResult::PolicyNotAllowed;
     }

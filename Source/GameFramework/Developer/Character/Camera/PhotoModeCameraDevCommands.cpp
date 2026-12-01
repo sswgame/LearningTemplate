@@ -69,9 +69,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 CameraDirectorComponent* pDirector = findDirector( true );
                 if ( pDirector == nullptr )
-                {
                     return "photo mode: already off";
-                }
                 pDirector->exitPhotoMode();
                 return "photo mode: off";
             }

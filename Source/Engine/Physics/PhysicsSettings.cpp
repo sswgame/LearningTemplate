@@ -19,100 +19,66 @@ namespace sw
     {
         // 채널 · 프로필 · 재질 표는 데이터가 정한다. 비었다고 코드가 `Default` 를 채우지 않는다 — 빈 표는 데이터 오류다.
         if ( _listChannel.empty() || _listProfile.empty() || _listMaterial.empty() )
-        {
             context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers", "Physics settings declare %# collision channels, %# collision profiles and %# materials - at least one of each is required", _listChannel.size(), _listProfile.size(), _listMaterial.size() );
-        }
         if ( _listProfile.size() > kMaxLayerCount || _listChannel.size() > kMaxChannelCount )
-        {
             context.addError( "PhysicsSettings.PhysicsSettingsDeclareLayers2", "Physics settings declare %# collision profiles and %# channels - at most %# of each are supported", _listProfile.size(), _listChannel.size(), kMaxLayerCount );
-        }
         if ( _subStepCount == 0 || _subStepCount2D == 0 )
-        {
             context.addError( "PhysicsSettings.PhysicsSettingsNeedPositive", "Physics settings need a positive fixed step, at least one step per frame and one 2D sub-step" );
-        }
         if ( _workerCount2D == 0 || _workerCount2D > kMaxWorkerCount2D )
-        {
             context.addError( "PhysicsSettings.PhysicsSettingsAskD", "Physics settings ask for %# 2D workers - use 1 to %#", _workerCount2D, kMaxWorkerCount2D );
-        }
         if ( _characterChunkCount == 0 || _characterChunkCount > kMaxCharacterChunkCount || _characterChunkTempBytes == 0 )
-        {
             context.addError( "PhysicsSettings.CharacterChunks", "Physics settings ask for %# character chunks of %# bytes - use 1 to %# chunks and a positive size", _characterChunkCount, _characterChunkTempBytes, kMaxCharacterChunkCount );
-        }
         // 3D 씬 용량은 데이터가 정한다 — 코드 기본값으로 채우지 않는다(감사 S-2).
         if ( _streamingFloorProbeDistance <= 0.0f )
-        {
             context.addError( "PhysicsSettings.StreamingFloorProbeMissing", "Physics settings need a positive _streamingFloorProbeDistance (%#) - the sweep that finds support under bodies over unloaded streaming cells", _streamingFloorProbeDistance );
-        }
         if ( _maxBodyCount == 0 || _maxBodyPairCount == 0 || _maxContactCount == 0 || _tempAllocatorBytes == 0 || _maxDebrisBodyCount == 0 )
-        {
             context.addError( "PhysicsSettings.PhysicsSettingsNeedCapacity", "Physics settings need positive _maxBodyCount (%#), _maxBodyPairCount (%#), _maxContactCount (%#), _tempAllocatorBytes (%#) and _maxDebrisBodyCount (%#)", _maxBodyCount, _maxBodyPairCount, _maxContactCount, _tempAllocatorBytes, _maxDebrisBodyCount );
-        }
         for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
         {
             const CollisionChannelDef& channel = _listChannel[channelIndex];
             if ( channel._name.empty() )
-            {
                 context.addError( "PhysicsSettings.CollisionChannelNoName", "Collision channel %# has no name", channelIndex );
-            }
             for ( size_t otherIndex = channelIndex + 1; otherIndex < _listChannel.size(); ++otherIndex )
             {
                 if ( _listChannel[otherIndex]._name == channel._name )
-                {
                     context.addError( "PhysicsSettings.CollisionChannelDeclaredTwice", "Collision channel '%#' is declared twice", channel._name.c_str() );
-                }
             }
         }
         for ( size_t profileIndex = 0; profileIndex < _listProfile.size(); ++profileIndex )
         {
             const CollisionProfileDef& profile = _listProfile[profileIndex];
             if ( profile._name.empty() )
-            {
                 context.addError( "PhysicsSettings.PhysicsLayerNoName", "Collision profile %# has no name", profileIndex );
-            }
             for ( size_t otherIndex = profileIndex + 1; otherIndex < _listProfile.size(); ++otherIndex )
             {
                 if ( _listProfile[otherIndex]._name == profile._name )
-                {
                     context.addError( "PhysicsSettings.PhysicsLayerDeclaredTwice", "Collision profile '%#' is declared twice", profile._name.c_str() );
-                }
             }
             const CollisionChannelDef* pObjectChannel = findChannel( profile._objectChannel );
             if ( pObjectChannel == nullptr || pObjectChannel->_kind != CollisionChannelKind::Object )
-            {
                 context.addError( "PhysicsSettings.ProfileObjectChannel", "Collision profile '%#' names '%#' as its object channel - it must be a declared object channel", profile._name.c_str(), profile._objectChannel.c_str() );
-            }
             for ( const CollisionResponseDef& response : profile._listResponse )
             {
                 if ( findChannel( response._channel ) == nullptr )
-                {
                     context.addError( "PhysicsSettings.PhysicsLayerCollidesUnknown", "Collision profile '%#' gives a response to unknown channel '%#'", profile._name.c_str(), response._channel.c_str() );
-                }
             }
         }
         if ( _listGroundQueryLayer.empty() )
-        {
             context.addError( "PhysicsSettings.GroundQueryLayersMissing", "PhysicsSettings _listGroundQueryLayer is empty - name the layers foot IK stands on (Default, Static)" );
-        }
         for ( const hashed_string& groundName : _listGroundQueryLayer )
         {
             if ( findLayerIndex( groundName ).has_value() == false )
-            {
                 context.addError( "PhysicsSettings.GroundQueryLayerUnknown", "PhysicsSettings _listGroundQueryLayer names unknown layer '%#'", groundName.c_str() );
-            }
         }
         for ( size_t materialIndex = 0; materialIndex < _listMaterial.size(); ++materialIndex )
         {
             const PhysicsMaterialDef& material = _listMaterial[materialIndex];
             if ( material._name.empty() )
-            {
                 context.addError( "PhysicsSettings.PhysicsMaterialNoName", "Physics material %# has no name", materialIndex );
-            }
             for ( size_t otherIndex = materialIndex + 1; otherIndex < _listMaterial.size(); ++otherIndex )
             {
                 if ( _listMaterial[otherIndex]._name == material._name )
-                {
                     context.addError( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "Physics material '%#' is declared twice", material._name.c_str() );
-                }
             }
         }
     }

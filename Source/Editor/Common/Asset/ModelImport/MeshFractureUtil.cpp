@@ -1001,15 +1001,19 @@ namespace sw::editor
             {
                 const float3 normal = ( listPoint[b] - listPoint[a] ).cross( listPoint[c] - listPoint[a] );
                 if ( normal.dot( listPoint[a] - inside ) < 0.0f )
+                {
                     inoutListFace.push_back( Face{
                         { a, c, b },
                         SW_TRUE
                     } );
+                }
                 else
+                {
                     inoutListFace.push_back( Face{
                         { a, b, c },
                         SW_TRUE
                     } );
+                }
             }
 
             /** @brief 점마다 보이는 면을 지우고, 지평선 모서리마다 그 점과 새 면을 잇습니다. */
@@ -1442,25 +1446,19 @@ namespace sw::editor
         using Build    = MeshFractureInternal;
         FractureAsset asset;
         if ( listMeshIndex.size() < 3 || listMeshIndex.size() % 3 != 0 )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has no triangles" } );
-        }
         // 자르기는 삼각형 목록(모서리마다 정점)으로 한다 — 아래 용접이 위치를 다시 맞춘다.
         vector<MeshVertex> listVertex;
         listVertex.reserve( listMeshIndex.size() );
         for ( const uint32 index : listMeshIndex )
         {
             if ( index >= listMeshVertex.size() )
-            {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has an index past its vertices" } );
-            }
             listVertex.push_back( listMeshVertex[index] );
         }
         const bool bProxy = fractureSettings._volume != FractureVolume::Mesh;
         if ( bProxy == false && isClosedWithinTolerance( listVertex ) == false )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh is not closed (every edge must be shared by exactly two triangles) - use \"volume\": \"bounds\" or \"hull\"" } );
-        }
 
         // 용접: 허용 오차 안의 위치를 한 점으로 맞춘다. 자르기는 위치가 비트까지 같아야 이웃 삼각형의 교점이 같다.
         vector<MeshVertex> listWelded( listVertex.begin(), listVertex.end() );
@@ -1469,9 +1467,7 @@ namespace sw::editor
         Build::pickVolume( listWelded, fractureSettings, bProxy, listVolume );
         float3 volumeCentroid{};
         if ( computeVolume( listVolume, volumeCentroid ) <= 0.0f )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has no volume to cut (it is flat)" } ); // 두께 0 인 대리 상자를 자르면 조각마다 열린 고리만 남는다
-        }
         vector<Triangle> listSource;
         vector<Triangle> listSurfaceSource;
         Build::makeTriangles( listVolume, MeshFractureInternal::kOuterTag, listSource );
@@ -1499,9 +1495,7 @@ namespace sw::editor
         Build::PieceSet pieces;
         cut.numberPieces( pieces );
         if ( pieces._listSiteOfPiece.empty() )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "no piece has volume" } );
-        }
         cut.linkPieces( pieces );
 
         vector<uint32> listLeafOrder;
@@ -1513,9 +1507,7 @@ namespace sw::editor
         cut.fillPieces( pieces, listLeafOrder, fractureSettings, bProxy, asset );
         const expected<void> valid = ValidationContext::validateToExpected( asset, {} );
         if ( valid.has_value() == false )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error().message() } );
-        }
         return asset;
     }
 } // namespace sw::editor

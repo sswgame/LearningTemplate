@@ -36,18 +36,26 @@ namespace sw
                     return false;
                 }
                 else if constexpr ( std::is_floating_point_v<T> )
+                {
                     out = from + ( to - from ) * static_cast<T>( alpha );
+                }
                 else if constexpr ( std::is_integral_v<T> )
                 {
                     const float64 mixed = static_cast<float64>( from ) + ( static_cast<float64>( to ) - static_cast<float64>( from ) ) * static_cast<float64>( alpha );
                     out                 = static_cast<T>( mixed < 0.0 ? mixed - 0.5 : mixed + 0.5 );
                 }
                 else if constexpr ( std::is_same_v<T, quaternion> )
+                {
                     out = quaternion::slerp( from, to, alpha );
+                }
                 else if constexpr ( std::is_same_v<T, Radians> )
+                {
                     out = from + ( to - from ) * alpha; // 감지 않는 직선 보간이다 — float32 각 칸이던 때와 같은 값(키가 정한 경로를 따른다)
+                }
                 else
+                {
                     out = T::lerp( from, to, alpha );
+                }
                 return true;
             }
 

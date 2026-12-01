@@ -237,10 +237,14 @@ namespace sw
                     job._passType         = passType;
                     job._readableRoleMask = info.getReadableRoleMask();
                     if ( makePassPSODesc( passType, nullptr, nullptr, job._desc ) )
+                    {
                         listJob.push_back( std::move( job ) );
+                    }
                     else
+                    {
                         SW_LOG_ERROR_ID( "FramePSOManager.EnginePSOPassCould", "Engine PSO for pass %# could not be created (shader '%#') - the pass draws nothing", passType,
                                          ( engineDefaultAssets.*info.getDefaultShader() ).c_str() );
+                    }
                     continue;
                 }
                 // 컬링 · 정렬은 간접 인자 버퍼 능력(_bGPUCulling)을, 애니메이션 · 모프는 구조버퍼 UAV(_bCompute)만 요구한다.

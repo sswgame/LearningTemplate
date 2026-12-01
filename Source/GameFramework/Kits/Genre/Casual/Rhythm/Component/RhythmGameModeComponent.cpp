@@ -93,14 +93,22 @@ namespace sw
         for ( const RhythmEvent& event : _listEvent )
         {
             if ( event._kind == RhythmEvent::Kind::Judged )
+            {
                 getSoundQueue().queueEvent( event._grade.empty() ? _missedSound : _judgedSound );
+            }
             else if ( event._kind == RhythmEvent::Kind::EmptyPress )
+            {
                 getSoundQueue().queueEvent( _emptyPressSound );
+            }
             else if ( event._kind == RhythmEvent::Kind::Cleared )
+            {
                 SW_LOG_INFO_ID( "Rhythm.Cleared", "[Rhythm] cleared - score %#, max combo %#, accuracy %#%%, rank '%#'", _session.getScore(), _session.getMaxCombo(), _session.computeAccuracy(),
                                 _session.computeRank().c_str() );
+            }
             else if ( event._kind == RhythmEvent::Kind::Failed )
+            {
                 SW_LOG_INFO_ID( "Rhythm.Failed", "[Rhythm] failed after %# of %# judgments", _session.getJudgedCount(), _pChart->getJudgmentCount() );
+            }
         }
     }
 

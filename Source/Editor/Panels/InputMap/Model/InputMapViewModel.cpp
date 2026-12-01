@@ -581,7 +581,9 @@ namespace sw::editor
             }
         }
         else if ( _pInputMap->rebindSlot( action, slot, bindIndex ) == false )
+        {
             return false;
+        }
         return recordCapturedBinding( action, bindIndex );
     }
 

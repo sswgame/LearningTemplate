@@ -38,9 +38,7 @@ namespace sw
                     return DevCommandFailure::make( "playground.online.shop: no offer catalog" );
                 const DataPath& shopDocument = pSession->getGameSettings()._onlineShopDocument;
                 if ( shopDocument.isSet() == false )
-                {
                     return "playground.online.shop: GameSettings onlineShopDocument is empty";
-                }
                 const UIScreenHandle handle = ShopScreen::open( *pUI, shopDocument.get(), *pProvider );
                 if ( ( handle != kInvalidUIScreenHandle ) == false )
                     return DevCommandFailure::make( "playground.online.shop: the shop document did not open" );

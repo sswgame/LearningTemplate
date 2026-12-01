@@ -72,18 +72,12 @@ namespace sw
         {
             const string& name = _listZone[index]._name;
             if ( name.empty() )
-            {
                 context.addError( "TimeZoneTable.EmptyName", "[Localization] Time zone #%# has an empty name", index );
-            }
             else if ( findZone( name ) != &_listZone[index] )
-            {
                 context.addError( "TimeZoneTable.DuplicateName", "[Localization] Time zone '%#' is listed twice", name.c_str() );
-            }
         }
         if ( findZone( "UTC" ) == nullptr )
-        {
             context.addError( "TimeZoneTable.MissingUTC", "[Localization] Time zone table has no 'UTC' row" );
-        }
     }
 
     const TimeZoneInfo* TimeZoneTable::findZone( string_view zoneName ) const

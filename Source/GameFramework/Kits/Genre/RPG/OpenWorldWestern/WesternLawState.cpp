@@ -230,9 +230,7 @@ namespace sw
             io.value( report._remaining );
             io.flag( report._bMasked );
             if ( io.isReading() )
-            {
                 io.check( _pCatalog->findCrime( report._crimeID ) != nullptr && _pCatalog->findRegion( report._regionID ) != nullptr );
-            }
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;

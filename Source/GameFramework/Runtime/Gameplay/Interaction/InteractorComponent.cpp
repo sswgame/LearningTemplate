@@ -437,7 +437,9 @@ namespace sw
                     InteractorComponentInternal::applyInteractionEffect( owner, *pEventDef, pEventDef->_startEffect, InteractorComponentInternal::makeSourceName( *pEventDef, "" ), pEventDef->_bEndStartEffect == SW_TRUE );
             }
             else if ( event == InteractionSessionEvent::StepCompleted )
+            {
                 ++_montageStep;
+            }
             const bool bStepStarts       = event == InteractionSessionEvent::Started || event == InteractionSessionEvent::StepCompleted;
             const bool bStartMontageStep = bStepStarts && pEventDef != nullptr && 0 <= _montageStep && _montageStep < static_cast<int32>( pEventDef->_listStep.size() );
             if ( bStartMontageStep )
@@ -525,7 +527,9 @@ namespace sw
         updatePrompt( manager );
         // 대상의 강조는 남의 컴포넌트라 틱 뒤(같은 프레임)에 맞춘다.
         if ( _highlightComponent != _focusComponent )
+        {
             context.deferPostTickOnComponent( *this, []( InteractorComponent& self, GameObjectManager& sceneManager )
             { self.syncHighlight( sceneManager ); } );
+        }
     }
 } // namespace sw

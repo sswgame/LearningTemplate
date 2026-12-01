@@ -265,9 +265,13 @@ namespace sw
                 SW_LOG_INFO_ID( "Hub.CardsTableClosed", "[Hub] the card table was cleared - sit down again for a new game" );
             }
             else if ( event._kind == TurnRelayEvent::Kind::Denied )
+            {
                 SW_LOG_WARNING_ID( "Hub.CardsNoSeat", "[Hub] no seat at the card tables (reason %#)", static_cast<int32>( event._reason ) );
+            }
             else if ( event._kind == TurnRelayEvent::Kind::ViewChanged && HubCardTurnPolicy::readSeatView( event._buffer, _view ) == false )
+            {
                 SW_LOG_ERROR_ID( "Hub.CardsViewUnreadable", "[Hub] the card table view from the server is unreadable (%# bytes) - the hand keeps its last state", static_cast<uint32>( event._buffer.size() ) );
+            }
         }
     }
 

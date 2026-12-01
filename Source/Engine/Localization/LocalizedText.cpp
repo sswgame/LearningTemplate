@@ -57,9 +57,13 @@ namespace sw
                 {
                     const utf8 character = body[index];
                     if ( character == kBegin )
+                    {
                         ++depth;
+                    }
                     else if ( character == kEnd && depth > 0 )
+                    {
                         --depth;
+                    }
                     else if ( character == kSeparator && depth == 0 )
                     {
                         outListField.push_back( body.substr( start, index - start ) );

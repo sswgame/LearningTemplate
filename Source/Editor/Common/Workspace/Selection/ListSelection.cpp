@@ -26,11 +26,13 @@ namespace sw::editor
         switch ( mode )
         {
             case SelectionMode::Replace:
+            {
                 _listIndex.clear();
                 _anchor = index;
                 _active = index;
                 _bRange = SW_TRUE;
                 return;
+            }
             case SelectionMode::Add:
             {
                 commitRange();
@@ -52,16 +54,22 @@ namespace sw::editor
                 return;
             }
             case SelectionMode::Toggle:
+            {
                 select( index, isSelected( index ) ? SelectionMode::Remove : SelectionMode::Add );
                 return;
+            }
             case SelectionMode::Extend:
+            {
                 _listIndex.clear();
                 extendTo( index );
                 return;
+            }
             case SelectionMode::ExtendAdd:
+            {
                 commitRange();
                 extendTo( index );
                 return;
+            }
         }
     }
 

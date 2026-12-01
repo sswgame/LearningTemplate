@@ -194,8 +194,10 @@ SW_TEST_CASE( BoundsCheckTest, EnumArray )
     { arrValue[BoundsCheckColor::Blue] = 7; } ) );
     SW_EXPECT_EQUAL( 7, arrValue[BoundsCheckColor::Blue] );
     if constexpr ( kAssertsAreActive )
+    {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
         { (void)&arrValue[BoundsCheckColor::Count]; } ) );
+    }
 }
 
 /**

@@ -41,13 +41,15 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 if ( listArgument[0] == "request" && listArgument.size() == 2 )
+                {
                     pFlow->requestFriend( *pSession, listArgument[1] );
+                }
                 else if ( listArgument[0] == "accept" && listArgument.size() == 1 )
+                {
                     pFlow->requestAcceptFriends( *pSession );
+                }
                 else if ( listArgument[0] == "list" && listArgument.size() == 1 )
                 {
                     if ( ( pFlow->getFriends().refresh() ) == false )
@@ -55,7 +57,9 @@ namespace sw
                     return "playground.online.friend: list sent";
                 }
                 else
+                {
                     return DevCommandFailure::invalidArguments();
+                }
                 return "playground.online.friend: sent";
             }
 
@@ -66,18 +70,20 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 TradeClient&  trade   = pSession->get<TradeClient>();
                 const uint64  tradeID = trade.getSnapshot()._tradeID;
                 const string& verb    = listArgument[0];
                 const bool    bAlone  = listArgument.size() == 1;
                 int32         amount  = 0;
                 if ( verb == "invite" && bAlone == false )
+                {
                     (void)trade.invite( listArgument[1] );
+                }
                 else if ( verb == "accept" && bAlone )
+                {
                     (void)trade.respond( tradeID, true );
+                }
                 else if ( verb == "offer" && bAlone == false && StringUtil::parseInt( listArgument[1], amount ) && amount >= 0 )
                 {
                     const string&    currency = pSession->getGameSettings()._onlineSoftCurrency;
@@ -89,13 +95,21 @@ namespace sw
                     (void)trade.setOffer( tradeID, listLeg );
                 }
                 else if ( verb == "lock" && bAlone )
+                {
                     (void)trade.lock( tradeID );
+                }
                 else if ( verb == "confirm" && bAlone )
+                {
                     (void)trade.confirm( tradeID );
+                }
                 else if ( verb == "cancel" && bAlone )
+                {
                     (void)trade.cancel( tradeID );
+                }
                 else
+                {
                     return DevCommandFailure::invalidArguments();
+                }
                 return "playground.online.trade: sent";
             }
 

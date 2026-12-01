@@ -345,14 +345,18 @@ namespace sw
                 switch ( taggedResult )
                 {
                     case FieldReadResult::Read:
+                    {
                         // 선언된 범위는 읽기 공통 끝에서 본다(JSON · XML 과 같다). 범위 밖 값은 성공으로 돌아오지 않는다.
                         // 읽기 실패 되돌리기는 읽기 전 값(검사한 적 없는 값)을 돌려놓을 뿐이라 보지 않는다(`SerializeContext::setRestoringValueBeforeRead`).
                         if ( context.isRestoringValueBeforeRead() )
                             return FieldReadResult::Read;
                         return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? FieldReadResult::Read : FieldReadResult::FieldFailed;
+                    }
                     case FieldReadResult::FieldFailed:
                     case FieldReadResult::ObjectRejected:
+                    {
                         return taggedResult;
+                    }
                 }
                 return FieldReadResult::ObjectRejected;
             }

@@ -1,7 +1,9 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/LinearAllocator.h"
 #include "Core/Memory/Memory.h"
@@ -195,7 +197,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
     constexpr uint32        kThreadCount     = 4;
     constexpr uint32        kBlocksPerThread = 200;
     sw::vector<std::thread> listWorker;
-    std::mutex              collectMutex;
+    sw::mutex               collectMutex;
     sw::vector<void*>       listAll;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
@@ -208,7 +210,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
                 listLocal.push_back( pool.allocate() );
             }
 
-            std::scoped_lock<std::mutex> lock{ collectMutex };
+            sw::ScopedLock<sw::mutex> lock{ collectMutex };
             for ( void* pBlock : listLocal )
             {
                 listAll.push_back( pBlock );

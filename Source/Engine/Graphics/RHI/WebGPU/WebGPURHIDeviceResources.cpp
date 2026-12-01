@@ -312,17 +312,27 @@ namespace sw
                 return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
             }
             case RHIBufferKind::Structured:
+            {
                 return uploadInitialContent(
                     createBufferOfKind( static_cast<uint64>( desc._elementSize ) * desc._elementCount, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
+            }
             case RHIBufferKind::Vertex:
+            {
                 return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, desc._pInitialData, "SW Vertex Buffer" );
+            }
             case RHIBufferKind::GPUVertex:
+            {
                 // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
                 return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
+            }
             case RHIBufferKind::Index:
+            {
                 return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, desc._pInitialData, "SW Index Buffer" );
+            }
             case RHIBufferKind::Readback:
+            {
                 return createBufferOfKind( static_cast<uint64>( desc._elementSize ) * desc._elementCount, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
+            }
         }
         return nullptr;
     }

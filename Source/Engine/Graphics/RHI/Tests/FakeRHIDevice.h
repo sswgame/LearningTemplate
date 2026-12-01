@@ -426,12 +426,16 @@ namespace sw::test
                     return constant._handle;
                 }
                 case RHIBufferKind::Structured:
+                {
                     ++_structuredCreateCount;
                     _lastStructuredElementCount = desc._elementCount;
                     return uploadInitialContent( makeBuffer(), desc );
+                }
                 case RHIBufferKind::GPUVertex:
+                {
                     ++_gpuVertexBufferCount;
                     return makeBuffer();
+                }
                 case RHIBufferKind::Index:
                 {
                     const uint8* const pBytes = static_cast<const uint8*>( desc._pInitialData );
@@ -440,7 +444,9 @@ namespace sw::test
                 }
                 case RHIBufferKind::Vertex:
                 case RHIBufferKind::Readback:
+                {
                     return makeBuffer();
+                }
             }
             return nullptr;
         }

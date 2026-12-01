@@ -441,9 +441,13 @@ namespace sw
         action._fromSlot  = slot;
         const int32 count = pCharacter->getBag().getSlot( slot )._count;
         if ( command == hashed_string( "ActUse" ) )
+        {
             action._kind = InventoryCommandKind::Use;
+        }
         else if ( command == hashed_string( "ActEquip" ) )
+        {
             action._kind = InventoryCommandKind::Equip;
+        }
         else
         {
             action._kind          = command == hashed_string( "ActSplit" ) ? InventoryCommandKind::Split : InventoryCommandKind::Drop;

@@ -527,9 +527,7 @@ namespace sw
         reloadIfLocal( accountID );
         reloadIfLocal( otherID );
         if ( _dependencies._pBus != nullptr )
-        {
             (void)SocialBus::kLinksTopic.publish( *_dependencies._pBus, SocialLinkChanged{ accountID, otherID } ); // 실패는 발행이 로그로 남겼다. 다른 서버는 다음 로그인에 다시 읽는다
-        }
 
         if ( decision._bNotifyOtherRequested == SW_TRUE )
             _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationKind::FriendRequested } );

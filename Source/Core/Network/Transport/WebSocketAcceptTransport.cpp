@@ -48,14 +48,20 @@ namespace sw
         {
             case ConnectionMode::Sniff:
             case ConnectionMode::Handshake:
+            {
                 if ( static_cast<int64>( connection->_pendingSend.size() ) + size > _maxQueuedSendBytes )
                     return StreamSendResult::QueueFull;
                 connection->_pendingSend.insert( connection->_pendingSend.end(), pData, pData + size );
                 return StreamSendResult::Queued;
+            }
             case ConnectionMode::WebSocket:
+            {
                 return sendFrameLocked( handle, WebSocketFrameKind::Binary, pData, size );
+            }
             case ConnectionMode::Raw:
+            {
                 break;
+            }
         }
         return _pInner->send( handle, pData, size );
     }
@@ -114,16 +120,22 @@ namespace sw
         switch ( connection->_mode )
         {
             case ConnectionMode::Raw:
+            {
                 _pHandler->onStreamReceived( handle, pData, size );
                 return;
+            }
             case ConnectionMode::WebSocket:
+            {
                 receiveFrames( handle, *connection, pData, size );
                 return;
+            }
             case ConnectionMode::Sniff:
             case ConnectionMode::Handshake:
+            {
                 connection->_handshake.insert( connection->_handshake.end(), pData, pData + size );
                 detectProtocol( handle, *connection );
                 return;
+            }
         }
     }
 
@@ -206,9 +218,11 @@ namespace sw
             {
                 case WebSocketFrameKind::Binary:
                 case WebSocketFrameKind::Continuation: // 조각난 이진 메시지 — 스트림이라 몸을 그대로 잇는다
+                {
                     if ( frame._payloadSize > 0 )
                         _pHandler->onStreamReceived( handle, frame._pPayload, frame._payloadSize );
                     break;
+                }
                 case WebSocketFrameKind::Ping:
                 {
                     ScopedLock<mutex> lock{ connection._sendMutex };
@@ -216,7 +230,9 @@ namespace sw
                     break;
                 }
                 case WebSocketFrameKind::Pong:
+                {
                     break;
+                }
                 case WebSocketFrameKind::Close:
                 {
                     // 저쪽이 닫는다 — 같은 코드로 답하고 닫는다(RFC 6455 5.5.1). 위 층은 안쪽의 닫힘 까닭을 받는다.

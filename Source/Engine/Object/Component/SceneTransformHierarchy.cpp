@@ -189,7 +189,9 @@ namespace sw
         // 스크래치는 배치가 시작하기 전(mergeQueuedDirtyRoots 의 짝)에 슬롯 수만큼 잡혀 있다. 여기서는 자기 칸만 만진다.
         const uint32 slot = engine::getParallelScratchSlot();
         if ( slot < _dirtyRootScratchCount )
+        {
             _pDirtyRootScratch[slot].push_back( pRoot );
+        }
         else
         {
             // 서비스가 묶이지 않은 곳(테스트 · 도구)은 직렬이라 본 목록에 바로 올린다.

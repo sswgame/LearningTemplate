@@ -113,9 +113,7 @@ namespace sw
         // 커서: 호버가 없으면 화살표. 화면이 커서를 숨기는 동안(잠금)은 입력 관리자가 적용을 미룬다.
         InputSubsystem* pInputManager = input.getInputManager();
         if ( pInputManager != nullptr )
-        {
             pInputManager->setCursorShape( pHoverTree != nullptr ? resolveCursorShape( *pHoverTree, pointer.getHoverPath() ) : CursorShape::Arrow );
-        }
 
         // 툴팁: 같은 주인 위에 머문 시간을 센다. 주인이 바뀌면 처음부터, 포인터 입력이 아니면 닫는다.
         const Widget*  pOwner  = pHoverTree != nullptr && bPointerMode ? findTooltipOwner( *pHoverTree, pointer.getHoverPath() ) : nullptr;

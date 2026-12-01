@@ -96,7 +96,9 @@ namespace sw
         while ( read( markup, offset, token ) )
         {
             if ( token._kind == MarkupTokenKind::OpenTag )
+            {
                 outListTag.emplace_back( token._name );
+            }
             else if ( token._kind == MarkupTokenKind::CloseTag )
             {
                 StringBuilder<constant::buffer::kMax64> closeTag;

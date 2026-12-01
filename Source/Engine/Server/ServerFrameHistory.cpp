@@ -65,10 +65,14 @@ namespace sw
             if ( room < 2 )
                 return false;
             if ( pSample == nullptr )
+            {
                 formatstring( pOutText + length, room, "ticks    : last %# of %# kept (oldest first)\n", take, count );
+            }
             else
+            {
                 formatstring( pOutText + length, room, "tick     : %# body_us=%# connections=%# dropped=%#\n", pSample->_tick, pSample->_bodyMicroseconds, pSample->_connectionCount,
                               pSample->_droppedTickTotal );
+            }
             length += static_cast<uint32>( StringUtil::strlen( pOutText + length ) );
             return true;
         };

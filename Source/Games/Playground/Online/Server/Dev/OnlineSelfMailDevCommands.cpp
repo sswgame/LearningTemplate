@@ -61,7 +61,9 @@ namespace sw
                     SW_LOG_INFO_ID( "Playground.OnlineSelfMailSent", "[Playground] self mail is stored" );
                 }
                 else if ( isCancelled() == false ) // 종료 중 취소는 오류가 아니다
+                {
                     SW_LOG_ERROR_ID( "Playground.OnlineSelfMailFailed", "[Playground] the self mail could not be written to the local server store" );
+                }
             }
 
         private:

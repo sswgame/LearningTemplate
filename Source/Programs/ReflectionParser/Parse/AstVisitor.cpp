@@ -230,9 +230,13 @@ namespace sw
                 self->markHeaderError( header );
             }
             else if ( bContainerMarker )
+            {
                 self->validateContainerMarker( marker, cursor );
+            }
             else
+            {
                 self->reportUnpairedMarker( marker, cursor );
+            }
             return CXChildVisit_Continue;
         }
 

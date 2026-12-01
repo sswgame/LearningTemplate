@@ -171,7 +171,9 @@ namespace sw
         {
             static_assert( std::is_arithmetic_v<TNumber> && std::is_same_v<TNumber, bool> == false, "a duration is made from a number" );
             if constexpr ( std::is_integral_v<TNumber> )
+            {
                 return Duration{ static_cast<int64>( value ) * unitNanoseconds };
+            }
             else
             {
                 const float64 nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );

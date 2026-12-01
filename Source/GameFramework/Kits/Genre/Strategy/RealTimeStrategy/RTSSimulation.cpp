@@ -36,9 +36,7 @@ namespace sw
                 uint64 packed = unitID.packed();
                 io.value( packed );
                 if ( io.isReading() )
-                {
                     unitID = RTSUnitID::fromPacked( packed );
-                }
             }
 
             static void serializeOrder( StateIO& io, const RTSCatalog* pCatalog, RTSOrder& order, vector<uint8>& outListFlowFieldOrder )
@@ -1857,9 +1855,7 @@ namespace sw
         vector<uint32>                          restoredGeneration;
         vector<uint8>                           listFlowFieldOrder; // 무리 이동 명령마다 흐름장이 있었는지(유닛, 명령 순서)
         if ( io.isReading() )
-        {
             restoredGeneration.resize( unitCount );
-        }
         PagedArray<RTSUnit, PagedArraySequence>& listUnit       = io.isWriting() ? _listUnit : restoredUnit;
         vector<uint32>&                          listGeneration = io.isWriting() ? _listGeneration : restoredGeneration;
         for ( uint32 index = 0; index < unitCount; ++index )
@@ -1904,9 +1900,7 @@ namespace sw
         // 시야는 사본에 읽는다 — 뒤가 깨졌으면 상태를 그대로 둬야 한다.
         FogOfWar restoredVision;
         if ( io.isReading() )
-        {
             restoredVision = _vision;
-        }
         FogOfWar& vision = io.isWriting() ? _vision : restoredVision;
         io.value( vision );
         FixedStepTimer stepTimer   = _stepTimer;

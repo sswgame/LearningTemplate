@@ -755,10 +755,14 @@ namespace sw
     {
         const string_view caseVariant = info.findCaseVariantName( text );
         if ( caseVariant.empty() == false )
+        {
             SW_LOG_WARNING_ID( "Serialization.UnknownEnumerator", "'%#' is not a value of enum %# - enumerator names are case-sensitive, did you mean '%#'? The field keeps its current value",
                                text, info._fullyQualifiedName.c_str(), caseVariant );
+        }
         else
+        {
             SW_LOG_WARNING_ID( "Serialization.UnknownEnumerator", "'%#' is not a value of enum %# - the field keeps its current value", text, info._fullyQualifiedName.c_str() );
+        }
     }
 
     bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,

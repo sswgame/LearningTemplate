@@ -215,7 +215,9 @@ namespace sw::editor
                         drawAutoplayButton();
                     }
                     else
+                    {
                         drawRenderDocButton();
+                    }
                 }
                 getState()._arrSectionWidth[section] = ImGui::GetItemRectSize().x;
             }
