@@ -24,8 +24,7 @@ namespace sw
     } // namespace
 
     PartyGameModeComponent::PartyGameModeComponent()
-        : _seed{ GameRandom::kDefaultSeed }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pItems{}
         , _pItemCatalog{}
         , _series{}

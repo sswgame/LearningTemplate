@@ -18,8 +18,7 @@ namespace sw
     } // namespace
 
     CardBattleGameModeComponent::CardBattleGameModeComponent()
-        : _seed{ GameRandom::kDefaultSeed }
-        , _pCatalog{}
+        : _pCatalog{}
         , _battle{}
         , _autoPlayTimer{}
     {

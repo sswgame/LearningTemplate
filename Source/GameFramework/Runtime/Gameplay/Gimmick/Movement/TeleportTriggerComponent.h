@@ -60,11 +60,11 @@ namespace sw
         };
 
         PROPERTY( Category = "Teleport", DisplayName = "Destination", Tooltip = "Object whose position (and +Z facing) the activator is moved to" )
-        GameObjectHandle _destination;
+        GameObjectHandle _destination{};
         PROPERTY( Category = "Teleport", DisplayName = "Match Facing", Tooltip = "Turn the body and the control rotation to the destination's forward" )
-        bool _bMatchFacing;
+        bool _bMatchFacing{ true };
         PROPERTY( RuntimeState, Category = "Teleport", DisplayName = "Arrivals", Tooltip = "Objects that arrived here and have not left yet; their entry is ignored (runtime)" )
-        vector<GameObjectHandle> _listArrival;
+        vector<GameObjectHandle> _listArrival{};
 
         SW_TRANSIENT vector<PendingArrival> _listPendingArrival; ///< `_listArrival` 가운데 겹침을 아직 기다리는 것
     };

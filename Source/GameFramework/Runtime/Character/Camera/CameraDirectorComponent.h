@@ -17,6 +17,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Presentation/IUILayerVisibility.h"
@@ -261,15 +262,15 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Cycle Preset Action", Tooltip = "InputMap action that switches to the next preset in catalog order (empty: none)" )
         hashed_string _cycleAction{};
         PROPERTY( Category = "Camera", DisplayName = "Pan Action", Tooltip = "InputMap action (2D vector) that pans presets with a pan speed; missing from the map: no pan" )
-        hashed_string _panAction;
+        hashed_string _panAction{ CommonInputActions::kCameraPan };
         PROPERTY( Category = "Camera", DisplayName = "Rotate Action", Tooltip = "InputMap action (1D axis, Pressed) whose sign steps presets with a rotate step" )
-        hashed_string _rotateAction;
+        hashed_string _rotateAction{ CommonInputActions::kCameraRotate };
         PROPERTY( Category = "Camera", DisplayName = "Look Action", Tooltip = "InputMap action (2D movement, e.g. mouse delta) that orbits presets with a look sensitivity" )
-        hashed_string _lookAction;
+        hashed_string _lookAction{ CommonInputActions::kCameraLook };
         PROPERTY( Category = "Camera", DisplayName = "Look Hold Action", Tooltip = "InputMap action held to orbit presets that look only while held" )
-        hashed_string _lookHoldAction;
+        hashed_string _lookHoldAction{ CommonInputActions::kCameraLookHold };
         PROPERTY( Category = "Camera", DisplayName = "Zoom Action", Tooltip = "InputMap action (1D axis, wheel notches; up is closer) that zooms presets with a zoom step" )
-        hashed_string _zoomAction;
+        hashed_string _zoomAction{ CommonInputActions::kCameraZoom };
         PROPERTY( Category = "Photo Mode", DisplayName = "Move Speed", Min = 0.0, Tooltip = "Photo mode camera move speed in a perspective view (m/s)" )
         float32 _photoMoveSpeed;
         PROPERTY( Category = "Photo Mode", DisplayName = "Look Sensitivity", Min = 0.0, Tooltip = "Photo mode look sensitivity (rad per input unit)" )

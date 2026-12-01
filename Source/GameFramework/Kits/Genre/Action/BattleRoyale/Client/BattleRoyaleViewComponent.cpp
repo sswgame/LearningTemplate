@@ -66,25 +66,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks and steers the fall (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire (required)" )
-        hashed_string _fireAction;
+        hashed_string _fireAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that jumps off the plane, opens the parachute and, held, revives a squad mate (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Category = "Scene", DisplayName = "People", Tooltip = "Objects shown as the people, in person order" )
-        vector<GameObjectHandle> _listPersonBody;
+        vector<GameObjectHandle> _listPersonBody{};
         PROPERTY( Category = "Scene", DisplayName = "Zone Disc", Tooltip = "Unit-diameter object scaled to the safe zone" )
-        GameObjectHandle _zoneDisc;
+        GameObjectHandle _zoneDisc{};
         PROPERTY( Category = "Scene", DisplayName = "Next Zone Disc", Tooltip = "Unit-diameter object scaled to the next safe zone" )
-        GameObjectHandle _nextZoneDisc;
+        GameObjectHandle _nextZoneDisc{};
         PROPERTY( Category = "Look", DisplayName = "Person Height", Min = 0.1, Units = m )
-        float32 _personHeight;
+        float32 _personHeight{ 1.8f };
         PROPERTY( Category = "Look", DisplayName = "Person Width", Min = 0.1, Units = m )
-        float32 _personWidth;
+        float32 _personWidth{ 0.8f };
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Item Prefab", Tooltip = "View of one item pile on the ground" )
-        AssetRef<PrefabAsset> _itemPrefab;
+        AssetRef<PrefabAsset> _itemPrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Item Pool Size", Tooltip = "Item views kept switched off for reuse instead of being destroyed", Min = 1 )
-        uint32 _itemPoolSize;
+        uint32 _itemPoolSize{ 0 };
 
         SW_TRANSIENT unique_ptr<BattleRoyaleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
         SW_TRANSIENT PrefabPool                           _itemPool;
@@ -115,16 +115,6 @@ namespace sw
 
     BattleRoyaleViewComponent::BattleRoyaleViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&BattleRoyaleViewComponent::updateView, &BattleRoyaleViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _fireAction{}
-        , _useAction{}
-        , _listPersonBody{}
-        , _zoneDisc{}
-        , _nextZoneDisc{}
-        , _personHeight{ 1.8f }
-        , _personWidth{ 0.8f }
-        , _itemPrefab{}
-        , _itemPoolSize{ 0 }
         , _hudViewModel{}
         , _itemPool{ string{}, 0, SpawnLifetime::Derived }
         , _shownItemRevision{ 0 }

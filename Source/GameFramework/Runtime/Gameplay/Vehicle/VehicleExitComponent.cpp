@@ -44,14 +44,13 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Exit Button", Tooltip = "Intent button of the vehicle pawn that gets the driver off" )
-        hashed_string _exitButton;
+        hashed_string _exitButton{};
 
         SW_TRANSIENT optional<int32> _exitIndex;
     };
 
     VehicleExitComponent::VehicleExitComponent()
-        : _exitButton{}
-        , _exitIndex{}
+        : _exitIndex{}
     {
         setCanEverTick( true );
     }

@@ -57,25 +57,25 @@ namespace sw
         const RigidBody2DComponent* findConnectedBody() const;
 
         PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Distance or Slider (Cone is 3D only)" )
-        PhysicsJointType _jointType;
+        PhysicsJointType _jointType{ PhysicsJointType::Hinge };
         PROPERTY( Category = "Joint", Tooltip = "Slider axis in this component's space (XY)" )
-        float2 _axis;
+        float2 _axis{ 1.0f, 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Hinge angle / slider distance / distance length / cone twist lower limit" )
-        float32 _minLimit;
+        float32 _minLimit{ 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Upper limit" )
-        float32 _maxLimit;
+        float32 _maxLimit{ 0.0f };
         PROPERTY( Category = "Motor", Tooltip = "Off, Velocity or Position" )
-        PhysicsMotorMode _motorMode;
+        PhysicsMotorMode _motorMode{ PhysicsMotorMode::Off };
         PROPERTY( Category = "Motor", Tooltip = "Target velocity or position" )
-        float32 _motorTarget;
+        float32 _motorTarget{ 0.0f };
         PROPERTY( Category = "Motor", Min = 0.0, Tooltip = "Largest force / torque the motor applies" )
-        float32 _motorMaxForce;
+        float32 _motorMaxForce{ 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Hinge / slider / distance limits are applied" )
-        bool _bLimitsEnabled;
+        bool _bLimitsEnabled{ false };
         PROPERTY( Category = "Joint", Tooltip = "The two connected bodies collide with each other" )
-        bool _bCollideConnectedBodies;
+        bool _bCollideConnectedBodies{ false };
         PROPERTY( Category = "Joint", Tooltip = "Connect to the world instead of the parent's body" )
-        bool _bConnectToWorld;
+        bool _bConnectToWorld{ false };
         /// 이 바디 쌍으로 만들기가 실패했다(Cone 등) — 바디 · 설정이 바뀔 때까지 다시 시도하지 않는다(실패는 프레임마다 오류 로그를 남긴다)
         SW_TRANSIENT bool _bJointCreateFailed;
 
@@ -86,16 +86,6 @@ namespace sw
 
     Joint2DComponent::Joint2DComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _jointType{ PhysicsJointType::Hinge }
-        , _axis{ 1.0f, 0.0f }
-        , _minLimit{ 0.0f }
-        , _maxLimit{ 0.0f }
-        , _motorMode{ PhysicsMotorMode::Off }
-        , _motorTarget{ 0.0f }
-        , _motorMaxForce{ 0.0f }
-        , _bLimitsEnabled{ false }
-        , _bCollideConnectedBodies{ false }
-        , _bConnectToWorld{ false }
         , _bJointCreateFailed{ false }
         , _joint{}
         , _jointBodyA{}

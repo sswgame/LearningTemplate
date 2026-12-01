@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Name = "pieces", Min = 1 )
         uint32 _pieceCount{ 16 }; ///< Uniform, Clustered 에서 조각 수다(시드 수이며, 메시 밖 셀은 빠진다).
         PROPERTY( Name = "slices", Min = 1 )
-        uint32 _arrSliceCount[3]; ///< Slices 에서 축마다 셀 수다.
+        uint32 _arrSliceCount[3]{ 4, 1, 1 }; ///< Slices 에서 축마다 셀 수다.
         PROPERTY( Name = "maxHullPoints", Min = 1 )
         uint32 _maxHullPoint{ 48 }; ///< 조각 껍질 점의 상한이다. 넘으면 고른 방향의 끝점만 남긴다.
         PROPERTY()

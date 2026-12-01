@@ -17,9 +17,6 @@ namespace sw
     {
         struct AIDirectorIntensityInternal
         {
-            /** @brief 싸움을 한 번도 하지 않았을 때의 "싸움 뒤 지난 시간" 입니다 — 처음부터 식은 상태로 시작한다. */
-            static constexpr float32 kNeverFought = 1.0e6f;
-
             static float32 clampContribution( const AIDirectorSignalDef& signal, float32 value ) { return signal._max.has_value() ? MathUtil::min( *signal._max, value ) : value; }
         };
     } // namespace
@@ -29,7 +26,6 @@ namespace sw
 {
     AIDirectorIntensityModel::AIDirectorIntensityModel()
         : _pDef{ nullptr }
-        , _calmElapsed{ AIDirectorIntensityInternal::kNeverFought }
     {
     }
 
@@ -43,7 +39,7 @@ namespace sw
     {
         _listSignalValue.assign( _pDef != nullptr ? _pDef->_listSignal.size() : 0, 0.0f );
         _stress      = 0.0f;
-        _calmElapsed = AIDirectorIntensityInternal::kNeverFought;
+        _calmElapsed = kNeverFought;
     }
 
     optional<int32> AIDirectorIntensityModel::findSignalIndex( const hashed_string& signalID ) const

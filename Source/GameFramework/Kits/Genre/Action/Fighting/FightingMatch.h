@@ -384,7 +384,7 @@ namespace sw
         void completeLoad();
 
         PROPERTY()
-        FighterRuntime   _arrFighter[kPlayerCount];
+        FighterRuntime   _arrFighter[kPlayerCount]{};
         FightingSettings _settings;
         PROPERTY()
         RoundSeries                       _series{}; ///< 라운드 번호, 시간, 대기, 라운드 승, 대전 결과

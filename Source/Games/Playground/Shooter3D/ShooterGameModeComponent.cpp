@@ -122,25 +122,7 @@ namespace sw
 
     ShooterGameModeComponent::ShooterGameModeComponent()
         : MatchGameModeComponent( Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
-        , _effectPrefab{}
-        , _tracerPrefab{}
-        , _autoPlayPrefab{}
-        , _listEnemyKind{}
-        , _eliteEnemyKind{}
-        , _enemyGrowth{}
-        , _player{}
-        , _listSpawnPoint{}
-        , _arenaHalfSize{ 20.0f }
-        , _pacingProfile{}
-        , _spawnTable{}
-        , _pacingSeed{ 1 }
-        , _effectPoolSize{ 32 }
-        , _tracerPoolSize{ 24 }
         , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
-        , _nearEnemyDistance{ 7.0f }
-        , _repairHealthPerScale{ 10.0f }
-        , _matchDownLimit{ 1 }
-        , _enemyDownSound{}
         , _listBox{}
         , _listFloor{}
         , _listFloorStep{}
@@ -164,7 +146,6 @@ namespace sw
         , _resultKillCount{}
         , _pendingHeal{ 0.0f }
         , _spawnCursor{ 0 }
-        , _killCount{ 0 }
         , _profileReload{}
         , _enemyNetIDAllocator{}
         , _appliedAutoPlay{ -1 }

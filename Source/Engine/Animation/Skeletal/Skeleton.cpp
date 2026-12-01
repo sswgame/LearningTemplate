@@ -25,14 +25,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SkeletonInternal
-        {
-            /** @brief `_firstAddedBone` 의 "붙인 본 없음" 입니다. */
-            static constexpr uint32 kNoAddedBone = 0xFFFFFFFFu;
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw
@@ -55,7 +47,6 @@ namespace sw
     }
 
     SkeletonVariantState::SkeletonVariantState()
-        : _firstAddedBone{ SkeletonInternal::kNoAddedBone }
     {
     }
 
@@ -66,7 +57,7 @@ namespace sw
         , _listHierarchyHash{}
         , _listClipRule{}
         , _listBasePath{}
-        , _firstAddedBone{ SkeletonInternal::kNoAddedBone }
+        , _firstAddedBone{ constant::invalid_index::kUint32 }
         , _translationRatio{ 1.0f }
         , _bPartial{ SW_FALSE }
         , _reserved{ 0 }
@@ -134,7 +125,7 @@ namespace sw
         _listVariantState.clear();
         _listClipRule.clear();
         _listBasePath.clear();
-        _firstAddedBone   = SkeletonInternal::kNoAddedBone;
+        _firstAddedBone   = constant::invalid_index::kUint32;
         _translationRatio = 1.0f;
         _bPartial         = SW_FALSE;
     }

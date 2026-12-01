@@ -43,23 +43,18 @@ namespace sw
 
     private:
         PROPERTY( Category = "Destructible", DisplayName = "Stage Thresholds", Tooltip = "Total damage at which each stage begins; the last destroys" )
-        vector<float32> _listStageThreshold;
+        vector<float32> _listStageThreshold{ 20.0f, 50.0f };
         PROPERTY( Category = "Destructible", DisplayName = "Stage Strain", Min = 0.0, Tooltip = "Fracture strain at the centre when a stage is reached (scaled by stage / last)" )
-        float32 _stageStrain;
+        float32 _stageStrain{ 80.0f };
         PROPERTY( Category = "Destructible", DisplayName = "Shatter Strain", Min = 0.0, Tooltip = "Fracture strain that shatters the object at the last stage" )
-        float32 _shatterStrain;
+        float32 _shatterStrain{ 600.0f };
         PROPERTY( RuntimeState, Category = "Destructible", DisplayName = "Damage Taken", Tooltip = "Runtime" )
-        float32 _damageTaken;
+        float32 _damageTaken{ 0.0f };
         PROPERTY( RuntimeState, Category = "Destructible", DisplayName = "Stage", Tooltip = "Runtime" )
-        int32 _stage;
+        int32 _stage{ 0 };
     };
 
     DestructibleComponent::DestructibleComponent()
-        : _listStageThreshold{ 20.0f, 50.0f }
-        , _stageStrain{ 80.0f }
-        , _shatterStrain{ 600.0f }
-        , _damageTaken{ 0.0f }
-        , _stage{ 0 }
     {
     }
 

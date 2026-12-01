@@ -29,7 +29,6 @@ namespace sw
 {
     WesternSurvival::WesternSurvival()
         : _arrGauge{}
-        , _arrCore{}
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
     {

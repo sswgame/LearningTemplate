@@ -44,7 +44,7 @@ namespace sw
         PROPERTY( Category = "Gate", DisplayName = "Stays Open" )
         bool _bStaysOpen{ true };
         PROPERTY( Category = "Gate", DisplayName = "Planar", Tooltip = "2D distance (ignore Z)" )
-        bool _bPlanar;
+        bool _bPlanar{ SW_FALSE };
         PROPERTY( RuntimeState, Category = "Gate", DisplayName = "Open", Tooltip = "Runtime / progress" )
         bool _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
 

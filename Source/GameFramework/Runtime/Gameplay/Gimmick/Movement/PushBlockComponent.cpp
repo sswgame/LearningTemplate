@@ -54,29 +54,23 @@ namespace sw
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Push", DisplayName = "Cell Size", Min = 0.01, Units = m )
-        float32 _cellSize;
+        float32 _cellSize{ 1.0f };
         PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0 )
         Duration _moveTimeSeconds;
         PROPERTY( Category = "Push", DisplayName = "Planar 2D", Tooltip = "Push along X/Y instead of X/Z" )
-        bool _bPlanar2D;
+        bool _bPlanar2D{ false };
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "From", Tooltip = "Runtime: absolute position of the cell the move started from", Units = m )
-        float3 _from;
+        float3 _from{};
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "To", Tooltip = "Runtime: absolute position of the cell the move ends at", Units = m )
-        float3 _to;
+        float3 _to{};
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "Steps Left", Tooltip = "Runtime" )
-        int32 _stepsLeft;
+        int32 _stepsLeft{ 0 };
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "Move Steps", Tooltip = "Runtime" )
-        int32 _moveSteps;
+        int32 _moveSteps{ 0 };
     };
 
     PushBlockComponent::PushBlockComponent()
-        : _cellSize{ 1.0f }
-        , _moveTimeSeconds{ Duration::fromMilliseconds( 300 ) }
-        , _bPlanar2D{ false }
-        , _from{}
-        , _to{}
-        , _stepsLeft{ 0 }
-        , _moveSteps{ 0 }
+        : _moveTimeSeconds{ Duration::fromMilliseconds( 300 ) }
     {
     }
 

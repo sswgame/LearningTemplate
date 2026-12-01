@@ -77,7 +77,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance at which the light reaches zero", Units = m )
-        float32 _radius;
+        float32 _radius{ 8.0f };
         PROPERTY( Category = "Cone", DisplayName = "Inner Cone Angle", Min = 0.0, Tooltip = "Half angle with no falloff", Meta = "Shape=Cone, ShapeRange=_radius" )
         Radians _innerConeAngle;
         PROPERTY( Category = "Cone", DisplayName = "Outer Cone Angle", Min = 0.0, Tooltip = "Half angle where the light reaches zero", Meta = "Shape=Cone, ShapeRange=_radius" )

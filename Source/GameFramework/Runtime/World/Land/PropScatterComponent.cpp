@@ -175,7 +175,6 @@ namespace sw
     }
 
     PropScatterComponent::PropScatterComponent()
-        : _seed{ RandomMix::kGoldenRatio32 }
     {
     }
 

@@ -25,18 +25,14 @@ namespace sw
     {
         struct LightComponentInternal
         {
-            /// @brief 색온도 기본값과 범위(K)입니다. 언리얼 Temperature 와 같다(6500 K 는 거의 흰색).
-            static constexpr float32 kDefaultTemperature = 6500.0f;
-            static constexpr float32 kMinTemperature     = 1000.0f;
-            static constexpr float32 kMaxTemperature     = 15000.0f;
+            static constexpr float32 kMinTemperature = 1000.0f;
+            static constexpr float32 kMaxTemperature = 15000.0f;
         };
     } // namespace
 
     LightComponent::LightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity )
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }
-        , _lightingChannels{ shaderslot::kLightingChannelDefaultMask }
-        , _temperature{ LightComponentInternal::kDefaultTemperature }
         , _intensityScale{ 1.0f }
         , _lightType{ lightType }
         , _bUseTemperature{ SW_FALSE }

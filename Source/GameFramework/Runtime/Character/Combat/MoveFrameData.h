@@ -310,10 +310,10 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _hitstopRemaining{ 0 };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bPlaying;
+        uint8 _bPlaying{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bContact;
+        uint8 _bContact{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )
-        uint8 _bBlocked;
+        uint8 _bBlocked{ SW_FALSE };
     };
 } // namespace sw

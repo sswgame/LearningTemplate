@@ -96,8 +96,7 @@ namespace sw
     }
 
     TurretComponent::TurretComponent()
-        : _turnSpeed{ MathUtil::kPi }
-        , _listCandidate{}
+        : _listCandidate{}
         , _listTagged{}
         , _listShotTarget{}
         , _projectiles{}

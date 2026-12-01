@@ -47,24 +47,24 @@ namespace sw
 
     private:
         PROPERTY( Category = "Barrel", DisplayName = "Health", Min = 0.0 )
-        float32 _health;
+        float32 _health{ 30.0f };
         PROPERTY( Category = "Barrel", DisplayName = "Radius", Min = 0.0, Units = m )
-        float32 _radius;
+        float32 _radius{ 4.0f };
         PROPERTY( Category = "Barrel", DisplayName = "Damage", Min = 0.0, Tooltip = "Damage at the centre; falls off linearly to the radius" )
-        float32 _damage;
+        float32 _damage{ 80.0f };
         PROPERTY( Category = "Barrel", DisplayName = "Fuse Time", Min = 0.0, Tooltip = "Explodes on its own this long after play starts (0 = only from damage)" )
-        Duration _fuseTimeSeconds;
+        Duration _fuseTimeSeconds{};
         PROPERTY( Category = "Barrel", DisplayName = "Fracture Strain", Min = 0.0, Tooltip = "Strain at the centre for destructible (fractured) objects in the radius" )
-        float32 _fractureStrain;
+        float32 _fractureStrain{ 300.0f };
         PROPERTY( Category = "Barrel", DisplayName = "Blast Impulse", Min = 0.0, Tooltip = "Impulse given to pieces broken off by the blast", Units = "N*s" )
-        float32 _blastImpulse;
+        float32 _blastImpulse{ 400.0f };
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Damage Taken", Tooltip = "Runtime" )
-        float32 _damageTaken;
+        float32 _damageTaken{ 0.0f };
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Exploded", Tooltip = "Runtime" )
-        bool _bExploded;
+        bool _bExploded{ false };
 
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Fuse Steps Left", Tooltip = "Runtime: steps until the fuse burns down (-1: not counting yet)" )
-        int32               _fuseStepsLeft;
+        int32               _fuseStepsLeft{ constant::invalid_index::kInt32 };
         SW_TRANSIENT float3 _blastCenter; ///< 터진 자리 — 틱 뒤 `applyRadialDamage` 가 읽는다(틱 뒤 일은 캡처 없이 핸들로 다시 찾는다)
     };
 } // namespace sw

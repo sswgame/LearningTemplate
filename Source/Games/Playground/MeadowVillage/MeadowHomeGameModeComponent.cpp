@@ -70,23 +70,21 @@ namespace sw
 
     private:
         PROPERTY( Category = "Home", DisplayName = "Build Steps", Tooltip = "Parts the autoplay places on the plot, in order" )
-        vector<MeadowBuildStep> _listStep;
+        vector<MeadowBuildStep> _listStep{};
         PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps" )
         Duration _stepIntervalSeconds;
 
         SW_TRANSIENT float32 _stepTimer;
         PROPERTY( RuntimeState, Min = 0 )
-        int32                  _nextStep;
+        int32                  _nextStep{ 0 };
         SW_TRANSIENT uint8     _bClaimSent : 1; ///< 네트워크 클라이언트 — 차지 요청을 보냈다(실행 동안만)
         SW_TRANSIENT uint8     _bGaveUp    : 1; ///< 차지가 거절됐다 — 짓지 않는다
         [[maybe_unused]] uint8 _reserved   : 6;
     };
 
     MeadowHomeGameModeComponent::MeadowHomeGameModeComponent()
-        : _listStep{}
-        , _stepIntervalSeconds{ Duration::fromMilliseconds( 250 ) }
+        : _stepIntervalSeconds{ Duration::fromMilliseconds( 250 ) }
         , _stepTimer{ 0.0f }
-        , _nextStep{ 0 }
         , _bClaimSent{ SW_FALSE }
         , _bGaveUp{ SW_FALSE }
         , _reserved{ 0 }

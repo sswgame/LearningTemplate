@@ -240,8 +240,8 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _wrongDeductionCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bFlashlightOn;
+        uint8 _bFlashlightOn{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bHallucinating;
+        uint8 _bHallucinating{ SW_FALSE };
     };
 } // namespace sw

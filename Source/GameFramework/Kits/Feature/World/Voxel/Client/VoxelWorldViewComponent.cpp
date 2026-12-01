@@ -79,9 +79,9 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Chunk Prefab", Tooltip = "Prefab with a VoxelChunkComponent and its opaque and water meshes" )
-        AssetRef<PrefabAsset> _chunkPrefab;
+        AssetRef<PrefabAsset> _chunkPrefab{};
         PROPERTY( Category = "World", DisplayName = "Chunk Builds Per Frame", Tooltip = "Changed chunks handed out for meshing each frame, nearest to the body first", Min = 1 )
-        int32 _chunkBuildsPerFrame;
+        int32 _chunkBuildsPerFrame{ 4 };
 
         SW_TRANSIENT unordered_map<uint64, ChunkView> _mapChunkView;       ///< 세운 청크. 키는 `VoxelWorld::makeChunkKey` 이다
         SW_TRANSIENT VoxelAtlasGridGate               _atlasGate;          ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
@@ -104,8 +104,6 @@ namespace sw
 
     VoxelWorldViewComponent::VoxelWorldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
-        , _chunkPrefab{}
-        , _chunkBuildsPerFrame{ 4 }
         , _mapChunkView{}
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }

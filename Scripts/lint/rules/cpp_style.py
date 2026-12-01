@@ -47,6 +47,9 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 16. 시간 길이는 `Duration`(`docs/agents/CppStyle.md` Constants 시간 형식 경계): 이름이 …Seconds · …Delay · …Timeout · …Duration · …Interval · …Cooldown 인
    실수(float32 · float · float64 · double) PROPERTY 칸 · constexpr 상수 · 함수 인자. 매 프레임 deltaTime 과 그 누적 · 남은 시간 · 시간 위치는 실수가 맞아 이름 낱말 표
    `_durationFloatNames`(정규식) 로 뺀다. 아직 옮기지 않은 폴더는 `_durationFloat`(파일이 든 폴더 → 까닭, 테스트 폴더는 주인 폴더로 센다)이고, 전체 실행은 낡은 줄도 센다.
+17. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "Tuning values are data"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
+   생성자는 비트필드와 인자로 계산한 값만 넣는다. 선언 기본값이 있는 칸은 초기화된 것으로 보고, 그와 다른 상수는 생성자마다 다른 값으로 둔다.
+   `.cpp` 는 같은 이름 헤더의 클래스까지 본다(헤더는 `evaluate` 가 `index_cache` 색인으로 읽는다). 어느 칸이 PROPERTY 인지는 리플렉션 매크로라 C++ 형식으로 못 막는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -56,11 +59,12 @@ from __future__ import annotations
 import functools
 import re
 from pathlib import Path
-from typing import Mapping
+from typing import Iterable, Mapping
 
 from common.git import search_tracked_files
 from common.paths import is_test_path
 from lint.cpp_code import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
+from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import get_table_path
@@ -367,6 +371,132 @@ def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str]) -> list[t
         elif access in last_bit_line:
             broken_after.setdefault(access, line)
     return problems
+
+
+CONSTANT_PART = re.compile(r"\b\d[\w.']*|\"[^\"\n]*\"|\b(?:\w+::)+\w+\b|\b(?:static_cast|reinterpret_cast)\s*<[^<>]*>|\b(?:true|false|nullptr|SW_TRUE|SW_FALSE)\b")
+INIT_ENTRY = re.compile(r"\s*([\w:]+(?:<[^<>;{}]*>)?)\s*([{(])")
+
+
+def is_constant_expression(expression: str) -> bool:
+    """초기식이 상수인가(숫자 · 문자열 · `A::kB` 같은 한정 이름 · true/false/nullptr, 빈 `{}` 도). 인자 · 칸 · 호출이 들면 아니다."""
+    rest = CONSTANT_PART.sub(" ", expression)
+    return re.search(r"[A-Za-z_(]", rest) is None
+
+
+def find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
+    """PROPERTY 칸 이름 → 선언 자리 기본값(괄호 속 글, 없으면 None). 비트필드는 C++17 에서 선언에 기본값을 둘 수 없어 뺀다."""
+    fields: dict[str, str | None] = {}
+    for kind, _, _, statement in info.items:
+        if kind != "var" or re.match(r"\s*PROPERTY\b", statement) is None:
+            continue
+        declaration = re.sub(r"^(?:(?:\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?:\s*\((?:[^()]|\([^()]*\))*\))?)\s*)*", "", re.sub(r"\s+", " ", statement).strip())
+        name = public_field_name(declaration)
+        if name is None or re.search(r"\b" + re.escape(name) + r"\s*:\s*\d", declaration):
+            continue
+        default = re.search(r"\b" + re.escape(name) + r"\s*(?:\{(.*)\}|=(.*))\s*$", declaration)
+        fields[name] = None if default is None else (default.group(1) if default.group(1) is not None else default.group(2))
+    return fields
+
+
+def parse_init_list(code: str, colon: int) -> list[tuple[str, str, int]]:
+    """생성자 초기화 목록(@p colon 의 `:` 뒤)의 (칸 이름, 초기식, 자리) 목록. 모양이 낯설면 거기서 멈춘다."""
+    entries: list[tuple[str, str, int]] = []
+    index = colon + 1
+    while True:
+        match = INIT_ENTRY.match(code, index)
+        if match is None:
+            return entries
+        open_index = match.end() - 1
+        close = match_brace(code, open_index) if match.group(2) == "{" else find_param_list_end(code, open_index + 1)
+        entries.append((match.group(1), code[open_index + 1:close].strip(), match.start(1)))
+        after = re.compile(r"\s*,").match(code, close + 1)
+        if after is None:
+            return entries
+        index = after.end()
+
+
+CtorConstant = tuple[int, str, str, str]   # 줄 · 클래스 · 칸 · 공백을 뺀 초기식
+CTOR_COLON = re.compile(r"\s*(?:noexcept\s*)?:(?!:)")
+QUALIFIED_CTOR = re.compile(r"\b(\w+)\s*::\s*\1\s*\(")
+PROPERTY_CTOR_PENDING = "_propertyCtorPending"   # `.cpp` 의 생성자가 짝 헤더의 클래스를 채운다 — 판정은 `evaluate` 가 헤더 색인으로
+
+
+def find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorConstant]:
+    """생성자 초기화 목록이 칸에 상수를 넣는 자리. `.cpp` 의 `X::X(` 와 @p class_names(이 파일의 클래스)의 `X(` 를 본다."""
+    list_open = [(match.group(1), match.end()) for match in QUALIFIED_CTOR.finditer(code)]
+    for name in class_names:
+        list_open += [(name, match.end()) for match in re.finditer(r"(?<![\w~.>:])" + re.escape(name) + r"\s*\(", code)]
+    result: list[CtorConstant] = []
+    for name, open_end in list_open:
+        colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
+        if colon is None:
+            continue
+        for field, expression, position in parse_init_list(code, colon.end() - 1):
+            if field.startswith("_") and is_constant_expression(expression):
+                result.append((get_line_of(code, position), name, field, re.sub(r"\s+", "", expression)))
+    return result
+
+
+def find_property_ctor_problems(list_constant: Iterable[CtorConstant], classes: Mapping[str, Mapping[str, str | None]]) -> list[tuple[int, str]]:
+    """
+    PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "Tuning values are data"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
+    선언 기본값이 없는 칸과 선언 기본값을 되풀이하는 칸만 본다. 선언 기본값과 다른 상수는 생성자가 여럿일 때 그 생성자만의 값이다.
+    @p classes 는 클래스 이름 → `find_property_defaults` 결과.
+    """
+    problems: list[tuple[int, str]] = []
+    for line, name, field, expression in list_constant:
+        fields = classes.get(name, {})
+        if field not in fields:
+            continue
+        declared = fields[field]
+        if declared is not None and re.sub(r"\s+", "", declared) != expression:
+            continue
+        problems.append((line, f"`{name}::{field}` 는 PROPERTY 칸이다. 상수 기본값은 생성자 초기화 목록 대신 선언(`{field}{{ … }}`)에 둔다"
+                               "(생성자는 비트필드와 인자로 계산한 값만, CppStyle.md Constants)"))
+    return problems
+
+
+REFLECT_HEAD = re.compile(r"\bREFLECT\s*\((?:[^()]|\([^()]*\))*\)")
+
+
+def blank_reflect_heads(code: str) -> str:
+    """클래스 앞 `REFLECT( … )` 를 같은 길이 공백으로 바꾼다. 머리에 괄호가 있으면 `parse_scope` 가 클래스로 보지 않는다."""
+    return REFLECT_HEAD.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), code)
+
+
+def find_property_defaults_by_class(code: str) -> dict[str, dict[str, str | None]]:
+    """이 파일의 클래스 → PROPERTY 칸의 선언 기본값."""
+    return {info.name: find_property_defaults(info) for info in collect_classes(blank_reflect_heads(code)) if info.name}
+
+
+def inspect_property_ctor_constants(relative: str, code: str) -> tuple[list[tuple[int, str]], list[Finding]]:
+    """(이 파일만으로 난 판정, 짝 헤더를 봐야 하는 `.cpp` 의 자리 — `evaluate` 가 판정한다)."""
+    classes = find_property_defaults_by_class(code)
+    list_constant = find_ctor_constants(code, classes)
+    list_pending = [(line, f"{name}|{field}|{expression}", PROPERTY_CTOR_PENDING, "") for line, name, field, expression in list_constant
+                    if name not in classes and relative.endswith(".cpp")]
+    return find_property_ctor_problems(list_constant, classes), list_pending
+
+
+def extract_header_property_defaults(relative: str, text: str) -> dict[str, dict[str, str | None]]:
+    """헤더 색인(`index_cache`)의 사실 — 클래스 → PROPERTY 칸의 선언 기본값(칸이 있는 클래스만)."""
+    return {name: fields for name, fields in find_property_defaults_by_class(strip_code(text)).items() if fields}
+
+
+def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Finding]]) -> list[str]:
+    """`.cpp` 생성자의 자리를 짝 헤더의 PROPERTY 칸과 견준다. 헤더는 내용 해시 색인으로 읽는다(커밋 훅이 스테이지 밖 파일을 inspect 에서 읽지 않는다)."""
+    map_pending = {path: [finding for finding in list_finding if finding[2] == PROPERTY_CTOR_PENDING] for path, list_finding in found.items()}
+    map_pending = {path: list_finding for path, list_finding in map_pending.items() if list_finding}
+    if not map_pending:
+        return []
+    list_header = sorted({path[:-len(".cpp")] + ".h" for path in map_pending})
+    facts = open_facts(root, "cpp-style-property-defaults", [__file__], list_header, extract_header_property_defaults, want=list_header)
+    list_problem: list[str] = []
+    for path, list_finding in map_pending.items():
+        classes = facts.map_fact.get(path[:-len(".cpp")] + ".h", {})
+        list_constant = [(line, *key.split("|", 2)) for line, key, _, _ in list_finding]
+        list_problem += [f"{path}:{line}: {message}" for line, message in find_property_ctor_problems(list_constant, classes)]
+    return list_problem
 
 
 def find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
@@ -710,7 +840,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · PROPERTY 기본값 자리"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -750,13 +880,19 @@ class CppStyleRule(LintRule):
         list_plain += find_bare_delegate_create_problems(code, file.path)
         list_plain += find_visible_type_auto_problems(code)
         list_plain += find_not_operator_problems(code)
+        if "PROPERTY" in code or file.path.endswith(".cpp"):
+            list_local, list_pending = inspect_property_ctor_constants(file.path, code)
+            list_plain += list_local
+            list_finding += list_pending
         list_finding += find_duration_float_problems(code, file.path, self.duration_float_names)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_durationFloat")
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
-                        sorted({(line, message) for line, message, section, key in list_finding if not (section and table.allows(section, key))})]
+                        sorted({(line, message) for line, message, section, key in list_finding
+                                if section != PROPERTY_CTOR_PENDING and not (section and table.allows(section, key))})]
+        list_problem += find_pending_property_ctor_problems(self.root, found)
         return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey", "_durationFloat"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
 
     def self_check(self) -> None:

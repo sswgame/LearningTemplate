@@ -104,7 +104,7 @@ namespace sw
         vector<uint64>            _listMark{};
         SW_CODEC_STATE RegenGauge _arrGauge[kCoreCount];
         PROPERTY( RuntimeState, Min = 0, Max = WesternSurvival::kCoreMax )
-        float32               _arrCore[kCoreCount];
+        float32               _arrCore[kCoreCount]{};
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 음식 · 옷 조각
         PROPERTY( RuntimeState, Min = 0 )

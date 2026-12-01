@@ -59,36 +59,36 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that changes the chosen row (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Buy Action", Tooltip = "InputMap action that buys the chosen ingredient (required)" )
-        hashed_string _buyAction;
+        hashed_string _buyAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Price Up Action", Tooltip = "InputMap action that raises the price of the chosen dish (required)" )
-        hashed_string _priceUpAction;
+        hashed_string _priceUpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Price Down Action", Tooltip = "InputMap action that lowers the price of the chosen dish (required)" )
-        hashed_string _priceDownAction;
+        hashed_string _priceDownAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Station Action", Tooltip = "InputMap action that adds a cooking station for the chosen dish (required)" )
-        hashed_string _stationAction;
+        hashed_string _stationAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Open Action", Tooltip = "InputMap action that opens the day, or starts the next one after closing (required)" )
-        hashed_string _openAction;
+        hashed_string _openAction{};
         PROPERTY( Category = "View", DisplayName = "Seat Origin", Tooltip = "Absolute ground-plane position (X, Z) of the first seat" )
-        float2 _seatOrigin;
+        float2 _seatOrigin{ 0.0f, 0.0f };
         PROPERTY( Category = "View", DisplayName = "Seat Spacing", Min = 0.1, Units = m )
-        float32 _seatSpacing;
+        float32 _seatSpacing{ 1.5f };
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
-        AssetRef<PrefabAsset> _bodyPrefab;
+        AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Seat Color" )
-        SRGBColor _seatColor;
+        SRGBColor _seatColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Waiting Color" )
-        SRGBColor _waitingColor;
+        SRGBColor _waitingColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Eating Color" )
-        SRGBColor _eatingColor;
+        SRGBColor _eatingColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Queue Color" )
-        SRGBColor _queueColor;
+        SRGBColor _queueColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Order Color" )
-        SRGBColor _orderColor;
+        SRGBColor _orderColor{};
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -123,21 +123,6 @@ namespace sw
 
     RestaurantCounterComponent::RestaurantCounterComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RestaurantCounterComponent::updateCounter, &RestaurantCounterComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _buyAction{}
-        , _priceUpAction{}
-        , _priceDownAction{}
-        , _stationAction{}
-        , _openAction{}
-        , _seatOrigin{ 0.0f, 0.0f }
-        , _seatSpacing{ 1.5f }
-        , _bodyPrefab{}
-        , _markerPrefab{}
-        , _seatColor{}
-        , _waitingColor{}
-        , _eatingColor{}
-        , _queueColor{}
-        , _orderColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}

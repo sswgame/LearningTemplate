@@ -66,27 +66,27 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that moves the mech (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the main weapon (required)" )
-        hashed_string _fireAction;
+        hashed_string _fireAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Melee Action", Tooltip = "InputMap action of the melee combo (required)" )
-        hashed_string _meleeAction;
+        hashed_string _meleeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Special Action", Tooltip = "InputMap action of the special weapon; while destroyed it picks the next mech of the deck (required)" )
-        hashed_string _specialAction;
+        hashed_string _specialAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action that boosts (required)" )
-        hashed_string _dashAction;
+        hashed_string _dashAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action that jumps and, held, hovers (required)" )
-        hashed_string _jumpAction;
+        hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lock Action", Tooltip = "InputMap action that locks on or picks the next target (required)" )
-        hashed_string _lockAction;
+        hashed_string _lockAction{};
         PROPERTY( Category = "Scene", DisplayName = "Pilots", Tooltip = "Objects shown as the mechs, in pilot order (player, allies, enemies)" )
-        vector<GameObjectHandle> _listPilotBody;
+        vector<GameObjectHandle> _listPilotBody{};
         PROPERTY( Category = "Look", DisplayName = "Mech Height", Min = 0.1, Units = m )
-        float32 _mechHeight;
+        float32 _mechHeight{ 2.4f };
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Prefab", Tooltip = "View of one projectile" )
-        AssetRef<PrefabAsset> _projectilePrefab;
+        AssetRef<PrefabAsset> _projectilePrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
-        uint32 _projectilePoolSize;
+        uint32 _projectilePoolSize{ 0 };
 
         SW_TRANSIENT unique_ptr<MechArenaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
         SW_TRANSIENT PrefabPool                        _projectilePool;
@@ -108,17 +108,6 @@ namespace sw
 
     MechArenaViewComponent::MechArenaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MechArenaViewComponent::updateView, &MechArenaViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _fireAction{}
-        , _meleeAction{}
-        , _specialAction{}
-        , _dashAction{}
-        , _jumpAction{}
-        , _lockAction{}
-        , _listPilotBody{}
-        , _mechHeight{ 2.4f }
-        , _projectilePrefab{}
-        , _projectilePoolSize{ 0 }
         , _hudViewModel{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _listProjectileView{}

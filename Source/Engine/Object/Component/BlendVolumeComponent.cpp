@@ -12,8 +12,6 @@ namespace sw
     {
         struct BlendVolumeComponentInternal
         {
-            /// @brief 기본 블렌드 반경(m) — 언리얼 기본 100 cm 와 같다.
-            static constexpr float32 kDefaultBlendRadius{ 1.0f };
         };
     } // namespace
 } // namespace sw
@@ -21,7 +19,6 @@ namespace sw
 namespace sw
 {
     BlendVolumeComponent::BlendVolumeComponent()
-        : _blendRadius{ BlendVolumeComponentInternal::kDefaultBlendRadius }
     {
     }
 

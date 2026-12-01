@@ -15,7 +15,6 @@ namespace sw
         , _selector{}
         , _evade{}
         , _invulnerable{}
-        , _bHeld{ SW_FALSE }
     {
     }
 

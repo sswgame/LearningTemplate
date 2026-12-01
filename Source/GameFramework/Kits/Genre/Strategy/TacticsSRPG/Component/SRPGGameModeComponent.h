@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -114,7 +115,7 @@ namespace sw
         ConsumerLease                  _eventLease;
         SW_TRANSIENT vector<SRPGEvent> _listEvent;
         PROPERTY( RuntimeState, Min = -1 )
-        int32                  _selectedUnit;
+        int32                  _selectedUnit{ constant::invalid_index::kInt32 };
         SW_TRANSIENT GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };
 } // namespace sw

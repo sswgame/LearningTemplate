@@ -177,11 +177,11 @@ namespace sw
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )
         AssetRef<LensFlareAsset> _lensFlarePath{};
         PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects (channels 0..3) - a receiver is lit when its lighting channels overlap (channel 0 by default)" )
-        uint32 _lightingChannels;
+        uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask };
         PROPERTY( Category = "Light", DisplayName = "IES Profile", Tooltip = "IES photometric file (.ies) shaping a point or spot light - empty uses none" )
         AssetRef<IESProfile> _iesProfile{};
         PROPERTY( Category = "Light", DisplayName = "Temperature", Min = 1000.0, Max = 15000.0, Tooltip = "Black-body color temperature in kelvin, multiplied into the color when Use Temperature is on" )
-        float32              _temperature;
+        float32              _temperature{ 6500.0f };
         SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         SW_TRANSIENT uint32  _lightType;      ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
         PROPERTY( Category = "Light", DisplayName = "Use Temperature", Tooltip = "Multiply the light color by the black-body color of Temperature" )

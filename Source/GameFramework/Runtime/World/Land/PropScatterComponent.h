@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -194,7 +195,7 @@ namespace sw
         PROPERTY( Category = "Scatter", DisplayName = "Scale Max", Min = 0.01 )
         float32 _scaleMax{ 1.0f };
         PROPERTY( Category = "Scatter", DisplayName = "Seed", Tooltip = "Same seed, same layout" )
-        uint32 _seed;
+        uint32 _seed{ RandomMix::kGoldenRatio32 };
         PROPERTY( Category = "Scatter", DisplayName = "Mode", Tooltip = "Edge rows, a filled grid or placement rules" )
         PropScatterMode _mode{ PropScatterMode::Edge };
         PROPERTY( Category = "Scatter", DisplayName = "Rule", Tooltip = "Density, spacing and filters used in Rules mode (on the terrain below the region)" )

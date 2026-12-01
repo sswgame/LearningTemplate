@@ -47,19 +47,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Perception", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Own team; stimuli of other teams are sensed" )
-        uint8 _team;
+        uint8 _team{ 1 };
         PROPERTY( Category = "Perception", DisplayName = "Eye Height", Min = 0.0, Units = m )
-        float32 _eyeHeight;
+        float32 _eyeHeight{ 1.6f };
         PROPERTY( Category = "Perception", DisplayName = "Sight Range", Min = 0.0, Units = m )
-        float32 _sightRange;
+        float32 _sightRange{ 12.0f };
         PROPERTY( Category = "Perception", DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to here" )
-        float32 _loseSightRange;
+        float32 _loseSightRange{ 14.0f };
         PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle", Min = 0.0, Max = 180.0 )
         Radians _sightHalfAngle;
         PROPERTY( Category = "Perception", DisplayName = "Peripheral Range", Min = 0.0, Units = m, Tooltip = "Sensed even behind the back inside this distance" )
-        float32 _peripheralRange;
+        float32 _peripheralRange{ 2.0f };
         PROPERTY( Category = "Perception", DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
-        float32 _hearingScale;
+        float32 _hearingScale{ 1.0f };
         PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered" )
         Duration _memoryDurationSeconds;
 
@@ -77,13 +77,7 @@ namespace sw
     } // namespace
 
     PerceptionAIControllerComponent::PerceptionAIControllerComponent()
-        : _team{ 1 }
-        , _eyeHeight{ 1.6f }
-        , _sightRange{ 12.0f }
-        , _loseSightRange{ 14.0f }
-        , _sightHalfAngle{ Radians::fromRadians( MathUtil::kPi / 3.0f ) }
-        , _peripheralRange{ 2.0f }
-        , _hearingScale{ 1.0f }
+        : _sightHalfAngle{ Radians::fromRadians( MathUtil::kPi / 3.0f ) }
         , _memoryDurationSeconds{ Duration::fromSeconds( 5 ) }
         , _perception{}
     {

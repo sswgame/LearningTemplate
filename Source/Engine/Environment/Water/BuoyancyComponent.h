@@ -11,6 +11,7 @@
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -80,7 +81,7 @@ namespace sw
         PROPERTY( Category = "Buoyancy", DisplayName = "Pontoons", Tooltip = "Spheres that sample the water surface (body local)" )
         vector<BuoyancyPontoon> _listPontoon{ BuoyancyPontoon{} };
         PROPERTY( Category = "Buoyancy", DisplayName = "Water Density", Min = 0.0, Tooltip = "Fresh water is 1000", Meta = "Units=kg/m3" )
-        float32 _waterDensity;
+        float32 _waterDensity{ PhysicsMaterialDef::kWaterDensity };
         PROPERTY( Category = "Buoyancy", DisplayName = "Linear Drag", Min = 0.0, Tooltip = "Drag force per m/s of a fully submerged pontoon", Meta = "Units=N*s/m" )
         float32 _linearDrag{ 200.0f };
 

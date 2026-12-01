@@ -222,6 +222,6 @@ namespace sw
         float32              _huntTimer{ 0.0f };
         SW_CODEC_STATE uint8 _humanMask; ///< 사람이 맡은 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bReportedOver;
+        uint8 _bReportedOver{ SW_FALSE };
     };
 } // namespace sw

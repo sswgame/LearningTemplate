@@ -40,11 +40,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Crowd", Min = 0, Tooltip = "How many character controllers to spawn" )
-        uint32 _characterCount;
+        uint32 _characterCount{ 0 };
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Half size of the box the characters spawn in, around this object", Units = m )
-        float32 _halfExtent;
+        float32 _halfExtent{ 20.0f };
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Walking speed toward the center", Units = "m/s" )
-        float32 _walkSpeed;
+        float32 _walkSpeed{ 1.5f };
 
         SW_TRANSIENT uint32 _spawnedCount;
     };
@@ -73,10 +73,7 @@ namespace sw
     } // namespace
 
     CharacterCrowdSpawnerComponent::CharacterCrowdSpawnerComponent()
-        : _characterCount{ 0 }
-        , _halfExtent{ 20.0f }
-        , _walkSpeed{ 1.5f }
-        , _spawnedCount{ 0 }
+        : _spawnedCount{ 0 }
     {
     }
 

@@ -39,20 +39,17 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Weather", DisplayName = "Weather Value", Tooltip = "Weather value (WeatherCatalog <Values>) read as intensity, 0 none .. 1 full" )
-        hashed_string _weatherValue;
+        hashed_string _weatherValue{};
         PROPERTY( Required, Category = "Weather", DisplayName = "Intensity Parameter", Meta = "NotLocalizable", Tooltip = "User parameter of the effect that receives (1, 1, 1, intensity)" )
-        hashed_string _intensityParameter;
+        hashed_string _intensityParameter{};
         PROPERTY( Category = "Weather", DisplayName = "Height", Min = 0.0, Units = m, Tooltip = "Height above the main view where the effect sits" )
-        float32 _height;
+        float32 _height{ 10.0f };
 
         SW_TRANSIENT float32 _writtenIntensity; ///< 지난번에 건 세기 — 바뀔 때만 건다
     };
 
     PrecipitationComponent::PrecipitationComponent()
-        : _weatherValue{}
-        , _intensityParameter{}
-        , _height{ 10.0f }
-        , _writtenIntensity{ 0.0f }
+        : _writtenIntensity{ 0.0f }
     {
         setCanEverTick( true );
     }

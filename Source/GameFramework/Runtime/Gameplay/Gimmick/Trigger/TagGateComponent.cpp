@@ -13,8 +13,7 @@
 namespace sw
 {
     TagGateComponent::TagGateComponent()
-        : _bPlanar{ SW_FALSE }
-        , _listTagged{}
+        : _listTagged{}
     {
     }
 

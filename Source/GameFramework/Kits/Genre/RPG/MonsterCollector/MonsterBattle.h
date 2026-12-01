@@ -267,6 +267,6 @@ namespace sw
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )
-        bool _bWild; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        bool _bWild{ SW_FALSE }; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
     };
 } // namespace sw

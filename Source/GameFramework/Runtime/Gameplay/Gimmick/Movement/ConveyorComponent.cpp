@@ -37,17 +37,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Conveyor", DisplayName = "Velocity", Units = "m/s" )
-        float3 _velocity;
+        float3 _velocity{ 2.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Conveyor", DisplayName = "Move Occupants", Tooltip = "Move overlapping objects directly" )
-        bool _bMoveOccupants;
+        bool _bMoveOccupants{ true };
 
         SW_TRANSIENT float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 옮기기가 쓰는 시간
     };
 
     ConveyorComponent::ConveyorComponent()
-        : _velocity{ 2.0f, 0.0f, 0.0f }
-        , _bMoveOccupants{ true }
-        , _pendingSeconds{ 0.0f }
+        : _pendingSeconds{ 0.0f }
     {
     }
 

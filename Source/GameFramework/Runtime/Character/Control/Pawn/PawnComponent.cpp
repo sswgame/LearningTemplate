@@ -42,9 +42,7 @@ namespace sw
 namespace sw
 {
     PawnComponent::PawnComponent()
-        : _moveAction{ CommonInputActions::kMove }
-        , _lookAction{ CommonInputActions::kLook }
-        , _intent{}
+        : _intent{}
         , _controller{}
         , _ridingController{}
         , _yawOffsetUnits{ 0 }

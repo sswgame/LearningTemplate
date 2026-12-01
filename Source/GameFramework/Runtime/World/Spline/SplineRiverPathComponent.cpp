@@ -65,7 +65,7 @@ namespace sw
         SplineComponent* findSpline() const;
 
         PROPERTY( Category = "River", DisplayName = "Sample Spacing", Min = 0.1, Units = m, Tooltip = "Distance between river points taken from the spline" )
-        float32 _sampleSpacing;
+        float32 _sampleSpacing{ 2.0f };
 
         SW_TRANSIENT uint32 _lastRevision;      ///< 마지막으로 넘긴 스플라인 곡선 번호
         SW_TRANSIENT float3 _lastWaterPosition; ///< 마지막으로 넘길 때의 물 월드 위치
@@ -74,8 +74,7 @@ namespace sw
     };
 
     SplineRiverPathComponent::SplineRiverPathComponent()
-        : _sampleSpacing{ 2.0f }
-        , _lastRevision{ 0 }
+        : _lastRevision{ 0 }
         , _lastWaterPosition{}
         , _bHasPushed{ false }
         , _bReportedMissing{ false }

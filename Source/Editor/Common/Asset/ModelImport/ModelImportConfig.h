@@ -100,11 +100,11 @@ namespace sw::editor
         vector<ModelImportLODRule> _listLOD;
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
-        float32 _arrTranslation[3];
+        float32 _arrTranslation[3]{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Name = "clips" )
         vector<string> _listClipName{}; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
         PROPERTY()
-        string _animationCodec; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
+        string _animationCodec{ "acl" }; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
         PROPERTY()
         string _rootMotionBone{}; ///< 루트 모션 트랙이 될 본(비면 없음)
         PROPERTY( Min = 0.000001 )
@@ -133,8 +133,6 @@ namespace sw::editor
 
         ModelImportRule()
             : _listLOD{}
-            , _arrTranslation{ 0.0f, 0.0f, 0.0f }
-            , _animationCodec{ "acl" }
             , _bImportAnimations{ SW_TRUE }
             , _bImportAttachments{ SW_TRUE }
             , _bImportMaterials{ SW_TRUE }

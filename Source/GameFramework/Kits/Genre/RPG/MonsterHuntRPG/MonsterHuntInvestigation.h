@@ -158,12 +158,12 @@ namespace sw
         const MonsterHuntCatalog*     _pCatalog; ///< 상태 바이트의 계약 id 로 찾는 카탈로그
         const MonsterHuntContractDef* _pContract;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _anger;
+        float32 _anger{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _offer;
+        int32 _offer{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _finalReward;
+        int32 _finalReward{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bClosed;
+        uint8 _bClosed{ SW_TRUE };
     };
 } // namespace sw

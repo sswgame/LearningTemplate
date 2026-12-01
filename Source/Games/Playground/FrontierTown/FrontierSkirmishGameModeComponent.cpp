@@ -58,48 +58,38 @@ namespace sw
 
     private:
         PROPERTY( Category = "Units", DisplayName = "Worker", Tooltip = "RTS catalog id of the starting worker" )
-        CatalogKey<RTSUnitDef> _workerUnit;
+        CatalogKey<RTSUnitDef> _workerUnit{};
         PROPERTY( Category = "Units", DisplayName = "Soldier", Tooltip = "RTS catalog id of the patrolling soldier" )
-        CatalogKey<RTSUnitDef> _soldierUnit;
+        CatalogKey<RTSUnitDef> _soldierUnit{};
         PROPERTY( Category = "Units", DisplayName = "Barracks", Tooltip = "RTS catalog id of the building the worker builds" )
-        CatalogKey<RTSUnitDef> _barracksUnit;
+        CatalogKey<RTSUnitDef> _barracksUnit{};
         PROPERTY( Category = "Layout", DisplayName = "Barracks X", Min = 0 )
-        int32 _barracksX;
+        int32 _barracksX{ 20 };
         PROPERTY( Category = "Layout", DisplayName = "Barracks Y", Min = 0 )
-        int32 _barracksY;
+        int32 _barracksY{ 20 };
         PROPERTY( Category = "Layout", DisplayName = "Player Start", Tooltip = "Start position of the player on the shared land; required (the skirmish does not open off the land)", Units = m )
-        float3 _playerStart;
+        float3 _playerStart{ -1.0f, 0.0f, -1.0f };
         PROPERTY( Category = "Layout", DisplayName = "Worker Start", Units = m )
-        float3 _workerStart;
+        float3 _workerStart{ 2.5f, 0.0f, 2.5f };
         PROPERTY( Category = "Layout", DisplayName = "Patrol A", Tooltip = "First patrol end (also the soldier's start)", Units = m )
-        float3 _patrolA;
+        float3 _patrolA{ 2.5f, 0.0f, 6.5f };
         PROPERTY( Category = "Layout", DisplayName = "Patrol B", Units = m )
-        float3 _patrolB;
+        float3 _patrolB{ 10.5f, 0.0f, 6.5f };
 
         SW_CODEC_STATE RTSSimulation _world;
         SW_CODEC_STATE RTSUnitID     _worker;
         SW_CODEC_STATE RTSUnitID     _soldier;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _tickCount;
+        int32 _tickCount{ 0 };
         PROPERTY( RuntimeState )
         uint8                  _bPatrolToB : 1; ///< 해병이 지금 B 쪽으로 간다
         [[maybe_unused]] uint8 _reserved   : 7;
     };
 
     FrontierSkirmishGameModeComponent::FrontierSkirmishGameModeComponent()
-        : _workerUnit{}
-        , _soldierUnit{}
-        , _barracksUnit{}
-        , _barracksX{ 20 }
-        , _barracksY{ 20 }
-        , _playerStart{ -1.0f, 0.0f, -1.0f }
-        , _workerStart{ 2.5f, 0.0f, 2.5f }
-        , _patrolA{ 2.5f, 0.0f, 6.5f }
-        , _patrolB{ 10.5f, 0.0f, 6.5f }
-        , _world{}
+        : _world{}
         , _worker{}
         , _soldier{}
-        , _tickCount{ 0 }
         , _bPatrolToB{ SW_TRUE }
         , _reserved{ 0 }
     {

@@ -60,29 +60,29 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: left/right moves the commander (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Follow Action", Tooltip = "InputMap action that orders the squad to follow (required)" )
-        hashed_string _followAction;
+        hashed_string _followAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Hold Action", Tooltip = "InputMap action that orders the squad to hold (required)" )
-        hashed_string _holdAction;
+        hashed_string _holdAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Charge Action", Tooltip = "InputMap action that orders the squad to charge (required)" )
-        hashed_string _chargeAction;
+        hashed_string _chargeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Train Action", Tooltip = "InputMap action that trains one soldier (required)" )
-        hashed_string _trainAction;
+        hashed_string _trainAction{};
         PROPERTY( Category = "View", DisplayName = "Site Prefab", Required, Tooltip = "Unit piece used for sites, gates and walls" )
-        AssetRef<PrefabAsset> _sitePrefab;
+        AssetRef<PrefabAsset> _sitePrefab{};
         PROPERTY( Category = "View", DisplayName = "Soldier Prefab", Required )
-        AssetRef<PrefabAsset> _soldierPrefab;
+        AssetRef<PrefabAsset> _soldierPrefab{};
         PROPERTY( Category = "View", DisplayName = "Commander Prefab", Required )
-        AssetRef<PrefabAsset> _commanderPrefab;
+        AssetRef<PrefabAsset> _commanderPrefab{};
         PROPERTY( Category = "View", DisplayName = "Shown Resource", Tooltip = "Resource id the HUD counts" )
-        hashed_string _shownResource;
+        hashed_string _shownResource{};
         PROPERTY( Required, Category = "View", DisplayName = "Neutral Color", Tooltip = "Colour of sites no team holds" )
-        SRGBColor _neutralColor;
+        SRGBColor _neutralColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Player Color", Tooltip = "Colour of player sites, soldiers and the commander" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Enemy Color", Tooltip = "Colour of enemy sites and soldiers" )
-        SRGBColor _enemyColor;
+        SRGBColor _enemyColor{};
 
         SW_TRANSIENT PrefabViewBatch _siteViews;
         SW_TRANSIENT PrefabViewBatch _soldierViews;
@@ -108,18 +108,6 @@ namespace sw
 
     ConquestViewComponent::ConquestViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ConquestViewComponent::updateView, &ConquestViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _followAction{}
-        , _holdAction{}
-        , _chargeAction{}
-        , _trainAction{}
-        , _sitePrefab{}
-        , _soldierPrefab{}
-        , _commanderPrefab{}
-        , _shownResource{}
-        , _neutralColor{}
-        , _playerColor{}
-        , _enemyColor{}
         , _siteViews{}
         , _soldierViews{}
         , _commanderViews{}

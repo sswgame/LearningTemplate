@@ -20,16 +20,7 @@
 namespace sw
 {
     ExplosiveBarrelComponent::ExplosiveBarrelComponent()
-        : _health{ 30.0f }
-        , _radius{ 4.0f }
-        , _damage{ 80.0f }
-        , _fuseTimeSeconds{}
-        , _fractureStrain{ 300.0f }
-        , _blastImpulse{ 400.0f }
-        , _damageTaken{ 0.0f }
-        , _bExploded{ false }
-        , _fuseStepsLeft{ -1 }
-        , _blastCenter{}
+        : _blastCenter{}
     {
     }
 

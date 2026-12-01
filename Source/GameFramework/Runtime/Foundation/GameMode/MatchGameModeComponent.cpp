@@ -29,8 +29,6 @@ namespace sw
 
     MatchGameModeComponent::MatchGameModeComponent( Duration resultHoldSeconds )
         : _resultHoldSeconds{ resultHoldSeconds }
-        , _matchResult{ MatchResult::Ongoing }
-        , _resultHoldLeft{ 0.0f }
     {
     }
 

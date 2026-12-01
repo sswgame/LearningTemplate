@@ -129,9 +129,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     MoveTimeline::MoveTimeline()
         : _move{}
-        , _bPlaying{ SW_FALSE }
-        , _bContact{ SW_FALSE }
-        , _bBlocked{ SW_FALSE }
     {
     }
 

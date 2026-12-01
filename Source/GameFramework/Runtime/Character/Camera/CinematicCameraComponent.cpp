@@ -27,8 +27,6 @@ namespace sw
     {
         struct CinematicCameraComponentInternal
         {
-            /** @brief 시퀀서 흔들림의 기본 위상 속도(rad/s)입니다. 충격의 기본값과 같은 빠르기입니다. */
-            static constexpr float32 kDefaultShakeFrequency = 30.0f;
 
             /**
              * @brief 컷씬 디버거의 시네마틱 카메라 해석입니다 — 플레이어 옆 시네마틱 컴포넌트가 아는 컷 카메라와, 플레이어 카메라 매니저의 실제 블렌드 진행량(가중치)입니다.
@@ -59,8 +57,7 @@ namespace sw
 namespace sw
 {
     CinematicCameraComponent::CinematicCameraComponent()
-        : _shakeFrequency{ CinematicCameraComponentInternal::kDefaultShakeFrequency }
-        , _currentCutCamera{}
+        : _currentCutCamera{}
         , _signalSubscription{}
         , _pendingView{}
         , _saveBlock{}

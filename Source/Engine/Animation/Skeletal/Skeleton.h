@@ -204,7 +204,7 @@ namespace sw
         PROPERTY( Tooltip = "Bases, nearest first" )
         vector<string> _listBasePath{};
         PROPERTY( Tooltip = "First bone a variant appended" )
-        uint32 _firstAddedBone;
+        uint32 _firstAddedBone{ constant::invalid_index::kUint32 };
         PROPERTY( Tooltip = "Pelvis height ratio to the top skeleton" )
         float32 _translationRatio{ 1.0f };
 

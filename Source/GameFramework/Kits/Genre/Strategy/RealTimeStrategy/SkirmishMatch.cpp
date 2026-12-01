@@ -33,7 +33,6 @@ namespace sw
         , _listFrameEvent{}
         , _settings{}
         , _humanMask{ 0 }
-        , _bReportedOver{ SW_FALSE }
     {
     }
 

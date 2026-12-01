@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -68,7 +69,7 @@ namespace sw
         PROPERTY( Category = "Decal", DisplayName = "Min Damage", Min = 0.0, Tooltip = "Hits below this damage (after the zone multiplier) leave no decal" )
         float32 _minDamage{ 1.0f };
         PROPERTY( Category = "Decal", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the size and angle sequence" )
-        uint32 _seed;
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
         SW_TRANSIENT GameRandom _random;
         SW_TRANSIENT uint32     _spawnedCount;

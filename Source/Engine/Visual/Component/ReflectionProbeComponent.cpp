@@ -18,13 +18,6 @@ namespace sw
     {
         struct ReflectionProbeComponentInternal
         {
-            /// @brief 기본 상자 — 방 하나 크기(라이트 프로브 볼륨의 기본과 같다), 경계 안쪽 1 m 동안 섞는다.
-            static constexpr float3  kDefaultExtent{ 10.0f, 4.0f, 10.0f };
-            static constexpr float32 kDefaultBlendDistance{ 1.0f };
-            /// @brief 기본 베이크 — 옥타헤드럴 32 × 32(흐린 반사에 넉넉하고 프로브 하나가 단계 여섯에 약 6000 원소), 면 128 픽셀, 텍셀마다 표본 128.
-            static constexpr uint32 kDefaultResolution{ 32 };
-            static constexpr uint32 kDefaultCaptureResolution{ 128 };
-            static constexpr uint32 kDefaultBakeSampleCount{ 128 };
         };
     } // namespace
 } // namespace sw
@@ -32,12 +25,7 @@ namespace sw
 namespace sw
 {
     ReflectionProbeComponent::ReflectionProbeComponent()
-        : _extent{ ReflectionProbeComponentInternal::kDefaultExtent }
-        , _blendDistance{ ReflectionProbeComponentInternal::kDefaultBlendDistance }
-        , _resolution{ ReflectionProbeComponentInternal::kDefaultResolution }
-        , _captureResolution{ ReflectionProbeComponentInternal::kDefaultCaptureResolution }
-        , _bakeSampleCount{ ReflectionProbeComponentInternal::kDefaultBakeSampleCount }
-        , _probeData{}
+        : _probeData{}
         , _probeDataRevision{ 0 }
     {
     }

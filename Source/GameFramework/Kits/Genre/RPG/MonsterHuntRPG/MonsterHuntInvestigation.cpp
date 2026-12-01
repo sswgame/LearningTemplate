@@ -178,10 +178,6 @@ namespace sw
     MonsterHuntHaggle::MonsterHuntHaggle()
         : _pCatalog{ nullptr }
         , _pContract{ nullptr }
-        , _anger{ 0.0f }
-        , _offer{ 0 }
-        , _finalReward{ 0 }
-        , _bClosed{ SW_TRUE } // 계약 없이는 흥정이 끝난 상태다 — 열려 있으면 `propose` 가 빈 계약을 읽는다
     {
     }
 

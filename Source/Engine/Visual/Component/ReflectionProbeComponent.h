@@ -76,17 +76,17 @@ namespace sw
         bool matchesCapturePosition( const ReflectionProbeAsset& data ) const;
 
         PROPERTY( Category = "Reflection Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned box that receives this reflection", Units = m )
-        float3 _extent;
+        float3 _extent{ 10.0f, 4.0f, 10.0f };
         PROPERTY( Category = "Reflection Probe", DisplayName = "Blend Distance", Min = 0.0, Tooltip = "Width inside the box border where the reflection fades to the ambient one", Units = m )
-        float32 _blendDistance;
+        float32 _blendDistance{ 1.0f };
         PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe asset path (written by the reflection bake)" )
         AssetRef<ReflectionProbeAsset> _probeDataPath{};
         PROPERTY( Category = "Reflection Probe Bake", DisplayName = "Resolution", Min = 4, Max = 256, Tooltip = "Octahedral texels per side of each roughness level" )
-        uint32 _resolution;
+        uint32 _resolution{ 32 };
         PROPERTY( Category = "Reflection Probe Bake", DisplayName = "Capture Resolution", Min = 16, Max = 1024, Tooltip = "Pixels per side of each of the six captured faces" )
-        uint32 _captureResolution;
+        uint32 _captureResolution{ 128 };
         PROPERTY( Category = "Reflection Probe Bake", DisplayName = "Samples Per Texel", Min = 1, Max = 4096, Tooltip = "GGX samples each prefiltered texel takes" )
-        uint32 _bakeSampleCount;
+        uint32 _bakeSampleCount{ 128 };
 
         SW_TRANSIENT ReflectionProbeAsset _probeData;         ///< 읽은 베이크 데이터(비었으면 베이크하지 않았거나 읽지 못했다)
         SW_TRANSIENT uint32               _probeDataRevision; ///< `_probeData` 를 바꿀 때마다 오른다(`getProbeDataRevision`)

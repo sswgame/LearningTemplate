@@ -7,6 +7,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
@@ -47,17 +48,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Water", DisplayName = "Half Extents", Min = 0.01, Tooltip = "Half size of the water box; the surface is its top face", Units = m, Meta = "Shape=Box" )
-        float3 _halfExtents;
+        float3 _halfExtents{ 5.0f, 1.0f, 5.0f };
         PROPERTY( Category = "Water", Min = 0.0, Tooltip = "Fluid density over body density: 1 neither floats nor sinks, larger floats higher" )
-        float32 _buoyancy;
+        float32 _buoyancy{ 1.5f };
         PROPERTY( Category = "Water", DisplayName = "Linear Drag", Min = 0.0, Tooltip = "Drag on the submerged part (1/s)" )
-        float32 _linearDrag;
+        float32 _linearDrag{ 0.5f };
         PROPERTY( Category = "Water", DisplayName = "Angular Drag", Min = 0.0, Tooltip = "Rotational drag on the submerged part (1/s)" )
-        float32 _angularDrag;
+        float32 _angularDrag{ 0.05f };
         PROPERTY( Category = "Water", DisplayName = "Flow Velocity", Tooltip = "Current in the object's local space (m/s); floating bodies drift with it" )
-        float3 _flowVelocity;
+        float3 _flowVelocity{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Water", DisplayName = "Layer Mask", Tooltip = "Physics layers (bit per layer index) that float" )
-        uint32 _layerMask;
+        uint32 _layerMask{ MathUtil::kMaxUInt32 };
 
         SW_TRANSIENT vector<PhysicsBodyHandle> _listOverlapBody;    ///< 고정 스텝마다 다시 채우는 겹친 바디(할당을 되풀이하지 않는다)
         SW_TRANSIENT uint32                    _submergedBodyCount; ///< 지난 고정 스텝의 잠긴 바디 수

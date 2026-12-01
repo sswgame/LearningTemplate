@@ -119,8 +119,6 @@ namespace sw
         , _pItemBox{ nullptr }
         , _pFlags{ nullptr }
         , _pAreaGraph{ nullptr }
-        , _bFlashlightOn{ SW_FALSE }
-        , _bHallucinating{ SW_FALSE }
     {
     }
 

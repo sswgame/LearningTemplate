@@ -70,37 +70,37 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the player and pulls against a ghost in the vacuum (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Light Action", Tooltip = "InputMap action held to shine the flashlight (required)" )
-        hashed_string _lightAction;
+        hashed_string _lightAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Strobe Action", Tooltip = "InputMap action held to charge the strobe, released to fire it (required)" )
-        hashed_string _strobeAction;
+        hashed_string _strobeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Vacuum Action", Tooltip = "InputMap action held to run the vacuum (required)" )
-        hashed_string _vacuumAction;
+        hashed_string _vacuumAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action: surge, search furniture (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Ghost Looks", Tooltip = "Marker per ghost state; a state with Visible off is not drawn (every key must be written)" )
-        EnumArray<GhostState, GhostStateLook> _arrGhostLook;
+        EnumArray<GhostState, GhostStateLook> _arrGhostLook{};
         PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color" )
-        SRGBColor _darkRoomColor;
+        SRGBColor _darkRoomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Lit Room Color" )
-        SRGBColor _litRoomColor;
+        SRGBColor _litRoomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color" )
-        SRGBColor _lockedColor;
+        SRGBColor _lockedColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color" )
-        SRGBColor _openColor;
+        SRGBColor _openColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Furniture Color" )
-        SRGBColor _furnitureColor;
+        SRGBColor _furnitureColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Searched Furniture Color" )
-        SRGBColor _searchedColor;
+        SRGBColor _searchedColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Boo Color", Tooltip = "Revealed hiding ghost on top of its furniture" )
-        SRGBColor _booColor;
+        SRGBColor _booColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Beam Color", Tooltip = "Flashlight beam markers" )
-        SRGBColor _beamColor;
+        SRGBColor _beamColor{};
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<GhostHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -126,22 +126,6 @@ namespace sw
 
     GhostHuntAvatarComponent::GhostHuntAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&GhostHuntAvatarComponent::updateAvatar, &GhostHuntAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _lightAction{}
-        , _strobeAction{}
-        , _vacuumAction{}
-        , _useAction{}
-        , _markerPrefab{}
-        , _arrGhostLook{}
-        , _darkRoomColor{}
-        , _litRoomColor{}
-        , _lockedColor{}
-        , _openColor{}
-        , _furnitureColor{}
-        , _searchedColor{}
-        , _booColor{}
-        , _playerColor{}
-        , _beamColor{}
         , _markers{}
         , _hudViewModel{}
     {

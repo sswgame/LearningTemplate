@@ -352,19 +352,19 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen" )
         Duration _smoothingHalfLifeSeconds;
         PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
-        float32 _smoothingSnapDistance;
+        float32 _smoothingSnapDistance{ 2.0f };
         PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )
-        float32 _reconcileTolerance;
+        float32 _reconcileTolerance{ 0.01f };
         PROPERTY( Category = "Network", DisplayName = "Interest Cell Size", Min = 0.001, Units = m, Tooltip = "Cell size of the server's interest grid" )
-        float32 _interestCellSize;
+        float32 _interestCellSize{ 16.0f };
         PROPERTY( Category = "Network", DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Entities inside this radius of a client's pawn start replicating to it" )
-        float32 _interestEnterRadius;
+        float32 _interestEnterRadius{ 60.0f };
         PROPERTY( Category = "Network", DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "Entities stop replicating once outside this radius (not smaller than the enter radius)" )
-        float32 _interestLeaveRadius;
+        float32 _interestLeaveRadius{ 70.0f };
         PROPERTY( Category = "Network", DisplayName = "Guest Spawns", Units = m, Tooltip = "Feet position of each further player of a server; the scene body is the first seat, so the server seats one more than this list" )
-        vector<float3> _listGuestSpawn;
+        vector<float3> _listGuestSpawn{};
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
-        float32 _pawnHitHeight;
+        float32 _pawnHitHeight{ 1.8f };
 
         SW_TRANSIENT ReplicationServer         _server;
         SW_TRANSIENT ReplicationClient         _client;

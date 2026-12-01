@@ -16,7 +16,6 @@ namespace sw
         , _health{}
         , _magic{}
         , _stamina{}
-        , _bMagicUpgraded{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `AdventureVitalsTest.RefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다).
         const bool bDefaultsAccepted = initialize( AdventureVitalsSettings{} );

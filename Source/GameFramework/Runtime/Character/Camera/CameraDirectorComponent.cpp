@@ -98,12 +98,7 @@ namespace sw
 namespace sw
 {
     CameraDirectorComponent::CameraDirectorComponent()
-        : _panAction{ CommonInputActions::kCameraPan }
-        , _rotateAction{ CommonInputActions::kCameraRotate }
-        , _lookAction{ CommonInputActions::kCameraLook }
-        , _lookHoldAction{ CommonInputActions::kCameraLookHold }
-        , _zoomAction{ CommonInputActions::kCameraZoom }
-        , _photoMoveSpeed{ PhotoModeSettings{}._moveSpeed }
+        : _photoMoveSpeed{ PhotoModeSettings{}._moveSpeed }
         , _photoLookSensitivity{ PhotoModeSettings{}._lookSensitivity }
         , _photoZoomStep{ PhotoModeSettings{}._zoomStep }
         , _photoMaxExposureOffset{ PhotoModeSettings{}._maxExposureOffset }

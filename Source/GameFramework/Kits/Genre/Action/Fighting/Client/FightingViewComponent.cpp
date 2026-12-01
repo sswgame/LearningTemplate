@@ -53,15 +53,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action turned into a numpad direction (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Button Actions", Tooltip = "InputMap actions of the attack buttons, in the catalog's button order (required)" )
-        vector<hashed_string> _listButtonAction;
+        vector<hashed_string> _listButtonAction{};
         PROPERTY( Category = "Input", DisplayName = "Dead Zone", Tooltip = "An axis below this is neutral", Min = 0.0, Max = 1.0 )
-        float32 _deadZone;
+        float32 _deadZone{ 0.4f };
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as player 0" )
-        GameObjectHandle _playerBody;
+        GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Opponent Body", Tooltip = "Object shown as player 1" )
-        GameObjectHandle _opponentBody;
+        GameObjectHandle _opponentBody{};
 
         SW_TRANSIENT unique_ptr<FightingHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
@@ -99,11 +99,6 @@ namespace sw
 
     FightingViewComponent::FightingViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&FightingViewComponent::updateView, &FightingViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _listButtonAction{}
-        , _deadZone{ 0.4f }
-        , _playerBody{}
-        , _opponentBody{}
         , _hudViewModel{}
     {
     }

@@ -276,6 +276,6 @@ namespace sw
         PROPERTY( RuntimeState )
         JRPGGamePhase _phase{ JRPGGamePhase::Explore };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bBossBattle;
+        uint8 _bBossBattle{ SW_FALSE };
     };
 } // namespace sw

@@ -33,7 +33,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Probe", Tooltip = "Value the scene sets; a hot reload must carry it over" )
-        int32 _keptValue;
+        int32 _keptValue{ 0 };
         // HOTRELOAD-LAYOUT
     };
 
@@ -47,7 +47,6 @@ namespace sw
     } // namespace
 
     HotReloadTestComponent::HotReloadTestComponent()
-        : _keptValue{ 0 }
     // HOTRELOAD-LAYOUT-INIT
     {
     }

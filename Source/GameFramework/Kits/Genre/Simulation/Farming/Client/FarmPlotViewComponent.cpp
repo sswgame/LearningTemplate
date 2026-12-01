@@ -62,19 +62,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs", DisplayName = "Tile Prefab", Tooltip = "One tile view (a mesh)" )
-        AssetRef<PrefabAsset> _tilePrefab;
+        AssetRef<PrefabAsset> _tilePrefab{};
         PROPERTY( Required, Category = "Input", DisplayName = "Fast Forward Action", Tooltip = "InputMap action held to fast-forward the clock (required)" )
-        hashed_string _fastForwardAction;
+        hashed_string _fastForwardAction{};
         PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Ready Color", Tooltip = "Linear tile tint when the crop is fully grown (above 1 brightens)" )
-        float4 _readyColor; ///< 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 선형 틴트다. 1 을 넘으면 밝힌다
+        float4 _readyColor{}; ///< 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 선형 틴트다. 1 을 넘으면 밝힌다
         PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Watered Color", Tooltip = "Linear tile tint when watered" )
-        float4 _wateredColor;
+        float4 _wateredColor{};
         PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Tilled Color", Tooltip = "Linear tile tint when tilled" )
-        float4 _tilledColor;
+        float4 _tilledColor{};
         PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Grass Color", Tooltip = "Linear tile tint before it is tilled (above 1 brightens)" )
-        float4 _grassColor;
+        float4 _grassColor{};
         PROPERTY( Category = "Look", DisplayName = "Tile Spacing", Tooltip = "Distance between field tiles", Min = 0.01, Units = m )
-        float32 _tileSpacing;
+        float32 _tileSpacing{ 1.0f };
 
         SW_TRANSIENT MaterialTintCache _tintCache;
         SW_TRANSIENT SimulationViewSync<uint8> _tileViews;     ///< 칸 번호(y × 너비 + x) → 모습 번호(.cpp 의 TileLook, 0 은 칸 없음)
@@ -118,13 +118,6 @@ namespace sw
 
     FarmPlotViewComponent::FarmPlotViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&FarmPlotViewComponent::updateView, &FarmPlotViewComponent::submitInput>() )
-        , _tilePrefab{}
-        , _fastForwardAction{}
-        , _readyColor{}
-        , _wateredColor{}
-        , _tilledColor{}
-        , _grassColor{}
-        , _tileSpacing{ 1.0f }
         , _tintCache{}
         , _tileViews{}
         , _shownRevision{ 0 }

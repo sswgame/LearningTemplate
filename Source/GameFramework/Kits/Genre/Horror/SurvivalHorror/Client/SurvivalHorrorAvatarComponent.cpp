@@ -70,27 +70,27 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the player (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action: use the nearest spot (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Light Action", Tooltip = "InputMap action that turns the flashlight on and off (required)" )
-        hashed_string _lightAction;
+        hashed_string _lightAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Heal Action", Tooltip = "InputMap action: use a healing item or mix two items (required)" )
-        hashed_string _healAction;
+        hashed_string _healAction{};
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot kind (every key must be written)" )
-        EnumArray<SurvivalHorrorSpotKind, SurvivalHorrorSpotLook> _arrSpotLook;
+        EnumArray<SurvivalHorrorSpotKind, SurvivalHorrorSpotLook> _arrSpotLook{};
         PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
-        SRGBColor _roomColor;
+        SRGBColor _roomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Tooltip = "Rooms of the stage's dark region" )
-        SRGBColor _darkColor;
+        SRGBColor _darkColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color" )
-        SRGBColor _openColor;
+        SRGBColor _openColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color" )
-        SRGBColor _lockedColor;
+        SRGBColor _lockedColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -110,17 +110,6 @@ namespace sw
 
     SurvivalHorrorAvatarComponent::SurvivalHorrorAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&SurvivalHorrorAvatarComponent::updateAvatar, &SurvivalHorrorAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _useAction{}
-        , _lightAction{}
-        , _healAction{}
-        , _markerPrefab{}
-        , _arrSpotLook{}
-        , _roomColor{}
-        , _darkColor{}
-        , _openColor{}
-        , _lockedColor{}
-        , _playerColor{}
         , _markers{}
         , _hudViewModel{}
     {

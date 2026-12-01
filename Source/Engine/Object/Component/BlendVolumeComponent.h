@@ -73,7 +73,7 @@ namespace sw
         PROPERTY( Category = "Volume", DisplayName = "Shape", Tooltip = "Box, sphere or unbound (everywhere) shape of the volume" )
         VolumeShape _volume{};
         PROPERTY( Category = "Volume", DisplayName = "Blend Radius", Min = 0.0, Tooltip = "Distance outside the shape over which the weight falls from 1 to 0", Units = m )
-        float32 _blendRadius;
+        float32 _blendRadius{ 1.0f };
         PROPERTY( Category = "Volume", DisplayName = "Blend Weight", Min = 0.0, Max = 1.0, Tooltip = "Weight inside the shape; 0 turns the volume off" )
         float32 _blendWeight{ 1.0f };
         PROPERTY( Category = "Volume", DisplayName = "Priority", Tooltip = "Overlapping volumes blend in rising priority; the highest wins" )

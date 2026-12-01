@@ -61,8 +61,7 @@ namespace sw
 namespace sw
 {
     HitDecalComponent::HitDecalComponent()
-        : _seed{ DeterministicRandom32::kDefaultSeed }
-        , _random{}
+        : _random{}
         , _spawnedCount{ 0 }
         , _hitSubscription{}
     {

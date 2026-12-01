@@ -20,6 +20,7 @@
 #include "GameFramework/Kits/Genre/Casual/CardGame/CardBattle.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 
 namespace sw
 {
@@ -86,7 +87,7 @@ namespace sw
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Player HP, energy, draw and hand limit; every value is required" )
         CardBattleSettings _battleSettings{};
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
-        uint32 _seed;
+        uint32 _seed{ GameRandom::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01 )
         Duration _autoPlayIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the battle", Min = 0 )

@@ -57,19 +57,16 @@ namespace sw
 
     private:
         PROPERTY( Category = "Quest", DisplayName = "Quest", Tooltip = "Quest id in the quest catalog" )
-        CatalogKey<QuestDef> _quest;
+        CatalogKey<QuestDef> _quest{};
         PROPERTY( Category = "Quest", DisplayName = "Kind", Tooltip = "Objective kind as notified to the quest log (Kill, Collect, Talk, Reach)" )
-        hashed_string _kind;
+        hashed_string _kind{};
         PROPERTY( Category = "Quest", DisplayName = "Target", Tooltip = "Objective target as notified to the quest log (wolf, elder, gate)" )
-        hashed_string      _target;
+        hashed_string      _target{};
         SW_TRANSIENT uint8 _bQuestLogMissingReported; ///< 일지를 찾지 못한 오류를 남겼다(프레임마다 남기지 않는다)
     };
 
     QuestObjectiveMarkerComponent::QuestObjectiveMarkerComponent()
         : ObjectiveMarkerComponent{}
-        , _quest{}
-        , _kind{}
-        , _target{}
         , _bQuestLogMissingReported{ SW_FALSE }
     {
     }

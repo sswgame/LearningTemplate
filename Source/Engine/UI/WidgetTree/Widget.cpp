@@ -19,15 +19,7 @@
 namespace sw
 {
     Widget::Widget()
-        : _name{}
-        , _styleClass{}
-        , _renderTransform{}
-        , _slot{}
-        , _navigation{}
-        , _tooltip{}
-        , _accessibleName{}
-        , _accessibleLabelledBy{}
-        , _paintCache{}
+        : _paintCache{}
         , _computedStyle{}
         , _styleTransition{}
         , _styleAncestorKey{ 0 }
@@ -43,13 +35,6 @@ namespace sw
         , _dirtyFlags{ WidgetDirty::kLayout | WidgetDirty::kPaint | WidgetDirty::kStyle }
         , _layoutSerial{ 0 }
         , _paintAnchor{ constant::invalid_index::kUint32 }
-        , _opacity{ 1.0f }
-        , _visibility{ WidgetVisibility::Visible }
-        , _bOverrideFlowDirection{ SW_FALSE }
-        , _flowDirection{ TextDirection::LeftToRight }
-        , _bOverrideCursor{ SW_FALSE }
-        , _cursorShape{ CursorShape::Arrow }
-        , _bEnabled{ SW_TRUE }
         , _resolvedFlowDirection{ TextDirection::LeftToRight }
         , _bHovered{ false }
         , _bPointerCaptured{ false }

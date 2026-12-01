@@ -5,7 +5,6 @@
 namespace sw
 {
     FractureSettings::FractureSettings()
-        : _arrSliceCount{ 4, 1, 1 }
     {
     }
 } // namespace sw

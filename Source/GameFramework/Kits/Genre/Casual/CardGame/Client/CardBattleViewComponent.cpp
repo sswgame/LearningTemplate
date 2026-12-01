@@ -40,7 +40,6 @@ namespace sw
 
     CardBattleViewComponent::CardBattleViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
         , _cardViews{}
         , _enemyViews{}
         , _hudViewModel{ nullptr }

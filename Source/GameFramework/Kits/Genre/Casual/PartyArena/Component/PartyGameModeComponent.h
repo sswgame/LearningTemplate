@@ -24,6 +24,7 @@
 #include "GameFramework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
@@ -110,7 +111,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1 )
         Duration _intermissionSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
-        uint32 _seed;
+        uint32 _seed{ GameRandom::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the series", Min = 0 )
         int32 _winReward{ 0 };
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )

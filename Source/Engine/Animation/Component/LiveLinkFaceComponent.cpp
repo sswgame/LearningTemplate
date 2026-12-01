@@ -50,7 +50,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Live Link Face", DisplayName = "Mapping", Tooltip = "Channel to expression mapping of this head (*.livelinkface.xml)" )
-        AssetRef<LiveLinkFaceMapping> _mappingPath;
+        AssetRef<LiveLinkFaceMapping> _mappingPath{};
         PROPERTY( Category = "Live Link Face", DisplayName = "Port", Min = 0, Max = 65535, Tooltip = "UDP port the Live Link Face app sends to (0 lets the OS pick)" )
         int32 _port;
 
@@ -67,8 +67,7 @@ namespace sw
     };
 
     LiveLinkFaceComponent::LiveLinkFaceComponent()
-        : _mappingPath{}
-        , _port{ kDefaultPort }
+        : _port{ kDefaultPort }
         , _layout{}
         , _source{}
         , _frame{}

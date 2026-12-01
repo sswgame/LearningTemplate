@@ -13,6 +13,7 @@
 #include "Engine/Curve/BlendCurve.h"
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -82,15 +83,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Player", DisplayName = "View Blend", Tooltip = "Blend used when the view target follows possession" )
-        BlendCurveDef _viewBlend;
+        BlendCurveDef _viewBlend{};
         PROPERTY( Category = "Player", DisplayName = "Player Index", Min = 0, Max = 3, Tooltip = "Local player this controller serves" )
-        uint32 _playerIndex;
+        uint32 _playerIndex{ 0 };
         PROPERTY( Category = "Player", DisplayName = "Look Sensitivity", Min = 0.0, Tooltip = "Radians per unit of the pawn's look action (mouse pixels, stick)" )
-        float32 _lookSensitivity;
+        float32 _lookSensitivity{ 0.0022f };
         PROPERTY( Category = "Player", DisplayName = "Manage View Target", Tooltip = "Move this player's camera manager view target to the possessed pawn" )
-        bool _bManageViewTarget;
+        bool _bManageViewTarget{ true };
         PROPERTY( Category = "Player", DisplayName = "Mouse Lock Action", Tooltip = "InputMap action that releases and re-locks the cursor of a pawn that wants mouse lock (Esc)" )
-        hashed_string _mouseLockAction;
+        hashed_string _mouseLockAction{ CommonInputActions::kToggleMouseLock };
 
         SW_TRANSIENT vector<Subscription> _listPawnLayer;                      ///< 빙의한 폰의 입력 레이어(`InputMap::pushLayer`)
         Subscription                      _mouseLock;                          ///< 이 조종자가 쥔 마우스 잠금(`InputSubsystem::claimMouseLock`)

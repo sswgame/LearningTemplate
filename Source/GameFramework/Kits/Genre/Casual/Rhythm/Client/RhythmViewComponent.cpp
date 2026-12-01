@@ -75,23 +75,23 @@ namespace sw
 
     private:
         PROPERTY( Category = "Song", DisplayName = "Music", Required, Tooltip = "Adaptive music (*.music.xml) whose start segment is the song" )
-        AssetRef<AudioMusicAsset> _music;
+        AssetRef<AudioMusicAsset> _music{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lane Actions", Tooltip = "InputMap action of each lane, left to right (one per chart lane)" )
-        vector<hashed_string> _listLaneAction;
+        vector<hashed_string> _listLaneAction{};
         PROPERTY( Category = "View", DisplayName = "Note Prefab", Required, Tooltip = "Unit piece used for lanes, the judge line and notes" )
-        AssetRef<PrefabAsset> _notePrefab;
+        AssetRef<PrefabAsset> _notePrefab{};
         PROPERTY( Category = "View", DisplayName = "Lane Width", Min = 0.1, Units = m )
-        float32 _laneWidth;
+        float32 _laneWidth{ 1.0f };
         PROPERTY( Category = "View", DisplayName = "Hi Speed", Tooltip = "Distance a note travels in one second", Min = 0.1, Units = "m/s" )
-        float32 _hiSpeed;
+        float32 _hiSpeed{ 8.0f };
         PROPERTY( Category = "View", DisplayName = "View Length", Tooltip = "Notes within this distance of the judge line are shown", Min = 1.0, Units = m )
-        float32 _viewLength;
+        float32 _viewLength{ 16.0f };
         PROPERTY( Required, Category = "View", DisplayName = "Lane Color" )
-        SRGBColor _laneColor;
+        SRGBColor _laneColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Held Color" )
-        SRGBColor _heldColor;
+        SRGBColor _heldColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Note Color" )
-        SRGBColor _noteColor;
+        SRGBColor _noteColor{};
 
         SW_TRANSIENT PrefabViewBatch _laneViews;
         SW_TRANSIENT PrefabViewBatch _noteViews;
@@ -117,15 +117,6 @@ namespace sw
 
     RhythmViewComponent::RhythmViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
-        , _music{}
-        , _listLaneAction{}
-        , _notePrefab{}
-        , _laneWidth{ 1.0f }
-        , _hiSpeed{ 8.0f }
-        , _viewLength{ 16.0f }
-        , _laneColor{}
-        , _heldColor{}
-        , _noteColor{}
         , _laneViews{}
         , _noteViews{}
         , _hudViewModel{ nullptr }

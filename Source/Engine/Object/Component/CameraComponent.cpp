@@ -39,7 +39,6 @@ namespace sw
         : _viewOffset{ 0.0f, 0.0f, 0.0f }
         , _drawnAspect{ 0.0f }
         , _occlusionHole{ 0.0f, 0.0f, 0.0f, 0.0f }
-        , _bOrthographic{ SW_FALSE }
         , _cutFrame{ 0 }
         , _cutSequence{ 0 }
         , _arrCutSeenSequence{}

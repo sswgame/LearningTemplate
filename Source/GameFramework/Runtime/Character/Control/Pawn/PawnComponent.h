@@ -15,6 +15,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -164,9 +165,9 @@ namespace sw
         PROPERTY( Category = "Control", DisplayName = "Analogs", Tooltip = "Intent analog names (an InputMap 1D action of the same name drives each for a player)" )
         vector<hashed_string> _listAnalog{};
         PROPERTY( Category = "Control", DisplayName = "Move Action", Tooltip = "InputMap 2D action a player controller reads as the move axes (empty: none)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Category = "Control", DisplayName = "Look Action", Tooltip = "InputMap 2D action a player controller adds to the control rotation (empty: none)" )
-        hashed_string _lookAction;
+        hashed_string _lookAction{ CommonInputActions::kLook };
         PROPERTY( Category = "Control", DisplayName = "Up Action", Tooltip = "InputMap 1D action for up and down (swim, fly); empty = none" )
         hashed_string _upAction{};
         /// 스택에 무엇이 있으면 스택 밖 레이어는 꺼진다 — 그래서 레이어 하나가 아니라 이 폰이 쓰는 레이어 전부를 적는다(미니게임 정의의 `inputContexts` 와 같은 뜻).

@@ -113,6 +113,6 @@ namespace sw
         PROPERTY( RuntimeState )
         AdventureTargetingState _state{ AdventureTargetingState::Free };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bHeld;
+        uint8 _bHeld{ SW_FALSE };
     };
 } // namespace sw

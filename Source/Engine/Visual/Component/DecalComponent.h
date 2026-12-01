@@ -107,13 +107,13 @@ namespace sw
         PROPERTY( Tooltip = "Albedo multiplier (rgb) and opacity (a)" )
         SRGBColor _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Roughness written to the G-buffer" )
-        float32 _roughness;
+        float32 _roughness{ 0.8f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Metallic written to the G-buffer" )
         float32 _metallic{ 0.0f };
         PROPERTY( Min = 0.0, Max = 4.0, Tooltip = "Normal texture strength" )
         float32 _normalStrength{ 1.0f };
         PROPERTY( Min = -1.0, Max = 1.0, Tooltip = "Cosine between the projection axis and the surface normal where the decal starts to fade (steep walls fade out)" )
-        float32 _fadeStartCosine;
+        float32 _fadeStartCosine{ 0.3f };
         PROPERTY( Tooltip = "Draw order; larger draws on top" )
         int32 _sortOrder{ 0 };
         PROPERTY( Tooltip = "G-buffer channels the decal covers" )

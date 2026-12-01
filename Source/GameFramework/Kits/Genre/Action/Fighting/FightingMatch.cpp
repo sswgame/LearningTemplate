@@ -74,8 +74,7 @@ namespace sw
     // FightingMatch
     // ------------------------------------------------------------------------------
     FightingMatch::FightingMatch()
-        : _arrFighter{}
-        , _settings{}
+        : _settings{}
         , _eventBuffer{}
         , _listHitboxScratch{}
     {

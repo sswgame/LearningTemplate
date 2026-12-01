@@ -68,7 +68,6 @@ namespace sw
         , _captured{}
         , _pCatalog{ nullptr }
         , _pChart{ nullptr }
-        , _bWild{ SW_FALSE }
     {
     }
 

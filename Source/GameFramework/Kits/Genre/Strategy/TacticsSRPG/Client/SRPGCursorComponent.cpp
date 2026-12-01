@@ -37,7 +37,6 @@ namespace sw
 
     SRPGCursorComponent::SRPGCursorComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&SRPGCursorComponent::updateCursor, &SRPGCursorComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}

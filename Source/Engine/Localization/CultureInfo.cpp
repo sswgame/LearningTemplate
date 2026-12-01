@@ -281,13 +281,7 @@ namespace sw
     }
 
     CultureInfo::CultureInfo()
-        : _numberingSystem{ "latn" }
-        , _decimalSeparator{ "." }
-        , _groupSeparator{ "," }
-        , _percentPattern{ "#%" }
-        , _currencyCode{ "USD" }
-        , _currencyPattern{ "\xC2\xA4#" }
-        , _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
+        : _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
         , _pluralRuleSet{}
         , _ordinalRuleSet{}
         , _pCurrencyList{}

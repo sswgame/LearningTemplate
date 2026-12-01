@@ -55,33 +55,33 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that runs and climbs (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action of the jump, higher while held (required)" )
-        hashed_string _jumpAction;
+        hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action of the dash (required)" )
-        hashed_string _dashAction;
+        hashed_string _dashAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action of the attack (required)" )
-        hashed_string _attackAction;
+        hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Guard Action", Tooltip = "InputMap action that parries when pressed and guards while held (required)" )
-        hashed_string _guardAction;
+        hashed_string _guardAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that uses a site (required)" )
-        hashed_string _useAction;
+        hashed_string _useAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Flask Action", Tooltip = "InputMap action that drinks a flask (required)" )
-        hashed_string _flaskAction;
+        hashed_string _flaskAction{};
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as the player" )
-        GameObjectHandle _playerBody;
+        GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Corpse Body", Tooltip = "Object shown where the dropped currency lies" )
-        GameObjectHandle _corpseBody;
+        GameObjectHandle _corpseBody{};
         PROPERTY( Category = "Scene", DisplayName = "Enemy Bodies", Tooltip = "Objects shown as the enemies, in enemy order" )
-        vector<GameObjectHandle> _listEnemyBody;
+        vector<GameObjectHandle> _listEnemyBody{};
         PROPERTY( Category = "Scene", DisplayName = "Pickup Bodies", Tooltip = "Objects shown as the pickups, in pickup order" )
-        vector<GameObjectHandle> _listPickupBody;
+        vector<GameObjectHandle> _listPickupBody{};
         PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
-        float3 _enemySize;
+        float3 _enemySize{ 0.9f, 1.0f, 0.9f };
         PROPERTY( Category = "Look", DisplayName = "Startup Scale", Tooltip = "Enemy height multiplier while it winds up an attack (the parry cue)", Min = 0.1 )
-        float32 _startupScale;
+        float32 _startupScale{ 1.4f };
         PROPERTY( Category = "Look", DisplayName = "Marker Size", Tooltip = "Size of pickups and of the corpse", Units = m )
-        float3 _markerSize;
+        float3 _markerSize{ 0.5f, 0.5f, 0.5f };
 
         SW_TRANSIENT unique_ptr<MetroidvaniaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
@@ -97,20 +97,6 @@ namespace sw
 
     MetroidvaniaViewComponent::MetroidvaniaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _jumpAction{}
-        , _dashAction{}
-        , _attackAction{}
-        , _guardAction{}
-        , _useAction{}
-        , _flaskAction{}
-        , _playerBody{}
-        , _corpseBody{}
-        , _listEnemyBody{}
-        , _listPickupBody{}
-        , _enemySize{ 0.9f, 1.0f, 0.9f }
-        , _startupScale{ 1.4f }
-        , _markerSize{ 0.5f, 0.5f, 0.5f }
         , _hudViewModel{}
     {
     }

@@ -157,17 +157,17 @@ namespace sw
         PROPERTY( Tooltip = "Name in its own language (language menu)" )
         string _nativeName{};
         PROPERTY( Required, Tooltip = "Numbering system id declared in <numberingSystems>" )
-        string _numberingSystem; ///< 숫자 체계 id(`latn` · `arab` — 표의 `<numberingSystems>`)
+        string _numberingSystem{ "latn" }; ///< 숫자 체계 id(`latn` · `arab` — 표의 `<numberingSystems>`)
         PROPERTY( Required )
-        string _decimalSeparator;
+        string _decimalSeparator{ "." };
         PROPERTY( Required )
-        string _groupSeparator;
+        string _groupSeparator{ "," };
         PROPERTY( Required )
-        string _percentPattern; ///< `#` 위치에 숫자가 들어갑니다(`#%`, `# %`).
+        string _percentPattern{ "#%" }; ///< `#` 위치에 숫자가 들어갑니다(`#%`, `# %`).
         PROPERTY( Required )
-        string _currencyCode; ///< 이 문화권의 기본 통화(ISO 4217, `KRW`)입니다.
+        string _currencyCode{ "USD" }; ///< 이 문화권의 기본 통화(ISO 4217, `KRW`)입니다.
         PROPERTY( Required )
-        string _currencyPattern; ///< `#` 위치에 숫자가, `¤` 위치에 통화 기호가 들어갑니다(`¤#`, `# ¤`).
+        string _currencyPattern{ "\xC2\xA4#" }; ///< `#` 위치에 숫자가, `¤` 위치에 통화 기호가 들어갑니다(`¤#`, `# ¤`).
         PROPERTY( Required )
         CultureDatePatternSet _datePatterns{};
         PROPERTY( Required )

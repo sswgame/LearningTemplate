@@ -39,19 +39,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Sun", DisplayName = "Game Mode", Tooltip = "Object with the game mode that answers the time of day" )
-        GameObjectHandle _gameMode;
+        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Sun", DisplayName = "Night Intensity", Tooltip = "Intensity after sunset and before the night ends", Min = 0.0 )
-        float32 _nightIntensity;
+        float32 _nightIntensity{ 0.2f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Sunrise Hour", Tooltip = "Hour the sun is on the eastern horizon", Min = 0.0, Max = 24.0 )
-        float32 _sunriseHour;
+        float32 _sunriseHour{ 6.0f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Sunset Hour", Tooltip = "Hour the sun is on the western horizon; later is night", Min = 0.0, Max = 24.0 )
-        float32 _sunsetHour;
+        float32 _sunsetHour{ 20.0f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Night End Hour", Tooltip = "Hour after midnight until which it is still night", Min = 0.0, Max = 24.0 )
-        float32 _nightEndHour;
+        float32 _nightEndHour{ 5.0f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Horizon Intensity", Tooltip = "Intensity with the sun on the horizon", Min = 0.0 )
-        float32 _horizonIntensity;
+        float32 _horizonIntensity{ 0.25f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Noon Intensity", Tooltip = "Intensity with the sun at its highest", Min = 0.0 )
-        float32 _noonIntensity;
+        float32 _noonIntensity{ 1.5f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Horizon Pitch", Tooltip = "Light pitch with the sun on the horizon" )
         Radians _horizonPitch;
         PROPERTY( Category = "Sun Curve", DisplayName = "Noon Pitch", Tooltip = "Light pitch with the sun at its highest" )
@@ -63,14 +63,7 @@ namespace sw
     };
 
     DaylightComponent::DaylightComponent()
-        : _gameMode{}
-        , _nightIntensity{ 0.2f }
-        , _sunriseHour{ 6.0f }
-        , _sunsetHour{ 20.0f }
-        , _nightEndHour{ 5.0f }
-        , _horizonIntensity{ 0.25f }
-        , _noonIntensity{ 1.5f }
-        , _horizonPitch{ Radians::fromRadians( 0.25f ) }
+        : _horizonPitch{ Radians::fromRadians( 0.25f ) }
         , _noonPitch{ Radians::fromRadians( 1.35f ) }
         , _morningYaw{ Radians::fromRadians( -1.2f ) }
         , _eveningYaw{ Radians::fromRadians( 1.2f ) }

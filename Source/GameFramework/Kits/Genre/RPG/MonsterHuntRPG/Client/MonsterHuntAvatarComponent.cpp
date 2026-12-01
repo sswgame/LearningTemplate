@@ -59,40 +59,40 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the hunter (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Fast Action", Tooltip = "InputMap action of the fast attack; accepts the offer while haggling (required)" )
-        hashed_string _fastAction;
+        hashed_string _fastAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Strong Action", Tooltip = "InputMap action of the strong attack; asks for more while haggling (required)" )
-        hashed_string _strongAction;
+        hashed_string _strongAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dodge Action", Tooltip = "InputMap action that dodges (required)" )
-        hashed_string _dodgeAction;
+        hashed_string _dodgeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Sign Action", Tooltip = "InputMap action that casts the sign (required)" )
-        hashed_string _signAction;
+        hashed_string _signAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Oil Action", Tooltip = "InputMap action that oils the blade (required)" )
-        hashed_string _oilAction;
+        hashed_string _oilAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Potion Action", Tooltip = "InputMap action that drinks the potion (required)" )
-        hashed_string _potionAction;
+        hashed_string _potionAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Investigate Action", Tooltip = "InputMap action that investigates the nearest open clue (required)" )
-        hashed_string _investigateAction;
+        hashed_string _investigateAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Alternate Sign Action", Tooltip = "InputMap action that casts the alternate sign (required)" )
-        hashed_string _alternateSignAction;
+        hashed_string _alternateSignAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Learn Action", Tooltip = "InputMap action that learns the next skill (required)" )
-        hashed_string _learnAction;
+        hashed_string _learnAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Brew Action", Tooltip = "InputMap action that brews from the bag (required)" )
-        hashed_string _brewAction;
+        hashed_string _brewAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Mutagen Action", Tooltip = "InputMap action that slots the next mutagen (required)" )
-        hashed_string _mutagenAction;
+        hashed_string _mutagenAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
-        AssetRef<PrefabAsset> _bodyPrefab;
+        AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
-        AssetRef<PrefabAsset> _markerPrefab;
+        AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Hunter Color" )
-        SRGBColor _hunterColor;
+        SRGBColor _hunterColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Monster Color" )
-        SRGBColor _monsterColor;
+        SRGBColor _monsterColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Clue Color" )
-        SRGBColor _clueColor;
+        SRGBColor _clueColor{};
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;
@@ -115,23 +115,6 @@ namespace sw
 
     MonsterHuntAvatarComponent::MonsterHuntAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MonsterHuntAvatarComponent::updateAvatar, &MonsterHuntAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _fastAction{}
-        , _strongAction{}
-        , _dodgeAction{}
-        , _signAction{}
-        , _oilAction{}
-        , _potionAction{}
-        , _investigateAction{}
-        , _alternateSignAction{}
-        , _learnAction{}
-        , _brewAction{}
-        , _mutagenAction{}
-        , _bodyPrefab{}
-        , _markerPrefab{}
-        , _hunterColor{}
-        , _monsterColor{}
-        , _clueColor{}
         , _bodies{}
         , _markers{}
         , _hudViewModel{}

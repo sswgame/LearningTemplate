@@ -51,29 +51,29 @@ namespace sw
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action whose X runs the body (required)" )
-        hashed_string _moveAction;
+        hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action held to jump (required, trigger Down - the game mode finds the press edge)" )
-        hashed_string _jumpAction;
+        hashed_string _jumpAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the tiles, the player and the goal post" )
-        AssetRef<PrefabAsset> _cubePrefab;
+        AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a secret" )
-        AssetRef<PrefabAsset> _spherePrefab;
+        AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
-        SRGBColor _tileColor;
+        SRGBColor _tileColor{};
         PROPERTY( Category = "View", DisplayName = "Secret Radius", Min = 0.01, Units = m )
-        float32 _secretRadius;
+        float32 _secretRadius{ 0.25f };
         PROPERTY( Required, Category = "View", DisplayName = "Secret Color" )
-        SRGBColor _secretColor;
+        SRGBColor _secretColor{};
         PROPERTY( Category = "View", DisplayName = "Player Half Extent", Units = m )
-        float3 _playerHalfExtent;
+        float3 _playerHalfExtent{ 0.35f, 0.45f, 0.35f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        SRGBColor _playerColor;
+        SRGBColor _playerColor{};
         PROPERTY( Category = "View", DisplayName = "Goal Height", Min = 0.01, Units = m )
-        float32 _goalHeight;
+        float32 _goalHeight{ 4.0f };
         PROPERTY( Category = "View", DisplayName = "Goal Width", Min = 0.01, Units = m )
-        float32 _goalWidth;
+        float32 _goalWidth{ 0.1f };
         PROPERTY( Required, Category = "View", DisplayName = "Goal Color" )
-        SRGBColor _goalColor;
+        SRGBColor _goalColor{};
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
         SW_TRANSIENT PrefabViewBatch _secretViews;
@@ -81,18 +81,6 @@ namespace sw
 
     ActionPlatformerAvatarComponent::ActionPlatformerAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ActionPlatformerAvatarComponent::updateAvatar, &ActionPlatformerAvatarComponent::submitInput>() )
-        , _moveAction{ CommonInputActions::kMove }
-        , _jumpAction{}
-        , _cubePrefab{}
-        , _spherePrefab{}
-        , _tileColor{}
-        , _secretRadius{ 0.25f }
-        , _secretColor{}
-        , _playerHalfExtent{ 0.35f, 0.45f, 0.35f }
-        , _playerColor{}
-        , _goalHeight{ 4.0f }
-        , _goalWidth{ 0.1f }
-        , _goalColor{}
         , _cubeViews{}
         , _secretViews{}
     {

@@ -98,7 +98,9 @@ namespace sw
         const AIDirectorIntensityDef* _pDef;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _stress{ 0.0f };
+        /** @brief 싸움을 한 번도 하지 않았을 때의 "싸움 뒤 지난 시간" 입니다. 처음부터 식은 상태로 시작한다. */
+        static constexpr float32 kNeverFought = 1.0e6f;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _calmElapsed; ///< 마지막 전투 뒤 흐른 시간(s) — 걸음마다 deltaTime 을 쌓는 누적이라 float 다
+        float32 _calmElapsed{ kNeverFought }; ///< 마지막 전투 뒤 흐른 시간(s) — 걸음마다 deltaTime 을 쌓는 누적이라 float 다
     };
 } // namespace sw

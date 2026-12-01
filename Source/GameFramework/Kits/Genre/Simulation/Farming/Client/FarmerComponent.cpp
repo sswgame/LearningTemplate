@@ -44,9 +44,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Farmer", DisplayName = "Height Offset", Tooltip = "Lift above the ground point", Units = m )
-        float32 _heightOffset;
+        float32 _heightOffset{ 0.5f };
         PROPERTY( Category = "Farmer", DisplayName = "Kind", Tooltip = "Follow the farmer or the faced tile" )
-        FarmerViewKind      _kind;
+        FarmerViewKind      _kind{ FarmerViewKind::Farmer };
         SW_TRANSIENT uint32 _lastToolUseCount; ///< 몸이 동작으로 옮긴 마지막 도구 사용 수(디렉터의 수가 오르면 그 도구의 트리거를 건다)
     };
 
@@ -73,9 +73,7 @@ namespace sw
     } // namespace
 
     FarmerComponent::FarmerComponent()
-        : _heightOffset{ 0.5f }
-        , _kind{ FarmerViewKind::Farmer }
-        , _lastToolUseCount{ 0 }
+        : _lastToolUseCount{ 0 }
     {
         setCanEverTick( true );
     }

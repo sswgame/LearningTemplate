@@ -62,7 +62,7 @@ namespace sw
 
     private:
         PROPERTY()
-        vector<TagID> _listTag;
+        vector<TagID> _listTag{};
     };
 } // namespace sw
 

@@ -43,17 +43,14 @@ namespace sw
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "Director", Tooltip = "Object with the game director that answers the camera focus" )
-        GameObjectHandle _gameMode;
+        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Camera", DisplayName = "Offset", Tooltip = "Camera position relative to the focus", Units = m )
-        float3 _offset;
+        float3 _offset{ 0.0f, 15.0f, -11.0f };
         PROPERTY( Category = "Camera", DisplayName = "Min Far Plane", Tooltip = "Far plane is at least this far", Min = 1.0, Units = m )
-        float32 _minFarPlane;
+        float32 _minFarPlane{ 120.0f };
     };
 
     FollowCameraComponent::FollowCameraComponent()
-        : _gameMode{}
-        , _offset{ 0.0f, 15.0f, -11.0f }
-        , _minFarPlane{ 120.0f }
     {
         setCanEverTick( true );
     }

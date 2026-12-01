@@ -8,6 +8,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -109,7 +110,7 @@ namespace sw
         PROPERTY( Category = "Turret", DisplayName = "View Angle", Min = 0.0, Tooltip = "Half angle it can see, 0 sees all around" )
         Radians _viewAngle{};
         PROPERTY( Category = "Turret", DisplayName = "Turn Speed", Min = 0.0, Units = "rad/s" )
-        float32 _turnSpeed;
+        float32 _turnSpeed{ MathUtil::kPi };
         PROPERTY( Category = "Turret", DisplayName = "Aim Tolerance", Min = 0.0 )
         Radians _aimTolerance{ Radians::fromDegrees( 5.0f ) };
         PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01 )

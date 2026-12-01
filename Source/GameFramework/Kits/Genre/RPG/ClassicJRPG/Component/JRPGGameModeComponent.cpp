@@ -36,7 +36,6 @@ namespace sw
         , _listBattleEvent{}
         , _listPartyEvent{}
         , _commandMove{ 0.0f, 0.0f }
-        , _bBossBattle{ SW_FALSE }
     {
     }
 

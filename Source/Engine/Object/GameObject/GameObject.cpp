@@ -81,12 +81,10 @@ namespace sw
         : _objectID{ 0 }
         , _name{ name }
         , _pOwnerManager{ nullptr }
-        , _bActive{ SW_TRUE }
         , _bIsActiveInHierarchy{ true }
         , _bIsPendingDestroy{ false }
         , _bRenderHidden{ false }
         , _managerIndex{ constant::invalid_index::kUint32 }
-        , _listComponent{}
         , _pPrimaryScene{ nullptr }
         , _pEvents{}
         , _listTickItem{}
@@ -96,8 +94,6 @@ namespace sw
         , _bKeptWhenParentDestroyed{ false }
         , _bBeingDestroyed{ false }
         , _bTransient{ false }
-        , _siblingOrder{ 0 }
-        , _bAlwaysLoaded{ false }
         , _handleGeneration{ 0 }
     {
     }
