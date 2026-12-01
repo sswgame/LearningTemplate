@@ -130,7 +130,7 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
 {
     DispatcherFixture rig;
     rig.addDevice( "a" );
-    rig._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, 1 ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
+    rig._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
     rig.notify();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
 
@@ -167,7 +167,7 @@ SW_TEST_CASE( PushDispatcherTest, RateLimitedHonorsTheProviderDelay )
 {
     DispatcherFixture rig;
     rig.addDevice( "a" );
-    rig._provider.scriptResult( "a", PushDeliveryStatus::RateLimited, 1, 60000 );
+    rig._provider.scriptResult( "a", PushDeliveryStatus::RateLimited, 1, sw::Duration::fromSeconds( 60 ) );
     rig.notify();
     rig._nowMs += 59999;
     rig.poll();

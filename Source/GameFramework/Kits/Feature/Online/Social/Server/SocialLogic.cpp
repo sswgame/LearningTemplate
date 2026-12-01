@@ -751,7 +751,7 @@ namespace sw
         if ( _dependencies._pRouter == nullptr )
             return true;
         _dependencies._pRouter->submit( CacheRequest::makeSet( SocialLogicInternal::makePresenceKey( presence._accountID ), std::move( value ),
-                                                               SocialLogicInternal::kPresenceTTL.toMilliseconds() ) );
+                                                               SocialLogicInternal::kPresenceTTL ) );
         return true;
     }
 

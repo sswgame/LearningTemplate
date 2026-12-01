@@ -40,10 +40,10 @@ namespace sw
             return true;
         }
         const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), nowMs );
-        if ( occurrenceMs.has_value() == false || nowMs >= *occurrenceMs + definition._activeDurationMs )
+        if ( occurrenceMs.has_value() == false || nowMs >= *occurrenceMs + definition._activeDurationMs.toMilliseconds() )
             return false;
         outWindowStartMs = MathUtil::max( *occurrenceMs, definition._start.count() );
-        outWindowEndMs   = MathUtil::min( *occurrenceMs + definition._activeDurationMs, definition._end.count() );
+        outWindowEndMs   = MathUtil::min( *occurrenceMs + definition._activeDurationMs.toMilliseconds(), definition._end.count() );
         return true;
     }
 
@@ -63,7 +63,7 @@ namespace sw
         const bool bIDOk     = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
         const bool bTimeOk   = definition._end > definition._start;
         const bool bRepeatOk = definition._recurrence == LiveEventRecurrence::Once ||
-                               ( definition._activeDurationMs > 0 && ServiceScheduler::isValidDefinition( makeSchedule( definition ) ) );
+                               ( definition._activeDurationMs > Duration::zero() && ServiceScheduler::isValidDefinition( makeSchedule( definition ) ) );
         const bool bRolloutOk = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
         const bool bCountOk   = static_cast<int32>( definition._listParameter.size() ) <= LiveOpsLimit::kMaxParameterCount &&
                               static_cast<int32>( definition._listRegion.size() ) <= LiveOpsLimit::kMaxRegionCount;

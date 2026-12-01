@@ -2,7 +2,7 @@
  * @file ChatProtocol.h
  * @brief 채팅 키트의 와이어 형식입니다. 메서드와 알림 번호(영역 `OnlineMethodRange::kChat`), 요청과 응답 본문, 메시지 형식, 서버 버스 주제를 정의하며 클라이언트와 서버가 함께 씁니다.
  * @details - 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
- *            응답은 메서드마다 따로이다(`ChatResultReply` · `ChatSendReply` · `ChatHistoryReply`). 업무 결과(`ChatResult`)는 도메인 값만이고, 기다릴 시간(ms)이 함께 온다.
+ *            응답은 메서드마다 따로이다(`ChatResultReply` · `ChatSendReply` · `ChatHistoryReply`). 업무 결과(`ChatResult`)는 도메인 값만이고, 기다릴 시간이 함께 온다.
  *            말하기와 귓속말은 필터를 거친 메시지를 되울림으로 돌려주고, 기록은 메시지 목록과 다음 커서를 돌려준다.
  *            공통 범주(`OnlineError`)는 로그인 없음, 범위 밖 요청, 일시 장애, 버전이다.
  *          - 메시지 형식(`ChatMessage`) 하나를 알림, 서버 간 버스, 기록 레코드가 함께 쓴다. 알림은 B 이고,
@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -162,7 +163,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        int64 _retryAfterMs{ 0 }; ///< 신고가 `RateLimited` 일 때 기다릴 시간(ms)이다
+        Duration _retryAfterMs{}; ///< 신고가 `RateLimited` 일 때 기다릴 시간이다
         PROPERTY()
         ChatResult _result{ ChatResult::Ok };
     };
@@ -175,7 +176,7 @@ namespace sw
         PROPERTY()
         ChatMessage _message{}; ///< 필터를 거친 메시지(되울림)이다. `Ok` 일 때만 값이 있다
         PROPERTY()
-        int64 _retryAfterMs{ 0 }; ///< Muted, RateLimited, Repeated 일 때 기다릴 시간(ms)이다
+        Duration _retryAfterMs{}; ///< Muted, RateLimited, Repeated 일 때 기다릴 시간이다
         PROPERTY()
         ChatResult _result{ ChatResult::Ok };
     };

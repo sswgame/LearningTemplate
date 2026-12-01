@@ -31,8 +31,8 @@ namespace sw
             static constexpr const utf8* kKeysAPNS[] = { "kind", "keyEnvironment", "keyId", "teamId", "topic", "sendUrl", "tokenRefreshMinSeconds" };
             /** @brief 재서명 최소 간격의 허용 범위(초)입니다. APNs 는 20 분보다 자주 갱신하면 429 로, 60 분을 넘긴 토큰은 403 으로 거절한다. */
             static constexpr int64 kTokenRefreshFloorSeconds = 20 * constant::time::kSecondsPerMinute;
-            // 최소 간격은 정기 재서명(`kTokenRefreshMs`)에도 걸린다 — 그보다 길면 토큰이 남았는데도 배달이 RateLimited 로 밀린다.
-            static constexpr int64 kTokenRefreshCeilingSeconds = APNSPushProvider::kTokenRefreshMs / constant::time::kMillisecondsPerSecond;
+            // 최소 간격은 정기 재서명(`kTokenRefresh`)에도 걸린다 — 그보다 길면 토큰이 남았는데도 배달이 RateLimited 로 밀린다.
+            static constexpr int64 kTokenRefreshCeilingSeconds = APNSPushProvider::kTokenRefresh.toNanoseconds() / constant::time::kNanosecondsPerSecond;
 
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
@@ -69,11 +69,11 @@ namespace sw
                 if ( bSecretRead == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", config._keyEnvironment } );
                 APNSPushSettings settings;
-                settings._privateKeyPem     = privateKeyPem;
-                settings._keyID             = config._keyID;
-                settings._teamID            = config._teamID;
-                settings._topic             = config._topic;
-                settings._tokenRefreshMinMs = config._tokenRefreshMinSeconds * constant::time::kMillisecondsPerSecond;
+                settings._privateKeyPem   = privateKeyPem;
+                settings._keyID           = config._keyID;
+                settings._teamID          = config._teamID;
+                settings._topic           = config._topic;
+                settings._tokenRefreshMin = Duration::fromSeconds( config._tokenRefreshMinSeconds );
                 if ( config._sendBaseURL.empty() == false )
                 {
                     expected<SecureURL> baseURL = SecureURL::parse( config._sendBaseURL ); // HTTP/2 라 개발 빌드의 평문 루프백도 받지 않는다

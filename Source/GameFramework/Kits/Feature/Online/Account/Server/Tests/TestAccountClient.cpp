@@ -315,21 +315,21 @@ SW_TEST_CASE( AccountClientTest, RateLimitDetailIsBounded )
 
     rig._service._detailBytes = AccountClientTestUtil::makeVarUintBody( 1500 );
     (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_EQUAL( int64( 1500 ), rig.take()._grant._retryAfterMs );
+    SW_EXPECT_TRUE( rig.take()._grant._retryAfterMs == sw::Duration::fromMilliseconds( 1500 ) );
 
     rig._service._detailBytes.clear();
     (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.take()._grant._retryAfterMs );
+    SW_EXPECT_TRUE( rig.take()._grant._retryAfterMs == sw::Duration::fromMilliseconds( 0 ) );
 
     rig._service._detailBytes = AccountClientTestUtil::makeVarUintBody( 0xFFFFFFFFFFFFFFFFull );
     (void)rig._account.login( "alice", "password123" );
     const AccountClientReply overflowed = rig.take();
     SW_EXPECT_TRUE( overflowed._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_EQUAL( int64( 0 ), overflowed._grant._retryAfterMs );
+    SW_EXPECT_TRUE( overflowed._grant._retryAfterMs == sw::Duration::fromMilliseconds( 0 ) );
 
     rig._service._detailBytes = { 0xFF };
     (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.take()._grant._retryAfterMs );
+    SW_EXPECT_TRUE( rig.take()._grant._retryAfterMs == sw::Duration::fromMilliseconds( 0 ) );
 }
 
 /** @brief [AccountClientTest] 업데이트 필요의 상세 몸: 상점 주소를 읽고, 없거나 깨졌으면 결과는 그대로 주소만 빈다 */

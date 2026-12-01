@@ -651,7 +651,7 @@ SW_TEST_CASE( AccountServiceTest, RateLimitReachesTheClient )
     const AccountClientReply reply = rig.take( client );
     SW_EXPECT_EQUAL( OnlineError::kRateLimited, reply._errorCode );
     SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( reply._grant._retryAfterMs > 0 );
+    SW_EXPECT_TRUE( reply._grant._retryAfterMs > sw::Duration::zero() );
     SW_EXPECT_FALSE( rig.getAccount( client ).isLoggedIn() );
 }
 

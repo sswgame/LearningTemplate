@@ -21,7 +21,7 @@ namespace sw
         Delivered = 0,
         InvalidToken, ///< 앱이 지워졌거나 토큰이 바뀌었다. 기기를 지운다
         Transient,    ///< 네트워크나 제공자 5xx 오류이다. 백오프 뒤 다시 보낸다
-        RateLimited,  ///< 제공자가 늦추라고 했다. 기다릴 시간은 `_retryAfterMs` 이다
+        RateLimited,  ///< 제공자가 늦추라고 했다. 기다릴 시간은 `_retryAfter` 이다
         Rejected      ///< 메시지가 틀렸거나 인증에 실패했다. 다시 보내지 않고 로그를 남긴다
     };
 } // namespace sw
@@ -32,7 +32,7 @@ namespace sw
     struct PushDeliveryResult
     {
         uint64             _deliveryID{ 0 };
-        int64              _retryAfterMs{ 0 };
+        Duration           _retryAfter{};
         PushDeliveryStatus _status{ PushDeliveryStatus::Delivered };
     };
 } // namespace sw

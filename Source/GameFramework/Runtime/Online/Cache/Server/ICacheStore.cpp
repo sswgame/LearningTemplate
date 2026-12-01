@@ -73,11 +73,11 @@ namespace sw
         return StringUtil::parseInt64( reply._value.view(), outValue );
     }
 
-    CacheRequest CacheRequest::makeSet( string_view key, CacheValue value, int64 ttlMs, CacheCondition condition )
+    CacheRequest CacheRequest::makeSet( string_view key, CacheValue value, Duration ttl, CacheCondition condition )
     {
         CacheRequest request = CacheStoreInternal::makeKeyed( CacheOperation::Set, key );
         request._value       = std::move( value._bytes );
-        request._ttlMs       = ttlMs;
+        request._ttl         = ttl;
         request._condition   = condition;
         return request;
     }
@@ -87,12 +87,12 @@ namespace sw
         return CacheStoreInternal::makeKeyed( CacheOperation::Erase, key );
     }
 
-    CacheRequest CacheRequest::makeCompareAndSet( string_view key, CacheValue expected, CacheValue value, int64 ttlMs )
+    CacheRequest CacheRequest::makeCompareAndSet( string_view key, CacheValue expected, CacheValue value, Duration ttl )
     {
         CacheRequest request = CacheStoreInternal::makeKeyed( CacheOperation::CompareAndSet, key );
         request._expected    = std::move( expected._bytes );
         request._value       = std::move( value._bytes );
-        request._ttlMs       = ttlMs;
+        request._ttl         = ttl;
         return request;
     }
 
@@ -103,18 +103,18 @@ namespace sw
         return request;
     }
 
-    CacheRequest CacheRequest::makeIncrement( string_view key, int64 delta, int64 ttlMsWhenCreated )
+    CacheRequest CacheRequest::makeIncrement( string_view key, int64 delta, Duration ttlWhenCreated )
     {
         CacheRequest request = CacheStoreInternal::makeKeyed( CacheOperation::Increment, key );
         request._delta       = delta;
-        request._ttlMs       = ttlMsWhenCreated;
+        request._ttl         = ttlWhenCreated;
         return request;
     }
 
-    CacheRequest CacheRequest::makeExpire( string_view key, int64 ttlMs )
+    CacheRequest CacheRequest::makeExpire( string_view key, Duration ttl )
     {
         CacheRequest request = CacheStoreInternal::makeKeyed( CacheOperation::Expire, key );
-        request._ttlMs       = ttlMs;
+        request._ttl         = ttl;
         return request;
     }
 
@@ -176,7 +176,7 @@ namespace sw
             case CacheOperation::Set:
             case CacheOperation::CompareAndSet:
             case CacheOperation::Increment:
-                return _ttlMs >= 0;
+                return _ttl >= Duration::zero();
             case CacheOperation::ScoreSet:
             case CacheOperation::ScoreAdd:
                 return CacheStoreInternal::isValidMember( _member ) && CacheStoreInternal::isScoreInRange( _score );

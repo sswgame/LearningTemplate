@@ -197,7 +197,7 @@ namespace sw
         PROPERTY( Name = "_expiresAtMs" )
         UnixMilliseconds _expiresAt{}; ///< 세션의 절대 시한이다
         PROPERTY()
-        int64 _retryAfterMs{ 0 }; ///< AccountLocked 나 RateLimited 일 때 이만큼 뒤에 다시 시도한다
+        Duration _retryAfterMs{}; ///< AccountLocked 나 RateLimited 일 때 이만큼 뒤에 다시 시도한다
         PROPERTY( Name = "_sanctionUntilMs" )
         UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanentMs` 이다
         PROPERTY( Name = "_deletionDueMs" )

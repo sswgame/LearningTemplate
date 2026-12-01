@@ -86,7 +86,7 @@ namespace sw
         PROPERTY( Name = "_endMs" )
         UnixMilliseconds _end{}; ///< 구간은 반열림 [시작, 끝)이다
         PROPERTY()
-        int64 _activeDurationMs{ 0 }; ///< 반복 회차 하나의 길이이다. Once 는 쓰지 않는다
+        Duration _activeDurationMs{}; ///< 반복 회차 하나의 길이이다. Once 는 쓰지 않는다
         PROPERTY()
         int32 _activeMinuteOfDay{ 0 }; ///< 반복 회차의 시작 시각이다. UTC 기준 0~1439분이다
         PROPERTY()
@@ -203,7 +203,7 @@ namespace sw
         static constexpr const utf8* kLinkParameter  = "push.link";
         static constexpr const utf8* kAllTopic       = "liveops.all";
         static constexpr const utf8* kTopicPrefix    = "liveops.";
-        static constexpr int64       kStartGraceMs   = 600000; ///< 열린 지 이만큼 안에 처음 본 이벤트만 시작으로 알린다(서버가 다시 떠서 옛 이벤트를 다시 알리지 않는다)
+        static constexpr Duration    kStartGrace     = Duration::fromSeconds( 600 ); ///< 열린 지 이만큼 안에 처음 본 이벤트만 시작으로 알린다(서버가 다시 떠서 옛 이벤트를 다시 알리지 않는다)
 
         static string makeRegionTopic( string_view region )
         {

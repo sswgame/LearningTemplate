@@ -131,11 +131,11 @@ namespace sw
             failImmediately( requestID, "could not connect" );
             return requestID;
         }
-        Pending& pending      = pSession->_listWaiting.emplace_back();
-        pending._request      = std::move( encoded );
-        pending._requestID    = requestID;
-        const int64 timeoutMs = request._timeoutMs > 0 ? request._timeoutMs : HTTPConstant::kDefaultTimeoutMs;
-        pSession->_mapDeadline.insert_or_assign( requestID, _clock.nowMilliseconds() + timeoutMs );
+        Pending& pending       = pSession->_listWaiting.emplace_back();
+        pending._request       = std::move( encoded );
+        pending._requestID     = requestID;
+        const Duration timeout = request._timeout > Duration::zero() ? request._timeout : HTTPConstant::kDefaultTimeout;
+        pSession->_mapDeadline.insert_or_assign( requestID, _clock.nowMilliseconds() + timeout );
         if ( pSession->_state == SessionState::Ready && sendWaitingLocked( *pSession ) == false )
         {
             failSessionLocked( *pSession, "could not send the request" );

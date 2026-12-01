@@ -138,8 +138,8 @@ namespace sw
         if ( url.has_value() == false )
             return unexpected( url.error() );
         HTTPClientRequest request;
-        request._url       = std::move( *url );
-        request._timeoutMs = _settings._requestTimeout.toMilliseconds(); // HTTP 요청 칸은 정수 밀리초다
+        request._url     = std::move( *url );
+        request._timeout = _settings._requestTimeout;
         request._listHeader.push_back( makeAuthorization( now ) );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( bRefundPage == false )

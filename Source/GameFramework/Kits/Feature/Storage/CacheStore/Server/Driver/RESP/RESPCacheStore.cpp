@@ -321,8 +321,8 @@ namespace sw
             {
                 RESPCommand command{ "SET" };
                 command.addText( key ).addBytes( accessValue( request ) );
-                if ( request._ttlMs > 0 )
-                    command.addText( "PX" ).addInteger( request._ttlMs );
+                if ( request._ttl > Duration::zero() )
+                    command.addText( "PX" ).addInteger( request._ttl.toMilliseconds() ); // RESP `PX` · `PEXPIRE` 는 정수 밀리초다
                 if ( request._condition == CacheCondition::IfAbsent )
                     command.addText( "NX" );
                 else if ( request._condition == CacheCondition::IfPresent )
@@ -346,14 +346,14 @@ namespace sw
             }
             case CacheOperation::Increment:
             {
-                if ( request._ttlMs <= 0 )
+                if ( request._ttl <= Duration::zero() )
                 {
                     sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), RESPCacheStoreInternal::kStepFirst );
                     break;
                 }
                 // 새로 생긴 키에만 만료를 건다. 키가 없을 때만 0을 만료와 함께 두고 더하며, 한 트랜잭션으로 처리하므로 Lua 가 필요 없다.
                 sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepFirst );
-                sendCommand( operation, RESPCommand{ "SET" }.addText( key ).addText( "0" ).addText( "PX" ).addInteger( request._ttlMs ).addText( "NX" ),
+                sendCommand( operation, RESPCommand{ "SET" }.addText( key ).addText( "0" ).addText( "PX" ).addInteger( request._ttl.toMilliseconds() ).addText( "NX" ),
                              RESPCacheStoreInternal::kStepSecond );
                 sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), RESPCacheStoreInternal::kStepThird );
                 sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepFourth );
@@ -361,10 +361,10 @@ namespace sw
             }
             case CacheOperation::Expire:
             {
-                if ( request._ttlMs <= 0 )
+                if ( request._ttl <= Duration::zero() )
                     sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepFirst );
                 else
-                    sendCommand( operation, RESPCommand{ "PEXPIRE" }.addText( key ).addInteger( request._ttlMs ), RESPCacheStoreInternal::kStepFirst );
+                    sendCommand( operation, RESPCommand{ "PEXPIRE" }.addText( key ).addInteger( request._ttl.toMilliseconds() ), RESPCacheStoreInternal::kStepFirst );
                 break;
             }
             case CacheOperation::ScoreSet:
@@ -526,7 +526,7 @@ namespace sw
     void RESPCacheStore::handleIncrementReply( Operation& operation, uint32 step, const RESPValue& value )
     {
         CacheReply& reply          = operation._reply;
-        const bool  bSingleCommand = operation._request._ttlMs <= 0;
+        const bool  bSingleCommand = operation._request._ttl <= Duration::zero();
         if ( bSingleCommand )
         {
             if ( value._type == RespType::Integer )
@@ -598,8 +598,8 @@ namespace sw
                 {
                     RESPCommand command{ "SET" };
                     command.addText( key ).addBytes( accessValue( operation._request ) );
-                    if ( operation._request._ttlMs > 0 )
-                        command.addText( "PX" ).addInteger( operation._request._ttlMs );
+                    if ( operation._request._ttl > Duration::zero() )
+                        command.addText( "PX" ).addInteger( operation._request._ttl.toMilliseconds() );
                     sendCommand( operation, command, RESPCacheStoreInternal::kStepCompareWrite );
                 }
                 else

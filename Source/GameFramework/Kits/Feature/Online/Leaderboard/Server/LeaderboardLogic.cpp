@@ -1221,12 +1221,12 @@ namespace sw
         // 기간 보드의 정렬 집합은 기간이 끝나면 캐시가 지우게 한다. 기간마다 이 프로세스에서 한 번만 건다(점수 쓰기마다 요청이 늘지 않게).
         const Duration expireAfter = computeRankRetention( *pBoard, periodID, nowMs );
         if ( expireAfter > Duration::zero() && _uniqueExpiringRankKeys.insert( rankKey ).second )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter.toMilliseconds() ) );
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter ) );
         if ( displayName.empty() == false )
         {
             CacheValue nameValue;
             if ( CacheRecordTable<LeaderboardNameCacheRecord>{}.makeValue( LeaderboardNameCacheRecord{ string( displayName ) }, nameValue ) )
-                _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeNameKey( accountID ), std::move( nameValue ), _nameCacheTTL.toMilliseconds() ) );
+                _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeNameKey( accountID ), std::move( nameValue ), _nameCacheTTL ) );
         }
     }
 
@@ -1401,8 +1401,8 @@ namespace sw
         // 기간 보드면 다시 채운 집합과 준비 표시도 기간이 끝나면 사라지게 한다(0 이면 만료 없음).
         const Duration expireAfter = pBoard != nullptr ? computeRankRetention( *pBoard, listWaiting.front()._periodID, listWaiting.front()._nowMs ) : Duration::zero();
         if ( expireAfter > Duration::zero() )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter.toMilliseconds() ) );
-        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValue::makeMarker(), expireAfter.toMilliseconds() ) );
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter ) );
+        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValue::makeMarker(), expireAfter ) );
         // 캐시는 맡긴 순서대로 응답한다. 아래 읽기는 위 쓰기 뒤에 처리된다
         for ( const PendingRead& read : listWaiting )
         {

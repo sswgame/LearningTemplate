@@ -45,7 +45,7 @@ SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
     LiveEventDef definition       = makeOnce( 0, 10 * kDayMs );
     definition._recurrence        = LiveEventRecurrence::Daily;
     definition._activeMinuteOfDay = 60; // 01:00 UTC
-    definition._activeDurationMs  = 30 * kMinuteMs;
+    definition._activeDurationMs  = sw::Duration::fromMilliseconds( 30 * kMinuteMs );
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
 
     const int64 dayTwo      = 2 * kDayMs;

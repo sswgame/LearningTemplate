@@ -84,7 +84,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || seatCount <= 0 )
             return;
-        _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::makeSeatKey( _status._descriptor._serverID ), -static_cast<int64>( seatCount ), reservationTTL.toMilliseconds() ) );
+        _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::makeSeatKey( _status._descriptor._serverID ), -static_cast<int64>( seatCount ), reservationTTL ) );
     }
 
     void ServerRegistration::setLoad( int32 load )
@@ -109,7 +109,7 @@ namespace sw
         const ServerDescriptor& descriptor = _status._descriptor;
         CacheValue              value;
         if ( ServerRecord::makeValue( _status, value ) )
-            _pRouter->submit( CacheRequest::makeSet( ServerRecord::makeRecordKey( descriptor._serverID ), std::move( value ), kRecordTTL.toMilliseconds() ) );
+            _pRouter->submit( CacheRequest::makeSet( ServerRecord::makeRecordKey( descriptor._serverID ), std::move( value ), kRecordTTL ) );
         _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::makeIndexKey( descriptor._kind ), ServerRecord::makeMember( descriptor._serverID ),
                                                       nowMs.toSeconds() ) );
         _lastWrittenMs = nowMs;

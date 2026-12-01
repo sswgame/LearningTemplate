@@ -40,7 +40,7 @@ namespace sw
         string                    _packageName{};
         SecureURL                 _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 액세스 토큰을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
         ReceiptBuyerRule          _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 구글은 `AccountToken` 이나 명시적 `None` 이다
-        Duration                  _requestTimeout{ Duration::fromMilliseconds( HTTPConstant::kDefaultTimeoutMs ) };
+        Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
         Duration                  _voidedPollInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         Duration                  _voidedLookback{ Duration::fromSeconds( 2 * constant::time::kSecondsPerDay ) }; ///< 무효 구매 목록을 지난 조회 시각보다 이만큼 앞에서부터 읽는다
         Duration                  _voidedMaxAge{ Duration::fromSeconds( 29 * constant::time::kSecondsPerDay ) };  ///< 시작점의 한계 — 구글은 지난 30 일까지만 받는다

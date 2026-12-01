@@ -70,26 +70,26 @@ namespace sw
     /** @brief HTTP 상한 값들입니다. */
     struct HTTPConstant
     {
-        static constexpr int32 kMaxHeaderBytes               = 16 * 1024;
-        static constexpr int32 kDefaultMaxBodyBytes          = static_cast<int32>( constant::memory::kBytesPerMegabyte );
-        static constexpr int64 kDefaultTimeoutMs             = 10000;
-        static constexpr int32 kStatusOk                     = 200;
-        static constexpr int32 kStatusBadRequest             = 400;
-        static constexpr int32 kStatusUnauthorized           = 401;
-        static constexpr int32 kStatusForbidden              = 403;
-        static constexpr int32 kStatusNotFound               = 404;
-        static constexpr int32 kStatusMethodNotAllowed       = 405;
-        static constexpr int32 kStatusRequestTimeout         = 408;
-        static constexpr int32 kStatusGone                   = 410;
-        static constexpr int32 kStatusContentTooLarge        = 413;
-        static constexpr int32 kStatusHeaderTooLarge         = 431;
-        static constexpr int32 kStatusServiceUnavailable     = 503;
-        static constexpr int32 kStatusMultipleChoices        = 300; ///< 이 값 앞까지(2xx)가 성공이다
-        static constexpr int32 kStatusTooManyRequests        = 429;
-        static constexpr int32 kStatusServerError            = 500;          ///< 이 값과 그 위(5xx)
-        static constexpr int64 kMaxRetryAfterSeconds         = 24 * 60 * 60; ///< `Retry-After` 를 믿는 상한(하루)
-        static constexpr int32 kDefaultMaxConcurrentRequests = 32;           ///< HTTP/1.1 클라이언트 — 요청마다 연결이다
-        static constexpr int32 kHTTP2MaxConcurrentRequests   = 256;          ///< HTTP/2 클라이언트 — 연결 하나에 스트림을 겹친다
+        static constexpr int32    kMaxHeaderBytes               = 16 * 1024;
+        static constexpr int32    kDefaultMaxBodyBytes          = static_cast<int32>( constant::memory::kBytesPerMegabyte );
+        static constexpr Duration kDefaultTimeout               = Duration::fromSeconds( 10 );
+        static constexpr int32    kStatusOk                     = 200;
+        static constexpr int32    kStatusBadRequest             = 400;
+        static constexpr int32    kStatusUnauthorized           = 401;
+        static constexpr int32    kStatusForbidden              = 403;
+        static constexpr int32    kStatusNotFound               = 404;
+        static constexpr int32    kStatusMethodNotAllowed       = 405;
+        static constexpr int32    kStatusRequestTimeout         = 408;
+        static constexpr int32    kStatusGone                   = 410;
+        static constexpr int32    kStatusContentTooLarge        = 413;
+        static constexpr int32    kStatusHeaderTooLarge         = 431;
+        static constexpr int32    kStatusServiceUnavailable     = 503;
+        static constexpr int32    kStatusMultipleChoices        = 300; ///< 이 값 앞까지(2xx)가 성공이다
+        static constexpr int32    kStatusTooManyRequests        = 429;
+        static constexpr int32    kStatusServerError            = 500;          ///< 이 값과 그 위(5xx)
+        static constexpr int64    kMaxRetryAfterSeconds         = 24 * 60 * 60; ///< `Retry-After` 를 믿는 상한(하루)
+        static constexpr int32    kDefaultMaxConcurrentRequests = 32;           ///< HTTP/1.1 클라이언트 — 요청마다 연결이다
+        static constexpr int32    kHTTP2MaxConcurrentRequests   = 256;          ///< HTTP/2 클라이언트 — 연결 하나에 스트림을 겹친다
     };
 
     /** @brief HTTP 클라이언트 설정입니다(HTTP/1.1 · HTTP/2 클라이언트가 함께 쓴다). */
@@ -136,10 +136,10 @@ namespace sw
         /** @brief 나중에 다시 보내면 될 수 있는 실패입니다 — 전송 실패 · 429 · 5xx. 공급자마다 이 셋을 손으로 적지 않는다. */
         bool isTransientFailure() const;
         /**
-         * @brief 서버가 기다리라고 한 시간(`Retry-After`, 밀리초)입니다. 없거나 읽지 못하면 0 이고, 지난 날짜도 0 이다.
+         * @brief 서버가 기다리라고 한 시간(`Retry-After`)입니다. 없거나 읽지 못하면 0 이고, 지난 날짜도 0 이다.
          * @details 초(`120`)와 HTTP 날짜(`Fri, 31 Dec 1999 23:59:59 GMT`) 두 꼴을 모두 읽는다(RFC 9110 10.2.3) — 초만 읽으면 날짜로 답하는 서버(CDN)를 곧바로 다시 친다.
          */
-        int64 getRetryAfterMs( UnixMilliseconds nowMs ) const;
+        Duration getRetryAfter( UnixMilliseconds now ) const;
         /** @brief 로그에 적을 상태 코드입니다(0 이면 응답이 없다). 가르는 데는 `getKind` 를 쓴다. */
         int32         getStatusCode() const { return _statusCode; }
         const string& getFailureText() const { return _failureText; }
@@ -195,7 +195,7 @@ namespace sw
         vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
         SecretBuffer       _bodyBytes{};  ///< 폼 · 어서션 · 키가 실린다. 요청은 복사되지 않는다(옮기기만)
         SecureURL          _url{};        ///< `https://` 만(개발 빌드는 루프백의 `http://` 도). 비면 클라이언트가 보내지 않는다
-        int64              _timeoutMs{ HTTPConstant::kDefaultTimeoutMs };
+        Duration           _timeout{ HTTPConstant::kDefaultTimeout };
         HTTPMethod         _method{ HTTPMethod::Get };
 
         /** @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다. */

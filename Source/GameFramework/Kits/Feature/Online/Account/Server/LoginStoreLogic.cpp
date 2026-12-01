@@ -469,7 +469,7 @@ namespace sw
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         if ( account._lockedUntil > nowMs )
         {
-            outGrant._retryAfterMs = ( account._lockedUntil - nowMs ).toMilliseconds();
+            outGrant._retryAfterMs = account._lockedUntil - nowMs;
             return LoginResult::AccountLocked; // 잠긴 계정에는 해시를 치르지 않는다(지금과 같다)
         }
         outChallenge._params = account.getHashParams();
@@ -509,7 +509,7 @@ namespace sw
             }
             if ( account._lockedUntil > nowMs )
             {
-                outGrant._retryAfterMs = ( account._lockedUntil - nowMs ).toMilliseconds();
+                outGrant._retryAfterMs = account._lockedUntil - nowMs;
                 return LoginResult::AccountLocked;
             }
             if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
@@ -1344,7 +1344,7 @@ namespace sw
             Internal::AccountRecord account = current;
             if ( account._lockedUntil > now )
             {
-                outGrant._retryAfterMs = ( account._lockedUntil - now ).toMilliseconds(); // 겹친 시도가 먼저 잠갔다
+                outGrant._retryAfterMs = account._lockedUntil - now; // 겹친 시도가 먼저 잠갔다
                 return LoginResult::AccountLocked;
             }
             ++account._failedCount;
@@ -1353,7 +1353,7 @@ namespace sw
             {
                 account._failedCount   = 0;
                 account._lockedUntil   = now + _settings._lockoutMs;
-                outGrant._retryAfterMs = _settings._lockoutMs.toMilliseconds(); // 와이어 칸은 정수 밀리초다
+                outGrant._retryAfterMs = _settings._lockoutMs;
                 result                 = LoginResult::AccountLocked;
             }
             ServiceTransaction transaction;

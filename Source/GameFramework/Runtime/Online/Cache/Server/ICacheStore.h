@@ -18,6 +18,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -103,12 +104,12 @@ namespace sw
     enum class CacheOperation : uint8
     {
         Get = 0,
-        Set, ///< _value, _ttlMs(0 이면 만료 없음), _condition
+        Set, ///< _value, _ttl(0 이면 만료 없음), _condition
         Erase,
-        CompareAndSet,   ///< 지금 값이 _expected 일 때만 _value 로(임대 연장), 만료는 _ttlMs 로
+        CompareAndSet,   ///< 지금 값이 _expected 일 때만 _value 로(임대 연장), 만료는 _ttl 로
         CompareAndErase, ///< 지금 값이 _expected 일 때만 지운다(임대 해제. 다른 쪽의 임대를 지우지 않는다)
-        Increment,       ///< _delta 를 더하고 새 값(_integer). 새로 생긴 키면 _ttlMs 를 설정한다(고정 창 카운터)
-        Expire,          ///< 만료를 _ttlMs 로 다시(0 이하면 바로 지운다)
+        Increment,       ///< _delta 를 더하고 새 값(_integer). 새로 생긴 키면 _ttl 을 설정한다(고정 창 카운터)
+        Expire,          ///< 만료를 _ttl 로 다시(0 이하면 바로 지운다)
         ScoreSet,        ///< 정렬 집합 _key 의 _member 점수를 _score 로
         ScoreAdd,        ///< _member 점수에 _score 를 더하고 새 점수(_integer · _score)
         ScoreRemove,
@@ -125,7 +126,7 @@ namespace sw
     {
         string         _key{};
         string         _member{};
-        int64          _ttlMs{ 0 };
+        Duration       _ttl{};
         int64          _delta{ 0 };
         int64          _score{ 0 };
         int32          _offset{ 0 };
@@ -134,12 +135,12 @@ namespace sw
         CacheOperation _operation{ CacheOperation::Get };
 
         static CacheRequest makeGet( string_view key );
-        static CacheRequest makeSet( string_view key, CacheValue value, int64 ttlMs, CacheCondition condition = CacheCondition::Always );
+        static CacheRequest makeSet( string_view key, CacheValue value, Duration ttl, CacheCondition condition = CacheCondition::Always );
         static CacheRequest makeErase( string_view key );
-        static CacheRequest makeCompareAndSet( string_view key, CacheValue expected, CacheValue value, int64 ttlMs );
+        static CacheRequest makeCompareAndSet( string_view key, CacheValue expected, CacheValue value, Duration ttl );
         static CacheRequest makeCompareAndErase( string_view key, CacheValue expected );
-        static CacheRequest makeIncrement( string_view key, int64 delta, int64 ttlMsWhenCreated );
-        static CacheRequest makeExpire( string_view key, int64 ttlMs );
+        static CacheRequest makeIncrement( string_view key, int64 delta, Duration ttlWhenCreated );
+        static CacheRequest makeExpire( string_view key, Duration ttl );
         static CacheRequest makeScoreSet( string_view key, string_view member, int64 score );
         static CacheRequest makeScoreAdd( string_view key, string_view member, int64 delta );
         static CacheRequest makeScoreRemove( string_view key, string_view member );

@@ -254,7 +254,7 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
             readBack = string( sw::CacheStoreTestAccess::getText( reply ) );
     };
 
-    router.submit( CacheRequest::makeSet( "e2e:key", sw::CacheStoreTestAccess::makeValue( StringUtil::toBytes( "value" ) ), 0 ), owner, onReply );
+    router.submit( CacheRequest::makeSet( "e2e:key", sw::CacheStoreTestAccess::makeValue( StringUtil::toBytes( "value" ) ), sw::Duration::zero() ), owner, onReply );
     router.submit( CacheRequest::makeGet( "e2e:key" ), owner, onReply );
     SW_REQUIRE_TRUE( test::pollUntil( poll, [&repliedCount]()
     { return repliedCount == 2; } ) );

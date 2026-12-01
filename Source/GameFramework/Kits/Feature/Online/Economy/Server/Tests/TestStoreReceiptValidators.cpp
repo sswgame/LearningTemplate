@@ -26,8 +26,10 @@ using namespace sw;
 namespace
 {
     constexpr int64       kNowMs      = 1700000000000ll;
-    constexpr int64       kPollMs     = 3600000;
-    constexpr int64       kLookbackMs = 7200000;
+    constexpr Duration    kPoll       = Duration::fromSeconds( 3600 );
+    constexpr Duration    kLookback   = Duration::fromSeconds( 7200 );
+    constexpr int64       kPollMs     = kPoll.toMilliseconds(); // 테스트 시계가 정수 밀리초라 시각 셈에만 쓴다
+    constexpr int64       kLookbackMs = kLookback.toMilliseconds();
     constexpr uint64      kBuyer      = 42;
     constexpr uint64      kTicket     = 9;
     constexpr const utf8* kBundle     = "com.x.game";
@@ -116,8 +118,8 @@ namespace
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
             settings._packageName           = kBundle;
             settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
-            settings._voidedPollInterval    = Duration::fromMilliseconds( kPollMs ); // 테스트 시계가 정수 밀리초라 상수는 그 단위로 둔다
-            settings._voidedLookback        = Duration::fromMilliseconds( kLookbackMs );
+            settings._voidedPollInterval    = kPoll;
+            settings._voidedLookback        = kLookback;
             _pValidator                     = make_unique<GoogleReceiptValidator>( std::move( settings ), &_security, &_http._client );
             if ( bRestoreCursor )
                 _pValidator->restoreRefundCursor( 0 ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
@@ -231,8 +233,8 @@ namespace
             settings._bundleID             = kBundle;
             settings._baseURL              = StoreTestUtil::makeBaseURL( _http );
             settings._trustedRootsPem      = _signer.getRootPem();
-            settings._historyPollInterval  = Duration::fromMilliseconds( kPollMs );
-            settings._historyLookback      = Duration::fromMilliseconds( kLookbackMs );
+            settings._historyPollInterval  = kPoll;
+            settings._historyLookback      = kLookback;
             settings._bRequireAppleMarkers = SW_TRUE;
             settings._bSandboxServer       = bSandboxServer ? SW_TRUE : SW_FALSE;
             _pValidator                    = make_unique<AppleReceiptValidator>( std::move( settings ), &_security, &_http._client );
@@ -529,12 +531,12 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, RefundQueryWaitsForTheStoredCursor )
 SW_TEST_CASE( GoogleReceiptValidatorTest, GapBeyondTheStoreLimitWarns )
 {
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundGapBeyondStoreLimit" );
-    constexpr int64 kDayMs = 24ll * 60 * 60 * 1000;
-    GoogleFixture   rig( false );
-    rig._pValidator->restoreRefundCursor( kNowMs - 40 * kDayMs );
+    constexpr Duration kDay = Duration::fromSeconds( 24 * 60 * 60 );
+    GoogleFixture      rig( false );
+    rig._pValidator->restoreRefundCursor( kNowMs - 40 * kDay.toMilliseconds() ); // 테스트 시계 셈
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listVoidedStart.size() );
-    SW_EXPECT_EQUAL( to_string( kNowMs - 29 * kDayMs ), rig._listVoidedStart[0] );
+    SW_EXPECT_EQUAL( to_string( kNowMs - 29 * kDay.toMilliseconds() ), rig._listVoidedStart[0] );
 }
 
 /** @brief [StoreReceiptValidatorTest] 설정의 구매자 규칙: 필수이고, 그 스토어가 줄 수 없는 묶기 · 모르는 값은 오류이며, `none` 은 적어야 받는다 */
@@ -1001,19 +1003,19 @@ SW_TEST_CASE( AppleReceiptValidatorTest, HistoryLimitFollowsTheEnvironment )
 {
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundQueryFailed" );
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundGapBeyondStoreLimit" );
-    constexpr int64      kDayMs = 24ll * 60 * 60 * 1000;
+    constexpr Duration   kDay = Duration::fromSeconds( 24 * 60 * 60 );
     AppleReceiptSettings settings;
-    SW_EXPECT_EQUAL( 179 * kDayMs, settings.getHistoryMaxAge().toMilliseconds() );
+    SW_EXPECT_TRUE( settings.getHistoryMaxAge() == kDay * 179 );
     settings._bSandboxServer = SW_TRUE;
-    SW_EXPECT_EQUAL( 29 * kDayMs, settings.getHistoryMaxAge().toMilliseconds() );
+    SW_EXPECT_TRUE( settings.getHistoryMaxAge() == kDay * 29 );
 
     AppleFixture rig( true );
     rig._historyStatus = 500;
     rig.poll();
-    rig._nowMs += 40 * kDayMs; // 샌드박스 한계를 넘은 중단
+    rig._nowMs += 40 * kDay.toMilliseconds(); // 샌드박스 한계를 넘은 중단
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( rig._nowMs - 29 * kDayMs, rig._listHistoryStart[1] );
+    SW_EXPECT_EQUAL( rig._nowMs - 29 * kDay.toMilliseconds(), rig._listHistoryStart[1] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 종료: 날아가던 검증은 한 번만 Retry 로 끝나고 새 조회를 보내지 않는다 */
