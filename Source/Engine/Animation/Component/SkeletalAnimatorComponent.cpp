@@ -263,7 +263,7 @@ namespace sw
         , _mapClip{}
         , _listClipLoad{}
         , _deferredPlayState{}
-        , _deferredPlayBlend{ -1.0f }
+        , _deferredPlayBlendSeconds{}
         , _deferredPlayLoopMode{ LoopMode::Loop }
         , _mapTrackToBone{}
         , _clipReload{}
@@ -336,7 +336,7 @@ namespace sw
     {
         Component::onBeginPlay();
         _clipReload.markSeen(); // 받기 전에 적는다 — 받는 도중의 다시 읽기를 놓치지 않는다
-        _graphPlayer.setDefaultBlendSeconds( static_cast<float32>( _blendSeconds.toSeconds() ) );
+        _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
         bindToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
         // 씬 프레임의 도착 단계가 유닛을 통해 마무리를 묻는다(`pollAnimationAssetsReady`). 묻는 쪽(유닛)이 없으면 그 자리에서 읽는다.
@@ -388,9 +388,9 @@ namespace sw
     {
         // 핫 리로드로 되살아났으면 그 상태 · 시각에서 잇는다. 아니면 처음 상태부터.
         const float32 resumeTime = _stateTime;
-        if ( _currentState.empty() == false && play( hashed_string( _currentState ), LoopMode::Loop, 0.0f ) )
+        if ( _currentState.empty() == false && crossfade( hashed_string( _currentState ), LoopMode::Loop, Duration::zero() ) )
             _graphPlayer.getPlayer().setCurrentTime( resumeTime );
-        else if ( play( hashed_string( _initialState ), LoopMode::Loop, 0.0f ) && _initialTime > 0.0f )
+        else if ( crossfade( hashed_string( _initialState ), LoopMode::Loop, Duration::zero() ) && _initialTime > 0.0f )
             _graphPlayer.getPlayer().setCurrentTime( _initialTime );
     }
 
@@ -527,7 +527,7 @@ namespace sw
         {
             _bPlayDeferred = SW_FALSE;
             _bStartPending = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
-            (void)play( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlend );
+            (void)crossfade( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlendSeconds );
         }
         else if ( _bStartPending == SW_TRUE )
         {
@@ -565,18 +565,18 @@ namespace sw
         {
             const hashed_string state = _graphPlayer.getCurrentStateName();
             loadGraph();
-            (void)play( state.empty() ? hashed_string( _initialState ) : state, LoopMode::Loop, 0.0f );
+            (void)crossfade( state.empty() ? hashed_string( _initialState ) : state, LoopMode::Loop, Duration::zero() );
         }
         else if ( propertyName == s_setPathName )
         {
             const string path = _animationSetPath.path();
             setAnimationSetPath( path ); // 재생 중이던 상태는 세터가 잇는다
             if ( _graphPlayer.getCurrentStateName().empty() )
-                (void)play( hashed_string( _initialState ), LoopMode::Loop, 0.0f );
+                (void)crossfade( hashed_string( _initialState ), LoopMode::Loop, Duration::zero() );
         }
         else if ( propertyName == s_blendName )
         {
-            _graphPlayer.setDefaultBlendSeconds( static_cast<float32>( _blendSeconds.toSeconds() ) );
+            _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
         }
         else if ( propertyName == s_linkedLayerName )
         {
@@ -729,7 +729,7 @@ namespace sw
                 bPlayable = false;
                 continue;
             }
-            linked->_player.setDefaultBlendSeconds( static_cast<float32>( _blendSeconds.toSeconds() ) );
+            linked->_player.setDefaultBlendSeconds( _blendSeconds );
             linked->_player.setGraph( &linked->_graph );
         }
         return bPlayable;
@@ -781,7 +781,7 @@ namespace sw
                 // 진입 상태부터 돈다. 비어 있는 슬롯은 레이어만 있고 얹을 포즈가 없다(`applyLayer`).
                 layer._pLinkedGraph = findLinkedGraph( def._slotName );
                 if ( layer._pLinkedGraph != nullptr )
-                    (void)layer._pLinkedGraph->_player.play( hashed_string{}, def._loopMode, 0.0f );
+                    (void)layer._pLinkedGraph->_player.play( hashed_string{}, def._loopMode, Duration::zero() );
             }
             else
             {
@@ -842,7 +842,7 @@ namespace sw
         rebindCodeLayers();
         if ( bWasPending )
             runDeferredPlayback();
-        else if ( bResume && play( state, loopMode, 0.0f ) )
+        else if ( bResume && crossfade( state, loopMode, Duration::zero() ) )
             player.setNormalizedTime( phase );
     }
 
@@ -909,15 +909,20 @@ namespace sw
         return ( it != _mapClip.end() ) ? it->second.get() : nullptr;
     }
 
-    bool SkeletalAnimatorComponent::play( const hashed_string& stateName, LoopMode loopMode, float32 blendSeconds )
+    bool SkeletalAnimatorComponent::play( const hashed_string& stateName, LoopMode loopMode )
+    {
+        return crossfade( stateName, loopMode, _blendSeconds );
+    }
+
+    bool SkeletalAnimatorComponent::crossfade( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds )
     {
         // 시작 때 요청한 클립을 읽는 중이다 — 그래프가 아직 없으니 재생을 미루고, 다 읽히면 한다(`runDeferredPlayback`). 없는 클립은 그때 오류가 난다.
         if ( _bClipsPending == SW_TRUE )
         {
-            _deferredPlayState    = stateName;
-            _deferredPlayBlend    = blendSeconds;
-            _deferredPlayLoopMode = loopMode;
-            _bPlayDeferred        = SW_TRUE;
+            _deferredPlayState        = stateName;
+            _deferredPlayBlendSeconds = blendSeconds;
+            _deferredPlayLoopMode     = loopMode;
+            _bPlayDeferred            = SW_TRUE;
             return true;
         }
         const AnimationGraphNode* pNode = stateName.empty() ? _graph.findEntryNode() : _graph.findNodeByName( stateName.c_str() );
@@ -926,7 +931,7 @@ namespace sw
             updateBlendSpaceWeights( _listBlendSpace, _graphPlayer.getPlayer() );
         else if ( pNode == nullptr || pNode->hasPoseNode() == false )                          // 포즈 노드는 그래프를 읽을 때 지었다
             (void)preloadClip( pNode != nullptr ? hashed_string( pNode->_name ) : stateName ); // 못 찾으면 아래 play 가 오류를 남긴다
-        const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds < 0.0f ? static_cast<float32>( _blendSeconds.toSeconds() ) : blendSeconds );
+        const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds );
         _currentState     = _graphPlayer.getCurrentStateName().c_str();
         _stateTime        = 0.0f;
         if ( bFound == false && stateName.empty() == false )
@@ -1576,7 +1581,7 @@ namespace sw
                     layer._inertializer.reset();
                 else
                     (void)layer._inertializer.begin( *pSource, layer._history.findPrevious(), _scratchLayerPose, nullptr, layer._history.getIntervalSeconds(),
-                                                     layer._desc._halfLifeSeconds );
+                                                     Duration::fromSeconds( layer._desc._halfLifeSeconds ) );
                 layer._bRestartPending = SW_FALSE;
             }
             layer._inertializer.apply( _scratchLayerPose );

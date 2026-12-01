@@ -133,7 +133,7 @@ namespace sw::editor
             _status = string( statusBuilder.view() );
             return;
         }
-        if ( animator.play( clipName, _loopMode, 0.0f ) == false )
+        if ( animator.crossfade( clipName, _loopMode, Duration::zero() ) == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "The body could not play the clip '%#' - see the log", stem );

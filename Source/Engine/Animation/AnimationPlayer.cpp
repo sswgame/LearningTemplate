@@ -24,7 +24,7 @@ namespace sw
         , _fadeDuration{ 0.0f }
         , _fadeElapsed{ 0.0f }
         , _speed{ 1.0f }
-        , _inertializationHalfLife{ 0.0f }
+        , _inertializationHalfLife{}
         , _interruptCount{ 0 }
         , _inertializationCount{ 0 }
     {
@@ -43,9 +43,9 @@ namespace sw
         return true;
     }
 
-    bool AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, float32 fadeSeconds, LoopMode loopMode )
+    bool AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, Duration fadeSeconds, LoopMode loopMode )
     {
-        const bool bPlayWithoutCrossfade = pPlayable == nullptr || _arrSlot[0]._pPlayable == nullptr || fadeSeconds <= 0.0f;
+        const bool bPlayWithoutCrossfade = pPlayable == nullptr || _arrSlot[0]._pPlayable == nullptr || fadeSeconds <= Duration::zero();
         if ( bPlayWithoutCrossfade )
             return play( pPlayable, loopMode );
         if ( acceptLoopMode( loopMode ) == false )
@@ -59,17 +59,17 @@ namespace sw
         _arrSlot[1]            = Slot{};
         _arrSlot[1]._pPlayable = pPlayable;
         _arrSlot[1]._loopMode  = loopMode;
-        _fadeDuration          = fadeSeconds;
+        _fadeDuration          = static_cast<float32>( fadeSeconds.toSeconds() ); // 누적기 _fadeElapsed 가 float 라 여기서 한 번 되돌린다
         _fadeElapsed           = 0.0f;
         return true;
     }
 
-    bool AnimationPlayer::inertialize( const IAnimationPlayable* pPlayable, float32 halfLifeSeconds, LoopMode loopMode )
+    bool AnimationPlayer::inertialize( const IAnimationPlayable* pPlayable, Duration halfLifeSeconds, LoopMode loopMode )
     {
         if ( play( pPlayable, loopMode ) == false )
             return false;
         // 재생할 것이 없거나 반감기가 없으면 풀어 낼 차이도 없다 — 그냥 바로 재생이다.
-        if ( pPlayable == nullptr || halfLifeSeconds <= 0.0f )
+        if ( pPlayable == nullptr || halfLifeSeconds <= Duration::zero() )
             return true;
         _inertializationHalfLife = halfLifeSeconds;
         ++_inertializationCount;

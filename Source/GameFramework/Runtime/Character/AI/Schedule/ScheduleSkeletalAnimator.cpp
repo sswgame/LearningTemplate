@@ -54,7 +54,7 @@ namespace sw
     {
         GameObject*                pObject   = _pManager != nullptr ? _pManager->findGameObjectByName( npc ) : nullptr;
         SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        if ( pAnimator == nullptr || pAnimator->play( stateName, LoopMode::Loop, _blendSeconds ) == false )
+        if ( pAnimator == nullptr || ( _blendSeconds < 0.0f ? pAnimator->play( stateName, LoopMode::Loop ) : pAnimator->crossfade( stateName, LoopMode::Loop, Duration::fromSeconds( _blendSeconds ) ) ) == false )
         {
             _failedPlayCount.add();
             return false;

@@ -154,7 +154,7 @@ namespace sw::editor
         GameObject*                pBody     = resolvePreviewBody();
         SkeletalAnimatorComponent* pAnimator = pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
         const hashed_string&       clip      = _document.getSelectedClip();
-        return pAnimator != nullptr && pAnimator->preloadClip( clip ) && pAnimator->play( clip, _bClipLoop ? LoopMode::Loop : LoopMode::Once, 0.0f );
+        return pAnimator != nullptr && pAnimator->preloadClip( clip ) && pAnimator->crossfade( clip, _bClipLoop ? LoopMode::Loop : LoopMode::Once, Duration::zero() );
     }
 
     void CharacterEditorPanel::stopPreviewClip()

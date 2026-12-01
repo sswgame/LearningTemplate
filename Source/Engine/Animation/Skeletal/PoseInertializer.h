@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -40,11 +41,11 @@ namespace sw
          * @param targetPose 새 재생의 첫 포즈입니다.
          * @param pTargetPreviousPose 새 재생을 한 프레임 앞서 샘플한 포즈입니다. 없으면 nullptr(새 재생의 속도 0)입니다.
          * @param deltaSeconds 두 프레임 사이 시간(초)입니다. 속도를 구할 때만 쓰며, 0 이하면 속도를 구하지 않습니다.
-         * @param halfLifeSeconds 감쇠 반감기(초)입니다. 데이터(그래프 링크의 "half_life")가 정한 값이며 0 보다 커야 합니다.
+         * @param halfLifeSeconds 감쇠 반감기입니다. 데이터(그래프 링크의 "half_life")가 정한 값이며 0 보다 커야 합니다.
          * @return 본 수가 서로 다르거나 반감기가 0 이하면 오류를 남기고 false 입니다(진행 중이던 전이도 끝납니다).
          */
         [[nodiscard]] bool begin( const Pose& sourcePose, const Pose* pSourcePreviousPose, const Pose& targetPose, const Pose* pTargetPreviousPose, float32 deltaSeconds,
-                                  float32 halfLifeSeconds );
+                                  Duration halfLifeSeconds );
         /** @brief 시간을 흘립니다. 오프셋이 충분히 줄면(반감기의 `kSettleHalfLifeCount` 배) 전이를 끝냅니다. */
         void update( float32 deltaSeconds );
         /** @brief 남은 오프셋을 @p inoutPose 에 더합니다. 전이 중이 아니면 아무것도 하지 않습니다. 본 수는 `begin` 때와 같아야 합니다(다르면 건너뜁니다). */
@@ -70,7 +71,7 @@ namespace sw
         vector<float3> _listTranslationVelocity; ///< 본마다 시작 위치 속도 차이(source 속도 - target 속도)
         vector<float3> _listRotationOffset;      ///< 본마다 시작 회전 오프셋(축-각 벡터)
         vector<float3> _listRotationVelocity;    ///< 본마다 시작 각속도 차이(축-각 벡터 / 초)
-        float32        _halfLifeSeconds;
+        float32        _halfLifeSeconds;         ///< 매 프레임 감쇠 식에 쓰므로 `begin` 에서 한 번 초로 되돌려 둔다
         float32        _elapsedSeconds;
         uint8          _bActive;
     };

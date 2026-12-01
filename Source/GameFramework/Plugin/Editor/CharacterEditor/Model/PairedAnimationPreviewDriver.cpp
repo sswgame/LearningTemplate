@@ -159,13 +159,13 @@ namespace sw::editor
         if ( preview._stage == PairedAnimationPreviewStage::Exited )
         {
             if ( animator.getCurrentStateName() != role._exitState )
-                (void)animator.play( role._exitState, LoopMode::Loop, 0.0f ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+                (void)animator.crossfade( role._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
             return;
         }
         if ( _listSlot[roleIndex]._clipSeconds <= 0.0f )
             return; // 클립을 읽지 못했다 — 상태 줄이 알렸다
         if ( animator.getCurrentStateName() != role._clip )
-            (void)animator.play( role._clip, LoopMode::Once, 0.0f ); // 클립은 ensureRoleObject 에서 읽었다
+            (void)animator.crossfade( role._clip, LoopMode::Once, Duration::zero() ); // 클립은 ensureRoleObject 에서 읽었다
         // 기다리는 역할은 클립 첫 자세를 보인다(세션에서는 아직 다른 것을 재생하지만, 저작에는 진입 자세가 쓸모 있다).
         const float32 clipTime = preview._stage == PairedAnimationPreviewStage::Playing ? preview._clipSeconds : 0.0f;
         (void)animator.seekCurrentTime( clipTime ); // 범위 밖은 모델이 자른다 — 실패는 seek 가 오류로 남긴다

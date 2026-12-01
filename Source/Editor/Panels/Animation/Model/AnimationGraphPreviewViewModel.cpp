@@ -28,7 +28,7 @@ namespace sw::editor
     void AnimationGraphPreviewViewModel::play( const AnimationGraphAsset& graph, string_view graphPath )
     {
         syncGraph( graph );
-        (void)_previewPlayer.play( hashed_string{}, LoopMode::Once, 0.0f ); // 클립이 없어 재생은 비고 상태 이름만 옮긴다
+        (void)_previewPlayer.play( hashed_string{}, LoopMode::Once, Duration::zero() ); // 클립이 없어 재생은 비고 상태 이름만 옮긴다
         _bPlaying    = SW_TRUE;
         _holdElapsed = Duration::zero();
         EditorViewportPreview::applyAnimationNode( _previewPlayer.getCurrentStateName().c_str(), graphPath );
