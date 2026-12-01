@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Radians.h"
 #include "Core/Time/TimeSeconds.h"
@@ -72,8 +73,8 @@ namespace sw
     private:
         PROPERTY( Category = "Data", DisplayName = "Auto Plan", Tooltip = "Build order the auto plan follows (roads, buildings and population thresholds); required" )
         DataPath _autoPlanPath;
-        PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0, Units = s )
-        float32 _secondsPerMonth;
+        PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0 )
+        Duration _monthLengthSeconds;
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
         AssetRef<TileMapXMLData> _tileMapPath;

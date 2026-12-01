@@ -22,7 +22,7 @@ namespace sw
 {
     NileGameModeComponent::NileGameModeComponent()
         : _autoPlanPath{}
-        , _secondsPerMonth{ 20.0f }
+        , _monthLengthSeconds{ Duration::fromSeconds( 20 ) }
         , _tileMapPath{}
         , _listTerrain{}
         , _roadX{ 17 }
@@ -83,7 +83,7 @@ namespace sw
         if ( acquireCatalog() == false )
             return false;
         if ( _clock.initialize( makeClockSettings() ) == false )
-            return false; // 범위 밖(달 길이 `_secondsPerMonth` 등)은 시계가 오류를 남겼다
+            return false; // 범위 밖(달 길이 `_monthLengthSeconds` 등)은 시계가 오류를 남겼다
         _wallet.clear();
         _wallet.add( findCatalog()->getRules()._currency, getStartingMoney() );
         TileMapXMLData tileMap;
@@ -116,7 +116,7 @@ namespace sw
         }
         settings._daysPerSeason = 1;
         settings._startHour     = 0.0f; // 첫 달도 꼭 한 달
-        settings._secondsPerDay = _secondsPerMonth;
+        settings._secondsPerDay = static_cast<float32>( _monthLengthSeconds.toSeconds() );
         return settings;
     }
 

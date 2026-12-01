@@ -136,7 +136,7 @@ namespace sw
         , _pacingSeed{ 1 }
         , _effectPoolSize{ 32 }
         , _tracerPoolSize{ 24 }
-        , _statusLogInterval{ 5.0f }
+        , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
         , _nearEnemyDistance{ 7.0f }
         , _repairHealthPerScale{ 10.0f }
         , _matchDownLimit{ 1 }
@@ -188,7 +188,7 @@ namespace sw
         if ( _bReplica == SW_FALSE )
         {
             startPacing();
-            startStatusLog( _statusLogInterval ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
+            startStatusLog( static_cast<float32>( _statusLogIntervalSeconds.toSeconds() ) ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
         }
         _killCount = 0;
         // 자동 플레이로 시작하면 플레이어 조종자가 폰을 먼저 조종하지 않게 한다(마우스를 잠갔다 풀지 않게 하려는 것이다). 첫 플러시가 자동 조준 AI 에게 넘긴다.

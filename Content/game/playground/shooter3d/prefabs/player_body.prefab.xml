@@ -50,7 +50,7 @@
 			                        _player="0"
 			                        _walkThreshold="0.4"
 			                        _runThreshold="3"
-			                        _hitPause="0.45"
+			                        _hitPauseSeconds="0.45"
 			                        _leftFootBone="foot_l"
 			                        _rightFootBone="foot_r"
 			                        _firstPersonHeadSlot="FirstPersonHead"

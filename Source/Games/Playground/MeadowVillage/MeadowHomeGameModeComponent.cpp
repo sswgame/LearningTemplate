@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -41,7 +42,7 @@ namespace sw
 
     /**
      * @class MeadowHomeGameModeComponent
-     * @brief 집 한 채입니다. 같은 오브젝트의 `HousingPlotComponent` 를 쓰며, 자동 플레이일 때만 `_stepInterval` 마다 다음 단계를 놓는다.
+     * @brief 집 한 채입니다. 같은 오브젝트의 `HousingPlotComponent` 를 쓰며, 자동 플레이일 때만 `_stepIntervalSeconds` 마다 다음 단계를 놓는다.
      * @details 상태는 다음 단계 번호 하나다(배치 · 지갑은 부지가 싣는다). 네트워크 클라이언트면 먼저 부지를 차지하고(서버가 판정), 답이 오기 전에는 다음 단계를 보내지 않는다.
      *          차지가 거절되면(남의 부지) 짓지 않는다. 서버 월드는 짓지 않는다(사람이 없다 — 짓는 쪽은 클라이언트다).
      */
@@ -70,8 +71,8 @@ namespace sw
     private:
         PROPERTY( Category = "Home", DisplayName = "Build Steps", Tooltip = "Parts the autoplay places on the plot, in order" )
         vector<MeadowBuildStep> _listStep;
-        PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Units = s, Tooltip = "Time between two autoplay build steps" )
-        float32 _stepInterval;
+        PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps" )
+        Duration _stepIntervalSeconds;
 
         SW_TRANSIENT float32 _stepTimer;
         PROPERTY( RuntimeState, Min = 0 )
@@ -83,7 +84,7 @@ namespace sw
 
     MeadowHomeGameModeComponent::MeadowHomeGameModeComponent()
         : _listStep{}
-        , _stepInterval{ 0.25f }
+        , _stepIntervalSeconds{ Duration::fromMilliseconds( 250 ) }
         , _stepTimer{ 0.0f }
         , _nextStep{ 0 }
         , _bClaimSent{ SW_FALSE }
@@ -144,7 +145,7 @@ namespace sw
             return;
         }
         _stepTimer += deltaTime;
-        if ( _stepTimer < _stepInterval )
+        if ( _stepTimer < static_cast<float32>( _stepIntervalSeconds.toSeconds() ) )
             return;
         _stepTimer                  = 0.0f;
         const MeadowBuildStep& step = _listStep[static_cast<size_t>( _nextStep )];

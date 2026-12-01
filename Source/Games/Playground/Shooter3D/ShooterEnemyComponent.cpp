@@ -52,12 +52,12 @@ namespace sw
         , _reach{ 1.7f }
         , _stopFraction{ 0.85f }
         , _damage{ 9.0f }
-        , _attackInterval{ 1.5f }
+        , _attackIntervalSeconds{ Duration::fromMilliseconds( 1500 ) }
         , _attackHitEvent{}
-        , _attackLength{ 1.0f }
-        , _riseTime{ 1.6f }
-        , _staggerTime{ 0.4f }
-        , _corpseTime{ 3.0f }
+        , _attackLengthSeconds{ Duration::fromSeconds( 1 ) }
+        , _riseSeconds{ Duration::fromMilliseconds( 1600 ) }
+        , _staggerSeconds{ Duration::fromMilliseconds( 400 ) }
+        , _corpseSeconds{ Duration::fromSeconds( 3 ) }
         , _runSpeed{ 3.2f }
         , _turnRate{ 6.0f }
         , _walkClipSpeed{ 0.3f }
@@ -91,7 +91,7 @@ namespace sw
         _position = position._value;
         _yaw      = yaw;
         _speed    = speed;
-        _attackCooldown.start( _attackInterval * 0.5f );
+        _attackCooldown.start( static_cast<float32>( _attackIntervalSeconds.toSeconds() ) * 0.5f );
         _bLaunched = SW_TRUE;
         enterPhase( ShooterEnemyPhase::Rising );
         GameObject*     pOwner = getOwner();
@@ -314,12 +314,12 @@ namespace sw
         const float32            distance    = toTarget.getLength();
         // 휘두르기 간격 — 쫓는 동안 Attack 이 눌려 있으면 간격마다 한 번, 지나친 몫을 잇는다(`Countdown::updateRepeat`). 쿨다운은 어느 단계에서도 흐른다.
         const bool bWantSwing = _phase == ShooterEnemyPhase::Chasing && bAttackHeld;
-        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, _attackInterval, bWantSwing );
+        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, static_cast<float32>( _attackIntervalSeconds.toSeconds() ), bWantSwing );
         switch ( _phase )
         {
             case ShooterEnemyPhase::Rising:
             {
-                if ( _phaseTime >= _riseTime )
+                if ( _phaseTime >= static_cast<float32>( _riseSeconds.toSeconds() ) )
                     enterPhase( ShooterEnemyPhase::Chasing );
                 break;
             }
@@ -338,7 +338,7 @@ namespace sw
                     if ( pTarget != nullptr && distance < _reach * 1.25f )
                         requestPlayerDamage( pTarget->_object );
                 }
-                if ( _phaseTime >= _attackLength )
+                if ( _phaseTime >= static_cast<float32>( _attackLengthSeconds.toSeconds() ) )
                 {
                     // 맞는 알림 없이 휘두름이 끝났다 — 클립에 알림이 없거나 알림 표 · 이벤트 이름이 어긋난 데이터 오류다(조용히 시각으로 대신하지 않는다).
                     if ( _bAttackLanded == SW_FALSE && _bHitEventMissingReported == SW_FALSE )
@@ -353,7 +353,7 @@ namespace sw
             }
             case ShooterEnemyPhase::Staggered:
             {
-                if ( _phaseTime >= _staggerTime )
+                if ( _phaseTime >= static_cast<float32>( _staggerSeconds.toSeconds() ) )
                     enterPhase( ShooterEnemyPhase::Chasing );
                 break;
             }

@@ -136,8 +136,8 @@ namespace sw
 namespace sw
 {
     ShooterNetPawnComponent::ShooterNetPawnComponent()
-        : _tickInterval{ 1.0f / 30.0f }
-        , _smoothingHalfLife{ 0.05f }
+        : _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }
+        , _smoothingHalfLifeSeconds{ Duration::fromMilliseconds( 50 ) }
         , _smoothingSnapDistance{ 2.0f }
         , _reconcileTolerance{ 0.01f }
         , _interestCellSize{ 16.0f }
@@ -194,20 +194,20 @@ namespace sw
         if ( bNoSession )
             return; // 혼자 하는 게임 — 몸 이동은 프레임마다 예전 길로 돈다
         const NetLinkValue&    link   = *pLink;
-        const optional<uint32> stride = NetClock::computeStride( _tickInterval );
+        const optional<uint32> stride = NetClock::computeStride( getTickSeconds() );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", _tickInterval, NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickSeconds(), NetClock::kTickSeconds );
             return;
         }
         _stride = *stride;
 
         PredictionSmootherSettings smoothing;
-        smoothing._halfLifeSeconds = _smoothingHalfLife;
+        smoothing._halfLifeSeconds = static_cast<float32>( _smoothingHalfLifeSeconds.toSeconds() );
         smoothing._snapDistance    = _smoothingSnapDistance;
-        if ( _predictedPawn.initialize( _tickInterval, smoothing ) == false )
+        if ( _predictedPawn.initialize( getTickSeconds(), smoothing ) == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLife );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", static_cast<float32>( _smoothingHalfLifeSeconds.toSeconds() ) );
             return;
         }
         if ( link._role == NetPeerRole::Server )
@@ -218,7 +218,7 @@ namespace sw
                 return;
             }
             ReplicationServerConfig settings;
-            settings._tickIntervalSeconds = Duration::fromSeconds( _tickInterval );
+            settings._tickIntervalSeconds = _tickIntervalSeconds;
             const bool bInitialized       = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
                                       _server.initialize( link._pPeers, settings, &_interest );
             if ( bInitialized )
@@ -241,7 +241,7 @@ namespace sw
         else
         {
             ReplicationClientConfig settings;
-            settings._tickIntervalSeconds = Duration::fromSeconds( _tickInterval );
+            settings._tickIntervalSeconds = _tickIntervalSeconds;
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );
             if ( _routerSubscription.isActive() == false )
@@ -262,7 +262,7 @@ namespace sw
         ControlSystem* pControl = _role == GameNetRole::Client ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr )
             pControl->setServerTickSource( getTickHandle() );
-        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == GameNetRole::Server ? "server-authoritative" : "predicted", static_cast<int32>( MathUtil::round( 1.0f / _tickInterval ) ) );
+        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == GameNetRole::Server ? "server-authoritative" : "predicted", static_cast<int32>( MathUtil::round( 1.0f / getTickSeconds() ) ) );
     }
 
     void ShooterNetPawnComponent::onEndPlay()
@@ -470,7 +470,7 @@ namespace sw
             // 바닥은 앞 명령이 선 틱에서 싣는다. 차이를 다시 맞추면 두 명령의 바닥 틱이 한 틱보다 멀어, 한 틱만 실으면 몸이 바닥 위에서 그만큼 미끄러진다.
             stepMovement( *pMovement, gameMode, previousFloorTick.value_or( pawn._floorTick - 1 ), pawn._floorTick, bDown ? intent.makeLookOnly() : intent );
             if ( pPlayer != nullptr )
-                pPlayer->stepNetCommand( manager, intent, StepSeconds{ _tickInterval }, inputTick ); // 이동한 자리에서 바로 쏜다 — 명령 하나가 한 걸음이다
+                pPlayer->stepNetCommand( manager, intent, StepSeconds{ getTickSeconds() }, inputTick ); // 이동한 자리에서 바로 쏜다 — 명령 하나가 한 걸음이다
         } );
         // 조종자가 있는데 입력이 오지 않았으면 그 자리다(언리얼 서버의 원격 폰 — 온 입력은 다음 틱에 몰아서 걷는다). 조종자가 없는 몸은 빈 의도로 계속 돈다(떨어지던 몸이 공중에 남지 않게).
         if ( pawn._connectionID < 0 )
@@ -511,7 +511,7 @@ namespace sw
             if ( pGameMode != nullptr )
                 computeFloorSteps( *pGameMode, pawn._floorTick, _listFloorScratch );
             const uint8 floorNumber = pGameMode != nullptr && state._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, move._position ) : uint8{ 0 };
-            if ( floorNumber != 0 && pGameMode->computeFloorPose( floorNumber, static_cast<float64>( pawn._floorTick ) * static_cast<float64>( _tickInterval ), floorPosition, floorYaw ) )
+            if ( floorNumber != 0 && pGameMode->computeFloorPose( floorNumber, static_cast<float64>( pawn._floorTick ) * static_cast<float64>( getTickSeconds() ), floorPosition, floorYaw ) )
             {
                 state._position    = ShooterFloorStep::toLocal( floorPosition, floorYaw, move._position );
                 state._yaw         = MathUtil::wrapAngle( state._yaw - floorYaw );
@@ -695,7 +695,7 @@ namespace sw
         outListFloor.clear();
         if ( floorTick.has_value() == false )
             return; // 서버가 아직 바닥 틱을 알려 주지 않았다
-        const float64 interval = static_cast<float64>( _tickInterval );
+        const float64 interval = static_cast<float64>( getTickSeconds() );
         gameMode.computeFloorSteps( static_cast<float64>( *floorTick - 1 ) * interval, static_cast<float64>( *floorTick ) * interval, outListFloor );
     }
 
@@ -706,11 +706,11 @@ namespace sw
 
     void ShooterNetPawnComponent::stepMovement( ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode, int64 fromFloorTick, int64 floorTick, const ControlIntent& intent )
     {
-        const float64 interval = static_cast<float64>( _tickInterval );
+        const float64 interval = static_cast<float64>( getTickSeconds() );
         gameMode.computeFloorSteps( static_cast<float64>( fromFloorTick ) * interval, static_cast<float64>( floorTick ) * interval, _listFloorScratch );
         const ShooterMoveState before = movement.getState();
-        const ShooterMoveState next   = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, _tickInterval );
-        movement.setState( next, float3{ next._position._x - before._position._x, 0.0f, next._position._z - before._position._z } * ( 1.0f / _tickInterval ) );
+        const ShooterMoveState next   = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, getTickSeconds() );
+        movement.setState( next, float3{ next._position._x - before._position._x, 0.0f, next._position._z - before._position._z } * ( 1.0f / getTickSeconds() ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -752,7 +752,7 @@ namespace sw
         _sentClaimCount += static_cast<uint32>( claimCount );
         _listClaim.erase( _listClaim.begin(), _listClaim.begin() + static_cast<std::ptrdiff_t>( claimCount ) );
         const ShooterMoveState before  = movement.getState();
-        ShooterMoveState       current = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, _tickInterval );
+        ShooterMoveState       current = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, getTickSeconds() );
         if ( _predictedPawn.record( _tick, intent, current ) == false )
             SW_LOG_WARNING_ID( "ShooterNetPawn.ShooterNetPawnPrediction", "Shooter net pawn: prediction tick %# does not follow %# - not recorded", _tick, _predictedPawn.getLatestTick() );
 
@@ -777,22 +777,22 @@ namespace sw
             {
                 ++replayTick;
                 computeFloorSteps( gameMode, TickedFloorOffset::findTick( _floorTickOffset, _bFloorTickKnown, replayTick ), _listFloorScratch );
-                return ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, state, tickIntent, _tickInterval );
+                return ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, state, tickIntent, getTickSeconds() );
             },
                 [this]( const ShooterMoveState& left, const ShooterMoveState& right )
             { return isClose( left, right ); } );
         }
-        movement.setState( current, float3{ current._position._x - before._position._x, 0.0f, current._position._z - before._position._z } * ( 1.0f / _tickInterval ) );
+        movement.setState( current, float3{ current._position._x - before._position._x, 0.0f, current._position._z - before._position._z } * ( 1.0f / getTickSeconds() ) );
         float3  floorPosition;
         float32 floorYaw   = 0.0f;
         _floorNumber       = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
-        const bool bRiding = _floorNumber != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floorNumber, static_cast<float64>( *floorTick ) * static_cast<float64>( _tickInterval ), floorPosition, floorYaw );
+        const bool bRiding = _floorNumber != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floorNumber, static_cast<float64>( *floorTick ) * static_cast<float64>( getTickSeconds() ), floorPosition, floorYaw );
         if ( bRiding )
             _floorLocalPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
         ShooterPlayerComponent* const pPlayer = getOwner()->getComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
-            pPlayer->stepNetCommand( manager, intent, StepSeconds{ _tickInterval }, _tick );
+            pPlayer->stepNetCommand( manager, intent, StepSeconds{ getTickSeconds() }, _tick );
     }
 
     ShooterBodyMovementComponent* ShooterNetPawnComponent::findMovement() const
@@ -872,7 +872,7 @@ namespace sw
             if ( pArena != nullptr )
                 computeFloorSteps( *pArena, pawn._floorTick, _listFloorScratch );
             const uint8 floorNumber = pArena != nullptr && pMovement->isOnGround() ? ShooterFloorStep::findNumber( _listFloorScratch, record._position ) : uint8{ 0 };
-            if ( floorNumber != 0 && pArena->computeFloorPose( floorNumber, static_cast<float64>( pawn._floorTick ) * static_cast<float64>( _tickInterval ), floorPosition, floorYaw ) )
+            if ( floorNumber != 0 && pArena->computeFloorPose( floorNumber, static_cast<float64>( pawn._floorTick ) * static_cast<float64>( getTickSeconds() ), floorPosition, floorYaw ) )
             {
                 record._position    = ShooterFloorStep::toLocal( floorPosition, floorYaw, record._position );
                 record._frameNumber = floorNumber;
@@ -1042,7 +1042,7 @@ namespace sw
             ShooterReplicatedEnemy&     enemy = outListEnemy.emplace_back();
             enemy._netEntityID                = entityID;
             enemy._position                   = AbsolutePosition{ sample->_ratio.interpolate( from._position, to._position ) };
-            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _tickInterval );
+            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, getTickSeconds() );
             enemy._yaw                        = sample->_ratio.interpolateAngle( from._yaw, to._yaw );
             enemy._phase                      = static_cast<ShooterEnemyPhase>( sample->_ratio.choose( from._phase, to._phase ) );
             enemy._kindIndex                  = sample->_ratio.choose( from._kindIndex, to._kindIndex );
@@ -1075,7 +1075,7 @@ namespace sw
             pose._bAlive          = ratio.choose( from._bAlive, to._bAlive );
             pose._bOnGround       = ratio.choose( from._bOnGround, to._bOnGround );
             pose._bTwoHanded      = pSelf->getWeapon( weaponIndex ).getDef()._bTwoHanded;
-            const float3 velocity = ratio.computeVelocity( from._position, to._position, _tickInterval );
+            const float3 velocity = ratio.computeVelocity( from._position, to._position, getTickSeconds() );
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
             const uint8                     floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
             const optional<int64>           floorTick   = findDisplayFloorTick();
@@ -1084,7 +1084,7 @@ namespace sw
             float32                         floorYaw = 0.0f;
             if ( floorNumber != 0 )
             {
-                const bool bPosed = pArena != nullptr && floorTick.has_value() && pArena->computeFloorPose( floorNumber, static_cast<float64>( *floorTick ) * static_cast<float64>( _tickInterval ), floorPosition, floorYaw );
+                const bool bPosed = pArena != nullptr && floorTick.has_value() && pArena->computeFloorPose( floorNumber, static_cast<float64>( *floorTick ) * static_cast<float64>( getTickSeconds() ), floorPosition, floorYaw );
                 if ( bPosed == false )
                     continue; // 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 보이지 않은 것으로 둔다
                 pose._feet = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
@@ -1265,7 +1265,7 @@ namespace sw
     {
         _lagHistory.collectAt( seenTick, makePawnEntityID( shooter ), outListRecord );
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        const float64                   seconds   = static_cast<float64>( shooter._floorTick ) * static_cast<float64>( _tickInterval );
+        const float64                   seconds   = static_cast<float64>( shooter._floorTick ) * static_cast<float64>( getTickSeconds() );
         VectorUtil::removeIf( outListRecord, [pGameMode, seconds]( LagRecord& record )
         {
             if ( record._frameNumber == 0 )

@@ -18,6 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -192,6 +193,8 @@ namespace sw
             uint8            _bSeen{ SW_FALSE }; ///< 이번 프레임의 보이는 목록에 있다
         };
 
+        /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
+        float32 getTickSeconds() const { return static_cast<float32>( _tickIntervalSeconds.toSeconds() ); }
         /** @brief 바닥 위에 보이는 첫 남의 폰입니다. 없으면 nullptr 입니다. */
         const RemotePawn* findRemoteRider() const;
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
@@ -258,10 +261,10 @@ namespace sw
         vector<GameObjectHandle> _listMount;
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
-        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Units = s, Tooltip = "Fixed step of the networked movement; the server simulation and the client prediction use the same step" )
-        float32 _tickInterval;
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Units = s, Tooltip = "Time for half of a prediction correction to fade out on screen" )
-        float32 _smoothingHalfLife;
+        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; the server simulation and the client prediction use the same step" )
+        Duration _tickIntervalSeconds;
+        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen" )
+        Duration _smoothingHalfLifeSeconds;
         PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
         float32 _smoothingSnapDistance;
         PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )

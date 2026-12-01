@@ -160,7 +160,7 @@
 					<MeadowHomeGameModeComponent _localID="10875432985987803690" _componentName="MeadowHomeGameModeComponent"
 					                             _bActive="true"
 					                             _bAutoPlay="false"
-					                             _stepInterval="0.25">
+					                             _stepIntervalSeconds="0.25">
 						<_listStep>
 							<MeadowBuildStep _partID="floor" _position="0.5,0.5" _level="0" _yaw="0" />
 							<MeadowBuildStep _partID="floor" _position="1.5,0.5" _level="0" _yaw="0" />
