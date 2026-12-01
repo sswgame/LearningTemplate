@@ -6,7 +6,7 @@
  *          `Validate` 는 프로퍼티든 타입이든 에디터 데이터 검증이다(로드 · 저장 · 인스펙터 · 맵 검사). 배포에는 등록되지 않는다(생성 코드의 `SW_DEV_ONLY_FUNCTION`,
  *          언리얼 `UObject::IsDataValid` 가 `WITH_EDITOR` 인 것과 같다). `ReadValidate` 는 배포에서도 도는 읽기 검사다 — 스키마 결합형 읽기 끝과 세이브 읽기가
  *          오류면 거절한다(언리얼 `NetSerialize` 의 `bOutSuccess` 자리). 읽기 거절은 `validateRead` 로 읽기 검사만 돌려 두 구성이 같은 답을 낸다.
- *          결과 표(`Dev/ValidationIssueLog.h`)와 고침도 개발 전용이다.
+ *          결과 표(`EngineDev/Reflection/ValidationIssueLog.h`)와 고침도 개발 전용이다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -87,10 +87,12 @@ namespace sw
         {
             addFormatted( LogLevel::Warning, pLogID, format, std::forward<Args>( args )... );
         }
-        /** @brief 안전한 고침이 있는 문제를 적습니다. @p fix 의 프로퍼티가 비면 지금 범위의 프로퍼티입니다. 개발 전용(`Dev/ValidationIssueLog.cpp`)이라 배포 코드는 부르지 못한다. */
-        void addErrorWithFix( string_view message, const ValidationPropertyEdit& fix );
+#if !defined( SW_SHIPPING )
+        /** @brief 안전한 고침이 있는 문제를 적습니다. @p fix 의 프로퍼티가 비면 지금 범위의 프로퍼티입니다. 고침은 맵 검사 패널의 데이터라 배포 구성에는 선언이 없다(배포 코드는 부르지 못한다). */
+        void addErrorWithFix( const string_view message, const ValidationPropertyEdit& fix ) { add( LogLevel::Error, nullptr, message, fix ); }
         /** @brief 안전한 고침이 있는 경고를 적습니다. 개발 전용이다. */
-        void addWarningWithFix( string_view message, const ValidationPropertyEdit& fix );
+        void addWarningWithFix( const string_view message, const ValidationPropertyEdit& fix ) { add( LogLevel::Warning, nullptr, message, fix ); }
+#endif
 
         /** @brief 적힌 결과입니다. */
         const vector<ValidationIssue>& getIssues() const noexcept { return _listIssue; }

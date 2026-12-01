@@ -8,9 +8,10 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/PropertyNameSource.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
+
+#include "EngineDev/Reflection/PropertyNameSource.h"
 
 using namespace sw;
 

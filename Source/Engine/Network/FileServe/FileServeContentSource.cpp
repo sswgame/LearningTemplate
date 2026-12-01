@@ -9,6 +9,7 @@
 #include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/IHTTPClient.h"
@@ -30,8 +31,26 @@ namespace sw
             }
 
             static string_view toText( const vector<uint8>& bytes ) { return string_view{ reinterpret_cast<const char*>( bytes.data() ), bytes.size() }; }
+
+            /** @brief 기동 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
+            static SW_DEFINE_REGISTRATION_SLOT( getMountSlot, const IFileServeMount, "FileServeMount" )
         };
     } // namespace
+
+    const IFileServeMount* IFileServeMount::find()
+    {
+        return FileServeContentSourceInternal::getMountSlot().get();
+    }
+
+    bool IFileServeMount::attach( const IFileServeMount* pMount )
+    {
+        return FileServeContentSourceInternal::getMountSlot().setLogged( pMount, "Fileserve mount", "FileServeMount" ) == RegistrationResult::Added;
+    }
+
+    void IFileServeMount::detach( const IFileServeMount* pMount )
+    {
+        (void)FileServeContentSourceInternal::getMountSlot().reset( pMount );
+    }
 
     FileServeContentSource::FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }

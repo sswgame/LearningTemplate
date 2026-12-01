@@ -14,8 +14,9 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+
+#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 namespace sw::editor
 {

@@ -22,19 +22,8 @@
     #include "Core/String/StringBuilder.h"
     #include "Core/String/StringUtil.h"
 
+    #include "Engine/Network/FileServe/FileServeContentSource.h"
     #include "Engine/Window/Android/AndroidWindow.h"
-
-    #if !defined( SW_SHIPPING )
-        #include "Core/CommandLine/CommandLine.h"
-
-        #include "Engine/Config/ConfigSubsystem.h"
-        #include "Engine/Config/EngineConfig.h"
-        #include "Engine/Config/PlatformConfigOverride.h"
-        #include "Engine/Network/FileServe/FileServeContentSource.h"
-        #include "Engine/Serialization/JSON/JSONDocument.h"
-
-        #include "EngineDev/Network/PlainHTTPClient.h"
-    #endif
 
     #include <android_native_app_glue.h>
     #include <stdlib.h>
@@ -43,61 +32,6 @@
 namespace
 {
     constexpr int32 kWaitForever = -1; ///< ALooper_pollOnce 의 시한 없음
-
-    #if !defined( SW_SHIPPING )
-    /** @brief `-fileserve` 거울 폴더 이름(앱 내부 저장소 아래)입니다. */
-    constexpr const utf8* kFileServeMirrorFolder = "FileServe";
-
-    /** @brief `-fileserve` 전송 하나 — 클라이언트와 소스는 `AppEntry::run` 동안 산다. */
-    struct FileServeMount
-    {
-        sw::unique_ptr<sw::PlainHTTPClient>        _pClient;
-        sw::unique_ptr<sw::FileServeContentSource> _pSource;
-    };
-
-    /**
-     * @brief `-fileserve=<주소>` 가 적혔으면 팩 폴더를 그 서버로 옮기는 소스를 만듭니다. 안 적혔으면 빈 값이다.
-     * @details 한도는 구운 엔진 설정(`EngineConfig::_fileServe` — 정적 구성은 디스크 Config 가 없다)에서 읽는다. 주소 · 설정이 틀리면 멈춘다(APK 팩으로 대신하지 않는다).
-     */
-    FileServeMount mountFileServe( sw::vector<utf8*>& listArgumentPointer, const utf8* pInternalDataPath )
-    {
-        FileServeMount mount;
-        sw::string     baseURL;
-        if ( sw::CommandLine::findValueBeforeParse( static_cast<int32>( listArgumentPointer.size() - 1 ), listArgumentPointer.data(), sw::CommandLineArgument::FILESERVE,
-                                                    baseURL ) == false )
-            return mount;
-        if ( sw::PlainHTTPClient::isServerRootURL( baseURL ) == false )
-            sw::reportFatalError( "AndroidMain: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
-        // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.
-        const sw::expected<sw::SecureURL> serverURL = sw::SecureURL::parseFromConfig( baseURL );
-        if ( serverURL.has_value() == false )
-            sw::reportFatalError( "AndroidMain: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error().message() );
-        // 엔진 설정 전체가 아니라 `_fileServe` 하위만 읽는다 — 다른 칸의 오류가 이 개발 전송을 막지 않고, 읽기 비용이 작다.
-        sw::string          engineJSON;
-        sw::JSONDocument    document;
-        sw::FileServeConfig settings;
-        bool                bRead = false;
-        if ( sw::PlatformConfigOverride::composeBakedEngineConfig( engineJSON ) && document.parse( engineJSON, "EngineConfig.json (baked)" ) )
-        {
-            const sw::JSONValue section = document.getRoot().get( "_fileServe" );
-            if ( section.isObject() )
-            {
-                const auto sectionJSON = section.dump();
-                bRead                  = sectionJSON.has_value() && sw::ConfigSubsystem::readConfigJSON( &settings, *sw::FileServeConfig::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
-            }
-        }
-        if ( bRead == false )
-            sw::reportFatalError( "AndroidMain: -fileserve needs the baked EngineConfig _fileServe limits (the log above names the key)" );
-        if ( settings._maxResponseBodyBytes < sw::FileServeContentSource::kChunkBytes )
-            sw::reportFatalError( "AndroidMain: EngineConfig _fileServe._maxResponseBodyBytes %# is below the Fileserve chunk (%# bytes)", settings._maxResponseBodyBytes,
-                                  sw::FileServeContentSource::kChunkBytes );
-        mount._pClient                    = sw::make_unique<sw::PlainHTTPClient>( settings );
-        const sw::AbsolutePath mirrorRoot = sw::FileUtil::toDiskPath( pInternalDataPath ).join( kFileServeMirrorFolder ); // OS 가 준 앱 폴더 글이다
-        mount._pSource                    = sw::make_unique<sw::FileServeContentSource>( *mount._pClient, *serverURL, sw::ProcessRoots::get()._packs, mirrorRoot );
-        SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Android: packs come from Fileserve %# (mirror %#/%#)", baseURL, pInternalDataPath, kFileServeMirrorFolder );
-        return mount;
-    }
-    #endif
 } // namespace
 
 extern "C" void android_main( android_app* pApp )
@@ -123,11 +57,12 @@ extern "C" void android_main( android_app* pApp )
     const sw::AndroidAssetFileReader   assetReader{ pApp->activity->assetManager };
     const sw::BundledContentFileSource packSource{ assetReader, sw::ProcessRoots::get()._packs, sw::constant::path::kPacksFolder };
     const sw::IContentFileSource*      pPackSource = &packSource;
-    #if !defined( SW_SHIPPING )
-    const FileServeMount fileServe = mountFileServe( listArgumentPointer, pApp->activity->internalDataPath );
-    if ( fileServe._pSource != nullptr )
-        pPackSource = fileServe._pSource.get();
-    #endif
+    // 개발 구성은 `-fileserve=<주소>` 면 팩을 PC 서버에서 받는다. 창구는 EngineDev 의 정적 등록이라 배포는 nullptr 이다. 소스는 `AppEntry::run` 동안 산다.
+    const sw::IFileServeMount*                   pFileServeMount = sw::IFileServeMount::find();
+    const sw::unique_ptr<sw::IContentFileSource> pFileServe =
+        pFileServeMount != nullptr ? pFileServeMount->mount( static_cast<int32>( listArgument.size() ), listArgumentPointer.data(), sw::FileUtil::toDiskPath( pApp->activity->internalDataPath ) ) : nullptr;
+    if ( pFileServe != nullptr )
+        pPackSource = pFileServe.get();
     const sw::IContentFileSource* const pPreviousSource = sw::IContentFileSource::bindCurrent( pPackSource );
     (void)sw::AppEntry::run( static_cast<int32>( listArgument.size() ), listArgumentPointer.data() );
     (void)sw::IContentFileSource::bindCurrent( pPreviousSource );
