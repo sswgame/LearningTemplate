@@ -14,6 +14,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 #include "Editor/Panels/Profiler/Model/ProfilerPerformanceViewModel.h"
 #include "Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.h"
@@ -74,22 +75,11 @@ namespace sw::editor
         /** @brief 타임라인 탭의 위쪽 막대(녹화 · 프레임 수 · Freeze · Fit · 트레이스 저장)입니다. */
         void drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording );
         /**
-         * @brief 타임라인 캔버스를 그립니다. 스레드 행, 사각형, 프레임 경계선, 툴팁이 포함됩니다.
+         * @brief 타임라인을 시간축 위젯(`EditorTimeline`, 끌기 = 이동)으로 그립니다. 스레드마다 한 행이고, 구간 · 프레임 경계선은 행 그래프로, 마우스 아래 구간은 툴팁으로 보인다.
          * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다.
          * @param pLoadedSlotName 불러온 트레이스의 구간 이름 테이블입니다. 없으면 nullptr 이며, `kLoadedSlotBase` 이상인 슬롯이 이 테이블을 가리킵니다.
          */
         void drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName );
-        /** @brief 타임라인 캔버스 한 번 그리기의 크기와 위치(화면 좌표)입니다. */
-        struct TimelineGeometry;
-        /** @brief 캔버스 크기를 정하고 이벤트 사각형을 배치합니다(배치는 타임라인 모델이 그릴 스레드로 한다). */
-        TimelineGeometry layoutTimeline();
-        /** @brief 캔버스 위 휠 확대와 드래그 이동을 처리합니다. 캔버스 위에 마우스가 있으면 true 입니다. */
-        bool handleTimelineInput( const TimelineGeometry& geometry );
-        /** @brief 스레드 행의 배경과 이름을 그리고 행마다 위쪽 y 를 돌려줍니다. */
-        vector<float32> drawTimelineRows( const vector<ProfilerTimelineThread>& listThread, const TimelineGeometry& geometry );
-        /** @brief 이벤트 사각형과 프레임 경계선을 그리고, 마우스 아래의 사각형(없으면 nullptr)을 돌려줍니다. */
-        const ProfilerTimelineRect* drawTimelineEvents( const vector<ProfilerTimelineThread>& listThread, const TimelineGeometry& geometry, const vector<float32>& listRowTop,
-                                                        const vector<string>* pLoadedSlotName, bool bHovered );
         /** @brief 마우스 아래 구간의 이름 · 길이 · 같은 구간의 횟수 · 합계 · 최대를 툴팁으로 보입니다. */
         void drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect, const vector<string>* pLoadedSlotName );
 #if !defined( SW_SHIPPING )
@@ -130,6 +120,7 @@ namespace sw::editor
     private:
         ProfilerCaptureViewModel     _capture;           ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
         ProfilerTimelineViewModel    _timeline;          ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
+        EditorTimelineState          _timelineState;     ///< Timeline 탭 시간축 위젯의 프레임 사이 값
         ProfilerPerformanceViewModel _performance;       ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
         ProfilerViewModel            _viewModel;         ///< 서비스 · 활성 씬 · Tracy 열기
         ProfilerSceneViewState       _sceneState;        ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)

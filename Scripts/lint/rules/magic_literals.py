@@ -45,7 +45,8 @@ HEX = re.compile(r"(?<![\w.])0[xX][0-9A-Fa-f']+[uUlL]*(?![\w.])")
 INTEGER = re.compile(r"(?<![\w.'\\])\d[\d']+[uUlL]*(?![\w.'])")
 DIGIT = re.compile(r"\d")
 SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
-NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:=|\{)")
+# 이름 뒤의 배열 차원(`kArrStep[] = {` · `kArrStep[4]{`)도 이름 붙은 정의다.
+NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:\[[^\]=;]*\]\s*)*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
 REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
 TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
@@ -219,6 +220,8 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("if ( *p == L'\\0' ) {}") == [], "an escaped char literal is not a number"
         assert counted_values("const Vec3 down( 0.0f, -1, 0.0f );") == [], "direction -1 is arithmetic"
         assert counted_values("static constexpr float32 kSpeed = 3.5f;") == [], "a named definition is not counted"
+        assert counted_values("static constexpr float64 kArrStep[] = { 1.0, 15.0, 30.0 };") == [], "a named array definition is not counted"
+        assert counted_values("static constexpr float64 kArrStep[3]{ 1.0, 15.0, 30.0 };") == [], "a sized named array definition is not counted"
         assert counted_values("    { 3.5f, 12, 0x10 },") == [], "an initializer table row is not counted"
         assert counted_values("static constexpr Row kArrRow[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
         assert counted_values("beginTable( \"##t\",\n    { { \"Weight\", 0, 0.6f },\n      { \"Name\" } },\n    flags );") == ["0.6f"], "a braced list passed to a call is code"

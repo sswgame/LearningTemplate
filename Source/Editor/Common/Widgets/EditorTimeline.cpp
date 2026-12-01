@@ -73,13 +73,14 @@ namespace sw::editor
                 return Strip{ originX + desc._labelWidth, MathUtil::max( total - desc._labelWidth, 1.0f ) };
             }
 
-            /** @brief 직전 항목(시각 열 칸) 위의 Ctrl+휠은 확대 · 축소, Shift+휠(가로 휠)은 이동 요청입니다. */
+            /** @brief 직전 항목(시각 열 칸) 위의 Ctrl+휠(끌기 = 이동이면 그냥 휠)은 확대 · 축소, Shift+휠(가로 휠)은 이동 요청입니다. */
             static void readWheel( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
             {
                 if ( ImGui::IsItemHovered() == false )
                     return;
-                const EditorPointerState pointer = EditorInputGUI::readPointer();
-                if ( pointer._wheel != 0.0f && pointer.hasModifier( ModifierKey::Ctrl ) )
+                const EditorPointerState pointer    = EditorInputGUI::readPointer();
+                const bool               bZoomWheel = desc._drag == EditorTimelineDrag::Pan ? pointer.hasModifier( ModifierKey::Shift ) == false : pointer.hasModifier( ModifierKey::Ctrl );
+                if ( pointer._wheel != 0.0f && bZoomWheel )
                 {
                     result._zoomFactor = MathUtil::pow( kWheelZoom, pointer._wheel );
                     result._zoomAnchor = MathUtil::clamp( ( pointer._position._x - strip._left ) / strip._width, 0.0f, 1.0f );
@@ -88,6 +89,14 @@ namespace sw::editor
                 const float32 scrollWheel = pointer.hasModifier( ModifierKey::Shift ) ? pointer._wheel : pointer._wheelHorizontal;
                 if ( scrollWheel != 0.0f )
                     result._scrollDelta = -static_cast<float64>( scrollWheel * kWheelScroll ) * computeSpan( desc );
+            }
+
+            /** @brief 직전 항목(시각 열 칸)을 누른 채 끌면 끈 만큼 보이는 범위를 옮기는 요청입니다(`EditorTimelineDrag::Pan`). */
+            static void readPanDrag( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
+            {
+                const EditorPointerState pointer = EditorInputGUI::readPointer();
+                if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
+                    result._scrollDelta -= static_cast<float64>( pointer._delta._x / strip._width ) * computeSpan( desc );
             }
 
             /** @brief 1 · 2 · 5 × 10^n 가운데 눈금 글이 겹치지 않는 가장 작은 걸음입니다(맞춤 걸음보다 작지 않다). */
@@ -155,10 +164,10 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 재생 머리(1px 선, 데이터 색)입니다. 보이는 범위 밖이면 그리지 않는다. */
+            /** @brief 재생 머리(1px 선, 데이터 색)입니다. 보이는 범위 밖이거나 끌기 = 이동이면 그리지 않는다. */
             static void drawCurrentTimeLine( ImDrawList& drawList, const EditorTimeline& desc, const Strip& strip, float32 top, float32 bottom )
             {
-                if ( desc._time < desc._viewBegin || desc._time > desc._viewEnd )
+                if ( desc._drag == EditorTimelineDrag::Pan || desc._time < desc._viewBegin || desc._time > desc._viewEnd )
                     return;
                 const float32 x = computeX( desc, strip, desc._time );
                 drawList.AddLine( ImVec2( x, top ), ImVec2( x, bottom ), ImGui::GetColorU32( ImGuiCol_CheckMark ) );
@@ -363,7 +372,10 @@ namespace sw::editor
             else
             {
                 (void)ImGui::InvisibleButton( "##ruler", ImVec2( strip._width, height ) );
-                Internal::handleRulerPointer( state, *this, strip, result );
+                if ( _drag == EditorTimelineDrag::Pan )
+                    Internal::readPanDrag( *this, strip, result );
+                else
+                    Internal::handleRulerPointer( state, *this, strip, result );
                 if ( _pTooltip != nullptr )
                     EditorWidgets::drawTooltip( _pTooltip );
                 Internal::readWheel( *this, strip, result );
@@ -433,12 +445,14 @@ namespace sw::editor
                         state._dragItemID = itemID;
                         state._dragDelta  = 0.0;
                     }
-                    else
+                    else if ( _drag == EditorTimelineDrag::Scrub )
                     {
                         result._time         = press._time;
                         result._bTimeChanged = SW_TRUE;
                     }
                 }
+                if ( _drag == EditorTimelineDrag::Pan && state._dragItemID != itemID )
+                    Internal::readPanDrag( *this, strip, result );
                 if ( state._dragItemID == itemID )
                 {
                     if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )

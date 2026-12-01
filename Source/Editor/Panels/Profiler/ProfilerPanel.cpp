@@ -19,6 +19,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
@@ -30,6 +31,7 @@
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
+#include <algorithm>
 
 namespace sw::editor
 {
@@ -68,10 +70,12 @@ namespace sw::editor
                 formatBytes( bytes, out );
             }
 
-            /** @brief 휠 한 단계의 확대 배율입니다. 1 보다 작으면 확대입니다. */
-            static constexpr float32 kTimelineWheelZoomFactor = 0.8f;
             /** @brief 스레드 이름 영역의 폭입니다. UI 단위이며 DPI 배율을 곱합니다. */
             static constexpr float32 kTimelineLabelWidth = 120.0f;
+            /** @brief 겹 하나의 높이에서 글자 줄 위에 더하는 여백입니다. UI 단위이며 DPI 배율을 곱합니다. */
+            static constexpr float32 kTimelineLanePadding = 4.0f;
+            /** @brief 구간 이름을 사각형 안쪽으로 들이는 폭입니다. UI 단위이며 DPI 배율을 곱합니다. */
+            static constexpr float32 kTimelineLabelInset = 2.0f;
 
             /** @brief 슬롯마다 다른 색을 냅니다. 슬롯 번호로 색상환을 돌려 고릅니다. */
             static ImU32 computeSlotColor( uint32 slot )
@@ -239,6 +243,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed )
         , _capture{}
         , _timeline{}
+        , _timelineState{}
         , _performance{}
         , _viewModel{}
         , _sceneState{}
@@ -493,122 +498,84 @@ namespace sw::editor
 
 #endif
 
-    struct ProfilerPanel::TimelineGeometry
+    namespace
     {
-        ImVec2  _origin{}; ///< 캔버스 왼쪽 위(화면 좌표)
-        float32 _labelWidth{ 0.0f };
-        float32 _laneHeight{ 0.0f };
-        float32 _rowGap{ 0.0f };
-        float32 _totalWidth{ 0.0f };
-        float32 _totalHeight{ 0.0f };
-        float32 _trackWidth{ 0.0f };
-        float32 _trackLeft{ 0.0f }; ///< 이벤트가 놓이는 칸의 왼쪽(화면 좌표)
-    };
-
-    ProfilerPanel::TimelineGeometry ProfilerPanel::layoutTimeline()
-    {
-        const float32    dpiScale = EditorThemeUtil::getDPIScale();
-        TimelineGeometry geometry;
-        geometry._labelWidth = ProfilerPanelInternal::kTimelineLabelWidth * dpiScale;
-        geometry._laneHeight = ImGui::GetTextLineHeight() + 4.0f * dpiScale;
-        geometry._rowGap     = 2.0f * dpiScale;
-        geometry._origin     = ImGui::GetCursorScreenPos();
-        geometry._totalWidth = MathUtil::max( ImGui::GetContentRegionAvail().x, geometry._labelWidth + 1.0f );
-        geometry._trackWidth = geometry._totalWidth - geometry._labelWidth;
-        geometry._trackLeft  = geometry._origin.x + geometry._labelWidth;
-
-        _timeline.layout( geometry._trackWidth );
-        for ( const uint16 laneCount : _timeline.getLaneCounts() )
+        /**
+         * @brief Timeline 탭의 스레드 행입니다. 행 높이는 그 스레드의 겹 수이고, 구간 · 프레임 경계선은 행 그래프로 그린다(언리얼 Insights 타이밍 뷰의 스레드 트랙).
+         * @details 프레임마다 구간 수천 개를 그린다. 배치(`ProfilerTimelineViewModel::layout`)가 보이는 구간만 같은 목록에 다시 채우고, 행은 그 목록에서 제 스레드 몫만 이분 탐색으로 찾아 그린다.
+         */
+        struct ProfilerThreadTracks final : IEditorTimelineTrackSource
         {
-            geometry._totalHeight += static_cast<float32>( laneCount ) * geometry._laneHeight + geometry._rowGap;
-        }
-        return geometry;
-    }
+            const ProfilerTimelineViewModel&      _timeline;
+            const vector<ProfilerTimelineThread>& _listThread;
+            const vector<string>*                 _pLoadedSlotName;
+            const FrameProfilerSubsystem*         _pProfiler;
+            float32                               _laneLines;    ///< 겹 하나의 높이(글자 줄)
+            const ProfilerTimelineRect*           _pHoveredRect; ///< 마우스 아래 구간(없으면 nullptr)
+            uint32                                _searchMatched;
 
-    bool ProfilerPanel::handleTimelineInput( const TimelineGeometry& geometry )
-    {
-        ImGui::InvisibleButton( "##TimelineCanvas", ImVec2{ geometry._totalWidth, MathUtil::max( geometry._totalHeight, geometry._laneHeight ) } );
-        const bool   bHovered = ImGui::IsItemHovered();
-        const ImVec2 mouse    = ImGui::GetMousePos();
-        if ( bHovered && EditorInputGUI::readPointer()._wheel != 0.0f )
-        {
-            const float32 factor = EditorInputGUI::readPointer()._wheel > 0.0f ? ProfilerPanelInternal::kTimelineWheelZoomFactor
-                                                                               : 1.0f / ProfilerPanelInternal::kTimelineWheelZoomFactor;
-            _timeline.zoom( mouse.x - geometry._trackLeft, geometry._trackWidth, factor );
-        }
-        if ( ImGui::IsItemActive() && ImGui::IsMouseDragging( ImGuiMouseButton_Left ) )
-        {
-            _timeline.pan( EditorInputGUI::readPointer()._delta._x, geometry._trackWidth );
-        }
-        return bHovered;
-    }
-
-    vector<float32> ProfilerPanel::drawTimelineRows( const vector<ProfilerTimelineThread>& listThread, const TimelineGeometry& geometry )
-    {
-        ImDrawList*     pDrawList = ImGui::GetWindowDrawList();
-        vector<float32> listRowTop( listThread.size(), 0.0f );
-        float32         rowTop = geometry._origin.y;
-        for ( size_t threadIndex = 0; threadIndex < listThread.size(); ++threadIndex )
-        {
-            listRowTop[threadIndex] = rowTop;
-            const float32 rowHeight = static_cast<float32>( _timeline.getLaneCounts()[threadIndex] ) * geometry._laneHeight;
-            pDrawList->AddRectFilled( ImVec2{ geometry._origin.x, rowTop }, ImVec2{ geometry._origin.x + geometry._totalWidth, rowTop + rowHeight },
-                                      ImGui::GetColorU32( ImGuiCol_FrameBg, ( threadIndex % 2 == 0 ) ? 0.6f : 0.3f ) );
-            pDrawList->AddText( ImVec2{ geometry._origin.x + geometry._rowGap * 2.0f, rowTop + geometry._rowGap }, ImGui::GetColorU32( ImGuiCol_Text ),
-                                listThread[threadIndex]._name.c_str() );
-            rowTop += rowHeight + geometry._rowGap;
-        }
-        return listRowTop;
-    }
-
-    const ProfilerTimelineRect* ProfilerPanel::drawTimelineEvents( const vector<ProfilerTimelineThread>& listThread, const TimelineGeometry& geometry, const vector<float32>& listRowTop,
-                                                                   const vector<string>* pLoadedSlotName, bool bHovered )
-    {
-        const FrameProfilerSubsystem* pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
-        const ImVec2                  mouse     = ImGui::GetMousePos();
-        ImDrawList*                   pDrawList = ImGui::GetWindowDrawList();
-        pDrawList->PushClipRect( ImVec2{ geometry._trackLeft, geometry._origin.y }, ImVec2{ geometry._origin.x + geometry._totalWidth, geometry._origin.y + geometry._totalHeight }, true );
-        const ProfilerTimelineRect* pHoveredRect = nullptr;
-#if !defined( SW_SHIPPING )
-        uint32 searchMatched{ 0 };
-#endif
-        for ( const ProfilerTimelineRect& rect : _timeline.getRects() )
-        {
-            const ProfilerTimelineEvent& event = listThread[rect._threadIndex]._listEvent[rect._eventIndex];
-            const ImVec2                 minPoint{ geometry._trackLeft + rect._x0, listRowTop[rect._threadIndex] + static_cast<float32>( rect._depth ) * geometry._laneHeight };
-            const ImVec2                 maxPoint{ geometry._trackLeft + rect._x1, minPoint.y + geometry._laneHeight - 1.0f };
-            const utf8*                  pName     = ProfilerTimelineViewModel::findSlotName( pProfiler, pLoadedSlotName, event._slot );
-            ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
-#if !defined( SW_SHIPPING )
-            // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
-            if ( _timeline.matchesTraceSearch( pName ) )
-                ++searchMatched;
-            else
-                slotColor = ( slotColor & 0x00FFFFFFu ) | ( 50u << IM_COL32_A_SHIFT );
-#endif
-            pDrawList->AddRectFilled( minPoint, maxPoint, slotColor );
-            if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
+            ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName, float32 laneLines )
+                : _timeline{ timeline }
+                , _listThread{ listThread }
+                , _pLoadedSlotName{ pLoadedSlotName }
+                , _pProfiler{ &ProfilerViewModel::getFrameProfiler() } // 필수 서비스: 없으면 버그
+                , _laneLines{ laneLines }
+                , _pHoveredRect{ nullptr }
+                , _searchMatched{ 0 }
             {
-                pDrawList->PushClipRect( minPoint, maxPoint, true );
-                pDrawList->AddText( ImVec2{ minPoint.x + geometry._rowGap, minPoint.y + geometry._rowGap }, EditorColorUtil::toImU32( ProfilerPanelInternal::kTimelineLabel ), pName );
-                pDrawList->PopClipRect();
             }
-            const bool bUnderMouse = bHovered && minPoint.x <= mouse.x && mouse.x <= maxPoint.x && minPoint.y <= mouse.y && mouse.y <= maxPoint.y;
-            if ( bUnderMouse )
-                pHoveredRect = &rect;
-        }
+
+            int32   getRowCount() const override { return static_cast<int32>( _listThread.size() ); }
+            float32 getRowHeightLines( int32 row ) const override { return static_cast<float32>( _timeline.getLaneCounts()[static_cast<size_t>( row )] ) * _laneLines; }
+            void    drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::TextUnformatted( _listThread[static_cast<size_t>( row )]._name.c_str() ); }
+            void    collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& /*outListSection*/ ) override {}
+            void    onRowPressed( int32 /*row*/, const EditorTimelinePress& /*press*/ ) override {}
+
+            void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
+            {
+                const vector<ProfilerTimelineRect>& listRect   = _timeline.getRects();
+                const uint32                        thread     = static_cast<uint32>( row );
+                const float32                       laneHeight = ( area._bottom - area._top ) / static_cast<float32>( _timeline.getLaneCounts()[static_cast<size_t>( row )] );
+                const float32                       inset      = ProfilerPanelInternal::kTimelineLabelInset * EditorThemeUtil::getDPIScale();
+                const bool                          bHovered   = ImGui::IsItemHovered();
+                const ImVec2                        mouse      = ImGui::GetMousePos();
+                ImDrawList*                         pDrawList  = ImGui::GetWindowDrawList();
+                // 배치는 스레드 순서로 채운다
+                auto it = std::lower_bound( listRect.begin(), listRect.end(), thread, []( const ProfilerTimelineRect& rect, uint32 value )
+                { return rect._threadIndex < value; } );
+                for ( ; it != listRect.end() && it->_threadIndex == thread; ++it )
+                {
+                    const ProfilerTimelineRect&  rect  = *it;
+                    const ProfilerTimelineEvent& event = _listThread[rect._threadIndex]._listEvent[rect._eventIndex];
+                    const ImVec2                 minPoint{ area._left + rect._x0, area._top + static_cast<float32>( rect._depth ) * laneHeight };
+                    const ImVec2                 maxPoint{ area._left + rect._x1, minPoint.y + laneHeight - 1.0f };
+                    const utf8*                  pName     = ProfilerTimelineViewModel::findSlotName( _pProfiler, _pLoadedSlotName, event._slot );
+                    ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
 #if !defined( SW_SHIPPING )
-        _timeline.setTraceSearchMatchCount( searchMatched );
+                    // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
+                    if ( _timeline.matchesTraceSearch( pName ) )
+                        ++_searchMatched;
+                    else
+                        slotColor = ( slotColor & 0x00FFFFFFu ) | ( 50u << IM_COL32_A_SHIFT );
 #endif
-        // 프레임 경계는 세로선으로 그린다.
-        for ( const uint64 frameBegin : _timeline.getFrameBegins() )
-        {
-            const float32 lineX = geometry._trackLeft + ProfilerTimelineLayout::computeX( frameBegin, _timeline.getViewBegin(), _timeline.getViewEnd(), geometry._trackWidth );
-            pDrawList->AddLine( ImVec2{ lineX, geometry._origin.y }, ImVec2{ lineX, geometry._origin.y + geometry._totalHeight }, EditorColorUtil::toImU32( ProfilerPanelInternal::kFrameBoundary ), 1.0f );
-        }
-        pDrawList->PopClipRect();
-        return pHoveredRect;
-    }
+                    pDrawList->AddRectFilled( minPoint, maxPoint, slotColor );
+                    if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
+                    {
+                        const ImVec4 clip( minPoint.x, minPoint.y, maxPoint.x, maxPoint.y );
+                        pDrawList->AddText( nullptr, 0.0f, ImVec2{ minPoint.x + inset, minPoint.y + inset }, EditorColorUtil::toImU32( ProfilerPanelInternal::kTimelineLabel ), pName, nullptr, 0.0f, &clip );
+                    }
+                    if ( bHovered && minPoint.x <= mouse.x && mouse.x <= maxPoint.x && minPoint.y <= mouse.y && mouse.y <= maxPoint.y )
+                        _pHoveredRect = &rect;
+                }
+                const ImU32 boundaryColor = EditorColorUtil::toImU32( ProfilerPanelInternal::kFrameBoundary );
+                for ( const uint64 frameBegin : _timeline.getFrameBegins() )
+                {
+                    const float32 lineX = area._left + ProfilerTimelineLayout::computeX( frameBegin, _timeline.getViewBegin(), _timeline.getViewEnd(), area._right - area._left );
+                    pDrawList->AddLine( ImVec2{ lineX, area._top }, ImVec2{ lineX, area._bottom }, boundaryColor, 1.0f );
+                }
+            }
+        };
+    } // namespace
 
     void ProfilerPanel::drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect, const vector<string>* pLoadedSlotName )
     {
@@ -639,13 +606,30 @@ namespace sw::editor
 
     void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName )
     {
-        const TimelineGeometry geometry = layoutTimeline();
-        const bool             bHovered = handleTimelineInput( geometry );
+        const float32  dpiScale = EditorThemeUtil::getDPIScale();
+        EditorTimeline timeline;
+        timeline._pID        = "##profilerTimeline";
+        timeline._drag       = EditorTimelineDrag::Pan;
+        timeline._labelWidth = ProfilerPanelInternal::kTimelineLabelWidth * dpiScale;
+        timeline._width      = MathUtil::max( ImGui::GetContentRegionAvail().x, timeline._labelWidth + 1.0f );
+        // 위젯 단위는 보이는 범위 시작에서 잰 나노초다. 범위(uint64 나노초)는 모델이 들고, 위젯이 돌려준 확대 · 이동 요청을 픽셀로 바꿔 모델에 준다.
+        const float64 span       = static_cast<float64>( _timeline.getViewEnd() - _timeline.getViewBegin() );
+        const float32 trackWidth = timeline._width - timeline._labelWidth;
+        timeline._viewEnd        = span;
+        _timeline.layout( trackWidth );
 
-        const vector<float32>       listRowTop   = drawTimelineRows( listThread, geometry );
-        const ProfilerTimelineRect* pHoveredRect = drawTimelineEvents( listThread, geometry, listRowTop, pLoadedSlotName, bHovered );
-        if ( pHoveredRect != nullptr )
-            drawTimelineTooltip( listThread, *pHoveredRect, pLoadedSlotName );
+        const float32              lineHeight = ImGui::GetTextLineHeight();
+        ProfilerThreadTracks       tracks{ _timeline, listThread, pLoadedSlotName, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding * dpiScale ) / lineHeight };
+        const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
+#if !defined( SW_SHIPPING )
+        _timeline.setTraceSearchMatchCount( tracks._searchMatched );
+#endif
+        if ( tracks._pHoveredRect != nullptr )
+            drawTimelineTooltip( listThread, *tracks._pHoveredRect, pLoadedSlotName );
+        if ( result._zoomFactor != 1.0f )
+            _timeline.zoom( result._zoomAnchor * trackWidth, trackWidth, result._zoomFactor );
+        if ( result._scrollDelta != 0.0 && span > 0.0 )
+            _timeline.pan( static_cast<float32>( -result._scrollDelta / span * static_cast<float64>( trackWidth ) ), trackWidth );
     }
     void ProfilerPanel::drawFrameGraph()
     {
