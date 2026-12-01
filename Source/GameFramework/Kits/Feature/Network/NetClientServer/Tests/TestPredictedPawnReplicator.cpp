@@ -91,7 +91,7 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, TriggersCarryOverTheWireLimit )
 SW_TEST_CASE( PredictedPawnReplicatorTest, ReconcileReplaysAndSmooths )
 {
     PredictedPawnReplicator<LineState, float32> replicator;
-    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherSettings{ 0.1f, 10.0f } ) );
+    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherSettings{ Duration::fromSeconds( 0.1 ), 10.0f } ) );
     LineState current;
     for ( uint32 tick = 1; tick <= 3; ++tick )
     {

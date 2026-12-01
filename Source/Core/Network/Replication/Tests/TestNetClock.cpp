@@ -17,12 +17,12 @@ namespace
 {
     constexpr float32 kClockFrame = NetClock::kTickSeconds;
 
-    NetRenderClock makeRenderClock( uint32 stride, float32 sampleInterval )
+    NetRenderClock makeRenderClock( uint32 stride, Duration sampleInterval )
     {
         NetRenderClockConfig settings;
-        settings._stride             = stride;
-        settings._interpolationDelay = 0.1f;
-        settings._sampleInterval     = sampleInterval;
+        settings._stride                    = stride;
+        settings._interpolationDelaySeconds = Duration::fromSeconds( 0.1 );
+        settings._sampleIntervalSeconds     = sampleInterval;
         NetRenderClock render;
         render.initialize( settings );
         return render;
@@ -114,10 +114,10 @@ SW_TEST_CASE( NetClockTest, RenderTickDrawsTwoSampleIntervalsBehindAndNeverGoesB
 {
     NetClock clock;
     clock.reset( NetClockSide::Replica );
-    NetRenderClock render = makeRenderClock( 1, 0.1f );
+    NetRenderClock render = makeRenderClock( 1, Duration::fromSeconds( 0.1 ) );
     render.follow( clock );
     SW_EXPECT_NEAR( NetRenderClock::kNoRenderTick, render.getRenderTick(), 1.0e-6 );
-    SW_EXPECT_NEAR( 0.2f, render.computeInterpolationDelay(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.2, render.computeInterpolationDelay().toSeconds(), 1.0e-6 );
 
     clock.observe( 100 );
     render.observeSample( 100 );
@@ -127,11 +127,11 @@ SW_TEST_CASE( NetClockTest, RenderTickDrawsTwoSampleIntervalsBehindAndNeverGoesB
     render.follow( clock );
     SW_EXPECT_NEAR( 89.0, render.getRenderTick(), 1.0e-3 );
 
-    render.setSampleInterval( 0.5f ); // 지연 1 초(60 틱) — 목표가 뒤로 가도 화면 틱은 서서 기다린다
+    render.setSampleInterval( Duration::fromSeconds( 0.5 ) ); // 지연 1 초(60 틱) — 목표가 뒤로 가도 화면 틱은 서서 기다린다
     clock.advance( GameSeconds{ kClockFrame } );
     render.follow( clock );
     SW_EXPECT_NEAR( 89.0, render.getRenderTick(), 1.0e-3 );
-    render.setSampleInterval( 0.0f ); // 지연 0.1 초(6 틱) — 앞으로는 바로 간다
+    render.setSampleInterval( Duration::zero() ); // 지연 0.1 초(6 틱) — 앞으로는 바로 간다
     render.follow( clock );
     SW_EXPECT_NEAR( 96.0, render.getRenderTick(), 1.0e-3 );
     render.reset();
@@ -144,8 +144,8 @@ SW_TEST_CASE( NetClockTest, FeaturesOfOneWorldShareTheClock )
 {
     NetClock clock;
     clock.reset( NetClockSide::Replica );
-    NetRenderClock movement = makeRenderClock( 2, 1.0f / 30.0f ); // 30 Hz · 지연 0.1 초
-    NetRenderClock chunks   = makeRenderClock( 1, 0.0f );         // 60 Hz · 지연 0.1 초
+    NetRenderClock movement = makeRenderClock( 2, Duration::fromSeconds( 1.0 / 30.0 ) ); // 30 Hz · 지연 0.1 초
+    NetRenderClock chunks   = makeRenderClock( 1, Duration::zero() );                    // 60 Hz · 지연 0.1 초
     clock.observe( 100 );
     movement.observeSample( 50 );
     chunks.observeSample( 100 );
@@ -172,7 +172,7 @@ SW_TEST_CASE( NetClockTest, RenderTickAdvancesAfterDaysOfTicks )
 {
     NetClock clock;
     clock.reset( NetClockSide::Replica );
-    NetRenderClock   render       = makeRenderClock( 2, 0.0f );
+    NetRenderClock   render       = makeRenderClock( 2, Duration::zero() );
     constexpr uint32 kDaysOfTicks = 60u * 3600u * 24u * 3u; // 사흘
     clock.observe( kDaysOfTicks );
     render.observeSample( kDaysOfTicks / 2u );

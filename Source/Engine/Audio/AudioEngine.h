@@ -60,7 +60,7 @@ namespace sw
         float32          _volumeDb{ 0.0f };       ///< 볼륨(dB)
         float32          _pitchSemitones{ 0.0f }; ///< 피치(반음)
         float32          _pan{ 0.0f };            ///< 팬이다([-1, 1]).
-        float32          _fadeInSeconds{ 0.0f };  ///< 0 에서 오르는 시간(초)
+        Duration         _fadeInSeconds{};        ///< 0 에서 오르는 시간
         int32            _priority{ 50 };         ///< 보이스가 모자랄 때 우선순위가 높은 쪽이 남는다.
         AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
         LoopMode         _loopMode{ LoopMode::Once }; ///< `Loop` 는 끝에서 처음으로 돌아간다(`PingPong` 은 재생하지 못한다).

@@ -1195,10 +1195,10 @@ namespace sw
         if ( skipFrames > 0.0 )
             slot._voice.setPosition( skipFrames );
         slot._voice.setPaused( slot._bPausedRequest || isBusHeldByGamePause( slot._busIndex ) );
-        if ( slot._fadeInSeconds > 0.0f )
+        if ( slot._fadeInSeconds > Duration::zero() )
         {
             slot._voice.setFade( 0.0f, 0, 0, false );
-            slot._voice.setFade( 1.0f, static_cast<uint32>( slot._fadeInSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) ), 0, false );
+            slot._voice.setFade( 1.0f, static_cast<uint32>( static_cast<float32>( slot._fadeInSeconds.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) ), 0, false );
         }
         slot._bWaitingForClip = false;
     }
@@ -1834,7 +1834,7 @@ namespace sw
             pSlot->_instanceIndex    = instanceIndex;
             pSlot->_volume           = AudioMath::dbToLinear( volumeDb + clip._volumeDb );
             pSlot->_pitchRatio       = AudioMath::semitonesToRatio( semitones );
-            pSlot->_fadeInSeconds    = static_cast<float32>( event._fadeInSeconds.toSeconds() );
+            pSlot->_fadeInSeconds    = event._fadeInSeconds;
             pSlot->_priority         = event._priority;
             pSlot->_virtualMode      = event._virtual;
             pSlot->_loopMode         = event._loopMode;

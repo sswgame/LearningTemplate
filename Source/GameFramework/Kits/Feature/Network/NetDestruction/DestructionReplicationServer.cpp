@@ -26,8 +26,8 @@ namespace sw
             static constexpr uint8 kRestRepeatCount   = 5;   ///< 멈춘 자세를 비신뢰로 되풀이해 보내는 횟수(자세 주기마다 한 번)
             static constexpr int32 kMaxPoseSample     = 32;  ///< 덩어리마다 보관하는 자세 표본 수
 
-            /** @brief 프로필의 자세 간격(초)입니다. */
-            static float32 computePosePeriod( const FractureBaseComponent& component ) { return 1.0f / MathUtil::max( 0.1f, component.getProfile()._networkPoseRate ); }
+            /** @brief 프로필의 자세 간격입니다. */
+            static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._networkPoseRate ) ); }
 
             static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventNetState::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
 
@@ -261,7 +261,7 @@ namespace sw
                 sendPoses( entry, *pComponent, serverTick, elapsedSeconds );
         }
         _hashTime += elapsedSeconds;
-        if ( _hashTime + MathUtil::kLooseEpsilon >= _settings._hashInterval )
+        if ( _hashTime + MathUtil::kLooseEpsilon >= static_cast<float32>( _settings._hashIntervalSeconds.toSeconds() ) )
         {
             _hashTime = 0.0f;
             for ( const Entry& entry : _listEntry )
@@ -341,7 +341,7 @@ namespace sw
         using Internal = DestructionReplicationInternal;
         if ( component.isStateReady() == false || component.isFractured() == false )
             return;
-        const float32 period = Internal::computePosePeriod( component );
+        const float32 period = static_cast<float32>( Internal::computePosePeriod( component ).toSeconds() );
         entry._poseTime += elapsedSeconds;
         const bool bDue = entry._poseTime + MathUtil::kLooseEpsilon >= period;
         if ( bDue )
@@ -496,7 +496,7 @@ namespace sw
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
         NetRenderClockConfig clockSettings;
-        clockSettings._interpolationDelay = settings._interpolationDelay; // 표본 간격은 등록하는 오브젝트의 자세 간격으로 키운다(registerObject)
+        clockSettings._interpolationDelaySeconds = settings._interpolationDelaySeconds; // 표본 간격은 등록하는 오브젝트의 자세 간격으로 키운다(registerObject)
         _renderClock.initialize( clockSettings );
     }
 

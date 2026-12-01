@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -35,7 +36,7 @@ namespace sw
         int32          _segment{ constant::invalid_index::kInt32 }; ///< 구간 번호다(스팅어는 `AudioMusicPlayer::kStingerSegment`).
         int32          _layer{ constant::invalid_index::kInt32 };   ///< 레이어 번호다(-1 = 스팅어, 게인을 따라가지 않는다).
         float32        _gain{ 1.0f };                               ///< 시작 레이어 게인(선형)
-        float32        _fadeInSeconds{ 0.0f };
+        Duration       _fadeInSeconds{};
         LoopMode       _loopMode{ LoopMode::Once };
     };
 } // namespace sw
@@ -121,7 +122,7 @@ namespace sw
         /** @brief 현재 구간에서 @p sync 의 다음 맞춤 지점(렌더 프레임)을 반환합니다. */
         uint64 computeSyncFrame( uint64 now, AudioMusicSync sync ) const;
         /** @brief 구간의 레이어 보이스를 @p startFrame 에 시작하도록 만듭니다. */
-        void scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, float32 fadeInSeconds ) const;
+        void scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, Duration fadeInSeconds ) const;
 
     private:
         AudioMusicPlayback     _playback;             /**< 적응형 음악의 재생 위치와 전환 예약입니다. */
