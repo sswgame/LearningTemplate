@@ -9,8 +9,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -23,6 +21,9 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "GameFramework/Runtime/Character/Combat/HitDecalComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

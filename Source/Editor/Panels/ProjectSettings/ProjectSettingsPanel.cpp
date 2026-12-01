@@ -28,11 +28,12 @@
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 #include "Editor/Panels/ProjectSettings/ProjectSettingsTableView.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/TypeInfo.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

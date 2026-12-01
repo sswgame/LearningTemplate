@@ -9,7 +9,6 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -20,6 +19,8 @@
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
 
 namespace sw
 {

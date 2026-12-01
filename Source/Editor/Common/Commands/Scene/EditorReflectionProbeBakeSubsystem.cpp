@@ -20,7 +20,6 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -31,6 +30,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

@@ -10,8 +10,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -31,6 +29,9 @@
 #include "GameFramework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

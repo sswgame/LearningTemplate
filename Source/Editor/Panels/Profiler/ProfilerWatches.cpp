@@ -11,8 +11,9 @@
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

@@ -25,7 +25,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
@@ -52,6 +51,7 @@
 #include "EngineDev/Automation/AutomationCaptureUtil.h"
 #include "EngineDev/Automation/AutomationRunnerParams.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 // AutomationStepTimeline
 namespace sw

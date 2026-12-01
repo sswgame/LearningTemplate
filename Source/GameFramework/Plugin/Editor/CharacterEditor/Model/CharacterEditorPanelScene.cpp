@@ -13,7 +13,6 @@
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/CharacterDataCache.h"
 #include "Engine/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
@@ -34,6 +33,7 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

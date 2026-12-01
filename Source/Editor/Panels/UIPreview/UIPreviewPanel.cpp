@@ -30,7 +30,6 @@
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -43,6 +42,8 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

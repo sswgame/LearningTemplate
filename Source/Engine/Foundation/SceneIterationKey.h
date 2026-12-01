@@ -21,7 +21,6 @@
 namespace sw
 {
     class GameObjectManager;           // 매니저 안의 순회(모듈 내림 알림 · forEachComponent)
-    class AutomationWatchRegistry;     // 씬을 도는 감시 값을 부를 때 넘긴다
     class DevCommandRegistrySubsystem; // 씬을 도는 개발 명령을 부를 때 넘긴다
     class Scene;                       // 씬 저장 · 인스턴스 · 내림
     class StateHashHistorySubsystem;   // 상태 해시 기록(틱마다 활성 씬 해시 — 결정성 검증, 켰을 때만)
@@ -43,7 +42,6 @@ namespace sw
     class SceneIterationKey : public PassKey
     {
         friend class GameObjectManager;
-        friend class AutomationWatchRegistry;
         friend class DevCommandRegistrySubsystem;
         friend class Scene;
         friend class StateHashHistorySubsystem;

@@ -15,7 +15,6 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
@@ -46,6 +45,8 @@
 #include "GameFramework/Runtime/Foundation/Save/AutosaveController.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 #include <type_traits>
 

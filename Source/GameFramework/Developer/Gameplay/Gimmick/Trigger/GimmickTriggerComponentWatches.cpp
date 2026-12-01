@@ -6,8 +6,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -17,6 +15,9 @@
 
 #include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

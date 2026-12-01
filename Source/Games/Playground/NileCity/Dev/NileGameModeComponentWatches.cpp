@@ -4,13 +4,14 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Games/Playground/NileCity/NileGameModeComponent.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

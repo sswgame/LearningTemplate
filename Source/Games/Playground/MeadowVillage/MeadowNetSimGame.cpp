@@ -12,7 +12,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

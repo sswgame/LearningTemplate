@@ -9,13 +9,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
 
 namespace sw
 {

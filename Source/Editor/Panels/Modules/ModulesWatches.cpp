@@ -7,7 +7,7 @@
 
 #include "Editor/Panels/Modules/ModulesPanel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

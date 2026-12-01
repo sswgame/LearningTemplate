@@ -4,10 +4,11 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

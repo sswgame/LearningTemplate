@@ -20,11 +20,12 @@
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Localization/LocalizedText.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

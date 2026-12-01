@@ -7,8 +7,9 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <type_traits>
 

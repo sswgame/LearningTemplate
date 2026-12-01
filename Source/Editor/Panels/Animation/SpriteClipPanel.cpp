@@ -19,12 +19,13 @@
 #include "Editor/Panels/Animation/Model/SpriteClipViewModel.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

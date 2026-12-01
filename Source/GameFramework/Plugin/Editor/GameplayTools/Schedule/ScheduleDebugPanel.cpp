@@ -21,11 +21,12 @@
 #include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

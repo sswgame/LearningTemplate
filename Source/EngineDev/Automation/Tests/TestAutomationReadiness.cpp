@@ -4,7 +4,8 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 using namespace sw;
 

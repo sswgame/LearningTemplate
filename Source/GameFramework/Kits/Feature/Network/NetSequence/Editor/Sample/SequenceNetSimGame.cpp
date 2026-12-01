@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Sequencer/SequenceAsset.h"

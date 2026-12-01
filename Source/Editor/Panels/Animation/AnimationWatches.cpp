@@ -14,7 +14,7 @@
 #include "Editor/Panels/Animation/AnimationGraphPanel.h"
 #include "Editor/Panels/Animation/SequencerPanel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

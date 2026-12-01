@@ -3,8 +3,9 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/Pack/PackHeader.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 using namespace sw;
 

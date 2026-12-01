@@ -4,7 +4,7 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationPerBackend.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 // AutomationPerBackendTest — 백엔드 사이의 `<Record>` 대조(`findRecordMismatches`, 부모 App 가 자식 보고의 records[] 로 결정성을 판정하는 근거)와 백엔드 목록 · 나누기 값 읽기(`parseBackendList` · `parseBackendSplit`)(nogpu).
 

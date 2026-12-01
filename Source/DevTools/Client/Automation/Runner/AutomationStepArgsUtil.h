@@ -12,7 +12,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationTimeLimits.h"

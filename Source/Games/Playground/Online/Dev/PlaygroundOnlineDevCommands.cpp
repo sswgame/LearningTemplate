@@ -9,7 +9,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -24,6 +23,8 @@
 #include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

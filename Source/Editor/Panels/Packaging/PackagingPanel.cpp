@@ -17,8 +17,9 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

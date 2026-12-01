@@ -14,7 +14,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

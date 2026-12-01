@@ -6,11 +6,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
-
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureComponentSubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureReceiverComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

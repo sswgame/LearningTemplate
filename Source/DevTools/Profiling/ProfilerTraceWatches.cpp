@@ -6,9 +6,10 @@
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #if !defined( SW_SHIPPING )
 namespace sw

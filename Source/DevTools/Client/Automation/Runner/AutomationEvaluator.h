@@ -14,7 +14,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
 
 #include "EngineDev/Automation/AutomationDeferredValue.h"
 #include "EngineDev/Automation/AutomationResult.h"

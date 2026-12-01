@@ -4,9 +4,9 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-
 #include "Games/Playground/StarSkirmish/LockstepSkirmishGameModeComponent.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
 
 namespace sw
 {

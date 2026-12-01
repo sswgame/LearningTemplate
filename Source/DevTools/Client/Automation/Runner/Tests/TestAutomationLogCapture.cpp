@@ -7,7 +7,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 using namespace sw;
 
