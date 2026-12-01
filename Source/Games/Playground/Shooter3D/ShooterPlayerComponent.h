@@ -351,7 +351,7 @@ namespace sw
         float32 _bodyDecalReach;
         PROPERTY( Category = "Effects", DisplayName = "Tracer Lifetime", Tooltip = "Seconds a tracer stays", Min = 0.0 )
         Duration _tracerLifetimeSeconds;
-        PROPERTY( Category = "Effects", DisplayName = "Muzzle Flash Color", Tooltip = "HDR colour of the muzzle flash (above 1 glows)" )
+        PROPERTY( Category = "Effects", DisplayName = "Muzzle Flash Color", Tooltip = "Muzzle flash colour, HDR linear (above 1 glows)" )
         float4 _muzzleFlashColor;
         PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
         hashed_string _landSound;

@@ -130,7 +130,7 @@ namespace sw
         } ) );
     }
 
-    void DamageNumberComponent::setColor( const float4& color )
+    void DamageNumberComponent::setColor( const SRGBColor& color )
     {
         _color = color;
         if ( hasBegunPlay() )
@@ -180,8 +180,8 @@ namespace sw
         if ( pText == nullptr )
             return;
         pText->setText( to_string( _damageValue ) );
-        pText->setColor( float4{ _color._x, _color._y, _color._z, 1.0f } );
-        pText->setOpacity( MathUtil::saturate( _color._w * _alpha ) );
+        pText->setColor( float4{ _color._r, _color._g, _color._b, 1.0f } ); // UI 는 감마 공간이라 적은 sRGB 그대로 넘긴다
+        pText->setOpacity( MathUtil::saturate( _color._a * _alpha ) );
     }
 
     /**

@@ -27,7 +27,7 @@ namespace
             : _pObject( _manager.createGameObject( hashed_string( "Effect" ) ) )
         {
             _pSprite = _pObject->addComponent<SpriteComponent>();
-            _pSprite->setTint( float4{ 1.0f, 1.0f, 1.0f, 0.5f } );
+            _pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.5f } );
             _pFade = _pObject->addComponent<FadeOutComponent>();
             write( "_durationSeconds", Duration::fromSeconds( duration ) );
         }
@@ -55,9 +55,9 @@ SW_TEST_CASE( FadeOutTest, FadesFromTheAuthoredAlphaThenDestroys )
     FadeOutTestRig         rig( 1.0f );
     const GameObjectHandle handle = rig._pObject->getHandle();
     rig._pFade->onBeginPlay();
-    SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig.tick( 0.5f );
-    SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( handle ) != nullptr );
     rig.tick( 0.5f );
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( handle ) == nullptr );
@@ -67,14 +67,14 @@ SW_TEST_CASE( FadeOutTest, FadesFromTheAuthoredAlphaThenDestroys )
 SW_TEST_CASE( FadeOutTest, ResumedFadeKeepsItsBase )
 {
     FadeOutTestRig rig( 1.0f );
-    rig._pSprite->setTint( float4{ 1.0f, 1.0f, 1.0f, 0.25f } ); // 저장할 때 이미 흐려진 알파
+    rig._pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.25f } ); // 저장할 때 이미 흐려진 알파
     rig.write( "_currentTimer", 0.5f );
     rig.write( "_currentAlpha", 0.5f );
     rig.write( "_listBaseAlpha", vector<float32>{ 0.5f } );
     rig._pFade->onBeginPlay();
-    SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig.tick( 0.25f );
-    SW_EXPECT_NEAR( 0.125f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.125f, rig._pSprite->getTint()._a, 1.0e-5f );
 }
 
 /** @brief [FadeOutTest] 길이 0 은 사라지지 않는다. 흐림을 바깥에서 정하면 바로 스프라이트에 닿고 0..1 로 자른다 */
@@ -85,9 +85,9 @@ SW_TEST_CASE( FadeOutTest, ZeroDurationStays )
     rig._pFade->onBeginPlay();
     rig.tick( 100.0f );
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( handle ) != nullptr );
-    SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig._pFade->setCurrentAlpha( 4.0f );
-    SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig._pFade->setCurrentAlpha( 0.5f );
-    SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._w, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
 }

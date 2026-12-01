@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -81,7 +82,7 @@ namespace sw
         PROPERTY( Category = "Afterimage", DisplayName = "Opacity Over Life", Tooltip = "Opacity by life ratio (0 new, 1 gone); multiplied by the colour alpha" )
         FloatCurve _opacityOverLife;
         PROPERTY( Category = "Afterimage", DisplayName = "Color", Tooltip = "Tint and starting alpha" )
-        float4 _color;
+        SRGBColor _color;
         PROPERTY( Category = "Afterimage", DisplayName = "Capture Period", Min = 0.01, Tooltip = "Time between afterimages while capturing" )
         Duration _capturePeriodSeconds;
         PROPERTY( Category = "Afterimage", DisplayName = "Lifetime", Min = 0.05, Tooltip = "Time an afterimage takes to fade out" )

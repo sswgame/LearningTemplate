@@ -141,7 +141,7 @@ namespace sw
         refreshSpriteFrame();
     }
 
-    void SpriteComponent::setTint( const float4& tint )
+    void SpriteComponent::setTint( const SRGBColor& tint )
     {
         _tint = tint;
         refreshSpriteFrame();
@@ -316,7 +316,7 @@ namespace sw
 
     void SpriteComponent::refreshSpriteFrame()
     {
-        setSpriteFrame( getDisplayedUVRect(), Color::decodeSRGB( _tint ) ); // 적은 sRGB 틴트를 인스턴스 색(선형)으로 넘기는 자리(유니티 선형 공간의 SpriteRenderer.color)
+        setSpriteFrame( getDisplayedUVRect(), _tint.toLinear() );
     }
 
     bool SpriteComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const
