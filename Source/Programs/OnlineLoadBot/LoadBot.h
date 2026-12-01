@@ -109,7 +109,7 @@ namespace sw
         void shutdown();
 
         /** @brief 단계를 진행합니다(기다림 · 응답 대기면 시한만 본다). 시나리오를 다 돌았거나 연결을 잃고 멈췄으면 false. */
-        bool update( MonotonicMilliseconds nowMs );
+        bool update( MonotonicMilliseconds now );
 
         // 실행기가 넘긴다 — 이 봇의 연결 사건
         void handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle );
@@ -147,7 +147,7 @@ namespace sw
 
         const LoadBotStep* findCurrentStep() const;
         void               advance();
-        void               startStep( const LoadBotStep& step, MonotonicMilliseconds nowMs );
+        void               startStep( const LoadBotStep& step, MonotonicMilliseconds now );
         void               startLogin( const LoadBotStep& step );
         bool               startRemoteStep( const LoadBotStep& step );
         void               finishStep( string_view errorKey );
@@ -155,11 +155,11 @@ namespace sw
         string             expandText( const string& text );
         void               pollNotifications();
         void               pollAccountReplies();
-        void               pollMatchResult( MonotonicMilliseconds nowMs );
+        void               pollMatchResult( MonotonicMilliseconds now );
         void               pollGameSession();
         void               startPick( const LoadBotStep& step );
-        void               startTrade( const LoadBotStep& step, MonotonicMilliseconds nowMs );
-        void               pollTrade( MonotonicMilliseconds nowMs );
+        void               startTrade( const LoadBotStep& step, MonotonicMilliseconds now );
+        void               pollTrade( MonotonicMilliseconds now );
         /** @brief 비밀번호 로그인의 계정 이름입니다 — 가입과 로그인이 같은 이름을 써야 한다(씨앗 · 봇 번호). */
         string makeLoginName() const;
         string makeGuildName() const;

@@ -73,7 +73,7 @@ namespace sw
         /** @brief 지금 시각으로 `updateAt` 을 부릅니다. 연결이 없으면 바로 돌아옵니다. `GameInstance::update` 가 프레임마다 부릅니다. */
         void update();
         /** @brief 서비스 연결(전송 · 요청 시한 · 다시 연결)과 안에 세운 서버를 돌립니다. */
-        void updateAt( MonotonicMilliseconds nowMs );
+        void updateAt( MonotonicMilliseconds now );
 
         /** @brief 올라온 키트 클라이언트 @p T 입니다. 그 키트를 싣지 않았으면 nullptr 입니다. */
         template <class T>

@@ -131,7 +131,7 @@ namespace sw
             uint64              _ticketID{ 0 };
             uint64              _expectedTicketID{ 0 }; ///< PartySetTicket 이 바꾸기 전 기록에 있어야 할 티켓이다
             uint64              _requestTag{ 0 };
-            UnixMilliseconds    _nowMs{ 0 };
+            UnixMilliseconds    _now{ 0 };
             PartyLobbyOperation _operation{ PartyLobbyOperation::PartyCreate };
             uint8               _bReady{ SW_FALSE };
         };
@@ -173,7 +173,7 @@ namespace sw
 
         // 로비
         /** @brief @p request 의 이름, 모드, 정원, 설정으로 로비를 만듭니다. 만든 사람이 방장입니다. */
-        void createLobby( AccountID accountID, const LobbySnapshot& request, UnixMilliseconds nowMs, uint64 requestTag );
+        void createLobby( AccountID accountID, const LobbySnapshot& request, UnixMilliseconds now, uint64 requestTag );
         void listLobbies( string_view modeID, uint64 requestTag );
         void joinLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag );
         void leaveLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag );

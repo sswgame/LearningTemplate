@@ -17,10 +17,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kOperator = 7;
-    constexpr AccountID kViewer   = 8;
-    constexpr AccountID kPlayer   = 99;
-    constexpr int64     kNowMs    = 1700000000000ll;
+    constexpr AccountID        kOperator = 7;
+    constexpr AccountID        kViewer   = 8;
+    constexpr AccountID        kPlayer   = 99;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief kPlayer 만 있는 계정 이름 색인입니다(대상 계정 확인). */
     class StoreLogicNameIndex final : public IAccountNameIndex
@@ -50,7 +50,7 @@ namespace
         command._adminID            = adminID;
         command._keyHigh            = 1;
         command._keyLow             = keyLow;
-        command._nowMs              = UnixMilliseconds{ kNowMs };
+        command._now                = kNow;
         command._request._accountID = kPlayer;
         command._request._assetID   = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
         command._request._amount    = amount;
@@ -130,8 +130,8 @@ namespace
 
         Fixture()
         {
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kOperator, AdminRole::Operator, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kViewer, AdminRole::Viewer, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
         }
     };
 } // namespace
@@ -241,7 +241,7 @@ SW_TEST_CASE( AdminStoreLogicTest, OperatorWriteFailsWhenDemotedBeforeCommit )
     write._auditEntry._action  = "liveops.event.put";
     write._auditEntry._subject = "liveops/spring.sale";
     write._auditEntry._memo    = "ticket-1";
-    write._auditEntry._time    = UnixMilliseconds{ kNowMs };
+    write._auditEntry._time    = kNow;
 
     InterleavingConnection   interleaving( fixture.database, kOperator );
     ServiceReadSetConnection readSet( interleaving ); // 저장소 입구(`ServiceStoreJob::execute`)가 거는 것과 같은 포장

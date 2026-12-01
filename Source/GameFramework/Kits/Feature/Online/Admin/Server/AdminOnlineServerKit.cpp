@@ -106,7 +106,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs a store" } );
                 for ( const AdminSeedEntry& seed : _listSeed )
                 {
-                    _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._nowMs );
+                    _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._now );
                 }
                 return {};
             }

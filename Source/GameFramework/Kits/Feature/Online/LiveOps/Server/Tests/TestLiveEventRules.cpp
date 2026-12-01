@@ -51,11 +51,11 @@ SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
     const UnixMilliseconds dayTwo{ 2 * kDayMs };
     UnixMilliseconds       windowStart{};
     UnixMilliseconds       windowEnd{};
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + 59 * kMinuteMs, windowStart, windowEnd ) );
-    SW_REQUIRE_TRUE( LiveEventRules::findOpenWindow( definition, dayTwo + 70 * kMinuteMs, windowStart, windowEnd ) );
-    SW_EXPECT_TRUE( windowStart == dayTwo + 60 * kMinuteMs );
-    SW_EXPECT_TRUE( windowEnd == dayTwo + 90 * kMinuteMs );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + 90 * kMinuteMs, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + sw::Duration::fromMilliseconds( 59 * kMinuteMs ), windowStart, windowEnd ) );
+    SW_REQUIRE_TRUE( LiveEventRules::findOpenWindow( definition, dayTwo + sw::Duration::fromMilliseconds( 70 * kMinuteMs ), windowStart, windowEnd ) );
+    SW_EXPECT_TRUE( windowStart == dayTwo + sw::Duration::fromMilliseconds( 60 * kMinuteMs ) );
+    SW_EXPECT_TRUE( windowEnd == dayTwo + sw::Duration::fromMilliseconds( 90 * kMinuteMs ) );
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + sw::Duration::fromMilliseconds( 90 * kMinuteMs ), windowStart, windowEnd ) );
     SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 11 * kDayMs + 70 * kMinuteMs }, windowStart, windowEnd ) ); // 정의가 끝났다
 }
 

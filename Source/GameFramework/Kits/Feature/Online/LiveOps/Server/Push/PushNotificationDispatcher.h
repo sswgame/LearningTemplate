@@ -93,22 +93,22 @@ namespace sw
         [[nodiscard]] bool registerProvider( IPushNotificationProvider* pProvider );
 
         /** @brief 계정의 모든 기기에 보냅니다. 도배 제한에 걸리면 보내지 않고 false 를 반환합니다. */
-        bool notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds nowMs );
+        bool notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now );
         /**
          * @brief 토픽을 구독한 모든 기기에 한 번에 보냅니다(전체 대상 알림 — 계정마다 보내지 않는다). 토픽 발송을 하는 제공자(`supportsTopics`)마다 한 번씩 맡기고 맡긴 수를 반환합니다.
          * @details 0 이면 토픽을 보낼 제공자가 없다는 뜻이다(호출하는 쪽이 알 수 있게 숫자로 돌려준다). 같은 알림을 서버 여럿이 보내지 않게 하는 일은 호출하는 쪽의 몫이다.
          *          재시도는 기기 배달과 같다. 계정 도배 제한은 적용하지 않는다(계정이 없다).
          */
-        int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs );
+        int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
         /**
          * @brief `notifyTopic` 을 같은 @p claimKey 로 한 번만 합니다 — 저장소의 `liveops_push` 에 "없어야 한다" 조건으로 표를 쓰고, 쓴 서버만 보냅니다.
          * @details 서버 여럿이 같은 이벤트 시작을 보고도 전체 대상 알림이 한 번만 나가게 한다. 키는 저장소 키 규칙(`[0-9a-z_./-]`)을 지켜야 한다. 저장소에 닿지 못하면 보내지 않고 센다
          *          (다음 시작 알림이 아니라 이번 알림을 놓치는 쪽이 중복보다 낫다). 표는 창이 끝난 뒤 TTL 규칙(`makeTopicClaimTTLRule`)이 지운다 —
          *          창이 끝나면 같은 창의 시작 알림이 다시 나갈 일이 없어 멱등 근거가 아니다. 키는 `<…>/<창 끝 16진>/<16진 꼬리>` 로 끝나야 한다(`LiveOpsService::announceStarts`).
          */
-        void notifyTopicOnce( string_view claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs );
+        void notifyTopicOnce( string_view claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
         /** @brief 제공자의 결과를 회수하고, 백오프가 끝난 배달을 다시 보냅니다. 저장소 완료는 호스트(또는 서버 루프)가 비웁니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         // 기기 등록 함수들이며 바인딩이 부른다. 완료는 요청 태그로 받고, 태그가 0이면 완료가 없다
         void registerDevice( AccountID accountID, const PushDeviceRegistration& registration, uint64 requestTag );
@@ -123,7 +123,7 @@ namespace sw
         static string makeDeviceKey( AccountID accountID, string_view providerID, string_view token );
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
-        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs );
+        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
          * @brief 토픽 알림 표(`liveops_push`)의 TTL 규칙입니다. 창 끝에서 @p expireAfterMs 가 지나면 지웁니다. 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다.
          * @details 표는 이벤트 창마다 지역 수만큼이라 작다. TTL 색인 없이 키의 창 끝을 읽는 커서 훑기로 둔다 — 색인 줄이 표 수와 같아 얻는 것이 없다.
@@ -135,9 +135,9 @@ namespace sw
         /** @brief 기기 등록(@p registration 이 있다)이나 해지(없다)를 저장 일로 맡깁니다. */
         void submitWrite( AccountID accountID, string&& key, string&& ownerKey, optional<PushDeviceRegistration>&& registration, uint64 requestTag );
         /** @brief 저장소 일의 완료입니다. */
-        void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds nowMs );
+        void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds now );
         void applyWrite( uint64 requestTag, LiveOpsServiceResult result );
-        void applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds nowMs );
+        void applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds now );
 
         struct Delivery
         {
@@ -153,7 +153,7 @@ namespace sw
         };
 
         IPushNotificationProvider* findProvider( string_view providerID ) const;
-        void                       sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds nowMs );
+        void                       sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds now );
 
     private:
         unordered_map<uint64, Delivery>    _mapDelivery;

@@ -132,9 +132,9 @@ namespace
             }
         }
 
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override
         {
-            (void)nowMs;
+            (void)now;
             if ( _bHoldLateAnswers )
                 return;
             for ( const NetRequestToken& token : _listLateToken )

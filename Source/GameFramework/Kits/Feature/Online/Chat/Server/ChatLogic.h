@@ -142,7 +142,7 @@ namespace sw
         void shutdown();
 
         /** @brief 쌓인 기록을 저장소에 씁니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         /** @brief 기록 테이블의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
@@ -152,19 +152,19 @@ namespace sw
          * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAfterDeleteAccount`). 보낸 사람 색인으로 찾고, 그 계정이 낀 귓속말 채널은 상대 기록까지 채널째 지운다.
          * @details 신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
          */
-        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs );
+        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
         // 클라이언트 요청이다. 결과는 같은 요청 태그로 takeCompletions 에서 받는다
-        void joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds nowMs, uint64 requestTag );
+        void joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag );
         void leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag );
-        void sendMessage( AccountID accountID, string_view channelID, string_view text, UnixMilliseconds nowMs, uint64 requestTag );
-        void sendWhisper( AccountID accountID, AccountID recipientID, string_view text, UnixMilliseconds nowMs, uint64 requestTag );
+        void sendMessage( AccountID accountID, string_view channelID, string_view text, UnixMilliseconds now, uint64 requestTag );
+        void sendWhisper( AccountID accountID, AccountID recipientID, string_view text, UnixMilliseconds now, uint64 requestTag );
         void readHistory( AccountID accountID, string_view channelID, string_view cursor, int32 maxCount, uint64 requestTag );
         /** @brief 메시지를 신고합니다. 읽을 수 있는 채널이어야 하고 계정마다 도배를 제한합니다. 신고 레코드는 `ServiceReportStore` 형식이며 GM 도구가 읽습니다. */
-        void reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds nowMs, uint64 requestTag );
+        void reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag );
 
         // 서버 시스템(길드, 파티, GM)이 부르는 함수이며 완료는 없다
-        [[nodiscard]] ChatServiceResult addMember( AccountID accountID, string_view channelID, UnixMilliseconds nowMs );
+        [[nodiscard]] ChatServiceResult addMember( AccountID accountID, string_view channelID, UnixMilliseconds now );
         void                            removeMember( AccountID accountID, string_view channelID );
         /**
          * @brief 그룹 채널(길드 · 파티)에서 계정을 뺍니다. 이 서버의 멤버에서 빼고, 버스로 다른 채팅 서버에도 알립니다.
@@ -190,7 +190,7 @@ namespace sw
 
     private:
         /** @brief 저장 일의 완료입니다. */
-        void applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds nowMs );
+        void applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds now );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
         void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
@@ -201,7 +201,7 @@ namespace sw
             string           _channelID{};
             string           _text{};
             uint64           _requestTag{ 0 };
-            UnixMilliseconds _nowMs{ 0 };
+            UnixMilliseconds _now{ 0 };
             AccountID        _recipientID{ kInvalidAccountID }; ///< 귓속말이면 받는 계정이다
         };
 
@@ -218,11 +218,11 @@ namespace sw
 
         /** @brief 다른 서버에 있을 수 있는 상대를 찾은 답입니다. 받는 서버로 보내거나 상대가 없다고 끝낸다. */
         void              handleWhisperPresenceResult( const AccountPresenceResult& result, ChatMessage&& message, uint64 requestTag );
-        Member*           ensureMember( AccountID accountID, UnixMilliseconds nowMs );
-        bool              isSanctionFresh( const Member& member, UnixMilliseconds nowMs ) const;
-        void              startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds nowMs );
+        Member*           ensureMember( AccountID accountID, UnixMilliseconds now );
+        bool              isSanctionFresh( const Member& member, UnixMilliseconds now ) const;
+        void              startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds now );
         void              submitSend( AccountID accountID, PendingSend&& send );
-        ChatServiceResult prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, Duration& outRetryAfter );
+        ChatServiceResult prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds now, string& outText, Duration& outRetryAfter );
         void              processSend( AccountID accountID, Member& member, const PendingSend& send );
         void              publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const;
         void              deliverToChannel( const ChatMessage& message );

@@ -52,9 +52,9 @@ namespace
                 answerHeld( host );
         }
 
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override
         {
-            (void)nowMs;
+            (void)now;
             if ( _bHoldAnswers == false )
                 answerHeld( host );
         }

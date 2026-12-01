@@ -57,7 +57,7 @@ namespace sw
         return string( url.view() );
     }
 
-    uint64 ProfileAPILoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*nowMs*/ )
+    uint64 ProfileAPILoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*now*/ )
     {
         const uint64      verificationID = _verificationIDAllocator.allocate();
         const string_view ticket         = ticketBytes.revealText();
@@ -106,7 +106,7 @@ namespace sw
         return count;
     }
 
-    void ProfileAPILoginProvider::update( UnixMilliseconds /*nowMs*/ )
+    void ProfileAPILoginProvider::update( UnixMilliseconds /*now*/ )
     {
         _pHTTPClient->update();
         vector<HTTPClientResponse> listResponse;

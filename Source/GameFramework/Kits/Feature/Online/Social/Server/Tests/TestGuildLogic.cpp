@@ -22,11 +22,11 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kMaster  = 1;
-    constexpr AccountID kOfficer = 2;
-    constexpr AccountID kMember  = 3;
-    constexpr AccountID kOutside = 4;
-    constexpr int64     kNowMs   = 1700000000000ll;
+    constexpr AccountID        kMaster  = 1;
+    constexpr AccountID        kOfficer = 2;
+    constexpr AccountID        kMember  = 3;
+    constexpr AccountID        kOutside = 4;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief "cur.gem" 만 이전 불가(유료 재화)인 정책입니다. */
     class PaidGemPolicy final : public ILedgerPolicy
@@ -72,7 +72,7 @@ namespace
             _eventSubscription = _service.bindEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
-        GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, int64 nowMs = kNowMs )
+        GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds now = kNow )
         {
             GuildRequest request;
             request._operation = operation;
@@ -80,7 +80,7 @@ namespace
             request._targetID  = targetID;
             request._text      = string( text );
             request._guildID   = guildID;
-            request._nowMs     = UnixMilliseconds{ nowMs };
+            request._now       = now;
             return runRequest( request );
         }
 
@@ -108,7 +108,7 @@ namespace
             request._accountID       = accountID;
             request._storageCursor   = cursor;
             request._storageMaxCount = maxCount;
-            request._nowMs           = UnixMilliseconds{ kNowMs };
+            request._now             = kNow;
             return runRequest( request );
         }
 
@@ -119,7 +119,7 @@ namespace
             request._accountID = accountID;
             request._targetID  = targetID;
             request._role      = role;
-            request._nowMs     = UnixMilliseconds{ kNowMs };
+            request._now       = kNow;
             return runRequest( request )._result;
         }
 
@@ -133,7 +133,7 @@ namespace
             request._amount      = amount;
             request._journalKey  = string( journalKey );
             request._depositorID = depositorID;
-            request._nowMs       = UnixMilliseconds{ kNowMs };
+            request._now         = kNow;
             return runRequest( request );
         }
 
@@ -147,7 +147,7 @@ namespace
             request._assetID        = LedgerAssetID::parseOrEmpty( assetID );
             request._amount         = amount;
             request._idempotencyKey = NetIdempotencyKey{ 0, keyLow };
-            request._nowMs          = UnixMilliseconds{ kNowMs };
+            request._now            = kNow;
             return runRequest( request )._result;
         }
 
@@ -159,7 +159,7 @@ namespace
             request._accountID  = accountID;
             request._targetID   = targetID;
             request._journalKey = string( journalKey );
-            request._nowMs      = UnixMilliseconds{ kNowMs };
+            request._now        = kNow;
             return runRequest( request )._result;
         }
 
@@ -169,7 +169,7 @@ namespace
             request._operation = GuildOperation::SetJoinPolicy;
             request._accountID = accountID;
             request._bOpen     = bOpen ? SW_TRUE : SW_FALSE;
-            request._nowMs     = UnixMilliseconds{ kNowMs };
+            request._now       = kNow;
             return runRequest( request )._result;
         }
 
@@ -232,7 +232,7 @@ SW_TEST_CASE( GuildLogicTest, CreateRegistersUniqueNames )
     SW_EXPECT_EQUAL( 1, got._info._memberCount );
     SW_REQUIRE_EQUAL( size_t( 1 ), got._info._listMember.size() );
     SW_EXPECT_TRUE( got._info._listMember[0]._role == GuildRole::Master );
-    SW_EXPECT_EQUAL( kNowMs, got._info._listMember[0]._joined.count() );
+    SW_EXPECT_EQUAL( kNow.count(), got._info._listMember[0]._joined.count() );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kMaster, kInvalidAccountID, "Other" )._result == SocialResult::AlreadyInGuild );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kMember, kInvalidAccountID, "dRAGONS" )._result == SocialResult::GuildNameTaken );
@@ -265,18 +265,18 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
     SW_REQUIRE_EQUAL( 0, rig._database.countRecords( inviteTable ) );
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( expiryTable ) );
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Invite, kOfficer, kOutside )._result == SocialResult::Ok );
-    SW_REQUIRE_TRUE( rig.run( GuildOperation::Invite, kOfficer, kOutside, "", 0, kNowMs + 1000 )._result == SocialResult::Ok ); // 다시 보내 만료가 늦춰졌다
+    SW_REQUIRE_TRUE( rig.run( GuildOperation::Invite, kOfficer, kOutside, "", 0, kNow + Duration::fromMilliseconds( 1000 ) )._result == SocialResult::Ok ); // 다시 보내 만료가 늦춰졌다
     SW_REQUIRE_EQUAL( 1, rig._database.countRecords( inviteTable ) );
     SW_REQUIRE_EQUAL( 4, rig._database.countRecords( expiryTable ) );
 
-    ServiceTTLRule        rule = GuildLogic::makeInviteTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
-    const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 1500 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    ServiceTTLRule         rule = GuildLogic::makeInviteTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLSweepReport  report;
+    const UnixMilliseconds firstExpiry = kNow + test::SocialTestPolicy::kWeek;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiry + Duration::fromMilliseconds( 1500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( inviteTable ) );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( expiryTable ) ); // 낡은 줄(수락된 초대 둘 · 다시 보내기 전 줄)만 지웠다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 3000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiry + Duration::fromMilliseconds( 3000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( inviteTable ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( expiryTable ) );
@@ -291,7 +291,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     constexpr AccountID kLate = 900;
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
-    SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, kNowMs + 1000 )._result == SocialResult::Ok ); // 다시 내 만료가 늦춰졌다
+    SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, kNow + Duration::fromMilliseconds( 1000 ) )._result == SocialResult::Ok ); // 다시 내 만료가 늦춰졌다
     const hashed_string applicationTable{ "social_guild_application" };
     const hashed_string expiryTable{ "social_guild_application_expiry" };
     const hashed_string reverseTable{ "social_account_application" };
@@ -299,15 +299,15 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( reverseTable ) );
     SW_REQUIRE_EQUAL( 3, rig._database.countRecords( expiryTable ) );
 
-    ServiceTTLRule        rule = GuildLogic::makeApplicationTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
-    const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 1500 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    ServiceTTLRule         rule = GuildLogic::makeApplicationTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLSweepReport  report;
+    const UnixMilliseconds firstExpiry = kNow + test::SocialTestPolicy::kWeek;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiry + Duration::fromMilliseconds( 1500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // 처음 신청만 기간이 지났다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( applicationTable ) );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( expiryTable ) );  // 다시 낸 신청의 낡은 줄도 지웠다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( reverseTable ) ); // 지운 신청의 역색인도 같은 트랜잭션에서 지웠다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 3000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiry + Duration::fromMilliseconds( 3000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( applicationTable ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( expiryTable ) );
@@ -336,9 +336,9 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_EQUAL( kOutside, listNotification[0]._recipientID );
     SW_EXPECT_EQUAL( guildID, listNotification[0]._guildID );
 
-    const int64 expiredMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expiredMs )._result == SocialResult::InviteExpired );
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expiredMs - 1 )._result == SocialResult::Ok );
+    const UnixMilliseconds expired = kNow + test::SocialTestPolicy::kWeek;
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired )._result == SocialResult::InviteExpired );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired - Duration::fromMilliseconds( 1 ) )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
     SW_EXPECT_TRUE( rig._sink._listEvent[0]._kind == GuildEvent::Kind::Joined );
     SW_EXPECT_EQUAL( kOutside, rig._sink._listEvent[0]._accountID );
@@ -535,7 +535,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsFlow )
     SW_EXPECT_TRUE( rig.run( GuildOperation::ListApplications, kMember )._result == SocialResult::NotAllowed );
     const GuildCompletion listed = rig.run( GuildOperation::ListApplications, kOfficer );
     SW_REQUIRE_EQUAL( size_t( 2 ), listed._listApplication.size() );
-    SW_EXPECT_EQUAL( kNowMs, listed._listApplication[0]._applied.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listed._listApplication[0]._applied.count() );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kMember, kOutside )._result == SocialResult::NotAllowed );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, 77 )._result == SocialResult::NotFound );
@@ -572,12 +572,12 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kElsewhere, kInvalidAccountID, "Elsewhere" )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, kElsewhere )._result == SocialResult::AlreadyInGuild );
 
-    const int64     deadMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
-    GuildCompletion dead;
-    GuildRequest    listRequest;
+    const UnixMilliseconds deadAt = kNow + test::SocialTestPolicy::kWeek;
+    GuildCompletion        dead;
+    GuildRequest           listRequest;
     listRequest._operation = GuildOperation::ListApplications;
     listRequest._accountID = kOfficer;
-    listRequest._nowMs     = UnixMilliseconds{ deadMs };
+    listRequest._now       = deadAt;
     dead                   = rig.runRequest( listRequest );
     SW_EXPECT_TRUE( dead._listApplication.empty() );
 
@@ -586,8 +586,8 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     approveRequest._targetID    = kFirstApplicant;
     SW_EXPECT_TRUE( rig.runRequest( approveRequest )._result == SocialResult::InviteExpired );
 
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, deadMs )._result == SocialResult::Ok );
-    listRequest._nowMs = UnixMilliseconds{ deadMs };
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, deadAt )._result == SocialResult::Ok );
+    listRequest._now = deadAt;
     SW_EXPECT_EQUAL( size_t( 1 ), rig.runRequest( listRequest )._listApplication.size() );
 }
 
@@ -607,7 +607,7 @@ SW_TEST_CASE( GuildLogicTest, ExperienceDrivesLevels )
     SW_EXPECT_EQUAL( 3, rig._service.computeLevel( 1000 ) );
 
     rig.clearSignals();
-    rig._service.addExperience( guildID, 15, UnixMilliseconds{ kNowMs } );
+    rig._service.addExperience( guildID, 15, kNow );
     SW_EXPECT_EQUAL( 1, rig._store.pollCompletions() );
     vector<SocialNotification> listNotification;
     rig._service.pollNotifications( listNotification );
@@ -622,10 +622,10 @@ SW_TEST_CASE( GuildLogicTest, ExperienceDrivesLevels )
     SW_REQUIRE_TRUE( rig._service.setLevelTable( vector<int64>{ 5, 7, 9 } ) );
     SW_EXPECT_EQUAL( 4, rig.run( GuildOperation::Get, kMember )._info._level );
 
-    rig._service.addExperience( guildID, 1ll << 60, UnixMilliseconds{ kNowMs } );
-    rig._service.addExperience( guildID, 1ll << 60, UnixMilliseconds{ kNowMs } ); // 두 번 넘겨도 넘치지 않는다
-    rig._service.addExperience( guildID, 0, UnixMilliseconds{ kNowMs } );         // 무시된다
-    rig._service.addExperience( 999, 5, UnixMilliseconds{ kNowMs } );             // 없는 길드
+    rig._service.addExperience( guildID, 1ll << 60, kNow );
+    rig._service.addExperience( guildID, 1ll << 60, kNow ); // 두 번 넘겨도 넘치지 않는다
+    rig._service.addExperience( guildID, 0, kNow );         // 무시된다
+    rig._service.addExperience( 999, 5, kNow );             // 없는 길드
     while ( rig._store.pollCompletions() > 0 )
     {
     }
@@ -638,8 +638,8 @@ SW_TEST_CASE( GuildLogicTest, AttachRaisesEventOnly )
 {
     GuildFixture rig;
     const uint64 guildID = rig.makeGuild();
-    rig._service.attachAccount( kMember, UnixMilliseconds{ kNowMs } );
-    rig._service.attachAccount( kOutside, UnixMilliseconds{ kNowMs } );
+    rig._service.attachAccount( kMember, kNow );
+    rig._service.attachAccount( kOutside, kNow );
     while ( rig._store.pollCompletions() > 0 )
     {
     }
@@ -849,7 +849,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMaster, 30, "test/gem.master", "cur.gem" )._result == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMaster, kOfficer, 10, 201 ) == SocialResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_account_guild", kMaster, 0 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_member", kMaster, 1 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_depositor", kMaster, 1 ) );
@@ -863,7 +863,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     const GuildCompletion got = rig.run( GuildOperation::Get, kOfficer );
     SW_EXPECT_EQUAL( kOfficer, got._info._masterID );
     SW_EXPECT_EQUAL( 2, got._info._memberCount );
-    SW_EXPECT_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, kNow ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /** @brief [GuildLogicTest] 계정 삭제(밖의 사람) → 받은 초대와 그 만료 색인, 낸 신청과 역색인이 0 이다(감사 P0-7) */
@@ -875,7 +875,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionErasesInvitesAndApplications )
     SW_REQUIRE_TRUE( rig.setOpen( kOfficer, true ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_invite", kOutside, 0 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_invite_expiry", kOutside, 1 ) ); // 색인 키 `<시각>/<나>/<길드>` — 수락한 초대의 줄은 TTL 쓸기가 지운다
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_application", kOutside, 1 ) );
@@ -891,7 +891,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     rig.grant( kOutside, 100 );
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kOutside, 50, "test/solo.dep" )._result == SocialResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild" ) ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_name" ) ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_member" ) ) );
@@ -1003,7 +1003,7 @@ SW_TEST_CASE( GuildLogicTest, DemotionBetweenReadAndCommitRefusesTheAnnouncement
     request._operation = GuildOperation::SetAnnouncement;
     request._accountID = kOfficer;
     request._text      = "officer notice";
-    request._nowMs     = UnixMilliseconds{ kNowMs };
+    request._now       = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, request )._result == SocialResult::NotAllowed );
     SW_EXPECT_EQUAL( string(), rig.run( GuildOperation::Get, kMember )._info._announcement );
 }
@@ -1027,7 +1027,7 @@ SW_TEST_CASE( GuildLogicTest, GrantBetweenReadAndCommitEndsWithTheLeave )
     leave._operation  = GuildOperation::Leave;
     leave._accountID  = kOfficer;
     leave._journalKey = "test/leave.1";
-    leave._nowMs      = UnixMilliseconds{ kNowMs };
+    leave._now        = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, leave )._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_storage_grant", kOfficer, 2 ) ); // 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>`
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOfficer )._result == SocialResult::Ok );
@@ -1055,7 +1055,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
     apply._operation = GuildOperation::Apply;
     apply._accountID = kOtherApplicant + 1;
     apply._guildID   = guildID;
-    apply._nowMs     = UnixMilliseconds{ kNowMs };
+    apply._now       = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, apply )._result == SocialResult::PendingLimit );
     SW_EXPECT_EQUAL( static_cast<int32>( GuildLimit::kMaxApplication ), static_cast<int32>( rig._database.countRecords( hashed_string( "social_guild_application" ) ) ) ); // 목록 응답은 상한에서 잘리므로 표를 센다
 }
@@ -1198,11 +1198,11 @@ namespace
 
         static void commit( MemoryServiceDatabase& database, const ServiceTransaction& transaction ) { SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok ); }
 
-        static void putApplication( MemoryServiceDatabase& database, const string& key, int64 appliedMs, int64 expiresMs )
+        static void putApplication( MemoryServiceDatabase& database, const string& key, UnixMilliseconds applied, UnixMilliseconds expires )
         {
             GuildApplicationStoreRecord record;
-            record._applied = UnixMilliseconds{ appliedMs };
-            record._expires = UnixMilliseconds{ expiresMs };
+            record._applied = applied;
+            record._expires = expires;
             ServiceTransaction transaction;
             transaction.put( getApplicationTable(), key, record );
             commit( database, transaction );
@@ -1249,11 +1249,11 @@ SW_TEST_CASE( GuildLogicTest, ApplicationCapCountsPastDeadApplications )
     SW_EXPECT_TRUE( rig.setOpen( kMaster, true ) == SocialResult::Ok );
     for ( AccountID applicant = 10; applicant < 70; ++applicant ) // 죽은 신청(키가 앞이다)
     {
-        GuildRawRecord::putApplication( rig._database, GuildRawRecord::makePairKey( guildID, applicant ), kNowMs - 2000, kNowMs - 1000 );
+        GuildRawRecord::putApplication( rig._database, GuildRawRecord::makePairKey( guildID, applicant ), kNow - Duration::fromMilliseconds( 2000 ), kNow - Duration::fromMilliseconds( 1000 ) );
     }
     for ( AccountID applicant = 1000; applicant < 1000 + static_cast<AccountID>( GuildLimit::kMaxApplication ); ++applicant ) // 살아 있는 신청
     {
-        GuildRawRecord::putApplication( rig._database, GuildRawRecord::makePairKey( guildID, applicant ), kNowMs, kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds() );
+        GuildRawRecord::putApplication( rig._database, GuildRawRecord::makePairKey( guildID, applicant ), kNow, kNow + test::SocialTestPolicy::kWeek );
     }
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, 5000, kInvalidAccountID, "", guildID )._result == SocialResult::PendingLimit );
@@ -1314,7 +1314,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     LedgerTransferResult result;
     SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_depositor" ) ) );
     vector<LedgerBalance> listShare;
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );

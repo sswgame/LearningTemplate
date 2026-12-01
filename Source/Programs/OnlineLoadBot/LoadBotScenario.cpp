@@ -105,6 +105,15 @@ namespace sw
                 return false;
             }
 
+            /** @brief 정수 칸 @p key 를 키 이름의 단위 접미로 길이 @p inoutDuration 에 읽습니다. 없으면 그대로 두고 참, 정수가 아니면 거짓입니다. */
+            [[nodiscard]] static bool readDuration( const JSONValue& value, string_view key, Duration& inoutDuration )
+            {
+                int64 count = 0;
+                if ( value.readMember( key, Requirement::Optional, count ) == false )
+                    return false;
+                return value.has( key ) == false || Duration::parseKeyUnit( key, static_cast<float64>( count ), inoutDuration );
+            }
+
             /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
             [[nodiscard]] static expected<void> readStep( const JSONValue& value, LoadBotStep& outStep, int32 depth, bool bWeighted );
             [[nodiscard]] static expected<void> readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, int32 depth, bool bWeighted );
@@ -174,14 +183,14 @@ namespace sw
         // 적지 않은 시간 · 횟수는 단계의 초기값이고, `_maxMs` 는 없으면 `_minMs` 와 같다(고정 대기). 정수가 아니면 거절한다.
         const bool bRepeat     = outStep._action == LoadBotAction::Repeat;
         const bool bPick       = outStep._action == LoadBotAction::Pick;
-        bool       bTimingRead = value.readMember( "_minMs", Requirement::Optional, outStep._minMs );
-        outStep._maxMs         = outStep._minMs;
-        bTimingRead            = bTimingRead && value.readMember( "_maxMs", Requirement::Optional, outStep._maxMs ) && value.readMember( "_count", Requirement::Optional, outStep._count ) &&
+        bool       bTimingRead = readDuration( value, "_minMs", outStep._minDuration );
+        outStep._maxDuration   = outStep._minDuration;
+        bTimingRead            = bTimingRead && readDuration( value, "_maxMs", outStep._maxDuration ) && value.readMember( "_count", Requirement::Optional, outStep._count ) &&
                       value.readMember( "_amount", Requirement::Optional, outStep._amount );
         if ( outStep._action == LoadBotAction::WaitMatch || outStep._action == LoadBotAction::Trade )
         {
-            bTimingRead    = bTimingRead && value.readMember( "_timeoutMs", Requirement::Optional, outStep._minMs );
-            outStep._maxMs = outStep._minMs;
+            bTimingRead          = bTimingRead && readDuration( value, "_timeoutMs", outStep._minDuration );
+            outStep._maxDuration = outStep._minDuration;
         }
         if ( bTimingRead == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a time or _count that is not an integer", actionName } );
@@ -194,7 +203,7 @@ namespace sw
             outStep._secondText = value.get( "_text" ).asString();
         else if ( value.has( "_activity" ) )
             outStep._secondText = value.get( "_activity" ).asString();
-        const bool bInvalidStepTiming = outStep._minMs < 0 || outStep._maxMs < outStep._minMs || outStep._count <= 0 || ( isKnownKey( outStep._action, "_amount" ) && outStep._amount <= 0 );
+        const bool bInvalidStepTiming = outStep._minDuration < Duration::zero() || outStep._maxDuration < outStep._minDuration || outStep._count <= 0 || ( isKnownKey( outStep._action, "_amount" ) && outStep._amount <= 0 );
         if ( bInvalidStepTiming )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a negative time, _maxMs below _minMs, a non-positive _count or a non-positive _amount", actionName } );
         const bool bBadText = isAllowedText( getRow( outStep._action ), outStep._text ) == false;
@@ -223,8 +232,8 @@ namespace sw
             return {};
         }
         const bool bRead = root.has( "_arrivalRatePerSecond" ) && root.has( "_gracefulStopMs" ) && root.readMember( "_arrivalRatePerSecond", Requirement::Optional, inoutScenario._arrivalRatePerSecond ) &&
-                           root.readMember( "_gracefulStopMs", Requirement::Optional, inoutScenario._gracefulStopMs );
-        if ( bRead == false || inoutScenario._arrivalRatePerSecond <= 0 || inoutScenario._gracefulStopMs < 0 )
+                           readDuration( root, "_gracefulStopMs", inoutScenario._gracefulStop );
+        if ( bRead == false || inoutScenario._arrivalRatePerSecond <= 0 || inoutScenario._gracefulStop < Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0 (integers)", executor } );
         return {};
     }

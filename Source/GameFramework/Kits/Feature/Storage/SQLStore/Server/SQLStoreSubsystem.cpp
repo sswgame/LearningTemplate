@@ -49,9 +49,9 @@ namespace sw
         /**
          * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다.
          * @param secret 비밀번호(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다.
-         * @param nowMs 마이그레이션 기록에 남길 벽시계 시각입니다.
+         * @param now 마이그레이션 기록에 남길 벽시계 시각입니다.
          */
-        expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds nowMs )
+        expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds now )
         {
             if ( driverName == OnlineServerStoreConfig::kMemoryDriverName )
                 return unique_ptr<ServiceStore>( make_unique<MemoryServiceStore>( &_memoryDatabase ) );
@@ -60,7 +60,7 @@ namespace sw
             settings._secret                    = string( secret );
             settings._workerCount               = workerCount;
             unique_ptr<SQLServiceStore> store   = make_unique<SQLServiceStore>();
-            const expected<void>        started = store->initialize( driverName, settings, SQLServiceStore::kMigrationFolder, nowMs );
+            const expected<void>        started = store->initialize( driverName, settings, SQLServiceStore::kMigrationFolder, now );
             StringUtil::wipeSecret( settings._secret ); // 재접속에 쓰는 사본은 풀이 살아 있는 동안 지닌다
             if ( started.has_value() == false )
                 return unexpected( started.error() );
@@ -80,9 +80,9 @@ namespace sw
             {
             }
 
-            expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds nowMs ) override
+            expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds now ) override
             {
-                return _owner.createServiceStore( driverName, connection, secret, workerCount, nowMs );
+                return _owner.createServiceStore( driverName, connection, secret, workerCount, now );
             }
 
         private:

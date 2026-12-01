@@ -148,7 +148,7 @@ namespace
     public:
         vector<AccountID> _listAccount{};
 
-        bool sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*nowMs*/ ) override
+        bool sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*now*/ ) override
         {
             _listAccount.push_back( accountID );
             return true;
@@ -247,23 +247,23 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     campaign._campaignID = 1;
     campaign._actorID    = 7;
     campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - 1;
-    campaign._end        = kNow + 10000;
+    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
     campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
     SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
     SW_EXPECT_TRUE( rig.list()._reply._listMail.empty() ); // 아직 다시 읽지 않았다
-    rig.update( kNow + 1000 );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + 1000 )._reply._listMail.size() );
+    rig.update( kNow + Duration::fromMilliseconds( 1000 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._listMail.size() );
 
     rig._rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig.update( kNow + 2000 );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + 2000 )._reply._listMail.size() );
+    rig.update( kNow + Duration::fromMilliseconds( 2000 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._listMail.size() );
 
-    rig.update( kNow + 12000 );
-    SW_EXPECT_TRUE( rig.list( kNow + 12000 )._reply._listMail.empty() );
+    rig.update( kNow + Duration::fromMilliseconds( 12000 ) );
+    SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 12000 ) )._reply._listMail.empty() );
 }
 
 /** @brief [MailboxServiceTest] TTL: 끝난 캠페인과 그 수령 표식(묶음 줄 하나)을 기간 뒤에 지운다. 색인 없는 옛 표식은 백필이 캠페인을 읽어 줄을 채운다(감사 O-9) */
@@ -274,8 +274,8 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     campaign._campaignID = 1;
     campaign._actorID    = 7;
     campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - 1;
-    campaign._end        = kNow + 10000;
+    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
     campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
@@ -289,12 +289,12 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + 5000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + Duration::fromMilliseconds( 5000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );                                          // 캠페인이 없는 옛 표식만 - 받을 캠페인이 없다
     SW_EXPECT_EQUAL( 2, database.countRecords( ServiceMailCampaign::getClaimTable() ) ); // 진행 중인 캠페인의 표식은 남는다(다시 받기를 막는다)
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + 12000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + Duration::fromMilliseconds( 12000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getClaimTable() ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, kNow + 12000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, kNow + Duration::fromMilliseconds( 12000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getCampaignTable() ) );
 }
 
@@ -304,10 +304,10 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
     MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._sweepInterval       = Duration::zero(); // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
-    (void)rig.sendMail( 5, kNow + 10 );
+    (void)rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     rig._service.requestSweep();
-    rig.update( kNow + 11 );
-    SW_EXPECT_TRUE( rig.list( kNow + 11 )._reply._listMail.empty() );
+    rig.update( kNow + Duration::fromMilliseconds( 11 ) );
+    SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._listMail.empty() );
     SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
 }
 
@@ -329,10 +329,10 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
     MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._sweepInterval       = Duration::zero(); // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
-    const string   mailKey = rig.sendMail( 5, kNow + 10 );
+    const string   mailKey = rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
     rig._service.requestSweep();
-    rig.update( kNow + 11 );
+    rig.update( kNow + Duration::fromMilliseconds( 11 ) );
     SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMail::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
     rig._service.requestSweep();
     rig.update( kNow + kClaimedRetention );
@@ -370,7 +370,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
     settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5 );
-    rig.update( kNow + 10 );
+    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
 
     ConsumerLease lease;
     SW_REQUIRE_TRUE( rig._client.claimNewMail( lease ) );
@@ -389,7 +389,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
     settings._pOfflinePush           = &offlinePush;
     MailboxFixture rig( settings, false );
     (void)rig.sendMail( 5 );
-    rig.update( kNow + 10 );
+    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
     SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
 }

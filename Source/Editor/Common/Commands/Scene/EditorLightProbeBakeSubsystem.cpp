@@ -180,7 +180,7 @@ namespace sw::editor
         }
         Scene*          pScene = editor::getActiveScene(); // 멈출 이유가 없으면 활성 씬이 있다
         const Stopwatch stopwatch;
-        while ( _run.isRunning() && stopwatch.getElapsed().toMilliseconds() < EditorBakeSession::kFrameBudgetMilliseconds )
+        while ( _run.isRunning() && stopwatch.getElapsed() < EditorBakeSession::kFrameBudget )
         {
             if ( _bJobActive == false && beginNextVolume( *pScene ) == false )
                 continue; // 다음 볼륨으로(이유는 `_lastError`) — 끝이면 `finish` 가 `_run` 을 끝낸다

@@ -24,6 +24,6 @@ namespace sw
 
         /** @brief 저장소를 만들고 초기화합니다. 실패하면 까닭입니다(대상에 비밀을 담지 않는다). @p secret 은 쓰고 나면 부른 쪽이 비웁니다. */
         virtual expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount,
-                                                                       UnixMilliseconds nowMs ) = 0;
+                                                                       UnixMilliseconds now ) = 0;
     };
 } // namespace sw

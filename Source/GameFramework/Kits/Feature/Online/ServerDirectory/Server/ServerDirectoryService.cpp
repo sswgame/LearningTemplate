@@ -44,32 +44,32 @@ namespace sw
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& request )
     {
         (void)request;
-        (void)respond( call, _pService->makeStatus( context._nowMs ) );
+        (void)respond( call, _pService->makeStatus( context._now ) );
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::AssignServer> call, const OnlineCallContext& context, const ServerAssignmentRequest& request )
     {
         ServerAssignment assignment;
-        (void)finish( call, _pService->assignServer( context._accountID, request, context._nowMs, assignment ), assignment );
+        (void)finish( call, _pService->assignServer( context._accountID, request, context._now, assignment ), assignment );
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListServers> call, const OnlineCallContext& context, const ServerListRequest& request )
     {
         ServerListReply listReply;
-        (void)finish( call, _pService->listServers( request._kind, context._nowMs, listReply._listEntry ), listReply );
+        (void)finish( call, _pService->listServers( request._kind, context._now, listReply._listEntry ), listReply );
     }
 
-    void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         if ( _pHost == nullptr )
             attachHost( host );
         if ( _pService == nullptr )
             return;
-        _pService->update( nowMs );
+        _pService->update( now );
         if ( _pService->takeStatusChange() == false )
             return;
         BitWriter body;
-        if ( ServerDirectoryProtocol::MessageTypes::write( body, _pService->makeStatus( nowMs ) ) )
+        if ( ServerDirectoryProtocol::MessageTypes::write( body, _pService->makeStatus( now ) ) )
             (void)host.sendPushToAll( ServerDirectoryMethod::Status::kKind, body );
     }
 

@@ -42,7 +42,7 @@ namespace
     /** @brief 서버(0)와 클라이언트 둘(1 · 2)입니다. 넉넉한 시한(한 시간)을 기본으로 씁니다. */
     struct MultiplayerSyncClientQueryTest
     {
-        static constexpr int64 kLongTimeout = 3600000;
+        static constexpr Duration kLongTimeout = Duration::fromSeconds( 3600 );
 
         FakeNetPlayProcesses       _processes;
         EditorStateHashCompare     _compare;
@@ -143,7 +143,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, HistoryTimesOut )
 {
     SW_EXPECT_LOG( "MultiplayerSync.Sync" );
     SW_REQUIRE_TRUE( _model.requestClientHistory( _processes, _compare, 0, 1 ) );
-    _model.poll( _processes, _compare, 0 );
+    _model.poll( _processes, _compare, Duration::zero() );
     SW_EXPECT_FALSE( _model.isWaitingForHistory( 0, 1 ) );
     SW_EXPECT_TRUE( _model.getError().find( "client1" ) != string::npos );
 
@@ -156,7 +156,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, HistoryStopsWaitingWhenTheSessio
 {
     SW_REQUIRE_TRUE( _model.requestClientHistory( _processes, _compare, 0, 1 ) );
     _processes._bRunning = SW_FALSE;
-    _model.poll( _processes, _compare, 0 );
+    _model.poll( _processes, _compare, Duration::zero() );
     SW_EXPECT_FALSE( _model.isWaitingForHistory( 0, 1 ) );
     SW_EXPECT_TRUE( _model.getError().empty() );
 }
@@ -213,7 +213,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareTimesOut )
 {
     SW_EXPECT_LOG( "MultiplayerSync.Sync" );
     loadBothClients();
-    _model.startObjectCompare( _processes, _compare, 0 ); // 시작하면서 한 번 본다 - 답이 없으니 바로 시한이다
+    _model.startObjectCompare( _processes, _compare, Duration::zero() ); // 시작하면서 한 번 본다 - 답이 없으니 바로 시한이다
     SW_EXPECT_FALSE( _model.isWaitingForObjects() );
     SW_EXPECT_TRUE( _model.getError().find( "object hashes" ) != string::npos );
 }

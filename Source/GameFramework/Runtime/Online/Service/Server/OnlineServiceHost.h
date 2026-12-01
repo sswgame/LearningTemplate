@@ -71,7 +71,7 @@ namespace sw
         AccountID              _accountID{ kInvalidAccountID }; ///< 로그인한 연결이면(`bindAccount` 로 붙인 주체)
         uint64                 _remoteKey{ 0 };                 ///< 원격 주소 해시(로그인 전 도배 제한 단위)
         LogTraceID             _traceID{};                      ///< 요청 추적 id(요청 머리 — 없으면 요청 서버가 만든다)
-        UnixMilliseconds       _nowMs{ 0 };                     ///< 서버 벽시계(마지막 `tick` 의 시각)
+        UnixMilliseconds       _now{ 0 };                       ///< 서버 벽시계(마지막 `tick` 의 시각)
         uint16                 _method{ 0 };
     };
 } // namespace sw
@@ -120,10 +120,10 @@ namespace sw
         /** @brief 요청 하나를 받습니다. 바로 `host.respond*` 로 답하거나, 토큰을 보관했다가 저장 일이 끝난 뒤 답합니다. 답은 한 번만 할 수 있습니다. */
         virtual void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) = 0;
         /** @brief 서비스 스레드의 틱입니다. 완료를 거두고 시한을 처리합니다. */
-        virtual void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+        virtual void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
         {
             (void)host;
-            (void)nowMs;
+            (void)now;
         }
         /** @brief 계정이 이 프로세스의 연결에 처음 붙었을 때(`bindAccount`) 불립니다. 길드 붙이기처럼 접속한 계정마다 할 일을 맡깁니다. 같은 계정을 다시 붙이면 불리지 않습니다. */
         virtual void onAccountJoined( OnlineServiceHost& host, AccountID accountID )
@@ -212,7 +212,7 @@ namespace sw
         /** @brief 서비스를 등록합니다. 빌려 쓰며, 영역이 이미 있거나 메서드 번호가 겹치면 오류 로그를 남기고 false 를 반환하고 아무것도 등록하지 않습니다. */
         [[nodiscard]] bool registerServerService( IOnlineServerService* pService );
         /** @brief 엔드포인트 poll, 요청 시한, 캐시 라우터, 서버 버스, 서비스 틱을 차례로 돌립니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         // 답은 서비스가 부르며 한 번만 보낼 수 있다. 이미 답했거나 끝난 요청이면 false 를 반환한다.
         /**
@@ -287,12 +287,12 @@ namespace sw
 
         struct ConnectionState
         {
-            uint64    _remoteKey{ 0 };
-            AccountID _accountID{ kInvalidAccountID };
-            int64     _openedMs{ 0 }; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeout`)의 기준
-            uint8     _bHelloDone{ SW_FALSE };
-            uint8     _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
-            uint8     _bClosing{ SW_FALSE };       ///< 주소별 상한이나 Hello 기한으로 닫는 중 — 요청을 받지 않는다
+            uint64           _remoteKey{ 0 };
+            AccountID        _accountID{ kInvalidAccountID };
+            UnixMilliseconds _opened{}; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeout`)의 기준
+            uint8            _bHelloDone{ SW_FALSE };
+            uint8            _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
+            uint8            _bClosing{ SW_FALSE };       ///< 주소별 상한이나 Hello 기한으로 닫는 중 — 요청을 받지 않는다
         };
 
         struct BusSubscription
@@ -351,9 +351,9 @@ namespace sw
         vector<StreamConnectionHandle>                   _listHandleScratch;        ///< Hello 기한을 넘겨 닫을 연결(표를 돌며 닫지 않으려고 모은다)
         unique_ptr<ServerBus>                            _pServerBus;               ///< `_settings._pServerBusTransport` 의 앞이다
         unique_ptr<ListenerTransport>                    _listenerTransport;        ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다
-        UnixMilliseconds                                 _nowMs;
+        UnixMilliseconds                                 _now;
         IDAllocator<uint64>                              _busSubscriptionIDAllocator; ///< 버스 구독 번호
-        int64                                            _nextHelloSweepMs;           ///< 다음 Hello 기한 검사 시각
+        UnixMilliseconds                                 _nextHelloSweep;             ///< 다음 Hello 기한 검사 시각
         uint64                                           _schemaHash;                 ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
         uint8                                            _bInitialized;
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

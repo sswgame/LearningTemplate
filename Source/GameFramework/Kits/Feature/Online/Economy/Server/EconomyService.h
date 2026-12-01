@@ -97,11 +97,11 @@ namespace sw
         EconomyHistoryRequest  _history{};
         NetIdempotencyKey      _idempotencyKey{};
         AccountID              _accountID{ kInvalidAccountID };
-        UnixMilliseconds       _nowMs;
+        UnixMilliseconds       _now;
         uint16                 _method{ 0 };
-        /** @param nowMs 요청의 시각(서버 루프의 유닉스 밀리초)입니다. 필수입니다 — 서비스가 다른 시각으로 메우지 않습니다. */
-        explicit EconomyCall( UnixMilliseconds nowMs )
-            : _nowMs{ nowMs }
+        /** @param now 요청의 시각(서버 루프의 유닉스 밀리초)입니다. 필수입니다 — 서비스가 다른 시각으로 메우지 않습니다. */
+        explicit EconomyCall( UnixMilliseconds now )
+            : _now{ now }
         {
         }
     };
@@ -187,7 +187,7 @@ namespace sw
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
         void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
         /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         // 프로토콜 표의 메서드 - 저장소 작업을 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
         void handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& request );
@@ -197,7 +197,7 @@ namespace sw
         void handleCall( OnlineServerCall<EconomyMethod::WithdrawPurchase> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request );
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
         /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceNotification` 가 이 함수로 넘깁니다. */
         void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance );
@@ -276,9 +276,9 @@ namespace sw
         /** @brief 환불 알림을 거두어 회수 작업을 맡깁니다. */
         void pollRefunds();
         /** @brief 기동 때 환불 조회 기준 시각을 읽어 넘기고, 그 뒤로는 옮겨진 기준을 저장소에 씁니다. */
-        void updateRefundCursors( UnixMilliseconds nowMs );
+        void updateRefundCursors( UnixMilliseconds now );
         /** @brief 끝난 지급 알림의 레코드를 지우고, 때가 되면 남은 레코드를 읽어 다시 보냅니다. */
-        void updateDeliveries( UnixMilliseconds nowMs );
+        void updateDeliveries( UnixMilliseconds now );
         void startDelivery( const ReceiptDeliveryTask& task );
 
     private:
@@ -296,6 +296,6 @@ namespace sw
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanIntervalMs` 마다
         uint8                                     _bLastAuditBalanced;
         uint8                                     _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
-        UnixMilliseconds                          _nowMs;
+        UnixMilliseconds                          _now;
     };
 } // namespace sw

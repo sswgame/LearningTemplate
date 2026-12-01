@@ -290,7 +290,7 @@ namespace sw
         return string( prefix.view() );
     }
 
-    ServiceStoreResult PushNotificationDispatcher::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
+    ServiceStoreResult PushNotificationDispatcher::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         using Internal = PushNotificationDispatcherInternal;
         vector<ServiceRecord>    listRecord;
@@ -334,22 +334,22 @@ namespace sw
         return nullptr;
     }
 
-    bool PushNotificationDispatcher::notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    bool PushNotificationDispatcher::notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         Duration retryAfter;
-        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, nowMs, retryAfter ) == false )
+        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, now, retryAfter ) == false )
         {
             ++_stats._rateLimitedCount;
             return false;
         }
         _store.submit( [accountID]( IServiceStoreConnection& connection )
         { return PushStoreRun::readDevices( connection, accountID ); },
-                       [this, accountID, message, nowMs]( vector<PushDeviceRegistration>& listDevice )
-        { applyDevices( accountID, message, std::move( listDevice ), nowMs ); } );
+                       [this, accountID, message, now]( vector<PushDeviceRegistration>& listDevice )
+        { applyDevices( accountID, message, std::move( listDevice ), now ); } );
         return true;
     }
 
-    int32 PushNotificationDispatcher::notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    int32 PushNotificationDispatcher::notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         int32 handedCount = 0;
         for ( IPushNotificationProvider* pProvider : _listProvider )
@@ -361,15 +361,15 @@ namespace sw
             delivery._message            = message;
             delivery._topic              = string( topic );
             delivery._device._providerID = string( pProvider->getProviderID() );
-            delivery._nextAttemptMs      = nowMs.count();
+            delivery._nextAttemptMs      = now.count();
             delivery._bTopic             = SW_TRUE;
-            sendDelivery( deliveryID, delivery, nowMs );
+            sendDelivery( deliveryID, delivery, now );
             ++handedCount;
         }
         return handedCount;
     }
 
-    void PushNotificationDispatcher::notifyTopicOnce( string_view claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    void PushNotificationDispatcher::notifyTopicOnce( string_view claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         if ( _store.hasStore() == false || ServiceTransaction::isValidKey( claimKey ) == false )
         {
@@ -378,11 +378,11 @@ namespace sw
         }
         _store.submit( [key = string( claimKey )]( IServiceStoreConnection& connection )
         { return PushStoreRun::claimTopic( connection, key ); },
-                       [this, topicName = string( topic ), message, nowMs]( ServiceStoreResult result )
-        { applyTopicClaim( topicName, message, result, nowMs ); } );
+                       [this, topicName = string( topic ), message, now]( ServiceStoreResult result )
+        { applyTopicClaim( topicName, message, result, now ); } );
     }
 
-    void PushNotificationDispatcher::applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds nowMs )
+    void PushNotificationDispatcher::applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds now )
     {
         if ( result != ServiceStoreResult::Ok )
         {
@@ -390,10 +390,10 @@ namespace sw
             return;
         }
         ++_stats._topicClaimedCount;
-        (void)notifyTopic( topic, message, nowMs );
+        (void)notifyTopic( topic, message, now );
     }
 
-    void PushNotificationDispatcher::applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds nowMs )
+    void PushNotificationDispatcher::applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds now )
     {
         for ( PushDeviceRegistration& device : listDevice )
         {
@@ -404,27 +404,27 @@ namespace sw
             delivery._message       = message;
             delivery._device        = std::move( device );
             delivery._accountID     = accountID;
-            delivery._nextAttemptMs = nowMs.count();
-            sendDelivery( deliveryID, delivery, nowMs );
+            delivery._nextAttemptMs = now.count();
+            sendDelivery( deliveryID, delivery, now );
         }
     }
 
-    void PushNotificationDispatcher::sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds nowMs )
+    void PushNotificationDispatcher::sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds now )
     {
         delivery._bInFlight = SW_TRUE;
         ++_stats._sentCount;
         IPushNotificationProvider* pProvider = findProvider( delivery._device._providerID );
         if ( delivery._bTopic != SW_FALSE )
-            pProvider->sendToTopic( deliveryID, delivery._topic, delivery._message, nowMs );
+            pProvider->sendToTopic( deliveryID, delivery._topic, delivery._message, now );
         else
-            pProvider->send( deliveryID, delivery._device._token, delivery._device._locale, delivery._message, nowMs );
+            pProvider->send( deliveryID, delivery._device._token, delivery._device._locale, delivery._message, now );
     }
 
-    void PushNotificationDispatcher::update( UnixMilliseconds nowMs )
+    void PushNotificationDispatcher::update( UnixMilliseconds now )
     {
         for ( IPushNotificationProvider* pProvider : _listProvider )
         {
-            pProvider->update( nowMs );
+            pProvider->update( now );
             _listResultScratch.clear();
             (void)pProvider->pollResults( _listResultScratch );
             for ( const PushDeliveryResult& result : _listResultScratch )
@@ -463,7 +463,7 @@ namespace sw
                             delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( _settings._pushFirstBackoffMs );      // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
                         const Duration maxDelay = _settings._pushFirstBackoffMs * ( int64{ 1 } << ( _settings._pushMaxRetry - 1 ) ); // 상한은 마지막 시도의 대기다
                         const Duration backoff  = delivery._retryBackoff.takeDelay( maxDelay );
-                        delivery._nextAttemptMs = ( nowMs + ( result._retryAfter > backoff ? result._retryAfter : backoff ) ).count();
+                        delivery._nextAttemptMs = ( now + ( result._retryAfter > backoff ? result._retryAfter : backoff ) ).count();
                         break;
                     }
                     case PushDeliveryStatus::Rejected:
@@ -479,8 +479,8 @@ namespace sw
         }
         for ( auto& [deliveryID, delivery] : _mapDelivery ) // 백오프가 끝난 배달을 다시 보낸다
         {
-            if ( delivery._bInFlight == SW_FALSE && nowMs.count() >= delivery._nextAttemptMs )
-                sendDelivery( deliveryID, delivery, nowMs );
+            if ( delivery._bInFlight == SW_FALSE && now.count() >= delivery._nextAttemptMs )
+                sendDelivery( deliveryID, delivery, now );
         }
     }
 

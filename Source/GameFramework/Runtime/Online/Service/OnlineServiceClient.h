@@ -234,8 +234,8 @@ namespace sw
                                                        const OnlineServiceClientConfig& settings );
         void               shutdown();
 
-        /** @brief 자기 엔드포인트 모드에서는 전송, 엔드포인트, 요청 시한, 다시 연결을 돌립니다. 두 모드 모두 모은 요청의 시한을 봅니다. @p nowMs 는 단조 시각이라 벽시계 보정에 시한 · 백오프가 흔들리지 않습니다. */
-        void update( MonotonicMilliseconds nowMs );
+        /** @brief 자기 엔드포인트 모드에서는 전송, 엔드포인트, 요청 시한, 다시 연결을 돌립니다. 두 모드 모두 모은 요청의 시한을 봅니다. @p now 는 단조 시각이라 벽시계 보정에 시한 · 백오프가 흔들리지 않습니다. */
+        void update( MonotonicMilliseconds now );
 
         /** @brief 요청을 보내고 id 를 반환합니다. Hello 전이거나 세션 요청을 보류 중이면(세션 요청만) 모아 둡니다. id 는 콜백의 `_requestID` 와 같으며, 콜백은 정확히 한 번 불립니다. */
         uint64 sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, const OnlineResponseDelegate& onResponse );
@@ -286,7 +286,7 @@ namespace sw
             NetRequestOptions      _options{};
             OnlineResponseDelegate _onResponse{};
             uint64                 _requestID{ 0 };
-            MonotonicMilliseconds  _deadlineMs{ 0 };
+            MonotonicMilliseconds  _deadline{ 0 };
             MonotonicMilliseconds  _retryAtMs{ 0 };                      ///< 재시도 대기열(`_listRetryCall`)에서 다시 보낼 시각이다
             ExponentialBackoff     _retryBackoff{ Duration::zero(), 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
             int32                  _retryCount{ 0 };
@@ -337,7 +337,7 @@ namespace sw
         IStreamTransport*                  _pTransport;
         const QueuedCall*                  _pSendingCall; ///< `sendRequest` 가 즉시 실패를 부를 때의 대상
         StreamConnectionHandle             _connection;
-        MonotonicMilliseconds              _nowMs;
+        MonotonicMilliseconds              _now;
         MonotonicMilliseconds              _nextConnectMs;
         ExponentialBackoff                 _backoff;
         UnixMilliseconds                   _serverTime;

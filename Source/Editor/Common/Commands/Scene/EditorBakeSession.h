@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -32,8 +33,8 @@ namespace sw::editor
     class EditorBakeSession
     {
     public:
-        /// @brief 한 프레임에 베이크에 쓰는 시간(ms)입니다. 프레임 하나(16 ms)의 절반이라 에디터가 30 fps 밑으로 떨어지지 않는다.
-        static constexpr int64 kFrameBudgetMilliseconds = 8;
+        /// @brief 한 프레임에 베이크에 쓰는 시간입니다. 프레임 하나(16 ms)의 절반이라 에디터가 30 fps 밑으로 떨어지지 않는다.
+        static constexpr Duration kFrameBudget = Duration::fromMilliseconds( 8 );
 
         EditorBakeSession();
         /** @brief 돌던 중에 사라지면 편집 잠금을 풉니다(`_hold` 가 사라지며 푼다). */

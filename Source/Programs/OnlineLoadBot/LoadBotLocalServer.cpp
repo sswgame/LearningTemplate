@@ -29,10 +29,10 @@ namespace sw
             static constexpr uint16      kGameServerPort = 7777;
             static constexpr const utf8* kAccountKit     = "account";
             // 기동 때 넣는 전체 우편 — 봇 시나리오의 `mailbox_claim_all` 이 받을 첨부(원장 발행). 자산은 `LoadBot.online.json` 의 화폐 카탈로그에 있다.
-            static constexpr const utf8* kCampaignAsset      = "cur.gold";
-            static constexpr int64       kCampaignAmount     = 100;
-            static constexpr int64       kCampaignLeadMs     = 60000;   ///< 시작 시각을 조금 앞에 둔다 — 서버 시각과 같은 밀리초에 받을 수 없는 일이 없게
-            static constexpr int64       kCampaignLifetimeMs = 3600000; ///< 한 시간 — 남는 저장소(PostgreSQL)에 쌓이지 않게 짧게, 우편함 `_endedCampaignTTL` 이 치운다
+            static constexpr const utf8* kCampaignAsset    = "cur.gold";
+            static constexpr int64       kCampaignAmount   = 100;
+            static constexpr Duration    kCampaignLead     = Duration::fromSeconds( 60 );   ///< 시작 시각을 조금 앞에 둔다 — 서버 시각과 같은 밀리초에 받을 수 없는 일이 없게
+            static constexpr Duration    kCampaignLifetime = Duration::fromSeconds( 3600 ); ///< 한 시간 — 남는 저장소(PostgreSQL)에 쌓이지 않게 짧게, 우편함 `_endedCampaignTTL` 이 치운다
 
             /**
              * @brief @p run 을 저장소 스레드에 맡기고 완료(@p complete)가 불릴 때까지 완료를 거둡니다. 저장소는 일마다 완료를 정확히 한 번 부른다 — 시한 없이 기다려도 끝난다.
@@ -61,8 +61,8 @@ namespace sw
                 campaign._campaignID              = static_cast<uint64>( startMs.count() );
                 campaign._titleKey                = "loadbot.campaign";
                 campaign._senderName              = "loadbot";
-                campaign._start                   = startMs - kCampaignLeadMs;
-                campaign._end                     = startMs + kCampaignLifetimeMs;
+                campaign._start                   = startMs - kCampaignLead;
+                campaign._end                     = startMs + kCampaignLifetime;
                 ServiceMailAttachment& attachment = campaign._listAttachment.emplace_back();
                 attachment._assetID               = kCampaignAsset;
                 attachment._amount                = kCampaignAmount;
@@ -164,9 +164,9 @@ namespace sw
         _runtime->shutdown();
     }
 
-    void LoadBotLocalServer::update( UnixMilliseconds nowMs )
+    void LoadBotLocalServer::update( UnixMilliseconds now )
     {
-        _runtime->update( nowMs );
+        _runtime->update( now );
     }
 
     OnlineServiceHost& LoadBotLocalServer::getHost()

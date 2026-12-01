@@ -42,7 +42,7 @@ namespace sw
         , _pTransport{ nullptr }
         , _pSendingCall{ nullptr }
         , _connection{}
-        , _nowMs{ 0 }
+        , _now{ 0 }
         , _nextConnectMs{ 0 }
         , _backoff{ ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstBackoff ) }
         , _serverTime{ 0 }
@@ -187,25 +187,25 @@ namespace sw
         _state = OnlineClientState::Disconnected;
     }
 
-    void OnlineServiceClient::update( MonotonicMilliseconds nowMs )
+    void OnlineServiceClient::update( MonotonicMilliseconds now )
     {
         if ( _bInitialized == SW_FALSE )
             return;
-        _nowMs = nowMs;
+        _now = now;
         if ( _bSharedEndpoint == SW_FALSE )
         {
             if ( _settings._transportSettings._ioThreadCount == 0 )
                 (void)_pTransport->pollIO( 0 );
             (void)_pEndpoint->poll( *this );
             _pRequestClient->update();
-            if ( _state == OnlineClientState::Disconnected && nowMs >= _nextConnectMs )
+            if ( _state == OnlineClientState::Disconnected && now >= _nextConnectMs )
                 beginConnect();
         }
         updateRetries();
         // 모은 요청의 시한 — 맡긴 때부터 센다(연결을 기다리다 시한을 넘기면 DeadlineExceeded).
         for ( size_t index = 0; index < _listQueuedCall.size(); )
         {
-            if ( _listQueuedCall[index]._deadlineMs > nowMs )
+            if ( _listQueuedCall[index]._deadline > now )
             {
                 ++index;
                 continue;
@@ -228,7 +228,7 @@ namespace sw
             call._options._traceID = LogContext::getCurrent()._traceID; // Hello 전에 모았다 보내도 부른 쪽의 추적 id 로
         call._onResponse       = onResponse;
         call._requestID        = _requestIDAllocator.allocate();
-        call._deadlineMs       = _nowMs + options._timeout;
+        call._deadline         = _now + options._timeout;
         call._method           = method;
         call._kind             = options._kind;
         const uint64 requestID = call._requestID;
@@ -363,7 +363,7 @@ namespace sw
             return; // 다시 연결하지 않는다
         notifyServices( &OnlineClientService::onClientDisconnected );
         _state         = OnlineClientState::Disconnected;
-        _nextConnectMs = _nowMs + _backoff.takeDelay( _settings._maxBackoff );
+        _nextConnectMs = _now + _backoff.takeDelay( _settings._maxBackoff );
     }
 
     void OnlineServiceClient::sendHello()
@@ -385,7 +385,7 @@ namespace sw
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
         NetRequestOptions options = call._options;
-        options._timeout          = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadlineMs - _nowMs );
+        options._timeout          = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadline - _now );
         _pSendingCall             = &call;
         const uint64 netRequestID = _pRequestClient->sendRequest( _connection, call._method, call._bodyBytes.data(), static_cast<int32>( call._bodyBytes.size() ),
                                                                   options, SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onNetResponse, this ) );
@@ -446,7 +446,7 @@ namespace sw
         _connection = _pEndpoint->connect( _settings._serverAddress );
         _state      = _connection.isValid() ? OnlineClientState::Connecting : OnlineClientState::Disconnected;
         if ( _connection.isValid() == false )
-            _nextConnectMs = _nowMs + MathUtil::max( _backoff.getNextDelay(), _backoff.getFirstDelay() );
+            _nextConnectMs = _now + MathUtil::max( _backoff.getNextDelay(), _backoff.getFirstDelay() );
     }
 
     void OnlineServiceClient::onHelloResponse( const NetResponse& response )
@@ -525,11 +525,11 @@ namespace sw
             return false;
         if ( inoutCall._retryCount == 0 )
             inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
-        const MonotonicMilliseconds retryAtMs = _nowMs + inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
-        if ( retryAtMs >= inoutCall._deadlineMs )
+        const MonotonicMilliseconds retryAt = _now + inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
+        if ( retryAt >= inoutCall._deadline )
             return false; // 시한 안에 다시 할 수 없다 — 받은 답으로 끝낸다
         ++inoutCall._retryCount;
-        inoutCall._retryAtMs = retryAtMs;
+        inoutCall._retryAtMs = retryAt;
         _listRetryCall.push_back( std::move( inoutCall ) );
         return true;
     }
@@ -539,7 +539,7 @@ namespace sw
         bool bMoved = false;
         for ( size_t index = 0; index < _listRetryCall.size(); )
         {
-            if ( _listRetryCall[index]._retryAtMs > _nowMs )
+            if ( _listRetryCall[index]._retryAtMs > _now )
             {
                 ++index;
                 continue;

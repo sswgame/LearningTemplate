@@ -125,7 +125,7 @@ namespace sw
          * @brief 운영자가 건 쓰기의 감사 칸을 채웁니다 — 가드(`_pGuard`)와 감사 줄의 행위자 · 동작 · 대상 · 메모 · 시각입니다.
          * @details 라이브 운영 · 서버 디렉터리의 운영 요청마다 같은 여섯 줄을 적었다. 전후 상태(`_auditEntry._before` · `_after`)는 부르는 쪽이 이어서 적는다.
          */
-        void setOperatorAudit( const ServiceOperator& actor, string_view action, string_view subject, UnixMilliseconds nowMs, string_view memo = {} );
+        void setOperatorAudit( const ServiceOperator& actor, string_view action, string_view subject, UnixMilliseconds now, string_view memo = {} );
         /**
          * @brief 가드로 허락을 본 뒤 읽은 버전을 조건으로 쓰거나 지우고 감사 줄을 넣어 커밋합니다. 가드가 읽은 레코드(등급)도 같은 커밋의 조건이다.
          *        그사이 바뀌었으면 등급부터 다시 읽어 다시 한다(`ServiceCommitRunner`).

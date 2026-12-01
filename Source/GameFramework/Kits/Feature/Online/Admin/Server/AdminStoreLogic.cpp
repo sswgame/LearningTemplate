@@ -57,7 +57,7 @@ namespace sw
                 after.appendFormat( "method %#", static_cast<uint32>( command._method ) );
                 audit._after = string( after.view() );
                 audit._memo  = command._request._memo;
-                audit._time  = command._nowMs;
+                audit._time  = command._now;
                 ServiceAuditLog::commitRejection( connection, audit );
                 return finish( outReply, AdminServiceResult::fail( OnlineError::kForbidden ) );
             }
@@ -90,8 +90,8 @@ namespace sw
                 message._fundingHolder      = LedgerHolder::makeMint();
                 message._actorID            = command._adminID;
                 message._actorKind          = LedgerActorKind::Admin;
-                message._created            = command._nowMs;
-                message._expires            = command._nowMs + ServiceMailConstant::kDefaultRetention;
+                message._created            = command._now;
+                message._expires            = command._now + ServiceMailConstant::kDefaultRetention;
                 message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
                 message._idempotencyKey     = std::move( idempotencyKey );
                 return message;
@@ -114,7 +114,7 @@ namespace sw
                 transfer._reason     = bGrant ? "admin.grant" : ( bRefund ? "refund.revoke" : "admin.revoke" );
                 transfer._memo       = request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 transfer._pPolicy    = command._pPolicy;
-                transfer._time       = command._nowMs;
+                transfer._time       = command._now;
                 transfer._actorID    = command._adminID;
                 transfer._actorKind  = LedgerActorKind::Admin;
                 transfer._bAllowDebt = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
@@ -155,7 +155,7 @@ namespace sw
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
-                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && state._arrUntil[request._sanctionKind] > command._nowMs;
+                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && state._arrUntil[request._sanctionKind] > command._now;
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -217,7 +217,7 @@ namespace sw
                 const AdminRequest&      request = command._request;
                 ServiceReport            report;
                 const ServiceStoreResult staged = ServiceReportStore::stageResolve( connection, request._reportKey, request._reportStatus, command._adminID, request._memo,
-                                                                                    command._nowMs, inoutTransaction, report );
+                                                                                    command._now, inoutTransaction, report );
                 if ( staged == ServiceStoreResult::NotFound )
                     return AdminResult::NotFound;
                 if ( staged == ServiceStoreResult::Invalid )
@@ -235,7 +235,7 @@ namespace sw
             /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. */
             static bool isSanctionWithinLimit( const AdminCommand& command, AdminRole role )
             {
-                const int64 lengthMs = command._request._until.count() - command._nowMs.count();
+                const int64 lengthMs = command._request._until.count() - command._now.count();
                 if ( role >= AdminRole::Super || lengthMs <= 0 )
                     return true;
                 const int64 maxMs = role == AdminRole::Support ? command._sanctionLimit._supportMaxMs : command._sanctionLimit._operatorMaxMs;
@@ -292,7 +292,7 @@ namespace sw
                 audit._actor              = ServiceAuditLog::makeOperatorActor( command._adminID );
                 audit._subject            = makeSubject( request._accountID );
                 audit._memo               = request._memo;
-                audit._time               = command._nowMs;
+                audit._time               = command._now;
                 AdminServiceResult staged = AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 switch ( command._method )
                 {
@@ -469,7 +469,7 @@ namespace sw
 
 namespace sw
 {
-    ServiceStoreResult AdminStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
+    ServiceStoreResult AdminStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         ServiceTransaction transaction;
         transaction.erase( getRoleTable(), ServiceKeyUtil::makeHex64( accountID ) );
@@ -605,7 +605,7 @@ namespace sw
         } ) );
     }
 
-    AdminServiceResult AdminStoreLogic::seedRole( IServiceStoreConnection& connection, AccountID accountID, AdminRole role, UnixMilliseconds nowMs )
+    AdminServiceResult AdminStoreLogic::seedRole( IServiceStoreConnection& connection, AccountID accountID, AdminRole role, UnixMilliseconds now )
     {
         AdminRole current = AdminRole::None;
         uint64    version = 0;
@@ -620,8 +620,8 @@ namespace sw
         audit._action  = "admin.role";
         audit._subject = AdminStoreLogicInternal::makeSubject( accountID );
         audit._after   = toString( role );
-        audit._time    = nowMs;
-        ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( nowMs.count() ) );
+        audit._time    = now;
+        ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( now.count() ) );
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         return committed == ServiceStoreResult::Ok || committed == ServiceStoreResult::Conflict ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );
     }

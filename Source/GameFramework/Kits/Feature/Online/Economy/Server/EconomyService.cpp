@@ -37,7 +37,7 @@ namespace sw
             template <typename TMethod>
             static EconomyCall makeCall( const OnlineCallContext& context )
             {
-                EconomyCall call{ context._nowMs };
+                EconomyCall call{ context._now };
                 call._method         = TMethod::kID;
                 call._accountID      = context._accountID;
                 call._idempotencyKey = context._idempotencyKey;
@@ -84,7 +84,7 @@ namespace sw
         , _deliveryJob{}
         , _bLastAuditBalanced{ SW_FALSE }
         , _bRefundCursorsRestored{ SW_FALSE }
-        , _nowMs{ 0 }
+        , _now{ 0 }
     {
         setReady( false );
     }
@@ -208,24 +208,24 @@ namespace sw
         startCall( economyCall, call._callID );
     }
 
-    void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         _pHost = &host;
         (void)host;
-        update( nowMs );
+        update( now );
     }
 
-    void EconomyService::update( UnixMilliseconds nowMs )
+    void EconomyService::update( UnixMilliseconds now )
     {
-        _nowMs = nowMs;
+        _now = now;
         if ( _store.hasStore() == false )
             return;
         if ( _settings._pReceiptRegistry != nullptr )
-            _settings._pReceiptRegistry->update( nowMs );
+            _settings._pReceiptRegistry->update( now );
         pollReceipts();
         pollRefunds();
-        updateRefundCursors( nowMs );
-        updateDeliveries( nowMs );
+        updateRefundCursors( now );
+        updateDeliveries( now );
         _calls.publishPendingCount();
     }
 
@@ -240,13 +240,13 @@ namespace sw
     {
         if ( _settings._pReceiptRegistry == nullptr || _uniqueSetDeliveryInFlight.insert( task._recordKey ).second == false )
             return; // 이미 날아가는 중이다
-        if ( _settings._pReceiptRegistry->confirmDelivery( task, _nowMs ) )
+        if ( _settings._pReceiptRegistry->confirmDelivery( task, _now ) )
             return;
         _uniqueSetDeliveryInFlight.erase( task._recordKey );
         SW_LOG_WARNING_ID( "EconomyService.DeliveryStoreNotConfigured", "EconomyService: a delivery record belongs to store '%#' which this server does not have - it stays until a server with that store sends it", task._storeName.c_str() );
     }
 
-    void EconomyService::updateDeliveries( UnixMilliseconds nowMs )
+    void EconomyService::updateDeliveries( UnixMilliseconds now )
     {
         if ( _settings._pReceiptRegistry == nullptr || _settings._pReceiptRegistry->usesDeliveryConfirmation() == false )
             return;
@@ -263,7 +263,7 @@ namespace sw
                            [this, recordKey = serviceResult._recordKey]( ServiceStoreResult result, ServiceStoreCompletion completion )
             { completeDeliveryErase( recordKey, result, completion ); } );
         }
-        if ( _deliveryJob.tryStart( nowMs ) == false )
+        if ( _deliveryJob.tryStart( now ) == false )
             return;
         const int32 maxCount = _settings._deliveryScanMaxCount;
         _store.submit( [maxCount]( IServiceStoreConnection& connection )
@@ -286,9 +286,9 @@ namespace sw
         }
         for ( const ReceiptDeliveryTask& task : listTask )
         {
-            const bool bLate = _nowMs >= task._deadline - _settings._deliveryAlarmMarginMs;
+            const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMarginMs;
             if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
-                SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _nowMs.count() );
+                SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _now.count() );
             startDelivery( task );
         }
     }
@@ -299,7 +299,7 @@ namespace sw
             SW_LOG_WARNING_ID( "EconomyService.DeliveryEraseFailed", "EconomyService: the finished delivery record '%#' could not be erased", recordKey.c_str() );
     }
 
-    void EconomyService::updateRefundCursors( UnixMilliseconds nowMs )
+    void EconomyService::updateRefundCursors( UnixMilliseconds now )
     {
         if ( _settings._pReceiptRegistry == nullptr )
             return;
@@ -318,7 +318,7 @@ namespace sw
             }
             return;
         }
-        if ( _refundCursorJob.tryStart( nowMs ) == false )
+        if ( _refundCursorJob.tryStart( now ) == false )
             return;
         vector<EconomyRefundCursor> listCursor;
         for ( const IReceiptValidator* pValidator : _settings._pReceiptRegistry->getValidators() )
@@ -389,7 +389,7 @@ namespace sw
             return;
         }
         const AccountID                      accountID   = call._accountID;
-        const UnixMilliseconds               now         = call._nowMs;
+        const UnixMilliseconds               now         = call._now;
         const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;         // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
         const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
         switch ( methodIndex )
@@ -421,7 +421,7 @@ namespace sw
             case EconomyServiceInternal::kRedeemIndex:
             {
                 const uint64 ticket = _settings._pReceiptRegistry != nullptr
-                                        ? _settings._pReceiptRegistry->submitValidation( call._redeem._storeName, call._redeem._payload, accountID, call._nowMs )
+                                        ? _settings._pReceiptRegistry->submitValidation( call._redeem._storeName, call._redeem._payload, accountID, call._now )
                                         : 0;
                 if ( ticket == 0 )
                 {
@@ -482,7 +482,7 @@ namespace sw
             redeem._receipt                                  = std::move( result );
             redeem._pExternalLinks                           = _settings._pExternalLinks;
             redeem._accountID                                = receiptCall._accountID;
-            redeem._now                                      = _nowMs;
+            redeem._now                                      = _now;
             redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
             const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
@@ -512,7 +512,7 @@ namespace sw
         if ( _store.hasStore() == false || _auditJob.isRunning() )
             return; // 도는 중이면 그 검사가 끝나며 차지한 회차를 돌려준다
         _auditJob.request();
-        if ( _auditJob.tryStart( _nowMs ) == false )
+        if ( _auditJob.tryStart( _now ) == false )
             return;
         // 한 시점에서 읽는다 — 쪽마다 다른 시점이면 그사이 끼는 이동 때문에 분개와 잔액이 어긋나 보인다(거짓 불균형)
         _store.submitSnapshotRead( []( IServiceStoreConnection& connection )
@@ -601,7 +601,7 @@ namespace sw
         for ( ReceiptRefundNotification& notification : listNotification )
         {
             const CurrencyCatalog*          pCurrencies = _settings._pCurrencyCatalog;
-            const UnixMilliseconds          now         = _nowMs;
+            const UnixMilliseconds          now         = _now;
             const EconomyRefundRecoveryMode recovery    = _settings._refundRecovery;
             _store.submit( [pCurrencies, now, recovery, notification = std::move( notification )]( IServiceStoreConnection& connection )
             {

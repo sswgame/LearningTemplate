@@ -196,13 +196,13 @@ namespace sw
 
     bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
     {
-        const UnixMilliseconds nowMs = _now.load( std::memory_order_relaxed );
+        const UnixMilliseconds now = _now.load( std::memory_order_relaxed );
         ScopedLock<mutex>      lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
         for ( const MaintenanceWindow& window : _listWindow )
         {
-            if ( window.isActive( nowMs ) && window.allowsAccount( accountID ) == false )
+            if ( window.isActive( now ) && window.allowsAccount( accountID ) == false )
                 return false;
         }
         return true;
@@ -266,39 +266,39 @@ namespace sw
         _dependencies._pBus    = nullptr;
     }
 
-    void ServerDirectoryLogic::update( UnixMilliseconds nowMs )
+    void ServerDirectoryLogic::update( UnixMilliseconds now )
     {
-        _connectAdmission.setNow( nowMs );
+        _connectAdmission.setNow( now );
         if ( _store.hasStore() == false || _dependencies._pRouter == nullptr )
             return;
         for ( unique_ptr<ServerDirectoryReader>& reader : _listReader )
         {
-            reader->update( nowMs );
+            reader->update( now );
         }
-        if ( _reloadJob.tryStart( nowMs ) )
-            startReload( nowMs );
-        markStatusIfChanged( nowMs ); // 기간 경계(공지 시작과 끝, 점검 시작과 끝)는 다시 읽지 않아도 보이는 내용이 바뀐다
+        if ( _reloadJob.tryStart( now ) )
+            startReload( now );
+        markStatusIfChanged( now ); // 기간 경계(공지 시작과 끝, 점검 시작과 끝)는 다시 읽지 않아도 보이는 내용이 바뀐다
     }
 
-    bool ServerDirectoryLogic::loadNow( UnixMilliseconds nowMs, const Deadline& deadline )
+    bool ServerDirectoryLogic::loadNow( UnixMilliseconds now, const Deadline& deadline )
     {
-        _connectAdmission.setNow( nowMs );
-        if ( _store.hasStore() == false || _reloadJob.tryStart( nowMs ) == false )
+        _connectAdmission.setNow( now );
+        if ( _store.hasStore() == false || _reloadJob.tryStart( now ) == false )
             return false;
-        startReload( nowMs );
+        startReload( now );
         // 앞서 선 키트가 맡긴 일도 함께 거둔다. 완료는 틱과 같은 서비스 스레드(여기)에서 돈다
         return _dependencies._pStore->drain( deadline ) && _connectAdmission.isLoaded();
     }
 
-    void ServerDirectoryLogic::startReload( UnixMilliseconds nowMs )
+    void ServerDirectoryLogic::startReload( UnixMilliseconds now )
     {
         _store.submit( []( IServiceStoreConnection& connection )
         { return ServerDirectoryStoreRun::readTables( connection ); },
-                       [this, nowMs]( ServiceStoreRead<ServerDirectoryTables>& read )
-        { applyReload( std::move( read._value._listMaintenance ), std::move( read._value._listAnnouncement ), read.isOk(), nowMs ); } );
+                       [this, now]( ServiceStoreRead<ServerDirectoryTables>& read )
+        { applyReload( std::move( read._value._listMaintenance ), std::move( read._value._listAnnouncement ), read.isOk(), now ); } );
     }
 
-    void ServerDirectoryLogic::applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds nowMs )
+    void ServerDirectoryLogic::applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds now )
     {
         _reloadJob.finish();
         if ( bReadOk == false )
@@ -307,7 +307,7 @@ namespace sw
         _listAnnouncement = std::move( listAnnouncement );
         _connectAdmission.replaceWindows( _listMaintenance );
         VectorUtil::sort( _listAnnouncement, ServerDirectoryLogicInternal::AnnouncementOrder{} );
-        markStatusIfChanged( nowMs );
+        markStatusIfChanged( now );
     }
 
     void ServerDirectoryLogic::notifyChanged()
@@ -322,13 +322,13 @@ namespace sw
         return bChanged;
     }
 
-    uint64 ServerDirectoryLogic::computeVisibleHash( UnixMilliseconds nowMs ) const
+    uint64 ServerDirectoryLogic::computeVisibleHash( UnixMilliseconds now ) const
     {
         using Internal = ServerDirectoryLogicInternal;
         Hasher hasher;
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
-            if ( window.isActive( nowMs ) == false )
+            if ( window.isActive( now ) == false )
                 continue;
             Internal::addText( hasher, window._scope );
             Internal::addText( hasher, window._messageKey );
@@ -337,7 +337,7 @@ namespace sw
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
-            if ( announcement.isActive( nowMs ) == false )
+            if ( announcement.isActive( now ) == false )
                 continue;
             hasher.add( announcement._announcementID );
             Internal::addText( hasher, announcement._text );
@@ -349,9 +349,9 @@ namespace sw
         return hasher.finish();
     }
 
-    void ServerDirectoryLogic::markStatusIfChanged( UnixMilliseconds nowMs )
+    void ServerDirectoryLogic::markStatusIfChanged( UnixMilliseconds now )
     {
-        const uint64 hash = computeVisibleHash( nowMs );
+        const uint64 hash = computeVisibleHash( now );
         if ( hash == _lastVisibleHash )
             return;
         _lastVisibleHash = hash;
@@ -359,28 +359,28 @@ namespace sw
         ++_statusRevision;
     }
 
-    ServerDirectoryStatus ServerDirectoryLogic::makeStatus( UnixMilliseconds nowMs ) const
+    ServerDirectoryStatus ServerDirectoryLogic::makeStatus( UnixMilliseconds now ) const
     {
         ServerDirectoryStatus status;
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
-            if ( window.isActive( nowMs ) == false || static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
+            if ( window.isActive( now ) == false || static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
                 continue;
             status._listMaintenance.push_back( window.makeView() ); // 보이는 타입에는 허용 목록이 없다
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
-            if ( announcement.isActive( nowMs ) && static_cast<int32>( status._listAnnouncement.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
+            if ( announcement.isActive( now ) && static_cast<int32>( status._listAnnouncement.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
                 status._listAnnouncement.push_back( announcement );
         }
         return status;
     }
 
-    bool ServerDirectoryLogic::isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds nowMs, MaintenanceWindow* pOutWindow ) const
+    bool ServerDirectoryLogic::isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds now, MaintenanceWindow* pOutWindow ) const
     {
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
-            const bool bBlocks = window.isActive( nowMs ) && window.isApplicableTo( kind ) && window.allowsAccount( accountID ) == false;
+            const bool bBlocks = window.isActive( now ) && window.isApplicableTo( kind ) && window.allowsAccount( accountID ) == false;
             if ( bBlocks == false )
                 continue;
             if ( pOutWindow != nullptr )
@@ -390,21 +390,21 @@ namespace sw
         return false;
     }
 
-    ServerDirectoryServiceResult ServerDirectoryLogic::assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds nowMs, ServerAssignment& outAssignment )
+    ServerDirectoryServiceResult ServerDirectoryLogic::assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment )
     {
         outAssignment = ServerAssignment{};
         if ( findReader( request._kind ) == nullptr || ServerRecord::isValidName( request._region ) == false )
             return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
-        outAssignment = pickAssignment( accountID, request, nowMs );
+        outAssignment = pickAssignment( accountID, request, now );
         return outAssignment._result;
     }
 
-    ServerAssignment ServerDirectoryLogic::pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds nowMs )
+    ServerAssignment ServerDirectoryLogic::pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now )
     {
         ServerAssignment       assignment;
         ServerDirectoryReader* pReader = findReader( request._kind );
         MaintenanceWindow      window;
-        if ( isBlockedByMaintenance( request._kind, accountID, nowMs, &window ) )
+        if ( isBlockedByMaintenance( request._kind, accountID, now, &window ) )
         {
             assignment._result         = ServerDirectoryResult::Maintenance;
             assignment._maintenanceEnd = window._end;
@@ -415,7 +415,7 @@ namespace sw
         bool bAllowedDuringMaintenance = false;
         for ( const MaintenanceWindow& active : _listMaintenance )
         {
-            bAllowedDuringMaintenance = bAllowedDuringMaintenance || ( active.isActive( nowMs ) && active.isApplicableTo( request._kind ) );
+            bAllowedDuringMaintenance = bAllowedDuringMaintenance || ( active.isActive( now ) && active.isApplicableTo( request._kind ) );
         }
 
         ServerSelectionQuery query;
@@ -426,7 +426,7 @@ namespace sw
         query._stale               = _settings._staleMs;
         query._bIncludeMaintenance = bAllowedDuringMaintenance ? SW_TRUE : SW_FALSE;
         ServerStatus picked;
-        if ( pReader->pickServer( query, nowMs, picked ) == false )
+        if ( pReader->pickServer( query, now, picked ) == false )
         {
             assignment._result = ServerDirectoryResult::NoServer;
             return assignment;
@@ -438,14 +438,14 @@ namespace sw
         return assignment;
     }
 
-    ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view kind, UnixMilliseconds nowMs, vector<ServerListEntry>& outListEntry ) const
+    ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view kind, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const
     {
         const ServerDirectoryReader* pReader = findReader( kind );
         if ( pReader == nullptr )
             return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
-            const bool bStale      = Duration::fromMilliseconds( nowMs.count() - status._heartbeat.count() ) > _settings._staleMs;
+            const bool bStale      = now - status._heartbeat > _settings._staleMs;
             const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
             if ( bSkipServer )
                 continue;
@@ -472,7 +472,7 @@ namespace sw
         return nullptr;
     }
 
-    void ServerDirectoryLogic::setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag )
+    void ServerDirectoryLogic::setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidWindow( window ) == false )
@@ -489,11 +489,11 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/%#", window._scope );
-        pendingJob.setOperatorAudit( actor, "sd.maintenance.set", subject.view(), nowMs, memo );
+        pendingJob.setOperatorAudit( actor, "sd.maintenance.set", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag )
+    void ServerDirectoryLogic::clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( scope != MaintenanceWindow::kScopeAll && ServerRecord::isValidName( scope ) == false )
@@ -505,11 +505,11 @@ namespace sw
         pendingJob._change.erase( Internal::getMaintenanceTable(), scope );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/%#", scope );
-        pendingJob.setOperatorAudit( actor, "sd.maintenance.clear", subject.view(), nowMs, memo );
+        pendingJob.setOperatorAudit( actor, "sd.maintenance.clear", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& actor, UnixMilliseconds nowMs, uint64 requestTag )
+    void ServerDirectoryLogic::postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidAnnouncement( announcement ) == false )
@@ -527,7 +527,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/notice/%#", announcementKey );
-        pendingJob.setOperatorAudit( actor, "sd.notice.post", subject.view(), nowMs );
+        pendingJob.setOperatorAudit( actor, "sd.notice.post", subject.view(), now );
         pendingJob._auditEntry._after = announcement._text;
         submitWrite( std::move( pendingJob ), requestTag );
     }
@@ -551,7 +551,7 @@ namespace sw
         return rule;
     }
 
-    void ServerDirectoryLogic::removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds nowMs, uint64 requestTag )
+    void ServerDirectoryLogic::removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal                      = ServerDirectoryLogicInternal;
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcementID );
@@ -559,11 +559,11 @@ namespace sw
         pendingJob._change.erase( Internal::getAnnouncementTable(), announcementKey );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/notice/%#", announcementKey );
-        pendingJob.setOperatorAudit( actor, "sd.notice.remove", subject.view(), nowMs );
+        pendingJob.setOperatorAudit( actor, "sd.notice.remove", subject.view(), now );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag )
+    void ServerDirectoryLogic::setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         MaintenanceWindow window;
         window._listAllowedAccount = change._listAllowedAccount;
@@ -571,10 +571,10 @@ namespace sw
         window._messageKey         = change._messageKey;
         window._start              = change._start;
         window._end                = change._end;
-        setMaintenance( window, actor, memo, nowMs, requestTag );
+        setMaintenance( window, actor, memo, now, requestTag );
     }
 
-    void ServerDirectoryLogic::postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds nowMs, uint64 requestTag )
+    void ServerDirectoryLogic::postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )
     {
         ServiceAnnouncement announcement;
         announcement._text           = change._text;
@@ -583,7 +583,7 @@ namespace sw
         announcement._end            = change._end;
         announcement._priority       = change._priority;
         announcement._bLiteralText   = change._bLiteralText;
-        postAnnouncement( announcement, actor, nowMs, requestTag );
+        postAnnouncement( announcement, actor, now, requestTag );
     }
 
     void ServerDirectoryLogic::takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion )

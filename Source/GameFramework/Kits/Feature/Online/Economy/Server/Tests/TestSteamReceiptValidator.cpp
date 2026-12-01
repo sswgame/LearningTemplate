@@ -18,16 +18,14 @@ using namespace sw;
 namespace
 {
     /** @brief 2023-11-14T22:13:20 UTC 입니다. */
-    constexpr int64       kNowMs         = 1700000000000ll;
-    constexpr Duration    kPoll          = Duration::fromSeconds( 3600 );
-    constexpr Duration    kLookback      = Duration::fromSeconds( 7200 );
-    constexpr int64       kPollMs        = kPoll.toMilliseconds(); // 테스트 시계가 정수 밀리초라 시각 셈에만 쓴다
-    constexpr int64       kLookbackMs    = kLookback.toMilliseconds();
-    constexpr uint64      kBuyer         = 42;
-    constexpr uint64      kTicket        = 9;
-    constexpr const utf8* kOrder         = "1234";
-    constexpr const utf8* kEmptyReport   = R"({"response":{"result":"OK","params":{"orders":[]}}})";
-    constexpr const utf8* kFailureReport = R"({"response":{"result":"Failure","error":{"errorcode":1,"errordesc":"busy"}}})";
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr Duration         kPoll          = Duration::fromSeconds( 3600 );
+    constexpr Duration         kLookback      = Duration::fromSeconds( 7200 );
+    constexpr uint64           kBuyer         = 42;
+    constexpr uint64           kTicket        = 9;
+    constexpr const utf8*      kOrder         = "1234";
+    constexpr const utf8*      kEmptyReport   = R"({"response":{"result":"OK","params":{"orders":[]}}})";
+    constexpr const utf8*      kFailureReport = R"({"response":{"result":"Failure","error":{"errorcode":1,"errordesc":"busy"}}})";
 
     /** @brief 가짜 스팀 + 실제 HTTP 클라이언트 + 검증기입니다. 선언 순서가 수명이다 — 망이 전송들보다, 클라이언트가 검증기보다 오래 산다. */
     struct SteamFixture
@@ -44,7 +42,7 @@ namespace
         vector<string>                    _listReportTime{};
         int32                             _queryStatus{ HTTPConstant::kStatusOk };
         int32                             _reportStatus{ HTTPConstant::kStatusOk };
-        int64                             _nowMs{ kNowMs };
+        UnixMilliseconds                  _now{ kNow };
 
         /** @brief @p pBaseURL 이 있으면 그 주소로 묻습니다(없으면 가짜 스팀). */
         explicit SteamFixture( bool bSandbox = false, const utf8* pBaseURL = nullptr, ReceiptBuyerBinding binding = ReceiptBuyerBinding::None )
@@ -96,7 +94,7 @@ namespace
         {
             for ( int32 round = 0; round < 8; ++round )
             {
-                _pValidator->update( UnixMilliseconds{ _nowMs } );
+                _pValidator->update( _now );
                 _server.update();
             }
         }
@@ -108,7 +106,7 @@ namespace
             request._payload   = string( payload );
             request._accountID = kBuyer;
             request._ticket    = kTicket;
-            _pValidator->submitValidation( request, UnixMilliseconds{ _nowMs } );
+            _pValidator->submitValidation( request, _now );
         }
 
         /** @brief 영수증 하나를 맡기고 결과 하나를 받습니다. */
@@ -200,24 +198,24 @@ SW_TEST_CASE( SteamReceiptValidatorTest, StatusTable )
 /** @brief [SteamReceiptValidatorTest] 시각 읽기: `Z` 는 있어도 없어도 되고 쓰기와 왕복한다. 윤일 · 윤초 자리는 받는다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, ParseTimeAcceptsTheFormat )
 {
-    int64 unixMs = 0;
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-11-14T22:13:20Z", unixMs ) );
-    SW_EXPECT_EQUAL( kNowMs, unixMs );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-11-14T22:13:20", unixMs ) );
-    SW_EXPECT_EQUAL( kNowMs, unixMs );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "1970-01-01T00:00:00", unixMs ) );
-    SW_EXPECT_EQUAL( int64( 0 ), unixMs );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2024-02-29T00:00:00", unixMs ) );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-12-31T23:59:60", unixMs ) );
+    UnixMilliseconds parsed{};
+    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-11-14T22:13:20Z", parsed ) );
+    SW_EXPECT_TRUE( kNow == parsed );
+    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-11-14T22:13:20", parsed ) );
+    SW_EXPECT_TRUE( kNow == parsed );
+    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "1970-01-01T00:00:00", parsed ) );
+    SW_EXPECT_TRUE( UnixMilliseconds{} == parsed );
+    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2024-02-29T00:00:00", parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-12-31T23:59:60", parsed ) );
 
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( SteamReceiptValidator::formatTime( kNowMs ), unixMs ) );
-    SW_EXPECT_EQUAL( kNowMs, unixMs );
+    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( SteamReceiptValidator::formatTime( kNow ), parsed ) );
+    SW_EXPECT_TRUE( kNow == parsed );
 }
 
 /** @brief [SteamReceiptValidatorTest] 시각 읽기 거절: 모양 · 범위 밖 · 그 달에 없는 날 · 부호와 공백이 든 칸(`-1` 시가 범위 검사를 지나가던 결함). 틀리면 출력을 건드리지 않는다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, ParseTimeRejectsBadValues )
 {
-    constexpr int64 kUntouched = 77;
+    constexpr UnixMilliseconds kUntouched{ 77 };
     for ( const utf8* pText : {
               "",
               "Z",
@@ -246,20 +244,20 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ParseTimeRejectsBadValues )
               "99999-11-14T22:13:20",
           } )
     {
-        int64 unixMs = kUntouched;
-        SW_EXPECT_FALSE_MSG( SteamReceiptValidator::parseTime( pText, unixMs ), pText );
-        SW_EXPECT_EQUAL( kUntouched, unixMs );
+        UnixMilliseconds parsed = kUntouched;
+        SW_EXPECT_FALSE_MSG( SteamReceiptValidator::parseTime( pText, parsed ), pText );
+        SW_EXPECT_TRUE( kUntouched == parsed );
     }
 }
 
 /** @brief [SteamReceiptValidatorTest] 시각 쓰기: 초 단위 UTC 이고 1970 이전(보고서 구간이 뒤로 갈 때)도 날짜가 무너지지 않는다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, FormatTime )
 {
-    SW_EXPECT_EQUAL( string( "2023-11-14T22:13:20" ), SteamReceiptValidator::formatTime( kNowMs ) );
-    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidator::formatTime( 0 ) );
-    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidator::formatTime( 999 ) );
-    SW_EXPECT_EQUAL( string( "1969-12-31T23:59:59" ), SteamReceiptValidator::formatTime( -1000 ) );
-    SW_EXPECT_EQUAL( string( "2024-02-29T00:00:00" ), SteamReceiptValidator::formatTime( 1709164800000ll ) );
+    SW_EXPECT_EQUAL( string( "2023-11-14T22:13:20" ), SteamReceiptValidator::formatTime( kNow ) );
+    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ 999 } ) );
+    SW_EXPECT_EQUAL( string( "1969-12-31T23:59:59" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ -1000 } ) );
+    SW_EXPECT_EQUAL( string( "2024-02-29T00:00:00" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ 1709164800000ll } ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 주소: 설정이 샌드박스면 샌드박스 인터페이스를 부른다 */
@@ -273,7 +271,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, URLsPickTheInterface )
     {
         const SteamReceiptValidator validator( settings, pNoClient );
         SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), validator.makeQueryURL( kOrder ) );
-        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNowMs ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNow ) );
     }
     settings._bSandbox = SW_TRUE;
     const SteamReceiptValidator sandbox( settings, pNoClient );
@@ -309,7 +307,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, SucceededOrderIsValid )
     SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "200" ), result._listItem[1]._productID );
     SW_EXPECT_EQUAL( int64( 3 ), result._listItem[1]._quantity );
-    SW_EXPECT_EQUAL( kNowMs, result._purchaseTime.count() );
+    SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );
@@ -482,12 +480,12 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
     SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
     SW_EXPECT_EQUAL( string( "steam" ), listNotification[0]._storeName );
     SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refunded.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[0]._refunded.count() );
     SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::WholeOrder );
     SW_EXPECT_EQUAL( string( "3" ), listNotification[1]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refunded.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[1]._refunded.count() );
 
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 2 ), rig._listReportTime.size() );
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
@@ -501,7 +499,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportShapeIsChecked )
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
     rig._reportBody = R"({"response":{"result":"OK"}})";
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
     SW_EXPECT_EQUAL( size_t( 2 ), rig._listReportTime.size() );
@@ -514,36 +512,35 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FailedReportKeepsTheWindow )
     SW_EXPECT_LOG( "SteamReceiptValidator.SteamRefundReportNotOk" );
     SteamFixture rig;
     rig.poll(); // 첫 조회는 지금에서 겹침만큼 앞이다
-    const int64 firstMs = kNowMs;
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( firstMs - kLookbackMs ), rig._listReportTime[0] );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), rig._listReportTime[0] );
 
     // 실패 셋 — 다음 조회의 시작점이 그대로다.
     rig._reportBody = kFailureReport;
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     rig._reportBody = R"({"response":{"result":"OK")";
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     rig._reportBody   = kEmptyReport;
     rig._reportStatus = 500;
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     rig._reportStatus = HTTPConstant::kStatusOk;
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 5 ), rig._listReportTime.size() );
     for ( size_t index = 1; index < rig._listReportTime.size(); ++index )
     {
-        SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( firstMs - kLookbackMs ), rig._listReportTime[index] );
+        SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), rig._listReportTime[index] );
     }
 
     // 다섯째의 성공이 시작점을 옮긴다.
-    const int64 succeededMs = rig._nowMs;
-    rig._nowMs += kPollMs;
+    const UnixMilliseconds succeeded = rig._now;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 6 ), rig._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( succeededMs - kLookbackMs ), rig._listReportTime[5] );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( succeeded - kLookback ), rig._listReportTime[5] );
 }
 
 /** @brief [SteamReceiptValidatorTest] 조회 주기: 주기 전에는 묻지 않고, 앞 요청이 끝나기 전에는 주기가 지나도 겹쳐 보내지 않는다 */
@@ -551,15 +548,15 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ReportPollIntervalAndNoOverlap )
 {
     SteamFixture rig;
     rig.poll();
-    rig._nowMs += kPollMs - 1;
+    rig._now += kPoll - Duration::fromMilliseconds( 1 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._listReportTime.size() );
 
     // 답을 돌리지 않고(서버 멈춤) 주기를 두 번 넘긴다 — 날아가는 요청은 하나다.
-    rig._nowMs += 1;
-    rig._pValidator->update( UnixMilliseconds{ rig._nowMs } );
-    rig._nowMs += kPollMs;
-    rig._pValidator->update( UnixMilliseconds{ rig._nowMs } );
+    rig._now += Duration::fromMilliseconds( 1 );
+    rig._pValidator->update( rig._now );
+    rig._now += kPoll;
+    rig._pValidator->update( rig._now );
     SW_EXPECT_EQUAL( 1, rig._client.getPendingCount() );
 }
 
@@ -572,7 +569,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FullReportWithoutTimesKeepsTheWindow )
     rig.poll();
     SW_EXPECT_EQUAL( static_cast<size_t>( SteamReceiptValidator::kReportMaxResults ), rig.takeRefunds().size() );
 
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listReportTime.size() );
     SW_EXPECT_EQUAL( rig._listReportTime[0], rig._listReportTime[1] );
@@ -583,24 +580,24 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FullReportContinuesFromTheLastTime )
 {
     SteamFixture rig;
     rig._reportBody = SteamBodyTestUtil::makeFullReport( R"(,"time":"2023-11-14T22:13:20Z")" );
-    rig._pValidator->update( UnixMilliseconds{ rig._nowMs } );
+    rig._pValidator->update( rig._now );
     rig._server.update();
     for ( int32 round = 0; round < 16; ++round )
     {
         // 첫 답이 나간 뒤에 답을 바꿔 둔다 — 잇는 조회는 빈 보고를 받아 끝난다.
         if ( rig._listReportTime.size() == 1 )
             rig._reportBody = kEmptyReport;
-        rig._pValidator->update( UnixMilliseconds{ rig._nowMs } );
+        rig._pValidator->update( rig._now );
         rig._server.update();
     }
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNowMs - kLookbackMs ), rig._listReportTime[0] );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNowMs ), rig._listReportTime[1] ); // 겹침 없이 그 시각부터
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), rig._listReportTime[0] );
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow ), rig._listReportTime[1] ); // 겹침 없이 그 시각부터
 
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNowMs - kLookbackMs ), rig._listReportTime[2] ); // 구간의 기준은 첫 조회의 시작 시각이다
+    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), rig._listReportTime[2] ); // 구간의 기준은 첫 조회의 시작 시각이다
 }
 
 /** @brief [SteamReceiptValidatorTest] 회수하지 못한 환불을 잊으면 겹친 조회가 다시 알린다 — 겹침 거름이 회수할 기회를 없애지 않게 한다 */
@@ -610,12 +607,12 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ForgottenRefundIsReportedAgain )
     rig._reportBody = R"({"response":{"result":"OK","params":{"orders":[{"orderid":"1","status":"Refunded"}]}}})";
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
 
     rig._pValidator->removeRefund( ReceiptRefundNotification::makeWholeOrder( "steam", "1", UnixMilliseconds{} ) );
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );
 }
@@ -639,7 +636,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, PartialRefundReportsTheRefundedItems )
     rig._reportBody = R"({"response":{"result":"OK","params":{"orders":[
         {"orderid":"5","status":"PartialRefund","items":[{"itemid":"100","qty":2,"itemstatus":"Refunded"},{"itemid":"200","qty":1,"itemstatus":"Chargedback"}]}
     ]}}})";
-    rig._nowMs += kPollMs;
+    rig._now += kPoll;
     rig.poll();
     listNotification = rig.takeRefunds();
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
@@ -680,7 +677,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     SW_EXPECT_EQUAL( string( kOrder ), listResult[0]._transactionID );
 
     const size_t reportCount = rig._listReportTime.size();
-    rig._nowMs += kPollMs * 2;
+    rig._now += kPoll * 2;
     rig.poll();
     SW_EXPECT_EQUAL( reportCount, rig._listReportTime.size() );
 }

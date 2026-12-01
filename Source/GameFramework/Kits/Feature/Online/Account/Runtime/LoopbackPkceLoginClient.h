@@ -62,8 +62,8 @@ namespace sw
                                        const vector<PkceLoginProviderConfig>& listProviderSettings, Duration redirectRequestTimeout );
         void               shutdown();
 
-        uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs ) override;
-        void   update( MonotonicMilliseconds nowMs ) override;
+        uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now ) override;
+        void   update( MonotonicMilliseconds now ) override;
         int32  pollResults( vector<PlatformLoginClientResult>& outListResult ) override;
 
         HTTPClient& getHTTPClient() { return _httpClient; }
@@ -80,7 +80,7 @@ namespace sw
             string                _state{};
             string                _nonce{};
             uint64                _requestID{ 0 };
-            MonotonicMilliseconds _deadlineMs{ 0 };
+            MonotonicMilliseconds _deadline{ 0 };
         };
 
         const PkceLoginProviderConfig* findSettings( string_view provider ) const;
@@ -99,7 +99,7 @@ namespace sw
         EventBuffer<PlatformLoginClientResult>          _resultBuffer;
         INetSecurityProvider*                           _pProvider;
         IExternalBrowser*                               _pBrowser;
-        MonotonicMilliseconds                           _nowMs;
+        MonotonicMilliseconds                           _now;
         IDAllocator<uint64>                             _requestIDAllocator;
     };
 } // namespace sw

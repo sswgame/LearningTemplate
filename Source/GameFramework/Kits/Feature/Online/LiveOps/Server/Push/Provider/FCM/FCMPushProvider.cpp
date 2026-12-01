@@ -135,21 +135,21 @@ namespace sw
         return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected; // 401 · 403 과 그 밖의 4xx 는 다시 보내지 않는다
     }
 
-    Duration FCMPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds nowMs )
+    Duration FCMPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        const Duration retryAfter = response.getRetryAfter( nowMs );
+        const Duration retryAfter = response.getRetryAfter( now );
         if ( retryAfter > Duration::zero() )
             return retryAfter;
         return response.getKind() == HTTPResponseKind::RateLimited ? FCMPushProviderInternal::kQuotaMinimumRetry : Duration::zero();
     }
 
-    void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         (void)locale; // 문구는 현지화 키라 기기가 푼다
-        queueSend( deliveryID, makeMessageJSON( deviceToken, {}, message ), nowMs );
+        queueSend( deliveryID, makeMessageJSON( deviceToken, {}, message ), now );
     }
 
-    void FCMPushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    void FCMPushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         if ( isValidTopic( topic ) == false )
         {
@@ -157,28 +157,27 @@ namespace sw
             complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }
-        queueSend( deliveryID, makeMessageJSON( {}, topic, message ), nowMs );
+        queueSend( deliveryID, makeMessageJSON( {}, topic, message ), now );
     }
 
-    void FCMPushProvider::queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds nowMs )
+    void FCMPushProvider::queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds now )
     {
         SecretBuffer bodyBytes;
         bodyBytes.append( bodyJSON );
-        StringUtil::wipeSecret( bodyJSON );  // 기기 토큰이 든 글 — 지우는 버퍼로 옮긴 뒤 지운다
-        const UnixMilliseconds now{ nowMs }; // 서버 루프의 nowMs 는 유닉스 밀리초다 — 서명 토큰의 iat · exp 가 된다
+        StringUtil::wipeSecret( bodyJSON ); // 기기 토큰이 든 글 — 지우는 버퍼로 옮긴 뒤 지운다
         if ( _tokenSource.hasValidToken( now ) )
         {
-            submitSend( deliveryID, bodyBytes, nowMs );
+            submitSend( deliveryID, bodyBytes, now );
             return;
         }
         Waiting& waiting    = _listWaiting.emplace_back();
         waiting._deliveryID = deliveryID;
         waiting._bodyBytes  = std::move( bodyBytes );
         if ( _tokenSource.request( now ) == false )
-            flushWaiting( ServiceAccountTokenSource::ResponseResult::Rejected, nowMs ); // 서명하지 못했다 — 키가 틀렸다
+            flushWaiting( ServiceAccountTokenSource::ResponseResult::Rejected, now ); // 서명하지 못했다 — 키가 틀렸다
     }
 
-    void FCMPushProvider::submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds /*nowMs*/ )
+    void FCMPushProvider::submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds /*now*/ )
     {
         if ( _sendURL.empty() )
         {
@@ -195,20 +194,20 @@ namespace sw
         _mapRequestToDelivery[_pHTTPClient->submitRequest( request )] = deliveryID;
     }
 
-    void FCMPushProvider::flushWaiting( ServiceAccountTokenSource::ResponseResult serviceResult, UnixMilliseconds nowMs )
+    void FCMPushProvider::flushWaiting( ServiceAccountTokenSource::ResponseResult serviceResult, UnixMilliseconds now )
     {
         vector<Waiting> listWaiting;
         listWaiting.swap( _listWaiting );
         for ( const Waiting& waiting : listWaiting )
         {
             if ( serviceResult == ServiceAccountTokenSource::ResponseResult::Granted )
-                submitSend( waiting._deliveryID, waiting._bodyBytes, nowMs );
+                submitSend( waiting._deliveryID, waiting._bodyBytes, now );
             else
                 complete( waiting._deliveryID, serviceResult == ServiceAccountTokenSource::ResponseResult::Retryable ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected );
         }
     }
 
-    void FCMPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds nowMs )
+    void FCMPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now )
     {
         if ( response.getKind() == HTTPResponseKind::Denied )
         {
@@ -216,7 +215,7 @@ namespace sw
             _tokenSource.invalidate();
             SW_LOG_WARNING_ID( "FcmPushProvider.FCMRejectedAccessToken", "FCM rejected the access token (status %#) - it will be requested again", response.getStatusCode() );
         }
-        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, nowMs ) );
+        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, now ) );
     }
 
     void FCMPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter )
@@ -224,17 +223,17 @@ namespace sw
         _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } );
     }
 
-    void FCMPushProvider::update( UnixMilliseconds nowMs )
+    void FCMPushProvider::update( UnixMilliseconds now )
     {
         _pHTTPClient->update();
         vector<HTTPClientResponse> listResponse;
         (void)_pHTTPClient->pollResponses( listResponse );
         for ( const HTTPClientResponse& response : listResponse )
         {
-            const ServiceAccountTokenSource::ResponseResult serviceResult = _tokenSource.handleResponse( response, nowMs );
+            const ServiceAccountTokenSource::ResponseResult serviceResult = _tokenSource.handleResponse( response, now );
             if ( serviceResult != ServiceAccountTokenSource::ResponseResult::None )
             {
-                flushWaiting( serviceResult, nowMs );
+                flushWaiting( serviceResult, now );
                 continue;
             }
             const auto requestIt = _mapRequestToDelivery.find( response._requestID );
@@ -242,7 +241,7 @@ namespace sw
                 continue;
             const uint64 deliveryID = requestIt->second;
             _mapRequestToDelivery.erase( requestIt );
-            finishSend( deliveryID, response, nowMs );
+            finishSend( deliveryID, response, now );
         }
     }
 

@@ -14,9 +14,9 @@
 
 namespace
 {
-    constexpr uint64 kSender    = 11;
-    constexpr uint64 kRecipient = 22;
-    constexpr int64  kNowMs     = 1700000000000ll;
+    constexpr uint64               kSender    = 11;
+    constexpr uint64               kRecipient = 22;
+    constexpr sw::UnixMilliseconds kNow{ 1700000000000ll };
 
     sw::ServiceMailMessage makeReward( sw::string_view idempotencyKey, int64 amount )
     {
@@ -26,7 +26,7 @@ namespace
         message._idempotencyKey     = sw::string( idempotencyKey );
         message._fundingHolder      = sw::LedgerHolder::makeMint();
         message._recipientAccountID = kRecipient;
-        message._created            = sw::UnixMilliseconds{ kNowMs };
+        message._created            = kNow;
         return message;
     }
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
     SW_REQUIRE_TRUE( database.readRecord( sw::ServiceMail::getSentTable(), "0000000000000016/reward.sent.ttl", sent ) == sw::ServiceStoreResult::Ok );
     sw::UnixMilliseconds sentTime{};
     SW_EXPECT_TRUE( sw::ServiceMail::readSentTimeMs( sent, sentTime ) );
-    SW_EXPECT_EQUAL( kNowMs, sentTime.count() );
+    SW_EXPECT_EQUAL( kNow.count(), sentTime.count() );
 
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" ); // 쓸기가 깨진 기록을 읽을 때 표가 남기는 손상 오류다
     sw::ServiceTransaction broken;                                  // 값이 우편 키 모양이 아닌 기록은 시각을 읽지 못해 지우지 않는다
@@ -159,14 +159,14 @@ SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
 
     sw::ServiceTTLRule        rule = sw::ServiceMail::makeSentTTLRule( sw::Duration::fromMilliseconds( kRetentionMs ) ); // 운영과 같은 TTL 색인 규칙
     sw::ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, sw::UnixMilliseconds{ kNowMs + kRetentionMs - 1 }, 64, 64, report ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + sw::Duration::fromMilliseconds( kRetentionMs - 1 ), 64, 64, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, database.countRecords( sw::ServiceMail::getSentTable() ) );
     sw::string again;
     SW_REQUIRE_TRUE( send( database, reward, again, bReplayed ) == sw::LedgerResult::Ok );
     SW_EXPECT_TRUE( bReplayed ); // 보존 기간 안이라 재생이다
 
     rule._cursor.clear();
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, sw::UnixMilliseconds{ kNowMs + kRetentionMs }, 64, 64, report ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + sw::Duration::fromMilliseconds( kRetentionMs ), 64, 64, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceMail::getSentTable() ) ); // 깨진 기록만 남는다
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceMail::getMailTable() ) ); // 우편은 TTL 규칙이 아니라 우편함 정리가 지운다

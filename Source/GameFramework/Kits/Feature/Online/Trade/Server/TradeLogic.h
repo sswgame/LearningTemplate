@@ -67,18 +67,18 @@ namespace sw
         void initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicConfig& settings );
         void shutdown();
         /** @brief 이 서버가 연 열린 거래를 모두 닫습니다. 기동할 때 한 번 부르며 닫힌 거래는 `pollUpdates` 로 회수합니다. 저장소 실패 · 충돌로 다 닫지 못하면 `update` 가 다시 합니다. */
-        void recoverOwnedTrades( UnixMilliseconds nowMs );
+        void recoverOwnedTrades( UnixMilliseconds now );
 
-        void invite( AccountID fromID, AccountID toID, UnixMilliseconds nowMs, uint64 requestTag );
-        void respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds nowMs, uint64 requestTag );
-        void setOffer( AccountID actorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds nowMs, uint64 requestTag );
-        void lock( AccountID actorID, uint64 tradeID, UnixMilliseconds nowMs, uint64 requestTag );
-        void confirm( AccountID actorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds nowMs, uint64 requestTag );
-        void cancel( AccountID actorID, uint64 tradeID, UnixMilliseconds nowMs, uint64 requestTag );
+        void invite( AccountID fromID, AccountID toID, UnixMilliseconds now, uint64 requestTag );
+        void respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds now, uint64 requestTag );
+        void setOffer( AccountID actorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag );
+        void lock( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
+        void confirm( AccountID actorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag );
+        void cancel( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
         /** @brief 계정이 떠나거나 제재됐을 때 부릅니다. 그 계정의 열린 거래를 닫으며 완료는 없고 변경만 발생합니다. */
-        void closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds nowMs );
+        void closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds now );
         /** @brief 아는 거래의 시한을 확인합니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         void takeCompletions( vector<TradeCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void pollUpdates( vector<TradeSnapshot>& outListUpdate ) { _updateBuffer.moveAllTo( outListUpdate ); }
@@ -90,14 +90,14 @@ namespace sw
         const TradeLogicConfig& getSettings() const { return _settings; }
 
     private:
-        static TradeCallInput makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds nowMs );
+        static TradeCallInput makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds now );
         /** @brief 거래 일 하나를 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
         void submitCall( TradeCallInput&& input );
         /** @brief 저장소 일의 완료입니다. */
         void applyCompletion( TradeCompletion&& completion, const vector<TradeSnapshot>& listChanged );
         /** @brief 시한 처리가 저장소 실패로 졌습니다. 시한을 다시 넣는다. */
-        void retryExpiry( uint64 tradeID, UnixMilliseconds nowMs );
-        void submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds nowMs, uint64 requestTag );
+        void retryExpiry( uint64 tradeID, UnixMilliseconds now );
+        void submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag );
         void trackTrade( const TradeSnapshot& snapshot );
 
     private:

@@ -50,7 +50,7 @@ namespace sw
         void handleCall( OnlineServerCall<TradeMethod::Cancel> call, const OnlineCallContext& context, const TradeIDRequest& request );
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
 
     protected:
@@ -62,7 +62,7 @@ namespace sw
         {
             uint64           _callID{ 0 };
             AccountID        _accountID{ kInvalidAccountID };
-            UnixMilliseconds _nowMs{ 0 };
+            UnixMilliseconds _now{ 0 };
         };
 
         /** @brief 이름 찾기가 답한 신청입니다. 다음 서비스 틱에 초대로 잇는다. */
@@ -89,6 +89,6 @@ namespace sw
         const IAccountDirectory*                    _pDirectory;
         IBalanceChangedListener*                    _pBalanceNotification; ///< 정산 잔액을 두 당사자의 지갑에 알린다(`setBalanceNotification`)
         AccountPresenceTracker                      _presenceFinds;        ///< 상대 이름 찾기 · 다른 서버로의 알림(서버 여러 대일 때만 묶인다)
-        UnixMilliseconds                            _nowMs;
+        UnixMilliseconds                            _now;
     };
 } // namespace sw

@@ -141,7 +141,7 @@ namespace sw
         {
             _accessToken = SecretText( token ); // 덮을 때 앞 토큰을 지운다
             StringUtil::wipeSecret( token );
-            _expires = now + expiresInSec * constant::time::kMillisecondsPerSecond;
+            _expires = now + Duration::fromSeconds( expiresInSec );
             return ResponseResult::Granted;
         }
         SW_LOG_WARNING_ID( "ServiceAccountTokenSource.AccessTokenRequestService", "The access token request of service account '%#' failed (status %#)", _credentials._clientEmail.c_str(), response.getStatusCode() );

@@ -15,9 +15,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kNowMs               = 1700000000000ll;
-    constexpr AccountID kAccount             = 42;
-    constexpr int32     kMaxDevicePerAccount = 10; ///< 서버 설정 `_pushMaxDevicePerAccount` 와 같은 값
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kAccount             = 42;
+    constexpr int32            kMaxDevicePerAccount = 10; ///< 서버 설정 `_pushMaxDevicePerAccount` 와 같은 값
 
     /** @brief 서버 설정과 같은 운영 값을 든 발송기 설정입니다. */
     LiveOpsKitConfig makePushSettings()
@@ -39,14 +39,14 @@ namespace
         MemoryServiceStore         _store;
         FakePushProvider           _provider;
         PushNotificationDispatcher _dispatcher;
-        int64                      _nowMs;
+        UnixMilliseconds           _now;
 
         explicit DispatcherFixture( const LiveOpsKitConfig& settings = makePushSettings() )
             : _database{}
             , _store{ &_database }
             , _provider{}
             , _dispatcher{}
-            , _nowMs{ kNowMs }
+            , _now{ kNow }
         {
             SW_EXPECT_TRUE( _dispatcher.initialize( &_store, settings ) );
             SW_EXPECT_TRUE( _dispatcher.registerProvider( &_provider ) );
@@ -59,20 +59,20 @@ namespace
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
-                _dispatcher.update( UnixMilliseconds{ _nowMs } );
+                _dispatcher.update( _now );
             }
             while ( _store.pollCompletions() > 0 )
             {
             }
         }
 
-        void addDevice( string_view token, int64 registeredMs = kNowMs, AccountID accountID = kAccount, string_view providerID = "fake" )
+        void addDevice( string_view token, UnixMilliseconds registered = kNow, AccountID accountID = kAccount, string_view providerID = "fake" )
         {
             PushDeviceRegistration registration;
             registration._providerID   = string( providerID );
             registration._token        = string( token );
             registration._locale       = "ko-KR";
-            registration._registeredMs = registeredMs;
+            registration._registeredMs = registered.count();
             _dispatcher.registerDevice( accountID, registration, 0 );
             poll();
         }
@@ -81,7 +81,7 @@ namespace
         {
             PushNotificationMessage message;
             message._titleKey = "title.key";
-            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ _nowMs } ) );
+            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, _now ) );
             poll();
         }
 
@@ -101,8 +101,8 @@ SW_TEST_CASE( PushDispatcherTest, DeliversToEveryDevice )
     DispatcherFixture rig;
     rig.addDevice( "a" );
     rig.addDevice( "b" );
-    rig.addDevice( "c", kNowMs, kAccount, "other" );
-    rig.addDevice( "d", kNowMs, kAccount + 1 );
+    rig.addDevice( "c", kNow, kAccount, "other" );
+    rig.addDevice( "d", kNow, kAccount + 1 );
     rig.notify();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._deliveredCount );
@@ -134,24 +134,25 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
     rig.notify();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
 
-    const int64 firstBackoffMs = makePushSettings()._pushFirstBackoffMs.toMilliseconds(); // 수동 시각(밀리초)에 더한다
-    size_t      expectedSent   = 1;
-    int64       minimumMs      = 0; // 첫 대기는 [0, 첫 지연], 그다음은 [지연/2, 지연]
-    for ( int64 maximumMs : { firstBackoffMs, firstBackoffMs, firstBackoffMs * 2, firstBackoffMs * 4 } )
+    const Duration firstBackoff = makePushSettings()._pushFirstBackoffMs;
+    const Duration kOneTick     = Duration::fromMilliseconds( 1 );
+    size_t         expectedSent = 1;
+    Duration       minimum      = Duration::zero(); // 첫 대기는 [0, 첫 지연], 그다음은 [지연/2, 지연]
+    for ( Duration maximum : { firstBackoff, firstBackoff, firstBackoff * 2, firstBackoff * 4 } )
     {
-        if ( minimumMs > 0 )
+        if ( minimum > Duration::zero() )
         {
-            rig._nowMs += minimumMs - 1;
+            rig._now += minimum - kOneTick;
             rig.poll();
             SW_EXPECT_EQUAL( expectedSent, rig._provider.getSent().size() ); // 백오프 전이다
-            rig._nowMs += maximumMs - ( minimumMs - 1 );
+            rig._now += maximum - ( minimum - kOneTick );
         }
         else
-            rig._nowMs += maximumMs;
+            rig._now += maximum;
         rig.poll();
         ++expectedSent;
         SW_EXPECT_EQUAL( expectedSent, rig._provider.getSent().size() );
-        minimumMs = expectedSent == 2 ? firstBackoffMs / 2 : minimumMs * 2;
+        minimum = expectedSent == 2 ? firstBackoff / 2 : minimum * 2;
     }
     rig.poll();
     SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._droppedCount );
@@ -169,10 +170,10 @@ SW_TEST_CASE( PushDispatcherTest, RateLimitedHonorsTheProviderDelay )
     rig.addDevice( "a" );
     rig._provider.scriptResult( "a", PushDeliveryStatus::RateLimited, 1, sw::Duration::fromSeconds( 60 ) );
     rig.notify();
-    rig._nowMs += 59999;
+    rig._now += Duration::fromMilliseconds( 59999 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
-    rig._nowMs += 1;
+    rig._now += Duration::fromMilliseconds( 1 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._deliveredCount );
@@ -187,7 +188,7 @@ SW_TEST_CASE( PushDispatcherTest, RejectedIsDroppedOnce )
     rig.addDevice( "a" );
     rig._provider.scriptResult( "a", PushDeliveryStatus::Rejected );
     rig.notify();
-    rig._nowMs += 100000;
+    rig._now += Duration::fromMilliseconds( 100000 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._droppedCount );
@@ -203,10 +204,10 @@ SW_TEST_CASE( PushDispatcherTest, AccountBurstIsLimited )
     DispatcherFixture rig( settings );
     rig.addDevice( "a" );
     PushNotificationMessage message;
-    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._nowMs } ) );
-    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._nowMs } ) );
-    SW_EXPECT_FALSE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._nowMs } ) );
-    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ rig._nowMs } ) ); // 다른 계정은 따로 센다
+    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
+    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
+    SW_EXPECT_FALSE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
+    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ rig._now } ) ); // 다른 계정은 따로 센다
     rig.poll();
     SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._rateLimitedCount );
     SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
@@ -220,10 +221,10 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitEvictsTheOldest )
     {
         fixed_string<constant::buffer::kMax16> token;
         formatstring( token.data(), token.capacity(), "t%#", index );
-        rig.addDevice( token.view(), kNowMs + index );
+        rig.addDevice( token.view(), kNow + Duration::fromMilliseconds( index ) );
     }
-    rig.addDevice( "t5", kNowMs + 5 ); // 덮어쓰기 — 밀어내지 않는다
-    rig.addDevice( "new", kNowMs + 100 );
+    rig.addDevice( "t5", kNow + Duration::fromMilliseconds( 5 ) ); // 덮어쓰기 — 밀어내지 않는다
+    rig.addDevice( "new", kNow + Duration::fromMilliseconds( 100 ) );
     rig.notify();
     const vector<FakePushProvider::SentRecord>& listSent = rig._provider.getSent();
     SW_EXPECT_EQUAL( static_cast<size_t>( kMaxDevicePerAccount ), listSent.size() );
@@ -284,9 +285,9 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
 {
     DispatcherFixture             rig;
     const PushNotificationMessage message;
-    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._nowMs } );
-    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._nowMs } );
-    rig._dispatcher.notifyTopicOnce( "BAD KEY", "news", message, UnixMilliseconds{ rig._nowMs } );
+    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( "BAD KEY", "news", message, UnixMilliseconds{ rig._now } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( string( "news" ), rig._provider.getSent()[0]._topic );
@@ -294,9 +295,9 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
     SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._topicSkippedCount );
 
     rig._provider.scriptResult( "again", PushDeliveryStatus::Transient );
-    SW_EXPECT_EQUAL( 1, rig._dispatcher.notifyTopic( "again", message, UnixMilliseconds{ rig._nowMs } ) );
+    SW_EXPECT_EQUAL( 1, rig._dispatcher.notifyTopic( "again", message, UnixMilliseconds{ rig._now } ) );
     rig.poll();
-    rig._nowMs += 1000;
+    rig._now += Duration::fromMilliseconds( 1000 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 3 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
@@ -308,19 +309,19 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
     DispatcherFixture                        rig;
     const PushNotificationMessage            message;
     StringBuilder<constant::buffer::kMax128> claimKeyBuilder;
-    claimKeyBuilder.appendFormat( "event.1/%#/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( kNowMs ) ), ServiceKeyUtil::makeHex64( 7 ) );
+    claimKeyBuilder.appendFormat( "event.1/%#/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( kNow.count() ) ), ServiceKeyUtil::makeHex64( 7 ) );
     const string claimKey( claimKeyBuilder.view() );
-    rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._nowMs } );
-    rig._dispatcher.notifyTopicOnce( "event.2", "news", message, UnixMilliseconds{ rig._nowMs } );
+    rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( "event.2", "news", message, UnixMilliseconds{ rig._now } );
     rig.poll();
     const hashed_string claimTable{ "liveops_push" };
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( claimTable ) );
 
     ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, rig._database.countRecords( claimTable ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( claimTable ) );
 }
@@ -330,9 +331,9 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
 {
     // 기기는 등록 길로 넣는다 — 지우기가 레코드를 풀어 역색인 키를 찾으므로, 손으로 쓴 바이트는 깨진 레코드다
     DispatcherFixture rig;
-    rig.addDevice( "token-a", kNowMs, 7 );
-    rig.addDevice( "token-b", kNowMs, 7 );
-    rig.addDevice( "token-c", kNowMs, 8 );
+    rig.addDevice( "token-a", kNow, 7 );
+    rig.addDevice( "token-b", kNow, 7 );
+    rig.addDevice( "token-c", kNow, 8 );
     SW_REQUIRE_TRUE( PushNotificationDispatcher::eraseAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> listRecord;
     SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
@@ -346,7 +347,7 @@ SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
 {
     DispatcherFixture rig;
     rig.addDevice( "shared" );
-    rig.addDevice( "shared", kNowMs, kAccount + 1 );
+    rig.addDevice( "shared", kNow, kAccount + 1 );
     rig.notify(); // kAccount 앞 알림
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
     vector<ServiceRecord> listRecord;
@@ -384,9 +385,9 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitComesFromSettings )
     LiveOpsKitConfig settings         = makePushSettings();
     settings._pushMaxDevicePerAccount = 2;
     DispatcherFixture rig( settings );
-    rig.addDevice( "first", kNowMs );
-    rig.addDevice( "second", kNowMs + 1 );
-    rig.addDevice( "third", kNowMs + 2 );
+    rig.addDevice( "first", kNow );
+    rig.addDevice( "second", kNow + Duration::fromMilliseconds( 1 ) );
+    rig.addDevice( "third", kNow + Duration::fromMilliseconds( 2 ) );
     rig.notify();
     const vector<FakePushProvider::SentRecord>& listSent = rig._provider.getSent();
     SW_EXPECT_EQUAL( size_t( 2 ), listSent.size() );

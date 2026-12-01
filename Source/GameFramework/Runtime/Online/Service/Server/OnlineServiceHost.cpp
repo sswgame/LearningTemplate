@@ -233,9 +233,9 @@ namespace sw
         , _listHandleScratch{}
         , _pServerBus{}
         , _listenerTransport{}
-        , _nowMs{ 0 }
+        , _now{ 0 }
         , _busSubscriptionIDAllocator{}
-        , _nextHelloSweepMs{ 0 }
+        , _nextHelloSweep{}
         , _schemaHash{ 0 }
         , _bInitialized{ SW_FALSE }
     {
@@ -383,11 +383,11 @@ namespace sw
         return true;
     }
 
-    void OnlineServiceHost::update( UnixMilliseconds nowMs )
+    void OnlineServiceHost::update( UnixMilliseconds now )
     {
         if ( _bInitialized == SW_FALSE )
             return;
-        _nowMs = nowMs;
+        _now = now;
         if ( _settings._transportSettings._ioThreadCount == 0 )
             (void)_listenerTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );
@@ -407,7 +407,7 @@ namespace sw
             (void)_settings._pServiceStore->pollCompletions(); // 끝난 저장 일의 complete 가 맡긴 서비스를 부른다 — 서비스 틱보다 먼저
         for ( IOnlineServerService* pService : _listService )
         {
-            pService->onServiceTick( *this, nowMs );
+            pService->onServiceTick( *this, now );
         }
     }
 
@@ -560,7 +560,7 @@ namespace sw
         ConnectionState& connection = _mapConnection[handle.packed()];
         connection                  = ConnectionState{};
         connection._remoteKey       = OnlineServiceHostInternal::makeRemoteKey( remote );
-        connection._openedMs        = _nowMs.count();
+        connection._opened          = _now;
         connection._bAdminListener  = _listenerTransport->isAdminConnection( handle ) ? SW_TRUE : SW_FALSE;
         // 주소마다 동시 연결 상한 — 전송의 `_maxConnections` 는 전체 상한이라 한 주소가 슬롯을 다 잡을 수 있다. 닫힘(`onEndpointClosed`)이 수를 되돌린다.
         const int32 remoteCount = ++_mapRemoteConnectionCount[connection._remoteKey];
@@ -574,13 +574,13 @@ namespace sw
     void OnlineServiceHost::closeExpiredHelloConnections()
     {
         // Hello 를 끝내지 않은 연결은 짧은 기한 안에 닫는다 — 전송의 쉼 시한(60 초)까지 슬롯을 잡아 두는 열기만 하는 연결을 막는다.
-        if ( _nowMs.count() < _nextHelloSweepMs )
+        if ( _now < _nextHelloSweep )
             return;
-        _nextHelloSweepMs = ( _nowMs + OnlineServiceHostInternal::kHelloSweepInterval ).count();
+        _nextHelloSweep = _now + OnlineServiceHostInternal::kHelloSweepInterval;
         _listHandleScratch.clear();
         for ( auto& [packed, connection] : _mapConnection )
         {
-            const bool bExpired = connection._bHelloDone == SW_FALSE && connection._bClosing == SW_FALSE && Duration::fromMilliseconds( _nowMs.count() - connection._openedMs ) > _settings._helloTimeout;
+            const bool bExpired = connection._bHelloDone == SW_FALSE && connection._bClosing == SW_FALSE && _now - connection._opened > _settings._helloTimeout;
             if ( bExpired == false )
                 continue;
             connection._bClosing = SW_TRUE;
@@ -647,8 +647,8 @@ namespace sw
         }
         // 도배 제한 — 로그인했으면 계정마다, 아니면 주소마다.
         Duration   retryAfter;
-        const bool bAllowed = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _nowMs, retryAfter )
-                                                                         : _remoteBucket.tryConsume( connection._remoteKey, _nowMs, retryAfter );
+        const bool bAllowed = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _now, retryAfter )
+                                                                         : _remoteBucket.tryConsume( connection._remoteKey, _now, retryAfter );
         if ( bAllowed == false )
         {
             BitWriter detail;
@@ -659,7 +659,7 @@ namespace sw
         if ( method == OnlineHostMethod::kPing )
         {
             BitWriter body;
-            body.writeVarInt( _nowMs.count() );
+            body.writeVarInt( _now.count() );
             (void)respondOk( context._token, body, NetResponseRetention::Keep ); // 핑은 멱등 키 없이 온다
             return;
         }
@@ -682,7 +682,7 @@ namespace sw
         callContext._accountID      = connection._accountID;
         callContext._remoteKey      = connection._remoteKey;
         callContext._traceID        = context._traceID;
-        callContext._nowMs          = _nowMs;
+        callContext._now            = _now;
         callContext._method         = method;
         BitReader        body( context._pBody, context._bodySize );
         ScopedLogContext scope( LogContext{ callContext._traceID, callContext._accountID } ); // 서비스가 맡긴 저장소 일까지 같은 꼬리표
@@ -713,7 +713,7 @@ namespace sw
         connection._bHelloDone = SW_TRUE;
         BitWriter answer;
         answer.writeVarUint( _settings._pRemoteConfig != nullptr ? _settings._pRemoteConfig->getSnapshotHash() : 0 );
-        answer.writeVarInt( _nowMs.count() );
+        answer.writeVarInt( _now.count() );
         (void)respondOk( context._token, answer, NetResponseRetention::Keep ); // Hello 는 멱등 키 없이 온다
     }
 

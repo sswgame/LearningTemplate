@@ -270,7 +270,7 @@ namespace sw
         return {};
     }
 
-    expected<void> SQLMigrationRunner::apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds nowMs )
+    expected<void> SQLMigrationRunner::apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now )
     {
         const SQLDialect& dialect = connection.getDialect();
         // PostgreSQL 의 `CREATE TABLE IF NOT EXISTS` 는 서버 둘이 동시에 돌면 진 쪽이 고유 키 위반(23505)을 받는다 - 다른 서버가 방금 만든 것이므로 있는 것이다(아래 락이 그 다음을 줄 세운다).
@@ -361,7 +361,7 @@ namespace sw
                 return unexpected( error );
             }
             const SQLValue arrParam[] = { SQLValue::makeInt64( migration._version ), SQLValue::makeText( migration._name ), SQLValue::makeText( checksum ),
-                                          SQLValue::makeInt64( nowMs.count() ) };
+                                          SQLValue::makeInt64( now.count() ) };
             if ( connection.execute( SQLMigrationRunnerInternal::kInsertHistorySQL, arrParam, 4, nullptr ) != SQLResult::Ok )
             {
                 const Error error{ ErrorKind::ExternalFailure, "cannot record a migration", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다

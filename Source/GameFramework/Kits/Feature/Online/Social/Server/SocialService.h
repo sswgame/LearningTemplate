@@ -67,7 +67,7 @@ namespace sw
         void handleCall( OnlineServerCall<SocialMethod::GuildRevokeWithdrawal> call, const OnlineCallContext& context, const GuildWithdrawalGrantRequest& request );
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;

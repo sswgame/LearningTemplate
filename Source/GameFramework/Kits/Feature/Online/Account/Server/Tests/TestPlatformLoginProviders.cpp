@@ -24,9 +24,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64       kNowMs    = 1700000000000ll;
-    constexpr const utf8* kIssuer   = "https://issuer.test";
-    constexpr const utf8* kClientID = "game-client";
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr const utf8*      kIssuer   = "https://issuer.test";
+    constexpr const utf8*      kClientID = "game-client";
 
     /** @brief 가짜 제공자 서버 하나(경로마다 상태 · 몸)와 HTTP 클라이언트 둘(JWKS 용, 애플 교환 · 철회 용)입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
     struct ProviderHTTPFixture
@@ -101,20 +101,20 @@ namespace
         }
 
         /** @brief 제공자와 서버를 번갈아 돌려 왕복을 끝냅니다. */
-        void poll( IPlatformLoginProvider& provider, int64 nowMs = kNowMs )
+        void poll( IPlatformLoginProvider& provider, UnixMilliseconds now = kNow )
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                provider.update( UnixMilliseconds{ nowMs } );
+                provider.update( now );
                 _server.update();
             }
         }
 
         /** @brief 티켓 하나를 확인하고 결과 하나를 받습니다. */
-        PlatformLoginVerification verify( IPlatformLoginProvider& provider, string_view ticket, int64 nowMs = kNowMs )
+        PlatformLoginVerification verify( IPlatformLoginProvider& provider, string_view ticket, UnixMilliseconds now = kNow )
         {
-            const uint64 verificationID = provider.submitVerification( SecretBytes( ticket.data(), ticket.size() ), UnixMilliseconds{ nowMs } );
-            poll( provider, nowMs );
+            const uint64 verificationID = provider.submitVerification( SecretBytes( ticket.data(), ticket.size() ), now );
+            poll( provider, now );
             vector<PlatformLoginVerification> listVerification;
             (void)provider.pollVerifications( listVerification );
             SW_EXPECT_EQUAL( size_t( 1 ), listVerification.size() );
@@ -153,7 +153,7 @@ namespace
         string _subject{ "player-7" };
         string _nonce{};
         string _name{};
-        int64  _expiresAtSec{ kNowMs / 1000 + 3600 };
+        int64  _expiresAtSec{ kNow.toSeconds() + 3600 };
     };
 
     struct PlatformLoginProviderTestUtil
@@ -287,7 +287,7 @@ SW_TEST_CASE( OidcLoginProviderTest, RejectsClaimsThatDoNotMatch )
     otherAudienceTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( rig, otherAudience ) );
     SW_EXPECT_TRUE( rig.verify( provider, otherAudienceTicket.view() )._bRejected == SW_TRUE );
     TokenClaims expired   = withNonce;
-    expired._expiresAtSec = kNowMs / 1000 - 3600;
+    expired._expiresAtSec = kNow.toSeconds() - 3600;
     StringBuilder<constant::buffer::kMax2048> expiredTicket;
     expiredTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( rig, expired ) );
     SW_EXPECT_TRUE( rig.verify( provider, expiredTicket.view() )._bRejected == SW_TRUE );
@@ -536,7 +536,7 @@ namespace
 
         PlatformLoginRevocation revoke( string_view linkSecret )
         {
-            const uint64 revocationID = _pProvider->submitRevocation( linkSecret, UnixMilliseconds{ kNowMs } );
+            const uint64 revocationID = _pProvider->submitRevocation( linkSecret, kNow );
             _http.poll( *_pProvider );
             vector<PlatformLoginRevocation> listRevocation;
             (void)_pProvider->pollRevocations( listRevocation );
@@ -582,7 +582,7 @@ SW_TEST_CASE( AppleLoginProviderTest, SplitsTheTicket )
 SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
 {
     AppleFixture rig;
-    const string secret = rig._pProvider->makeClientSecret( UnixMilliseconds{ kNowMs } );
+    const string secret = rig._pProvider->makeClientSecret( kNow );
     SW_REQUIRE_FALSE( secret.empty() );
     JWTUnverified token;
     SW_REQUIRE_TRUE( token.parse( secret ) );
@@ -603,17 +603,17 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_EXPECT_TRUE( claims->findText( "iss", issuer ) && issuer == "TEAM123" );
     SW_EXPECT_TRUE( claims->findText( "sub", subject ) && subject == "com.example.game" );
     SW_EXPECT_TRUE( claims->hasAudience( "https://appleid.apple.com" ) );
-    SW_EXPECT_TRUE( claims->findInteger( "iat", issuedAt ) && issuedAt == kNowMs / 1000 );
-    SW_EXPECT_TRUE( claims->findInteger( "exp", expiresAt ) && expiresAt == kNowMs / 1000 + 24 * 3600 );
+    SW_EXPECT_TRUE( claims->findInteger( "iat", issuedAt ) && issuedAt == kNow.toSeconds() );
+    SW_EXPECT_TRUE( claims->findInteger( "exp", expiresAt ) && expiresAt == kNow.toSeconds() + 24 * 3600 );
 
     const int64 kHourMs = 3600 * 1000;
-    SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( UnixMilliseconds{ kNowMs + 22 * kHourMs } ) ); // 아직 23 시간 전이다
-    SW_EXPECT_NOT_EQUAL( secret, rig._pProvider->makeClientSecret( UnixMilliseconds{ kNowMs + 23 * kHourMs } ) );
+    SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + Duration::fromMilliseconds( 22 * kHourMs ) ) ); // 아직 23 시간 전이다
+    SW_EXPECT_NOT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + Duration::fromMilliseconds( 23 * kHourMs ) ) );
 
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     SW_EXPECT_LOG( "AppleLoginProvider.CouldNotSignClient" );
     AppleLoginProvider unreadableKey( rig._settings, SecretText( "not a PEM key" ), &rig._http._security, &rig._http._client, &rig._http._appleClient );
-    SW_EXPECT_TRUE( unreadableKey.makeClientSecret( UnixMilliseconds{ kNowMs } ).empty() );
+    SW_EXPECT_TRUE( unreadableKey.makeClientSecret( kNow ).empty() );
 }
 
 /** @brief [AppleLoginProviderTest] ID 토큰을 확인한 뒤 인가 코드를 `POST /auth/token`(grant_type=authorization_code)으로 바꿔 refresh token 을 연동 비밀로 싣는다 */
@@ -635,7 +635,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ExchangesTheCodeForALinkSecret )
     SW_EXPECT_EQUAL( string( "com.example.game" ), TestUtil::findForm( *pExchange, "client_id" ) );
     SW_EXPECT_EQUAL( string( "code-9" ), TestUtil::findForm( *pExchange, "code" ) );
     SW_EXPECT_EQUAL( string( "authorization_code" ), TestUtil::findForm( *pExchange, "grant_type" ) );
-    SW_EXPECT_EQUAL( rig._pProvider->makeClientSecret( UnixMilliseconds{ kNowMs } ), TestUtil::findForm( *pExchange, "client_secret" ) );
+    SW_EXPECT_EQUAL( rig._pProvider->makeClientSecret( kNow ), TestUtil::findForm( *pExchange, "client_secret" ) );
 }
 
 /** @brief [AppleLoginProviderTest] 교환이 실패해도 로그인은 성공이고 연동 비밀만 없다. 인가 코드가 없으면 교환하지 않고, ID 토큰이 틀리면 교환하지 않고 거절이다 */

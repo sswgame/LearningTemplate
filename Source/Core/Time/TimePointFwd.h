@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    /** @brief 유닉스 시계(UTC) 태그입니다. 서버 루프의 `nowMs` 와 `WallClock` 이 이 시계다. */
+    /** @brief 유닉스 시계(UTC) 태그입니다. 서버 루프의 `now` 와 `WallClock` 이 이 시계다. */
     struct UnixClockTag;
     /** @brief 단조 시계 태그입니다. 기준점이 없어 두 시각의 차이나 같은 시계로 만든 만료 시각과의 비교로만 쓴다. */
     struct MonotonicClockTag;
@@ -18,7 +18,7 @@ namespace sw
     template <typename TClockTag, int64 kTickNanoseconds>
     class TimePoint;
 
-    /** @brief 유닉스 시각(UTC, 밀리초)입니다. 서버 루프의 `nowMs` 와 `WallClock` 이 이 시각입니다. */
+    /** @brief 유닉스 시각(UTC, 밀리초)입니다. 서버 루프의 `now` 와 `WallClock` 이 이 시각입니다. */
     using UnixMilliseconds = TimePoint<UnixClockTag, constant::time::kNanosecondsPerMillisecond>;
     /** @brief 단조 시각(밀리초)입니다. 기준점이 없어 두 시각의 차이나 같은 시계로 만든 만료 시각과의 비교로만 씁니다. */
     using MonotonicMilliseconds = TimePoint<MonotonicClockTag, constant::time::kNanosecondsPerMillisecond>;

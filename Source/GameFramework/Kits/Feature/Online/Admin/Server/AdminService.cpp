@@ -57,15 +57,15 @@ namespace sw
         _store.bindStore( nullptr );
     }
 
-    void AdminService::submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs, ReplyDelegate onReply )
+    void AdminService::submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, ReplyDelegate onReply )
     {
-        startCall( _localCalls.open( onReply ), adminID, method, request, idempotencyKey, nowMs );
+        startCall( _localCalls.open( onReply ), adminID, method, request, idempotencyKey, now );
     }
 
-    void AdminService::startCall( uint64 callID, AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs )
+    void AdminService::startCall( uint64 callID, AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now )
     {
         AdminCallRecord record;
-        record._nowMs    = nowMs; // 요청의 시각은 필수 인자다 — 마지막 틱 시각으로 메우지 않는다
+        record._now      = now; // 요청의 시각은 필수 인자다 — 마지막 틱 시각으로 메우지 않는다
         record._targetID = request._accountID;
         record._adminID  = adminID;
         record._method   = method;
@@ -82,7 +82,7 @@ namespace sw
         command._adminID       = adminID;
         command._keyHigh       = idempotencyKey.getHigh();
         command._keyLow        = idempotencyKey.getLow();
-        command._nowMs         = nowMs;
+        command._now           = now;
         command._method        = method;
 
         AdminServiceResult refused{ AdminResult::Ok };
@@ -106,28 +106,28 @@ namespace sw
         { completeCall( callID, done._serviceResult, done._reply ); } );
     }
 
-    void AdminService::seedRole( AccountID accountID, AdminRole role, UnixMilliseconds nowMs )
+    void AdminService::seedRole( AccountID accountID, AdminRole role, UnixMilliseconds now )
     {
         const bool bInvalidSeed = _store.hasStore() == false || accountID == kInvalidAccountID || role == AdminRole::None || role >= AdminRole::Count;
         if ( bInvalidSeed )
             return;
-        _store.submit( [accountID, role, nowMs]( IServiceStoreConnection& connection )
-        { return AdminStoreLogic::seedRole( connection, accountID, role, nowMs ); },
+        _store.submit( [accountID, role, now]( IServiceStoreConnection& connection )
+        { return AdminStoreLogic::seedRole( connection, accountID, role, now ); },
                        [this]( AdminServiceResult result, ServiceStoreCompletion completion )
         { completeSeed( result, completion ); } );
     }
 
-    void AdminService::update( UnixMilliseconds nowMs )
+    void AdminService::update( UnixMilliseconds now )
     {
-        (void)nowMs; // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
+        (void)now; // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
         pollForwardedCompletions();
         _calls.publishPendingCount();
     }
 
-    void AdminService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void AdminService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         (void)host;
-        update( nowMs );
+        update( now );
     }
 
     void AdminService::completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply )
@@ -147,7 +147,7 @@ namespace sw
         if ( bRevoke && _settings._pSessionControl != nullptr )
         {
             const string_view reasonCode = inoutReply._sanction._reasonCode.empty() ? string_view( "sanction.suspended" ) : string_view( inoutReply._sanction._reasonCode );
-            _settings._pSessionControl->revokeAccountSessions( pending._targetID, reasonCode, pending._nowMs );
+            _settings._pSessionControl->revokeAccountSessions( pending._targetID, reasonCode, pending._now );
         }
         const bool bForwardToDirectory = AdminMethod::isDirectoryMethod( pending._method ) && serviceResult == AdminResult::Ok;
         if ( bForwardToDirectory )
@@ -201,12 +201,12 @@ namespace sw
                 change._messageKey         = request._messageKey;
                 change._start              = request._start;
                 change._end                = request._end;
-                pControl->setMaintenance( change, actor, request._memo, pending._nowMs, callID );
+                pControl->setMaintenance( change, actor, request._memo, pending._now, callID );
                 return true;
             }
             case AdminMethod::ClearMaintenance::kID:
             {
-                pControl->clearMaintenance( request._scope, actor, request._memo, pending._nowMs, callID );
+                pControl->clearMaintenance( request._scope, actor, request._memo, pending._now, callID );
                 return true;
             }
             case AdminMethod::PostAnnouncement::kID:
@@ -218,12 +218,12 @@ namespace sw
                 change._end            = request._end;
                 change._priority       = request._priority;
                 change._bLiteralText   = request._bLiteralText;
-                pControl->postAnnouncement( change, actor, pending._nowMs, callID );
+                pControl->postAnnouncement( change, actor, pending._now, callID );
                 return true;
             }
             case AdminMethod::RemoveAnnouncement::kID:
             {
-                pControl->removeAnnouncement( request._announcementID, actor, pending._nowMs, callID );
+                pControl->removeAnnouncement( request._announcementID, actor, pending._now, callID );
                 return true;
             }
             default:
@@ -258,9 +258,9 @@ namespace sw
         // 등급 확인을 쓰는 저장 일 안에서 다시 한다 — 앞 일(AdminStoreLogic::execute)의 확인과 쓰기 사이에 강등되면 쓰기 커밋이 진다.
         const ServiceOperator actor{ pending._adminID, AdminStoreLogic::makeRoleGuard( pending._adminID, AdminProtocol::getRequiredRole( pending._method, request._sanctionKind ) ) };
         if ( pending._method == AdminMethod::PutLiveEvent::kID )
-            pControl->putEventJSON( request._eventJSON, actor, request._memo, pending._nowMs, callID );
+            pControl->putEventJSON( request._eventJSON, actor, request._memo, pending._now, callID );
         else
-            pControl->removeEvent( request._eventID, actor, request._memo, pending._nowMs, callID );
+            pControl->removeEvent( request._eventID, actor, request._memo, pending._now, callID );
         return true;
     }
 

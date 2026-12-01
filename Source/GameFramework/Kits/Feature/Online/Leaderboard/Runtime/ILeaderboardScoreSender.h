@@ -37,6 +37,6 @@ namespace sw
          * @param idempotencyKey 판 하나의 제출마다 하나(`NetIdempotencyKey::create`) — Sum · Latest 보드가 같은 제출을 두 번 세지 않게 한다. 비면 맡기지 않습니다.
          * @return 등록하지 않은 보드면 UnknownBoard, 계정 · 키가 비었으면 NotAllowed 이고 아무것도 맡기지 않습니다.
          */
-        [[nodiscard]] virtual LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs ) = 0;
+        [[nodiscard]] virtual LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now ) = 0;
     };
 } // namespace sw

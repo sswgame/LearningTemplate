@@ -64,7 +64,7 @@ namespace sw
         Memory::wipe( _arrMasterKey, kMasterKeySize );
     }
 
-    bool LoginTicketAuthority::issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, int64 expiresAtMs, NetGameTicket& outTicket ) const
+    bool LoginTicketAuthority::issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const
     {
         if ( _pCrypto == nullptr )
             return false;
@@ -72,7 +72,7 @@ namespace sw
         uint8*        pBody = ticket._arrToken;
         ByteOrderCodec::writeUint64( pBody + 0, accountID );
         ByteOrderCodec::writeUint64( pBody + 8, sessionID );
-        ByteOrderCodec::writeUint64( pBody + 16, static_cast<uint64>( expiresAtMs ) );
+        ByteOrderCodec::writeUint64( pBody + 16, static_cast<uint64>( expiresAt.count() ) );
         ByteOrderCodec::writeUint64( pBody + 24, LoginTicketAuthorityInternal::computeServerHash( serverID ) );
         if ( _pCrypto->fillRandom( pBody + LoginTicketAuthorityInternal::kNonceOffset, LoginTicketAuthorityInternal::kNonceSize ) == false )
             return false;
@@ -80,7 +80,7 @@ namespace sw
         if ( computeTag( pBody, arrTag ) == false || computeSecret( pBody, ticket._secret.reveal() ) == false )
             return false;
         Memory::copy( pBody + NetGameTicket::kBodySize, arrTag, NetGameTicket::kTagSize );
-        ticket._expiresAt = UnixMilliseconds{ expiresAtMs };
+        ticket._expiresAt = expiresAt;
         outTicket         = ticket;
         return true;
     }

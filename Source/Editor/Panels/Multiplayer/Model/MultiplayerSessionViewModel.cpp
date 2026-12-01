@@ -151,7 +151,7 @@ namespace sw::editor
                     outReply = "no multiplayer session is running";
                     return true;
                 }
-                pSession->updateUntil( static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond, [&]()
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
                 { return pSession->getConnectedClientCount() >= clientCount; } );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount );

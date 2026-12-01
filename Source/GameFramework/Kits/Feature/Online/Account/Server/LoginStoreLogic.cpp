@@ -114,13 +114,13 @@ namespace sw
             using SessionRecord = LoginSessionRecord;
 
             /** @brief 세션을 지금 쓸 수 있는지 판정합니다. 쓸 수 없으면 그 이유를 결과로 반환합니다. */
-            static LoginServiceResult evaluateSession( const SessionRecord& session, UnixMilliseconds nowMs )
+            static LoginServiceResult evaluateSession( const SessionRecord& session, UnixMilliseconds now )
             {
                 if ( session._revokeReason != LoginRevokeReason::None )
                     return LoginResult::Revoked;
-                if ( nowMs >= session._expiresAt )
+                if ( now >= session._expiresAt )
                     return LoginResult::Expired;
-                if ( session._resumeDeadline != UnixMilliseconds{} && nowMs >= session._resumeDeadline )
+                if ( session._resumeDeadline != UnixMilliseconds{} && now >= session._resumeDeadline )
                     return LoginResult::Expired;
                 return LoginResult::Ok;
             }
@@ -365,23 +365,23 @@ namespace sw
                 return identity;
             }
 
-            static void fillGrantIdentity( uint64 accountID, const ProfileRecord& profile, const LoginSessionToken& token, int64 expiresAtMs, uint64 replacedSessionID,
+            static void fillGrantIdentity( uint64 accountID, const ProfileRecord& profile, const LoginSessionToken& token, UnixMilliseconds expiresAt, uint64 replacedSessionID,
                                            LoginGrant& outGrant )
             {
                 outGrant._identity          = makeIdentity( accountID, profile );
                 outGrant._token             = token;
-                outGrant._expiresAt         = UnixMilliseconds{ expiresAtMs };
+                outGrant._expiresAt         = expiresAt;
                 outGrant._replacedSessionID = replacedSessionID;
                 outGrant._deletionDue       = profile._deletionDue;
             }
 
-            static ServiceAuditEntry makeAuditEntry( uint64 accountID, const utf8* pAction, UnixMilliseconds nowMs )
+            static ServiceAuditEntry makeAuditEntry( uint64 accountID, const utf8* pAction, UnixMilliseconds now )
             {
                 ServiceAuditEntry entry;
                 entry._actor   = ServiceAuditLog::makeAccountActor( accountID );
                 entry._action  = pAction;
                 entry._subject = entry._actor;
-                entry._time    = nowMs.count() < 0 ? UnixMilliseconds{ 0 } : nowMs;
+                entry._time    = now.count() < 0 ? UnixMilliseconds{ 0 } : now;
                 return entry;
             }
         };
@@ -449,7 +449,7 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::readLoginChallenge( string_view loginName, UnixMilliseconds nowMs, PasswordHashChallenge& outChallenge, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::readLoginChallenge( string_view loginName, UnixMilliseconds now, PasswordHashChallenge& outChallenge, LoginGrant& outGrant )
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
@@ -467,9 +467,9 @@ namespace sw
         Internal::AccountRecord account;
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        if ( account._lockedUntil > nowMs )
+        if ( account._lockedUntil > now )
         {
-            outGrant._retryAfterMs = account._lockedUntil - nowMs;
+            outGrant._retryAfterMs = account._lockedUntil - now;
             return LoginResult::AccountLocked; // 잠긴 계정에는 해시를 치르지 않는다(지금과 같다)
         }
         outChallenge._params = account.getHashParams();
@@ -479,7 +479,7 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::commitLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds nowMs, LoginGrant& outGrant,
+    LoginServiceResult LoginStoreLogic::commitLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant,
                                                      bool& outbHashStale )
     {
         using Internal = LoginStoreLogicInternal;
@@ -507,15 +507,15 @@ namespace sw
                 outbHashStale = true;
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             }
-            if ( account._lockedUntil > nowMs )
+            if ( account._lockedUntil > now )
             {
-                outGrant._retryAfterMs = account._lockedUntil - nowMs;
+                outGrant._retryAfterMs = account._lockedUntil - now;
                 return LoginResult::AccountLocked;
             }
             if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
-                return recordFailure( nameKey, account, accountRaw._version, nowMs, outGrant );
+                return recordFailure( nameKey, account, accountRaw._version, now, outGrant );
 
-            const LoginServiceResult sanction = evaluateSanction( account._accountID, nowMs, outGrant );
+            const LoginServiceResult sanction = evaluateSanction( account._accountID, now, outGrant );
             if ( sanction != LoginResult::Ok )
                 return sanction;
             Internal::ProfileRecord profile;
@@ -540,9 +540,9 @@ namespace sw
             }
 
             LoginSessionToken        token;
-            int64                    expiresAtMs       = 0;
+            UnixMilliseconds         expiresAt{};
             uint64                   replacedSessionID = 0;
-            const LoginServiceResult staged            = stageSessionOpen( account._accountID, nowMs, transaction, token, expiresAtMs, replacedSessionID );
+            const LoginServiceResult staged            = stageSessionOpen( account._accountID, now, transaction, token, expiresAt, replacedSessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -552,12 +552,12 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 적용됐는지 알 수 없다. 클라이언트가 다시 로그인하면 그 세션을 밀어낸다
 
             recordSessionOpened( account._accountID, token, replacedSessionID );
-            Internal::fillGrantIdentity( account._accountID, profile, token, expiresAtMs, replacedSessionID, outGrant );
+            Internal::fillGrantIdentity( account._accountID, profile, token, expiresAt, replacedSessionID, outGrant );
             return LoginResult::Ok;
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds nowMs, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant )
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
@@ -591,15 +591,15 @@ namespace sw
             {
                 if ( Internal::getGuestTable().decode( digestHex, guestRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
-                const LoginServiceResult sanction = evaluateSanction( accountID, nowMs, outGrant );
+                const LoginServiceResult sanction = evaluateSanction( accountID, now, outGrant );
                 if ( sanction != LoginResult::Ok )
                     return sanction;
             }
 
             LoginSessionToken        token;
-            int64                    expiresAtMs       = 0;
+            UnixMilliseconds         expiresAt{};
             uint64                   replacedSessionID = 0;
-            const LoginServiceResult staged            = stageSessionOpen( accountID, nowMs, transaction, token, expiresAtMs, replacedSessionID );
+            const LoginServiceResult staged            = stageSessionOpen( accountID, now, transaction, token, expiresAt, replacedSessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -609,13 +609,13 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             recordSessionOpened( accountID, token, replacedSessionID );
-            Internal::fillGrantIdentity( accountID, profile, token, expiresAtMs, replacedSessionID, outGrant );
+            Internal::fillGrantIdentity( accountID, profile, token, expiresAt, replacedSessionID, outGrant );
             outGrant._bCreated = bCreate ? SW_TRUE : SW_FALSE;
             return LoginResult::Ok;
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds nowMs,
+    LoginServiceResult LoginStoreLogic::platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
                                                        LoginGrant& outGrant )
     {
         using Internal = LoginStoreLogicInternal;
@@ -653,15 +653,15 @@ namespace sw
             {
                 if ( Internal::getExternalTable().decode( externalKey, externalRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
-                const LoginServiceResult sanction = evaluateSanction( accountID, nowMs, outGrant );
+                const LoginServiceResult sanction = evaluateSanction( accountID, now, outGrant );
                 if ( sanction != LoginResult::Ok )
                     return sanction;
             }
 
             LoginSessionToken        token;
-            int64                    expiresAtMs       = 0;
+            UnixMilliseconds         expiresAt{};
             uint64                   replacedSessionID = 0;
-            const LoginServiceResult staged            = stageSessionOpen( accountID, nowMs, transaction, token, expiresAtMs, replacedSessionID );
+            const LoginServiceResult staged            = stageSessionOpen( accountID, now, transaction, token, expiresAt, replacedSessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             Internal::stageLinkSecret( transaction, accountID, provider, pSealedLinkSecret );
@@ -672,13 +672,13 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             recordSessionOpened( accountID, token, replacedSessionID );
-            Internal::fillGrantIdentity( accountID, profile, token, expiresAtMs, replacedSessionID, outGrant );
+            Internal::fillGrantIdentity( accountID, profile, token, expiresAt, replacedSessionID, outGrant );
             outGrant._bCreated = bCreate ? SW_TRUE : SW_FALSE;
             return LoginResult::Ok;
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::resumeSession( const LoginSessionToken& token, UnixMilliseconds nowMs, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::resumeSession( const LoginSessionToken& token, UnixMilliseconds now, LoginGrant& outGrant )
     {
         using Internal          = LoginStoreLogicInternal;
         outGrant                = LoginGrant{};
@@ -700,13 +700,13 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             if ( SecureUtil::equalsConstantTime( arrDigest, session._tokenDigest.reveal(), LoginConstant::kDigestSize ) == false )
                 return LoginResult::InvalidToken;
-            const LoginServiceResult state = Internal::evaluateSession( session, nowMs );
+            const LoginServiceResult state = Internal::evaluateSession( session, now );
             if ( state != LoginResult::Ok )
             {
                 outGrant._revokeReason = session._revokeReason;
                 return state;
             }
-            const LoginServiceResult sanction = evaluateSanction( session._accountID, nowMs, outGrant );
+            const LoginServiceResult sanction = evaluateSanction( session._accountID, now, outGrant );
             if ( sanction != LoginResult::Ok )
                 return sanction;
             // 신원은 비밀을 바꾸기 전에 읽는다. 못 읽었는데 빈 신원으로 Ok 를 주면 안 되고, 클라이언트가 가진 토큰도 살려 둬야 하기 때문이다. validateSession 과 같은 결과이다.
@@ -740,7 +740,7 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds nowMs, AccountIdentity& outIdentity, LoginRevokeReason* pOutRevokeReason )
+    LoginServiceResult LoginStoreLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds now, AccountIdentity& outIdentity, LoginRevokeReason* pOutRevokeReason )
     {
         using Internal = LoginStoreLogicInternal;
         ServiceRecord            sessionRaw;
@@ -757,7 +757,7 @@ namespace sw
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         if ( SecureUtil::equalsConstantTime( arrDigest, session._tokenDigest.reveal(), LoginConstant::kDigestSize ) == false )
             return LoginResult::InvalidToken;
-        const LoginServiceResult state = Internal::evaluateSession( session, nowMs );
+        const LoginServiceResult state = Internal::evaluateSession( session, now );
         if ( pOutRevokeReason != nullptr )
             *pOutRevokeReason = session._revokeReason;
         if ( state != LoginResult::Ok )
@@ -765,11 +765,11 @@ namespace sw
         return readIdentity( _connection, session._accountID, outIdentity ) == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    LoginServiceResult LoginStoreLogic::logout( const LoginSessionToken& token, UnixMilliseconds nowMs )
+    LoginServiceResult LoginStoreLogic::logout( const LoginSessionToken& token, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
         const string             accountKey = ServiceKeyUtil::makeHex64( identity._accountID );
@@ -798,7 +798,7 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    void LoginStoreLogic::markDisconnected( uint64 sessionID, UnixMilliseconds nowMs )
+    void LoginStoreLogic::markDisconnected( uint64 sessionID, UnixMilliseconds now )
     {
         using Internal          = LoginStoreLogicInternal;
         const string sessionKey = ServiceKeyUtil::makeHex64( sessionID );
@@ -817,7 +817,7 @@ namespace sw
             bReported = true;
             if ( session._revokeReason != LoginRevokeReason::None || session._resumeDeadline != UnixMilliseconds{} )
                 return ServiceStoreResult::Ok;
-            session._resumeDeadline = nowMs + _settings._reconnectGraceMs;
+            session._resumeDeadline = now + _settings._reconnectGraceMs;
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -830,13 +830,13 @@ namespace sw
             SW_LOG_WARNING_ID( "LoginStoreLogic.SessionCouldNotStart", "session %# could not start its reconnect grace (store %#)", sessionKey.c_str(), static_cast<int32>( started ) );
     }
 
-    LoginServiceResult LoginStoreLogic::revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs )
+    LoginServiceResult LoginStoreLogic::revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now )
     {
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.RevokeSessions", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             ServiceTransaction       transaction;
             uint64                   sessionID = 0;
-            const LoginServiceResult staged    = stageSessionRevoke( accountID, reason, nowMs, transaction, sessionID );
+            const LoginServiceResult staged    = stageSessionRevoke( accountID, reason, now, transaction, sessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             if ( sessionID == 0 )
@@ -851,17 +851,17 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds nowMs, NetGameTicket& outTicket )
+    LoginServiceResult LoginStoreLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, NetGameTicket& outTicket )
     {
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
-        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, ( nowMs + _settings._ticketLifetimeMs ).count(), outTicket );
+        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, now + _settings._ticketLifetimeMs, outTicket );
         return bIssued ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    LoginServiceResult LoginStoreLogic::linkCredential( const LoginSessionToken& token, const LoginCredential& credential, const PasswordHashRecord& prepared, UnixMilliseconds nowMs,
+    LoginServiceResult LoginStoreLogic::linkCredential( const LoginSessionToken& token, const LoginCredential& credential, const PasswordHashRecord& prepared, UnixMilliseconds now,
                                                         AccountIdentity& outIdentity )
     {
         using Internal = LoginStoreLogicInternal;
@@ -869,7 +869,7 @@ namespace sw
         if ( Internal::normalizeLoginName( credential._loginName, nameKey ) == false )
             return LoginResult::InvalidName;
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
 
@@ -899,7 +899,7 @@ namespace sw
                 profile._guestDigestHex.clear();
             }
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
-            ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.link.credential", nowMs ), identity._accountID,
+            ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.link.credential", now ), identity._accountID,
                                          profileVersion );
             ServiceCommitInfo        info;
             const ServiceStoreResult commitResult = attempt.commit( transaction, &info );
@@ -936,14 +936,14 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds nowMs,
+    LoginServiceResult LoginStoreLogic::linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
                                                       AccountIdentity& outIdentity )
     {
         using Internal = LoginStoreLogicInternal;
         if ( AccountUtil::isValidLowerToken( provider, LoginConstant::kMaxProviderNameSize ) == false || subject.empty() )
             return LoginServiceResult::fail( OnlineError::kInvalidRequest );
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
         string digestHex;
@@ -963,7 +963,7 @@ namespace sw
             transaction.put( Internal::getAccountExternalTable(), Internal::makeAccountExternalKey( identity._accountID, provider ),
                              LoginExternalSubjectRecord{ digestHex, {} }, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
-            ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.link.platform", nowMs );
+            ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.link.platform", now );
             audit._after            = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, profileVersion );
             Internal::stageLinkSecret( transaction, identity._accountID, provider, pSealedLinkSecret ); // 쓰기 번호가 뒤라서 위의 충돌 번호 판정(0 · 1)을 흔들지 않는다
@@ -981,11 +981,11 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs )
+    LoginServiceResult LoginStoreLogic::unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.UnlinkPlatform", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
@@ -1016,7 +1016,7 @@ namespace sw
             transaction.erase( Internal::getExternalTable(), Internal::makeExternalKey( provider, digestHex ) );
             if ( Internal::stageSecretToRevokeQueue( _connection, transaction, identity._accountID, provider ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.unlink.platform", nowMs );
+            ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.unlink.platform", now );
             audit._before           = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, pLink->_version );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -1026,12 +1026,12 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, AccountLinkSummary& outSummary )
+    LoginServiceResult LoginStoreLogic::listLinks( const LoginSessionToken& token, UnixMilliseconds now, AccountLinkSummary& outSummary )
     {
         using Internal = LoginStoreLogicInternal;
         outSummary     = AccountLinkSummary{};
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
         Internal::ProfileRecord profile;
@@ -1051,12 +1051,12 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs, UnixMilliseconds& outDue )
+    LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, UnixMilliseconds& outDue )
     {
         using Internal = LoginStoreLogicInternal;
         outDue         = UnixMilliseconds{ 0 };
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.RequestDeletion", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
@@ -1066,15 +1066,15 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             const uint64 profileVersion = profile._version;
             if ( profile._deletionDue == UnixMilliseconds{} )
-                profile._deletionDue = nowMs + _settings._deletionGraceMs;
+                profile._deletionDue = now + _settings._deletionGraceMs;
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
             transaction.put( Internal::getDeletionTable(), Internal::makeDeletionKey( profile._deletionDue.count(), identity._accountID ) );
             uint64                   sessionID = 0;
-            const LoginServiceResult staged    = stageSessionRevoke( identity._accountID, LoginRevokeReason::AccountDeleted, nowMs, transaction, sessionID );
+            const LoginServiceResult staged    = stageSessionRevoke( identity._accountID, LoginRevokeReason::AccountDeleted, now, transaction, sessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
-            ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.delete.request", nowMs );
+            ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.delete.request", now );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, static_cast<uint64>( profile._deletionDue.count() ) );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
             if ( commitResult == ServiceStoreResult::Conflict )
@@ -1088,11 +1088,11 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::cancelDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs )
+    LoginServiceResult LoginStoreLogic::cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         AccountIdentity          identity;
-        const LoginServiceResult state = validateSession( token, nowMs, identity );
+        const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.CancelDeletion", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
@@ -1108,7 +1108,7 @@ namespace sw
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
             transaction.erase( Internal::getDeletionTable(), Internal::makeDeletionKey( dueMs, identity._accountID ) );
-            ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.delete.cancel", nowMs ), identity._accountID, profileVersion );
+            ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.delete.cancel", now ), identity._accountID, profileVersion );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
             if ( commitResult == ServiceStoreResult::Conflict )
                 return nullopt;
@@ -1116,7 +1116,7 @@ namespace sw
         } );
     }
 
-    int32 LoginStoreLogic::purgeDueDeletions( UnixMilliseconds nowMs, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    int32 LoginStoreLogic::purgeDueDeletions( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
@@ -1137,21 +1137,21 @@ namespace sw
                 SW_LOG_WARNING_ID( "LoginStoreLogic.AccountDeletionKeyMalformed", "account deletion key '%#' is malformed", due._key.c_str() );
                 continue;
             }
-            if ( static_cast<int64>( dueMs ) > nowMs.count() )
+            if ( static_cast<int64>( dueMs ) > now.count() )
                 break; // 키 순서가 예약 시각 순서이므로 뒤의 항목은 모두 아직 지울 때가 아니다
-            const LoginServiceResult purged = purgeAccount( accountID, due._key, nowMs );
+            const LoginServiceResult purged = purgeAccount( accountID, due._key, now );
             if ( purged.hasError( OnlineError::kUnavailable ) )
                 break;
             purgedCount += purged == LoginResult::Ok ? 1 : 0;
         }
-        runAfterDeleteAccount( nowMs, maxCount, listAfterDeleteAccount );
+        runAfterDeleteAccount( now, maxCount, listAfterDeleteAccount );
         // 지운 계정의 잔액을 소각한다. 이번 회차에 지운 계정과 지난 회차에 다 태우지 못한 계정을 함께 본다
         int32 burnedCount = 0;
-        (void)Ledger::burnDeletedAccounts( _connection, nowMs.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
+        (void)Ledger::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
         return purgedCount;
     }
 
-    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds nowMs, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         vector<ServiceRecord> listQueued;
@@ -1168,7 +1168,7 @@ namespace sw
             bool bDone = true;
             for ( const IAfterDeleteAccount* pHook : listAfterDeleteAccount )
             {
-                const ServiceStoreResult result = pHook->afterDeleteAccount( _connection, accountID, nowMs );
+                const ServiceStoreResult result = pHook->afterDeleteAccount( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
                     return; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
                 bDone = bDone && result == ServiceStoreResult::Ok;
@@ -1182,7 +1182,7 @@ namespace sw
         }
     }
 
-    LoginServiceResult LoginStoreLogic::purgeAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds nowMs )
+    LoginServiceResult LoginStoreLogic::purgeAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         Internal::ProfileRecord  profile;
@@ -1233,9 +1233,9 @@ namespace sw
             transaction.erase( Internal::getSessionTable(), ServiceKeyUtil::makeHex64( sessionID ) );
         }
         // 원장 묘비와 소각 대기를 계정 지우기와 한 트랜잭션에 넣는다 — 탈퇴가 그사이 취소돼 이 커밋이 지면 잔액도 그대로다(Nakama DeleteAccount 의 지갑 · user_tombstone)
-        Ledger::stageAccountDeletion( accountID, nowMs.count(), transaction );
+        Ledger::stageAccountDeletion( accountID, now.count(), transaction );
         transaction.put( Internal::getAfterDeleteTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAfterDeleteAccount`)
-        ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", nowMs );
+        ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", now );
         audit._actor            = ServiceAuditLog::kSystemActor;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDue.count() ) );
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( _connection, transaction );
@@ -1244,7 +1244,7 @@ namespace sw
         return commitResult == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    void LoginStoreLogic::refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds nowMs )
+    void LoginStoreLogic::refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         for ( const LoginSessionRef& online : listOnline )
@@ -1255,7 +1255,7 @@ namespace sw
                 return; // 저장소에 문제가 있으면 아무도 끊지 않는다
             Internal::SessionRecord session;
             const bool              bReadable = readResult == ServiceStoreResult::Ok && Internal::decodeSession( sessionRaw, session );
-            if ( bReadable && Internal::evaluateSession( session, nowMs ) == LoginResult::Ok )
+            if ( bReadable && Internal::evaluateSession( session, now ) == LoginResult::Ok )
                 continue;
             const LoginRevokeReason reason = bReadable ? session._revokeReason : LoginRevokeReason::Administrative;
             _result._listRevoked.push_back( LoginSessionRef{ online._accountID, online._sessionID, reason } );
@@ -1371,12 +1371,12 @@ namespace sw
         return counted;
     }
 
-    LoginServiceResult LoginStoreLogic::evaluateSanction( uint64 accountID, UnixMilliseconds nowMs, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant )
     {
         ServiceSanctionState state;
         if ( ServiceSanction::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, nowMs );
+        const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, now );
         if ( blockedUntil == UnixMilliseconds{} )
             return LoginResult::Ok;
         outGrant._sanctionUntil      = blockedUntil;
@@ -1384,7 +1384,7 @@ namespace sw
         return LoginResult::AccountSuspended;
     }
 
-    LoginServiceResult LoginStoreLogic::stageSessionOpen( uint64 accountID, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, int64& outExpiresAtMs,
+    LoginServiceResult LoginStoreLogic::stageSessionOpen( uint64 accountID, UnixMilliseconds now, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
                                                           uint64& outReplacedSessionID )
     {
         using Internal                = LoginStoreLogicInternal;
@@ -1406,14 +1406,14 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             Internal::SessionRecord oldSession;
             const bool              bOldReadable = readResult == ServiceStoreResult::Ok && Internal::decodeSession( oldSessionRaw, oldSession );
-            const bool              bOldLive     = bOldReadable && Internal::evaluateSession( oldSession, nowMs ) == LoginResult::Ok;
+            const bool              bOldLive     = bOldReadable && Internal::evaluateSession( oldSession, now ) == LoginResult::Ok;
             const bool              bReject      = bOldLive && _settings._duplicatePolicy == LoginDuplicatePolicy::RejectNew && oldSession._resumeDeadline == UnixMilliseconds{};
             if ( bReject )
                 return LoginResult::AlreadyLoggedIn;
             if ( bOldLive )
             {
                 oldSession._revokeReason = LoginRevokeReason::DuplicateLogin;
-                oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, nowMs + _settings._tombstoneLifetimeMs );
+                oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, now + _settings._tombstoneLifetimeMs );
                 Internal::stageSession( inoutTransaction, oldSessionKey, oldSession, oldSessionRaw._version );
                 outReplacedSessionID = oldSessionID;
             }
@@ -1424,13 +1424,13 @@ namespace sw
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::SessionRecord session;
         session._accountID = accountID;
-        session._issuedAt  = nowMs;
-        session._expiresAt = nowMs + _settings._sessionLifetimeMs;
+        session._issuedAt  = now;
+        session._expiresAt = now + _settings._sessionLifetimeMs;
         if ( Internal::computeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::stageSession( inoutTransaction, ServiceKeyUtil::makeHex64( outToken._sessionID ), session, ServiceRecord::kAbsentVersion );
         inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkRaw._version );
-        outExpiresAtMs = session._expiresAt.count();
+        outExpiresAt = session._expiresAt;
         return LoginResult::Ok;
     }
 
@@ -1442,7 +1442,7 @@ namespace sw
         _result._listEvent.push_back( LoginEvent{ accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::LoggedIn } );
     }
 
-    LoginServiceResult LoginStoreLogic::stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, uint64& outSessionID )
+    LoginServiceResult LoginStoreLogic::stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID )
     {
         using Internal                = LoginStoreLogicInternal;
         outSessionID                  = 0;
@@ -1470,7 +1470,7 @@ namespace sw
         if ( Internal::decodeSession( sessionRaw, session ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         session._revokeReason = reason;
-        session._expiresAt    = MathUtil::min( session._expiresAt, nowMs + _settings._tombstoneLifetimeMs );
+        session._expiresAt    = MathUtil::min( session._expiresAt, now + _settings._tombstoneLifetimeMs );
         Internal::stageSession( inoutTransaction, sessionKey, session, sessionRaw._version );
         inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
         outSessionID = sessionID;

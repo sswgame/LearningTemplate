@@ -51,7 +51,7 @@ namespace sw
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::GetLiveState> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
     {
         LiveOpsStateReply reply;
-        _pService->computeActiveEvents( context._accountID, request._region, request._buildVersion, context._nowMs, true, reply._listEvent );
+        _pService->computeActiveEvents( context._accountID, request._region, request._buildVersion, context._now, true, reply._listEvent );
         (void)respond( call, reply );
     }
 
@@ -63,7 +63,7 @@ namespace sw
             return;
         }
         PushDeviceRegistration registration = request;
-        registration._registeredMs          = context._nowMs.count(); // 등록 시각은 서버 시계로 정한다. 한도를 넘으면 가장 오래된 것을 밀어낸다
+        registration._registeredMs          = context._now.count(); // 등록 시각은 서버 시계로 정한다. 한도를 넘으면 가장 오래된 것을 밀어낸다
         _pDispatcher->registerDevice( context._accountID, registration, call._callID );
     }
 
@@ -77,14 +77,14 @@ namespace sw
         _pDispatcher->unregisterDevice( context._accountID, request._providerID, request._token, call._callID );
     }
 
-    void LiveOpsService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void LiveOpsService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         if ( _pHost == nullptr )
             attachHost( host );
         _calls.publishPendingCount();
         if ( _pDispatcher != nullptr )
         {
-            _pDispatcher->update( nowMs );
+            _pDispatcher->update( now );
             _listDeviceCompletionScratch.clear();
             _pDispatcher->takeCompletions( _listDeviceCompletionScratch );
             for ( const PushDeviceCompletion& completion : _listDeviceCompletionScratch )
@@ -96,8 +96,8 @@ namespace sw
         }
         if ( _pService == nullptr )
             return;
-        _pService->update( nowMs );
-        announceStarts( nowMs );
+        _pService->update( now );
+        announceStarts( now );
         if ( _pService->takeStateChange() )
             (void)host.sendPushToAll( LiveOpsMethod::LiveState::kKind, BitWriter{} );
     }
@@ -114,7 +114,7 @@ namespace sw
             _pService->notifyChanged(); // 못 읽으면(의미 버전이 다름) 주기 다시 읽기를 기다린다
     }
 
-    void LiveOpsService::announceStarts( UnixMilliseconds nowMs )
+    void LiveOpsService::announceStarts( UnixMilliseconds now )
     {
         _listStartScratch.clear();
         _pService->takeStartedEvents( _listStartScratch );
@@ -136,7 +136,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> claimKey;
                 claimKey.appendFormat( "%#/%#/%#", start._eventID, ServiceKeyUtil::makeHex64( static_cast<uint64>( start._windowEnd.count() ) ),
                                        ServiceKeyUtil::makeHex64( Hash::compute( topic.data(), topic.size(), TextCase::Exact ) ) );
-                _pDispatcher->notifyTopicOnce( string( claimKey.view() ), topic, start._message, nowMs );
+                _pDispatcher->notifyTopicOnce( string( claimKey.view() ), topic, start._message, now );
             }
         }
     }

@@ -67,7 +67,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresExecutor )
     SW_REQUIRE_TRUE( arrival.has_value() );
     SW_EXPECT_TRUE( arrival->_executor == LoadBotExecutor::ConstantArrivalRate );
     SW_EXPECT_EQUAL( 5, arrival->_arrivalRatePerSecond );
-    SW_EXPECT_EQUAL( int64( 100 ), arrival->_gracefulStopMs );
+    SW_EXPECT_TRUE( arrival->_gracefulStop == Duration::fromMilliseconds( 100 ) );
 }
 
 /** @brief [LoadBotScheduleTest] `pick` 의 자식은 모두 `_weight`(1 이상)를 적고, 그 밖의 단계는 `_weight` 를 적지 못한다 — 행동 비율은 데이터가 정한다 */
@@ -88,7 +88,7 @@ SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
 /** @brief [LoadBotScheduleTest] 도착 시각표: 0 에 첫 도착, 그 뒤 1 / 속도마다 하나, 길이 안의 수(속도 × 길이)를 넘지 않는다 */
 SW_TEST_CASE( LoadBotScheduleTest, ArrivalScheduleFollowsTheRate )
 {
-    const LoadBotArrivalSchedule schedule{ 10, 2000 }; // 초당 10 개, 2 초
+    const LoadBotArrivalSchedule schedule{ 10, Duration::fromSeconds( 2 ) }; // 초당 10 개, 2 초
     SW_EXPECT_EQUAL( int64( 20 ), schedule.getTotalCount() );
     SW_EXPECT_EQUAL( int64( 0 ), schedule.computeDueCount( -1 ) );
     SW_EXPECT_EQUAL( int64( 1 ), schedule.computeDueCount( 0 ) );
@@ -101,15 +101,15 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalScheduleFollowsTheRate )
 namespace
 {
     /** @brief 도착률 시나리오(초당 10 개, 끝 대기 0) — 단계는 로그아웃 하나다(서버가 없는 주소라 연결도 못 연다). */
-    expected<LoadBotScenario> makeArrivalScenario( int64 rampUpMs )
+    expected<LoadBotScenario> makeArrivalScenario( Duration rampUp )
     {
         expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
             R"({ "_name": "arrival", "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStopMs": 0, "_listStep": [ { "_action": "logout" } ] })" );
         if ( scenario.has_value() )
         {
-            scenario->_botCount   = 4; // 봇 풀
-            scenario->_rampUpMs   = rampUpMs;
-            scenario->_durationMs = 1000;
+            scenario->_botCount = 4; // 봇 풀
+            scenario->_rampUp   = rampUp;
+            scenario->_duration = Duration::fromSeconds( 1 );
         }
         return scenario;
     }
@@ -121,7 +121,7 @@ namespace
  */
 SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
 {
-    const expected<LoadBotScenario> scenario = makeArrivalScenario( 0 );
+    const expected<LoadBotScenario> scenario = makeArrivalScenario( Duration::zero() );
     SW_REQUIRE_TRUE( scenario.has_value() );
     LoadBotRunnerSettings settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
@@ -151,7 +151,7 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
 /** @brief [LoadBotScheduleTest] 도착률 실행기는 늘리는 시간을 받지 않는다 — 받으면 그 값이 무엇을 뜻하는지 숨는다 */
 SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
 {
-    const expected<LoadBotScenario> scenario = makeArrivalScenario( 1000 );
+    const expected<LoadBotScenario> scenario = makeArrivalScenario( Duration::fromSeconds( 1 ) );
     SW_REQUIRE_TRUE( scenario.has_value() );
     LoadBotRunnerSettings settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );

@@ -431,7 +431,7 @@ namespace sw::editor
         const int64 maxSeconds = ( std::numeric_limits<int64>::max() - now.count() ) / constant::time::kMillisecondsPerSecond;
         if ( durationSeconds > maxSeconds )
             return false;
-        outEnd = now + durationSeconds * constant::time::kMillisecondsPerSecond;
+        outEnd = now + Duration::fromSeconds( durationSeconds );
         return true;
     }
 

@@ -14,10 +14,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64  kNowMs     = 1700000000000ll;
-    constexpr int64  kExpiresMs = kNowMs + 60000;
-    constexpr uint64 kAccount   = 42;
-    constexpr uint64 kSession   = 7;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr UnixMilliseconds kExpires = kNow + Duration::fromMilliseconds( 60000 );
+    constexpr uint64           kAccount = 42;
+    constexpr uint64           kSession = 7;
 
     const span<const IConnectAdmission* const> kAcceptAll{}; ///< 받아들이기 정책이 없는 서버다(티켓이 맞는 계정은 모두 받는다)
 
@@ -101,7 +101,7 @@ namespace
             _authority.initialize( &_crypto, arrKey );
         }
 
-        bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, hashed_string( pServerID ), kExpiresMs, _ticket ); }
+        bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, hashed_string( pServerID ), kExpires, _ticket ); }
     };
 } // namespace
 
@@ -111,7 +111,7 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, IssuedTicketFindsSecretAndAccount
     TicketFixture rig;
     SW_REQUIRE_TRUE( rig.issue( "game-1" ) );
     AccountConnectAuthenticator authenticator( &rig._authority, hashed_string( "game-1" ), kAcceptAll );
-    authenticator.setNow( UnixMilliseconds{ kNowMs } );
+    authenticator.setNow( kNow );
 
     NetSessionSecret secret;
     uint64           principalID = 0;
@@ -132,16 +132,16 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, ExpiredOtherServerOrOtherKeyIsRej
     uint64           principalID = 0;
 
     AccountConnectAuthenticator expired( &rig._authority, hashed_string( "game-1" ), kAcceptAll );
-    expired.setNow( UnixMilliseconds{ kExpiresMs } ); // 시한과 같은 시각부터 지난 것이다
+    expired.setNow( kExpires ); // 시한과 같은 시각부터 지난 것이다
     SW_EXPECT_FALSE( expired.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
 
     AccountConnectAuthenticator otherServer( &rig._authority, hashed_string( "game-2" ), kAcceptAll );
-    otherServer.setNow( UnixMilliseconds{ kNowMs } );
+    otherServer.setNow( kNow );
     SW_EXPECT_FALSE( otherServer.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
 
     TicketFixture               otherKey( 77 );
     AccountConnectAuthenticator otherKeyServer( &otherKey._authority, hashed_string( "game-1" ), kAcceptAll );
-    otherKeyServer.setNow( UnixMilliseconds{ kNowMs } );
+    otherKeyServer.setNow( kNow );
     SW_EXPECT_FALSE( otherKeyServer.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 }
@@ -152,7 +152,7 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, TamperedOrMisSizedTokenIsRejected
     TicketFixture rig;
     SW_REQUIRE_TRUE( rig.issue( "game-1" ) );
     AccountConnectAuthenticator authenticator( &rig._authority, hashed_string( "game-1" ), kAcceptAll );
-    authenticator.setNow( UnixMilliseconds{ kNowMs } );
+    authenticator.setNow( kNow );
     NetSessionSecret secret;
     uint64           principalID = 0;
 
@@ -163,7 +163,7 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, TamperedOrMisSizedTokenIsRejected
     SW_EXPECT_FALSE( authenticator.findSessionSecret( nullptr, NetGameTicket::kTokenSize, secret, principalID ) );
 
     AccountConnectAuthenticator noAuthority( nullptr, hashed_string( "game-1" ), kAcceptAll );
-    noAuthority.setNow( UnixMilliseconds{ kNowMs } );
+    noAuthority.setNow( kNow );
     SW_EXPECT_FALSE( noAuthority.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 }
@@ -179,14 +179,14 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, AdmissionPolicyAcceptsValidTicket
     const AllowOneAccount          acceptOther( kAccount + 1 );
     const IConnectAdmission* const arrOther[] = { &acceptOther };
     AccountConnectAuthenticator    closed( &rig._authority, hashed_string( "game-1" ), arrOther );
-    closed.setNow( UnixMilliseconds{ kNowMs } );
+    closed.setNow( kNow );
     SW_EXPECT_FALSE( closed.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 
     const AllowOneAccount          acceptThis( kAccount );
     const IConnectAdmission* const arrThis[] = { &acceptThis };
     AccountConnectAuthenticator    open( &rig._authority, hashed_string( "game-1" ), arrThis );
-    open.setNow( UnixMilliseconds{ kNowMs } );
+    open.setNow( kNow );
     SW_EXPECT_TRUE( open.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( kAccount, principalID );
 }
@@ -203,14 +203,14 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, EveryAdmissionPolicyMustAccept )
     const AllowOneAccount          maintenanceAllowsOther( kAccount + 1 );
     const IConnectAdmission* const arrBoth[] = { &assigned, &maintenanceAllowsOther };
     AccountConnectAuthenticator    blocked( &rig._authority, hashed_string( "game-1" ), arrBoth );
-    blocked.setNow( UnixMilliseconds{ kNowMs } );
+    blocked.setNow( kNow );
     SW_EXPECT_FALSE( blocked.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
 
     const AllowOneAccount          maintenanceAllowsThis( kAccount );
     const IConnectAdmission* const arrOpen[] = { &assigned, &maintenanceAllowsThis };
     AccountConnectAuthenticator    open( &rig._authority, hashed_string( "game-1" ), arrOpen );
-    open.setNow( UnixMilliseconds{ kNowMs } );
+    open.setNow( kNow );
     SW_EXPECT_TRUE( open.findSessionSecret( rig._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) );
     SW_EXPECT_EQUAL( kAccount, principalID );
 }

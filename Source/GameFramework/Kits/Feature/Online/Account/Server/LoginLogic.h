@@ -128,7 +128,7 @@ namespace sw
         /** @brief 탈퇴 정리가 계정을 지운 뒤 부를 키트 훅입니다. 키트 조립이 `start` 에서 넘깁니다(모든 키트의 `initialize` 뒤). 키트가 소유하고 서비스보다 오래 삽니다. */
         void setAfterDeleteAccount( vector<const IAfterDeleteAccount*> listHook ) { _listAfterDeleteAccount = std::move( listHook ); }
         /** @brief 외부 확인 결과와 끝난 비밀번호 해시를 회수합니다. 제공자의 `tick` 과 `pollVerifications` 를 부르며, 서비스 스레드의 틱마다 호출합니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
         /** @brief 도는 비밀번호 해시가 끝나거나 @p timeoutMs 가 지날 때까지 잡니다(작업 풀 일을 돕지 않는다). 완료는 다음 `update` 가 잇는다. 테스트가 쓴다. */
         bool waitForPasswordHashes( Duration timeout ) { return _hashQueue.waitForRunning( timeout ); }
         /**
@@ -138,42 +138,42 @@ namespace sw
          */
         void attachCache( CacheStoreRouter* pRouter );
         /** @brief 외부 로그인에 쓸 nonce 를 냅니다. 결과는 `IssueLoginNonce` 완료의 `_loginNonce` 입니다. 주소마다의 시도 버킷을 함께 씁니다(nonce 로 캐시를 채우지 못하게). */
-        void issueLoginNonce( uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void issueLoginNonce( uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
 
         // 요청 함수들이다. 결과는 같은 @p requestTag 로 `takeCompletions` 에서 받는다. 시도 제한이나 빌드 버전에 걸리면 작업을 맡기지 않고 바로 완료를 쌓는다.
         // 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)은 해시 줄에 자리가 없으면 읽기 전에 `kBusy`(다시 시도)로 끝난다 — 계정이 있든 없든 같은 답이다.
         /** @brief 이름 · 비밀번호로 가입합니다. @p clientKey 는 로그인과 같은 시도 제한의 단위입니다. */
-        void registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 서버가 스스로 계정을 만듭니다(개발용 시드 계정). 클라이언트 요청이 아니라 시도 제한을 쓰지 않습니다. */
-        void seedAccount( const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
+        void seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
         /** @brief 비밀번호로 로그인합니다. @p clientKey 는 시도 제한의 단위이며 원격 주소 해시로, 바인딩이 정합니다. */
-        void login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 장치 비밀로 들어옵니다. 장치 비밀은 32 B 이며 클라이언트가 로컬에 봉인해 저장합니다. 그 장치의 게스트 계정이 없으면 만듭니다. */
-        void guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
+        void guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                          uint64 requestTag );
         /** @brief 외부 제공자 티켓(ID 토큰, 액세스 토큰)으로 들어옵니다. 없는 제공자는 `ProviderUnavailable` 입니다. */
-        void platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 토큰으로 돌아옵니다. 같은 세션을 쓰고 비밀은 새로 받으며, 이전 토큰은 무효가 됩니다. */
-        void resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
+        void resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 토큰을 확인합니다. 상태는 바꾸지 않습니다. */
-        void validateSession( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
-        void logout( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
+        void validateSession( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
+        void logout( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 게임 서버 @p serverID 로 가는 UDP 접속 티켓을 발급합니다. 세션이 살아 있어야 합니다. */
-        void issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds nowMs, uint64 requestTag );
+        void issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, uint64 requestTag );
         /** @brief 계정의 세션을 끊습니다. 운영, 제재, 게임 규칙에서 부릅니다. 이 프로세스에 접속해 있으면 `Revoked` 이벤트가 발생합니다. */
-        void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, uint64 requestTag );
+        void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, uint64 requestTag );
         /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */
-        void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag );
-        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag );
-        void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs, uint64 requestTag );
-        void listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
+        void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
+        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag );
+        void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag );
+        void listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. */
-        void requestDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
-        void cancelDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag );
+        void requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
+        void cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 예약 시각이 지난 탈퇴 계정을 @p maxCount 개까지 지웁니다. 예약 작업이 분마다 부르며 완료는 없습니다. */
-        void purgeDueDeletions( UnixMilliseconds nowMs, int32 maxCount );
+        void purgeDueDeletions( UnixMilliseconds now, int32 maxCount );
         /** @brief 세션의 연결이 끊겼을 때 부릅니다. 재접속 유예를 시작하며 완료는 없고 `Disconnected` 이벤트만 발생합니다. */
-        void markDisconnected( uint64 sessionID, UnixMilliseconds nowMs );
+        void markDisconnected( uint64 sessionID, UnixMilliseconds now );
         /**
          * @brief 요청 @p requestTag 를 보낸 연결이 닫혔을 때 부릅니다. 저장소 커밋을 아직 맡기지 않았으면(시도 창 · 읽기 · 해시 · 외부 확인 단계) 커밋하지 않고 `kUnavailable` 로 끝낸다.
          * @details 로그인 커밋은 앞 세션 철회와 새 세션을 한 트랜잭션에 쓴다(`LoginStoreLogic::stageSessionOpen`). 커밋을 맡긴 뒤에 닫힌 연결은 그 트랜잭션이 그대로 끝나고,
@@ -181,7 +181,7 @@ namespace sw
          */
         void abandonRequest( uint64 requestTag );
         /** @brief 접속해 있는 세션 @p maxCount 개를 돌아가며 다시 읽습니다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아냅니다. */
-        void refreshOnlineSessions( UnixMilliseconds nowMs, int32 maxCount );
+        void refreshOnlineSessions( UnixMilliseconds now, int32 maxCount );
 
         void takeCompletions( vector<LoginCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void pollEvents( vector<LoginEvent>& outListEvent ) { _eventBuffer.moveAllTo( outListEvent ); }
@@ -211,7 +211,7 @@ namespace sw
             string            _provider{};
             string            _storeURL{};
             uint64            _requestTag{ 0 };
-            UnixMilliseconds  _nowMs{ 0 };
+            UnixMilliseconds  _now{ 0 };
             LoginOperation    _operation{ LoginOperation::PlatformLogin };
             uint8             _bUpdateRecommended{ SW_FALSE };
         };
@@ -237,11 +237,11 @@ namespace sw
         };
 
         /** @brief 주소 @p clientKey 의 시도 버킷에서 한 번을 씁니다. 없으면 false 이고 @p outLimited 의 기다릴 시간을 채웁니다. */
-        [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited );
+        [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds now, LoginGrant& outLimited );
         /** @brief `consumeAttempt` 와 같은 버킷에서 한 번을 쓰고, 남았으면 해시 줄 증표를 냅니다. */
-        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited );
+        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds now, LoginGrant& outLimited );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
-        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
+        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
         /**
          * @brief 주소 @p clientKey 의 서버 전체 시도 창을 하나 세고, 상한 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 완료를 쌓습니다.
          * @details 캐시가 없거나 닿지 못하면 이 서버의 버킷(`consumeAttempt`, 이미 지났다)만으로 막고 계속한다 — 캐시 장애가 로그인 전체를 멈추지 않게 한다.
@@ -250,16 +250,16 @@ namespace sw
         void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
         /** @brief 제공자를 찾아 확인을 맡깁니다. 서버 nonce 를 쓰는 제공자면 그 앞에서 nonce 를 소비합니다(`beginVerification`). */
         void startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
-                                UnixMilliseconds nowMs, uint64 requestTag );
+                                UnixMilliseconds now, uint64 requestTag );
         /** @brief 철회할 제공자가 있으면 주기마다 철회 대기열을 읽고, 끝난 철회의 항목을 지웁니다. `update` 가 부릅니다. */
-        void updateRevocations( UnixMilliseconds nowMs );
+        void updateRevocations( UnixMilliseconds now );
         void pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant );
         /** @brief 연결이 닫혀 커밋하지 않을 요청인지입니다(`abandonRequest`). */
         [[nodiscard]] bool isAbandoned( uint64 requestTag ) const { return _uniqueSetAbandonedTag.count( requestTag ) != 0; }
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
         void               beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
-                                              const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag );
+                                              const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag );
         void               finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
         void               removeOfflineIdentities();
         /** @brief 요청 하나의 저장 일을 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
@@ -279,11 +279,11 @@ namespace sw
         void finishPasswordCall( uint64 callID, LoginCompletion&& completion, const LoginStoreResult& serviceResult );
         /** @brief 끊김 · 세션 다시 읽기 · 탈퇴 정리 일을 맡깁니다. 응답이 없다. */
         void                  submitMaintenance( LoginMaintenanceInput&& input );
-        static LoginCallInput makeCallInput( LoginOperation operation, uint64 requestTag, UnixMilliseconds nowMs );
+        static LoginCallInput makeCallInput( LoginOperation operation, uint64 requestTag, UnixMilliseconds now );
         /** @brief 저장 일의 완료입니다. 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
         void applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult );
         /** @brief 철회 대기열 읽기의 완료입니다. 읽은 항목의 비밀을 풀어 제공자에 철회를 맡깁니다. */
-        void applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds nowMs );
+        void applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds now );
 
     private:
         EventBuffer<LoginEvent>                                            _eventBuffer;

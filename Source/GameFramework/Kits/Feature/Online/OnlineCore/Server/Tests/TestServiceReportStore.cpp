@@ -17,10 +17,9 @@ namespace
         static constexpr AccountID        kReporter = 0x11;
         static constexpr AccountID        kTarget   = 0x22;
         static constexpr AccountID        kGM       = 0x33;
-        static constexpr int64            kNowMs    = 1700000000000ll;
-        static constexpr UnixMilliseconds kNow{ kNowMs };
+        static constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
-        static ServiceReport makeReport( int64 createdMs )
+        static ServiceReport makeReport( UnixMilliseconds created )
         {
             ServiceReport report;
             report._category        = "chat";
@@ -28,19 +27,19 @@ namespace
             report._context         = "ch.1";
             report._reporterID      = kReporter;
             report._targetID        = kTarget;
-            report._created         = UnixMilliseconds{ createdMs };
+            report._created         = created;
             ServiceReportLine& line = report._listLine.emplace_back();
             line._senderName        = "target";
             line._text              = "buy gold";
             line._senderID          = kTarget;
-            line._sent              = UnixMilliseconds{ createdMs - 10 };
+            line._sent              = created - Duration::fromMilliseconds( 10 );
             return report;
         }
 
         /** @brief 열린 신고 하나를 커밋하고 그 키를 돌려줍니다. */
-        static string open( MemoryServiceDatabase& database, int64 createdMs, uint64 uniqueID )
+        static string open( MemoryServiceDatabase& database, UnixMilliseconds created, uint64 uniqueID )
         {
-            ServiceReport      report = makeReport( createdMs );
+            ServiceReport      report = makeReport( created );
             ServiceTransaction transaction;
             SW_EXPECT_TRUE( ServiceReportStore::stageOpen( transaction, report, uniqueID ) );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -61,9 +60,9 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
     SW_EXPECT_FALSE( ServiceReportStore::isValidCode( "Abuse", 16 ) );
     SW_EXPECT_FALSE( ServiceReportStore::isValidCode( "abuse-spam", 16 ) );
 
-    SW_EXPECT_TRUE( ServiceReportStore::isValidReport( Util::makeReport( Util::kNowMs ) ) );
+    SW_EXPECT_TRUE( ServiceReportStore::isValidReport( Util::makeReport( Util::kNow ) ) );
 
-    ServiceReport fullLines = Util::makeReport( Util::kNowMs );
+    ServiceReport fullLines = Util::makeReport( Util::kNow );
     fullLines._listLine.resize( static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) );
     fullLines._context.assign( static_cast<size_t>( ServiceReportConstant::kMaxContextSize ), 'c' );
     SW_EXPECT_TRUE( ServiceReportStore::isValidReport( fullLines ) );
@@ -71,16 +70,16 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
     ServiceReport tooManyLines = fullLines;
     tooManyLines._listLine.emplace_back();
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( tooManyLines ) );
-    ServiceReport noLines = Util::makeReport( Util::kNowMs );
+    ServiceReport noLines = Util::makeReport( Util::kNow );
     noLines._listLine.clear();
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( noLines ) );
     ServiceReport longContext = fullLines;
     longContext._context.push_back( 'c' );
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( longContext ) );
-    ServiceReport anonymous = Util::makeReport( Util::kNowMs );
+    ServiceReport anonymous = Util::makeReport( Util::kNow );
     anonymous._reporterID   = kInvalidAccountID;
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( anonymous ) );
-    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( Util::makeReport( -1 ) ) );
+    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( Util::makeReport( UnixMilliseconds{ -1 } ) ) );
 }
 
 /** @brief [ServiceReportStoreTest] 열린 키는 시각 순으로 정렬되고, 보존 쓸기는 닫힌 키에서만 시각을 읽는다(열린 · 깨진 키는 거절) */
@@ -90,7 +89,7 @@ SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryAReten
     SW_EXPECT_TRUE( ServiceReportStore::makeOpenKey( 0x0f, Util::kReporter, 1 ) < ServiceReportStore::makeOpenKey( 0x100, Util::kReporter, 0 ) );
 
     MemoryServiceDatabase database;
-    const string          openKey = Util::open( database, 0x1234, 7 );
+    const string          openKey = Util::open( database, UnixMilliseconds{ 0x1234 }, 7 );
     ServiceTransaction    transaction;
     ServiceReport         resolved;
     SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM, "", Util::kNow, transaction, resolved ) ==
@@ -114,15 +113,15 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveMovesTheReportOnceEvenWithTwoGMs )
 {
     // 틀리면: 열린 키를 버전 조건 없이 지우면 두 번째 커밋이 Ok 라 Conflict 단언이, 옮기지 않으면 열린 · 닫힌 목록 단언이 진다.
     MemoryServiceDatabase database;
-    const string          openKey = Util::open( database, Util::kNowMs, 1 );
+    const string          openKey = Util::open( database, Util::kNow, 1 );
 
     ServiceTransaction first;
     ServiceTransaction second;
     ServiceReport      firstReport;
     ServiceReport      secondReport;
-    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "muted", Util::kNow + 5, first, firstReport ) ==
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "muted", Util::kNow + Duration::fromMilliseconds( 5 ), first, firstReport ) ==
                      ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM + 1, "", Util::kNow + 6, second, secondReport ) ==
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM + 1, "", Util::kNow + Duration::fromMilliseconds( 6 ), second, secondReport ) ==
                      ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( database.commit( first ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( database.commit( second ) == ServiceStoreResult::Conflict );
@@ -150,7 +149,7 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveRejectsBadRequestsBeforeReading )
 {
     // 틀리면: 상태 · 접두 · 키 규칙 · 메모 검사 중 하나를 빼면 그 줄이 Ok(쓰기가 붙는다) 또는 NotFound 라 해당 단언과 isEmpty 단언이 진다.
     MemoryServiceDatabase database;
-    const string          openKey = Util::open( database, Util::kNowMs, 1 );
+    const string          openKey = Util::open( database, Util::kNow, 1 );
     const string          atLimitMemo( static_cast<size_t>( ServiceReportConstant::kMaxMemoSize ), 'm' );
     const string          oversizedMemo( static_cast<size_t>( ServiceReportConstant::kMaxMemoSize ) + 1, 'm' );
     ServiceTransaction    transaction;
@@ -176,7 +175,7 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveRejectsBadRequestsBeforeReading )
 SW_TEST_CASE( ServiceReportStoreTest, InvalidReportIsNotStaged )
 {
     // 틀리면: stageOpen 이 검사 없이 쓰면 false 단언과 isEmpty 단언이 진다.
-    ServiceReport report = Util::makeReport( Util::kNowMs );
+    ServiceReport report = Util::makeReport( Util::kNow );
     report._reason       = "Spam";
     ServiceTransaction transaction;
     SW_EXPECT_FALSE( ServiceReportStore::stageOpen( transaction, report, 1 ) );
@@ -189,8 +188,8 @@ SW_TEST_CASE( ServiceReportStoreTest, CorruptRecordIsInvalidNotSkipped )
     // 틀리면: 목록이 깨진 레코드를 건너뛰거나 처리가 빈 신고로 옮기면 해당 Invalid 단언이 진다.
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     MemoryServiceDatabase database;
-    Util::open( database, Util::kNowMs, 1 );
-    const string       brokenKey = ServiceReportStore::makeOpenKey( Util::kNowMs + 1, Util::kReporter, 2 );
+    Util::open( database, Util::kNow, 1 );
+    const string       brokenKey = ServiceReportStore::makeOpenKey( ( Util::kNow + Duration::fromMilliseconds( 1 ) ).count(), Util::kReporter, 2 );
     ServiceTransaction seed;
     ServiceStoreTestAccess::putBytes( seed, ServiceReportStore::getTable(), brokenKey, vector<uint8>{ 0, 0, 0, 0 } ); // 버전 머리만 있고 몸이 없다
     SW_REQUIRE_TRUE( database.commit( seed ) == ServiceStoreResult::Ok );

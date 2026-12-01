@@ -13,7 +13,7 @@ using namespace sw::editor;
 
 namespace
 {
-    constexpr int64 kNowMs = 1000000;
+    constexpr UnixMilliseconds kNow{ 1000000 };
 
     /** @brief 답을 담아 둡니다. */
     struct ReplyRecorder
@@ -40,12 +40,12 @@ namespace
             return request;
         }
 
-        static AdminRequest makeSanction( ServiceSanctionKind kind, int64 untilMs )
+        static AdminRequest makeSanction( ServiceSanctionKind kind, UnixMilliseconds until )
         {
             AdminRequest request;
             request._accountID    = FakeAdminProvider::kSeedPlayerID;
             request._sanctionKind = kind;
-            request._until        = UnixMilliseconds{ untilMs };
+            request._until        = until;
             request._reasonCode   = "gm.notice";
             request._memo         = "ticket";
             return request;
@@ -75,7 +75,7 @@ namespace
 
 SW_TEST_CASE( FakeAdminProviderTest, LookupFindsByIDOrNameAndReportsUnknown )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     AdminRequest      request;
     request._accountID = FakeAdminProvider::kSeedPlayerID;
     ReplyRecorder recorder;
@@ -97,7 +97,7 @@ SW_TEST_CASE( FakeAdminProviderTest, LookupFindsByIDOrNameAndReportsUnknown )
 
 SW_TEST_CASE( FakeAdminProviderTest, RolesRestrictCommands )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     AdminRequest      lookup;
     lookup._accountID = FakeAdminProvider::kSeedPlayerID;
 
@@ -109,20 +109,20 @@ SW_TEST_CASE( FakeAdminProviderTest, RolesRestrictCommands )
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1 ) ).hasError( OnlineError::kForbidden ) );
 
     provider.setActingRole( AdminRole::Support );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::ChatMute, kNowMs + 1000 ) ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Suspend, kNowMs + 1000 ) ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 1000 ) ) ).hasError( OnlineError::kForbidden ) );
 
     provider.setActingRole( AdminRole::Operator );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNowMs + 1000 ) ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNow + Duration::fromMilliseconds( 1000 ) ) ).hasError( OnlineError::kForbidden ) );
 
     provider.setActingRole( AdminRole::Super );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNowMs + 1000 ) ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, 0xFFFF, lookup ).hasError( OnlineError::kForbidden ) ); // 모르는 메서드는 누구도 못 한다
 }
 
 SW_TEST_CASE( FakeAdminProviderTest, MutatingCommandsNeedAMemo )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1, "" ) ).hasError( OnlineError::kInvalidRequest ) );
     const string tooLong( static_cast<size_t>( AdminProtocol::kMaxMemoSize ) + 1, 'm' );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1, tooLong ) ).hasError( OnlineError::kInvalidRequest ) );
@@ -132,7 +132,7 @@ SW_TEST_CASE( FakeAdminProviderTest, MutatingCommandsNeedAMemo )
 
 SW_TEST_CASE( FakeAdminProviderTest, RevokeStopsAtTheBalanceUnlessRefund )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -101 ) ) == AdminResult::InsufficientFunds );
     SW_EXPECT_EQUAL( int64( 100 ), FakeAdminProviderTestUtil::findGold( provider ) );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -100 ) ) == AdminResult::Ok ); // 잔액까지는 된다
@@ -150,7 +150,7 @@ SW_TEST_CASE( FakeAdminProviderTest, RevokeStopsAtTheBalanceUnlessRefund )
  */
 SW_TEST_CASE( FakeAdminProviderTest, AmountLimits )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 0 ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( FakeAdminProvider::kMaxAdjustAmount + 1 ) ) == AdminResult::CapExceeded );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -FakeAdminProvider::kMaxAdjustAmount - 1 ) ) == AdminResult::CapExceeded );
@@ -162,7 +162,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AmountLimits )
 /** @brief 결함: 길이만 봐 서버가 거절할 자산 이름(대문자 · 공백)이 메모리 제공자에서는 잔액 줄이 되었다 — 서버 없이 테스트한 절차가 서버에서 진다. */
 SW_TEST_CASE( FakeAdminProviderTest, AssetIDFollowsTheServerRule )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     AdminRequest      request = FakeAdminProviderTestUtil::makeAdjust( 5 );
     request._assetID          = sw::LedgerAssetID::parseOrEmpty( "Bad Asset" );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, request ).hasError( OnlineError::kInvalidRequest ) );
@@ -176,7 +176,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AssetIDFollowsTheServerRule )
 /** @brief 같은 키로 다시 보내면 처음 답을 돌려주고 다시 적용하지 않는다. 키가 없으면 새로 만들고, 실패한 명령은 기록하지 않아 고쳐 다시 보낼 수 있다. */
 SW_TEST_CASE( FakeAdminProviderTest, IdempotencyKeyReplaysTheFirstReply )
 {
-    FakeAdminProvider       provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider       provider{ kNow };
     const NetIdempotencyKey key = NetIdempotencyKey::create();
     ReplyRecorder           recorder;
     provider.sendCommand( AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 10 ), key, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &ReplyRecorder::onReply, &recorder ) );
@@ -197,30 +197,30 @@ SW_TEST_CASE( FakeAdminProviderTest, IdempotencyKeyReplaysTheFirstReply )
 
 SW_TEST_CASE( FakeAdminProviderTest, SanctionRules )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     provider.setActingRole( AdminRole::Super );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNowMs + 5 ) ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNow + Duration::fromMilliseconds( 5 ) ) ) == AdminResult::Ok );
     const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
     SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
 
-    AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, 0 );
+    AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 0 } );
     lift._reasonCode  = "";
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, lift ) == AdminResult::Ok );
     SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionKind::Ban] == UnixMilliseconds{} );
     SW_EXPECT_EQUAL( string( "gm.notice" ), pAccount->_sanction._reasonCode ); // 결함: 사유 없는 해제가 앞의 사유를 지웠다(서버는 남긴다)
 
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Suspend, -1 ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Count, 1 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ -1 } ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Count, UnixMilliseconds{ 1 } ) ).hasError( OnlineError::kInvalidRequest ) );
     // 결함: `== Count` 만 보아 그 너머의 값이 제재 칸 밖을 읽고 썼다.
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( static_cast<ServiceSanctionKind>( 200 ), 1 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( static_cast<ServiceSanctionKind>( 200 ), UnixMilliseconds{ 1 } ) ).hasError( OnlineError::kInvalidRequest ) );
 }
 
 SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 5 ) ) == AdminResult::Ok );
-    provider.setNow( UnixMilliseconds{ kNowMs + 10 } );
-    SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::ChatMute, kNowMs + 1000 ) ) == AdminResult::Ok );
+    provider.setNow( kNow + Duration::fromMilliseconds( 10 ) );
+    SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
     AdminRequest other = FakeAdminProviderTestUtil::makeAdjust( 5 );
     other._accountID   = FakeAdminProvider::kSeedOtherID;
     SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, other ) == AdminResult::Ok );
@@ -231,8 +231,8 @@ SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
     SW_EXPECT_EQUAL( string( "100" ), listAudit[0]._before );
     SW_EXPECT_EQUAL( string( "105" ), listAudit[0]._after );
     SW_EXPECT_EQUAL( string( "ticket" ), listAudit[0]._memo );
-    SW_EXPECT_EQUAL( kNowMs, listAudit[0]._time.count() );
-    SW_EXPECT_EQUAL( kNowMs + 10, listAudit[1]._time.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listAudit[0]._time.count() );
+    SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 10 ) ).count(), listAudit[1]._time.count() );
 
     ReplyRecorder recorder;
     AdminRequest  listAll;
@@ -251,7 +251,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
 /** @brief 메모리 제공자가 처리하지 않는 명령은 있는 척하지 않는다. */
 SW_TEST_CASE( FakeAdminProviderTest, CommandsThatNeedTheServerAreUnavailable )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     AdminRequest      announcement;
     announcement._memo = "ticket";
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::PostAnnouncement::kID, announcement ).hasError( OnlineError::kUnavailable ) );
@@ -262,7 +262,7 @@ SW_TEST_CASE( FakeAdminProviderTest, CommandsThatNeedTheServerAreUnavailable )
 /** @brief 빈 답 칸(`ReplyDelegate` 없음)도 죽지 않고, 묶지 않은 실제 제공자는 Unavailable 로 답한다. */
 SW_TEST_CASE( FakeAdminProviderTest, LiveProviderWithoutAClientAnswersUnavailable )
 {
-    FakeAdminProvider provider{ UnixMilliseconds{ kNowMs } };
+    FakeAdminProvider provider{ kNow };
     provider.sendCommand( AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1 ), NetIdempotencyKey{}, AdminClient::ReplyDelegate{} );
     SW_EXPECT_EQUAL( int64( 101 ), FakeAdminProviderTestUtil::findGold( provider ) );
 

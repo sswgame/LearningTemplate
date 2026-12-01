@@ -134,7 +134,7 @@ namespace sw
 
             /** @brief 줄 하나의 새 상태를 트랜잭션에 붙입니다. 상태가 같으면 아무것도 쓰지 않습니다. */
             static void stageLink( ServiceTransaction& inoutTransaction, const string& key, const ServiceRecord& record, SocialLinkState oldState, SocialLinkState newState,
-                                   UnixMilliseconds nowMs )
+                                   UnixMilliseconds now )
             {
                 const bool bWasBlocked = oldState == SocialLinkState::Blocked;
                 const bool bBlocked    = newState == SocialLinkState::Blocked;
@@ -152,7 +152,7 @@ namespace sw
                     return;
                 }
                 if ( newState != oldState )
-                    inoutTransaction.put( getLinkTable(), key, encodeLink( newState, nowMs ), record._version );
+                    inoutTransaction.put( getLinkTable(), key, encodeLink( newState, now ), record._version );
             }
 
             /** @brief 개수 변화를 트랜잭션에 붙입니다. 바뀌지 않은 개수(상한 판정의 근거)의 버전 조건은 읽기 집합 연결(`ServiceReadSetConnection`)이 붙인다. */
@@ -228,14 +228,14 @@ namespace sw
         {
         public:
             SocialLinkStoreRun( const SocialLinkPolicy& policy, const IAccountNameIndex* pNameIndex, SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName,
-                                UnixMilliseconds nowMs )
+                                UnixMilliseconds now )
                 : _decision{}
                 , _displayName{ displayName }
                 , _policy{ policy }
                 , _pNameIndex{ pNameIndex }
                 , _accountID{ accountID }
                 , _otherID{ otherID }
-                , _nowMs{ nowMs }
+                , _now{ now }
                 , _operation{ operation }
             {
             }
@@ -324,8 +324,8 @@ namespace sw
                     return ServiceStoreResult::Ok;
 
                 ServiceTransaction transaction;
-                Internal::stageLink( transaction, selfLinkKey, selfLink, selfState, _decision._newSelfState, _nowMs );
-                Internal::stageLink( transaction, otherLinkKey, otherLink, otherState, _decision._newOtherState, _nowMs );
+                Internal::stageLink( transaction, selfLinkKey, selfLink, selfState, _decision._newSelfState, _now );
+                Internal::stageLink( transaction, otherLinkKey, otherLink, otherState, _decision._newOtherState, _now );
                 Internal::stageCounts( transaction, selfCountKey, selfCount, selfCounts, _decision._selfDelta );
                 Internal::stageCounts( transaction, otherCountKey, otherCount, otherCounts, _decision._otherDelta );
                 return connection.commit( transaction );
@@ -338,7 +338,7 @@ namespace sw
             const IAccountNameIndex* _pNameIndex;
             AccountID                _accountID;
             AccountID                _otherID;
-            UnixMilliseconds         _nowMs;
+            UnixMilliseconds         _now;
             SocialLinkOperation      _operation;
         };
 
@@ -406,19 +406,19 @@ namespace sw
         _store.bindStore( nullptr );
     }
 
-    void SocialLogic::update( UnixMilliseconds nowMs )
+    void SocialLogic::update( UnixMilliseconds now )
     {
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
-            if ( local._status == SocialPresenceStatus::Offline || nowMs.count() - local._presenceWrittenMs < SocialLogicInternal::kPresenceRefresh.toMilliseconds() )
+            if ( local._status == SocialPresenceStatus::Offline || now - local._presenceWritten < SocialLogicInternal::kPresenceRefresh )
                 continue;
-            local._presenceWrittenMs = nowMs.count();
+            local._presenceWritten = now;
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
         }
     }
 
-    ServiceStoreResult SocialLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
+    ServiceStoreResult SocialLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         using Internal = SocialLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;
@@ -478,32 +478,32 @@ namespace sw
         return ServiceCommitRunner::commitOnce( connection, counts );
     }
 
-    void SocialLogic::changeLink( SocialLinkOperation operation, AccountID accountID, AccountID otherID, UnixMilliseconds nowMs, uint64 requestTag )
+    void SocialLogic::changeLink( SocialLinkOperation operation, AccountID accountID, AccountID otherID, UnixMilliseconds now, uint64 requestTag )
     {
         if ( otherID == kInvalidAccountID || otherID == accountID )
         {
             pushCompletion( requestTag, SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        submitLinkJob( operation, accountID, otherID, string_view{}, nowMs, requestTag );
+        submitLinkJob( operation, accountID, otherID, string_view{}, now, requestTag );
     }
 
-    void SocialLogic::requestFriendByName( AccountID accountID, string_view displayName, UnixMilliseconds nowMs, uint64 requestTag )
+    void SocialLogic::requestFriendByName( AccountID accountID, string_view displayName, UnixMilliseconds now, uint64 requestTag )
     {
         if ( displayName.empty() )
         {
             pushCompletion( requestTag, SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        submitLinkJob( SocialLinkOperation::Request, accountID, kInvalidAccountID, displayName, nowMs, requestTag );
+        submitLinkJob( SocialLinkOperation::Request, accountID, kInvalidAccountID, displayName, now, requestTag );
     }
 
-    void SocialLogic::submitLinkJob( SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName, UnixMilliseconds nowMs, uint64 requestTag )
+    void SocialLogic::submitLinkJob( SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName, UnixMilliseconds now, uint64 requestTag )
     {
         (void)ensureLocal( accountID ); // 항목을 있게만 한다 — 쓰는 쪽은 저마다 다시 찾는다
-        _store.submit( [policy = _dependencies._linkPolicy, pNameIndex = _dependencies._pNameIndex, operation, accountID, otherID, name = string( displayName ), nowMs]( IServiceStoreConnection& connection )
+        _store.submit( [policy = _dependencies._linkPolicy, pNameIndex = _dependencies._pNameIndex, operation, accountID, otherID, name = string( displayName ), now]( IServiceStoreConnection& connection )
         {
-            SocialLinkStoreRun runner{ policy, pNameIndex, operation, accountID, otherID, name, nowMs };
+            SocialLinkStoreRun runner{ policy, pNameIndex, operation, accountID, otherID, name, now };
             return runner.run( connection );
         }, [this, requestTag, accountID]( const SocialLinkResult& done )
         { applyLinkChange( requestTag, accountID, done._otherID, done._decision ); } );
@@ -588,7 +588,7 @@ namespace sw
         (void)ensureLocal( accountID ); // 로그인 때 관계 읽기를 건다 — 친구 기능을 부르기 전에도 차단을 지킨다
     }
 
-    void SocialLogic::setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity, UnixMilliseconds nowMs, uint64 requestTag )
+    void SocialLogic::setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity, UnixMilliseconds now, uint64 requestTag )
     {
         const bool bValid = status != SocialPresenceStatus::Offline && status < SocialPresenceStatus::Count &&
                             activity.size() <= static_cast<size_t>( SocialLimit::kMaxActivitySize );
@@ -602,10 +602,10 @@ namespace sw
             pushCompletion( requestTag, SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 캐시 값을 못 쓰면 이 서버의 상태도 바꾸지 않는다
             return;
         }
-        LocalAccount& local      = ensureLocal( accountID );
-        local._status            = status;
-        local._activity          = string( activity );
-        local._presenceWrittenMs = nowMs.count();
+        LocalAccount& local    = ensureLocal( accountID );
+        local._status          = status;
+        local._activity        = string( activity );
+        local._presenceWritten = now;
         publishPresence( accountID, local );
         pushCompletion( requestTag, SocialResult::Ok );
     }

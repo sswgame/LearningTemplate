@@ -143,9 +143,9 @@ namespace sw
         /** @brief 기다리던 캐시 요청을 취소합니다. 임대는 놓지 않으며 TTL 이 지나면 넘어갑니다. */
         void shutdown();
         /** @brief 임대, 서버 목록, 매처, 배정, 낸 티켓의 시한을 처리합니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
-        void joinQueue( AccountID accountID, string_view modeID, string_view region, UnixMilliseconds nowMs, uint64 requestTag );
+        void joinQueue( AccountID accountID, string_view modeID, string_view region, UnixMilliseconds now, uint64 requestTag );
         /** @brief 이 서버에 티켓이 없으면 파티 기록의 티켓을 풉니다 — 티켓을 낸 서버가 죽어 다른 서버로 붙은 파티가 "줄 섬" 에 갇히지 않게 한다(감사 O-7). */
         void leaveQueue( AccountID accountID, uint64 requestTag );
         /** @brief 계정이 떠났을 때 부릅니다. 그 계정이 포함된 티켓을 뺍니다. */
@@ -153,10 +153,10 @@ namespace sw
         /** @brief 파티 멤버가 바뀌어 티켓이 깨졌을 때 부릅니다(`PartyLobbyLogic::pollBrokenTickets`). 이 서버의 티켓이면 빼고, 다른 서버의 티켓이면 권한 서버와 티켓을 낸 서버에 버스로 알립니다. */
         void cancelTicket( uint64 ticketID );
         /** @brief 시작한 로비를 전용 서버에 배정합니다. */
-        void placeLobby( const LobbySnapshot& lobby, UnixMilliseconds nowMs );
+        void placeLobby( const LobbySnapshot& lobby, UnixMilliseconds now );
 
         /** @brief 바인딩이 구독한 주제로 온 버스 메시지를 처리합니다. */
-        void handleBusMessage( const ServerBusMessage& message, UnixMilliseconds nowMs );
+        void handleBusMessage( const ServerBusMessage& message, UnixMilliseconds now );
         /**
          * @brief 경기 중 빈 슬롯을 맡깁니다. 이 서버가 그 모드의 권한이면 매처에 바로 넣고, 아니면 버스로 권한 서버에 보냅니다.
          * @details 모르는 모드는 UnknownMode, 모드의 모양(`MatchMaker::isBackfillShapeValid`)에 맞지 않으면 kInvalidRequest 이다 — 버스로 보내기 전에 확인해 권한 서버에서 조용히 버려지지 않는다.
@@ -288,7 +288,7 @@ namespace sw
         /** @brief 통계가 모두 있으면 티켓을 내고, 아니면 올려 달라고 한 뒤 기다립니다. */
         void prepareTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
         /** @brief 다 읽었거나 시한이 지난 줄 서기의 티켓을 냅니다. 시한이 지났으면 `submitTicket` 이 RatingUnavailable 로 끝냅니다. */
-        void               updateRatingWaits( UnixMilliseconds nowMs );
+        void               updateRatingWaits( UnixMilliseconds now );
         [[nodiscard]] bool isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const;
         void               releaseRetained( const RatingWait& wait ) const;
         [[nodiscard]] bool isJoinPending( AccountID accountID ) const;
@@ -301,7 +301,7 @@ namespace sw
         void onPartyTicketReserved( uint64 ticketID, MatchmakingServiceResult result, const PartySnapshot& party );
         void enqueueTicket( const MatchModeDef& mode, const PendingJoin& join, const MatchTicket& ticket );
         /** @brief 백필로 채운 티켓을 게임 서버(배정)와 티켓을 낸 서버(결과)에 알립니다. */
-        void deliverBackfill( const MatchBackfilled& backfilled, UnixMilliseconds nowMs );
+        void deliverBackfill( const MatchBackfilled& backfilled, UnixMilliseconds now );
         /**
          * @brief 배정한 명단을 캐시 기록으로 남기고, 기록 · 목록 쓰기가 모두 Ok 를 받은 뒤에야 버스 배정과 Found 를 냅니다(감사 O-6).
          * @details 게임 서버는 기록으로 수락을 판정하므로, 쓰지 못한 배정에 Found 를 내면 그 사람은 접속에서 거절된다. 쓰기가 지면 모두 NoServer 를 받고 다시 줄을 선다.
@@ -314,10 +314,10 @@ namespace sw
         /** @brief 기록을 남기지 못한 배정을 NoServer 로 끝냅니다. 로비 경기이면 로비를 다시 엽니다. */
         void               failPlacement( const PendingPlacement& placement );
         void               deliverPending( const PendingDelivery& delivery );
-        void               updateLease( const string& modeID, ModeState& state, UnixMilliseconds nowMs );
+        void               updateLease( const string& modeID, ModeState& state, UnixMilliseconds now );
         void               onLeaseReply( const string& modeID, const CacheReply& reply );
-        void               placeMatches( ModeState& state, UnixMilliseconds nowMs );
-        [[nodiscard]] bool placeMatch( ModeState& state, const MatchFormed& match, MatchQueueResult failResult, UnixMilliseconds nowMs );
+        void               placeMatches( ModeState& state, UnixMilliseconds now );
+        [[nodiscard]] bool placeMatch( ModeState& state, const MatchFormed& match, MatchQueueResult failResult, UnixMilliseconds now );
         void               deliverToTicket( uint64 originServerID, const MatchAssignment& assignment );
         void               notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
         void               removeFromQueue( const string& modeID, uint64 ticketID );

@@ -84,12 +84,12 @@ namespace sw
         void handleCall( OnlineServerCall<MailboxMethod::Delete> call, const OnlineCallContext& context, const MailboxMailRequest& request );
 
         /** @brief 주기가 되면 만료 정리와 캠페인 다시 읽기 작업을 맡깁니다. 앞의 작업이 끝나지 않았으면 건너뜁니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
         /** @brief 예약 작업이 부르는 만료 정리 한 번입니다. 주기와 별개이며 다음 `tick` 에 맡기고, 이미 돌고 있으면 무시합니다. */
         void requestSweep();
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         // 예약 작업 — 만료 정리 회차를 차지했다
         void onScheduledRun( const ScheduledRun& run );
 
@@ -117,7 +117,7 @@ namespace sw
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         OnlineServiceHost*          _pHost;                ///< 알림을 보낼 호스트이다. 첫 틱에 받는다
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
-        UnixMilliseconds            _nowMs;
+        UnixMilliseconds            _now;
         ServicePeriodicJob          _sweepJob;        ///< 만료 정리이다. 예약 테이블이 있으면 주기 없이 회차로만 돈다
         ServicePeriodicJob          _campaignJob;     ///< 캠페인 다시 읽기이다
         ServicePeriodicJob          _notificationJob; ///< 새 우편 알림 가져가기이다

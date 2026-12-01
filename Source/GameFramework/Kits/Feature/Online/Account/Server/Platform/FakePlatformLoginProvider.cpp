@@ -41,9 +41,9 @@ namespace sw
         return true;
     }
 
-    uint64 FakePlatformLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs )
+    uint64 FakePlatformLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         PendingTicket&    pending = _listPending.emplace_back();
         const string_view text    = ticketBytes.revealText();
         pending._text             = string( text.substr( 0, text.find( '|' ) ) ); // nonce 는 로그인 서비스가 이미 소비했다
@@ -59,9 +59,9 @@ namespace sw
         return count;
     }
 
-    void FakePlatformLoginProvider::update( UnixMilliseconds nowMs )
+    void FakePlatformLoginProvider::update( UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         const string_view prefix{ FakePlatformLoginProviderInternal::kSubjectPrefix };
         for ( const PendingTicket& pending : _listPending )
         {
@@ -92,9 +92,9 @@ namespace sw
         _listPending.clear();
     }
 
-    uint64 FakePlatformLoginProvider::submitRevocation( string_view linkSecret, UnixMilliseconds nowMs )
+    uint64 FakePlatformLoginProvider::submitRevocation( string_view linkSecret, UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         PendingRevocation& pending = _listPendingRevocation.emplace_back();
         pending._secret            = string( linkSecret );
         pending._revocationID      = _revocationIDAllocator.allocate();

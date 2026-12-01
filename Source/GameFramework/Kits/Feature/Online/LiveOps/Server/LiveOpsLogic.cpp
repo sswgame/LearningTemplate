@@ -113,30 +113,30 @@ namespace sw
         _dependencies._pBus = nullptr;
     }
 
-    void LiveOpsLogic::update( UnixMilliseconds nowMs )
+    void LiveOpsLogic::update( UnixMilliseconds now )
     {
         if ( _store.hasStore() == false )
             return;
-        if ( _reloadJob.tryStart( nowMs ) )
-            startReload( nowMs );
-        markIfChanged( nowMs ); // 시작, 끝, 회차 경계는 다시 읽지 않아도 열린 이벤트 목록이 바뀐다
+        if ( _reloadJob.tryStart( now ) )
+            startReload( now );
+        markIfChanged( now ); // 시작, 끝, 회차 경계는 다시 읽지 않아도 열린 이벤트 목록이 바뀐다
     }
 
-    void LiveOpsLogic::startReload( UnixMilliseconds nowMs )
+    void LiveOpsLogic::startReload( UnixMilliseconds now )
     {
         _store.submit( []( IServiceStoreConnection& connection )
         { return LiveOpsStoreRun::readEvents( connection ); },
-                       [this, nowMs]( ServiceStoreRead<vector<LiveEventDef>>& read )
-        { applyReload( std::move( read._value ), read.isOk(), nowMs ); } );
+                       [this, now]( ServiceStoreRead<vector<LiveEventDef>>& read )
+        { applyReload( std::move( read._value ), read.isOk(), now ); } );
     }
 
-    void LiveOpsLogic::applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds nowMs )
+    void LiveOpsLogic::applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now )
     {
         _reloadJob.finish();
         if ( bReadOk == false )
             return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
         _listEvent = std::move( listEvent );
-        markIfChanged( nowMs );
+        markIfChanged( now );
     }
 
     bool LiveOpsLogic::takeStateChange()
@@ -151,7 +151,7 @@ namespace sw
         _startedBuffer.moveAllTo( outListStart );
     }
 
-    void LiveOpsLogic::collectStarts( UnixMilliseconds nowMs )
+    void LiveOpsLogic::collectStarts( UnixMilliseconds now )
     {
         vector<OpenWindow> listOpen;
         if ( isKillSwitchOff() == false )
@@ -160,13 +160,13 @@ namespace sw
             {
                 UnixMilliseconds windowStart{};
                 UnixMilliseconds windowEnd{};
-                if ( LiveEventRules::findOpenWindow( definition, nowMs, windowStart, windowEnd ) == false )
+                if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false )
                     continue;
                 listOpen.push_back( OpenWindow{ definition._eventID, windowEnd } );
                 const auto isSameWindow = [&definition, windowEnd]( const OpenWindow& window )
                 { return window._eventID == definition._eventID && window._windowEnd == windowEnd; };
                 const bool bKnown      = VectorUtil::containsIf( _listOpenWindow, isSameWindow );
-                const bool bJustOpened = nowMs - windowStart <= LiveOpsPush::kStartGrace;
+                const bool bJustOpened = now - windowStart <= LiveOpsPush::kStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;
                 PushNotificationMessage message;
@@ -186,17 +186,17 @@ namespace sw
         _listOpenWindow = std::move( listOpen );
     }
 
-    void LiveOpsLogic::markIfChanged( UnixMilliseconds nowMs )
+    void LiveOpsLogic::markIfChanged( UnixMilliseconds now )
     {
-        collectStarts( nowMs );
-        const uint64 hash = computeOpenHash( nowMs );
+        collectStarts( now );
+        const uint64 hash = computeOpenHash( now );
         if ( hash == _lastOpenHash )
             return;
         _lastOpenHash  = hash;
         _bStateChanged = SW_TRUE;
     }
 
-    uint64 LiveOpsLogic::computeOpenHash( UnixMilliseconds nowMs ) const
+    uint64 LiveOpsLogic::computeOpenHash( UnixMilliseconds now ) const
     {
         using Internal = LiveOpsLogicInternal;
         Hasher hasher;
@@ -208,7 +208,7 @@ namespace sw
         {
             UnixMilliseconds windowStart{};
             UnixMilliseconds windowEnd{};
-            if ( LiveEventRules::findOpenWindow( definition, nowMs, windowStart, windowEnd ) == false )
+            if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false )
                 continue;
             Internal::addText( hasher, definition._eventID );
             hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
@@ -255,7 +255,7 @@ namespace sw
         return VectorUtil::findBy<&LiveEventDef::_eventID>( _listEvent, eventID );
     }
 
-    void LiveOpsLogic::computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds nowMs, bool bClientOnly,
+    void LiveOpsLogic::computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly,
                                             vector<LiveEventState>& outListEvent ) const
     {
         if ( isKillSwitchOff() )
@@ -266,7 +266,7 @@ namespace sw
             UnixMilliseconds windowEnd{};
             if ( bClientOnly && definition._bClientVisible == SW_FALSE )
                 continue;
-            if ( LiveEventRules::findOpenWindow( definition, nowMs, windowStart, windowEnd ) == false ||
+            if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
             LiveEventState& state = outListEvent.emplace_back();
@@ -280,12 +280,12 @@ namespace sw
         }
     }
 
-    bool LiveOpsLogic::isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds nowMs ) const
+    bool LiveOpsLogic::isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const
     {
         const LiveEventDef* pDefinition = findEvent( eventID );
         UnixMilliseconds    windowStart{};
         UnixMilliseconds    windowEnd{};
-        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenWindow( *pDefinition, nowMs, windowStart, windowEnd ) &&
+        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenWindow( *pDefinition, now, windowStart, windowEnd ) &&
                LiveEventRules::isAudienceMatch( *pDefinition, accountID, region, buildVersion );
     }
 
@@ -305,7 +305,7 @@ namespace sw
         return false;
     }
 
-    void LiveOpsLogic::putEvent( const LiveEventDef& definition, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag )
+    void LiveOpsLogic::putEvent( const LiveEventDef& definition, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveEventRules::isValid( definition ) == false )
         {
@@ -321,11 +321,11 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "liveops/%#", definition._eventID );
-        pendingJob.setOperatorAudit( actor, "liveops.event.put", subject.view(), nowMs, memo );
+        pendingJob.setOperatorAudit( actor, "liveops.event.put", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void LiveOpsLogic::putEventJSON( string_view definitionJSON, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag )
+    void LiveOpsLogic::putEventJSON( string_view definitionJSON, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         LiveEventDef definition;
         if ( LiveOpsProtocol::readEventJSON( definitionJSON, definition ) == false )
@@ -333,7 +333,7 @@ namespace sw
             _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // JSON 이 아니거나 모르는 필드가 있다
             return;
         }
-        putEvent( definition, actor, memo, nowMs, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
+        putEvent( definition, actor, memo, now, requestTag ); // 규칙 검사는 같은 길(`LiveEventRules::isValid`)이다
     }
 
     void LiveOpsLogic::collectEventJSON( vector<string>& outListJSON ) const
@@ -372,7 +372,7 @@ namespace sw
         }
     }
 
-    void LiveOpsLogic::removeEvent( string_view eventID, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag )
+    void LiveOpsLogic::removeEvent( string_view eventID, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveOpsLimit::isValidKey( eventID, LiveOpsLimit::kMaxIDSize ) == false )
         {
@@ -383,7 +383,7 @@ namespace sw
         pendingJob._change.erase( LiveOpsLogicInternal::getEventTable(), eventID );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "liveops/%#", eventID );
-        pendingJob.setOperatorAudit( actor, "liveops.event.remove", subject.view(), nowMs, memo );
+        pendingJob.setOperatorAudit( actor, "liveops.event.remove", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
     }
 

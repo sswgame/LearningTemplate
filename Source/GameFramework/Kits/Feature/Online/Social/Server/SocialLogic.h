@@ -98,24 +98,24 @@ namespace sw
         /** @brief 기다리는 캐시 읽기를 취소하고 메모리를 비웁니다. 맡긴 저장소 작업은 호출하는 쪽이 먼저 회수해야 하며, 호스트와 저장소를 종료한 뒤에 합니다. */
         void shutdown();
         /** @brief 접속 상태의 시한을 연장합니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         /**
          * @brief 탈퇴한 계정의 관계 레코드를 모두 지웁니다(친구 키트의 `IAfterDeleteAccount` 몫). 저장소 스레드에서 부릅니다.
          * @details 내 줄(`<나>/<상대>`)과 상대 쪽 짝 줄을 지우고 상대 개수를 고친다. 내 쪽 줄이 없는 "나를 막은 사람" 은 역색인(`social_blocked_by`, `<막힌 사람>/<막은 사람>`)으로 찾는다.
          *          마지막으로 내 개수를 지운다. 짝마다 커밋하고 멱등이다.
          */
-        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs );
+        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
         // 관계 함수들은 비동기이며 완료는 요청 태그로 받는다
-        void changeLink( SocialLinkOperation operation, AccountID accountID, AccountID otherID, UnixMilliseconds nowMs, uint64 requestTag );
+        void changeLink( SocialLinkOperation operation, AccountID accountID, AccountID otherID, UnixMilliseconds now, uint64 requestTag );
         /** @brief 정식 계정의 표시 이름으로 친구 신청합니다. 완료의 `_otherID` 가 찾은 계정입니다. */
-        void requestFriendByName( AccountID accountID, string_view displayName, UnixMilliseconds nowMs, uint64 requestTag );
+        void requestFriendByName( AccountID accountID, string_view displayName, UnixMilliseconds now, uint64 requestTag );
         /** @brief 관계 목록을 저장소에서 읽습니다. 이 서버의 메모리도 그 결과로 바꿉니다. */
         void listLinks( AccountID accountID, uint64 requestTag );
 
         // 접속 상태
-        void setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity, UnixMilliseconds nowMs, uint64 requestTag );
+        void setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity, UnixMilliseconds now, uint64 requestTag );
         void queryFriendPresence( AccountID accountID, uint64 requestTag );
         /** @brief 계정이 이 서버를 떠났을 때 부릅니다. 오프라인을 알리고 캐시와 메모리에서 뺍니다. */
         void removeAccount( AccountID accountID );
@@ -139,7 +139,7 @@ namespace sw
         {
             vector<SocialLink>   _listLink{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
             string               _activity{};
-            int64                _presenceWrittenMs{ 0 };
+            UnixMilliseconds     _presenceWritten{};
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
             uint8                _bLoading{ SW_FALSE };
@@ -160,7 +160,7 @@ namespace sw
         void replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& listLink );
         void addFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink );
         void removeFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink );
-        void submitLinkJob( SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName, UnixMilliseconds nowMs, uint64 requestTag );
+        void submitLinkJob( SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName, UnixMilliseconds now, uint64 requestTag );
         void publishPresence( AccountID accountID, const LocalAccount& local );
         void notifyFriendsOfPresence( const SocialPresence& presence );
         /** @brief 접속 상태 캐시 값을 씁니다. 값을 못 쓰면 오류 로그를 남기고 false 이며 캐시에 아무것도 보내지 않습니다. */

@@ -22,8 +22,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64  kNowMs      = 1700000000000ll;
-    constexpr uint64 kDeliveryID = 77;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr uint64           kDeliveryID = 77;
 
     struct PushTestUtil
     {
@@ -132,7 +132,7 @@ namespace
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                _pProvider->update( UnixMilliseconds{ kNowMs } );
+                _pProvider->update( kNow );
                 _server.update();
             }
         }
@@ -140,7 +140,7 @@ namespace
         /** @brief 기기 하나에 보내고 왕복을 돌린 뒤 결과 하나를 받습니다. */
         PushDeliveryResult send()
         {
-            _pProvider->send( kDeliveryID, "device-token", "ko-KR", PushTestUtil::makeAlert(), UnixMilliseconds{ kNowMs } );
+            _pProvider->send( kDeliveryID, "device-token", "ko-KR", PushTestUtil::makeAlert(), kNow );
             return take();
         }
 
@@ -261,7 +261,7 @@ SW_TEST_CASE( FCMPushProviderTest, Topics )
 
     FCMFixture rig;
     SW_EXPECT_TRUE( rig._pProvider->supportsTopics() );
-    rig._pProvider->sendToTopic( kDeliveryID, "news", PushTestUtil::makeAlert(), UnixMilliseconds{ kNowMs } );
+    rig._pProvider->sendToTopic( kDeliveryID, "news", PushTestUtil::makeAlert(), kNow );
     SW_EXPECT_TRUE( rig.take()._status == PushDeliveryStatus::Delivered );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listSendBody.size() );
     JSONDocument document;
@@ -269,7 +269,7 @@ SW_TEST_CASE( FCMPushProviderTest, Topics )
     SW_EXPECT_EQUAL( string( "news" ), PushTestUtil::readText( document, "message.topic" ) );
     SW_EXPECT_TRUE( PushTestUtil::readText( document, "message.token" ).empty() );
 
-    rig._pProvider->sendToTopic( kDeliveryID, "bad topic", PushTestUtil::makeAlert(), UnixMilliseconds{ kNowMs } );
+    rig._pProvider->sendToTopic( kDeliveryID, "bad topic", PushTestUtil::makeAlert(), kNow );
     SW_EXPECT_TRUE( rig.take()._status == PushDeliveryStatus::Rejected );
 }
 
@@ -339,8 +339,8 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
     SW_EXPECT_FALSE( provider.supportsTopics() );
 
     vector<PushDeliveryResult> listResult;
-    provider.send( 1, "not hex", "ko-KR", PushTestUtil::makeAlert(), UnixMilliseconds{ kNowMs } );
-    provider.send( 2, "00ff", "ko-KR", PushTestUtil::makeAlert(), UnixMilliseconds{ kNowMs } );
+    provider.send( 1, "not hex", "ko-KR", PushTestUtil::makeAlert(), kNow );
+    provider.send( 2, "00ff", "ko-KR", PushTestUtil::makeAlert(), kNow );
     SW_EXPECT_EQUAL( 2, provider.pollResults( listResult ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
     SW_EXPECT_TRUE( listResult[0]._status == PushDeliveryStatus::InvalidToken );

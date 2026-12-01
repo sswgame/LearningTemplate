@@ -56,33 +56,33 @@ namespace sw
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::RequestFriend> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
-        _pSocialLogic->changeLink( SocialLinkOperation::Request, context._accountID, request._otherID, context._nowMs, call._callID );
+        _pSocialLogic->changeLink( SocialLinkOperation::Request, context._accountID, request._otherID, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::RequestFriendByName> call, const OnlineCallContext& context, const SocialTextRequest& request )
     {
-        _pSocialLogic->requestFriendByName( context._accountID, request._text, context._nowMs, call._callID );
+        _pSocialLogic->requestFriendByName( context._accountID, request._text, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::RespondFriend> call, const OnlineCallContext& context, const SocialRespondRequest& request )
     {
         const SocialLinkOperation operation = request._bAccept == SW_TRUE ? SocialLinkOperation::Accept : SocialLinkOperation::Decline;
-        _pSocialLogic->changeLink( operation, context._accountID, request._otherID, context._nowMs, call._callID );
+        _pSocialLogic->changeLink( operation, context._accountID, request._otherID, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::RemoveFriend> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
-        _pSocialLogic->changeLink( SocialLinkOperation::Remove, context._accountID, request._otherID, context._nowMs, call._callID );
+        _pSocialLogic->changeLink( SocialLinkOperation::Remove, context._accountID, request._otherID, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::Block> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
-        _pSocialLogic->changeLink( SocialLinkOperation::Block, context._accountID, request._otherID, context._nowMs, call._callID );
+        _pSocialLogic->changeLink( SocialLinkOperation::Block, context._accountID, request._otherID, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::Unblock> call, const OnlineCallContext& context, const SocialAccountRequest& request )
     {
-        _pSocialLogic->changeLink( SocialLinkOperation::Unblock, context._accountID, request._otherID, context._nowMs, call._callID );
+        _pSocialLogic->changeLink( SocialLinkOperation::Unblock, context._accountID, request._otherID, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -93,7 +93,7 @@ namespace sw
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::SetPresence> call, const OnlineCallContext& context, const SocialPresenceRequest& request )
     {
-        _pSocialLogic->setPresence( context._accountID, request._status, request._text, context._nowMs, call._callID );
+        _pSocialLogic->setPresence( context._accountID, request._status, request._text, context._now, call._callID );
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::FriendPresence> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -240,7 +240,7 @@ namespace sw
     void SocialService::submitGuild( uint64 callID, const OnlineCallContext& context, GuildOperation operation, GuildRequest& inoutRequest )
     {
         inoutRequest._accountID      = context._accountID;
-        inoutRequest._nowMs          = context._nowMs;
+        inoutRequest._now            = context._now;
         inoutRequest._operation      = operation;
         inoutRequest._idempotencyKey = context._idempotencyKey; // 허용 부여 · 회수의 멱등 기록 키이다
         if ( context._idempotencyKey.isValid() )                // 창고 이동 · 허용 · 몫을 돌려주는 떠나기와 내보내기의 분개 키이다. 필요한데 없으면 길드 로직이 Invalid 로 끝낸다
@@ -249,18 +249,18 @@ namespace sw
         _pGuildLogic->submit( inoutRequest, callID );
     }
 
-    void SocialService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void SocialService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         if ( _pHost == nullptr )
             attachHost( host );
         if ( _pSocialLogic == nullptr || _pGuildLogic == nullptr )
             return;
-        _pSocialLogic->update( nowMs );
+        _pSocialLogic->update( now );
         _calls.publishPendingCount();
         for ( const AccountID accountID : _listJoinedAccount )
         {
-            _pSocialLogic->attachAccount( accountID );       // 관계를 읽어 둔다 — 차단 조회가 로그인 직후부터 답을 갖는다
-            _pGuildLogic->attachAccount( accountID, nowMs ); // 길드 멤버면 MemberAttached 이벤트가 길드 채널에 넣는다
+            _pSocialLogic->attachAccount( accountID );     // 관계를 읽어 둔다 — 차단 조회가 로그인 직후부터 답을 갖는다
+            _pGuildLogic->attachAccount( accountID, now ); // 길드 멤버면 MemberAttached 이벤트가 길드 채널에 넣는다
         }
         _listJoinedAccount.clear();
 

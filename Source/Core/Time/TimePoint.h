@@ -43,22 +43,19 @@ namespace sw
             return _count / constant::time::kMillisecondsPerSecond;
         }
 
-        friend constexpr bool      operator==( TimePoint left, TimePoint right ) noexcept { return left._count == right._count; }
-        friend constexpr bool      operator!=( TimePoint left, TimePoint right ) noexcept { return left._count != right._count; }
-        friend constexpr bool      operator<( TimePoint left, TimePoint right ) noexcept { return left._count < right._count; }
-        friend constexpr bool      operator<=( TimePoint left, TimePoint right ) noexcept { return left._count <= right._count; }
-        friend constexpr bool      operator>( TimePoint left, TimePoint right ) noexcept { return left._count > right._count; }
-        friend constexpr bool      operator>=( TimePoint left, TimePoint right ) noexcept { return left._count >= right._count; }
-        friend constexpr TimePoint operator+( TimePoint time, int64 deltaMs ) noexcept { return TimePoint{ time._count + deltaMs }; }
-        friend constexpr TimePoint operator-( TimePoint time, int64 deltaMs ) noexcept { return TimePoint{ time._count - deltaMs }; }
+        friend constexpr bool operator==( TimePoint left, TimePoint right ) noexcept { return left._count == right._count; }
+        friend constexpr bool operator!=( TimePoint left, TimePoint right ) noexcept { return left._count != right._count; }
+        friend constexpr bool operator<( TimePoint left, TimePoint right ) noexcept { return left._count < right._count; }
+        friend constexpr bool operator<=( TimePoint left, TimePoint right ) noexcept { return left._count <= right._count; }
+        friend constexpr bool operator>( TimePoint left, TimePoint right ) noexcept { return left._count > right._count; }
+        friend constexpr bool operator>=( TimePoint left, TimePoint right ) noexcept { return left._count >= right._count; }
         /** @brief 길이 @p delta 뒤의 시각입니다. 틱 아래는 버린다. */
         friend constexpr TimePoint operator+( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count + delta.toNanoseconds() / kTickNanoseconds }; }
         friend constexpr TimePoint operator-( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count - delta.toNanoseconds() / kTickNanoseconds }; }
-        constexpr TimePoint&       operator+=( int64 deltaMs ) noexcept
-        {
-            _count += deltaMs;
-            return *this;
-        }
+        // 정수 판은 지운 채 둔다. 정수 밀리초를 더하게 하면 단위가 이름에만 남은 정수 시각이 형식 검사 없이 퍼진다.
+        friend TimePoint     operator+( TimePoint time, int64 delta ) = delete;
+        friend TimePoint     operator-( TimePoint time, int64 delta ) = delete;
+        TimePoint&           operator+=( int64 delta )                = delete;
         constexpr TimePoint& operator+=( Duration delta ) noexcept
         {
             _count += delta.toNanoseconds() / kTickNanoseconds;

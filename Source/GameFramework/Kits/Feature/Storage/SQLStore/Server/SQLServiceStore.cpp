@@ -335,7 +335,7 @@ namespace sw
         _pool.shutdown();
     }
 
-    expected<void> SQLServiceStore::initialize( string_view driverName, const SQLConnectionPoolConfig& settings, string_view migrationFolder, UnixMilliseconds nowMs )
+    expected<void> SQLServiceStore::initialize( string_view driverName, const SQLConnectionPoolConfig& settings, string_view migrationFolder, UnixMilliseconds now )
     {
         const expected<ISQLDriver*> driver = SQLDriverRegistry::findDriver( driverName );
         if ( driver.has_value() == false )
@@ -347,7 +347,7 @@ namespace sw
         expected<unique_ptr<ISQLConnection>> connection = pDriver->openConnection( settings._connection, settings._secret );
         if ( connection.has_value() == false )
             return unexpected( connection.error() );
-        if ( expected<void> result = SQLMigrationRunner::apply( **connection, listMigration, nowMs ); result.has_value() == false )
+        if ( expected<void> result = SQLMigrationRunner::apply( **connection, listMigration, now ); result.has_value() == false )
             return result;
         connection->reset();
         return _pool.initialize( pDriver, settings );

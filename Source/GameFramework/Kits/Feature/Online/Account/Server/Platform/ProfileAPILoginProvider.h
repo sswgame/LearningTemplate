@@ -49,9 +49,9 @@ namespace sw
         ~ProfileAPILoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }
-        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) override;
+        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
-        void        update( UnixMilliseconds nowMs ) override;
+        void        update( UnixMilliseconds now ) override;
 
         /** @brief 쿼리에 그대로 실을 수 있는 글(영숫자 · `-` · `_` · `.`)이면 true 입니다. `TicketQuery` 의 키 · 티켓 · 서비스 이름을 검사합니다. */
         static bool isQuerySafe( string_view text );

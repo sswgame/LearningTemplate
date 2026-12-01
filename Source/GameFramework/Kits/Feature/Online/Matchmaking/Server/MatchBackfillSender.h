@@ -37,8 +37,8 @@ namespace sw
         /** @brief 대기열 · 명단(빌려 쓴다, 필수)과 디렉터리에 올리는 이 서버의 설명(빌려 쓴다 — `setSeatCapacity` 가 정원을 바꾼다)을 받습니다. */
         void initialize( MatchQueueLogic* pQueue, MatchServerAgent* pAgent, ServerDescriptor& descriptor );
 
-        [[nodiscard]] MatchmakingServiceResult submitBackfill( const MatchBackfillSlots& slots, UnixMilliseconds nowMs ) override;
-        [[nodiscard]] MatchmakingServiceResult submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds nowMs ) override;
+        [[nodiscard]] MatchmakingServiceResult submitBackfill( const MatchBackfillSlots& slots, UnixMilliseconds now ) override;
+        [[nodiscard]] MatchmakingServiceResult submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds now ) override;
         void                                   setSeatCapacity( int32 seatCount ) override;
 
     private:

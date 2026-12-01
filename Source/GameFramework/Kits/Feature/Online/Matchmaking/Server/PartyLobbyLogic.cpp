@@ -512,15 +512,15 @@ namespace sw
         submitStep( CacheRequest::makeGet( makeAccountPartyKey( accountID ) ), StepKind::IndexRead, request );
     }
 
-    void PartyLobbyLogic::createLobby( AccountID accountID, const LobbySnapshot& lobbyRequest, UnixMilliseconds nowMs, uint64 requestTag )
+    void PartyLobbyLogic::createLobby( AccountID accountID, const LobbySnapshot& lobbyRequest, UnixMilliseconds now, uint64 requestTag )
     {
         Request request;
         request._operation      = PartyLobbyOperation::LobbyCreate;
         request._actorID        = accountID;
         request._lobby          = lobbyRequest;
-        request._lobby._created = nowMs;
+        request._lobby._created = now;
         request._lobbyID        = allocateID();
-        request._nowMs          = nowMs;
+        request._now            = now;
         request._requestTag     = requestTag;
         if ( PartyLobbyLogicInternal::isValidLobbyRequest( lobbyRequest ) == false )
         {

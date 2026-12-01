@@ -27,11 +27,11 @@ namespace sw
         explicit FakePlatformLoginProvider( string_view name );
 
         const utf8* getName() const override { return _name.c_str(); }
-        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) override;
+        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
-        void        update( UnixMilliseconds nowMs ) override;
+        void        update( UnixMilliseconds now ) override;
         bool        supportsRevocation() const override { return _bRevocationEnabled == SW_TRUE; }
-        uint64      submitRevocation( string_view linkSecret, UnixMilliseconds nowMs ) override;
+        uint64      submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
         int32       pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
         int32 getSubmittedCount() const { return _submittedCount; }

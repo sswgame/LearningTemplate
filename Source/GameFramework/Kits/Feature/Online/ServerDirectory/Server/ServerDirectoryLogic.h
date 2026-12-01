@@ -149,7 +149,7 @@ namespace sw
          * @brief 점검 · 공지 표를 지금 읽고 끝날 때까지 저장소를 비웁니다(키트 `start`). 읽지 못했거나 @p deadline 이 지나면 false 이고, 키트는 기동을 멈춥니다.
          * @details 게임 포트의 인증기는 이 뒤에 묶인다(`gameConnect` 는 구현 목록의 제공 키트인 이 키트 다음에 선다). 점검을 모르는 채로 받거나 모두 거절하는 창이 없다.
          */
-        [[nodiscard]] bool loadNow( UnixMilliseconds nowMs, const Deadline& deadline );
+        [[nodiscard]] bool loadNow( UnixMilliseconds now, const Deadline& deadline );
         /** @brief 끝난 공지(`sd_notice`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 공지는 남긴다). */
         static ServiceTTLRule makeAnnouncementTTLRule( Duration expireAfter );
         /** @brief 끝난 점검 창(`sd_maintenance`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 점검은 남긴다). */
@@ -158,49 +158,49 @@ namespace sw
         void shutdown();
 
         /** @brief 목록 읽기, 주기적인 다시 읽기, 기간 경계 판정을 합니다. 라우터와 저장소의 완료는 호스트(또는 서버 루프)가 비웁니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
         /** @brief 다른 서버가 점검이나 공지를 바꿨음을 버스(`ServerDirectoryBus::kChangedTopic`)로 받았을 때 부릅니다. 다음 tick 에 다시 읽습니다. */
         void notifyChanged();
         /** @brief 보이는 상태가 지난번 이후 바뀌었으면 true 입니다. 읽으면 표시를 지웁니다. */
         [[nodiscard]] bool takeStatusChange();
 
         // 클라이언트 요청 함수들이며 동기이고 메모리에서 처리한다
-        ServerDirectoryStatus makeStatus( UnixMilliseconds nowMs ) const;
+        ServerDirectoryStatus makeStatus( UnixMilliseconds now ) const;
         /** @brief 서버를 고릅니다. 모르는 종류 · 틀린 지역 이름은 키트 오류 `kUnknownKind`, 아니면 업무 결과(`Ok` · `NoServer` · `Maintenance`)이고 @p outAssignment 를 채웁니다. */
-        [[nodiscard]] ServerDirectoryServiceResult assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds nowMs, ServerAssignment& outAssignment );
-        [[nodiscard]] ServerDirectoryServiceResult listServers( string_view kind, UnixMilliseconds nowMs, vector<ServerListEntry>& outListEntry ) const;
+        [[nodiscard]] ServerDirectoryServiceResult assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment );
+        [[nodiscard]] ServerDirectoryServiceResult listServers( string_view kind, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const;
         /** @brief 지금 @p kind 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 배정이 부르고, 막으면 그 점검 창을 @p pOutWindow 에 채웁니다. 게임 포트는 `getConnectAdmission` 으로 같은 규칙을 봅니다. */
-        bool isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds nowMs, MaintenanceWindow* pOutWindow = nullptr ) const;
+        bool isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds now, MaintenanceWindow* pOutWindow = nullptr ) const;
         /** @brief 게임 포트의 점검 받아들이기 정책입니다. 키트가 `initialize` 에서 문맥에 내놓습니다(로직과 수명이 같다). */
         IConnectAdmission& getConnectAdmission() { return _connectAdmission; }
 
         // 변경 함수들이며 비동기이다. 완료는 takeCompletions 로 받는다. @p actor 는 감사 기록의 GM 계정과 허락 가드이다 — 가드가 거절하면 kForbidden 과 거절 감사 줄이다.
-        void setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag );
-        void clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag ) override;
-        void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& actor, UnixMilliseconds nowMs, uint64 requestTag );
-        void removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds nowMs, uint64 requestTag ) override;
+        void setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        void clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
+        void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag );
+        void removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag ) override;
 
         void takeCompletions( vector<ServerDirectoryCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
         // IServerDirectoryControl — GM 키트가 서버 조립 문맥으로 부른다
-        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag ) override;
-        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds nowMs, uint64 requestTag ) override;
+        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
+        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag ) override;
         void takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion ) override;
 
         uint64 getStatusRevision() const { return _statusRevision; }
         int32  getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
-        void applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds nowMs );
+        void applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds now );
         void applyWrite( uint64 requestTag, ServerDirectoryServiceResult result );
 
     private:
-        void                   startReload( UnixMilliseconds nowMs );
-        void                   markStatusIfChanged( UnixMilliseconds nowMs );
-        uint64                 computeVisibleHash( UnixMilliseconds nowMs ) const;
+        void                   startReload( UnixMilliseconds now );
+        void                   markStatusIfChanged( UnixMilliseconds now );
+        uint64                 computeVisibleHash( UnixMilliseconds now ) const;
         ServerDirectoryReader* findReader( string_view kind ) const;
         /** @brief 아는 종류 · 맞는 지역의 배정입니다(`assignServer` 가 먼저 가린다). */
-        ServerAssignment pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds nowMs );
+        ServerAssignment pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now );
         void             submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:

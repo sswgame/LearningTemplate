@@ -34,10 +34,10 @@ namespace sw
         OnlineLocalServer( const OnlineLocalServer& )            = delete;
         OnlineLocalServer& operator=( const OnlineLocalServer& ) = delete;
 
-        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds nowMs ) { return _runtime.initialize( std::move( settings ), nowMs ); }
+        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds now ) { return _runtime.initialize( std::move( settings ), now ); }
 
         uint16        getListenPort() const override { return _runtime.getListenPort(); }
-        void          update( UnixMilliseconds nowMs ) override { _runtime.update( nowMs ); }
+        void          update( UnixMilliseconds now ) override { _runtime.update( now ); }
         ServiceStore* findStore() const override { return _runtime.getContext()._pStore; }
 
     private:
@@ -50,7 +50,7 @@ namespace sw
     public:
         static constexpr const utf8* kModulePartName = "OnlineLocalServerFactory";
 
-        expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds nowMs ) override
+        expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds now ) override
         {
             const string              serverPath{ serverConfigPath };
             const string              onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
@@ -67,7 +67,7 @@ namespace sw
             settings._listenAddress              = NetAddress::makeLoopback( 0 );
             settings._gamePort                   = static_cast<uint16>( serverConfig._gamePort ); // 디렉터리가 배정하는 게임 포트다(0 이면 티켓 손님이 열지 못한다) — 게임 서버는 이 프로세스가 띄우지 않는다
             unique_ptr<OnlineLocalServer> server = make_unique<OnlineLocalServer>();
-            if ( expected<void> started = server->initialize( std::move( settings ), nowMs ); started.has_value() == false )
+            if ( expected<void> started = server->initialize( std::move( settings ), now ); started.has_value() == false )
                 return unexpected( started.error() ); // 만든 것은 `server` 의 소멸이 내린다
             return unique_ptr<IOnlineLocalServer>( std::move( server ) );
         }

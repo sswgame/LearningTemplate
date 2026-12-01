@@ -96,8 +96,8 @@ namespace sw
          */
         [[nodiscard]] static expected<void> resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeConfig& outSettings );
 
-        /** @brief 조립하고 받기 시작합니다. 실패하면 오류이며, 만든 것은 `shutdown` 이 정리합니다. @p nowMs 는 서비스 시각입니다. */
-        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds nowMs );
+        /** @brief 조립하고 받기 시작합니다. 실패하면 오류이며, 만든 것은 `shutdown` 이 정리합니다. @p now 는 서비스 시각입니다. */
+        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds now );
         /** @brief 만든 역순으로 종료합니다. 두 번 불러도 됩니다. */
         void shutdown();
         /**
@@ -107,7 +107,7 @@ namespace sw
          */
         void setGameConnectionCount( int32 connectionCount );
         /** @brief 호스트, 예약 작업, 키트, 서버 등록 하트비트를 돌립니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         bool               isInitialized() const { return _bInitialized == SW_TRUE; }
         OnlineServiceHost& getHost();
@@ -129,11 +129,11 @@ namespace sw
 
         class BaseNode;
 
-        [[nodiscard]] expected<void> createStores( OnlineServerRuntimeConfig& settings, UnixMilliseconds nowMs );
+        [[nodiscard]] expected<void> createStores( OnlineServerRuntimeConfig& settings, UnixMilliseconds now );
         /** @brief 설정의 키트를 만들어 노드로 더합니다(모르는 키트 · 두 번 적은 키트 · 설정에 없는 필수 키트는 오류). */
         [[nodiscard]] expected<void> addKits( bool bReverseIndependentOrder );
         [[nodiscard]] expected<void> startHost( OnlineServerRuntimeConfig& settings );
-        [[nodiscard]] expected<void> registerServer( UnixMilliseconds nowMs );
+        [[nodiscard]] expected<void> registerServer( UnixMilliseconds now );
 
     private:
         unique_ptr<Parts> _parts;

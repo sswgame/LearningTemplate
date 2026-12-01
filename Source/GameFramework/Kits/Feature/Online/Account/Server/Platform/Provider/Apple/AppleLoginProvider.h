@@ -62,11 +62,11 @@ namespace sw
         ~AppleLoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }
-        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) override;
+        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
-        void        update( UnixMilliseconds nowMs ) override;
+        void        update( UnixMilliseconds now ) override;
         bool        supportsRevocation() const override { return true; }
-        uint64      submitRevocation( string_view linkSecret, UnixMilliseconds nowMs ) override;
+        uint64      submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
         int32       pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
         /** @brief 티켓 `ID 토큰|nonce|인가 코드` 를 나눕니다. 인가 코드가 없으면 @p outCode 가 빕니다. */
@@ -80,7 +80,7 @@ namespace sw
         void   submitExchange( PlatformLoginVerification verified, const string& code );
         void   finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response );
         void   finishRevocation( uint64 revocationID, const HTTPClientResponse& response );
-        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds nowMs );
+        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds now );
 
     private:
         PlatformLoginProviderConfig                            _settings;
@@ -97,7 +97,7 @@ namespace sw
         INetSecurityProvider*                                  _pSecurity;
         HTTPClient*                                            _pAppleHTTPClient;
         UnixMilliseconds                                       _secretExpires;
-        UnixMilliseconds                                       _nowMs; ///< 마지막 `update` 의 시각이다(교환의 client secret 서명)
+        UnixMilliseconds                                       _now; ///< 마지막 `update` 의 시각이다(교환의 client secret 서명)
         IDAllocator<uint64>                                    _verificationIDAllocator;
         IDAllocator<uint64>                                    _revocationIDAllocator;
     };

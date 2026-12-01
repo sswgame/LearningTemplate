@@ -26,10 +26,10 @@ namespace sw
         static const ServiceRecordTable<ServiceSanctionState>& getTable();
         /** @brief 읽습니다. 레코드가 없으면 `Ok` 와 빈 상태(버전 0)입니다. */
         [[nodiscard]] static ServiceStoreResult readState( IServiceStoreConnection& connection, uint64 accountID, ServiceSanctionState& outState );
-        /** @brief 지금(@p nowMs) @p kind 가 걸려 있는가입니다. */
-        static bool isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds nowMs );
+        /** @brief 지금(@p now) @p kind 가 걸려 있는가입니다. */
+        static bool isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds now );
         /** @brief 로그인을 막는 제재(정지 · 영구 정지)가 걸려 있으면 그 끝 시각(둘 중 늦은 것), 아니면 기준점(0)입니다. */
-        static UnixMilliseconds getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds nowMs );
+        static UnixMilliseconds getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now );
         /** @brief 새 상태를 버전 조건(@p state 의 `_version`. 0 이면 "없어야 한다")으로 붙입니다. 모든 종류가 0 이면 레코드를 지운다. */
         static void stageWrite( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceSanctionState& state );
     };

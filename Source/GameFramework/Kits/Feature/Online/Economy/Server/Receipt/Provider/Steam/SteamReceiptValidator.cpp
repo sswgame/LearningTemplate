@@ -78,7 +78,7 @@ namespace sw
         return itemStatus == "Refunded" || itemStatus == "Chargedback";
     }
 
-    bool SteamReceiptValidator::parseTime( string_view text, int64& outUnixMs )
+    bool SteamReceiptValidator::parseTime( string_view text, UnixMilliseconds& outTime )
     {
         using Internal = SteamReceiptValidatorInternal;
         if ( text.size() > 0 && text.back() == 'Z' )
@@ -101,13 +101,13 @@ namespace sw
         const CalendarDate date{ arrField[0], static_cast<int32>( arrField[1] ), static_cast<int32>( arrField[2] ) };
         if ( date.isValid() == false )
             return false; // 그 달에 없는 날(02-31)이 다음 달로 넘어가 다른 시각이 되지 않게 한다
-        outUnixMs = ( date.toUnixDays() * constant::time::kSecondsPerDay + arrField[3] * 3600 + arrField[4] * 60 + arrField[5] ) * constant::time::kMillisecondsPerSecond;
+        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + arrField[3] * 3600 + arrField[4] * 60 + arrField[5] ) * constant::time::kMillisecondsPerSecond };
         return true;
     }
 
-    string SteamReceiptValidator::formatTime( int64 unixMs )
+    string SteamReceiptValidator::formatTime( UnixMilliseconds time )
     {
-        const int64                             totalSec = unixMs / constant::time::kMillisecondsPerSecond;
+        const int64                             totalSec = time.toSeconds();
         const int64                             days     = CalendarDate::floorDivide( totalSec, constant::time::kSecondsPerDay );
         const int64                             secOfDay = totalSec - days * constant::time::kSecondsPerDay;
         const CalendarDate                      date     = CalendarDate::fromUnixDays( days );
@@ -124,12 +124,12 @@ namespace sw
         return string( url.view() );
     }
 
-    string SteamReceiptValidator::makeReportURL( int64 sinceUnixMs ) const
+    string SteamReceiptValidator::makeReportURL( UnixMilliseconds since ) const
     {
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID,
-                          formatTime( sinceUnixMs ), kReportMaxResults );
+                          formatTime( since ), kReportMaxResults );
         return string( url.view() );
     }
 
@@ -143,7 +143,7 @@ namespace sw
 
     expected<HTTPClientRequest> SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
-        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFrom().count() ) : makeQueryURL( call._query._transactionID );
+        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFrom() ) : makeQueryURL( call._query._transactionID );
         expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
         StringUtil::wipeSecret( url ); // 출판사 키를 실은 글이다
         if ( sameOrigin.has_value() == false )
@@ -183,9 +183,9 @@ namespace sw
             if ( StringUtil::parseInt64( readText( itemValue, "qty" ), item._quantity ) == false )
                 item._quantity = 0; // 읽지 못한 수다 — 틀이 거절한다
         }
-        int64 purchaseMs = 0;
-        if ( parseTime( readText( root, "response.params.time" ), purchaseMs ) )
-            outInfo._purchaseTime = UnixMilliseconds{ purchaseMs };
+        UnixMilliseconds purchaseTime{};
+        if ( parseTime( readText( root, "response.params.time" ), purchaseTime ) )
+            outInfo._purchaseTime = purchaseTime;
     }
 
     void SteamReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
@@ -202,16 +202,16 @@ namespace sw
             return;
         for ( size_t index = 0; index < orders.size(); ++index )
         {
-            const JSONValue order    = orders.at( index );
-            int64           orderMs  = 0;
-            const bool      bHasTime = parseTime( readText( order, "time" ), orderMs );
-            if ( bHasTime && UnixMilliseconds{ orderMs } > outPage._cursor )
-                outPage._cursor = UnixMilliseconds{ orderMs }; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
+            const JSONValue  order = orders.at( index );
+            UnixMilliseconds orderTime{};
+            const bool       bHasTime = parseTime( readText( order, "time" ), orderTime );
+            if ( bHasTime && orderTime > outPage._cursor )
+                outPage._cursor = orderTime; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
             const string           status   = readText( order, "status" );
             const bool             bWhole   = isRefundStatus( status );
             const bool             bPartial = isPartialRefundStatus( status );
             const string           orderID  = readText( order, "orderid" );
-            const UnixMilliseconds refunded = bHasTime ? UnixMilliseconds{ orderMs } : now;
+            const UnixMilliseconds refunded = bHasTime ? orderTime : now;
             if ( ( bWhole == false && bPartial == false ) || isOrderID( orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
                 continue;
             if ( bWhole )

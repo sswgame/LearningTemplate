@@ -98,11 +98,11 @@ namespace sw
         return string( url.view() );
     }
 
-    string GoogleReceiptValidator::makeVoidedURL( int64 sinceUnixMs, string_view pageToken ) const
+    string GoogleReceiptValidator::makeVoidedURL( UnixMilliseconds since, string_view pageToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
         url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/voidedpurchases?startTime=%#&maxResults=%#&type=0&includeQuantityBasedPartialRefund=true", _settings._baseURL.str(),
-                          PercentUtil::encode( _settings._packageName ), sinceUnixMs, kVoidedMaxResults );
+                          PercentUtil::encode( _settings._packageName ), since.count(), kVoidedMaxResults ); // startTime 은 유닉스 밀리초 정수다
         if ( pageToken.empty() == false )
             url.appendFormat( "&token=%#", PercentUtil::encode( pageToken ) );
         return string( url.view() );
@@ -151,7 +151,7 @@ namespace sw
             }
             case ReceiptCall::Kind::RefundPage:
             {
-                url = makeVoidedURL( getRefundWindow().getFrom().count(), call._pageToken );
+                url = makeVoidedURL( getRefundWindow().getFrom(), call._pageToken );
                 break;
             }
         }
@@ -202,11 +202,11 @@ namespace sw
         const JSONValue voided = root.get( "voidedPurchases" );
         for ( size_t index = 0; voided.isArray() && index < voided.size(); ++index )
         {
-            const JSONValue entry        = voided.at( index );
-            int64           voidedMs     = now.count();
-            int64           parsedVoided = 0;
+            const JSONValue  entry        = voided.at( index );
+            UnixMilliseconds voidedTime   = now;
+            int64            parsedVoided = 0;
             if ( StringUtil::parseInt64( readText( entry, "voidedTimeMillis" ), parsedVoided ) )
-                voidedMs = parsedVoided;
+                voidedTime = UnixMilliseconds{ parsedVoided };
             const string orderID        = readText( entry, "orderId" );
             int64        voidedQuantity = 0; // 구글 문서: 수량 부분 환불에만 있다
             if ( entry.readMember( "voidedQuantity", Requirement::Optional, voidedQuantity ) == false )
@@ -216,13 +216,13 @@ namespace sw
             }
             if ( voidedQuantity <= 0 )
             {
-                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, UnixMilliseconds{ voidedMs } ) );
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, voidedTime ) );
                 continue;
             }
             // 같은 주문의 부분 환불은 따로 한 줄씩 온다. 취소 시각과 수로 서로 가른다.
             StringBuilder<constant::buffer::kMax64> refundID;
-            refundID.appendFormat( "%#.%#", voidedMs, voidedQuantity );
-            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, UnixMilliseconds{ voidedMs } ) );
+            refundID.appendFormat( "%#.%#", voidedTime.count(), voidedQuantity );
+            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, voidedTime ) );
         }
         outPage._nextPageToken = readText( root, "tokenPagination.nextPageToken" );
         // 다음 쪽 토큰 없이 상한까지 찼으면 뒤쪽을 이을 길이 없다 — 틀이 구간을 옮기지 않는다.

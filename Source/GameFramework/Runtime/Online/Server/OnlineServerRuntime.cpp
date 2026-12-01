@@ -148,7 +148,7 @@ namespace sw
                     return {};
                 return unexpected( OnlineServerRuntimeInternal::makeKitError( result.error(), _entry._name, "start" ) );
             }
-            void          update( UnixMilliseconds nowMs ) { _kit->update( nowMs ); }
+            void          update( UnixMilliseconds now ) { _kit->update( now ); }
             int32         getOpenJobCount() const { return _kit->getOpenJobCount(); }
             void          beginShutdown( const ServerShutdownNotice& notification ) { _kit->beginShutdown( notification ); }
             const string& getKitName() const { return _entry._name; }
@@ -258,16 +258,16 @@ namespace sw
     {
     public:
         /** @p settings 는 `initialize` 의 인자이고 그 함수가 도는 동안(컬렉션 초기화)만 읽는다. */
-        BaseNode( OnlineServerRuntime& runtime, OnlineServerRuntimeConfig& settings, UnixMilliseconds nowMs )
+        BaseNode( OnlineServerRuntime& runtime, OnlineServerRuntimeConfig& settings, UnixMilliseconds now )
             : _runtime{ runtime }
             , _settings{ settings }
-            , _nowMs{ nowMs }
+            , _now{ now }
         {
         }
 
         SubsystemInitResult initializeSubsystem() override
         {
-            expected<void> result = _runtime.createStores( _settings, _nowMs );
+            expected<void> result = _runtime.createStores( _settings, _now );
             if ( result.has_value() )
                 return SubsystemInitResult::Succeeded;
             _runtime._parts->_startupError = std::move( result ).error();
@@ -307,7 +307,7 @@ namespace sw
     private:
         OnlineServerRuntime&       _runtime;
         OnlineServerRuntimeConfig& _settings;
-        UnixMilliseconds           _nowMs;
+        UnixMilliseconds           _now;
     };
 } // namespace sw
 
@@ -347,7 +347,7 @@ namespace sw
         return {};
     }
 
-    expected<void> OnlineServerRuntime::initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds nowMs )
+    expected<void> OnlineServerRuntime::initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds now )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._pClock == nullptr )
@@ -362,7 +362,7 @@ namespace sw
             parts._healthCheckIndex = parts._pHealthRegistry->registerCheck( kHealthCheckName, true );
 
         SubsystemCollection& collection = parts._kitScope;
-        const Subsystem&     baseNode   = collection.add( make_unique<BaseNode>( *this, settings, nowMs ) );
+        const Subsystem&     baseNode   = collection.add( make_unique<BaseNode>( *this, settings, now ) );
         if ( expected<void> kits = addKits( settings._bReverseIndependentKitOrder == SW_TRUE ); kits.has_value() == false )
             return kits;
         if ( collection.initializeAll( SubsystemHostMask::All ) == false )
@@ -401,7 +401,7 @@ namespace sw
             if ( expected<void> started = pKit->start(); started.has_value() == false )
                 return started;
         }
-        if ( expected<void> registered = registerServer( nowMs ); registered.has_value() == false )
+        if ( expected<void> registered = registerServer( now ); registered.has_value() == false )
             return registered;
 
         if ( parts._pHealthRegistry != nullptr && parts._healthCheckIndex.has_value() )
@@ -420,7 +420,7 @@ namespace sw
         return {};
     }
 
-    expected<void> OnlineServerRuntime::createStores( OnlineServerRuntimeConfig& settings, UnixMilliseconds nowMs )
+    expected<void> OnlineServerRuntime::createStores( OnlineServerRuntimeConfig& settings, UnixMilliseconds now )
     {
         using Internal = OnlineServerRuntimeInternal;
         Parts& parts   = *_parts;
@@ -452,7 +452,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::Unsupported, "the store driver needs a storage kit (GF_Server_SQLStore) that is not loaded", settings._store._driver } );
             }
             expected<unique_ptr<ServiceStore>> store =
-                pDriver->createServiceStore( settings._store._driver, settings._store._connection, settings._store._secret, parts._config._storeWorkerCount, nowMs );
+                pDriver->createServiceStore( settings._store._driver, settings._store._connection, settings._store._secret, parts._config._storeWorkerCount, now );
             StringUtil::wipeSecret( settings._store._secret );
             if ( store.has_value() == false )
                 return unexpected( store.error() );
@@ -487,7 +487,7 @@ namespace sw
         parts._scheduler.initialize( *parts._store, serverID );
         parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
         parts._remoteConfig.requestReload( *parts._store );
-        parts._nextRemoteConfigReloadMs = nowMs + Internal::kRemoteConfigReload;
+        parts._nextRemoteConfigReloadMs = now + Internal::kRemoteConfigReload;
 
         OnlineServerKitContext& context = parts._context;
         context._pHost                  = &parts._host;
@@ -503,7 +503,7 @@ namespace sw
         context._pHealthRegistry     = settings._pHealthRegistry;
         context._pConfig             = &parts._config;
         context._serverID            = serverID;
-        context._nowMs               = nowMs;
+        context._now                 = now;
         ServerDescriptor& descriptor = context._serverDescriptor;
         descriptor._serverID         = serverID;
         descriptor._kind             = parts._config._serverKind;
@@ -676,7 +676,7 @@ namespace sw
         return {};
     }
 
-    expected<void> OnlineServerRuntime::registerServer( UnixMilliseconds nowMs )
+    expected<void> OnlineServerRuntime::registerServer( UnixMilliseconds now )
     {
         Parts& parts = *_parts;
         if ( parts._config._publicAddress.empty() )
@@ -689,7 +689,7 @@ namespace sw
             return unexpected( error );
         }
         parts._registration.setState( ServerState::Open );
-        parts._registration.update( nowMs ); // 기동 안에서 바로 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭 · 디렉터리)가 이 서버를 본다. 첫 틱의 키트 뒤로 미루면 첫 읽기가 빈 목록을 받고 읽기 주기(벽시계)만큼 배정이 늦다
+        parts._registration.update( now ); // 기동 안에서 바로 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭 · 디렉터리)가 이 서버를 본다. 첫 틱의 키트 뒤로 미루면 첫 읽기가 빈 목록을 받고 읽기 주기(벽시계)만큼 배정이 늦다
         parts._bRegistered = SW_TRUE;
         return {};
     }
@@ -717,16 +717,16 @@ namespace sw
             _parts->_gameConnectionCount = connectionCount;
     }
 
-    void OnlineServerRuntime::update( UnixMilliseconds nowMs )
+    void OnlineServerRuntime::update( UnixMilliseconds now )
     {
         if ( _bInitialized == SW_FALSE )
             return;
         Parts& parts = *_parts;
-        parts._host.update( nowMs );
-        parts._scheduler.update( nowMs );
+        parts._host.update( now );
+        parts._scheduler.update( now );
         for ( OnlineServerKitSubsystem* pKit : parts._listKit )
         {
-            pKit->update( nowMs );
+            pKit->update( now );
         }
         if ( parts._bRegistered == SW_TRUE )
         {
@@ -736,11 +736,11 @@ namespace sw
             if ( load > parts._reportedLoad ) // 들어온 만큼 예약을 확정한다 — 부하와 예약을 두 번 세지 않게(누가 예약한 좌석인지는 가리지 않는다: 늘어난 부하는 예약된 사람이 먼저다)
                 parts._registration.confirmSeats( load - parts._reportedLoad, Duration::fromSeconds( parts._config._seatReservationSeconds ) );
             parts._reportedLoad = load;
-            parts._registration.update( nowMs );
+            parts._registration.update( now );
         }
-        if ( nowMs >= parts._nextRemoteConfigReloadMs )
+        if ( now >= parts._nextRemoteConfigReloadMs )
         {
-            parts._nextRemoteConfigReloadMs = nowMs + OnlineServerRuntimeInternal::kRemoteConfigReload;
+            parts._nextRemoteConfigReloadMs = now + OnlineServerRuntimeInternal::kRemoteConfigReload;
             parts._remoteConfig.requestReload( *parts._store );
         }
     }

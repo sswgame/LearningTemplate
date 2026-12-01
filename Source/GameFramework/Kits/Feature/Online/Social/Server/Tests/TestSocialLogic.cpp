@@ -25,12 +25,12 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kAlice   = 11;
-    constexpr AccountID kBob     = 12;
-    constexpr AccountID kCarol   = 13;
-    constexpr int64     kNowMs   = 1700000000000ll;
-    constexpr uint64    kServerA = 1;
-    constexpr uint64    kServerB = 2;
+    constexpr AccountID        kAlice = 11;
+    constexpr AccountID        kBob   = 12;
+    constexpr AccountID        kCarol = 13;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr uint64           kServerA = 1;
+    constexpr uint64           kServerB = 2;
 
     /** @brief "bob" 만 아는 이름 인덱스입니다. */
     class FakeNameIndex final : public IAccountNameIndex
@@ -133,7 +133,7 @@ namespace
 
         SocialServiceResult change( SocialLinkOperation operation, AccountID accountID, AccountID otherID )
         {
-            _service.changeLink( operation, accountID, otherID, UnixMilliseconds{ kNowMs }, _nextTag++ );
+            _service.changeLink( operation, accountID, otherID, kNow, _nextTag++ );
             return take()._result;
         }
 
@@ -158,9 +158,9 @@ namespace
             (void)takeNotifications();
         }
 
-        SocialServiceResult setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity = "", int64 nowMs = kNowMs )
+        SocialServiceResult setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity = "", UnixMilliseconds now = kNow )
         {
-            _service.setPresence( accountID, status, activity, UnixMilliseconds{ nowMs }, _nextTag++ );
+            _service.setPresence( accountID, status, activity, now, _nextTag++ );
             return take()._result;
         }
 
@@ -209,7 +209,7 @@ SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
     vector<SocialLink> listAlice = rig.links( kAlice );
     SW_REQUIRE_EQUAL( size_t( 1 ), listAlice.size() );
     SW_EXPECT_TRUE( listAlice[0]._state == SocialLinkState::Outgoing );
-    SW_EXPECT_EQUAL( kNowMs, listAlice[0]._since.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listAlice[0]._since.count() );
     vector<SocialLink> listBob = rig.links( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), listBob.size() );
     SW_EXPECT_TRUE( listBob[0]._state == SocialLinkState::Incoming );
@@ -234,19 +234,19 @@ SW_TEST_CASE( SocialLogicTest, RequestByName )
 {
     SocialWorld    world;
     SocialFixture& rig = world._rig;
-    rig._service.requestFriendByName( kAlice, "bob", UnixMilliseconds{ kNowMs }, 1 );
+    rig._service.requestFriendByName( kAlice, "bob", kNow, 1 );
     const SocialCompletion found = rig.take();
     SW_EXPECT_TRUE( found._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( kBob, found._otherID );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.links( kBob ).size() );
 
-    rig._service.requestFriendByName( kAlice, "nobody", UnixMilliseconds{ kNowMs }, 2 );
+    rig._service.requestFriendByName( kAlice, "nobody", kNow, 2 );
     SW_EXPECT_TRUE( rig.take()._result == SocialResult::NotFound );
-    rig._service.requestFriendByName( kAlice, "alice", UnixMilliseconds{ kNowMs }, 3 );
+    rig._service.requestFriendByName( kAlice, "alice", kNow, 3 );
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
-    rig._service.requestFriendByName( kAlice, "", UnixMilliseconds{ kNowMs }, 4 );
+    rig._service.requestFriendByName( kAlice, "", kNow, 4 );
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
-    rig._service.requestFriendByName( kAlice, "unavailable", UnixMilliseconds{ kNowMs }, 5 );
+    rig._service.requestFriendByName( kAlice, "unavailable", kNow, 5 );
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
 }
 
@@ -443,7 +443,7 @@ SW_TEST_CASE( SocialLogicTest, PresenceExpiresWithoutRefresh )
     SW_EXPECT_TRUE( rig.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
 
     world._clock.advance( kTTL - sw::Duration::fromMilliseconds( 1000 ) );
-    rig._service.update( UnixMilliseconds{ kNowMs } + kTTL - sw::Duration::fromMilliseconds( 1000 ) ); // 연장한다
+    rig._service.update( kNow + kTTL - sw::Duration::fromMilliseconds( 1000 ) ); // 연장한다
     rig.poll();
     world._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), other.queryPresence( kBob ).size() );
@@ -478,7 +478,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
     (void)rig.takeNotifications();
 
-    SW_REQUIRE_TRUE( SocialLogic::eraseAccount( world._database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( SocialLogic::eraseAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok );
     const string aliceHex = ServiceKeyUtil::makeHex64( kAlice );
     for ( const utf8* pTable : { "social_link", "social_count", "social_blocked_by" } )
     {
@@ -492,5 +492,5 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     SW_EXPECT_TRUE( rig.links( kBob ).empty() );
     SW_EXPECT_TRUE( rig.links( kCarol ).empty() );
     SW_EXPECT_TRUE( rig.links( kBlocker ).empty() );
-    SW_EXPECT_TRUE( SocialLogic::eraseAccount( world._database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( SocialLogic::eraseAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
 }

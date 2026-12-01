@@ -51,20 +51,20 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    bool ServiceSanction::isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds nowMs )
+    bool ServiceSanction::isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds now )
     {
         const int32 kindIndex = static_cast<int32>( kind );
         if ( kindIndex < 0 || kindIndex >= ServiceSanctionInternal::kKindCount )
             return false;
-        return state._arrUntil[kind] > nowMs;
+        return state._arrUntil[kind] > now;
     }
 
-    UnixMilliseconds ServiceSanction::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds nowMs )
+    UnixMilliseconds ServiceSanction::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now )
     {
         UnixMilliseconds until{};
-        if ( isActive( state, ServiceSanctionKind::Suspend, nowMs ) )
+        if ( isActive( state, ServiceSanctionKind::Suspend, now ) )
             until = state._arrUntil[ServiceSanctionKind::Suspend];
-        if ( isActive( state, ServiceSanctionKind::Ban, nowMs ) )
+        if ( isActive( state, ServiceSanctionKind::Ban, now ) )
             until = ServiceSanctionState::kPermanent;
         return until;
     }

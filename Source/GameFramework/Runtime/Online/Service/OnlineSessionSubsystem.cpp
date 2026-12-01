@@ -177,11 +177,11 @@ namespace sw
             updateAt( _clock.nowMilliseconds() );
     }
 
-    void OnlineSessionSubsystem::updateAt( MonotonicMilliseconds nowMs )
+    void OnlineSessionSubsystem::updateAt( MonotonicMilliseconds now )
     {
         if ( _bConnected == SW_FALSE )
             return;
-        _client.update( nowMs );
+        _client.update( now );
         if ( _localServer != nullptr )
             _localServer->update( WallClock::nowUnixMilliseconds() );
     }

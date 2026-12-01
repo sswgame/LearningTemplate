@@ -128,7 +128,7 @@ namespace sw
         finished._end      = now;
         finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
         ServiceTransaction transaction;
-        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrenceMs ), finished, run._runToken );
+        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrence ), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 } // namespace sw
@@ -194,25 +194,25 @@ namespace sw
         return true;
     }
 
-    void ServiceScheduler::update( UnixMilliseconds nowMs )
+    void ServiceScheduler::update( UnixMilliseconds now )
     {
         if ( _store.hasStore() == false )
             return;
-        _lastTickMs = nowMs;
+        _lastTickMs = now;
         for ( size_t jobIndex = 0; jobIndex < _listJob.size(); ++jobIndex )
         {
             Job& job = _listJob[jobIndex];
             if ( job._bClaimPending == SW_TRUE )
                 continue;
-            const optional<UnixMilliseconds> latest = computeLatestOccurrence( job._definition, nowMs );
+            const optional<UnixMilliseconds> latest = computeLatestOccurrence( job._definition, now );
             if ( latest.has_value() == false || *latest <= job._handledOccurrence )
                 continue;
             const UnixMilliseconds occurrence    = *latest;
-            const bool             bWaitingRetry = job._retryOccurrence == occurrence && nowMs < job._retryAt;
+            const bool             bWaitingRetry = job._retryOccurrence == occurrence && now < job._retryAt;
             if ( bWaitingRetry )
                 continue;
             job._bClaimPending = SW_TRUE;
-            _store.submit( [jobID = job._definition._jobID, occurrence, serverID = _serverID, now = nowMs, lease = job._definition._lease]( IServiceStoreConnection& connection )
+            _store.submit( [jobID = job._definition._jobID, occurrence, serverID = _serverID, now = now, lease = job._definition._lease]( IServiceStoreConnection& connection )
             { return claimOccurrence( connection, jobID, occurrence, serverID, now, lease ); },
                            [this, jobIndex, occurrence]( const ClaimReport& attempt )
             { onClaimCompleted( jobIndex, occurrence, attempt._result, attempt._runToken, attempt._retryAt ); } );
@@ -317,9 +317,9 @@ namespace sw
             {
                 job._handledOccurrence = occurrence;
                 ScheduledRun run;
-                run._jobID        = job._definition._jobID;
-                run._occurrenceMs = occurrence;
-                run._runToken     = runToken;
+                run._jobID      = job._definition._jobID;
+                run._occurrence = occurrence;
+                run._runToken   = runToken;
                 job._function( run );
                 break;
             }

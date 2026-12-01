@@ -19,17 +19,17 @@ namespace sw
         script._retryAfter     = retryAfter;
     }
 
-    void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         (void)locale;
-        (void)nowMs;
+        (void)now;
         _listSent.push_back( SentRecord{ message, deviceToken, {}, deliveryID } );
         queueResult( deliveryID, deviceToken );
     }
 
-    void FakePushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    void FakePushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         _listSent.push_back( SentRecord{ message, {}, string( topic ), deliveryID } );
         queueResult( deliveryID, string( topic ) );
     }
