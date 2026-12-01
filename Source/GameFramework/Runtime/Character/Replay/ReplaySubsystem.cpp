@@ -93,6 +93,7 @@ namespace sw
         , _pPlayback{}
         , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
         , _launchRecordPath{}
+        , _lastPlaybackEnd{ ReplayPlaybackEnd::None }
         , _bLaunchPending{ SW_TRUE }
         , _bExitAfterPlay{ SW_FALSE }
     {
@@ -235,6 +236,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not be opened (see the error above)" } );
         pPlayback->_pauseRequest = pTimeScale->addPauseRequest( GamePauseReason::Host );
         _pPlayback               = std::move( pPlayback );
+        _lastPlaybackEnd         = ReplayPlaybackEnd::None;
         return {};
     }
 
@@ -249,7 +251,15 @@ namespace sw
 
     void ReplaySubsystem::stopPlayback()
     {
+        endPlayback( ReplayPlaybackEnd::Stopped );
+    }
+
+    void ReplaySubsystem::endPlayback( ReplayPlaybackEnd end )
+    {
+        if ( _pPlayback == nullptr )
+            return;
         _pPlayback.reset();
+        _lastPlaybackEnd = end;
     }
 
     const ReplayPlayer* ReplaySubsystem::findPlayer() const
@@ -263,21 +273,21 @@ namespace sw
         if ( ReplaySubsystemInternal::findActiveManager() != &playback._manager )
         {
             SW_LOG_WARNING_ID( "ReplaySubsystem.PlaybackSceneChanged", "Replay playback stopped: the active scene changed (a replay covers one scene)" );
-            stopPlayback();
+            endPlayback( ReplayPlaybackEnd::SceneChanged );
             finishLaunchPlayback( false );
             return;
         }
         playback._player.update();
         if ( playback._player.hasDiverged() )
         {
-            stopPlayback(); // 재생기가 `Replay.Diverged` 를 남겼다
+            endPlayback( ReplayPlaybackEnd::Diverged ); // 재생기가 `Replay.Diverged` 를 남겼다
             finishLaunchPlayback( false );
             return;
         }
         if ( playback._player.isFinished() )
         {
             SW_LOG_INFO_ID( "ReplaySubsystem.PlaybackFinished", "Replay playback finished at tick %#", playback._player.getEndTick() );
-            stopPlayback();
+            endPlayback( ReplayPlaybackEnd::Finished );
             finishLaunchPlayback( true );
         }
     }
@@ -290,6 +300,16 @@ namespace sw
     size_t ReplaySubsystem::getRecordedChunkCount() const
     {
         return _pRecording != nullptr ? _pRecording->_pRecorder->getFile().getChunks().size() : 0;
+    }
+
+    uint32 ReplaySubsystem::getRecordedTickCount() const
+    {
+        if ( _pRecording == nullptr )
+            return 0;
+        // 기록 중에는 키 복원이 없어 세계 틱이 시작 틱 아래로 내려가지 않는다. 장면이 내려가 0 이 된 틱은 다음 `update` 가 기록을 멈춘다.
+        const uint32 tick      = _pRecording->_world.getTick();
+        const uint32 startTick = _pRecording->_pRecorder->getStartTick();
+        return tick > startTick ? tick - startTick : 0;
     }
 
     void ReplaySubsystem::recordSeed( uint32 seed )
