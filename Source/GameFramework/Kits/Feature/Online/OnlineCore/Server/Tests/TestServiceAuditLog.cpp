@@ -29,7 +29,7 @@ namespace
         entry._before  = "{\"banned\":false}";
         entry._after   = "{\"banned\":true}";
         entry._memo    = "spam";
-        entry._timeMs  = timeMs;
+        entry._time    = UnixMilliseconds{ timeMs };
         return entry;
     }
 } // namespace
@@ -112,8 +112,8 @@ SW_TEST_CASE( ServiceAuditLogTest, ListsNewestFirstWithCursor )
     string                    cursor;
     SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( database, "acct.01/", "", 2, listEntry, cursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
-    SW_EXPECT_EQUAL( int64( 5 ), listEntry[0]._timeMs );
-    SW_EXPECT_EQUAL( int64( 4 ), listEntry[1]._timeMs );
+    SW_EXPECT_EQUAL( int64( 5 ), listEntry[0]._time.count() );
+    SW_EXPECT_EQUAL( int64( 4 ), listEntry[1]._time.count() );
     SW_EXPECT_TRUE( listEntry[0]._actor == "gm.0000000000000001" && listEntry[0]._action == "admin.sanction" && listEntry[0]._subject == "acct.01" );
     SW_EXPECT_TRUE( listEntry[0]._before == "{\"banned\":false}" && listEntry[0]._after == "{\"banned\":true}" && listEntry[0]._memo == "spam" );
     SW_EXPECT_FALSE( cursor.empty() );
@@ -122,7 +122,7 @@ SW_TEST_CASE( ServiceAuditLogTest, ListsNewestFirstWithCursor )
     const string secondCursor = cursor;
     SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( database, "acct.01/", secondCursor, 10, listEntry, cursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 3 ), listEntry.size() ); // 다른 주체(acct.02)는 섞이지 않는다
-    SW_EXPECT_EQUAL( int64( 1 ), listEntry[2]._timeMs );
+    SW_EXPECT_EQUAL( int64( 1 ), listEntry[2]._time.count() );
     SW_EXPECT_TRUE( cursor.empty() );
 }
 

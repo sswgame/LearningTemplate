@@ -370,9 +370,9 @@ namespace sw
             {
                 outGrant._identity          = makeIdentity( accountID, profile );
                 outGrant._token             = token;
-                outGrant._expiresAtMs       = expiresAtMs;
+                outGrant._expiresAt         = UnixMilliseconds{ expiresAtMs };
                 outGrant._replacedSessionID = replacedSessionID;
-                outGrant._deletionDueMs     = profile._deletionDueMs;
+                outGrant._deletionDue       = UnixMilliseconds{ profile._deletionDueMs };
             }
 
             static ServiceAuditEntry makeAuditEntry( uint64 accountID, const utf8* pAction, int64 nowMs )
@@ -381,7 +381,7 @@ namespace sw
                 entry._actor   = ServiceAuditLog::makeAccountActor( accountID );
                 entry._action  = pAction;
                 entry._subject = entry._actor;
-                entry._timeMs  = nowMs < 0 ? 0 : nowMs;
+                entry._time    = UnixMilliseconds{ nowMs < 0 ? 0 : nowMs };
                 return entry;
             }
         };
@@ -732,10 +732,10 @@ namespace sw
 
             _result._listOnline.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
             _result._listEvent.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Resumed } );
-            outGrant._identity      = Internal::makeIdentity( session._accountID, profile );
-            outGrant._deletionDueMs = profile._deletionDueMs;
-            outGrant._token         = rotated;
-            outGrant._expiresAtMs   = session._expiresAtMs;
+            outGrant._identity    = Internal::makeIdentity( session._accountID, profile );
+            outGrant._deletionDue = UnixMilliseconds{ profile._deletionDueMs };
+            outGrant._token       = rotated;
+            outGrant._expiresAt   = UnixMilliseconds{ session._expiresAtMs };
             return LoginResult::Ok;
         } );
     }
@@ -1380,7 +1380,7 @@ namespace sw
         const int64 blockedUntilMs = ServiceSanction::getLoginBlockedUntilMs( state, nowMs );
         if ( blockedUntilMs == 0 )
             return LoginResult::Ok;
-        outGrant._sanctionUntilMs    = blockedUntilMs;
+        outGrant._sanctionUntil      = UnixMilliseconds{ blockedUntilMs };
         outGrant._sanctionReasonCode = state._reasonCode;
         return LoginResult::AccountSuspended;
     }

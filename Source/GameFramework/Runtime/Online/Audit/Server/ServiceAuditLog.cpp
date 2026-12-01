@@ -93,7 +93,7 @@ namespace sw
     {
         string key{ entry._subject };
         key.push_back( '/' );
-        ServiceKeyUtil::appendHex64( key, static_cast<uint64>( entry._timeMs ) );
+        ServiceKeyUtil::appendHex64( key, static_cast<uint64>( entry._time.count() ) );
         key.push_back( '/' );
         ServiceKeyUtil::appendHex64( key, uniqueHigh );
         ServiceKeyUtil::appendHex64( key, uniqueLow );
@@ -108,7 +108,7 @@ namespace sw
                             entry._before.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxStateSize ) &&
                             entry._after.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxStateSize ) &&
                             entry._memo.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxMemoSize );
-        if ( bSizes == false || entry._timeMs < 0 )
+        if ( bSizes == false || entry._time < UnixMilliseconds{} )
             return false;
         if ( StringUtil::isTokenText( entry._action, ServiceAuditLogInternal::kMaxActionSize, "_." ) == false ) // 길이 상한은 위 bSizes 와 같은 값이다 — 여기서 더 걸리는 것은 빈 글 · 글자뿐
             return false;
@@ -123,7 +123,7 @@ namespace sw
             return;
         }
         const string key      = makeKey( entry, uniqueHigh, uniqueLow );
-        const string indexKey = ServiceTTLRule::makeTTLIndexKey( entry._timeMs, key );
+        const string indexKey = ServiceTTLRule::makeTTLIndexKey( entry._time.count(), key );
         if ( ServiceTransaction::isValidKey( indexKey ) == false )
         {
             inoutTransaction.markMalformed(); // 색인에 들지 않는 긴 대상이다 — 쓸기가 못 지우는 줄을 남기지 않는다
@@ -175,7 +175,7 @@ namespace sw
         _auditEntry._action  = string( action );
         _auditEntry._subject = string( subject );
         _auditEntry._memo    = string( memo );
-        _auditEntry._timeMs  = nowMs.count();
+        _auditEntry._time    = nowMs;
     }
 
     ServiceAuditedWriteResult ServiceAuditedWrite::commit( IServiceStoreConnection& connection ) const

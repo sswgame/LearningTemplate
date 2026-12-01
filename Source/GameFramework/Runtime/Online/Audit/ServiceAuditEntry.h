@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -39,8 +40,8 @@ namespace sw
         string _after{};
         PROPERTY( MaxCount = kMaxMemoSize )
         string _memo{};
-        PROPERTY()
-        int64 _timeMs{ 0 }; ///< UTC 벽시계 밀리초(0 이상)
+        PROPERTY( Name = "_timeMs" )
+        UnixMilliseconds _time{}; ///< UTC 벽시계(0 이상). 키 이름은 int64 칸이던 때의 것이다(바이너리 · JSON 이 그대로 읽힌다)
 
         ServiceRecordUnknownFields _unknownProperties{}; ///< 감사 표(`service_audit`) 레코드가 이 빌드가 모르는 칸을 든다
     };

@@ -654,7 +654,7 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     audit._actor   = "gm.0000000000000001";
     audit._action  = "config.set";
     audit._subject = "config";
-    audit._timeMs  = 1;
+    audit._time    = UnixMilliseconds{ 1 };
     rig._remoteConfig.submitSet( rig._pRig->_server._store, TradeService::kFeatureFlag, value, audit );
     rig.poll();
 

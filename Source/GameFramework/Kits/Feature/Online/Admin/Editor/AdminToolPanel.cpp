@@ -298,7 +298,7 @@ namespace sw::editor
         {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._timeMs ).c_str() );
+            ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._time.count() ).c_str() );
             ImGui::TableSetColumnIndex( 1 );
             ImGui::TextUnformatted( entry._action.c_str() );
             ImGui::TableSetColumnIndex( 2 );

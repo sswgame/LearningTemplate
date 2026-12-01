@@ -168,7 +168,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RegisterThenLogin )
     LoginGrant grant;
     SW_REQUIRE_TRUE( fixture.login( "ALICE_01", "correct horse", grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
-    SW_EXPECT_TRUE( grant._expiresAtMs > kNowMs );
+    SW_EXPECT_TRUE( grant._expiresAt > UnixMilliseconds{ kNowMs } );
 }
 
 /** @brief [LoginStoreLogicTest] 틀린 비밀번호와 없는 계정은 같은 결과(WrongCredentials)다 — 어느 쪽인지 알리지 않는다 */
@@ -324,7 +324,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     const vector<const IAfterDeleteAccount*> listHook{ &hook };
     LoginGrant                               ivanGrant;
     SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNowMs + 1000 ) == LoginResult::Ok ); // 유예 안이면 들어온다
-    SW_EXPECT_EQUAL( dueMs, ivanGrant._deletionDueMs );
+    SW_EXPECT_EQUAL( dueMs, ivanGrant._deletionDue.count() );
     {
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
@@ -338,7 +338,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[1] );
     LoginGrant grant;
     SW_EXPECT_TRUE( fixture.login( "Ivan_11", "correct horse", grant, dueMs + 2 ) == LoginResult::Ok );
-    SW_EXPECT_EQUAL( int64{ 0 }, grant._deletionDueMs );
+    SW_EXPECT_EQUAL( int64{ 0 }, grant._deletionDue.count() );
     SW_EXPECT_TRUE( fixture.login( "Judy_12", "correct horse", grant, dueMs + 3 ) == LoginResult::WrongCredentials );
 
     // 지운 Judy 의 잔액은 같은 정리에서 소각됐고 묘비가 남는다. 취소한 Ivan 의 잔액은 그대로다(감사 P0-7)

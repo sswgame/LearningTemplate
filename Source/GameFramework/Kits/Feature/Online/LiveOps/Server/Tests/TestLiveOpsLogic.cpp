@@ -111,7 +111,7 @@ namespace
             audit._actor   = "gm.0000000000000001";
             audit._action  = "config.set";
             audit._subject = "config";
-            audit._timeMs  = ++_auditTime; // 감사 키가 시각으로 갈린다
+            audit._time    = UnixMilliseconds{ ++_auditTime }; // 감사 키가 시각으로 갈린다
             _config.submitSet( _store, key, value, audit );
             poll();
         }

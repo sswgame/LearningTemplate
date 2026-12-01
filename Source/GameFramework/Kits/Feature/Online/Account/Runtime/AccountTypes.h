@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
@@ -107,7 +108,7 @@ namespace sw
         Revoked,             ///< 다른 곳에서 로그인했거나 운영 조치로 세션에서 밀려났다. 이유는 `_revokeReason` 에 있다
         AlreadyLoggedIn,     ///< `RejectNew` 정책에서 이미 접속해 있는 계정이다
         AlreadyLinked,       ///< 연동에서 이름이나 외부 계정이 이미 다른 계정에 묶여 있거나, 이 계정에 이미 이름이 있다. 계정을 자동으로 합치지는 않는다
-        AccountSuspended,    ///< 정지 또는 영구 정지 상태이다. 종료 시각은 `_sanctionUntilMs`, 사유는 `_sanctionReasonCode` 에 있다
+        AccountSuspended,    ///< 정지 또는 영구 정지 상태이다. 종료 시각은 `_sanctionUntil`, 사유는 `_sanctionReasonCode` 에 있다
         ProviderUnavailable, ///< 없는 제공자이거나 제공자 서버에 닿지 못했다. 다시 시도한다
         ProviderRejected,    ///< 제공자가 티켓을 거절했다. 서명, 만료, 대상이 틀린 경우이다
         LastLoginMethod,     ///< 연동 해제에서 마지막 로그인 수단은 해제할 수 없다
@@ -193,14 +194,14 @@ namespace sw
         string _sanctionReasonCode{}; ///< AccountSuspended 일 때의 사유 코드이다
         PROPERTY( MaxCount = LoginConstant::kMaxStoreURLSize )
         string _storeURL{}; ///< UpdateRequired 이거나 업데이트 권장일 때 원격 설정에서 가져온 상점 주소이다
-        PROPERTY()
-        int64 _expiresAtMs{ 0 }; ///< 세션의 절대 시한이다
+        PROPERTY( Name = "_expiresAtMs" )
+        UnixMilliseconds _expiresAt{}; ///< 세션의 절대 시한이다
         PROPERTY()
         int64 _retryAfterMs{ 0 }; ///< AccountLocked 나 RateLimited 일 때 이만큼 뒤에 다시 시도한다
-        PROPERTY()
-        int64 _sanctionUntilMs{ 0 }; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanentMs` 이다
-        PROPERTY()
-        int64 _deletionDueMs{ 0 }; ///< 탈퇴 예약 시각이다. 0이 아니면 이때 계정을 지우며 취소할 수 있다
+        PROPERTY( Name = "_sanctionUntilMs" )
+        UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanentMs` 이다
+        PROPERTY( Name = "_deletionDueMs" )
+        UnixMilliseconds _deletionDue{}; ///< 탈퇴 예약 시각이다. 기준점(0)이 아니면 이때 계정을 지우며 취소할 수 있다
         PROPERTY()
         uint64 _replacedSessionID{ 0 }; ///< KickExisting 으로 밀어낸 이전 세션이다. 없으면 0이다
         PROPERTY()

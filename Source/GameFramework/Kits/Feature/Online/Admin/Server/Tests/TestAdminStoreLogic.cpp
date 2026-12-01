@@ -241,7 +241,7 @@ SW_TEST_CASE( AdminStoreLogicTest, OperatorWriteFailsWhenDemotedBeforeCommit )
     write._auditEntry._action  = "liveops.event.put";
     write._auditEntry._subject = "liveops/spring.sale";
     write._auditEntry._memo    = "ticket-1";
-    write._auditEntry._timeMs  = kNowMs;
+    write._auditEntry._time    = UnixMilliseconds{ kNowMs };
 
     InterleavingConnection   interleaving( fixture.database, kOperator );
     ServiceReadSetConnection readSet( interleaving ); // 저장소 입구(`ServiceStoreJob::execute`)가 거는 것과 같은 포장

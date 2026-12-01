@@ -22,7 +22,7 @@ namespace
         audit._actor   = "gm.0000000000000001";
         audit._action  = "config.set";
         audit._subject = "config";
-        audit._timeMs  = timeMs;
+        audit._time    = UnixMilliseconds{ timeMs };
         return audit;
     }
 
