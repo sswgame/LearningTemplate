@@ -5163,6 +5163,7 @@
     "loadNodesFromXML": "loadNodes — XML 노드 하나만 읽는 입구라 이름에서 형식 낱말을 뺀다",
     "loadBinaryTableAsset": "loadCookedTable — 쿠킹한 번역 표 읽기는 바이트 · 에셋 id 오버로드 하나로 두고 형식 낱말을 뺀다",
     "loadBinaryTable": "loadCookedTable — 쿠킹한 번역 표 읽기는 바이트 · 에셋 id 오버로드 하나로 두고 형식 낱말을 뺀다",
+    "parseSelf": "readNode( string_view{}, value ) — JSONValue 의 키 없는 값 읽기는 형식마다 두던 오버로드를 지우고 readNode 템플릿 하나로 읽는다",
     "_occurrenceMs": "_occurrence — 회차 칸은 시각 형식(UnixMilliseconds)이라 단위 접미가 필요 없다",
     "nowMs": "now — 시각 형식(TimePoint)이 단위를 든다, 이름 접미 Ms 는 겹말",
     "_nowMs": "_now — 시각 형식(TimePoint)이 단위를 든다, 이름 접미 Ms 는 겹말",
