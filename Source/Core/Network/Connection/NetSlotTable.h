@@ -45,7 +45,7 @@ namespace sw
         float64                     _lastReceiveTime{ 0.0 };
         float64                     _lastSendTime{ -1.0 };
         float64                     _connectStartTime{ 0.0 };
-        float64                     _lingerSeconds{ 0.0 };                      ///< Disconnecting 인 동안 비울 시간(초). 첫 갱신이 기한으로 바꾼다
+        Duration                    _linger{};                                  ///< Disconnecting 인 동안 비울 시간. 첫 갱신이 기한으로 바꾼다
         float64                     _lingerDeadline{ -1.0 };                    ///< 비우기의 기한. 음수면 아직 정하지 않았다
         float64                     _sendCredit{ 0.0 };                         ///< 대역폭 토큰(바이트). 0보다 크면 꽉 찬 패킷을 보낼 수 있다. 보낸 뒤에는 음수가 될 수 있다.
         float64                     _lastCreditTime{ -1.0 };                    ///< 토큰을 마지막으로 채운 시각. 음수면 아직 채운 적이 없다는 뜻이며, 연결되면 가득 채운다.

@@ -934,7 +934,7 @@ namespace sw
                     if ( slot._state == NetConnectionState::Disconnecting )
                     {
                         if ( slot._lingerDeadline < 0.0 )
-                            slot._lingerDeadline = nowSeconds + slot._lingerSeconds;
+                            slot._lingerDeadline = nowSeconds + slot._linger.toSeconds();
                         if ( slot._connection->getPendingReliableCount() == 0 || nowSeconds >= slot._lingerDeadline )
                         {
                             closeSlot( index, NetDisconnectReason::Requested, true );
@@ -1636,14 +1636,14 @@ namespace sw
             if ( _slotTable.isValid( connectionID ) )
             {
                 NetEndpointSlot& slot     = _slotTable.get( connectionID );
-                const bool       bLinger  = slot.isEstablished() && linger.getSeconds() > 0.0 && slot._connection->getPendingReliableCount() > 0;
-                const bool       bEarlier = slot._state == NetConnectionState::Disconnecting && slot._lingerSeconds <= linger.getSeconds();
+                const bool       bLinger  = slot.isEstablished() && linger.getTimeout() > Duration::zero() && slot._connection->getPendingReliableCount() > 0;
+                const bool       bEarlier = slot._state == NetConnectionState::Disconnecting && slot._linger <= linger.getTimeout();
                 if ( bLinger == false )
                     closeSlot( connectionID, NetDisconnectReason::Requested, true );
                 else if ( bEarlier == false )
                 {
                     slot._state          = NetConnectionState::Disconnecting;
-                    slot._lingerSeconds  = linger.getSeconds();
+                    slot._linger         = linger.getTimeout();
                     slot._lingerDeadline = -1.0;
                     _slotTable.markDue( connectionID );
                     requestWake( slot._lastSendTime + _settings._sendInterval );

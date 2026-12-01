@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -63,9 +64,9 @@ namespace sw
         /**
          * @brief 컴퓨트 큐 틱에 더하면 그래픽스 큐 시계의 틱이 되는 값입니다(두 큐의 GPU 주파수가 같을 때).
          * @details 두 GPU 시계를 각자의 CPU 표본으로 잇는다. 표본 하나는 두 시계를 읽는 사이에 선점되면 수백 µs 어긋나므로 표본들의 중앙값을 쓴다.
-         *          중앙값이 @p sameClockToleranceMicros 안이면 같은 카운터로 보고 0 을 준다(표본 잡음을 패스 시간에 섞지 않는다).
+         *          중앙값이 @p sameClockTolerance 안이면 같은 카운터로 보고 0 을 준다(표본 잡음을 패스 시간에 섞지 않는다).
          * @param listSample 비어 있으면 0 입니다(부르는 쪽이 먼저 본다).
          */
-        static int64 computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, float64 sameClockToleranceMicros );
+        static int64 computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance );
     };
 } // namespace sw

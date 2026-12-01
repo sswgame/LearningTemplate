@@ -62,8 +62,8 @@ namespace
         rules._moveSpeed           = 6.0f;
         rules._rideSpeed           = 12.0f;
         rules._listAvatarStart.push_back( RespawnSpawnPoint{} );
-        rules._remoteCallBurstCount         = 20; // 씬과 같다
-        rules._remoteCallRefillMilliseconds = 50;
+        rules._remoteCallBurstCount = 20; // 씬과 같다
+        rules._remoteCallRefillMs   = Duration::fromMilliseconds( 50 );
         HubPlacement spawn;
         spawn._kind     = HubPlacementKind::Creature;
         spawn._position = float3{ 2.0f, 0.0f, 0.0f };

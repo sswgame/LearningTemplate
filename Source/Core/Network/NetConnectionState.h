@@ -3,6 +3,7 @@
  * @brief 연결의 이쪽 역할 · 연결 상태 · 닫기 전 비우는 시간 · 끊긴 까닭을 정의합니다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -36,20 +37,20 @@ namespace sw
     {
     public:
         /** @brief 비우지 않고 바로 닫습니다(상대가 프로토콜을 어겼다 · 보낼 것이 없다). */
-        static constexpr NetLinger none() { return NetLinger{ 0.0 }; }
-        /** @brief 확인되지 않은 신뢰 메시지가 모두 확인되거나 @p seconds 가 지나면 닫습니다. 그동안 새로 보내지도 받지도 않는다. */
-        static constexpr NetLinger waitUpTo( float64 seconds ) { return NetLinger{ seconds }; }
+        static constexpr NetLinger none() { return NetLinger{ Duration::zero() }; }
+        /** @brief 확인되지 않은 신뢰 메시지가 모두 확인되거나 @p timeout 이 지나면 닫습니다. 그동안 새로 보내지도 받지도 않는다. */
+        static constexpr NetLinger waitUpTo( Duration timeout ) { return NetLinger{ timeout }; }
 
-        constexpr float64 getSeconds() const { return _seconds; }
+        constexpr Duration getTimeout() const { return _timeout; }
 
     private:
-        constexpr explicit NetLinger( float64 seconds )
-            : _seconds{ seconds }
+        constexpr explicit NetLinger( Duration timeout )
+            : _timeout{ timeout }
         {
         }
 
     private:
-        float64 _seconds;
+        Duration _timeout;
     };
 
     /** @brief 연결이 끊긴 까닭입니다. */

@@ -29,8 +29,8 @@ namespace sw
          * @brief MMO 복제에 올리는 아바타 자리의 간격(m)입니다. 여기의 자리는 관심 영역 중심 · 보이는 목록에만 쓴다 — 걷는 동안 틱마다 다시 올리지 않게 굵게 자른다.
          *        보이는 움직임은 폰 복제(`HubPawnReplicationComponent`)가 틱마다 싣는다.
          */
-        constexpr float32 kAvatarInterestStep   = 1.0f;
-        constexpr float64 kReplacedFlushSeconds = 2.0; ///< 같은 계정이 다시 붙어 닫는 앞 연결에 남은 신뢰 메시지(행동 결과)를 비울 시간
+        constexpr float32  kAvatarInterestStep = 1.0f;
+        constexpr Duration kReplacedFlush      = Duration::fromSeconds( 2 ); ///< 같은 계정이 다시 붙어 닫는 앞 연결에 남은 신뢰 메시지(행동 결과)를 비울 시간
 
         AbsolutePosition makeInterestPosition( const float3& position )
         {
@@ -83,7 +83,7 @@ namespace sw
         if ( _replicator.initialize( &peers, MMOReplicatorConfig{}, _grid ) == false )
             return false;
         _mapPublished.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
-        if ( _remoteCalls.initialize( &peers, &router, RemoteCallServerConfig{ rules._remoteCallBurstCount, Duration::fromMilliseconds( rules._remoteCallRefillMilliseconds ) } ) == false )
+        if ( _remoteCalls.initialize( &peers, &router, RemoteCallServerConfig{ rules._remoteCallBurstCount, rules._remoteCallRefillMs } ) == false )
             return false;
         _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
         _listSubscription.push_back( router.registerHandler( &_replicator ) );
@@ -228,7 +228,7 @@ namespace sw
             SW_LOG_INFO_ID( "Hub.SessionReplaced", "[Hub] account %# connected again on %# - the session on %# is saved and closed", accountID, connectionID, previousConnectionID );
             releaseAgent( previousConnectionID );
             _mapPendingAccount.erase( previousConnectionID );
-            _pPeers->disconnect( previousConnectionID, NetLinger::waitUpTo( kReplacedFlushSeconds ) );
+            _pPeers->disconnect( previousConnectionID, NetLinger::waitUpTo( kReplacedFlush ) );
         }
         _mapPendingAccount[connectionID] = accountID;
         _profiles.requestLoad( accountID );

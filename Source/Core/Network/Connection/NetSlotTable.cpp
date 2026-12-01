@@ -63,7 +63,7 @@ namespace sw
         slot._state           = NetConnectionState::Disconnected;
         slot._bReleasePending = bHoldUntilReleased ? SW_TRUE : SW_FALSE;
         slot._connection.reset();
-        slot._lingerSeconds  = 0.0;
+        slot._linger         = Duration::zero();
         slot._lingerDeadline = -1.0;
         if ( bHoldUntilReleased == false )
         {

@@ -140,7 +140,7 @@
 						        _moveSpeed="6"
 						        _rideSpeed="12"
 						        _remoteCallBurstCount="20"
-						        _remoteCallRefillMilliseconds="50"
+						        _remoteCallRefillMs="50"
 						        _worldHalfExtent="76"
 						        _partyMaxSize="4"
 						        _partyShareRange="30"

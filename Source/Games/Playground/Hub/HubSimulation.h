@@ -15,6 +15,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
@@ -106,8 +107,8 @@ namespace sw
         float32 _rideSpeed{ 0.0f };
         PROPERTY( Required, Min = 1, Tooltip = "Remote calls one connection may send at once before the server starts refusing them (RemoteCallServerConfig)" )
         int32 _remoteCallBurstCount{ 0 };
-        PROPERTY( Required, Min = 1, Units = ms, Tooltip = "Time for one more remote call to be allowed - the steady limit is 1000 / this per second" )
-        int32 _remoteCallRefillMilliseconds{ 0 };
+        PROPERTY( Required, Min = 1, Tooltip = "Time for one more remote call to be allowed - the steady limit is 1000 / this per second" )
+        Duration _remoteCallRefillMs{};
         PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
         float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 2, Max = 8 )

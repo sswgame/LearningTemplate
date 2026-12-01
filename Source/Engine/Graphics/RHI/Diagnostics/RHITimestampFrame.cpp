@@ -45,7 +45,7 @@ namespace sw
         return static_cast<int64>( static_cast<float64>( tick ) * nanosPerTick );
     }
 
-    int64 RHITimestampFrame::computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, float64 sameClockToleranceMicros )
+    int64 RHITimestampFrame::computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance )
     {
         if ( listSample.empty() || gpuFrequency == 0 || cpuFrequency == 0 )
             return 0;
@@ -60,8 +60,8 @@ namespace sw
             listOffset.push_back( static_cast<int64>( expectedGPUDelta ) - gpuDelta );
         }
         VectorUtil::sort( listOffset );
-        const int64   offset       = listOffset[listOffset.size() / 2u];
-        const float64 offsetMicros = MathUtil::abs( static_cast<float64>( offset ) ) * constant::time::kMicrosecondsPerSecond / static_cast<float64>( gpuFrequency );
-        return offsetMicros <= sameClockToleranceMicros ? 0 : offset;
+        const int64    offset     = listOffset[listOffset.size() / 2u];
+        const Duration offsetTime = Duration::fromSeconds( MathUtil::abs( static_cast<float64>( offset ) ) / static_cast<float64>( gpuFrequency ) );
+        return offsetTime <= sameClockTolerance ? 0 : offset;
     }
 } // namespace sw
