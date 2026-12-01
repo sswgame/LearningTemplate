@@ -730,6 +730,17 @@ namespace sw::editor
         const bool bStruct   = row._kind == PropertyRowKind::Struct;
         const bool bExpanded = row._bExpanded != SW_FALSE;
         bool       bOpen     = false;
+        // optional 칸은 추가 · 비우기 대신 머리 앞의 "값 있음" 체크로 값을 만들고 비운다. 누름은 행을 다 그린 뒤에 부른다.
+        if ( row._bOptional != SW_FALSE && row._bCanAddRemove != SW_FALSE )
+        {
+            bool bSet = row._elementCount != 0;
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##optionalSet", &bSet } ) )
+            {
+                _pendingEdit      = bSet ? PendingRowEdit::AddElement : PendingRowEdit::ClearElements;
+                _pendingEditRowID = row._rowID;
+            }
+            ImGui::SameLine();
+        }
         {
             EditorStyleScope headerColor;
             if ( bStruct )
@@ -745,7 +756,7 @@ namespace sw::editor
         if ( bOpen != bExpanded )
             _model.setRowExpanded( row._rowID, bOpen );
         // 고정 배열은 원소 수가 정해져 있어 모델이 단추를 두지 않게 한다(`_bCanAddRemove`). 누름은 행을 다 그린 뒤에 부른다.
-        if ( bOpen && row._kind == PropertyRowKind::Sequence && row._bCanAddRemove != SW_FALSE )
+        if ( bOpen && row._kind == PropertyRowKind::Sequence && row._bCanAddRemove != SW_FALSE && row._bOptional == SW_FALSE )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
             {

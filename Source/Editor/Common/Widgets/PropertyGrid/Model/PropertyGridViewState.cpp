@@ -25,6 +25,7 @@ namespace sw::editor
         , _bHandleUnavailable{ SW_FALSE }
         , _bCanAddRemove{ SW_FALSE }
         , _bRemovable{ SW_FALSE }
+        , _bOptional{ SW_FALSE }
     {
     }
 
@@ -75,6 +76,7 @@ namespace sw::editor
         _bHandleUnavailable   = SW_FALSE;
         _bCanAddRemove        = SW_FALSE;
         _bRemovable           = SW_FALSE;
+        _bOptional            = SW_FALSE;
     }
 
     PropertyGridRowWindow::PropertyGridRowWindow()

@@ -23,6 +23,11 @@
 
 struct ImFont;
 
+namespace sw
+{
+    class Duration;
+} // namespace sw
+
 namespace sw::editor
 {
     class ListSelection;
@@ -620,6 +625,16 @@ namespace sw::editor
                                        void* pUserData = nullptr );
         static bool dragFloat( EditorWidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                int32 flags = 0 );
+        /**
+         * @brief 시간 길이를 초로 끄는 칸입니다. 바뀐 프레임에만 나노초로 다시 담습니다. @p maxSeconds 가 @p minSeconds 보다 크면 그 범위로 자른다(같으면 범위가 없다).
+         * @details 리플렉션 칸은 인스펙터가 칸 단위로 그린다(`DurationProperty`). 이것은 손으로 그리는 패널 · 메서드 인자의 칸이다.
+         */
+        static bool dragDuration( EditorWidgetID id, Duration& value, float64 minSeconds = 0.0, float64 maxSeconds = 0.0, const utf8* pFormat = "%.3f s" );
+        /**
+         * @brief 빈 값이 뜻을 가지는 시간 길이 칸입니다. 앞의 "값 있음" 체크가 값을 만들고 비우며, 비었으면 @p pUnsetText 를 흐리게 보입니다.
+         * @details 인스펙터의 optional 행(`PropertyGridViewModel` 의 `_bOptional`)과 같은 꼴이다. 음수 같은 표지 값으로 "적지 않음" 을 나타내지 않는다.
+         */
+        static bool dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, float64 minSeconds, float64 maxSeconds, const utf8* pUnsetText );
         static bool dragFloat2( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
         static bool dragFloat3( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",

@@ -883,14 +883,12 @@ namespace sw::editor
         bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Blend" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
-        // 슬라이더는 초 수 하나라 왼쪽 끝(음수)을 "적지 않음" 자리로 쓴다. 표지는 이 위젯 안에만 있고 링크는 빈 값으로 받는다.
-        float32 blendSeconds = pLink->_blendSeconds.has_value() ? pLink->_blendSeconds->toSecondsFloat32() : -1.0f;
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##transitionBlend" ), &blendSeconds, 0.01f, -1.0f, 10.0f, blendSeconds < 0.0f ? "(player default)" : "%.2f s" ) )
-            pLink->_blendSeconds = blendSeconds < 0.0f ? optional<Duration>{} : optional<Duration>{ Duration::fromSeconds( blendSeconds ) };
+        // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
+        const bool bBlendSetBefore = pLink->_blendSeconds.has_value();
+        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blendSeconds, 0.0, 10.0, "(player default)" );
         EditorSelfTestMarks::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
-        bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
+        bEdited = pLink->_blendSeconds.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
         if ( bEdited )
             AnimationGraphEditModel::commitTransitionEdit( getGraphEditSession() );
     }
