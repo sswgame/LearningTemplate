@@ -31,13 +31,8 @@
 #ifndef SW_ENGINE_MESHMODIFIER_HLSLI
 #define SW_ENGINE_MESHMODIFIER_HLSLI
 
-#define SW_MODIFIER_RECORD_FLOAT4 17
-// 텍스처 입력의 격자 한 변 텍셀 수 — C++ `MeshModifier::kGPUTextureResolution` 와 같다(4 의 배수)
-#define SW_MODIFIER_TEXTURE_RESOLUTION 64
-// 스플라인 입력의 표본 구간 수 — C++ `MeshModifier::kGPUPathSegmentCount` 와 같다(표본은 하나 더, 하나에 float4 셋)
-#define SW_MODIFIER_PATH_SEGMENTS 128
-// 곡선 매개변수의 표본 수 — C++ `MeshModifier::kGPUCurveSampleCount` 와 같다(4 의 배수)
-#define SW_MODIFIER_CURVE_SAMPLES 32
+// 기록 · 텍스처 격자 · 경로 구간 · 곡선 표본 수(SW_MODIFIER_RECORD_FLOAT4 등)는 C++ 와 함께 binding_slots.hlsli 12 절에 있다.
+#include "binding_slots.hlsli"
 
 // 종류 번호 — C++ 표 `MeshModifierGPUProgram.cpp` 의 순서와 같다(테스트가 supportsGPU 집합과 맞는지 본다)
 #define SW_MODIFIER_BEND                 0

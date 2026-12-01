@@ -138,8 +138,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo    = context._user._tintedColor * MaterialTexture::sampleIndex( context._user._albedoMap, context._uv );
     surface._normal    = context._normal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
 #if defined( MATERIAL_ALPHA_CUTOFF )
     surface.setAlphaCutoff( context._user._alphaCutoff ); // 깊이 · 본 패스가 같은 값으로 오린다(뼈대가 clip 한다)
 #endif

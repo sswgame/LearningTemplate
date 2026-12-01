@@ -6,10 +6,6 @@
  */
 #include "lighting.hlsli"
 
-// 보기 모드 Roughness · Metallic 이 보이는 값 — 스프라이트는 PBR 칸이 없는 거친 유전체로 본다.
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
-
 SW_MATERIAL_BEGIN
 {
     float4 _color;
@@ -78,8 +74,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo    = textureColor * material._color * context._user._tinted;
     surface._normal    = context._normal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     return surface;
 }
 

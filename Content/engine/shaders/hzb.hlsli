@@ -9,6 +9,8 @@
 #ifndef SW_ENGINE_HZB_HLSLI
 #define SW_ENGINE_HZB_HLSLI
 
+#include "binding_slots.hlsli"
+
 struct HZB
 {
     static uint2 computeMipSize( uint2 depthSize, uint mip );
@@ -28,7 +30,7 @@ static uint2 HZB::computeMipSize( uint2 depthSize, uint mip )
 static uint HZB::computeMipOffset( uint2 depthSize, uint mip )
 {
     // 고정 상한(16 밉 = 깊이 6 만 5 천 px)으로 풀고 안에서 거른다 — 상수 밉을 넘기는 호출에서 FXC 가 X3557(하는 일 없는 반복을 억지로 푼다)을 낸다.
-    static const uint kMaxMipCount = 16u;
+    static const uint kMaxMipCount = SW_HZB_MAX_MIP_COUNT;
     uint              offset       = 0u;
     [unroll] for ( uint level = 0u; level < kMaxMipCount; ++level )
     {

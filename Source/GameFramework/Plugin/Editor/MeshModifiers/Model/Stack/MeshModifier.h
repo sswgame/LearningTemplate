@@ -27,6 +27,8 @@
 
 #include "Engine/Curve/FloatCurve.h"
 
+#include "binding_slots.hlsli" // GPU 프로그램 배치 수(SW_MODIFIER_*)는 셰이더 mesh_modifier.hlsli 와 같은 정의를 쓴다
+
 namespace sw
 {
     class JSONValue;
@@ -352,8 +354,8 @@ namespace sw::editor
          *          CPU 구현이 기준이다 — 베이크 · 테스트는 늘 CPU 로 돈다.
          */
         virtual bool supportsGPU() const { return false; }
-        /** @brief GPU 프로그램에 싣는 곡선 매개변수의 표본 수입니다(4 의 배수. 셰이더 `SW_MODIFIER_CURVE_SAMPLES` 와 같다). */
-        static constexpr uint32 kGPUCurveSampleCount = 32;
+        /** @brief GPU 프로그램에 싣는 곡선 매개변수의 표본 수입니다(4 의 배수). */
+        static constexpr uint32 kGPUCurveSampleCount = SW_MODIFIER_CURVE_SAMPLES;
         /** @brief `MeshModifierPoint::_originalPosition` 이 필요하면 true 입니다. 기본은 false(복사 비용을 내지 않는다)입니다. */
         virtual bool needsOriginalPosition() const { return false; }
         /**
@@ -382,10 +384,10 @@ namespace sw::editor
         virtual const MeshModifierStack* getGPUChildStack() const { return nullptr; }
         /** @brief 정점 색을 칠하는 모디파이어면 true 입니다(Paint 의 색 대상). 위치 · 법선은 안 바꾸므로 GPU 는 항등 기록만 두고, 색은 세션이 GPU 메시의 정점 스트림에 CPU 결과로 덮는다. */
         virtual bool isVertexColorModifier() const { return false; }
-        /** @brief 텍스처 입력의 GPU 격자 한 변 텍셀 수입니다(셰이더 `SW_MODIFIER_TEXTURE_RESOLUTION` 과 같다. 4 의 배수). 높이/마스크 한 채널을 이 격자로 눌러 싣는다. */
-        static constexpr uint32 kGPUTextureResolution = 64;
-        /** @brief 스플라인 입력의 GPU 표본 구간 수입니다(셰이더 `SW_MODIFIER_PATH_SEGMENTS` 와 같다. 표본은 하나 더 - 위치 · 접선 · 단면 축을 싣는다). */
-        static constexpr uint32 kGPUPathSegmentCount = 128;
+        /** @brief 텍스처 입력의 GPU 격자 한 변 텍셀 수입니다(4 의 배수). 높이/마스크 한 채널을 이 격자로 눌러 싣는다. */
+        static constexpr uint32 kGPUTextureResolution = SW_MODIFIER_TEXTURE_RESOLUTION;
+        /** @brief 스플라인 입력의 GPU 표본 구간 수입니다(표본은 하나 더 - 위치 · 접선 · 단면 축을 싣는다). */
+        static constexpr uint32 kGPUPathSegmentCount = SW_MODIFIER_PATH_SEGMENTS;
         /** @brief 패널 추가 메뉴의 툴팁으로 보일 설명 한 줄(영문)입니다. 기본은 빈 글입니다. */
         virtual const utf8* getDescription() const { return ""; }
 
