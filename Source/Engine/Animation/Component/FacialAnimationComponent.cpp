@@ -175,7 +175,7 @@ namespace sw
         // 경로로 이미 읽었으면(`setFacialRigPath` · `setFacialRig`) 그대로 둔다 — 시작 전에 정한 표정 · 말하기를 지우지 않게.
         if ( isAnimationActive() == false )
             loadRig();
-        bindToUnit();
+        linkToUnit();
         _blinkTimer = FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minIntervalSeconds, getFacialRig().getBlink()._maxIntervalSeconds, _random.nextFloat() );
     }
 
@@ -216,7 +216,7 @@ namespace sw
         _pBoundSkeleton = nullptr;
         // 말하는 중인 트랙의 비즘 번호를 새 리그로 다시 잇는다.
         remapTrackVisemes();
-        bindToUnit();
+        linkToUnit();
     }
 
     void FacialAnimationComponent::loadRig()
@@ -228,7 +228,7 @@ namespace sw
         setFacialRig( std::move( pRig ) );
     }
 
-    void FacialAnimationComponent::bindToUnit()
+    void FacialAnimationComponent::linkToUnit()
     {
         GameObject*                pOwner        = getOwner();
         SkeletalMeshComponent*     pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;

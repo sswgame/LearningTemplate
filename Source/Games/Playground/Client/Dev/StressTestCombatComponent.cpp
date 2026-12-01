@@ -139,7 +139,7 @@ namespace sw
         if ( pBinding->getState() == SocketBindingState::Bound && pBinding->getHolder() == enemy.getHandle() )
             pBinding->updateSocketTransform( hand );
         else if ( _stage < 3 )
-            (void)pBinding->bindToSocket( &enemy, hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ); // 못 붙이면 바인딩이 그대로이고 다음 갱신이 다시 붙인다
+            (void)pBinding->attachToSocket( &enemy, hashed_string( StressTestCombatComponentInternal::kHandSocket ), hand ); // 못 붙이면 바인딩이 그대로이고 다음 갱신이 다시 붙인다
     }
 
     void StressTestCombatComponent::shootAt( GameObjectManager& manager, GameObject& enemy, const utf8* pBone, bool bFatal )

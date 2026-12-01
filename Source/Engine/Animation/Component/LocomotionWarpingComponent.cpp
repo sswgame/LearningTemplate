@@ -74,28 +74,28 @@ namespace sw
 
     LocomotionWarpingComponent::~LocomotionWarpingComponent()
     {
-        unbindFromUnit();
+        unlinkFromUnit();
     }
 
     void LocomotionWarpingComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        bindToUnit();
+        linkToUnit();
     }
 
     void LocomotionWarpingComponent::onEndPlay()
     {
-        unbindFromUnit();
+        unlinkFromUnit();
         Component::onEndPlay();
     }
 
-    void LocomotionWarpingComponent::bindToUnit()
+    void LocomotionWarpingComponent::linkToUnit()
     {
         GameObject*            pOwner        = getOwner();
         SkeletalMeshComponent* pSkeletalMesh = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
-        unbindFromUnit();
+        unlinkFromUnit();
         _pSkeletalMesh = pSkeletalMesh;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&LocomotionWarpingComponent::isAnimationActive, &LocomotionWarpingComponent::getPoseAccess, &LocomotionWarpingComponent::runAnimationPhase>()
@@ -106,7 +106,7 @@ namespace sw
         _bHasPrevious = false;
     }
 
-    void LocomotionWarpingComponent::unbindFromUnit()
+    void LocomotionWarpingComponent::unlinkFromUnit()
     {
         if ( _pSkeletalMesh != nullptr )
             _phaseTaskRegistration.reset();

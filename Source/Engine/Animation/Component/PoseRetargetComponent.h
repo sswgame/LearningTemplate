@@ -62,14 +62,14 @@ namespace sw
         bool isRetargeting() const;
 
     private:
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다).
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
         bool isAnimationActive() const;
         /** @brief 원본을 옮겨 쓸 때(프로필이 준비되고 원본이 있다)만 포즈를 쓴다. 원본이 없거나 프로필이 없으면 이 유닛은 읽기만 하는 작업만 남는다. */
         AnimationPoseAccess getPoseAccess() const;
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         /** @brief 같은 오브젝트의 유닛에 붙고, 원본 의존을 맞춥니다. */
-        void bindToUnit();
+        void linkToUnit();
         /** @brief 원본 유닛입니다(없으면 nullptr). */
         SkeletalMeshComponent* findSource() const;
         /** @brief 기본 포즈 단계입니다(워커). */

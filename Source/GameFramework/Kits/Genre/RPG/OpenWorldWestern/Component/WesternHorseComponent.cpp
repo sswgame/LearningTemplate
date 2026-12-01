@@ -80,7 +80,7 @@ namespace sw
         GameObject*                 pOwner = getOwner();
         WesternHorseMountComponent* pMount = pOwner != nullptr ? pOwner->getComponent<WesternHorseMountComponent>() : nullptr;
         if ( pMount != nullptr && pMount->findHorse() == &_horse )
-            pMount->bindHorse( nullptr );
+            pMount->linkHorse( nullptr );
         _bOpened = SW_FALSE;
         Component::onEndPlay();
     }
@@ -133,7 +133,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternHorse.HorseBreedNotWestern", "[Western] horse '%#' breed '%#' is not in the western catalog", pName, _breed.c_str() );
             return false;
         }
-        pMount->bindHorse( &_horse );
+        pMount->linkHorse( &_horse );
         _bOpened = SW_TRUE;
         return true;
     }

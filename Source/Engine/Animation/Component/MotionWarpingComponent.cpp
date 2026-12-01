@@ -36,23 +36,23 @@ namespace sw
 
     MotionWarpingComponent::~MotionWarpingComponent()
     {
-        unbindFromAnimator();
+        unlinkFromAnimator();
     }
 
     void MotionWarpingComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        bindToAnimator();
+        linkToAnimator();
     }
 
     void MotionWarpingComponent::onEndPlay()
     {
         _listWindow.clear();
-        unbindFromAnimator();
+        unlinkFromAnimator();
         Component::onEndPlay();
     }
 
-    void MotionWarpingComponent::bindToAnimator()
+    void MotionWarpingComponent::linkToAnimator()
     {
         GameObject*                pOwner    = getOwner();
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
@@ -61,7 +61,7 @@ namespace sw
         _animatorRegistration = pAnimator->registerRootMotionModifier( &_binding );
     }
 
-    void MotionWarpingComponent::unbindFromAnimator()
+    void MotionWarpingComponent::unlinkFromAnimator()
     {
         _animatorRegistration.reset(); // 애니메이터가 먼저 사라졌으면 구독이 이미 무효다
     }

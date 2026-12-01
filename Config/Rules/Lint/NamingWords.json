@@ -8708,7 +8708,14 @@
     "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)",
     "DevOptions": "DevExtension — DevOnline 단위가 올리는 개발 대체물 값(`SW_DEFINE_DEV_ONLINE_EXTENSION`)이다. 설정 묶음 접미(Options · Config)를 쓰지 않는다",
     "AddObserver": "registerObserver — 나중에 불리는 것을 넘기는 등록은 register / unregister(언리얼 Register, 조사 D6). add / remove 는 소유 컨테이너만. AddListener 는 Wayland C API(wl_*_add_listener)와 겹쳐 구절로 막지 않는다",
-    "AddHandler": "registerHandler — 나중에 불리는 것을 넘기는 등록은 register / unregister(조사 D6)"
+    "AddHandler": "registerHandler — 나중에 불리는 것을 넘기는 등록은 register / unregister(조사 D6)",
+    "BindObserver": "registerObserver — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister(짝을 섞지 않는다). bind 는 GPU 자원 · 입력 키 묶기만",
+    "BindHandler": "registerHandler — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
+    "BindCallback": "registerCallback — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
+    "BindListener": "registerListener — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
+    "BindHook": "registerHook — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
+    "UnbindCallback": "unregisterCallback — register 로 건 것은 unregister 로 거둔다(unbind · remove · detach 와 섞지 않는다)",
+    "RemoveHandler": "unregisterHandler — register 로 건 것은 unregister 로 거둔다(remove 는 add 로 넣은 소유 컨테이너만)"
   },
   "_suffixRules": {
     "Subsystem": {
@@ -8996,10 +9003,17 @@
       ]
     },
     "나중에 불리는 것 등록": {
-      "word": "register / unregister",
+      "word": "register / unregister(짝: register 로 건 것은 unregister 로만 거둔다 — remove · unbind · detach 와 섞지 않는다. 씬 · 계층에 붙이기는 attach / detach, 포인터 · 짝 잇기는 link / unlink, bind / unbind 는 GPU 자원 · 입력 키 묶기만)",
       "synonyms": [
         "AddObserver",
-        "AddHandler"
+        "AddHandler",
+        "BindObserver",
+        "BindHandler",
+        "BindCallback",
+        "BindListener",
+        "BindHook",
+        "UnbindCallback",
+        "RemoveHandler"
       ]
     },
     "설정 파일 뿌리 · 배포 구성": {

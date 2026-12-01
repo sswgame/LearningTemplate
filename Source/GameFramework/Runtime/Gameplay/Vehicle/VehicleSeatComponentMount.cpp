@@ -126,7 +126,7 @@ namespace sw
         if ( pBinding == nullptr )
             pBinding = pRider->addComponent<SocketBindingComponent>();
         Subscription suspension = Internal::suspendRider( *pRider );
-        if ( pBinding == nullptr || pBinding->bindToSocket( pVehicle, seat.getSocketName(), socketInVehicle ) == false )
+        if ( pBinding == nullptr || pBinding->attachToSocket( pVehicle, seat.getSocketName(), socketInVehicle ) == false )
             return MountResult::NoSocket;
         seat._riderSuspension             = std::move( suspension );
         VehicleSeatComponent* const pSeat = &seat;

@@ -321,7 +321,7 @@ namespace sw
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
 
     private:
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
         AnimationPoseAccess             getPoseAccess() const { return AnimationPoseAccess::Writes; }
         void                            runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void                            prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
@@ -471,7 +471,7 @@ namespace sw
         };
 
         /** @brief 같은 오브젝트의 유닛에 붙습니다. */
-        void bindToUnit();
+        void linkToUnit();
         /** @brief 그래프를 다시 읽고 노드의 클립을 미리 읽습니다(그 자리에서). 그래프 레이어와 블렌드 스페이스 상태도 다시 만듭니다. 시작 때 요청해 둔 로드는 버립니다. */
         void loadGraph();
         /** @brief 시작 때의 그래프 읽기입니다. 클립은 비동기로 요청하고(`requestClipLoads`), 다 읽혔으면 그 자리에서 마무리합니다. */

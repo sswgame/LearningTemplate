@@ -337,7 +337,7 @@ namespace sw
         Component::onBeginPlay();
         _clipReload.markSeen(); // 받기 전에 적는다 — 받는 도중의 다시 읽기를 놓치지 않는다
         _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
-        bindToUnit();
+        linkToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
         // 씬 프레임의 도착 단계가 유닛을 통해 마무리를 묻는다(`pollAnimationAssetsReady`). 묻는 쪽(유닛)이 없으면 그 자리에서 읽는다.
         if ( _pSkeletalMesh != nullptr )
@@ -584,7 +584,7 @@ namespace sw
         }
     }
 
-    void SkeletalAnimatorComponent::bindToUnit()
+    void SkeletalAnimatorComponent::linkToUnit()
     {
         GameObject*            pOwner        = getOwner();
         SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;

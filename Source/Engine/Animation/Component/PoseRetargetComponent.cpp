@@ -66,7 +66,7 @@ namespace sw
         const bool bBindToParentSource = _bSourceFromParent == SW_TRUE && getOwner() != nullptr && getOwner()->getParent() != nullptr;
         if ( bBindToParentSource )
             setSource( getOwner()->getParent()->getComponent<SkeletalMeshComponent>() );
-        bindToUnit();
+        linkToUnit();
     }
 
     void PoseRetargetComponent::onEndPlay()
@@ -120,7 +120,7 @@ namespace sw
 
     void PoseRetargetComponent::setSource( SkeletalMeshComponent* pSource )
     {
-        bindToUnit();
+        linkToUnit();
         SkeletalMeshComponent* pOld = findSource();
         if ( pOld != nullptr && _pSkeletalMesh != nullptr )
             _pSkeletalMesh->removeAnimationDependency( pOld );
@@ -131,7 +131,7 @@ namespace sw
             _pSkeletalMesh->addAnimationDependency( pSource ); // 원본의 모든 단계(최종 포즈)가 먼저 끝나야 한다
     }
 
-    void PoseRetargetComponent::bindToUnit()
+    void PoseRetargetComponent::linkToUnit()
     {
         GameObject*            pOwner        = getOwner();
         SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;

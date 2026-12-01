@@ -6830,6 +6830,18 @@
     "unbindCallbacks": "unregisterCallbacks — 나중에 불리는 함수 · 관찰자 · 규칙 칸에 거는 것은 register/unregister(낱말 표 등록 짝, 언리얼 Register/Unregister)(2026-12-02)",
     "bindAuthenticator": "registerAuthenticator — 나중에 불리는 함수 · 관찰자 · 규칙 칸에 거는 것은 register/unregister(낱말 표 등록 짝, 언리얼 Register/Unregister)(2026-12-02)",
     "unbindAuthenticator": "unregisterAuthenticator — 나중에 불리는 함수 · 관찰자 · 규칙 칸에 거는 것은 register/unregister(낱말 표 등록 짝, 언리얼 Register/Unregister)(2026-12-02)",
+    "bindToUnit": "linkToUnit — 같은 오브젝트의 스켈레탈 메시를 찾아 잇고 페이즈 작업을 거는 일은 link/unlink(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "unbindFromUnit": "unlinkFromUnit — linkToUnit 의 짝(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "bindToAnimator": "linkToAnimator — 같은 오브젝트의 애니메이터를 잇는 일은 link/unlink(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "unbindFromAnimator": "unlinkFromAnimator — linkToAnimator 의 짝(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "bindToManager": "linkToManager — 씬 컴포넌트가 매니저 포인터를 잇는 일은 link/unlink(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "unbindFromManager": "unlinkFromManager — linkToManager 의 짝(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "bindAccount": "linkAccount — 연결과 계정을 짝짓는 일은 link/unlink(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "unbindAccount": "unlinkAccount — linkAccount 의 짝(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "AccountBindResult": "AccountLinkResult — linkAccount 의 결과(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "AccountBoundElsewhere": "AccountLinkedElsewhere — linkAccount 의 결과(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "bindHorse": "linkHorse — 빌린 말 상태를 잇는 일은 link(bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
+    "bindToSocket": "attachToSocket — 소켓에 붙이는 일은 attach(언리얼 AttachToComponent 의 소켓 이름, bind 는 GPU 자원 · 입력 키만)(2026-12-02)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

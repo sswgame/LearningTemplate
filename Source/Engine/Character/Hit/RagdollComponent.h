@@ -153,15 +153,15 @@ namespace sw
             uint32 _bodyIndex{ 0 };
         };
 
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다).
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
         bool isAnimationActive() const;
         /// @brief 래그돌이 깨어 있을 때(죽음 · 부분 · 일어서기 · 맞음 반응 · 움찔)만 포즈를 쓴다. 평소의 키네마틱 히트박스는 포즈를 읽기만 하므로 군중 묶음을 나눌 수 있다.
         AnimationPoseAccess getPoseAccess() const { return isAnimationActive() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
         void                finishAnimationFrame( SkeletalMeshComponent& unit );
         void                onAnimationMeshDetached( SkeletalMeshComponent& unit );
-        void                bindToUnit();
-        void                unbindFromUnit();
+        void                linkToUnit();
+        void                unlinkFromUnit();
         /** @brief 물리 에셋의 바디 본(과 부분 래그돌 뿌리)을 유닛 본 LOD 의 핵심 본으로 알립니다 — 빠지면 히트박스가 레퍼런스 포즈로 굳는다. */
         void requirePhysicsBones();
         /** @brief 에셋을 (다시) 받습니다. 바뀌면 바디를 다시 세웁니다. */

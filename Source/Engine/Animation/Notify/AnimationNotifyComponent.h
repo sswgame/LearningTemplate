@@ -145,9 +145,9 @@ namespace sw
         };
 
         /** @brief 같은 오브젝트의 애니메이터에 받는 쪽으로 붙습니다. */
-        void bindToAnimator();
+        void linkToAnimator();
         /** @brief 붙었던 애니메이터에서 뗍니다. */
-        void unbindFromAnimator();
+        void unlinkFromAnimator();
         /** @brief 테이블을 (다시) 받습니다. */
         void loadNotifyTable();
         /** @brief 2D 에서 워커가 받은 프레임을 복사해 두고, 틱 뒤에 처리하도록 예약합니다. */

@@ -116,7 +116,7 @@ namespace sw
         void setWrinkleMap( shared_ptr<const WrinkleMap> pMap );
         /** @brief 지난 프레임의 주름 마스크 가중치입니다(진단 · 테스트 · 시나리오 감시). */
         const WrinkleWeights& getWrinkleWeights() const { return _wrinkleWeights; }
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
         bool isAnimationActive() const;
         /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
         AnimationPoseAccess getPoseAccess() const;
@@ -127,7 +127,7 @@ namespace sw
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
         void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         /** @brief 같은 오브젝트의 유닛에 붙습니다. */
-        void bindToUnit();
+        void linkToUnit();
         /** @brief 리그를 경로에서 다시 읽습니다. */
         void loadRig();
         /** @brief 말하는 트랙의 비즘 순서를 지금 리그의 비즘 번호로 잇습니다(`_listTrackToRigViseme`). 리그에 없는 비즘은 경고를 남깁니다. */

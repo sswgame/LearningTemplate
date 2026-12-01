@@ -142,20 +142,20 @@ namespace sw
 
     RagdollComponent::~RagdollComponent()
     {
-        unbindFromUnit();
+        unlinkFromUnit();
     }
 
     void RagdollComponent::onBeginPlay()
     {
         PhysicsComponent::onBeginPlay();
         loadAsset();
-        bindToUnit();
+        linkToUnit();
     }
 
     void RagdollComponent::onEndPlay()
     {
         _controllerSuspension.reset();
-        unbindFromUnit();
+        unlinkFromUnit();
         PhysicsComponent::onEndPlay();
     }
 
@@ -237,13 +237,13 @@ namespace sw
         _boneRequirement = _pUnit->requireBones( std::move( listBone ) );
     }
 
-    void RagdollComponent::bindToUnit()
+    void RagdollComponent::linkToUnit()
     {
         GameObject*            pOwner = getOwner();
         SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         if ( pUnit != nullptr && pUnit == _pUnit )
             return;
-        unbindFromUnit();
+        unlinkFromUnit();
         _pUnit = pUnit;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
@@ -260,7 +260,7 @@ namespace sw
         requirePhysicsBones();
     }
 
-    void RagdollComponent::unbindFromUnit()
+    void RagdollComponent::unlinkFromUnit()
     {
         if ( _pUnit != nullptr )
             _phaseTaskRegistration.reset();

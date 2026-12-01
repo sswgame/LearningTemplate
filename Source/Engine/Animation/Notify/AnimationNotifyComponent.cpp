@@ -62,14 +62,14 @@ namespace sw
 
     AnimationNotifyComponent::~AnimationNotifyComponent()
     {
-        unbindFromAnimator();
+        unlinkFromAnimator();
     }
 
     void AnimationNotifyComponent::onBeginPlay()
     {
         Component::onBeginPlay();
         loadNotifyTable();
-        bindToAnimator();
+        linkToAnimator();
     }
 
     SpawnStateReset AnimationNotifyComponent::resetToSpawnState()
@@ -94,7 +94,7 @@ namespace sw
     void AnimationNotifyComponent::onEndPlay()
     {
         closeAllStates();
-        unbindFromAnimator();
+        unlinkFromAnimator();
         Component::onEndPlay();
     }
 
@@ -163,7 +163,7 @@ namespace sw
         requireBonesForHitDetection();
     }
 
-    void AnimationNotifyComponent::bindToAnimator()
+    void AnimationNotifyComponent::linkToAnimator()
     {
         GameObject*                pOwner    = getOwner();
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
@@ -183,7 +183,7 @@ namespace sw
         SW_LOG_WARNING_ID( "AnimationNotify.AnimationNotifyNoAnimator", "'%#': animation notify has no animator on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
     }
 
-    void AnimationNotifyComponent::unbindFromAnimator()
+    void AnimationNotifyComponent::unlinkFromAnimator()
     {
         const GameObject*  pOwner            = getOwner();
         GameObjectManager* pManager          = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;

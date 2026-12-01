@@ -1368,7 +1368,7 @@ namespace sw
             if ( bSameSocketBinding )
                 pBinding->updateSocketTransform( inHolder );
             else
-                (void)pBinding->bindToSocket( pHolder, socketName, inHolder ); // 못 붙이면 바인딩이 그대로이고 다음 갱신이 다시 붙인다
+                (void)pBinding->attachToSocket( pHolder, socketName, inHolder ); // 못 붙이면 바인딩이 그대로이고 다음 갱신이 다시 붙인다
         }
     }
 

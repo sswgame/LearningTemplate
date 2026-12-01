@@ -200,7 +200,7 @@ namespace sw
         setCanEverTick( bNeedsTick ); // 지금 값과 견주지 않는다 — 틱 중이면 앞서 미룬 반대 요청이 큐에 있을 수 있다. 같은 값은 세터가 거른다
     }
 
-    bool SocketBindingComponent::bindToSocket( GameObject* pHolder, const hashed_string& socketName, const float4x4& socketInHolder )
+    bool SocketBindingComponent::attachToSocket( GameObject* pHolder, const hashed_string& socketName, const float4x4& socketInHolder )
     {
         const bool bInvalidBindTarget = pHolder == nullptr || pHolder->getPrimarySceneComponent() == nullptr || findOwnerScene() == nullptr;
         if ( bInvalidBindTarget )

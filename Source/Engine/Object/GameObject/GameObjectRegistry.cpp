@@ -537,7 +537,7 @@ namespace sw
         pComp->dispatchEndPlay();
         pComp->dispatchUnregister( *_pManager ); // 미룬 등록을 받기 전에 해체되면(씬을 버림) 부르지 않는다
         if ( pComp->isSceneComponent() )
-            static_cast<SceneComponent*>( pComp )->unbindFromManager( *_pManager );
+            static_cast<SceneComponent*>( pComp )->unlinkFromManager( *_pManager );
         pComp->onDestroy();
         pComp->setOwner( nullptr );
 
