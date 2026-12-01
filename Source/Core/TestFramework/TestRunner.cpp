@@ -348,20 +348,13 @@ namespace sw::test
             template <typename Visit>
             static void forEachPattern( string_view filter, Visit&& visit )
             {
-                size_t start = 0;
-                while ( start <= filter.size() )
+                StringUtil::forEachToken( filter, ",", [&]( const string_view pattern )
                 {
-                    const size_t      end     = MathUtil::min( filter.find( ',', start ), filter.size() );
-                    const string_view pattern = filter.substr( start, end - start );
-                    if ( pattern.empty() == false )
-                    {
-                        if ( pattern.front() == '-' )
-                            visit( pattern.substr( 1 ), true );
-                        else
-                            visit( pattern, false );
-                    }
-                    start = end + 1;
-                }
+                    if ( pattern.front() == '-' )
+                        visit( pattern.substr( 1 ), true );
+                    else
+                        visit( pattern, false );
+                } );
             }
 
             /** @brief 케이스 이름 패턴에 올 수 있는 글자인지입니다 — 이름 글자 · `.` · `*` · `?` · `/`. */

@@ -42,20 +42,11 @@ namespace sw
             static string foldStackText( string_view stackText )
             {
                 StringBuilder<constant::buffer::kMax1024> folded;
-                size_t                                    start = 0;
-                while ( start <= stackText.size() )
+                for ( const string_view line : StringUtil::split( stackText, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
                 {
-                    size_t end = stackText.find( '\n', start );
-                    if ( end == string_view::npos )
-                        end = stackText.size();
-                    const string_view line = StringUtil::trim( stackText.substr( start, end - start ) );
-                    if ( line.empty() == false )
-                    {
-                        if ( folded.view().empty() == false )
-                            folded.append( " < " );
-                        folded.append( line );
-                    }
-                    start = end + 1;
+                    if ( folded.view().empty() == false )
+                        folded.append( " < " );
+                    folded.append( line );
                 }
                 return string( folded.view() );
             }

@@ -140,14 +140,8 @@ namespace sw
     void ServerPoseOverlaySubsystem::parsePoses( string_view text, vector<AuthorityPose>& outListPose )
     {
         outListPose.clear();
-        size_t lineStart = 0;
-        while ( lineStart < text.size() )
+        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
         {
-            size_t lineEnd = text.find( '\n', lineStart );
-            if ( lineEnd == string_view::npos )
-                lineEnd = text.size();
-            const string_view line = StringUtil::trim( text.substr( lineStart, lineEnd - lineStart ) );
-            lineStart              = lineEnd + 1;
             // 이름은 공백을 품을 수 있으므로 뒤에서부터 떼어 낸다 — 선택 묶음(box → rot) 다음 위치 숫자 셋.
             AuthorityPose pose;
             string_view   rest = line;

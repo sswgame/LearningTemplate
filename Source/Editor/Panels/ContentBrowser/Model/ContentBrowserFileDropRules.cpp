@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw::editor
 {
@@ -14,17 +15,7 @@ namespace sw::editor
             /** @brief 경로에 `..` 성분이 있으면 true 입니다(`/` 로 맞춘 경로). */
             static bool hasParentReference( string_view path )
             {
-                size_t start{ 0 };
-                while ( start <= path.size() )
-                {
-                    size_t end = path.find( '/', start );
-                    if ( end == string_view::npos )
-                        end = path.size();
-                    if ( path.substr( start, end - start ) == ".." )
-                        return true;
-                    start = end + 1;
-                }
-                return false;
+                return VectorUtil::contains( StringUtil::split( path, "/" ), string_view( ".." ) );
             }
 
             static bool hasAcceptedExtension( string_view path, const vector<string>& listExtension )

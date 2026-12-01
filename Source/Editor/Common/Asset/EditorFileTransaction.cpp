@@ -266,22 +266,13 @@ namespace sw::editor
                 const string_view header = text.substr( 0, headerEnd );
                 if ( StringUtil::startsWith( header, kHeader ) == false )
                     return false;
-                for ( size_t cursor = headerEnd + 1; cursor < text.size(); )
+                const string_view body    = text.substr( headerEnd + 1 );
+                const size_t      lastEnd = body.rfind( '\n' );
+                if ( lastEnd == string_view::npos )
+                    return true; // 끝난 줄이 없다(끊긴 마지막 줄뿐)
+                for ( const string_view line : StringUtil::split( body.substr( 0, lastEnd ), "\n" ) )
                 {
-                    const size_t lineEnd = text.find( '\n', cursor );
-                    if ( lineEnd == string_view::npos )
-                        break; // 끊긴 마지막 줄
-                    const string_view line = text.substr( cursor, lineEnd - cursor );
-                    cursor                 = lineEnd + 1;
-                    vector<string_view> listPart;
-                    for ( size_t start = 0;; )
-                    {
-                        const size_t separator = line.find( kFieldSeparator, start );
-                        listPart.push_back( line.substr( start, separator == string_view::npos ? string_view::npos : separator - start ) );
-                        if ( separator == string_view::npos )
-                            break;
-                        start = separator + 1;
-                    }
+                    const vector<string_view>   listPart = StringUtil::split( line, string_view( &kFieldSeparator, 1 ) );
                     EditorFileTransaction::Step step;
                     const bool                  bRead = listPart.size() >= kPartCount && listPart[0].size() == 1 && fromCode( listPart[0][0], step._kind ) &&
                                        ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && readPathField( listPart[1], step._path ) &&

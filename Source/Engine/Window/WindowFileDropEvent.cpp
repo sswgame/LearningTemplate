@@ -2,6 +2,8 @@
 
 #include "Engine/Window/WindowFileDropEvent.h"
 
+#include "Core/String/StringUtil.h"
+
 namespace sw
 {
     namespace
@@ -65,14 +67,8 @@ namespace sw
     {
         using Internal = WindowFileDropUtilInternal;
         uint32 rejected{ 0 };
-        size_t start{ 0 };
-        while ( start < text.size() )
+        for ( string_view line : StringUtil::split( text, "\n" ) )
         {
-            size_t end = text.find( '\n', start );
-            if ( end == string_view::npos )
-                end = text.size();
-            string_view line = text.substr( start, end - start );
-            start            = end + 1;
             if ( line.empty() == false && line.back() == '\r' )
                 line.remove_suffix( 1 );
             if ( line.empty() || line.front() == '#' )

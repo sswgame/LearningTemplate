@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -17,15 +18,12 @@ namespace
     vector<string> splitCanonical( const string& canonical )
     {
         vector<string> listPart;
-        size_t         start = 0;
-        while ( start < canonical.size() )
+        for ( const string_view part : StringUtil::split( canonical, "|" ) )
         {
-            const size_t end = canonical.find( '|', start );
-            listPart.push_back( canonical.substr( start, end - start ) );
-            if ( end == string::npos )
-                break;
-            start = end + 1;
+            listPart.emplace_back( part );
         }
+        if ( listPart.empty() == false && listPart.back().empty() )
+            listPart.pop_back();
         return listPart;
     }
 } // namespace

@@ -633,20 +633,9 @@ namespace sw
             /** @brief 정규화(소문자 · '/')한 도메인 기준 경로를 폴더 성분과 파일 이름으로 나눕니다. */
             static void splitPath( string_view normalized, vector<string_view>& outListFolder, string_view& outFileName )
             {
-                outListFolder.clear();
-                size_t start = 0;
-                while ( true )
-                {
-                    const size_t slash = normalized.find( '/', start );
-                    if ( slash == string_view::npos )
-                    {
-                        outFileName = normalized.substr( start );
-                        return;
-                    }
-                    if ( slash > start )
-                        outListFolder.push_back( normalized.substr( start, slash - start ) );
-                    start = slash + 1;
-                }
+                const size_t slash = normalized.rfind( '/' );
+                outFileName        = slash == string_view::npos ? normalized : normalized.substr( slash + 1 );
+                outListFolder      = StringUtil::split( normalized.substr( 0, slash == string_view::npos ? 0 : slash ), "/", { ._bDropEmpty = true } );
             }
 
             /** @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리(`shaders/bin/<다른 폴더>`)면 true 입니다 — 이 팩의 런타임이 읽지 않는다. */
@@ -1120,15 +1109,9 @@ namespace sw
                 string text;
                 if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
                     return false;
-                size_t lineStart = 0;
-                while ( lineStart < text.size() )
+                for ( const string_view name : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
                 {
-                    size_t lineEnd         = text.find( '\n', lineStart );
-                    lineEnd                = lineEnd == string::npos ? text.size() : lineEnd;
-                    const string_view name = StringUtil::trim( string_view( text ).substr( lineStart, lineEnd - lineStart ) );
-                    if ( name.empty() == false )
-                        outSetName.insert( string( name ) );
-                    lineStart = lineEnd + 1;
+                    outSetName.insert( string( name ) );
                 }
                 return true;
             }

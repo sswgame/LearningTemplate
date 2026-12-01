@@ -222,6 +222,18 @@ class FacilityBanTest(unittest.TestCase):
                           "    std::pair<int32, int32> d;\n    std::vector_like e;\n    const char* t = \"std::map\";\n}\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
 
+    def test_hand_split_loops_and_std_optional_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    size_t start = 0;\n    while ( start < text.size() )\n    {\n        size_t end = text.find( '\\n', start );\n"
+                          "        if ( end == string_view::npos )\n            end = text.size();\n        use( text.substr( start, end - start ) );\n        start = end + 1;\n    }\n"
+                          "    std::optional<int32> o;\n}\n")
+        self.assertEqual(sorted(line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")), [4, 12])
+
+    def test_one_shot_token_reads_and_engine_split_pass(self) -> None:
+        code = strip_code("void f()\n{\n    for ( size_t i = 0; i < n; )\n    {\n        size_t keyEnd = i + 1;\n        const size_t close = tpl.find( '}', keyEnd );\n"
+                          "        key = tpl.substr( keyEnd, close - keyEnd );\n        keyEnd = close + 1;\n    }\n"
+                          "    for ( const string_view line : StringUtil::split( text, \"\\n\" ) )\n    {\n        use( line );\n    }\n    sw::optional<int32> o;\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

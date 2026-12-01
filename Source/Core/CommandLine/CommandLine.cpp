@@ -150,17 +150,8 @@ namespace sw
             return;
         }
 
-        size_t lineBegin = 0;
-        while ( lineBegin < text.size() )
+        for ( string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
         {
-            size_t lineEnd = text.find( '\n', lineBegin );
-            if ( lineEnd == string::npos )
-                lineEnd = text.size();
-            string_view line = StringUtil::trim( string_view{ text }.substr( lineBegin, lineEnd - lineBegin ) );
-            lineBegin        = lineEnd + 1;
-            if ( line.empty() )
-                continue;
-
             if ( line.size() < 2 || line.front() != '"' || line.back() != '"' )
             {
                 outListArgument.emplace_back( line );

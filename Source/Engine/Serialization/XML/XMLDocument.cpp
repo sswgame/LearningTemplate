@@ -225,16 +225,13 @@ namespace sw
             result.reserve( xml.size() + xml.size() / 4 );
 
             vector<size_t> listAttributeEnd;
-            size_t         lineStart  = 0;
+            bool           bFirstLine = true;
             bool           bInRawText = false; // CDATA 의 글은 `<` 를 이스케이프하지 않는다 — 글 속 줄을 시작 태그로 보고 접지 않는다
-            while ( lineStart <= xml.size() )
+            for ( const string_view line : StringUtil::split( xml, "\n" ) )
             {
-                size_t lineEnd = xml.find( '\n', lineStart );
-                if ( lineEnd == string_view::npos )
-                    lineEnd = xml.size();
-
-                const string_view line      = xml.substr( lineStart, lineEnd - lineStart );
-                const bool        bLastLine = ( lineEnd >= xml.size() );
+                if ( bFirstLine == false )
+                    result.push_back( '\n' );
+                bFirstLine = false;
 
                 size_t indentLength = 0;
                 while ( indentLength < line.size() && ( line[indentLength] == '\t' || line[indentLength] == ' ' ) )
@@ -264,9 +261,6 @@ namespace sw
                 if ( listAttributeEnd.size() < 2 )
                 {
                     result.append( line.data(), line.size() );
-                    if ( bLastLine == false )
-                        result.push_back( '\n' );
-                    lineStart = lineEnd + 1;
                     continue;
                 }
 
@@ -298,10 +292,6 @@ namespace sw
                 const size_t tailStart = listAttributeEnd.back();
                 if ( tailStart < line.size() )
                     result.append( line.data() + tailStart, line.size() - tailStart );
-
-                if ( bLastLine == false )
-                    result.push_back( '\n' );
-                lineStart = lineEnd + 1;
             }
 
             return result;

@@ -116,23 +116,9 @@ namespace sw::editor
     void PropertyGridFavorites::fromText( string_view text )
     {
         _listKey.clear();
-        size_t begin = 0;
-        while ( begin <= text.size() )
+        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
         {
-            size_t end = text.find( '\n', begin );
-            if ( end == string_view::npos )
-                end = text.size();
-            string_view line = text.substr( begin, end - begin );
-            while ( line.empty() == false && ( line.front() == ' ' || line.front() == '\t' ) )
-            {
-                line.remove_prefix( 1 );
-            }
-            while ( line.empty() == false && ( line.back() == ' ' || line.back() == '\t' || line.back() == '\r' ) )
-            {
-                line.remove_suffix( 1 );
-            }
-            (void)add( line ); // 빈 줄과 중복은 add 가 거른다
-            begin = end + 1;
+            (void)add( line ); // 중복은 add 가 거른다
         }
     }
 
