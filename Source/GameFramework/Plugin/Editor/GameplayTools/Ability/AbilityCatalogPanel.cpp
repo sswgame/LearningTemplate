@@ -105,8 +105,9 @@ namespace sw::editor
     {
         struct AbilityCatalogPanelInternal
         {
-            static constexpr float32     kListLines = 18.0f;           ///< 항목 목록이 보이는 줄 수
-            static constexpr string_view kFileName  = "abilities.xml"; ///< 런타임 카탈로그의 파일 이름(`AbilityCatalog` 의 경로 규칙 `game/<게임>/data/abilities.xml` 끝)
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
+            static constexpr string_view     kFileName    = "abilities.xml";                          ///< 런타임 카탈로그의 파일 이름(`AbilityCatalog` 의 경로 규칙 `game/<게임>/data/abilities.xml` 끝)
 
             [[nodiscard]] static const AbilityCatalogPanel* findPanel()
             {
@@ -168,13 +169,8 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "AbilityCatalogValidation name of the last runtime-loader check of the Ability Catalog window",
                          &AbilityCatalogPanelInternal::readValidation, Simulation );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     AbilityCatalogPanel::AbilityCatalogPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, AbilityCatalogPanelInternal::kInitialSize )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _inheritanceSource{}
         , _pathInput{}

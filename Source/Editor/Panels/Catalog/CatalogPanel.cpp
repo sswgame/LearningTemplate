@@ -32,6 +32,7 @@ namespace sw::editor
     {
         struct CatalogPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 열린 카탈로그 편집기입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const CatalogPanel* findOpenPanel()
             {
@@ -82,13 +83,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     CatalogPanel::CatalogPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, CatalogPanelInternal::kInitialSize )
         , _filter{}
         , _fileList{}
         , _listFileGroup{}

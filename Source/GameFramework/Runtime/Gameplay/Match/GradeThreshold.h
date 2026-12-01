@@ -11,11 +11,13 @@
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
+#include "GameFramework/GameFrameworkExports.h"
+
 namespace sw
 {
     /** @brief 점수가 `_min` 이상이면 이 등급입니다. XML: `<Grade id="S" min="90"/>`. */
     REFLECT()
-    struct GradeThreshold
+    struct SW_GF_API GradeThreshold
     {
         REFLECT_BODY();
 

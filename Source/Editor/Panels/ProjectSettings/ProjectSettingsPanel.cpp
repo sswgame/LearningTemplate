@@ -109,7 +109,8 @@ namespace sw::editor
     {
         struct ProjectSettingsPanelInternal
         {
-            [[nodiscard]] static bool readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            [[nodiscard]] static bool        readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( ProjectSettingsPanel::getPageCount() );
                 return true;
@@ -132,13 +133,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     ProjectSettingsPanel::ProjectSettingsPanel()
-        : EditorStateDocumentPanel( kInitialSize )
+        : EditorStateDocumentPanel( ProjectSettingsPanelInternal::kInitialSize )
         , _listPage{}
         , _grid{}
         , _tableView{}

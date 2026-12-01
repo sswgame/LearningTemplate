@@ -115,6 +115,7 @@ namespace sw::editor
     {
         struct TileMapPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 플래그 층의 `0xRRGGBB` 색을 불투명 `0xAARRGGBB` 로 만드는 알파 바이트입니다. */
             static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
 
@@ -167,13 +168,8 @@ namespace sw::editor
                          &TileMapPanelInternal::readDataCells, Simulation );
     SW_AUTOMATION_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", &TileMapPanelInternal::readPaintTool, Simulation );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     TileMapPanel::TileMapPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, TileMapPanelInternal::kInitialSize }
         , _document{}
         , _atlasThumbnail{}
         , _canvasView{}

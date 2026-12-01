@@ -38,10 +38,11 @@ namespace sw::editor
         /** @brief 이 TU 전용 도우미 모음입니다. 유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다. */
         struct InputMapPanelInternal
         {
-            static constexpr Color kStickBg{ Color::fromBytes( 30, 30, 30, 255 ) };
-            static constexpr Color kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
-            static constexpr Color kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
-            static constexpr Color kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr Color           kStickBg{ Color::fromBytes( 30, 30, 30, 255 ) };
+            static constexpr Color           kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
+            static constexpr Color           kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
+            static constexpr Color           kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
 
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
@@ -57,13 +58,8 @@ namespace sw::editor
         };
     } // namespace
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     InputMapPanel::InputMapPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 닫힌 채 시작하고(기반이 닫힌 채 만든다 — 열린 채면 떠 있는 창이 화면 가운데를 덮는다), 열면 포커스가 없어도 처음 문서를 읽는다
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, InputMapPanelInternal::kInitialSize ) // 닫힌 채 시작하고(기반이 닫힌 채 만든다 — 열린 채면 떠 있는 창이 화면 가운데를 덮는다), 열면 포커스가 없어도 처음 문서를 읽는다
         , _document{ getDocumentEditRecorder() }
         , _newActionName{ "" }
         , _newLayerName{ "" }

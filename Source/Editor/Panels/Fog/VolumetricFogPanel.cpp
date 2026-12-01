@@ -56,11 +56,14 @@ namespace sw::editor
 
     namespace
     {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 60.0f, 20.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        struct VolumetricFogPanelInternal
+        {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 60.0f, 20.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        };
     } // namespace
 
     VolumetricFogPanel::VolumetricFogPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, VolumetricFogPanelInternal::kInitialSize )
         , _viewModel{}
         , _viewState{}
     {

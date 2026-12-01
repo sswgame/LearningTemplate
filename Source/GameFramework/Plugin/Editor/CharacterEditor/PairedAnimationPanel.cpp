@@ -29,6 +29,7 @@ namespace sw::editor
     {
         struct PairedAnimationPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 화면에 담을 반지름(미터)입니다 — 두 사람이 1 ~ 2 m 떨어져 선다.
             static constexpr float32 kFrameRadius = 2.5f;
 
@@ -73,13 +74,8 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorPairedAnimationSceneFrames, "Editor.PairedAnimationSceneFrames", "Frames the Paired Animation panel asked the renderer to draw its preview scene",
                          &PairedAnimationPanelInternal::readPreviewSceneFrames, Render );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     PairedAnimationPanel::PairedAnimationPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, PairedAnimationPanelInternal::kInitialSize }
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
         , _previewDriver{}

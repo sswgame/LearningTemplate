@@ -21,11 +21,14 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        struct ModulesPanelInternal
+        {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        };
     } // namespace
 
     ModulesPanel::ModulesPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, ModulesPanelInternal::kInitialSize )
         , _model{}
         , _bOpenPreview{ SW_FALSE }
         , _filter{}

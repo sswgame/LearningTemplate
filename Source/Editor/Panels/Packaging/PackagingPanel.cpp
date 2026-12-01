@@ -72,6 +72,7 @@ namespace sw::editor
     {
         struct PackagingPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 짧은 이름 콤보(플랫폼 · 타깃)의 폭입니다(DPI 배율 전). */
             static constexpr float32 kShortComboWidth = 120.0f;
 
@@ -131,13 +132,8 @@ namespace sw::editor
     SW_AUTOMATION_WALL_WATCH( editorPackagingLiveLineCount, "Editor.PackagingLiveLineCount", "Packaging window: output lines received this run before the packaging finished",
                               &PackagingPanelInternal::readPackagingLiveLineCount, &PackagingPanelInternal::readPackagingActivity, Simulation );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     PackagingPanel::PackagingPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed, PackagingPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _model{}
     {
     }

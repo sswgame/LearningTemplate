@@ -194,11 +194,14 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        struct CharacterEditorPanelInternal
+        {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        };
     } // namespace
 
     CharacterEditorPanel::CharacterEditorPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, CharacterEditorPanelInternal::kInitialSize }
         , _document{ getAssetWriter(), getDocumentCommandStack() } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다
         , _newName{}
         , _renameBuffer{}
