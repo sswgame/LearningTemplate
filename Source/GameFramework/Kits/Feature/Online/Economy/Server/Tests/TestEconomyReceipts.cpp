@@ -631,7 +631,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
 
 /**
  * @brief [EconomyReceiptsTest] 구매 → 계정 삭제 → 감사 균형이 맞고 영수증에 계정 id 가 없다. 뒤에 온 환불은 회수 없이 상태만 바꾼다(감사 P0-7)
- * @details 계정 삭제는 탈퇴 정리(`LoginStoreLogic::purgeAccount`)와 같은 원장 길이다 — 계정 지우기 트랜잭션의 묘비 · 소각 대기, 그 뒤 소각.
+ * @details 계정 삭제는 탈퇴 정리(`LoginStoreLogic::deleteAccount`)와 같은 원장 길이다 — 계정 지우기 트랜잭션의 묘비 · 소각 대기, 그 뒤 소각.
  *          변이: 소각을 빼면 지운 계정의 잔액 레코드가 남고, 영수증에 계정을 다시 담으면 값이 상태만 든 레코드의 바이트와 달라지고,
  *          환불의 AccountDeleted 처리를 빼면 환불이 InvalidRequest 로 져 영수증이 환불로 바뀌지 않는다.
  */
@@ -1292,7 +1292,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     vector<ReceiptDeliveryTask> listTask;
     SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( rig._database, 10, listTask ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listTask.empty() );
-    SW_EXPECT_TRUE( EconomyStoreLogic::eraseDelivery( rig._database, "a" ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( rig._database, "a" ) == ServiceStoreResult::Ok );
 }
 
 /** @brief [EconomyReceiptsTest] 환불 조회 기준: 기동 때 저장소에서 읽어 넘기고, 옮겨진 기준을 쓰며, 다시 켠 서비스가 그 값을 받는다 — 전에는 메모리에만 있어 재시작이 구간을 비웠다 */

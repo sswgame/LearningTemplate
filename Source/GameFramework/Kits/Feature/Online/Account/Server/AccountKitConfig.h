@@ -58,13 +58,13 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1 )
-        Duration _purgeIntervalMs{}; ///< 탈퇴 계정을 정리하는 간격이다
+        Duration _deleteIntervalMs{}; ///< 유예가 지난 탈퇴 계정을 지우는 간격이다
         PROPERTY( Required, Min = 1 )
         Duration _refreshIntervalMs{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
         PROPERTY( Required, Min = 1 )
         int32 _refreshCount{ 0 };
         PROPERTY( Required, Min = 1 )
-        int32 _purgeCount{ 0 };
+        int32 _deleteCount{ 0 };
         PROPERTY( Required )
         CacheAccountPresenceConfig _presence{}; ///< 접속 상태 기록
     };

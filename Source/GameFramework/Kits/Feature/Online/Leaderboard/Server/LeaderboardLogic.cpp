@@ -961,7 +961,7 @@ namespace sw
         return _boardCatalog.find( string( boardID ) );
     }
 
-    ServiceStoreResult LeaderboardLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
+    ServiceStoreResult LeaderboardLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
     {
         using Internal                                      = LeaderboardLogicInternal;
         const string                             accountHex = ServiceKeyUtil::makeHex64( accountID );
@@ -982,7 +982,7 @@ namespace sw
             transaction                        = ServiceTransaction{};
             return committed;
         };
-        auto eraseScore = [&]( const LeaderboardDef& board, uint64 periodID ) -> ServiceStoreResult
+        auto removeScore = [&]( const LeaderboardDef& board, uint64 periodID ) -> ServiceStoreResult
         {
             StringBuilder<constant::buffer::kMax128> keyBuilder;
             keyBuilder.appendFormat( "%#%#", Internal::makeScorePrefix( board._boardID, periodID ), accountHex );
@@ -1005,7 +1005,7 @@ namespace sw
                     for ( UnixMilliseconds periodStart{ static_cast<int64>( computePeriodID( board, now ) ) };
                           periodStart > UnixMilliseconds{} && periodStart + period + _pastScoreRetention >= now && erased == ServiceStoreResult::Ok; periodStart = periodStart - period )
                     {
-                        erased = eraseScore( board, static_cast<uint64>( periodStart.count() ) ); // 기간 id 는 기간 시작 시각이다
+                        erased = removeScore( board, static_cast<uint64>( periodStart.count() ) ); // 기간 id 는 기간 시작 시각이다
                     }
                     break;
                 }
@@ -1013,7 +1013,7 @@ namespace sw
                 {
                     for ( const LeaderboardSeason& season : board._listSeason )
                     {
-                        if ( erased = eraseScore( board, season._seasonID ); erased != ServiceStoreResult::Ok )
+                        if ( erased = removeScore( board, season._seasonID ); erased != ServiceStoreResult::Ok )
                             break;
                         const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
                         transaction.erase( Internal::getSeasonResultTable(), resultKey );
@@ -1024,7 +1024,7 @@ namespace sw
                 }
                 default:
                 {
-                    erased = eraseScore( board, 0 ); // 초기화 없는 보드는 기간 id 가 0 하나다
+                    erased = removeScore( board, 0 ); // 초기화 없는 보드는 기간 id 가 0 하나다
                     break;
                 }
             }

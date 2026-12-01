@@ -299,7 +299,7 @@ namespace sw
         /** @brief 메서드 · 처리 중 수 · 멱등 키로 요청을 받을지 정하고, 받으면 처리 중 목록에 올립니다(`_mutex` 를 잡는다). */
         RequestAdmission acceptRequest( StreamConnectionHandle handle, const RequestHeader& header );
         void             sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize );
-        void             purgeIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
+        void             evictIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                                             _mutex;

@@ -182,7 +182,7 @@ namespace sw
             /**
              * @brief 지운 계정 @p selfID 와 @p otherID 사이의 줄을 지웁니다. 내 줄 @p pSelfLink(없으면 nullptr)와 상대 줄 `<상대>/<나>` 를 지우고 상대 개수를 고치며 역색인을 맞춥니다.
              */
-            static ServiceStoreResult erasePair( IServiceStoreConnection& connection, AccountID selfID, AccountID otherID, const ServiceRecord* pSelfLink )
+            static ServiceStoreResult removePair( IServiceStoreConnection& connection, AccountID selfID, AccountID otherID, const ServiceRecord* pSelfLink )
             {
                 using Internal         = SocialLogicInternal;
                 const string  selfKey  = Internal::makeLinkKey( selfID, otherID );
@@ -418,7 +418,7 @@ namespace sw
         }
     }
 
-    ServiceStoreResult SocialLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         using Internal = SocialLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;
@@ -445,7 +445,7 @@ namespace sw
                         return committed;
                     continue;
                 }
-                if ( const ServiceStoreResult erased = SocialDeleteAccountInternal::erasePair( connection, accountID, otherID, &link ); erased != ServiceStoreResult::Ok )
+                if ( const ServiceStoreResult erased = SocialDeleteAccountInternal::removePair( connection, accountID, otherID, &link ); erased != ServiceStoreResult::Ok )
                     return erased;
             }
         }
@@ -469,7 +469,7 @@ namespace sw
                         return committed;
                     continue;
                 }
-                if ( const ServiceStoreResult erased = SocialDeleteAccountInternal::erasePair( connection, accountID, blockerID, nullptr ); erased != ServiceStoreResult::Ok )
+                if ( const ServiceStoreResult erased = SocialDeleteAccountInternal::removePair( connection, accountID, blockerID, nullptr ); erased != ServiceStoreResult::Ok )
                     return erased;
             }
         }

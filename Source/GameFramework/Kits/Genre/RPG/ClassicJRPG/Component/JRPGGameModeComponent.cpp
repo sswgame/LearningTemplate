@@ -121,7 +121,7 @@ namespace sw
         return true;
     }
 
-    bool JRPGGameModeComponent::openParty()
+    bool JRPGGameModeComponent::initializeParty()
     {
         if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
             return false; // 까닭은 가방이 남겼다
@@ -150,7 +150,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
             return false;
-        if ( validateSetup() == false || openParty() == false )
+        if ( validateSetup() == false || initializeParty() == false )
             return false;
         _judge.setWindows( _listTimingWindow );
         _wallet.clear();
@@ -416,7 +416,7 @@ namespace sw
             const JRPGEncounterGroup* pGroup = _walker.step( _area.key() );
             if ( pGroup == nullptr )
                 continue;
-            openBattle( pGroup->_listEnemyID, false );
+            startBattle( pGroup->_listEnemyID, false );
             return;
         }
         if ( isNear( _goalPosition ) == false )
@@ -426,10 +426,10 @@ namespace sw
         {
             listEnemyID.push_back( boss.key() );
         }
-        openBattle( listEnemyID, true );
+        startBattle( listEnemyID, true );
     }
 
-    void JRPGGameModeComponent::openBattle( const vector<hashed_string>& listEnemyID, bool bBoss )
+    void JRPGGameModeComponent::startBattle( const vector<hashed_string>& listEnemyID, bool bBoss )
     {
         _commandMove    = float2{ 0.0f, 0.0f };
         _strideProgress = 0.0f;
@@ -556,7 +556,7 @@ namespace sw
 
     void JRPGGameModeComponent::finishGame( MatchResult result )
     {
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "JRPG.Victory", "[JRPG] the boss fell in %# rounds", _battle.getRound() );
@@ -632,21 +632,21 @@ namespace sw
             return;
         }
         io.value( _wallet );
-        const bool bRead = io.valueOpened( _bag, [this]( Inventory& bag )
+        const bool bRead = io.valueInitialized( _bag, [this]( Inventory& bag )
         { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) &&
-                           io.valueOpened( _party, [this]( JRPGParty& party )
+                           io.valueInitialized( _party, [this]( JRPGParty& party )
         {
             party.initialize( *_pCatalog, *_pItemCatalog, _bag, _wallet );
             return true;
-        } ) && io.valueOpened( _walker, [this]( JRPGEncounterWalker& walker )
+        } ) && io.valueInitialized( _walker, [this]( JRPGEncounterWalker& walker )
         {
             walker.initialize( *_pCatalog, _seed );
             return true;
         } );
         if ( bRead == false )
             return;
-        const bool bInBattle  = isInBattle();
-        const auto openBattle = [this]( JRPGBattle& battle )
+        const bool bInBattle   = isInBattle();
+        const auto startBattle = [this]( JRPGBattle& battle )
         {
             battle.initialize( *_pCatalog, _judge, _battleSettings, _seed );
             battle.bindParty( _party );
@@ -654,13 +654,13 @@ namespace sw
         };
         if ( bInBattle )
         {
-            if ( io.valueOpened( _battle, openBattle ) == false )
+            if ( io.valueInitialized( _battle, startBattle ) == false )
                 return;
         }
         else if ( io.isReading() )
         {
             JRPGBattle battle;
-            (void)openBattle( battle ); // 늘 열린다
+            (void)startBattle( battle ); // 늘 열린다
             _battle = std::move( battle );
         }
         io.end();

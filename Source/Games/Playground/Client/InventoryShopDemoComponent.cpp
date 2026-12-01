@@ -123,7 +123,7 @@ namespace sw
     {
         io.header( InventoryShopDemoInternal::kStateFormat );
         io.value( _wallet );
-        if ( io.valueOpened( _shop, [this]( ShopManager& shop )
+        if ( io.valueInitialized( _shop, [this]( ShopManager& shop )
         {
             const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
             const ItemCatalog* const        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;

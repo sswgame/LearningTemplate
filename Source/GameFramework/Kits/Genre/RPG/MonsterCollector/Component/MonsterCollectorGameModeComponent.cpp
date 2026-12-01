@@ -64,7 +64,7 @@ namespace sw
 
     MonsterCollectorGameModeComponent::~MonsterCollectorGameModeComponent() = default;
 
-    bool MonsterCollectorGameModeComponent::openStorage()
+    bool MonsterCollectorGameModeComponent::initializeStorage()
     {
         if ( _storage.initialize( *_pCatalog, _boxCapacity ) == false )
             return false;
@@ -93,7 +93,7 @@ namespace sw
                              _listStarter.size(), _area.c_str(), _timeOfDay.c_str() );
             return false;
         }
-        if ( openStorage() == false )
+        if ( initializeStorage() == false )
             return false;
         _battle = MonsterBattle{};
         _encounterCounter.reset();
@@ -207,12 +207,12 @@ namespace sw
             if ( _encounterCounter.roll( rule, &_random ) == false )
                 continue;
             _encounterCounter.markEncounter();
-            openBattle();
+            startBattle();
             return;
         }
     }
 
-    void MonsterCollectorGameModeComponent::openBattle()
+    void MonsterCollectorGameModeComponent::startBattle()
     {
         hashed_string speciesID;
         int32         level = 0;
@@ -321,7 +321,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::finishGame( MatchResult result )
     {
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
@@ -349,7 +349,7 @@ namespace sw
             return;
         // 자리 · 볼 · 잡은 수 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
-        const bool bStorage = io.valueOpened( _storage, [this]( MonsterStorage& storage )
+        const bool bStorage = io.valueInitialized( _storage, [this]( MonsterStorage& storage )
         {
             if ( _pCatalog != nullptr && _pChart != nullptr && storage.initialize( *_pCatalog, _boxCapacity ) )
                 return true;
@@ -358,21 +358,21 @@ namespace sw
         } );
         if ( bStorage == false )
             return;
-        const bool bInBattle  = _phase == MonsterCollectorPhase::Battle;
-        const auto openBattle = [this]( MonsterBattle& battle )
+        const bool bInBattle   = _phase == MonsterCollectorPhase::Battle;
+        const auto startBattle = [this]( MonsterBattle& battle )
         {
             battle.initialize( *_pCatalog, *_pChart, _seed );
             return true;
         };
         if ( bInBattle )
         {
-            if ( io.valueOpened( _battle, openBattle ) == false )
+            if ( io.valueInitialized( _battle, startBattle ) == false )
                 return;
         }
         else if ( io.isReading() )
         {
             MonsterBattle battle;
-            (void)openBattle( battle ); // 늘 열린다
+            (void)startBattle( battle ); // 늘 열린다
             _battle = std::move( battle );
         }
         int32 stepsSinceEncounter = _encounterCounter.getStepsSinceEncounter();

@@ -39,7 +39,7 @@ namespace sw
     class Wallet;
     class WorldClock;
 
-    /** @brief 판의 진행 단계입니다. 할당량을 못 채운 끝은 단계가 아니라 할당량의 결과(`ScavengerQuota::getResult`)이고, 디렉터는 그 값을 `endMatch` 로 낸다. */
+    /** @brief 판의 진행 단계입니다. 할당량을 못 채운 끝은 단계가 아니라 할당량의 결과(`ScavengerQuota::getResult`)이고, 디렉터는 그 값을 `finishMatch` 로 낸다. */
     ENUM()
     enum class ScavengerPhase : uint8
     {

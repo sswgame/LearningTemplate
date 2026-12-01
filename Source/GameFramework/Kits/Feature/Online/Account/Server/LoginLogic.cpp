@@ -74,7 +74,7 @@ namespace sw
         vector<LoginSessionRef>            _listOnline{};
         uint64                             _disconnectedSessionID{ 0 };
         UnixMilliseconds                   _now{ 0 };
-        int32                              _purgeCount{ 0 };
+        int32                              _deleteCount{ 0 };
         vector<const IAfterDeleteAccount*> _listAfterDeleteAccount{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
 
@@ -238,8 +238,8 @@ namespace sw
                     logic.markDisconnected( input._disconnectedSessionID, input._now );
                 if ( input._listOnline.empty() == false )
                     logic.refreshSessions( input._listOnline, input._now );
-                if ( input._purgeCount > 0 )
-                    (void)logic.purgeDueDeletions( input._now, input._purgeCount, input._listAfterDeleteAccount );
+                if ( input._deleteCount > 0 )
+                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAfterDeleteAccount );
                 return serviceResult;
             }
 
@@ -471,7 +471,7 @@ namespace sw
                 if ( revocation._bUnavailable == SW_FALSE && _store.hasStore() )
                 {
                     _store.submit( [key]( IServiceStoreConnection& connection )
-                    { (void)LoginStoreLogic::eraseRevocation( connection, key ); },
+                    { (void)LoginStoreLogic::removeRevocation( connection, key ); },
                                    []() {} );
                 }
             } );
@@ -642,7 +642,7 @@ namespace sw
             return;
         }
         validateSharedAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, buildGrant, [this, provider = string( provider ), ticketBytes, buildGrant, now, requestTag]()
-        { beginVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, buildGrant, now, requestTag ); } );
+        { prepareVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, buildGrant, now, requestTag ); } );
     }
 
     void LoginLogic::resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
@@ -716,7 +716,7 @@ namespace sw
 
     void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag )
     {
-        beginVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, now, requestTag );
+        prepareVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, now, requestTag );
     }
 
     void LoginLogic::unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag )
@@ -748,13 +748,13 @@ namespace sw
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::purgeDueDeletions( UnixMilliseconds now, int32 maxCount )
+    void LoginLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount )
     {
         if ( maxCount <= 0 )
             return;
         LoginMaintenanceInput input;
         input._now                    = now;
-        input._purgeCount             = maxCount;
+        input._deleteCount            = maxCount;
         input._listAfterDeleteAccount = _listAfterDeleteAccount;
         submitMaintenance( std::move( input ) );
     }
@@ -1178,8 +1178,8 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    void LoginLogic::beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
-                                        const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag )
+    void LoginLogic::prepareVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
+                                          const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
         if ( pProvider == nullptr )

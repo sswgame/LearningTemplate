@@ -108,7 +108,7 @@ namespace sw
         return true;
     }
 
-    bool FarmVillageGameModeComponent::openSchedule( const WorldClock& clock )
+    bool FarmVillageGameModeComponent::initializeSchedule( const WorldClock& clock )
     {
         ScheduleSimulationSettings settings;
         settings._clock = clock.getSettings();
@@ -148,7 +148,7 @@ namespace sw
         if ( rebuildNavGrid() == false )
             return false;
         const WorldClock& clock = pState->getClock();
-        if ( openSchedule( clock ) == false )
+        if ( initializeSchedule( clock ) == false )
             return false; // 범위 밖 설정은 일정 시스템이 오류를 남겼다
         if ( _bHasPendingSave )
         {
@@ -195,7 +195,7 @@ namespace sw
             if ( bCatalogReloaded )
             {
                 const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-                if ( io.check( _pCatalog->getNPCs().empty() == false && pState != nullptr && openSchedule( pState->getClock() ) ) == false )
+                if ( io.check( _pCatalog->getNPCs().empty() == false && pState != nullptr && initializeSchedule( pState->getClock() ) ) == false )
                     return;
             }
             _schedule.restoreSaveState( state );

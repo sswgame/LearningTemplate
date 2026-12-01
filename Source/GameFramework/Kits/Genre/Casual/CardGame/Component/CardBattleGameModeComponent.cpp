@@ -32,7 +32,7 @@ namespace sw
 
     CardBattleGameModeComponent::~CardBattleGameModeComponent() = default;
 
-    bool CardBattleGameModeComponent::openBattle( CardBattle& outBattle ) const
+    bool CardBattleGameModeComponent::initializeBattle( CardBattle& outBattle ) const
     {
         const CardBattleDeckDef* const  pDeck  = _pCatalog->findDeck( _deckID );
         const CardBattleEnemyDef* const pEnemy = _pCatalog->findEnemy( _enemyID );
@@ -55,7 +55,7 @@ namespace sw
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
         CardBattle battle;
-        if ( openBattle( battle ) == false )
+        if ( initializeBattle( battle ) == false )
             return false;
         _battle = std::move( battle );
         _autoPlayTimer.start( _autoPlayIntervalSeconds );
@@ -148,7 +148,7 @@ namespace sw
         // 부르는 곳은 모두 플레이어 차례에 한 수를 둔 바로 뒤다(`isAwaitingCommand` · `updateGame` 의 차례 갈래) — 차례가 끝난 수에서 한 번만 여기를 지난다.
         if ( _battle.getPhase() == MatchResult::Ongoing )
             return;
-        endMatch( _battle.getPhase() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
+        finishMatch( _battle.getPhase() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( _battle.getPhase() == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == MatchResult::Win ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
     }
@@ -175,8 +175,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 전투는 같은 카탈로그 · 같은 덱으로 연 뒤에 읽는다(키트 계약).
-        if ( io.valueOpened( _battle, [this]( CardBattle& battle )
-        { return _pCatalog != nullptr && openBattle( battle ); } ) == false )
+        if ( io.valueInitialized( _battle, [this]( CardBattle& battle )
+        { return _pCatalog != nullptr && initializeBattle( battle ); } ) == false )
             return;
         io.value( _autoPlayTimer );
         io.end();

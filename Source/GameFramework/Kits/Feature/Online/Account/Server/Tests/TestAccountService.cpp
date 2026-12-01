@@ -128,10 +128,10 @@ namespace
     AccountServiceConfig makeAccountServiceSettings()
     {
         AccountServiceConfig settings;
-        settings._purgeIntervalMs             = Duration::fromMilliseconds( 60000 );
+        settings._deleteIntervalMs            = Duration::fromMilliseconds( 60000 );
         settings._refreshIntervalMs           = Duration::fromMilliseconds( 10000 );
         settings._refreshCount                = 64;
-        settings._purgeCount                  = 32;
+        settings._deleteCount                 = 32;
         settings._presence._ttlMs             = Duration::fromMilliseconds( 60000 );
         settings._presence._refreshIntervalMs = Duration::fromMilliseconds( 30000 );
         return settings;

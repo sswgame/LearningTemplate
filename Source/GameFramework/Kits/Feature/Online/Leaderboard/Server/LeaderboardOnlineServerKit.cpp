@@ -92,7 +92,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과를 지운다(`LeaderboardLogic::eraseAccount`). */
+            /** @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과를 지운다(`LeaderboardLogic::deleteAccount`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 기록 쓰기. */
@@ -140,12 +140,12 @@ namespace sw
             }
 
         private:
-            SharedAssetRef<LeaderboardCatalog>                                          _pCatalog;          ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
-            vector<string>                                                              _listInlineBoardID; ///< 설정 `_listBoardID`
-            LeaderboardLogic                                                            _service;
-            LeaderboardService                                                          _server;
-            LeaderboardScoreSender                                                      _scoreSender;        ///< `_service` 를 빌린다(뒤에 선언)
-            AfterDeleteAccountMember<LeaderboardLogic, &LeaderboardLogic::eraseAccount> _afterDeleteAccount; ///< `_service` 를 빌린다(뒤에 선언)
+            SharedAssetRef<LeaderboardCatalog>                                           _pCatalog;          ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
+            vector<string>                                                               _listInlineBoardID; ///< 설정 `_listBoardID`
+            LeaderboardLogic                                                             _service;
+            LeaderboardService                                                           _server;
+            LeaderboardScoreSender                                                       _scoreSender;        ///< `_service` 를 빌린다(뒤에 선언)
+            AfterDeleteAccountMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount> _afterDeleteAccount; ///< `_service` 를 빌린다(뒤에 선언)
         };
     } // namespace
 } // namespace sw

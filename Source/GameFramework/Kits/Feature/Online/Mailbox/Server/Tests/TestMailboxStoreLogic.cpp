@@ -146,12 +146,12 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
     SW_EXPECT_TRUE( claim( database, kRecipient, forever, policy ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 2 ); // 둘 다 "받은 뒤 보관 기간" 색인 하나씩이다
 
-    const UnixMilliseconds purge = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
+    const UnixMilliseconds claimedExpiry = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
     MailboxSweepStats      stats;
-    MailboxStoreLogic::sweepExpired( database, purge - Duration::fromMilliseconds( 1 ), 16, stats );
+    MailboxStoreLogic::sweepExpired( database, claimedExpiry - Duration::fromMilliseconds( 1 ), 16, stats );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
 
-    MailboxStoreLogic::sweepExpired( database, purge, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, claimedExpiry, 16, stats );
     SW_EXPECT_EQUAL( stats._removedCount, 2 );
     SW_EXPECT_EQUAL( stats._failedCount, 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
@@ -234,7 +234,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
     (void)sendReward( database, "reward.expiring", "gold", 20, kNow + Duration::fromMilliseconds( 5000 ) );
     const string playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.gift", 30, kNow + Duration::fromMilliseconds( 5000 ) );
 
-    SW_REQUIRE_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 100 ) ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( MailboxStoreLogic::deleteAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 100 ) ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getMailTable() ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getSentTable() ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countRecords( database, ServiceMail::getExpiryTable() ) );
@@ -242,8 +242,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, AccountDeletionErasesTheMailbox )
     vector<LedgerBalance> listEscrow;
     SW_REQUIRE_TRUE( Ledger::listBalances( database, ServiceMail::makeEscrowHolder( playerMail ), listEscrow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listEscrow.empty() );
-    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kStranger, "gold" ) );                                                                     // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
-    SW_EXPECT_TRUE( MailboxStoreLogic::eraseAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 200 ) ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kStranger, "gold" ) );                                                                      // 받는 사람이 지워졌다 — 맡긴 것은 소각이지 반송이 아니다
+    SW_EXPECT_TRUE( MailboxStoreLogic::deleteAccount( database, kRecipient, kNow + Duration::fromMilliseconds( 200 ) ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /**

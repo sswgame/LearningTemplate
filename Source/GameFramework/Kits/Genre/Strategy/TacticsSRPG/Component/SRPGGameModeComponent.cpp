@@ -47,7 +47,7 @@ namespace sw
 
     SRPGGameModeComponent::~SRPGGameModeComponent() = default;
 
-    bool SRPGGameModeComponent::openField( SRPGBattlefield& outField ) const
+    bool SRPGGameModeComponent::initializeField( SRPGBattlefield& outField ) const
     {
         const bool bPlayersMatch = _listPlayerUnit.size() == _listPlayerCell.size();
         const bool bEnemiesMatch = _listEnemyUnit.size() == _listEnemyCell.size();
@@ -79,10 +79,10 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( openField( _field ) == false )
+        if ( initializeField( _field ) == false )
             return false;
         _ai.setSettings( _aiSettings );
-        _field.beginBattle();
+        _field.startBattle();
         if ( _eventLease.isHeld() == false && _field.claimEvents( _eventLease ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listEvent.clear();
@@ -206,13 +206,13 @@ namespace sw
             return;
         if ( _field.countAlive( kSRPGEnemyTeam ) == 0 )
         {
-            endMatch( MatchResult::Win );
+            finishMatch( MatchResult::Win );
             SW_LOG_INFO_ID( "SRPG.Victory", "[SRPG] victory on turn %#", _field.getTurn() );
             return;
         }
         if ( _field.countAlive( kSRPGPlayerTeam ) == 0 )
         {
-            endMatch( MatchResult::Lose );
+            finishMatch( MatchResult::Lose );
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", _field.getTurn() );
         }
     }
@@ -233,7 +233,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 전장은 같은 카탈로그 · 같은 크기로 `initialize` 한 뒤에 읽는다(키트 계약). 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다. 고른 유닛 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
-        if ( io.valueOpened( _field, [this]( SRPGBattlefield& field )
+        if ( io.valueInitialized( _field, [this]( SRPGBattlefield& field )
         {
             if ( _pCatalog == nullptr )
             {

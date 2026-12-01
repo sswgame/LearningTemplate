@@ -271,7 +271,7 @@ namespace sw
         /** @brief 남은 지급 알림 읽기의 완료입니다. 날아가는 중이 아닌 것을 다시 보내고 기한이 가까우면 오류 로그를 남깁니다. */
         void completeDeliveryList( const vector<ReceiptDeliveryTask>& listTask, ServiceStoreResult result, ServiceStoreCompletion completion );
         /** @brief 지급 알림 레코드 지우기의 완료입니다. */
-        void completeDeliveryErase( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion );
+        void completeDeliveryRemoval( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion );
         void pollReceipts();
         /** @brief 환불 알림을 거두어 회수 작업을 맡깁니다. */
         void pollRefunds();

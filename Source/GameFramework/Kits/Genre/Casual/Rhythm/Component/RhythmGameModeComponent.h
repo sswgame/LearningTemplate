@@ -86,7 +86,7 @@ namespace sw
 
     private:
         /** @brief 채보와 판정 칸으로 판을 엽니다. 창이 없거나 수치가 틀렸으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openSession( RhythmPlaySession& outSession ) const;
+        [[nodiscard]] bool initializeSession( RhythmPlaySession& outSession ) const;
         /** @brief 판정 이벤트를 로그로 냅니다. */
         void reportEvents();
 

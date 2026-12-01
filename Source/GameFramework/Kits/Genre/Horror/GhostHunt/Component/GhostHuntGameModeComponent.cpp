@@ -64,7 +64,7 @@ namespace sw
 
     GhostHuntGameModeComponent::~GhostHuntGameModeComponent() = default;
 
-    bool GhostHuntGameModeComponent::openMansion()
+    bool GhostHuntGameModeComponent::initializeMansion()
     {
         _graph = *_pGraphAsset;
         _graph.resetState();
@@ -83,7 +83,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GhostHunt.UnknownStartRoom", "Ghost hunt game mode: start room '%#' is not on the area graph - the mansion does not open", _startRoom.c_str() );
             return false;
         }
-        if ( openMansion() == false )
+        if ( initializeMansion() == false )
             return false;
         if ( countRooms() == 0 )
         {
@@ -322,7 +322,7 @@ namespace sw
         const bool bLost = _health <= 0.0f;
         if ( bLost == false && countLitRooms() != countRooms() )
             return;
-        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
         getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
     }
@@ -372,7 +372,7 @@ namespace sw
             return;
         // 저택은 그래프 · 깃발 · 가방 · 지갑을 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 저택에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
         const bool bBound = _pCatalog != nullptr && _pGraphAsset != nullptr && _pLoot != nullptr && _pItemCatalog != nullptr;
-        if ( io.isReading() && ( bBound == false || openMansion() == false ) )
+        if ( io.isReading() && ( bBound == false || initializeMansion() == false ) )
         {
             SW_LOG_ERROR_ID( "GhostHunt.StateNeedsCatalog", "Ghost hunt game mode: state read before the catalog and the area graph are bound - refused" );
             io.fail();

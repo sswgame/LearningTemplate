@@ -93,7 +93,7 @@ namespace sw
 
     BattleRoyaleGameModeComponent::~BattleRoyaleGameModeComponent() = default;
 
-    bool BattleRoyaleGameModeComponent::openMatch( BattleRoyaleMatch& outMatch ) const
+    bool BattleRoyaleGameModeComponent::initializeMatch( BattleRoyaleMatch& outMatch ) const
     {
         if ( outMatch.initialize( *_pCatalog, *_pItemCatalog, _pLootCatalog.get(), _matchSeed, _terrain ) == false )
         {
@@ -170,7 +170,7 @@ namespace sw
         const GameObjectManager* const pManager = getObjectManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
         _terrain.initialize( *pManager, BattleRoyaleBodySettings{ _groundHeight, _bodyRadius, _eyeHeight } );
-        if ( openMatch( _match ) == false || prepareDrop() == false )
+        if ( initializeMatch( _match ) == false || prepareDrop() == false )
             return false;
         _timer.reset();
         _commandMove = float2{ 0.0f, 0.0f };
@@ -631,13 +631,13 @@ namespace sw
         _match.update( step );
     }
 
-    void BattleRoyaleGameModeComponent::endGame()
+    void BattleRoyaleGameModeComponent::finishGame()
     {
         if ( _phase == BattleRoyalePhase::Ended )
             return;
         _phase          = BattleRoyalePhase::Ended;
         const bool bWon = _match.getMatchState().getWinningTeam() == kPlayerSquad;
-        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
+        finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( bWon ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "BattleRoyale.Ended", "[BattleRoyale] the match ends for squad %# - winning team %# (-1 = still fought or draw), %# people left", kPlayerSquad,
                         _match.getMatchState().getWinningTeam().value_or( constant::invalid_index::kInt32 ), _match.countRemainingPlayers() );
@@ -709,7 +709,7 @@ namespace sw
             }
         }
         if ( bEnded )
-            endGame();
+            finishGame();
     }
 
     void BattleRoyaleGameModeComponent::updateMatch( GameSeconds frameTime )
@@ -741,8 +741,8 @@ namespace sw
         io.value( _matchSeed );
         if ( io.isReading() && io.check( makeFlightPath() ) == false )
             return;
-        if ( io.valueOpened( _match, [this]( BattleRoyaleMatch& match )
-        { return _pCatalog != nullptr && openMatch( match ); } ) == false )
+        if ( io.valueInitialized( _match, [this]( BattleRoyaleMatch& match )
+        { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
             return;
         io.value( _timer );
         io.value( _random );

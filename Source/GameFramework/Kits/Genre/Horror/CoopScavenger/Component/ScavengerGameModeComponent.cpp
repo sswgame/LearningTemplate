@@ -64,7 +64,7 @@ namespace sw
 
     ScavengerGameModeComponent::~ScavengerGameModeComponent() = default;
 
-    bool ScavengerGameModeComponent::openExpedition()
+    bool ScavengerGameModeComponent::initializeExpedition()
     {
         _wallet.clear();
         _flags.clear();
@@ -111,7 +111,7 @@ namespace sw
         settings._weatherSeed             = _seed;
         if ( GameStateComponent::openOnOwner( *this, settings ) == nullptr )
             return false; // 까닭은 월드 상태가 남겼다
-        if ( openExpedition() == false )
+        if ( initializeExpedition() == false )
             return false;
         updateClock();
         _listCommand.assign( static_cast<size_t>( _crewCount ), ScavengerCommand{} );
@@ -477,7 +477,7 @@ namespace sw
         }
         if ( result == MatchResult::Ongoing )
             return;
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }
@@ -553,7 +553,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 원정은 지갑 · 깃발 · 창고를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 원정에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        if ( io.isReading() && ( _pCatalog == nullptr || openExpedition() == false ) )
+        if ( io.isReading() && ( _pCatalog == nullptr || initializeExpedition() == false ) )
         {
             SW_LOG_ERROR_ID( "Scavenger.StateNeedsCatalog", "Scavenger game mode: state read before the catalog is bound - refused" );
             io.fail();

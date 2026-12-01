@@ -147,11 +147,11 @@ namespace sw
             }
 
             /** @brief 같은 슬롯에 새 연결이 오면 앞 연결의 입력을 물려받지 않는다. */
-            void onConnectionOpened( int32 connectionID ) { erasePendingMove( connectionID ); }
+            void onConnectionOpened( int32 connectionID ) { removePendingMove( connectionID ); }
             void onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
             {
                 (void)reason; // 이유와 상관없이 그 연결의 입력은 버린다
-                erasePendingMove( connectionID );
+                removePendingMove( connectionID );
             }
 
             void onTickBegin( NetSimWorld& world, float32 deltaTime ) override
@@ -241,7 +241,7 @@ namespace sw
                 return _listPendingMove.back();
             }
 
-            void erasePendingMove( int32 connectionID )
+            void removePendingMove( int32 connectionID )
             {
                 (void)VectorUtil::removeIf( _listPendingMove, [connectionID]( const PendingMove& pending )
                 { return pending._connectionID == connectionID; } ); // 지운 수는 쓰지 않는다 — 없으면 할 일이 없다

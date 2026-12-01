@@ -83,7 +83,7 @@ TOOL_LIBRARY_NAMES = ("dxcompiler.dll", "dxil.dll", "libdxcompiler.so", "libdxil
 
 @dataclass(frozen=True)
 class ShaderVariant:
-    """계획의 요청 하나. 형식 인자는 계획의 `formats` 칸이고, @p formats 는 쿠커가 이 요청을 굽는 형식 폴더다(`locateBinary`)."""
+    """계획의 요청 하나. 형식 인자는 계획의 `formats` 칸이고, @p formats 는 쿠커가 이 요청을 굽는 형식 폴더다(`findBinarySlot`)."""
     source: str
     entry: str
     stage: str

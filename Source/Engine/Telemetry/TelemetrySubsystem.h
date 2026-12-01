@@ -51,7 +51,7 @@ namespace sw
     {
         Write = 0, ///< 줄을 덧붙이고 상한을 지키고 닫힌 파일을 올린다
         Close,     ///< Write 뒤 지금 파일을 닫아 올린다(종료 · 업로더 떼기)
-        Purge      ///< 동의를 거뒀다 — 스풀 파일을 모두 지운다
+        RemoveAll  ///< 동의를 거뒀다 — 스풀 파일을 모두 지운다
     };
 
     /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
@@ -91,7 +91,7 @@ namespace sw
         uint32 _rotatedFiles{ 0 }; ///< 크기 상한으로 닫은 파일
         uint32 _droppedFiles{ 0 }; ///< 수 · 전체 크기 상한으로 지운 파일(보내지 못한 채)
         uint32 _uploadedFiles{ 0 };
-        uint32 _purgedFiles{ 0 }; ///< 동의를 거둬 지운 파일
+        uint32 _removedFiles{ 0 }; ///< 동의를 거둬 지운 파일
     };
 } // namespace sw
 
@@ -254,7 +254,7 @@ namespace sw
         AbsolutePath makeFilePathSpoolLocked( uint32 fileIndex ) const SW_REQUIRES_LOCK( _spoolMutex );
         void         closeCurrentFileSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
         void         enforceLimitsSpoolLocked( const TelemetryPipelineConfig& settings ) SW_REQUIRES_LOCK( _spoolMutex );
-        void         purgeSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
+        void         removeSpoolFilesLocked() SW_REQUIRES_LOCK( _spoolMutex );
         /** @brief 닫힌 파일을 오래된 것부터 올립니다. 파일 읽기 · 보내기 동안은 스풀 잠금을 놓는다. */
         void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _spoolMutex );
         void onSettingEvent( const UserSettingEvent& event );
@@ -286,7 +286,7 @@ namespace sw
         // 스풀 쪽 — 스풀 워커가 쓰고 조회가 읽는다. 잠금 순서는 `_mutex` → `_spoolMutex`(워커는 `_mutex` 를 잡지 않는다).
         mutable mutex                        _spoolMutex;
         std::condition_variable_any          _spoolProgress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`waitSpoolJob`)
-        TelemetryStats _spoolStats           SW_GUARDED_BY( _spoolMutex ); ///< 스풀 쪽 계수(written · rotated · dropped · uploaded · purged)
+        TelemetryStats _spoolStats           SW_GUARDED_BY( _spoolMutex ); ///< 스풀 쪽 계수(written · rotated · dropped · uploaded · removed)
         vector<AbsolutePath> _listClosedFile SW_GUARDED_BY( _spoolMutex ); ///< 올릴 파일(오래된 것부터)
         AbsolutePath _currentFile            SW_GUARDED_BY( _spoolMutex );
         NullTelemetryUploader                _nullUploader;                ///< 기본 업로더(값) — 아무 데도 보내지 않는다

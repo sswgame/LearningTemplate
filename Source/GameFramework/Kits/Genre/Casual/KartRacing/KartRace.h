@@ -380,7 +380,7 @@ namespace sw
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
         void    pushVehicleEvents( int32 racer );
         void    updateProgress( int32 racer );
-        void    completeLap( int32 racer );
+        void    finishLap( int32 racer );
         void    finishRacer( int32 racer );
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );

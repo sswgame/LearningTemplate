@@ -220,10 +220,10 @@ namespace sw
                 return true;
             }
 
-            static constexpr int32 kErasePageSize = 32; ///< 탈퇴 정리가 한 번에 읽는 레코드 수
+            static constexpr int32 kRemovalPageSize = 32; ///< 탈퇴 정리가 한 번에 읽는 레코드 수
 
             /** @brief 지운 계정의 받은 우편 하나를 지우는 쓰기를 붙입니다. 받지 않은 맡긴 첨부는 소각합니다. 읽지 못하는 우편도 지웁니다(지운 계정의 것이다). */
-            [[nodiscard]] static bool stageEraseMail( IServiceStoreConnection& connection, const ServiceRecord& record, UnixMilliseconds now, ServiceTransaction& inoutTransaction )
+            [[nodiscard]] static bool stageMailRemoval( IServiceStoreConnection& connection, const ServiceRecord& record, UnixMilliseconds now, ServiceTransaction& inoutTransaction )
             {
                 inoutTransaction.erase( ServiceMail::getMailTable(), record._key, record._version );
                 ServiceMailRecord mail;
@@ -378,15 +378,15 @@ namespace sw
                     return MailboxResult::AlreadyClaimed; // 분개와 상태는 한 트랜잭션이라 여기에 올 수 없다. 방어 코드이다
             }
             // 만료를 "받은 뒤 보관 기간" 으로 다시 건다. 만료 정리가 그때 받은 우편을 지우고, 목록은 그때부터 보이지 않는다
-            const UnixMilliseconds purge = input._now + input._claimedRetention;
-            if ( mail._message._expires != purge )
+            const UnixMilliseconds claimedExpiry = input._now + input._claimedRetention;
+            if ( mail._message._expires != claimedExpiry )
             {
                 if ( mail._message._expires.count() > 0 )
                     transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, mailKey ) );
-                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( purge, mailKey ), ServiceRecord::kAbsentVersion );
+                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( claimedExpiry, mailKey ), ServiceRecord::kAbsentVersion );
             }
             mail._state            = ServiceMailState::Claimed;
-            mail._message._expires = purge;
+            mail._message._expires = claimedExpiry;
             transaction.put( ServiceMail::getMailTable(), mail._mailKey, ServiceMail::encodeRecord( mail ), mail._version );
             if ( bHasAttachment )
             {
@@ -486,7 +486,7 @@ namespace sw
         } );
     }
 
-    ServiceStoreResult MailboxStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
+    ServiceStoreResult MailboxStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
         using Internal = MailboxStoreLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;
@@ -495,7 +495,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listMail;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), prefix, "", Internal::kErasePageSize, SortOrder::Ascending, listMail )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), prefix, "", Internal::kRemovalPageSize, SortOrder::Ascending, listMail )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listMail.empty() )
@@ -503,7 +503,7 @@ namespace sw
             for ( const ServiceRecord& record : listMail )
             {
                 ServiceTransaction transaction;
-                if ( Internal::stageEraseMail( connection, record, now, transaction ) == false )
+                if ( Internal::stageMailRemoval( connection, record, now, transaction ) == false )
                     return ServiceStoreResult::Conflict; // 맡김 이동을 짜지 못했다 — 다음 회차가 다시 읽는다
                 const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
                 if ( committed != ServiceStoreResult::Ok )

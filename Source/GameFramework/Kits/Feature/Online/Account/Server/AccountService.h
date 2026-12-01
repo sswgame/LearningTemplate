@@ -166,7 +166,7 @@ namespace sw
         LoginLogic*                                  _pLoginLogic;
         OnlineServiceHost*                           _pHost; ///< 붙은 호스트(`attachHost` 가 잇고 `onHostShutdown` 이 놓는다)
         UnixMilliseconds                             _now;
-        UnixMilliseconds                             _nextPurge;
+        UnixMilliseconds                             _nextDelete;
         UnixMilliseconds                             _nextRefresh;
         uint8                                        _bHostAttached;
     };

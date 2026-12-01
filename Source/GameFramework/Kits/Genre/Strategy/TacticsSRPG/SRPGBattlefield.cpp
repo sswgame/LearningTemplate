@@ -157,7 +157,7 @@ namespace sw
         _land = LandBinding{};
     }
 
-    void SRPGBattlefield::beginBattle()
+    void SRPGBattlefield::startBattle()
     {
         _turn       = 0;
         _activeUnit = constant::invalid_index::kInt32;

@@ -334,7 +334,7 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     rig.addDevice( "token-a", kNow, 7 );
     rig.addDevice( "token-b", kNow, 7 );
     rig.addDevice( "token-c", kNow, 8 );
-    SW_REQUIRE_TRUE( PushNotificationDispatcher::eraseAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( PushNotificationDispatcher::deleteAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> listRecord;
     SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listRecord.empty() );

@@ -165,7 +165,7 @@ namespace sw
         /** @brief 팀 점수를 더합니다. 거점, 목표, 탈출에 씁니다. */
         void addScore( int32 team, int32 amount );
         /** @brief 판을 바로 끝냅니다. 탈출구나 화물 운반 같은 목표를 달성했을 때 씁니다. @p winningTeam 이 없거나 없는 팀이면 무승부입니다. */
-        void endMatch( optional<int32> winningTeam );
+        void finishMatch( optional<int32> winningTeam );
 
         MatchPhase getPhase() const { return _phase; }
         float32    getElapsed() const { return _elapsed; }

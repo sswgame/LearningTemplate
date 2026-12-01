@@ -657,7 +657,7 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    ServiceStoreResult EconomyStoreLogic::eraseDelivery( IServiceStoreConnection& connection, string_view recordKey )
+    ServiceStoreResult EconomyStoreLogic::removeDelivery( IServiceStoreConnection& connection, string_view recordKey )
     {
         ServiceTransaction transaction;
         transaction.erase( getDeliveryTable(), recordKey );
@@ -937,7 +937,7 @@ namespace sw
         } ) );
     }
 
-    ServiceStoreResult EconomyStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    ServiceStoreResult EconomyStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         StringBuilder<constant::buffer::kMax32> prefix;
         prefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );

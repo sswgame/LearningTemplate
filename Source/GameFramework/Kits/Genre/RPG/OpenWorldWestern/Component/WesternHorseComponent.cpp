@@ -89,7 +89,7 @@ namespace sw
             return;
         if ( _bOpened == SW_FALSE )
         {
-            if ( openHorse() == false )
+            if ( initializeHorse() == false )
             {
                 _bFailed = SW_TRUE;
                 return;
@@ -106,7 +106,7 @@ namespace sw
         }
     }
 
-    bool WesternHorseComponent::openHorse()
+    bool WesternHorseComponent::initializeHorse()
     {
         GameObject*                     pOwner    = getOwner();
         const GameObjectManager*        pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;

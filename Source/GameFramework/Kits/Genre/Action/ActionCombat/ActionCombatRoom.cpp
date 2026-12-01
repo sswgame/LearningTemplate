@@ -101,38 +101,33 @@ namespace sw
         _bCleared = SW_FALSE;
     }
 
-    void ActionCombatRoom::beginEntrance()
+    void ActionCombatRoom::startEntrance()
     {
-        beginFight( ActionCombatRoomKind::Hall, _layout._listEntranceSpawn, "entrance" );
+        startFight( ActionCombatRoomKind::Hall, _layout._listEntranceSpawn, "entrance" );
     }
 
-    void ActionCombatRoom::beginHall()
+    void ActionCombatRoom::startHall()
     {
-        beginFight( ActionCombatRoomKind::Hall, _layout._listHallSpawn, "hall" );
+        startFight( ActionCombatRoomKind::Hall, _layout._listHallSpawn, "hall" );
     }
 
-    void ActionCombatRoom::beginBoss()
+    void ActionCombatRoom::startBoss()
     {
-        beginFight( ActionCombatRoomKind::Boss, _layout._listBossSpawn, "boss" );
+        startFight( ActionCombatRoomKind::Boss, _layout._listBossSpawn, "boss" );
     }
 
-    void ActionCombatRoom::beginFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName )
+    void ActionCombatRoom::startFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName )
     {
-        startFight( kind );
+        clear();
+        _kind = kind;
+        // 들어오면 문이 닫힌다. 진입이 닫은 것이다(오버월드는 이 존의 워프를 막는다).
+        sendGateState( true, true );
         if ( listSpawn.empty() )
             SW_LOG_ERROR_ID( "Action.RoomLayoutNoSpawns", "Action room layout has no %# spawns - the fight starts without enemies (ActionCombatRoom::setLayout)", pKindName );
         for ( const ActionCombatRoomSpawnDef& spawn : listSpawn )
         {
             spawnMonster( spawn._monsterID, spawn._position );
         }
-    }
-
-    void ActionCombatRoom::startFight( ActionCombatRoomKind kind )
-    {
-        clear();
-        _kind = kind;
-        // 들어오면 문이 닫힌다. 진입이 닫은 것이다(오버월드는 이 존의 워프를 막는다).
-        sendGateState( true, true );
     }
 
     void ActionCombatRoom::onPlayerDefeated()

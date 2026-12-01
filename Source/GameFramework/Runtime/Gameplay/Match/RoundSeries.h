@@ -133,7 +133,7 @@ namespace sw
 
     private:
         bool              isValidParticipant( int32 participant ) const { return 0 <= participant && participant < getParticipantCount(); }
-        void              openRound( int32 roundIndex );
+        void              startRound( int32 roundIndex );
         RoundSeriesResult finishRound();
 
         RoundSeriesSettings _settings;

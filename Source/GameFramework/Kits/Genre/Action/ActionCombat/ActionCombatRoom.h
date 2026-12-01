@@ -198,7 +198,7 @@ namespace sw
     /**
      * @brief 적과 보스의 투사체를 스폰하고, 클리어하면 클리어 게이트를 엽니다.
      * @details 상태가 바뀔 때마다 "game" 채널에 룸 이벤트를 낸다(언리얼 GameMode 의 브로드캐스트에 해당하며 `GameEventUtil::send` 를 쓴다).
-     *          - 전투를 시작하면(`beginEntrance`, `beginHall`, `beginBoss`) 게이트가 닫힌다(`ClearGateStateChangedEvent` 의 잠김과 진입 트리거).
+     *          - 전투를 시작하면(`startEntrance`, `startHall`, `startBoss`) 게이트가 닫힌다(`ClearGateStateChangedEvent` 의 잠김과 진입 트리거).
      *          - 클리어하면 남은 적 탄을 지우고 `RoomClearedEvent`(보스를 쓰러뜨렸는지 포함. 적을 세우지 못한 보스 룸은 아니다)를 낸 뒤 게이트가 열린다.
      *          - 플레이어가 패배하면(`onPlayerDefeated`) `PlayerDefeatedInRoomEvent` 를 낸 뒤 게이트가 열리고 룸이 비워진다.
      *          HUD 와 오버월드는 `update` 의 반환값으로 결과를 확인하지 않고 이 이벤트로 받는다.
@@ -232,11 +232,11 @@ namespace sw
         /** @brief 룸 상태와 액터를 비웁니다. */
         void clear();
         /** @brief 입구 연출을 시작합니다. */
-        void beginEntrance();
+        void startEntrance();
         /** @brief 홀 전투를 시작합니다. */
-        void beginHall();
+        void startHall();
         /** @brief 보스 전투를 시작합니다. */
-        void beginBoss();
+        void startBoss();
 
         /** @brief 룸이 활성인지 반환합니다. */
         bool isActive() const { return _kind != ActionCombatRoomKind::None; }
@@ -315,8 +315,8 @@ namespace sw
 
         /** @brief 종 @p monsterID 의 적 하나를 @p position 에 스폰합니다. 정의가 없으면 스폰하지 않습니다(`getOrCreateMonsterDef` 가 오류를 남깁니다). */
         void spawnMonster( const hashed_string& monsterID, const float2& position );
-        /** @brief 싸움을 시작하고 @p listSpawn 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pKindName 은 로그용 이름). */
-        void beginFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName );
+        /** @brief 싸움을 시작합니다. 룸을 비우고 종류를 정해 게이트가 닫혔음을 알린 뒤 @p listSpawn 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pKindName 은 로그용 이름). */
+        void startFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName );
         /**
          * @brief 이번 싸움의 정의 목록에서 @p monsterID 의 인덱스를 찾습니다. 없으면 카탈로그 서비스에서 찾아 목록에 추가하고 사격 줄의 탄을 풉니다(`_listMonsterShot`).
          * @return 정의 인덱스입니다. 카탈로그가 없거나 그 id 가 없거나, 쏘는 종인데 탄 카탈로그가 없거나 탄이 없거나 수명 · 사거리가 둘 다 없는 탄이면 -1 이고 오류를 남깁니다.
@@ -332,8 +332,6 @@ namespace sw
         void resolvePlayerHits( float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
         /** @brief 클리어 상태를 갱신합니다. 이 프레임에 클리어했으면 룸 이벤트를 냅니다. */
         void refreshCleared( ActionCombatRoomFrameResult& outResult );
-        /** @brief 전투를 시작합니다. 룸을 비우고 종류를 정한 뒤 게이트가 닫혔음을 알립니다. 적 스폰은 호출한 쪽이 합니다. */
-        void startFight( ActionCombatRoomKind kind );
         /** @brief 클리어 게이트가 바뀌었음을 알립니다(`ClearGateStateChangedEvent`). */
         void sendGateState( bool bLocked, bool bTriggered ) const;
         /** @brief 적의 맞음 상자를 반환합니다(그 종의 `_radius`). */

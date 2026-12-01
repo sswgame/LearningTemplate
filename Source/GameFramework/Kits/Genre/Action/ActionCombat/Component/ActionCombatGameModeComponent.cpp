@@ -77,7 +77,7 @@ namespace sw
             return false;
         _room.setSettings( _roomSettings );
         _room.setLayout( layout );
-        _room.beginHall(); // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
+        _room.startHall(); // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
         _facing   = FacingDirection::Right;
         _playerHP = _playerMaxHP;
         _bossDelay.clear();
@@ -133,7 +133,7 @@ namespace sw
         if ( DepletingValue::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();
-            endMatch( MatchResult::Lose );
+            finishMatch( MatchResult::Lose );
             SW_LOG_INFO_ID( "ActionCombat.Defeat", "[ActionCombat] the player fell" );
             return;
         }
@@ -146,7 +146,7 @@ namespace sw
             SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelaySeconds.toSeconds() );
             return;
         }
-        endMatch( MatchResult::Win );
+        finishMatch( MatchResult::Win );
         SW_LOG_INFO_ID( "ActionCombat.Victory", "[ActionCombat] boss defeated (%#) with %# HP left", result._bBossDefeated == SW_TRUE ? "boss" : "room", _playerHP );
     }
 
@@ -158,7 +158,7 @@ namespace sw
         {
             if ( _bossDelay.update( frameTime ) )
             {
-                _room.beginBoss();
+                _room.startBoss();
                 _phase = ActionCombatPhase::Boss;
                 SW_LOG_INFO_ID( "ActionCombat.BossStarted", "[ActionCombat] boss fight with %# enemies", _room.getAliveEnemyCount() );
             }
@@ -179,7 +179,7 @@ namespace sw
         io.header( ActionCombatGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        const bool bRoom = io.valueOpened( _room, [this]( ActionCombatRoom& room )
+        const bool bRoom = io.valueInitialized( _room, [this]( ActionCombatRoom& room )
         {
             ActionCombatRoomLayout layout;
             if ( makeLayout( layout ) == false )

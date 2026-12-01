@@ -549,7 +549,7 @@ namespace sw
                 entry._expireTime  = MonotonicClock::now() + _settings->_idempotencyTTLSeconds;
                 listWaiter.swap( entry._listWaiter );
                 _listExpiry.emplace_back( inFlight._scope, entry._expireTime );
-                purgeIdempotencyLocked( MonotonicClock::now() );
+                evictIdempotencyLocked( MonotonicClock::now() );
             }
         }
         sendResponse( token._handle, token._requestID, status, pBody, bodySize ); // 연결이 닫혔으면 엔드포인트가 Closed 로 버린다 — 기억은 이미 했다
@@ -578,10 +578,10 @@ namespace sw
     void NetRequestServer::update()
     {
         ScopedLock<mutex> lock{ _mutex };
-        purgeIdempotencyLocked( MonotonicClock::now() );
+        evictIdempotencyLocked( MonotonicClock::now() );
     }
 
-    void NetRequestServer::purgeIdempotencyLocked( MonotonicNanoseconds now )
+    void NetRequestServer::evictIdempotencyLocked( MonotonicNanoseconds now )
     {
         const auto isOverCapacity = [this]() SW_REQUIRES_LOCK( _mutex )
         { return static_cast<int32>( _mapIdempotency.size() ) > _settings->_maxIdempotencyEntries || _idempotencyBodyBytes > _settings->_maxIdempotencyBytes; };

@@ -112,7 +112,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 구매 수를 지운다(`EconomyStoreLogic::eraseAccount`) — 잔액은 탈퇴 정리가 원장에서 소각한다. */
+            /** @brief 탈퇴한 계정의 구매 수를 지운다(`EconomyStoreLogic::deleteAccount`) — 잔액은 탈퇴 정리가 원장에서 소각한다. */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 지급 · 구매 · 환불 호출(돈이 오가는 일이라 끊지 않고 마무리한다). */
@@ -158,13 +158,13 @@ namespace sw
             }
 
         private:
-            shared_ptr<const CurrencyCatalog>                            _pCurrencyCatalog; ///< 공유 캐시의 한 벌
-            SharedAssetRef<OfferCatalog>                                 _pOfferCatalog;    ///< 공유 캐시의 한 벌
-            unique_ptr<IReceiptValidator>                                _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
-            OnlineProviderGroup<ReceiptProviderConfig>                   _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
-            ReceiptValidatorRegistry                                     _receiptRegistry;
-            EconomyService                                               _service;
-            AfterDeleteAccountFunction<&EconomyStoreLogic::eraseAccount> _afterDeleteAccount;
+            shared_ptr<const CurrencyCatalog>                             _pCurrencyCatalog; ///< 공유 캐시의 한 벌
+            SharedAssetRef<OfferCatalog>                                  _pOfferCatalog;    ///< 공유 캐시의 한 벌
+            unique_ptr<IReceiptValidator>                                 _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
+            OnlineProviderGroup<ReceiptProviderConfig>                    _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
+            ReceiptValidatorRegistry                                      _receiptRegistry;
+            EconomyService                                                _service;
+            AfterDeleteAccountFunction<&EconomyStoreLogic::deleteAccount> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

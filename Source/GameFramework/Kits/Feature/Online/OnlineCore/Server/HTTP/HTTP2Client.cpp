@@ -159,7 +159,7 @@ namespace sw
         {
             if ( connectSessionLocked( *pSession ) == false )
             {
-                eraseSessionLocked( sessionID );
+                removeSessionLocked( sessionID );
                 return nullptr;
             }
             return pSession;
@@ -190,7 +190,7 @@ namespace sw
 
     void HTTP2Client::advanceResolvingLocked()
     {
-        vector<uint64> listErase;
+        vector<uint64> listRemoved;
         for ( auto& [sessionID, session] : _mapSession )
         {
             if ( session->_state != SessionState::Resolving )
@@ -200,22 +200,22 @@ namespace sw
                 if ( connectSessionLocked( *session ) == false )
                 {
                     failSessionLocked( *session, "could not connect" );
-                    listErase.push_back( sessionID );
+                    listRemoved.push_back( sessionID );
                 }
             }
             else if ( session->_resolveState == AsyncLoadState::Failed )
             {
                 failSessionLocked( *session, "could not resolve host" );
-                listErase.push_back( sessionID );
+                listRemoved.push_back( sessionID );
             }
             else if ( session->_mapDeadline.empty() )
             {
-                listErase.push_back( sessionID ); // 기다리는 요청이 시한으로 모두 끝났다 — 풀린 주소를 쓸 곳이 없다
+                listRemoved.push_back( sessionID ); // 기다리는 요청이 시한으로 모두 끝났다 — 풀린 주소를 쓸 곳이 없다
             }
         }
-        for ( const uint64 sessionID : listErase )
+        for ( const uint64 sessionID : listRemoved )
         {
-            eraseSessionLocked( sessionID );
+            removeSessionLocked( sessionID );
         }
     }
 
@@ -296,7 +296,7 @@ namespace sw
         session._mapDeadline.clear();
     }
 
-    void HTTP2Client::eraseSessionLocked( uint64 sessionID )
+    void HTTP2Client::removeSessionLocked( uint64 sessionID )
     {
         const auto sessionIt = _mapSession.find( sessionID );
         if ( sessionIt == _mapSession.end() )
@@ -497,6 +497,6 @@ namespace sw
         if ( pSession == nullptr )
             return;
         failSessionLocked( *pSession, toString( reason ) );
-        eraseSessionLocked( pSession->_sessionID );
+        removeSessionLocked( pSession->_sessionID );
     }
 } // namespace sw

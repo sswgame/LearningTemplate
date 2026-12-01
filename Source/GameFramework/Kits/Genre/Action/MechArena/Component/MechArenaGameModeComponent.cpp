@@ -86,7 +86,7 @@ namespace sw
         return false;
     }
 
-    bool MechArenaGameModeComponent::openWorld( MechArenaSimulation& outWorld ) const
+    bool MechArenaGameModeComponent::initializeWorld( MechArenaSimulation& outWorld ) const
     {
         const bool bAllyMatch  = _listAllyMech.size() == _listAllySpawn.size();
         const bool bEnemyMatch = _listEnemyMech.size() == _listEnemySpawn.size();
@@ -133,7 +133,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pMechs ) == false || acquireBoundCatalog( _pWeapons ) == false || acquireBoundCatalog( _pProjectiles ) == false || acquireRequired( _moveDataPath, _pMoves ) == false )
             return false;
-        if ( openWorld( _world ) == false )
+        if ( initializeWorld( _world ) == false )
             return false;
         _world.start();
         _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
@@ -308,7 +308,7 @@ namespace sw
                     result = MatchResult::Win;
                 else if ( _world.getMatch().getWinningTeam() == kEnemyTeam )
                     result = MatchResult::Lose;
-                endMatch( result );
+                finishMatch( result );
                 getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
@@ -343,8 +343,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 판은 같은 설정 · 카탈로그로 연 뒤에 읽는다(키트 계약). 입력 명령은 싣지 않는다.
-        if ( io.valueOpened( _world, [this]( MechArenaSimulation& world )
-        { return _pMechs != nullptr && _pMoves != nullptr && openWorld( world ); } ) == false )
+        if ( io.valueInitialized( _world, [this]( MechArenaSimulation& world )
+        { return _pMechs != nullptr && _pMoves != nullptr && initializeWorld( world ); } ) == false )
             return;
         io.value( _timer );
         io.value( _random );

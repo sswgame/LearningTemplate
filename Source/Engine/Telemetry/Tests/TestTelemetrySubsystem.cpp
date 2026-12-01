@@ -203,7 +203,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, FailedUploadBacksOff )
 /**
  * @brief [TelemetrySubsystemTest] 동의를 거두면 앞서 넘긴 쓰기 뒤에 스풀 파일이 모두 지워진다(지우기도 스풀 워커가 순서대로 한다).
  */
-SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentPurgesAfterQueuedWrites )
+SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentRemovesAfterQueuedWrites )
 {
     TelemetrySubsystemTest fixture;
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
@@ -214,7 +214,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentPurgesAfterQueuedWrites )
     fixture._service.collectSpoolFiles( listSpool );
     SW_EXPECT_TRUE( listSpool.empty() );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
-    SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._purgedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
+    SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._removedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
     fixture._service.shutdown();
 }
 

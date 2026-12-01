@@ -88,9 +88,9 @@ namespace sw
 
     private:
         /** @brief 카탈로그의 라운드 · 점수로 시리즈를 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openSeries( PartyRoundSeries& outSeries ) const;
+        [[nodiscard]] bool initializeSeries( PartyRoundSeries& outSeries ) const;
         /** @brief 시리즈 @p series 의 지금 라운드로 무대를 준비합니다(출발은 하지 않는다). 설정이 틀렸으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const;
+        [[nodiscard]] bool startRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const;
         /** @brief 무대 · 시리즈 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 끝난 라운드의 점수를 시리즈에 넣고 다음 단계로 넘깁니다. */

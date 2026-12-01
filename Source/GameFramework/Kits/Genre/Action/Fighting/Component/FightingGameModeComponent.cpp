@@ -80,7 +80,7 @@ namespace sw
 
     FightingGameModeComponent::~FightingGameModeComponent() = default;
 
-    bool FightingGameModeComponent::openMatch( FightingMatch& outMatch ) const
+    bool FightingGameModeComponent::initializeMatch( FightingMatch& outMatch ) const
     {
         const FighterDef* const pPlayer   = _pCatalog->find( _playerFighter );
         const FighterDef* const pOpponent = _pCatalog->find( _opponentFighter );
@@ -94,7 +94,7 @@ namespace sw
 
     bool FightingGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || openMatch( _match ) == false )
+        if ( acquireBoundCatalog( _pCatalog ) == false || initializeMatch( _match ) == false )
             return false;
         _timer.reset();
         _random = GameRandom( _seed );
@@ -217,7 +217,7 @@ namespace sw
                 result = MatchResult::Win;
             else if ( event._value == kOpponent )
                 result = MatchResult::Lose;
-            endMatch( result );
+            finishMatch( result );
             getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound : _lostSound );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }
@@ -247,8 +247,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 입력 명령은 싣지 않는다.
-        if ( io.valueOpened( _match, [this]( FightingMatch& match )
-        { return _pCatalog != nullptr && openMatch( match ); } ) == false )
+        if ( io.valueInitialized( _match, [this]( FightingMatch& match )
+        { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
             return;
         io.value( _timer );
         io.value( _random );

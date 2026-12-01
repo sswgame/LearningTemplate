@@ -41,7 +41,7 @@ namespace sw
             if ( bucketIt == _mapKeyToBucket.end() )
             {
                 if ( _mapKeyToBucket.size() >= _sweepThreshold )
-                    eraseFullBuckets( now );
+                    removeFullBuckets( now );
                 Bucket bucket;
                 bucket.initialize( _capacity, _refillInterval, now );
                 bucketIt = _mapKeyToBucket.emplace( key, bucket ).first;
@@ -60,7 +60,7 @@ namespace sw
         /** @brief 온라인 서비스는 모두 서버 루프의 유닉스 시각으로 잰다. */
         using Bucket = TokenBucket<UnixMilliseconds>;
 
-        void eraseFullBuckets( UnixMilliseconds now )
+        void removeFullBuckets( UnixMilliseconds now )
         {
             _sweepCount.add();
             for ( auto it = _mapKeyToBucket.begin(); it != _mapKeyToBucket.end(); )

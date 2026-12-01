@@ -169,7 +169,7 @@ namespace sw
     void SpawnDirectorDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( SpawnDirectorDemoComponentInternal::kStateFormat );
-        (void)io.valueOpened( _director, [this]( SpawnDirector& director )
+        (void)io.valueInitialized( _director, [this]( SpawnDirector& director )
         {
             director.initialize( _pTable.get(), _seed );
             return true;

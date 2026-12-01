@@ -147,7 +147,7 @@ namespace sw
             }
 
             /** @brief 지우는 분개 @p journalKey 의 내역 색인 줄(보유자마다 하나)을 지우는 쓰기를 붙입니다. 없는 줄을 지워도 된다(조건 없음). */
-            static void stageHistoryErase( const LedgerJournalEntry& entry, string_view journalKey, ServiceTransaction& inoutTransaction )
+            static void stageHistoryRemoval( const LedgerJournalEntry& entry, string_view journalKey, ServiceTransaction& inoutTransaction )
             {
                 LedgerTransferRequest request;
                 request._listPosting = entry._listPosting;
@@ -167,7 +167,7 @@ namespace sw
              * @brief 지우는 분개들의 공급 합을 자산별 이월 레코드에 더하고 내역 줄을 지우는 쓰기를 붙입니다(`ServiceTTLStageFn`). 이월 레코드는 읽은 버전을 조건으로 쓴다.
              * @details 분개 하나의 쓰기는 분개 · 색인 줄 2 + 이월(자산 ≤ 16) + 내역(보유자 ≤ 32)이라 쓰기 상한(64) 안이다.
              */
-            static ServiceStoreResult stageJournalErase( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
+            static ServiceStoreResult stageJournalRemoval( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
             {
                 map<LedgerAssetID, LedgerSupplyStats> mapSupply;
                 for ( const ServiceRecord* pRecord : listErased )
@@ -176,7 +176,7 @@ namespace sw
                     if ( decodeJournal( *pRecord, entry, nullptr ) == false )
                         return ServiceStoreResult::Invalid; // 시각을 읽은 분개라 여기 오지 않는다
                     Ledger::addSupply( entry, mapSupply );
-                    stageHistoryErase( entry, pRecord->_key, inoutTransaction );
+                    stageHistoryRemoval( entry, pRecord->_key, inoutTransaction );
                 }
                 for ( const auto& [assetID, supply] : mapSupply )
                 {
@@ -596,7 +596,7 @@ namespace sw
         rule._ttlIndexTable   = LedgerInternal::getJournalExpiryTable();
         rule._expireAfter     = retention;
         rule._pfnReadTime     = &LedgerInternal::readJournalTimeMs;
-        rule._pfnStageErase   = &LedgerInternal::stageJournalErase;
+        rule._pfnStageErase   = &LedgerInternal::stageJournalRemoval;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&LedgerInternal::readJournalTimeMs>();
         rule._backfillVersion = 0;
         return rule;

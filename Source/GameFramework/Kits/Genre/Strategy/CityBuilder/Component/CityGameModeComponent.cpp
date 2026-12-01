@@ -43,7 +43,7 @@ namespace sw
             return;
         io.section( CitySimulation::kStateFormat, [&]( StateIO& bodyIO )
         {
-            (void)bodyIO.valueOpened( getMutableCity(), [&]( CitySimulation& city )
+            (void)bodyIO.valueInitialized( getMutableCity(), [&]( CitySimulation& city )
             { return initializeCity( city, *pState, *pWallet ); } ); // 실패는 아카이브에 남는다
         } );
         io.end();

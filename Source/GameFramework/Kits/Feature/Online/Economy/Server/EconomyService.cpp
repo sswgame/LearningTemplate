@@ -259,9 +259,9 @@ namespace sw
                 continue; // 레코드가 남아 다음 훑기가 다시 보낸다
             _uniqueSetDeliveryAlarmed.erase( serviceResult._recordKey );
             _store.submit( [recordKey = serviceResult._recordKey]( IServiceStoreConnection& connection )
-            { return EconomyStoreLogic::eraseDelivery( connection, recordKey ); },
+            { return EconomyStoreLogic::removeDelivery( connection, recordKey ); },
                            [this, recordKey = serviceResult._recordKey]( ServiceStoreResult result, ServiceStoreCompletion completion )
-            { completeDeliveryErase( recordKey, result, completion ); } );
+            { completeDeliveryRemoval( recordKey, result, completion ); } );
         }
         if ( _deliveryJob.tryStart( now ) == false )
             return;
@@ -293,7 +293,7 @@ namespace sw
         }
     }
 
-    void EconomyService::completeDeliveryErase( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion )
+    void EconomyService::completeDeliveryRemoval( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion )
     {
         if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 다음 훑기가 다시 보내고 스토어가 거절하면 그때 지운다
             SW_LOG_WARNING_ID( "EconomyService.DeliveryEraseFailed", "EconomyService: the finished delivery record '%#' could not be erased", recordKey.c_str() );

@@ -94,7 +94,7 @@ namespace sw
     void CraftingDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( CraftingDemoComponentInternal::kStateFormat );
-        (void)io.valueOpened( _crafter, [this]( Crafter& crafter )
+        (void)io.valueInitialized( _crafter, [this]( Crafter& crafter )
         {
             if ( _pRecipes == nullptr )
                 return false; // 조합표 없이 연 상태는 읽지 않는다

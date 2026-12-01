@@ -154,11 +154,11 @@ namespace sw
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
-        [[nodiscard]] bool openBag();
+        [[nodiscard]] bool initializeBag();
         /** @brief 계약이 적은 퀘스트를 일지에서 시작합니다. 적지 않은 계약이면 빈 일지다. 적었는데 퀘스트 카탈로그 · 퀘스트가 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openQuest();
+        [[nodiscard]] bool startQuest();
         /** @brief 씬의 스킬 트리를 열고 점수를 줍니다. 트리를 적지 않은 판은 스킬이 없다. */
-        [[nodiscard]] bool openSkills();
+        [[nodiscard]] bool initializeSkills();
         /** @brief 배운 스킬과 열린 그룹의 변이원이 더한 능력치입니다. */
         void computeStats( StatBlock& outStats ) const;
         /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */

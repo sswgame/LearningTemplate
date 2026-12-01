@@ -74,10 +74,10 @@ namespace
             SW_REQUIRE_TRUE( _field.claimEvents( _lease ) );
         }
 
-        void open( int32 width = 8, int32 height = 8 ) { openField( _field, width, height, "plain", _settings, 7 ); }
+        void open( int32 width = 8, int32 height = 8 ) { initializeField( _field, width, height, "plain", _settings, 7 ); }
 
         /** @brief 바꾼 규칙을 카탈로그에 얹고 전장을 엽니다. 전장은 열 때 규칙을 복사하므로 앞서 연 전장은 그대로다. */
-        void openField( sw::SRPGBattlefield& outField, int32 width, int32 height, const sw::hashed_string& defaultTerrain, const sw::SRPGSettings& settings, uint32 seed )
+        void initializeField( sw::SRPGBattlefield& outField, int32 width, int32 height, const sw::hashed_string& defaultTerrain, const sw::SRPGSettings& settings, uint32 seed )
         {
             _catalog.setRules( settings );
             outField.initialize( _catalog, width, height, defaultTerrain, seed );
@@ -106,7 +106,7 @@ namespace
         bool readFixture( int32 hp, int32 en, int32 morale, int32 dodge, int32 rosterIndex, int32 team, const sw::int2& cell )
         {
             sw::SRPGBattlefield source;
-            openField( source, 1, 1, "plain", _settings, 3 );
+            initializeField( source, 1, 1, "plain", _settings, 3 );
             const sw::expected<int32> unitIndex = source.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
             if ( unitIndex.has_value() == false )
                 return false; // 맞는 값을 읽는 첫 검사가 드러낸다
@@ -270,7 +270,7 @@ SW_TEST_CASE_F( SRPGRulesTest, ExecuteAttackAppliesEverything )
     const int32 attacker = place( "striker", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 rifleman = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 1 } ).value();
     const int32 target   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
 
     sw::SRPGCombatResult result;
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field.executeAttack( target, 0, attacker, result ) ); // 적 차례가 아니다
@@ -306,7 +306,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CritAndKill )
     open();
     const int32 attacker = place( "striker", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 tough    = place( "weak", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     unit( tough )._hp = 2000;
 
     sw::SRPGCombatResult result;
@@ -336,7 +336,7 @@ SW_TEST_CASE_F( SRPGRulesTest, XPMoraleAndDamageBounds )
     const int32 attacker = place( "striker", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 senior   = _field.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 }, 3 ).value();
     const int32 junior   = _field.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 2, 0 }, 1 ).value();
-    _field.beginBattle();
+    _field.startBattle();
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field.executeAttack( attacker, 0, senior, result ) );
@@ -346,10 +346,10 @@ SW_TEST_CASE_F( SRPGRulesTest, XPMoraleAndDamageBounds )
     stingy._xpHit           = 1;
     stingy._xpLevelStep     = 100;
     sw::SRPGBattlefield poor;
-    openField( poor, 8, 8, "plain", stingy, 7 );
+    initializeField( poor, 8, 8, "plain", stingy, 7 );
     const int32 elder = poor.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 }, 9 ).value();
     const int32 kid   = poor.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 }, 1 ).value();
-    poor.beginBattle();
+    poor.startBattle();
     const int64 before = poor.findUnit( elder )->_pilotLevel.getTotalXP();
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, poor.executeAttack( elder, 0, kid, result ) );
     SW_EXPECT_EQUAL( before + 1, poor.findUnit( elder )->_pilotLevel.getTotalXP() ); // 음수가 아니라 1
@@ -376,7 +376,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CounterAttack )
     const int32 fighter  = place( "weak", sw::kSRPGEnemyTeam, sw::int2{ 2, 0 } ).value();
     const int32 distant  = place( "weak", sw::kSRPGEnemyTeam, sw::int2{ 5, 0 } ).value();
     const int32 unarmed  = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 0, 2 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     SW_EXPECT_TRUE( _field.findCounterWeapon( fighter, attacker, unit( attacker )._cell ) == 1 ); // pea 보다 sure
     SW_EXPECT_FALSE( _field.findCounterWeapon( distant, attacker, unit( attacker )._cell ).has_value() );
     SW_EXPECT_FALSE( _field.findCounterWeapon( unarmed, attacker, unit( attacker )._cell ).has_value() );
@@ -405,7 +405,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportDefense )
     const int32 target  = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 2, 1 } ).value();
     const int32 guard   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 3, 1 } ).value();
     const int32 fragile = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 2, 2 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     unit( fragile )._hp = 1125; // 크리티컬 1125 에 쓰러진다
     unit( guard )._hp   = 2500;
 
@@ -437,7 +437,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportAttack )
     const int32 helper   = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 1 } ).value();
     const int32 tall     = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
     const int32 frail    = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 1, 1 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     unit( tall )._hp  = 100000;
     unit( frail )._hp = 1;
 
@@ -469,7 +469,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     const int32 outside  = place( "runner", sw::kSRPGPlayerTeam, sw::int2{ 7, 7 } ).value();
     const int32 target   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
     (void)outside;
-    _field.beginBattle();
+    _field.startBattle();
     unit( target )._hp           = 100000;
     unit( partner )._listAmmo[0] = 1;
 
@@ -487,11 +487,11 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     SW_EXPECT_EQUAL( 1, unit( partner )._listAmmo[0] );
 
     sw::SRPGBattlefield second;
-    openField( second, 8, 8, "plain", _settings, 7 );
+    initializeField( second, 8, 8, "plain", _settings, 7 );
     const int32 killer = second.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     (void)second.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 2 } );
     const int32 victim = second.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
-    second.beginBattle();
+    second.startBattle();
     second.findUnit( victim )->_hp = 1;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, second.executeAttack( killer, 0, victim, result ) );
     SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
@@ -541,7 +541,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MapAttack )
     const int32 next     = place( "weak", sw::kSRPGEnemyTeam, sw::int2{ 4, 2 } ).value();
     (void)place( "dummy", sw::kSRPGPlayerTeam, sw::int2{ 2, 3 } );
     (void)place( "dummy", sw::kSRPGThirdTeam, sw::int2{ 2, 1 } );
-    _field.beginBattle();
+    _field.startBattle();
 
     sw::SRPGCombatResult result;
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field.executeMapAttack( closeFoe, 0, sw::int2{ 0, 0 }, result ) );
@@ -561,10 +561,10 @@ SW_TEST_CASE_F( SRPGRulesTest, MapAttack )
 
     _settings._bMapFriendlyFire = true;
     sw::SRPGBattlefield friendly;
-    openField( friendly, 8, 8, "plain", _settings, 7 );
+    initializeField( friendly, 8, 8, "plain", _settings, 7 );
     const int32 shooter = friendly.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 2, 2 } ).value();
     const int32 buddy   = friendly.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 2, 3 } ).value();
-    friendly.beginBattle();
+    friendly.startBattle();
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, friendly.executeMapAttack( shooter, 3, sw::int2{ 2, 7 }, result ) );
     SW_EXPECT_EQUAL( 1500, friendly.findUnit( buddy )->_hp );
     SW_EXPECT_EQUAL( 3000, friendly.findUnit( shooter )->_hp );
@@ -577,7 +577,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CombatIsDeterministic )
 {
     open();
     sw::SRPGBattlefield twin;
-    openField( twin, 8, 8, "plain", _settings, 7 );
+    initializeField( twin, 8, 8, "plain", _settings, 7 );
     sw::vector<int32> listAttacker;
     for ( int32 column = 0; column < 6; ++column )
     {
@@ -586,8 +586,8 @@ SW_TEST_CASE_F( SRPGRulesTest, CombatIsDeterministic )
     }
     const int32 target = place( "heavy", sw::kSRPGEnemyTeam, sw::int2{ 3, 2 } ).value();
     (void)twin.addUnit( "heavy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 3, 2 } );
-    _field.beginBattle();
-    twin.beginBattle();
+    _field.startBattle();
+    twin.startBattle();
     for ( const int32 attacker : listAttacker )
     {
         sw::SRPGCombatResult       left;
@@ -634,7 +634,7 @@ SW_TEST_CASE_F( SRPGRulesTest, PlacingAndTerrain )
     SW_EXPECT_TRUE( place( "gm", sw::kSRPGEnemyTeam, sw::int2{ 0, 0 } ).has_value() ); // 격파된 유닛의 셀은 비었다
 
     sw::SRPGBattlefield noGround;
-    openField( noGround, 2, 2, "nothing", _settings, 7 );
+    initializeField( noGround, 2, 2, "nothing", _settings, 7 );
     SW_EXPECT_FALSE( noGround.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).has_value() );
     SW_EXPECT_TRUE( noGround.findTerrainAt( sw::int2{ 0, 0 } ) == nullptr );
     SW_EXPECT_EQUAL( 0, noGround.computeAptitude( *_field.findUnit( first ), sw::int2{ 0, 0 } ) );
@@ -652,7 +652,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MovementRange )
     const int32 foe   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } ).value();
 
     SW_EXPECT_FALSE( _field.moveUnit( mover, sw::int2{ 1, 0 } ) ); // 전투 전
-    _field.beginBattle();
+    _field.startBattle();
 
     sw::GridReachability reach;
     _field.computeMoveRange( mover, reach );
@@ -671,11 +671,11 @@ SW_TEST_CASE_F( SRPGRulesTest, MovementRange )
     SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Moved ) );
 
     sw::SRPGBattlefield blocked;
-    openField( blocked, 8, 8, "plain", _settings, 7 );
+    initializeField( blocked, 8, 8, "plain", _settings, 7 );
     const int32 walker = blocked.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     (void)blocked.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 1, 0 } );
     (void)blocked.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 0, 1 } );
-    blocked.beginBattle();
+    blocked.startBattle();
     sw::GridReachability blockedReach;
     blocked.computeMoveRange( walker, blockedReach );
     SW_EXPECT_TRUE( blockedReach.isReachable( sw::int2{ 2, 0 } ) );  // 아군을 지나간다
@@ -698,7 +698,7 @@ SW_TEST_CASE_F( SRPGRulesTest, ZoneOfControl )
     open();
     const int32 mover = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 foe   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 2, 1 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     SW_EXPECT_TRUE( _field.isInEnemyZone( unit( mover ), sw::int2{ 2, 0 } ) );
     SW_EXPECT_FALSE( _field.isInEnemyZone( unit( mover ), sw::int2{ 3, 0 } ) );
 
@@ -728,7 +728,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MoveDodge )
     const int32 first  = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 second = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 7 } ).value();
     (void)place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } );
-    _field.beginBattle();
+    _field.startBattle();
     SW_REQUIRE_TRUE( _field.moveUnit( first, sw::int2{ 2, 0 } ) );
     SW_EXPECT_EQUAL( 10, unit( first )._dodge );
     SW_REQUIRE_TRUE( _field.moveUnit( second, sw::int2{ 3, 7 } ) );
@@ -785,7 +785,7 @@ SW_TEST_CASE_F( SRPGRulesTest, PhaseFlow )
     const int32 third  = place( "dummy", sw::kSRPGThirdTeam, sw::int2{ 3, 0 } ).value();
 
     SW_EXPECT_FALSE( _field.canAct( first ) ); // 시작 전
-    _field.beginBattle();
+    _field.startBattle();
     SW_EXPECT_EQUAL( 1, _field.getTurn() );
     SW_EXPECT_EQUAL( sw::kSRPGPlayerTeam, _field.getPhaseTeam() );
     SW_EXPECT_TRUE( _field.canAct( first ) );
@@ -816,9 +816,9 @@ SW_TEST_CASE_F( SRPGRulesTest, PhaseFlow )
     SW_EXPECT_EQUAL( 2, _field.getTurn() );
 
     sw::SRPGBattlefield onlyEnemy;
-    openField( onlyEnemy, 8, 8, "plain", _settings, 7 );
+    initializeField( onlyEnemy, 8, 8, "plain", _settings, 7 );
     (void)onlyEnemy.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 0, 0 } );
-    onlyEnemy.beginBattle();
+    onlyEnemy.startBattle();
     SW_EXPECT_EQUAL( sw::kSRPGEnemyTeam, onlyEnemy.getPhaseTeam() ); // 아군이 없으면 적부터
 }
 
@@ -831,7 +831,7 @@ SW_TEST_CASE_F( SRPGRulesTest, IndividualTurns )
     open();
     const int32 first  = place( "dummy", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 second = _field.addUnit( "dummy", "ace", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     const int32 active = _field.getActiveUnit();
     SW_REQUIRE_TRUE( active == first || active == second );
     const int32 other = active == first ? second : first;
@@ -900,14 +900,14 @@ SW_TEST_CASE_F( SRPGRulesTest, StateRoundTrip )
     SW_REQUIRE_TRUE( _field.setTerrain( sw::int2{ 5, 5 }, "forest" ) );
     const int32 attacker = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 target   = place( "heavy", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     sw::SRPGCombatResult result;
     (void)_field.executeAttack( attacker, 0, target, result );
 
     sw::Archive written;
     _field.writeState( written );
     sw::SRPGBattlefield restored;
-    openField( restored, 8, 8, "plain", _settings, 99 );
+    initializeField( restored, 8, 8, "plain", _settings, 99 );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
@@ -923,7 +923,7 @@ SW_TEST_CASE_F( SRPGRulesTest, StateRoundTrip )
     }
 
     sw::SRPGBattlefield smaller;
-    openField( smaller, 4, 4, "plain", _settings, 1 );
+    initializeField( smaller, 4, 4, "plain", _settings, 1 );
     sw::Archive readingAgain( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( smaller.readState( readingAgain ) );
 }
@@ -936,7 +936,7 @@ SW_TEST_CASE_F( SRPGRulesTest, BattlefieldDeterminism )
     const sw::SRPGSettings rules = _catalog.getRules(); // 지원 공격 · 방어가 켜진 카탈로그 규칙 그대로
     const auto             setup = [this, rules]( sw::SRPGBattlefield& field )
     {
-        openField( field, 10, 10, "plain", rules, 7 );
+        initializeField( field, 10, 10, "plain", rules, 7 );
         (void)field.fillTerrain( sw::int2{ 4, 0 }, sw::int2{ 5, 9 }, "forest" );
         bool bPlaced = true;
         for ( int32 index = 0; index < 3; ++index )
@@ -944,7 +944,7 @@ SW_TEST_CASE_F( SRPGRulesTest, BattlefieldDeterminism )
             bPlaced = bPlaced && field.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 2 + index * 2 } ).has_value();
             bPlaced = bPlaced && field.addUnit( sw::hashed_string{ index == 0 ? "striker" : "runner" }, "ace", sw::kSRPGEnemyTeam, sw::int2{ 9, 3 + index * 2 } ).has_value();
         }
-        field.beginBattle();
+        field.startBattle();
         return bPlaced;
     };
     const auto step = []( sw::SRPGBattlefield& field, int32 stepIndex )
@@ -997,7 +997,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MissionOutcomes )
 
     sw::SRPGMissionRule rule;
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, sw::SRPGMissionRule::evaluate( _field, rule ) ); // 시작 전
-    _field.beginBattle();
+    _field.startBattle();
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, sw::SRPGMissionRule::evaluate( _field, rule ) );
 
     rule._objective = sw::SRPGObjective::ReachCell;
@@ -1034,7 +1034,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MissionTurnLimit )
     open();
     (void)place( "dummy", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
     const int32 foe = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
 
     sw::SRPGMissionRule survive;
     survive._objective = sw::SRPGObjective::SurviveTurns;
@@ -1320,13 +1320,13 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     sw::vector<int32> listChoice;
     campaign.collectChoices( listChoice );
     SW_REQUIRE_EQUAL( size_t( 1 ), listChoice.size() );
-    SW_EXPECT_FALSE( campaign.beginMission( 99 ) );
+    SW_EXPECT_FALSE( campaign.startMission( 99 ) );
     SW_EXPECT_FALSE( campaign.isInMission() );
-    SW_REQUIRE_TRUE( campaign.beginMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     SW_EXPECT_TRUE( campaign.isInMission() );
     SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), campaign.getMissionKind() );
     campaign.collectChoices( listChoice );
-    SW_EXPECT_FALSE( campaign.beginMission( listChoice[0] ) ); // 작전 중
+    SW_EXPECT_FALSE( campaign.startMission( listChoice[0] ) ); // 작전 중
 
     open();
     SW_EXPECT_EQUAL( 2, campaign.deployRoster( _field, {
@@ -1340,19 +1340,19 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     _field.grantXP( 0, 10 );
     unit( 1 )._bAlive = SW_FALSE;
 
-    campaign.completeMission( _field, sw::MatchResult::Ongoing ); // 끝나지 않았다
+    campaign.finishMission( _field, sw::MatchResult::Ongoing ); // 끝나지 않았다
     SW_EXPECT_TRUE( campaign.isInMission() );
-    campaign.completeMission( _field, sw::MatchResult::Win );
+    campaign.finishMission( _field, sw::MatchResult::Win );
     SW_EXPECT_FALSE( campaign.isInMission() );
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );                 // 보스 전이다
     SW_EXPECT_EQUAL( sw::hashed_string( "gundam" ), campaign.getRoster()[0]._unitID ); // 개발이 이어진다
     SW_EXPECT_EQUAL( 2, campaign.getRoster()[0]._unitLevel.getLevel() );
     SW_EXPECT_TRUE( campaign.getRoster()[1]._bLost == SW_TRUE );
-    campaign.completeMission( _field, sw::MatchResult::Lose ); // 작전 밖에서는 아무 일도 없다
+    campaign.finishMission( _field, sw::MatchResult::Lose ); // 작전 밖에서는 아무 일도 없다
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );
 
     campaign.collectChoices( listChoice );
-    SW_REQUIRE_TRUE( campaign.beginMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), campaign.getMissionKind() );
     open();
     SW_EXPECT_EQUAL( 1, campaign.deployRoster( _field, {
@@ -1360,7 +1360,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
                                                            sw::int2{1, 0}
     } ) ); // 잃은 유닛은 나가지 않는다
     SW_EXPECT_EQUAL( 1, static_cast<int32>( _field.getUnits().size() ) );
-    campaign.completeMission( _field, sw::MatchResult::Win );
+    campaign.finishMission( _field, sw::MatchResult::Win );
     SW_EXPECT_EQUAL( sw::MatchResult::Win, campaign.getResult() );
 }
 
@@ -1375,28 +1375,28 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
     (void)defeated.addRosterEntry( _catalog, "gm", "rookie" );
     sw::vector<int32> listChoice;
     defeated.collectChoices( listChoice );
-    SW_REQUIRE_TRUE( defeated.beginMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( defeated.startMission( listChoice[0] ) );
     open();
     SW_EXPECT_EQUAL( 1, defeated.deployRoster( _field, {
                                                            sw::int2{ 0, 0 }
     } ) ); // 칸이 하나다
     SW_EXPECT_EQUAL( 0, defeated.deployRoster( _field, {} ) );
-    defeated.completeMission( _field, sw::MatchResult::Lose );
+    defeated.finishMission( _field, sw::MatchResult::Lose );
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, defeated.getResult() );
     defeated.collectChoices( listChoice );
-    SW_EXPECT_FALSE( defeated.beginMission( listChoice[0] ) );
+    SW_EXPECT_FALSE( defeated.startMission( listChoice[0] ) );
 
     sw::SRPGCampaign wiped;
     SW_REQUIRE_TRUE( wiped.initialize( SRPGTestUtil::makeMapSettings( 3, 1, 1 ), 5 ) );
     (void)wiped.addRosterEntry( _catalog, "gm", "rookie" );
     wiped.collectChoices( listChoice );
-    SW_REQUIRE_TRUE( wiped.beginMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( wiped.startMission( listChoice[0] ) );
     open();
     SW_EXPECT_EQUAL( 1, wiped.deployRoster( _field, {
                                                         sw::int2{ 0, 0 }
     } ) );
     unit( 0 )._bAlive = SW_FALSE;
-    wiped.completeMission( _field, sw::MatchResult::Win ); // 이겼지만 남은 이가 없다
+    wiped.finishMission( _field, sw::MatchResult::Win ); // 이겼지만 남은 이가 없다
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, wiped.getResult() );
 
     SW_EXPECT_LOG( "RunMap.RunMapRefusedSettings" );
@@ -1417,8 +1417,8 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
 
     sw::vector<int32> listChoice;
     campaign.collectChoices( listChoice );
-    SW_REQUIRE_TRUE( campaign.beginMission( listChoice[0] ) );
-    SW_REQUIRE_TRUE( twin.beginMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( twin.startMission( listChoice[0] ) );
     SW_EXPECT_EQUAL( campaign.getMissionSeed(), twin.getMissionSeed() );
 
     sw::Archive written;
@@ -1461,7 +1461,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderPlansTargets )
     const int32 unitIndex = place( "striker", sw::kSRPGPlayerTeam, sw::int2{ 3, 3 } ).value();
     const int32 plainFoe  = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 4, 3 } ).value();
     const int32 killable  = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 2, 3 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     sw::SRPGCommanderAIPlan plan;
@@ -1487,11 +1487,11 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderPlansTargets )
     _field.setCommander( killable, false );
 
     sw::SRPGBattlefield risky;
-    openField( risky, 8, 8, "plain", _settings, 7 );
+    initializeField( risky, 8, 8, "plain", _settings, 7 );
     const int32 hunter = risky.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 3, 3 } ).value();
     (void)risky.addUnit( "weak", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 4, 3 } ); // 반격한다
     const int32 harmless = risky.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 2, 3 } ).value();
-    risky.beginBattle();
+    risky.startBattle();
     SW_REQUIRE_TRUE( ai.makePlan( risky, hunter, plan ) );
     SW_EXPECT_EQUAL( harmless, plan._attack.value()._target );
 }
@@ -1504,7 +1504,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     open();
     const int32 unitIndex = place( "runner", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 foe       = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 5, 0 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     sw::SRPGCommanderAIPlan plan;
@@ -1520,10 +1520,10 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     SW_EXPECT_FALSE( _field.canAct( unitIndex ) ); // 행동이 끝났다
 
     sw::SRPGBattlefield distant;
-    openField( distant, 8, 8, "plain", _settings, 7 );
+    initializeField( distant, 8, 8, "plain", _settings, 7 );
     const int32 walker = distant.addUnit( "runner", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     (void)distant.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 7, 0 } );
-    distant.beginBattle();
+    distant.startBattle();
     SW_REQUIRE_TRUE( ai.makePlan( distant, walker, plan ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 3, 0 } ) );
@@ -1534,9 +1534,9 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 0, 0 } ) );
 
     sw::SRPGBattlefield alone;
-    openField( alone, 8, 8, "plain", _settings, 7 );
+    initializeField( alone, 8, 8, "plain", _settings, 7 );
     const int32 lonely = alone.addUnit( "runner", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 4, 4 } ).value();
-    alone.beginBattle();
+    alone.startBattle();
     SW_REQUIRE_TRUE( ai.makePlan( alone, lonely, plan ) );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 4, 4 } ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
@@ -1550,7 +1550,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderAttacksAfterAlreadyMoving )
     open();
     const int32 unitIndex = place( "runner", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 foe       = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 4, 0 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     SW_REQUIRE_TRUE( _field.moveUnit( unitIndex, sw::int2{ 2, 0 } ) ); // 사람이 먼저 옮겼다
 
     sw::SRPGCommanderAI ai;
@@ -1571,7 +1571,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderRunsPhase )
     (void)place( "dummy", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
     const int32 first  = place( "runner", sw::kSRPGEnemyTeam, sw::int2{ 7, 7 } ).value();
     const int32 second = place( "runner", sw::kSRPGEnemyTeam, sw::int2{ 6, 7 } ).value();
-    _field.beginBattle();
+    _field.startBattle();
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     SW_EXPECT_EQUAL( 0, ai.runPhase( _field, sw::kSRPGEnemyTeam ) ); // 아군 차례다
@@ -1587,10 +1587,10 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderRunsPhase )
 
     _settings._turnMode = sw::SRPGTurnMode::Individual;
     sw::SRPGBattlefield individual;
-    openField( individual, 8, 8, "plain", _settings, 7 );
+    initializeField( individual, 8, 8, "plain", _settings, 7 );
     const int32 solo = individual.addUnit( "runner", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 0, 0 } ).value();
     (void)individual.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 7, 7 } );
-    individual.beginBattle();
+    individual.startBattle();
     while ( individual.getActiveUnit() != solo )
     {
         individual.endUnitAction( individual.getActiveUnit() );

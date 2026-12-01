@@ -61,7 +61,7 @@ namespace sw
 
     private:
         /** @brief 디렉터의 카탈로그로 말을 열고 탈것 컴포넌트에 빌려 줍니다. 열지 못하면 까닭을 오류로 남기고 false 입니다. */
-        [[nodiscard]] bool openHorse();
+        [[nodiscard]] bool initializeHorse();
         /** @brief 받아 둔 복원 바이트를 말에 적용합니다. */
         void applyPendingState();
 

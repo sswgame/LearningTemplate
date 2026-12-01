@@ -195,11 +195,11 @@ SW_TEST_CASE( AdminStoreLogicTest, AccountDeletionErasesTheRole )
     seed.put( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( 7 ), AdminRoleRecord{ AdminRole::Viewer, {} } );
     seed.put( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( 8 ), AdminRoleRecord{ AdminRole::Viewer, {} } );
     SW_REQUIRE_TRUE( database.commit( seed ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( AdminStoreLogic::eraseAccount( database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::deleteAccount( database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     ServiceRecord record;
     SW_EXPECT_TRUE( database.readRecord( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( 7 ), record ) == ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( database.readRecord( AdminStoreLogic::getRoleTable(), ServiceKeyUtil::makeHex64( 8 ), record ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( AdminStoreLogic::eraseAccount( database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( AdminStoreLogic::deleteAccount( database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /** @brief [AdminStoreLogicTest] 없는 계정에 지급하면 UnknownAccount 이고 아무것도 쓰지 않는다. 계정 색인이 없으면 확인할 수 없어 Unavailable 이다(감사 O-16) */

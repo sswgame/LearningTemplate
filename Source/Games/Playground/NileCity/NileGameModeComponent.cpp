@@ -156,14 +156,14 @@ namespace sw
         io.header( NileGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        const bool bCity = io.valueOpened( getMutableCity(), [this]( CitySimulation& city )
+        const bool bCity = io.valueInitialized( getMutableCity(), [this]( CitySimulation& city )
         { return findCatalog() != nullptr && city.initialize( *findCatalog(), getCity().getWidth(), getCity().getHeight(), _wallet ); } );
-        const bool bRead = bCity && io.valueOpened( _planner, [this]( NileCityPlanner& planner )
+        const bool bRead = bCity && io.valueInitialized( _planner, [this]( NileCityPlanner& planner )
         { return planner.reset( makeCityLayout(), AssetID{ _autoPlanPath.isSet() ? string_view{ _autoPlanPath.get() } : string_view{} } ); } ); // 자동 계획을 읽지 못하면 이유는 플래너가 남겼다
         if ( bRead == false )
             return;
         io.value( _wallet );
-        if ( io.valueOpened( _clock, [this]( WorldClock& clock )
+        if ( io.valueInitialized( _clock, [this]( WorldClock& clock )
         { return clock.initialize( makeClockSettings() ); } ) == false )
             return;
         // 달 수 · 진화 수 · 자동 계획 토글은 상태 칸이다(`GameModeComponent::serializeState`). 배속은 `GameSpeedControl` 이 검사하며 되돌린다.

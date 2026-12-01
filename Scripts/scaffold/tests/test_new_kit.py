@@ -52,7 +52,7 @@ class NewKitTest(unittest.TestCase):
 
     def test_game_mode_uses_the_runtime_types(self) -> None:
         game_mode = self._files["Component/ZzFishingGameModeComponent.cpp"]
-        for expected in ("endMatch( MatchResult::Lose )", "isHostileTeam(", "DepletingValue::take(", "DepletingValue::ratio("):
+        for expected in ("finishMatch( MatchResult::Lose )", "isHostileTeam(", "DepletingValue::take(", "DepletingValue::ratio("):
             self.assertIn(expected, game_mode)
         self.assertIn("public MatchGameModeComponent", self._files["Component/ZzFishingGameModeComponent.h"])
 

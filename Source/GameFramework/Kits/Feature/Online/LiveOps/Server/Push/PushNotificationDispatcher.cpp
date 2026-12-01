@@ -44,8 +44,8 @@ namespace sw
             }
 
             /** @brief 역색인이 @p deviceKey 를 가리키면 지우기를 @p inoutTransaction 에 붙입니다. 다른 계정으로 옮겨 갔으면 그대로 둔다. */
-            [[nodiscard]] static ServiceStoreResult stageOwnerErase( IServiceStoreConnection& connection, const string& ownerKey, const string& deviceKey,
-                                                                     ServiceTransaction& inoutTransaction )
+            [[nodiscard]] static ServiceStoreResult stageOwnerRemoval( IServiceStoreConnection& connection, const string& ownerKey, const string& deviceKey,
+                                                                       ServiceTransaction& inoutTransaction )
             {
                 PushDeviceOwnerRecord    owner;
                 uint64                   ownerVersion = ServiceRecord::kAbsentVersion;
@@ -139,7 +139,7 @@ namespace sw
                     if ( readResult != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                     outTransaction.erase( table, key, current._version );
-                    if ( Internal::stageOwnerErase( connection, ownerKey, key, outTransaction ) != ServiceStoreResult::Ok )
+                    if ( Internal::stageOwnerRemoval( connection, ownerKey, key, outTransaction ) != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                 }
                 else
@@ -172,7 +172,7 @@ namespace sw
                         {
                             PushDeviceRegistration evicted;
                             const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcherInternal::getDeviceTable().decode( record, evicted );
-                            if ( bEvicted && Internal::stageOwnerErase( connection, Internal::makeOwnerKey( evicted._providerID, evicted._token ), record._key, outTransaction ) !=
+                            if ( bEvicted && Internal::stageOwnerRemoval( connection, Internal::makeOwnerKey( evicted._providerID, evicted._token ), record._key, outTransaction ) !=
                                                  ServiceStoreResult::Ok )
                                 return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                         }
@@ -290,7 +290,7 @@ namespace sw
         return string( prefix.view() );
     }
 
-    ServiceStoreResult PushNotificationDispatcher::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    ServiceStoreResult PushNotificationDispatcher::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         using Internal = PushNotificationDispatcherInternal;
         vector<ServiceRecord>    listRecord;
@@ -303,7 +303,7 @@ namespace sw
             PushDeviceRegistration registration;
             if ( PushNotificationDispatcherInternal::getDeviceTable().decode( record, registration ) == false )
                 continue;
-            const ServiceStoreResult staged = Internal::stageOwnerErase( connection, Internal::makeOwnerKey( registration._providerID, registration._token ), record._key, transaction );
+            const ServiceStoreResult staged = Internal::stageOwnerRemoval( connection, Internal::makeOwnerKey( registration._providerID, registration._token ), record._key, transaction );
             if ( staged != ServiceStoreResult::Ok )
                 return staged;
         }

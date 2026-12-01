@@ -79,7 +79,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 /**
  * @brief [ShaderCookCoverageTest] 변위 머티리얼(`MATERIAL_DISPLACEMENT`)의 테셀레이션 그리기 요청은 VS 까지 머티리얼 테셀레이션이 없는 형식(GL · WebGPU)에 굽지 않는다.
  * @details 런타임은 그 백엔드에서 변위 배치의 PSO 를 만들지 않는다(`FramePSOManager.DisplacementUnsupported`). 변위 VS 는 SV_Position 을 내지 않아 tint 가 거절한다.
- *          쿠커(`locateBinary`)는 요청의 칸을 `RHIBackendInfoTable::canCreatePipeline` 으로 백엔드 능력 표와 대조한다 — 여기서 같은 판정을 본다.
+ *          쿠커(`findBinarySlot`)는 요청의 칸을 `RHIBackendInfoTable::canCreatePipeline` 으로 백엔드 능력 표와 대조한다 — 여기서 같은 판정을 본다.
  */
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {

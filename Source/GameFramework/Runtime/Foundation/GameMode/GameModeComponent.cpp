@@ -64,7 +64,7 @@ namespace sw
     void GameModeComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( openGame() == false )
+        if ( resetAndStartGame() == false )
             return;
         _bStarted = SW_TRUE;
         hookTickAfter();
@@ -81,7 +81,7 @@ namespace sw
         Component::onEndPlay();
     }
 
-    bool GameModeComponent::openGame()
+    bool GameModeComponent::resetAndStartGame()
     {
         vector<shared_ptr<BoundAsset>> listPrevious = std::move( _listFollowedAsset ); // 규칙 객체는 `startGame` 이 다시 묶을 때까지 앞 판을 가리킨다
         _listFollowedAsset.clear();

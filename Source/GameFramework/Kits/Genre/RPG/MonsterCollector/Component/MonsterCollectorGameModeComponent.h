@@ -116,10 +116,10 @@ namespace sw
             float3{ position._x, 0.0f, position._y }
  }; }
         /** @brief 씬 데이터의 시작 개체로 보관함을 엽니다. 모르는 종이거나 하나도 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openStorage();
+        [[nodiscard]] bool initializeStorage();
         void               updateExplore( float32 deltaTime );
         /** @brief 조우 표에서 야생 개체를 뽑아 전투를 엽니다. 맞는 조우가 없으면 걷기를 잇습니다. */
-        void openBattle();
+        void startBattle();
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */
         [[nodiscard]] bool playRound( const MonsterAction& action );
         /** @brief 야생의 기술 슬롯입니다 — 기대 피해가 가장 큰 것, 쓸 것이 없으면 비어 있습니다. */

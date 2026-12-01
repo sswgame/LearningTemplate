@@ -290,7 +290,7 @@ namespace sw
             }
 
             /** @brief TTL 쓸기가 지우는 신청의 역색인 `<계정>/<길드>` 를 같은 트랜잭션에서 지웁니다 — 빼면 만료된 신청마다 역색인 줄이 탈퇴 때까지 남는다. */
-            static ServiceStoreResult stageApplicationErase( IServiceStoreConnection&, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
+            static ServiceStoreResult stageApplicationRemoval( IServiceStoreConnection&, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
             {
                 for ( const ServiceRecord* pRecord : listErased )
                 {
@@ -462,10 +462,10 @@ namespace sw
                 prefixBuilder.appendFormat( "%#/", guildKey );
                 const string prefix( prefixBuilder.view() );
                 // 한 번에 지우는 죽은 신청 수 — 역색인까지 두 쓰기라 트랜잭션 상한에 맞춘다. 남은 것은 TTL 쓸기와 다음 신청이 지운다
-                constexpr int32    kMaxDeadErase = ( ServiceTransaction::kMaxWriteCount - 4 ) / 2;
-                const string       selfKey       = Internal::makePairKey( _request._guildID, _request._accountID );
-                int32              liveCount     = 0;
-                int32              deadCount     = 0;
+                constexpr int32    kMaxDeadRemoval = ( ServiceTransaction::kMaxWriteCount - 4 ) / 2;
+                const string       selfKey         = Internal::makePairKey( _request._guildID, _request._accountID );
+                int32              liveCount       = 0;
+                int32              deadCount       = 0;
                 ServiceTransaction transaction;
                 // 끝까지 센다 — 죽은 신청이 앞 쪽을 채우면 한 쪽만 읽은 수는 살아 있는 신청을 덜 세어 상한을 넘긴다
                 const ServiceStoreResult listed =
@@ -478,7 +478,7 @@ namespace sw
                     const bool       bLive = Internal::decodeApplication( record, applied, expires ) && _request._now < expires;
                     if ( bLive )
                         ++liveCount;
-                    else if ( deadCount < kMaxDeadErase )
+                    else if ( deadCount < kMaxDeadRemoval )
                     {
                         ++deadCount;
                         transaction.erase( Internal::getApplicationTable(), record._key, record._version ); // 죽었거나 읽을 수 없는 신청이다
@@ -490,8 +490,8 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 if ( liveCount >= _policy._maxApplication )
                     return fail( SocialResult::PendingLimit );
-                // 쓰기: 죽은 신청과 그 역색인 지우기(최대 2 × kMaxDeadErase) + 신청 + 역색인 + TTL 색인 줄 + 여유 하나(길드 · 신청 목록은 읽기 집합이 조건으로 건다 — 상한에 들지 않는다)
-                static_assert( kMaxDeadErase * 2 + 4 <= ServiceTransaction::kMaxWriteCount, "runApply 의 트랜잭션이 쓰기 상한을 넘을 수 있다" );
+                // 쓰기: 죽은 신청과 그 역색인 지우기(최대 2 × kMaxDeadRemoval) + 신청 + 역색인 + TTL 색인 줄 + 여유 하나(길드 · 신청 목록은 읽기 집합이 조건으로 건다 — 상한에 들지 않는다)
+                static_assert( kMaxDeadRemoval * 2 + 4 <= ServiceTransaction::kMaxWriteCount, "runApply 의 트랜잭션이 쓰기 상한을 넘을 수 있다" );
                 const UnixMilliseconds expires = _request._now + _policy._applicationLifetimeMs;
                 transaction.put( Internal::getApplicationTable(), selfKey, Internal::encodeApplication( _request._now, expires ) );
                 // 해산한 길드 · 다시 오지 않는 신청자의 신청은 이 함수가 다시 돌지 않아 남는다 - TTL 색인 줄이 기간 뒤에 지운다. 다시 낸 신청은 새 줄이 맡는다
@@ -740,7 +740,7 @@ namespace sw
                         break;
                     cursor = page._nextCursor;
                 }
-                return stageGrantErase( connection, prefix, inoutTransaction ); // 떠난 맡긴 사람의 허용은 떠날 때 지웠으니 길드장의 것만 남지만 끝까지 지운다
+                return stageGrantRemoval( connection, prefix, inoutTransaction ); // 떠난 맡긴 사람의 허용은 떠날 때 지웠으니 길드장의 것만 남지만 끝까지 지운다
             }
 
             /**
@@ -826,11 +826,11 @@ namespace sw
                 inoutTransaction.erase( Internal::getDepositorTable(), depositorKey, depositorRecord._version );
                 StringBuilder<constant::buffer::kMax128> grantPrefix;
                 grantPrefix.appendFormat( "%#/", depositorKey );
-                return stageGrantErase( connection, string( grantPrefix.view() ), inoutTransaction );
+                return stageGrantRemoval( connection, string( grantPrefix.view() ), inoutTransaction );
             }
 
             /** @brief 키가 @p prefix 로 시작하는 꺼내기 허용을 끝까지 읽어 모두 지우는 쓰기를 붙입니다. 한 쪽만 지우면 남은 허용이 다시 들어온 멤버에게 살아난다. */
-            static ServiceStoreResult stageGrantErase( IServiceStoreConnection& connection, const string& prefix, ServiceTransaction& inoutTransaction )
+            static ServiceStoreResult stageGrantRemoval( IServiceStoreConnection& connection, const string& prefix, ServiceTransaction& inoutTransaction )
             {
                 const ServiceStoreResult listed =
                     ServiceRecordReader::visitAll( connection, GuildLogicInternal::getGrantTable(), prefix, GuildLimit::kMaxStorageGrant, [&]( const ServiceRecord& record )
@@ -1324,7 +1324,7 @@ namespace sw
             }
 
             /** @brief 길드 @p guildID 의 허용 중 @p accountID 가 주거나(@p bAll 이면 모두) 받은 것을 지웁니다. */
-            static ServiceStoreResult eraseGrants( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, bool bAll )
+            static ServiceStoreResult removeGrants( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, bool bAll )
             {
                 using Internal                                  = GuildLogicInternal;
                 constexpr size_t                         kWidth = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
@@ -1404,7 +1404,7 @@ namespace sw
             }
 
             /** @brief 길드 @p guildID 에서 지운 계정 @p accountID 를 뺍니다. 몫을 소각하고, 길드장이면 넘기거나 해산합니다. */
-            static ServiceStoreResult eraseMembership( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, const ServiceRecord& selfGuildRecord, UnixMilliseconds now )
+            static ServiceStoreResult removeMembership( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, const ServiceRecord& selfGuildRecord, UnixMilliseconds now )
             {
                 using Internal                                    = GuildLogicInternal;
                 const string                             guildKey = ServiceKeyUtil::makeHex64( guildID );
@@ -1422,7 +1422,7 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 const bool bGuildOk  = guildRead == ServiceStoreResult::Ok && Internal::decodeGuild( guildRecord, guildID, info );
                 const bool bMemberOk = memberRead == ServiceStoreResult::Ok && Internal::decodeMember( memberRecord, selfMember );
-                if ( const ServiceStoreResult grants = eraseGrants( connection, guildID, accountID, false ); grants != ServiceStoreResult::Ok )
+                if ( const ServiceStoreResult grants = removeGrants( connection, guildID, accountID, false ); grants != ServiceStoreResult::Ok )
                     return grants;
                 if ( const ServiceStoreResult share = burnShare( connection, guildID, accountID, accountID, now ); share != ServiceStoreResult::Ok )
                     return share;
@@ -1456,7 +1456,7 @@ namespace sw
                         return ServiceStoreResult::Unavailable;
                     if ( burned != ServiceStoreResult::Ok )
                         return burned;
-                    if ( const ServiceStoreResult grants = eraseGrants( connection, guildID, accountID, true ); grants != ServiceStoreResult::Ok )
+                    if ( const ServiceStoreResult grants = removeGrants( connection, guildID, accountID, true ); grants != ServiceStoreResult::Ok )
                         return grants;
                     transaction.erase( Internal::getGuildTable(), guildKey, guildRecord._version );
                     transaction.erase( Internal::getNameTable(), Internal::makeNameKey( info._name ) );
@@ -1484,7 +1484,7 @@ namespace sw
         };
     } // namespace
 
-    ServiceStoreResult GuildLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
+    ServiceStoreResult GuildLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
         using Internal = GuildLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;
@@ -1541,7 +1541,7 @@ namespace sw
             broken.erase( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
             return ServiceCommitRunner::commitOnce( connection, broken );
         }
-        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, now );
+        return GuildDeleteAccountInternal::removeMembership( connection, guildID, accountID, selfGuildRecord, now );
     }
 
     ServiceTTLRule GuildLogic::makeInviteTTLRule( Duration expireAfter )
@@ -1563,7 +1563,7 @@ namespace sw
         rule._ttlIndexTable   = GuildLogicInternal::getApplicationExpiryTable();
         rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &GuildLogicInternal::readApplicationExpiryMs;
-        rule._pfnStageErase   = &GuildLogicInternal::stageApplicationErase;
+        rule._pfnStageErase   = &GuildLogicInternal::stageApplicationRemoval;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&GuildLogicInternal::readApplicationExpiryMs>();
         rule._backfillVersion = 0;
         return rule;

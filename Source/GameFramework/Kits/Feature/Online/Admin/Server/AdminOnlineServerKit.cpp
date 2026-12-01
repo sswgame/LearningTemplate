@@ -111,7 +111,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 GM 등급을 지운다(`AdminStoreLogic::eraseAccount`). */
+            /** @brief 탈퇴한 계정의 GM 등급을 지운다(`AdminStoreLogic::deleteAccount`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 GM 호출. */
@@ -125,10 +125,10 @@ namespace sw
             }
 
         private:
-            AdminService                                               _service;
-            vector<AdminSeedEntry>                                     _listSeed;
-            AdminSanctionLimit                                         _sanctionLimit; ///< 키트 설정의 등급별 제재 최대 길이
-            AfterDeleteAccountFunction<&AdminStoreLogic::eraseAccount> _afterDeleteAccount;
+            AdminService                                                _service;
+            vector<AdminSeedEntry>                                      _listSeed;
+            AdminSanctionLimit                                          _sanctionLimit; ///< 키트 설정의 등급별 제재 최대 길이
+            AfterDeleteAccountFunction<&AdminStoreLogic::deleteAccount> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

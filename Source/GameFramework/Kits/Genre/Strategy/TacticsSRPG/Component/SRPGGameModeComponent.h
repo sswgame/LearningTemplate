@@ -76,7 +76,7 @@ namespace sw
 
     private:
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 목록 길이가 다르거나 놓을 수 없는 유닛이 있으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openField( SRPGBattlefield& outField ) const;
+        [[nodiscard]] bool initializeField( SRPGBattlefield& outField ) const;
         /** @brief 고른 유닛이 @p cell 의 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */
         [[nodiscard]] bool attackCell( int2 cell, int32 targetIndex );
         /** @brief 적 · 제3세력 페이즈를 AI 가 끝냅니다. 움직일 유닛이 없으면 페이즈를 넘깁니다. */

@@ -30,7 +30,7 @@ namespace sw
     /**
      * @class ScavengerQuota
      * @brief 리썰 컴퍼니의 할당량입니다. 다음 할당량은 지금 값 + 기본 x (1 + 주기^2 / 가파름) x (1 + 무작위 x (r - 0.5))를 반올림한 값입니다
-     *        (주기는 채운 할당량 수이며 갈수록 가파르게 오릅니다). 남은 날이 0 인 날이 마감 날이고, 그날이 끝날 때(`endDay`) 판정합니다.
+     *        (주기는 채운 할당량 수이며 갈수록 가파르게 오릅니다). 남은 날이 0 인 날이 마감 날이고, 그날이 끝날 때(`finishDay`) 판정합니다.
      */
     REFLECT()
     class SW_KIT_API ScavengerQuota
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 회사에 판 값을 더합니다. */
         void addFulfilled( int32 value );
         /** @brief 하루를 끝냅니다. 마감 날이면 판정하고, 아니면 남은 날을 하나 줄입니다. @p outOvertimeBonus 는 넘긴 만큼의 보너스입니다. */
-        ScavengerDeadlineResult endDay( GameRandom& random, int32& outOvertimeBonus );
+        ScavengerDeadlineResult finishDay( GameRandom& random, int32& outOvertimeBonus );
         /** @brief 주기 @p cycleIndex(0부터)를 채운 뒤의 늘어나는 양을 계산합니다. 무작위 값 r 은 호출하는 쪽이 넘깁니다(테스트와 화면 예고용). */
         int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
 

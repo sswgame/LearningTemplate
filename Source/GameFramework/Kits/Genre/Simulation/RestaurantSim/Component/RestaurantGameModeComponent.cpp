@@ -226,7 +226,7 @@ namespace sw
             getSoundQueue().queueEvent( _closeSound );
             return;
         }
-        endMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
+        finishMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
         if ( _targetProfit <= _totalProfit )
         {
             getSoundQueue().queueEvent( _wonSound );
@@ -281,9 +281,9 @@ namespace sw
             return;
         }
         io.value( _wallet );
-        const bool bBorrowed = io.valueOpened( _pantry, [this]( Inventory& pantry )
+        const bool bBorrowed = io.valueInitialized( _pantry, [this]( Inventory& pantry )
         { return pantry.initialize( *_pItemCatalog, _pantrySlotCount ); } ) &&
-                               io.valueOpened( _reputation, [this]( ReputationState& reputation )
+                               io.valueInitialized( _reputation, [this]( ReputationState& reputation )
         {
             reputation.initialize( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
             return true;
@@ -291,7 +291,7 @@ namespace sw
         if ( bBorrowed == false )
             return;
         io.value( _clock ); // 설정은 이 판의 것이다
-        if ( io.valueOpened( _simulation, [this]( RestaurantSimulation& simulation )
+        if ( io.valueInitialized( _simulation, [this]( RestaurantSimulation& simulation )
         {
             initializeSimulation( simulation );
             return true;

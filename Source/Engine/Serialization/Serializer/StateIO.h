@@ -279,25 +279,25 @@ namespace sw
         }
 
         /**
-         * @brief 설정 · 카탈로그로 연 뒤에 읽는 규칙 객체입니다 — 읽을 때 @p open( 새 값 ) 으로 연 새 값에 읽어 옮깁니다(다시 읽힌 카탈로그면 그 판에 묶인다).
-         * @details 열지 못했거나 읽다 어긋나면 실패를 남기고 @p inoutValue 는 그대로다. 앞서 옮긴 다른 값을 되돌리는 것은 바깥 입구의 몫이다(`GameModeComponent::readStateOrRevert`).
+         * @brief 설정 · 카탈로그로 초기화한 뒤에 읽는 규칙 객체입니다. 읽을 때 @p initialize( 새 값 ) 으로 초기화한 새 값에 읽어 옮깁니다(다시 읽힌 카탈로그면 그 판에 묶인다).
+         * @details 초기화하지 못했거나 읽다 어긋나면 실패를 남기고 @p inoutValue 는 그대로다. 앞서 옮긴 다른 값을 되돌리는 것은 바깥 입구의 몫이다(`GameModeComponent::readStateOrRevert`).
          * @return 쓰기이거나 읽어 옮겼으면 true 입니다. false 면 바로 나갑니다.
          */
-        template <typename T, typename TOpen>
-        [[nodiscard]] bool valueOpened( T& inoutValue, TOpen&& open )
+        template <typename T, typename TInitialize>
+        [[nodiscard]] bool valueInitialized( T& inoutValue, TInitialize&& initialize )
         {
             if ( isWriting() )
             {
                 value( inoutValue );
                 return true;
             }
-            T opened;
-            if ( check( open( opened ) ) == false )
+            T initialized;
+            if ( check( initialize( initialized ) ) == false )
                 return false;
-            value( opened );
+            value( initialized );
             if ( isOk() == false )
                 return false;
-            inoutValue = std::move( opened );
+            inoutValue = std::move( initialized );
             return true;
         }
 

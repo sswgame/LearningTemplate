@@ -84,7 +84,7 @@ def make_account_kit(accounts: tuple[tuple[str, str], ...]) -> dict:
     """계정 키트 설정(@p accounts 는 시드 계정의 이름 · 비밀번호)."""
     return {"_name": "account", "_settings": {
         "_login": {"_sessionLifetimeMs": 43200000, "_reconnectGraceMs": 120000, "_tombstoneLifetimeMs": 600000, "_ticketLifetimeMs": 60000, "_lockoutMs": 300000, "_attemptRefillMs": 2000, "_deletionGraceMs": 2592000000, "_revocationScanMs": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5},
-        "_server": {"_purgeIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_purgeCount": 32, "_presence": {"_ttlMs": 60000, "_refreshIntervalMs": 30000}},
+        "_server": {"_deleteIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": {"_ttlMs": 60000, "_refreshIntervalMs": 30000}},
         "_expiredSessionTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
         "_attemptBurst": 10,
         "_maxConcurrentPasswordHashes": 2,

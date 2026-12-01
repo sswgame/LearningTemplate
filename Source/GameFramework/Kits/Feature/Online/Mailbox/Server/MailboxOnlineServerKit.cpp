@@ -65,7 +65,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 받은 우편 · 보낸 기록 · 캠페인 수령을 지운다(`MailboxStoreLogic::eraseAccount`). */
+            /** @brief 탈퇴한 계정의 받은 우편 · 보낸 기록 · 캠페인 수령을 지운다(`MailboxStoreLogic::deleteAccount`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 우편 호출. */
@@ -79,9 +79,9 @@ namespace sw
             }
 
         private:
-            MailboxService                                               _service;
-            MailboxServiceConfig                                         _settings;
-            AfterDeleteAccountFunction<&MailboxStoreLogic::eraseAccount> _afterDeleteAccount;
+            MailboxService                                                _service;
+            MailboxServiceConfig                                          _settings;
+            AfterDeleteAccountFunction<&MailboxStoreLogic::deleteAccount> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

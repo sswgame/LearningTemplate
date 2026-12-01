@@ -58,7 +58,7 @@ namespace sw
 
     SurvivalHorrorGameModeComponent::~SurvivalHorrorGameModeComponent() = default;
 
-    bool SurvivalHorrorGameModeComponent::openSession()
+    bool SurvivalHorrorGameModeComponent::initializeSession()
     {
         _graph = *_pGraphAsset;
         _graph.resetState();
@@ -70,7 +70,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
             return false;
-        if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset ) == false || openSession() == false )
+        if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset ) == false || initializeSession() == false )
             return false;
         _command = SurvivalHorrorCommand{};
         _listUsedSpot.assign( _stage._listSpot.size(), SW_FALSE );
@@ -373,7 +373,7 @@ namespace sw
         const bool bLost = _session.isDead();
         if ( bLost == false && _session.getCurrentArea() != _stage._goalArea )
             return;
-        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
         getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }
@@ -401,7 +401,7 @@ namespace sw
             return;
         // 세션은 그래프 · 깃발 · 가방 · 상자를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 세션에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
         const bool bBound = _pCatalog != nullptr && _pGraphAsset != nullptr && _pItemCatalog != nullptr;
-        if ( io.isReading() && ( bBound == false || openSession() == false ) )
+        if ( io.isReading() && ( bBound == false || initializeSession() == false ) )
         {
             SW_LOG_ERROR_ID( "SurvivalHorror.StateNeedsCatalog", "Survival horror game mode: state read before the catalog and the area graph are bound - refused" );
             io.fail();

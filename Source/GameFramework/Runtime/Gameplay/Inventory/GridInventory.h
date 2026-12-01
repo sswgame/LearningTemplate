@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] optional<int32> findItemIndex( uint32 instanceID ) const;
         void                          computeFootprint( const GridItemShape& shape, bool bRotated, int32& outWidth, int32& outHeight ) const;
         void                          fillItemCells( const GridItem& item, uint32 value );
-        void                          eraseItemAt( size_t itemIndex );
+        void                          removeItemAt( size_t itemIndex );
 
     private:
         PROPERTY( RuntimeState )

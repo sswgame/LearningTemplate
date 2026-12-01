@@ -75,10 +75,10 @@ namespace sw
         /** @brief 지역 표의 전투 종이 모두 몬스터 표에 있는지 봅니다. 없는 종마다 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateRegionMonsters( const AdventureRegionCatalog& regions );
         /** @brief @p region 의 전투를 엽니다(홀이 있으면 홀, 없으면 보스 대기). */
-        void beginEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director );
+        void startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director );
         void beginBossWait( AdventureGameModeComponent& director );
         /** @brief 룸을 비우고 탐험으로 되돌립니다(클리어가 아닌 끝). */
-        void closeEncounter();
+        void stopEncounter();
 
     private:
         PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1 )

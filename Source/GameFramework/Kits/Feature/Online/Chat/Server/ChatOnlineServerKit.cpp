@@ -113,7 +113,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정의 귓속말 채널을 지운다(`ChatLogic::eraseAccount`, 보낸 사람 색인으로 찾는다). */
+            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정의 귓속말 채널을 지운다(`ChatLogic::deleteAccount`, 보낸 사람 색인으로 찾는다). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 채팅 기록 · 접속 상태 조회. */
@@ -129,11 +129,11 @@ namespace sw
             }
 
         private:
-            ChatLogic                                            _service;
-            ChatService                                          _server;
-            ChatGroupChannels                                    _groupChannels;
-            ChatLogicConfig                                      _settings;
-            AfterDeleteAccountFunction<&ChatLogic::eraseAccount> _afterDeleteAccount;
+            ChatLogic                                             _service;
+            ChatService                                           _server;
+            ChatGroupChannels                                     _groupChannels;
+            ChatLogicConfig                                       _settings;
+            AfterDeleteAccountFunction<&ChatLogic::deleteAccount> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw
