@@ -160,7 +160,7 @@ namespace sw
          * @details 통계 · 업적은 계정 접두어로, 점수는 보드마다 남아 있을 수 있는 기간(초기화 없음 · 시즌 전부 · 일간/주간은 보존 기간 안)의 키로, 시즌 결과는 시즌마다 키로 지운다.
          *          캐시 층의 순위(정렬 집합)는 서비스 스레드 것이라 여기서 지우지 않는다 — 기간이 바뀌거나 다시 채울 때 영속 표에서 사라진다.
          */
-        [[nodiscard]] ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const;
+        [[nodiscard]] ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const;
 
         /**
          * @brief 점수를 냅니다. 서버 게임 로직이 부르며, 클라이언트 제출은 바인딩이 `_bClientSubmit` 보드만 넘깁니다. 요청 태그가 0이면 완료가 없습니다.

@@ -223,7 +223,7 @@ namespace sw
             static constexpr int32 kErasePageSize = 32; ///< 탈퇴 정리가 한 번에 읽는 레코드 수
 
             /** @brief 지운 계정의 받은 우편 하나를 지우는 쓰기를 붙입니다. 받지 않은 맡긴 첨부는 소각합니다. 읽지 못하는 우편도 지웁니다(지운 계정의 것이다). */
-            [[nodiscard]] static bool stageEraseMail( IServiceStoreConnection& connection, const ServiceRecord& record, int64 nowMs, ServiceTransaction& inoutTransaction )
+            [[nodiscard]] static bool stageEraseMail( IServiceStoreConnection& connection, const ServiceRecord& record, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction )
             {
                 inoutTransaction.erase( ServiceMail::getMailTable(), record._key, record._version );
                 ServiceMailRecord mail;
@@ -243,7 +243,7 @@ namespace sw
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
                 request._reason    = "mail.expire";
-                request._timeMs    = nowMs;
+                request._timeMs    = nowMs.count();
                 request._actorKind = LedgerActorKind::System;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, LedgerHolder::makeSink(), request ) == false )
                     return false;
@@ -486,7 +486,7 @@ namespace sw
         } );
     }
 
-    ServiceStoreResult MailboxStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs )
+    ServiceStoreResult MailboxStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )
     {
         using Internal = MailboxStoreLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;

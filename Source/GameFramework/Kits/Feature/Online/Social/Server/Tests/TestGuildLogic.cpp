@@ -849,7 +849,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMaster, 30, "test/gem.master", "cur.gem" )._result == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMaster, kOfficer, 10, 201 ) == SocialResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, kNowMs ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_account_guild", kMaster, 0 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_member", kMaster, 1 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_depositor", kMaster, 1 ) );
@@ -863,7 +863,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     const GuildCompletion got = rig.run( GuildOperation::Get, kOfficer );
     SW_EXPECT_EQUAL( kOfficer, got._info._masterID );
     SW_EXPECT_EQUAL( 2, got._info._memberCount );
-    SW_EXPECT_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, kNowMs ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( GuildLogic::eraseAccount( rig._database, kMaster, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /** @brief [GuildLogicTest] 계정 삭제(밖의 사람) → 받은 초대와 그 만료 색인, 낸 신청과 역색인이 0 이다(감사 P0-7) */
@@ -875,7 +875,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionErasesInvitesAndApplications )
     SW_REQUIRE_TRUE( rig.setOpen( kOfficer, true ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, kNowMs ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_invite", kOutside, 0 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_invite_expiry", kOutside, 1 ) ); // 색인 키 `<시각>/<나>/<길드>` — 수락한 초대의 줄은 TTL 쓸기가 지운다
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_application", kOutside, 1 ) );
@@ -891,7 +891,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     rig.grant( kOutside, 100 );
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kOutside, 50, "test/solo.dep" )._result == SocialResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, kNowMs ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild" ) ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_name" ) ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_member" ) ) );
@@ -1314,7 +1314,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     LedgerTransferResult result;
     SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
 
-    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, kNowMs ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( GuildLogic::eraseAccount( rig._database, kOutside, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_depositor" ) ) );
     vector<LedgerBalance> listShare;
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
