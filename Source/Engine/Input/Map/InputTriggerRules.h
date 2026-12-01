@@ -5,6 +5,7 @@
  *          (언리얼 Enhanced Input 의 `UInputTrigger` 가 값만 받아 상태를 판정하는 자리). 장치 · 레이어를 모르므로 테스트가 눌림 줄만으로 판정을 돌릴 수 있다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -74,13 +75,13 @@ namespace sw
      */
     struct SW_API InputTriggerRules
     {
-        float32 _doubleClickTime{ InputMapDefaults::kDoubleClickTime };
-        float32 _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
-        float32 _dragThreshold{ InputMapDefaults::kDragThreshold }; ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀, `dragThreshold`)
-        float32 _doubleTapTime{ InputMapDefaults::kDoubleTapTime };
-        float32 _holdThreshold{ InputMapDefaults::kHoldThreshold };
-        float32 _navRepeatDelay{ 0.4f };
-        float32 _navRepeatRate{ 0.08f };
+        float32  _doubleClickTime{ InputMapDefaults::kDoubleClickTime };
+        float32  _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
+        float32  _dragThreshold{ InputMapDefaults::kDragThreshold }; ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀, `dragThreshold`)
+        Duration _doubleTapSeconds{ Duration::fromSeconds( InputMapDefaults::kDoubleTapTime ) };
+        Duration _holdThresholdSeconds{ Duration::fromSeconds( InputMapDefaults::kHoldThreshold ) };
+        Duration _navRepeatDelaySeconds{ Duration::fromSeconds( 0.4 ) };
+        Duration _navRepeatRateSeconds{ Duration::fromSeconds( 0.08 ) };
 
         /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap · DoubleClicked 는 2, 나머지는 0 입니다. */
         static uint32 getRequiredTapCount( const ActionBinding& binding );

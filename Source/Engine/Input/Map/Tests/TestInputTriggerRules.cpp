@@ -137,9 +137,9 @@ SW_TEST_CASE( InputTriggerRulesTest, PulseFiresOncePerInterval )
 SW_TEST_CASE( InputTriggerRulesTest, RepeatFiresOnPressThenAfterDelay )
 {
     InputTriggerRules rules{};
-    rules._navRepeatDelay       = 0.2f;
-    rules._navRepeatRate        = 0.1f;
-    const ActionBinding binding = Util::makeBinding( ActionTrigger::Repeat );
+    rules._navRepeatDelaySeconds = Duration::fromSeconds( 0.2 );
+    rules._navRepeatRateSeconds  = Duration::fromSeconds( 0.1 );
+    const ActionBinding binding  = Util::makeBinding( ActionTrigger::Repeat );
     InputBindingState   state{};
     SW_EXPECT_TRUE( Util::step( rules, binding, state, true, 0.05f ) );  // 누름
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.05f ) ); // 0.10

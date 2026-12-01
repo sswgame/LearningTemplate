@@ -86,7 +86,7 @@ namespace sw
         _triggerRules._doubleClickTime        = InputMapDefaults::kDoubleClickTime;
         _triggerRules._doubleClickMaxDistance = InputMapDefaults::kDoubleClickMaxDistance;
         _triggerRules._dragThreshold          = InputMapDefaults::kDragThreshold;
-        _triggerRules._holdThreshold          = InputMapDefaults::kHoldThreshold;
+        _triggerRules._holdThresholdSeconds   = Duration::fromSeconds( InputMapDefaults::kHoldThreshold );
         resetFrameState();
     }
 
@@ -718,15 +718,16 @@ namespace sw
         return true;
     }
 
-    bool InputMap::setHoldThreshold( float32 seconds )
+    bool InputMap::setHoldThreshold( Duration threshold )
     {
-        const bool bValid = seconds >= InputMapDefaults::kHoldThresholdMin && seconds <= InputMapDefaults::kHoldThresholdMax;
+        const float32 seconds = static_cast<float32>( threshold.toSeconds() );
+        const bool    bValid  = seconds >= InputMapDefaults::kHoldThresholdMin && seconds <= InputMapDefaults::kHoldThresholdMax;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "InputMap.InputMapRefusedHoldThreshold", "InputMap: refused hold threshold %# - it must be within [%#, %#]", seconds, InputMapDefaults::kHoldThresholdMin, InputMapDefaults::kHoldThresholdMax );
             return false;
         }
-        _triggerRules._holdThreshold = seconds;
+        _triggerRules._holdThresholdSeconds = threshold;
         return true;
     }
 
