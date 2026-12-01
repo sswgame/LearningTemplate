@@ -39,7 +39,7 @@ namespace
     {
         ServiceMailMessage message;
         if ( amount > 0 )
-            message._listAttachment.push_back( ServiceMailAttachment{ string( assetID ), amount } );
+            message._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( assetID ), amount } );
         message._titleKey           = "mail.reward";
         message._idempotencyKey     = string( idempotencyKey );
         message._fundingHolder      = LedgerHolder::makeMint();
@@ -197,7 +197,7 @@ namespace
         LedgerTransferResult grantResult;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, grant, grantResult ) == LedgerResult::Ok );
         ServiceMailMessage message;
-        message._listAttachment.push_back( ServiceMailAttachment{ "gold", amount } );
+        message._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "gold" ), amount } );
         message._titleKey           = "mail.player";
         message._idempotencyKey     = string( idempotencyKey );
         message._fundingHolder      = LedgerHolder::makeAccount( senderID );
@@ -303,7 +303,7 @@ namespace
         campaign._titleKey   = "mail.campaign";
         campaign._start      = kNow;
         campaign._end        = end;
-        campaign._listAttachment.push_back( ServiceMailAttachment{ "gold", 10 } );
+        campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "gold" ), 10 } );
         return campaign;
     }
 

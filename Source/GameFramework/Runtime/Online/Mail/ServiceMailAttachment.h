@@ -15,13 +15,13 @@
 
 namespace sw
 {
-    /** @brief 첨부 하나입니다. 온라인 메시지(관리자 요청, 우편함 응답)에 스키마 결합형으로 실립니다. `MaxCount` 는 `LedgerConstant::kMaxAssetIDSize` 와 같은 값입니다. */
+    /** @brief 첨부 하나입니다. 온라인 메시지(관리자 요청, 우편함 응답)에 스키마 결합형으로 실립니다. 규칙 밖 자산 id 는 읽기가 거절한다(`LedgerAssetID::validateRead`). */
     REFLECT()
     struct ServiceMailAttachment
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 빈 id 는 우편 검사(`ServiceMail::isValidMessage` · `ServiceMailCampaign`)가 거절한다
         PROPERTY()
         int64 _amount{ 0 };
     };

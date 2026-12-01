@@ -64,7 +64,7 @@ namespace sw
                 campaign._start                   = startMs - kCampaignLead;
                 campaign._end                     = startMs + kCampaignLifetime;
                 ServiceMailAttachment& attachment = campaign._listAttachment.emplace_back();
-                attachment._assetID               = kCampaignAsset;
+                attachment._assetID               = LedgerAssetID::parseOrEmpty( kCampaignAsset );
                 attachment._amount                = kCampaignAmount;
                 ServiceStoreResult result         = ServiceStoreResult::Unavailable;
                 runStoreJob(
