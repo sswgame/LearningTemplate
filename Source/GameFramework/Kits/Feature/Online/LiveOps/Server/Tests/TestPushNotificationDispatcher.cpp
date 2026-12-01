@@ -318,9 +318,9 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
 
     ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 500, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, rig._database.countRecords( claimTable ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( claimTable ) );
 }

@@ -505,9 +505,9 @@ SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
 
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDayMs );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNowMs + 29 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs + 29 * kChatDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNowMs + 31 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs + 31 * kChatDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( historyTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
 }
@@ -534,10 +534,10 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
 
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDayMs );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNowMs + 29 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs + 29 * kChatDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNowMs + 31 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ kNowMs + 31 * kChatDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( historyTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( expiryTable ) );
 }
@@ -705,7 +705,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_EXPECT_EQUAL( 2, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, ( kNowMs / kChatDayMs + 1 ) * kChatDayMs + 1000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ ( kNowMs / kChatDayMs + 1 ) * kChatDayMs + 1000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
     const ChatCompletion trimmed = rig.history( kAlice );
@@ -862,7 +862,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
 
     ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDayMs );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, senderRule, kNowMs + 31 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, senderRule, UnixMilliseconds{ kNowMs + 31 * kChatDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderTable ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderExpiryTable ) );
 }

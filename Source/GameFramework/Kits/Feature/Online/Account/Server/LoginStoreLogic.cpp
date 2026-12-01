@@ -156,16 +156,16 @@ namespace sw
             static void stageSession( ServiceTransaction& inoutTransaction, string_view sessionKey, const SessionRecord& session, uint64 expectedVersion )
             {
                 inoutTransaction.put( getSessionTable(), sessionKey, session, expectedVersion );
-                inoutTransaction.put( getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( session._expiresAt.count(), sessionKey ), ServiceRecord::kAnyVersion );
+                inoutTransaction.put( getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( session._expiresAt, sessionKey ), ServiceRecord::kAnyVersion );
             }
 
             /** @brief 세션 레코드의 만료 시각을 읽습니다(TTL 쓸기). 읽지 못하면 지우지 않는다. */
-            [[nodiscard]] static bool readSessionExpiryMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readSessionExpiryMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 SessionRecord session;
                 if ( decodeSession( record, session ) == false )
                     return false;
-                outTimeMs = session._expiresAt.count();
+                outTime = session._expiresAt;
                 return true;
             }
 

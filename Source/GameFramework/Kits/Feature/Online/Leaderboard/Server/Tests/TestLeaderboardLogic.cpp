@@ -261,19 +261,19 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
 
     ServiceTTLRule        scoreRule = LeaderboardLogic::makeScoreTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, kSeasonEndMs + kDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, UnixMilliseconds{ kSeasonEndMs + kDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount ); // 정산 창 안이다 - 정산이 읽을 점수를 지우지 않는다
     SW_EXPECT_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, kNowMs + 2 * kDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, UnixMilliseconds{ kNowMs + 2 * kDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 4, report._deletedCount );
     SW_EXPECT_EQUAL( 1, world._database.countRecords( scoreTable ) ); // 초기화 없는 보드다
 
     const hashed_string resultTable{ "lb_season_result" };
     ServiceTTLRule      resultRule = LeaderboardLogic::makeSeasonResultTTLRule( 1000 );
     SW_REQUIRE_EQUAL( 2, world._database.countRecords( resultTable ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEndMs + kSettlementWindowMs + 500, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, UnixMilliseconds{ kSeasonEndMs + kSettlementWindowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, world._database.countRecords( resultTable ) ); // 창이 닫힌 뒤부터 잰다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEndMs + kSettlementWindowMs + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, UnixMilliseconds{ kSeasonEndMs + kSettlementWindowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, world._database.countRecords( resultTable ) );
 }
 
@@ -313,7 +313,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     scoreRule._pBackfillSource = LeaderboardLogic::makeScoreBackfillSource( listBoard );
     scoreRule._backfillVersion = 0;
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, kNowMs + 2 * kDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, UnixMilliseconds{ kNowMs + 2 * kDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 일간 · 시즌 점수 - 초기화 없는 보드의 점수는 줄이 없다
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 1, world._database.countRecords( hashed_string( "lb_score" ) ) );
@@ -321,7 +321,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     ServiceTTLRule resultRule   = LeaderboardLogic::makeSeasonResultTTLRule( 1000 );
     resultRule._pBackfillSource = LeaderboardLogic::makeSeasonResultBackfillSource( listBoard );
     resultRule._backfillVersion = 0;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEndMs + kSettlementWindowMs + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, UnixMilliseconds{ kSeasonEndMs + kSettlementWindowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 0, world._database.countRecords( hashed_string( "lb_season_result" ) ) );
 }

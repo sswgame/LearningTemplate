@@ -78,7 +78,7 @@ SW_TEST_CASE( ServiceAuditLogTest, ExpiresByTTLIndexAndBackfillsLegacyLines )
 
     ServiceTTLRule        rule = ServiceAuditLog::makeTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, report._backfilledCount ); // 셋 다 키에서 줄을 만든다 - 이미 있는 줄은 겹쳐 넣어 한 줄이다
     SW_EXPECT_EQUAL( 2, report._deletedCount );    // 옛 줄과 1000 의 줄
     SW_EXPECT_EQUAL( 1, database.countRecords( ServiceAuditLog::getTable() ) );
@@ -163,13 +163,13 @@ SW_TEST_CASE( ServiceAuditLogTest, ReadTimeFromKeyRejectsAMalformedKey )
 {
     const ServiceAuditEntry entry = makeEntry( "acct.01", 0x1234 );
     ServiceRecord           record;
-    record._key  = ServiceAuditLog::makeKey( entry, 0, 7 );
-    int64 timeMs = 0;
-    SW_REQUIRE_TRUE( ServiceAuditLog::readTimeMs( record, timeMs ) );
-    SW_EXPECT_EQUAL( int64( 0x1234 ), timeMs );
+    record._key = ServiceAuditLog::makeKey( entry, 0, 7 );
+    UnixMilliseconds time{};
+    SW_REQUIRE_TRUE( ServiceAuditLog::readTimeMs( record, time ) );
+    SW_EXPECT_EQUAL( int64( 0x1234 ), time.count() );
 
     record._key = "acct.01/not-a-time/00000000000000000000000000000007";
-    SW_EXPECT_FALSE( ServiceAuditLog::readTimeMs( record, timeMs ) );
+    SW_EXPECT_FALSE( ServiceAuditLog::readTimeMs( record, time ) );
     record._key = "acct.01";
-    SW_EXPECT_FALSE( ServiceAuditLog::readTimeMs( record, timeMs ) );
+    SW_EXPECT_FALSE( ServiceAuditLog::readTimeMs( record, time ) );
 }

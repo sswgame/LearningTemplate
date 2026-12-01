@@ -617,7 +617,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
     constexpr int64       kRetentionMs = 401 * kDayMs;
     ServiceTTLRule        rule         = Ledger::makeJournalTTLRule( kRetentionMs );
     ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + kRetentionMs, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + kRetentionMs }, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
     vector<ServiceRecord> listJournal;
     SW_REQUIRE_TRUE( rig._database.listRecords( Ledger::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );

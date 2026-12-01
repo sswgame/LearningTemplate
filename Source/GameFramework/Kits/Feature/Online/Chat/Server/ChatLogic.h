@@ -256,7 +256,7 @@ namespace sw
         uint32                                   _reportSequence;         ///< 신고 키의 고유 값(서버 id 와 섞는다)
         ServiceStoreTracker                      _store;                  ///< 저장소에 맡긴 일의 앞이다(기록 · 제재 · 신고)
         unordered_set<string>                    _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
-        int64                                    _indexedDayEndMs;        ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
+        UnixMilliseconds                         _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
         uint8                                    _bHistoryWriting;
     };
 } // namespace sw

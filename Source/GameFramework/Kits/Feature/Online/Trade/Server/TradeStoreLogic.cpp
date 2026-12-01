@@ -38,19 +38,19 @@ namespace sw
                 if ( inoutTransaction.tryPut( TradeStoreLogic::getSessionTable(), sessionKey, TradeSessionRecord{ snapshot, ownerServerID }, expectedVersion ) == false )
                     return false;
                 if ( snapshot.isClosed() ) // 닫는 모든 경로가 이 함수를 지나므로 색인 줄을 빠뜨리는 경로가 없다
-                    inoutTransaction.put( TradeStoreLogic::getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( snapshot._updated.count(), sessionKey ),
+                    inoutTransaction.put( TradeStoreLogic::getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( snapshot._updated, sessionKey ),
                                           ServiceRecord::kAnyVersion );
                 return true;
             }
 
             /** @brief 닫힌 거래 레코드의 닫은 시각을 읽습니다(보존 쓸기). 열린 거래나 읽지 못하는 레코드는 false 이고 지우지 않습니다. */
-            [[nodiscard]] static bool readClosedTimeMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 TradeSnapshot snapshot;
                 uint64        ownerServerID = 0;
                 if ( decodeSession( record, snapshot, ownerServerID ) == false || snapshot.isClosed() == false )
                     return false;
-                outTimeMs = snapshot._updated.count();
+                outTime = snapshot._updated;
                 return true;
             }
 

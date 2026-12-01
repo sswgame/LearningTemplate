@@ -40,7 +40,7 @@ namespace sw
         : _intervalMs{ intervalMs }
         , _lookbackMs{ lookbackMs }
         , _maxAgeMs{ maxAgeMs }
-        , _nextMs{ 0 }
+        , _next{}
         , _lastMs{ 0 }
         , _startMs{ 0 }
         , _cursorMs{ 0 }
@@ -48,17 +48,17 @@ namespace sw
     {
     }
 
-    bool ReceiptPollWindow::tryBegin( int64 nowMs )
+    bool ReceiptPollWindow::tryBegin( UnixMilliseconds now )
     {
-        if ( _bInFlight == SW_TRUE || nowMs < _nextMs )
+        if ( _bInFlight == SW_TRUE || now < _next )
             return false;
         _bInFlight = SW_TRUE;
-        _nextMs    = nowMs + _intervalMs;
+        _next      = now + _intervalMs;
         if ( _cursorMs != 0 )
             return true; // 잘린 조회를 잇는다 — 끝 시각은 처음 정한 그대로다
-        _startMs = nowMs;
+        _startMs = now.count();
         if ( _lastMs == 0 )
-            _lastMs = nowMs;
+            _lastMs = now.count();
         return true;
     }
 
@@ -102,7 +102,7 @@ namespace sw
     void ReceiptPollWindow::continueFrom( int64 cursorMs )
     {
         _cursorMs  = cursorMs;
-        _nextMs    = 0;
+        _next      = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
 } // namespace sw
@@ -521,7 +521,7 @@ namespace sw
     {
         // 서버 루프의 시각(유닉스 밀리초) 하나로 HTTP 시한 · 자격 · 조회 주기 · 조회 구간을 모두 잰다.
         _pHTTPClient->update();
-        if ( _bStopped == SW_FALSE && _bCursorRestored == SW_TRUE && _refundWindow.tryBegin( now.count() ) )
+        if ( _bStopped == SW_FALSE && _bCursorRestored == SW_TRUE && _refundWindow.tryBegin( now ) )
         {
             const int64 lostMs = _refundWindow.getLostMs();
             if ( lostMs > 0 )

@@ -37,6 +37,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -65,10 +66,10 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = 256 )
         string _cursor{};
-        PROPERTY()
-        int64 _activatedMs{ 0 }; ///< 이 판을 처음 본 시각 — 배포 창을 잰다
-        PROPERTY()
-        int64 _passStartMs{ 0 }; ///< 이 바퀴를 시작한 시각
+        PROPERTY( Name = "_activatedMs" )
+        UnixMilliseconds _activated{}; ///< 이 판을 처음 본 시각 — 배포 창을 잰다
+        PROPERTY( Name = "_passStartMs" )
+        UnixMilliseconds _passStart{}; ///< 이 바퀴를 시작한 시각
         PROPERTY()
         uint32 _version{ 0 }; ///< 색인 줄 모양의 판(`ServiceTTLRule::_backfillVersion`)
         PROPERTY()
@@ -77,8 +78,8 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
-    /** @brief 레코드에서 기록 시각(UTC 밀리초)을 읽습니다. 읽지 못하면 false 이고 그 레코드는 지우지 않습니다. */
-    using ServiceTTLTimeFn = bool ( * )( const ServiceRecord& record, int64& outTimeMs );
+    /** @brief 레코드에서 기록 시각(유닉스 시각)을 읽습니다. 읽지 못하면 false 이고 그 레코드는 지우지 않습니다. */
+    using ServiceTTLTimeFn = bool ( * )( const ServiceRecord& record, UnixMilliseconds& outTime );
 
     /**
      * @brief 지울 레코드 @p listErased 와 같은 트랜잭션에 넣을 쓰기를 @p inoutTransaction 에 붙입니다. Ok 가 아니면 쓸기가 그 결과로 멈추고 아무것도 지우지 않습니다.
@@ -131,7 +132,7 @@ namespace sw
          * @param maxDeleteCount 이번 회차에 지우는 레코드 상한
          * @return 읽기나 쓰기가 Unavailable 이면 그 결과입니다. 그 밖에는 Ok 이며 Conflict 로 건너뛴 레코드는 지운 수에 넣지 않습니다.
          */
-        [[nodiscard]] static ServiceStoreResult sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, int64 nowMs, int32 maxScanCount, int32 maxDeleteCount,
+        [[nodiscard]] static ServiceStoreResult sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
                                                        ServiceTTLSweepReport& outReport );
 
         /** @brief 규칙이 쓸 수 있는 모양인지입니다. 기간이 양수이고, 커서 규칙이면 시각 읽기가 있어야 합니다. */
@@ -140,9 +141,9 @@ namespace sw
         bool isSchedulable() const;
 
         /** @brief TTL 색인 키 `<기준 시각 16 진>/<대상>` 을 만듭니다. 대상이 `/` 로 끝나면 접두어 묶음입니다. 음수 시각은 0 으로 둡니다. */
-        static string makeTTLIndexKey( int64 timeMs, string_view target );
+        static string makeTTLIndexKey( UnixMilliseconds time, string_view target );
         /** @brief TTL 색인 키를 기준 시각과 대상으로 나눕니다. 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseTTLIndexKey( string_view indexKey, int64& outTimeMs, string_view& outTarget );
+        [[nodiscard]] static bool parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget );
         /** @brief 백필 진행 표("service_ttl_backfill")입니다. 키는 `<표>/<접두어>` 이다. */
         static const ServiceRecordTable<ServiceTTLBackfillRecord>& getBackfillTable();
 
@@ -155,13 +156,13 @@ namespace sw
 
     private:
         /** @brief 색인 없는 기존 레코드에 색인 줄을 넣습니다(판마다, 배포 창이 지난 바퀴까지). 이번 회차에 @p maxScanCount 개까지 훑고, 진행은 `getBackfillTable` 에 줄과 같은 트랜잭션으로 적는다. */
-        [[nodiscard]] static ServiceStoreResult backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, int64 nowMs, int32 maxScanCount,
+        [[nodiscard]] static ServiceStoreResult backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                                   ServiceTTLSweepReport& inoutReport );
-        [[nodiscard]] static ServiceStoreResult sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, int64 cutoffMs, int32 maxScanCount,
+        [[nodiscard]] static ServiceStoreResult sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
                                                                int32 maxDeleteCount, ServiceTTLSweepReport& outReport );
         /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p outbEntryDone 이 false 입니다. */
         [[nodiscard]] static ServiceStoreResult expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                                     string_view target, int64 cutoffMs, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone );
+                                                                     string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone );
     };
 } // namespace sw
 
@@ -183,10 +184,10 @@ namespace sw
     bool ServiceTTLRecordBackfillSource<TReadTime>::makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const
     {
         (void)connection;
-        int64 timeMs = 0;
-        if ( TReadTime( record, timeMs ) == false )
+        UnixMilliseconds time{};
+        if ( TReadTime( record, time ) == false )
             return false;
-        outIndexKey = ServiceTTLRule::makeTTLIndexKey( timeMs, record._key );
+        outIndexKey = ServiceTTLRule::makeTTLIndexKey( time, record._key );
         return true;
     }
 } // namespace sw

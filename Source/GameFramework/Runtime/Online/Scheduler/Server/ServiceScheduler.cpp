@@ -47,21 +47,21 @@ namespace sw
             }
 
             /** @brief 차지 레코드의 기준 시각입니다 — 시작과 끝 중 늦은 쪽(끝나지 않은 레코드는 시작). */
-            static int64 computeRunTimeMs( const RunRecord& record ) { return record._end > record._start ? record._end.count() : record._start.count(); }
+            static UnixMilliseconds computeRunTime( const RunRecord& record ) { return record._end > record._start ? record._end : record._start; }
 
             /** @brief 차지 레코드를 쓰고 그 기준 시각의 TTL 색인 줄을 함께 넣습니다. 차지 · 끝 쓰기가 모두 이 함수를 지난다 — 끝을 적으면 늦은 줄이 하나 더 생긴다. */
             static void stageRun( ServiceTransaction& inoutTransaction, string_view key, const RunRecord& record, uint64 expectedVersion )
             {
                 inoutTransaction.put( ServiceScheduler::getTable(), key, record, expectedVersion );
-                inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( computeRunTimeMs( record ), key ), ServiceRecord::kAnyVersion );
+                inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( computeRunTime( record ), key ), ServiceRecord::kAnyVersion );
             }
 
-            [[nodiscard]] static bool readRunTimeMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readRunTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 RunRecord run;
                 if ( decode( record, run ) == false )
                     return false;
-                outTimeMs = computeRunTimeMs( run );
+                outTime = computeRunTime( run );
                 return true;
             }
         };
@@ -70,7 +70,7 @@ namespace sw
 
 namespace sw
 {
-    ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, int64 nowMs,
+    ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, UnixMilliseconds now,
                                                                      int64 leaseMs )
     {
         ClaimReport              attempt;
@@ -90,18 +90,18 @@ namespace sw
                 attempt._result = ClaimResult::Finished;
                 return attempt;
             }
-            const int64 leaseEndMs = existing._start.count() + leaseMs;
-            if ( nowMs < leaseEndMs )
+            const UnixMilliseconds leaseEnd = existing._start + leaseMs;
+            if ( now < leaseEnd )
             {
-                attempt._result    = ClaimResult::Busy;
-                attempt._retryAtMs = leaseEndMs;
+                attempt._result  = ClaimResult::Busy;
+                attempt._retryAt = leaseEnd;
                 return attempt;
             }
             expectedVersion = record._version; // 임대가 지났다 — 이어받는다
         }
         ServiceSchedulerInternal::RunRecord claim;
         claim._serverID = serverID;
-        claim._start    = UnixMilliseconds{ nowMs };
+        claim._start    = now;
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, key, claim, expectedVersion );
         ServiceCommitInfo        info;
@@ -114,18 +114,18 @@ namespace sw
         }
         if ( commitResult == ServiceStoreResult::Conflict )
         {
-            attempt._result    = ClaimResult::Busy; // 같은 순간 다른 서버가 차지했다
-            attempt._retryAtMs = nowMs + leaseMs;
+            attempt._result  = ClaimResult::Busy; // 같은 순간 다른 서버가 차지했다
+            attempt._retryAt = now + leaseMs;
         }
         return attempt;
     }
 
-    ServiceStoreResult ServiceScheduler::writeFinish( IServiceStoreConnection& connection, const ScheduledRun& run, uint64 serverID, bool bSucceeded, int64 nowMs )
+    ServiceStoreResult ServiceScheduler::writeFinish( IServiceStoreConnection& connection, const ScheduledRun& run, uint64 serverID, bool bSucceeded, UnixMilliseconds now )
     {
         ServiceSchedulerInternal::RunRecord finished;
         finished._serverID = serverID;
-        finished._start    = UnixMilliseconds{ nowMs };
-        finished._end      = UnixMilliseconds{ nowMs };
+        finished._start    = now;
+        finished._end      = now;
         finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrenceMs.count() ), finished, run._runToken );
@@ -204,18 +204,18 @@ namespace sw
             Job& job = _listJob[jobIndex];
             if ( job._bClaimPending == SW_TRUE )
                 continue;
-            const optional<int64> latest = computeLatestOccurrence( job._definition, nowMs.count() );
+            const optional<int64> latest = computeLatestOccurrence( job._definition, nowMs );
             if ( latest.has_value() == false || *latest <= job._handledOccurrenceMs )
                 continue;
             const int64 occurrenceMs  = *latest;
-            const bool  bWaitingRetry = job._retryOccurrenceMs == occurrenceMs && nowMs.count() < job._retryAtMs;
+            const bool  bWaitingRetry = job._retryOccurrenceMs == occurrenceMs && nowMs < job._retryAt;
             if ( bWaitingRetry )
                 continue;
             job._bClaimPending = SW_TRUE;
-            _store.submit( [jobID = job._definition._jobID, occurrenceMs, serverID = _serverID, now = nowMs.count(), leaseMs = job._definition._leaseMs]( IServiceStoreConnection& connection )
+            _store.submit( [jobID = job._definition._jobID, occurrenceMs, serverID = _serverID, now = nowMs, leaseMs = job._definition._leaseMs]( IServiceStoreConnection& connection )
             { return claimOccurrence( connection, jobID, occurrenceMs, serverID, now, leaseMs ); },
                            [this, jobIndex, occurrenceMs]( const ClaimReport& attempt )
-            { onClaimCompleted( jobIndex, occurrenceMs, attempt._result, attempt._runToken, attempt._retryAtMs ); } );
+            { onClaimCompleted( jobIndex, occurrenceMs, attempt._result, attempt._runToken, attempt._retryAt ); } );
         }
     }
 
@@ -223,8 +223,8 @@ namespace sw
     {
         if ( _store.hasStore() == false )
             return;
-        _store.submit( [run, serverID = _serverID, bSucceeded, nowMs = _lastTickMs.count()]( IServiceStoreConnection& connection )
-        { return writeFinish( connection, run, serverID, bSucceeded, nowMs ); },
+        _store.submit( [run, serverID = _serverID, bSucceeded, now = _lastTickMs]( IServiceStoreConnection& connection )
+        { return writeFinish( connection, run, serverID, bSucceeded, now ); },
                        [jobID = run._jobID]( ServiceStoreResult result, ServiceStoreCompletion completion )
         {
             if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 경고하지 않는다
@@ -232,8 +232,9 @@ namespace sw
         } );
     }
 
-    optional<int64> ServiceScheduler::computeLatestOccurrence( const ScheduleDef& definition, int64 nowMs )
+    optional<int64> ServiceScheduler::computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now )
     {
+        const int64 nowMs = now.count(); // 아래 달력 셈은 정수 나눗셈이다
         if ( nowMs < 0 )
             return nullopt;
         const int64 minuteOffsetMs = static_cast<int64>( definition._minuteOfDay ) * ServiceSchedulerInternal::kMinuteMs;
@@ -300,7 +301,7 @@ namespace sw
         return s_table;
     }
 
-    void ServiceScheduler::onClaimCompleted( size_t jobIndex, int64 occurrenceMs, ClaimResult serviceResult, uint64 runToken, int64 retryAtMs )
+    void ServiceScheduler::onClaimCompleted( size_t jobIndex, int64 occurrenceMs, ClaimResult serviceResult, uint64 runToken, UnixMilliseconds retryAt )
     {
         if ( jobIndex >= _listJob.size() )
             return; // 종료한 뒤에 회수한 일
@@ -328,13 +329,13 @@ namespace sw
             case ClaimResult::Busy:
             {
                 job._retryOccurrenceMs = occurrenceMs;
-                job._retryAtMs         = retryAtMs;
+                job._retryAt           = retryAt;
                 break;
             }
             case ClaimResult::Retry:
             {
                 job._retryOccurrenceMs = occurrenceMs;
-                job._retryAtMs         = ( _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ) ).count(); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
+                job._retryAt           = _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
                 break;
             }
         }

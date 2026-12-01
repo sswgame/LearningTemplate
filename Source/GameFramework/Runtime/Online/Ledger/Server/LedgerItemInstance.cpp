@@ -25,7 +25,7 @@ namespace sw
 
             /** @brief 아이템 하나를 옮기는 원장 요청입니다. @p assetID 가 원장 규칙 밖이면 비어 있습니다. */
             static optional<LedgerTransferRequest> makeTransfer( const LedgerHolder& from, const LedgerHolder& to, string_view assetID, string_view journalKey,
-                                                                 string_view reason, int64 nowMs )
+                                                                 string_view reason, UnixMilliseconds now )
             {
                 const optional<LedgerAssetID> parsed = LedgerAssetID::tryParse( assetID );
                 if ( parsed.has_value() == false )
@@ -33,7 +33,7 @@ namespace sw
                 LedgerTransferRequest request;
                 request._journalKey = string( journalKey );
                 request._reason     = string( reason );
-                request._time       = UnixMilliseconds{ nowMs };
+                request._time       = now;
                 request._actorKind  = LedgerActorKind::System;
                 request.addPosting( from, to, *parsed, 1 );
                 return request;
@@ -91,7 +91,7 @@ namespace sw
     }
 
     LedgerResult LedgerItemInstance::stageCreate( IServiceStoreConnection& connection, const LedgerHolder& ownerHolder, const LedgerItemState& state, string_view journalKey,
-                                                  string_view reason, int64 nowMs, ServiceTransaction& inoutTransaction )
+                                                  string_view reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction )
     {
         if ( isValidState( state ) == false )
             return LedgerResult::Invalid;
@@ -104,7 +104,7 @@ namespace sw
         vector<uint8> probe; // 원장 이동을 붙이기 전에 상태를 표 형식으로 쓸 수 있는지 본다
         if ( getStateTable().encode( state, probe ) == false )
             return LedgerResult::Invalid;
-        const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( LedgerHolder::makeMint(), ownerHolder, state._assetID, journalKey, reason, nowMs );
+        const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( LedgerHolder::makeMint(), ownerHolder, state._assetID, journalKey, reason, now );
         if ( request.has_value() == false )
             return LedgerResult::Invalid;
         LedgerTransferResult result;
@@ -116,7 +116,7 @@ namespace sw
     }
 
     LedgerResult LedgerItemInstance::stageDestroy( IServiceStoreConnection& connection, const LedgerHolder& ownerHolder, string_view assetID, string_view journalKey,
-                                                   string_view reason, int64 nowMs, ServiceTransaction& inoutTransaction )
+                                                   string_view reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction )
     {
         if ( isInstanceAssetID( assetID ) == false )
             return LedgerResult::Invalid;
@@ -125,7 +125,7 @@ namespace sw
         const ServiceStoreResult read    = readState( connection, assetID, state, version );
         if ( read != ServiceStoreResult::Ok )
             return read == ServiceStoreResult::Unavailable ? LedgerResult::Unavailable : LedgerResult::Invalid;
-        const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( ownerHolder, LedgerHolder::makeSink(), assetID, journalKey, reason, nowMs );
+        const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( ownerHolder, LedgerHolder::makeSink(), assetID, journalKey, reason, now );
         if ( request.has_value() == false )
             return LedgerResult::Invalid;
         LedgerTransferResult result;

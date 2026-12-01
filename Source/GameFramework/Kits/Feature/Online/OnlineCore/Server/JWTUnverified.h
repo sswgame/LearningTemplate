@@ -42,18 +42,18 @@ namespace sw
     {
         /**
          * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p listAudience 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
-         * @details 시각은 밀리초, @p clockSkewMs 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
+         * @details @p clockSkewMs 는 exp · iat 양쪽의 허용 오차(밀리초)다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
          */
-        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, int64 nowMs, int64 clockSkewMs )
+        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, int64 clockSkewMs )
         {
-            return JWTClaimRule{ issuer, &listAudience, nowMs, clockSkewMs, SW_TRUE };
+            return JWTClaimRule{ issuer, &listAudience, now, clockSkewMs, SW_TRUE };
         }
         /** @brief 서명만 확인합니다. 신뢰가 서명 키 자체에서 오고 시각 · 발급자 클레임이 없는 JWS(애플 x5c 서명 거래, 테스트의 가짜 상대가 받는 단언)에만 쓴다. */
-        static JWTClaimRule makeSignatureOnly() { return JWTClaimRule{ string_view{}, nullptr, 0, 0, SW_FALSE }; }
+        static JWTClaimRule makeSignatureOnly() { return JWTClaimRule{ string_view{}, nullptr, UnixMilliseconds{}, 0, SW_FALSE }; }
 
         string_view           _issuer;
         const vector<string>* _pListAudience;
-        int64                 _nowMs;
+        UnixMilliseconds      _now;
         int64                 _clockSkewMs;
         uint8                 _bCheckClaims;
     };
@@ -85,8 +85,8 @@ namespace sw
         bool hasClaim( string_view claim ) const;
         /** @brief 본문의 정수 클레임을 읽습니다. 없거나 숫자가 아니거나 소수이거나 ±2^53 밖이면 false 를 반환합니다(int64 로 옮길 수 없는 값을 받지 않는다). */
         [[nodiscard]] bool findInteger( string_view claim, int64& outValue ) const;
-        /** @brief 시각 클레임(NumericDate, 초 · 소수 허용)을 밀리초로 읽습니다. 없거나 숫자가 아니거나 밀리초가 ±2^53 밖이면 false 를 반환합니다. */
-        [[nodiscard]] bool findNumericDateMs( string_view claim, int64& outMs ) const;
+        /** @brief 시각 클레임(NumericDate, 초 · 소수 허용)을 유닉스 시각으로 읽습니다. 없거나 숫자가 아니거나 밀리초가 ±2^53 밖이면 false 를 반환합니다. */
+        [[nodiscard]] bool findNumericDateMs( string_view claim, UnixMilliseconds& outTime ) const;
         /** @brief `aud` 가 @p audience 와 같거나 그것을 담은 배열이면 true 입니다. */
         bool hasAudience( string_view audience ) const;
 

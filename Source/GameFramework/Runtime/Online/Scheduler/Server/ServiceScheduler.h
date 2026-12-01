@@ -134,8 +134,8 @@ namespace sw
         /** @brief 저장소에 요청해 아직 회수하지 않은 작업의 수입니다. */
         int32 getPendingJobCount() const { return _store.getOpenCount(); }
 
-        /** @brief @p nowMs 직전(포함)의 회차 시각입니다(테스트 · 표시). 없으면 없음입니다. */
-        static optional<int64>                                     computeLatestOccurrence( const ScheduleDef& definition, int64 nowMs );
+        /** @brief @p now 직전(포함)의 회차 시각(유닉스 밀리초)입니다(테스트 · 표시). 없으면 없음입니다. */
+        static optional<int64>                                     computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now );
         static bool                                                isValidDefinition( const ScheduleDef& definition );
         static const ServiceRecordTable<ServiceScheduleRunRecord>& getTable(); ///< "service_schedule"
         /**
@@ -162,8 +162,8 @@ namespace sw
             ScheduleDef          _definition{};
             ScheduledJobFunction _function{};
             int64                _handledOccurrenceMs{ constant::invalid_index::kInt64 }; ///< 이 서버가 돌았거나 끝난 것을 본 마지막 회차
-            int64                _retryOccurrenceMs{ constant::invalid_index::kInt64 };   ///< `_retryAtMs` 가 가리키는 회차
-            int64                _retryAtMs{ 0 };
+            int64                _retryOccurrenceMs{ constant::invalid_index::kInt64 };   ///< `_retryAt` 가 가리키는 회차
+            UnixMilliseconds     _retryAt{};
             ExponentialBackoff   _retryBackoff{ ExponentialBackoff::createWithRandomSeed( kFirstRetryDelay ) }; ///< 저장소에 닿지 못할 때의 간격
             uint8                _bClaimPending{ SW_FALSE };
         };
@@ -171,16 +171,16 @@ namespace sw
         /** @brief 차지 일이 완료로 넘기는 값입니다. */
         struct ClaimReport
         {
-            uint64      _runToken{ 0 };
-            int64       _retryAtMs{ 0 }; ///< Busy 일 때만 — 다른 서버의 임대가 끝나는 시각이다
-            ClaimResult _result{ ClaimResult::Retry };
+            uint64           _runToken{ 0 };
+            UnixMilliseconds _retryAt{}; ///< Busy 일 때만 — 다른 서버의 임대가 끝나는 시각이다
+            ClaimResult      _result{ ClaimResult::Retry };
         };
 
         /** @brief 회차 하나를 차지해 봅니다(저장소 스레드). */
-        static ClaimReport claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, int64 nowMs, int64 leaseMs );
+        static ClaimReport claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, UnixMilliseconds now, int64 leaseMs );
         /** @brief 차지한 회차의 끝을 적습니다(저장소 스레드, 버전 조건 — 이어받긴 레코드는 건드리지 않는다). */
-        static ServiceStoreResult writeFinish( IServiceStoreConnection& connection, const ScheduledRun& run, uint64 serverID, bool bSucceeded, int64 nowMs );
-        void                      onClaimCompleted( size_t jobIndex, int64 occurrenceMs, ClaimResult result, uint64 runToken, int64 retryAtMs );
+        static ServiceStoreResult writeFinish( IServiceStoreConnection& connection, const ScheduledRun& run, uint64 serverID, bool bSucceeded, UnixMilliseconds now );
+        void                      onClaimCompleted( size_t jobIndex, int64 occurrenceMs, ClaimResult result, uint64 runToken, UnixMilliseconds retryAt );
 
     private:
         vector<Job>         _listJob;

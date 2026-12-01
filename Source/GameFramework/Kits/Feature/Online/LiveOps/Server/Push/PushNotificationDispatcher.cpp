@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 토픽 알림 표 키 `<…>/<창 끝 16진>/<16진 꼬리>` 에서 창 끝을 읽습니다(보존 쓸기). 모양이 다르면 false 이고 지우지 않습니다. */
-            [[nodiscard]] static bool readClaimWindowEndMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readClaimWindowEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 const size_t  width       = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
                 const string& key         = record._key;
@@ -74,7 +74,7 @@ namespace sw
                 if ( key.size() < 2 * width + 3 || key[key.size() - width - 1] != '/' || key[key.size() - 2 * width - 2] != '/' ||
                      ServiceKeyUtil::parseHex64( string_view( key ).substr( key.size() - 2 * width - 1, width ), windowEndMs ) == false )
                     return false;
-                outTimeMs = static_cast<int64>( windowEndMs );
+                outTime = UnixMilliseconds{ static_cast<int64>( windowEndMs ) };
                 return true;
             }
 

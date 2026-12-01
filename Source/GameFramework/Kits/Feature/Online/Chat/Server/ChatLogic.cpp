@@ -56,7 +56,7 @@ namespace sw
                 return s_table;
             }
 
-            static int64 getDayEndMs( int64 sentMs ) { return ( MathUtil::max<int64>( 0, sentMs ) / kIndexDayMs + 1 ) * kIndexDayMs; }
+            static UnixMilliseconds getDayEnd( UnixMilliseconds sent ) { return UnixMilliseconds{ ( MathUtil::max<int64>( 0, sent.count() ) / kIndexDayMs + 1 ) * kIndexDayMs }; }
 
             static string makeSenderPrefix( AccountID senderID )
             {
@@ -72,29 +72,29 @@ namespace sw
                 return string( key.view() );
             }
 
-            static string makeSenderIndexKey( AccountID senderID, int64 sentMs ) { return ServiceTTLRule::makeTTLIndexKey( getDayEndMs( sentMs ), makeSenderPrefix( senderID ) ); }
+            static string makeSenderIndexKey( AccountID senderID, UnixMilliseconds sent ) { return ServiceTTLRule::makeTTLIndexKey( getDayEnd( sent ), makeSenderPrefix( senderID ) ); }
 
             /** @brief 보낸 사람 색인 키에서 보낸 시각을 읽습니다(TTL 쓸기 · 탈퇴 정리). */
-            [[nodiscard]] static bool readSenderTimeMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readSenderTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 const size_t width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
                 uint64       sentMs = 0;
                 if ( record._key.size() < width * 2 + 2 || ServiceKeyUtil::parseHex64( string_view( record._key ).substr( width + 1, width ), sentMs ) == false )
                     return false;
-                outTimeMs = static_cast<int64>( sentMs );
+                outTime = UnixMilliseconds{ static_cast<int64>( sentMs ) };
                 return true;
             }
 
             /** @brief 채널 · 날짜의 TTL 색인 키입니다. 시각은 날짜의 끝이라 그 줄이 기간을 넘기면 그 날짜의 기록이 모두 기간을 넘겼다. */
-            static string makeGroupIndexKey( string_view channelID, int64 sentMs )
+            static string makeGroupIndexKey( string_view channelID, UnixMilliseconds sent )
             {
                 string target{ channelID };
                 target.push_back( '/' );
-                return ServiceTTLRule::makeTTLIndexKey( getDayEndMs( sentMs ), target );
+                return ServiceTTLRule::makeTTLIndexKey( getDayEnd( sent ), target );
             }
 
             /** @brief 기록 키 `<채널>/<보낸 시각 16진>.<서버>.<순번>` 에서 보낸 시각을 읽습니다. */
-            [[nodiscard]] static bool readHistoryTimeMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readHistoryTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 const size_t slash  = record._key.rfind( '/' );
                 const size_t width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
@@ -102,7 +102,7 @@ namespace sw
                 if ( slash == string::npos || record._key.size() < slash + 1 + width ||
                      ServiceKeyUtil::parseHex64( string_view( record._key ).substr( slash + 1, width ), sentMs ) == false )
                     return false;
-                outTimeMs = static_cast<int64>( sentMs );
+                outTime = UnixMilliseconds{ static_cast<int64>( sentMs ) };
                 return true;
             }
 
@@ -183,7 +183,7 @@ namespace sw
                     if ( message._senderID == kInvalidAccountID )
                         continue; // 시스템 메시지다
                     transaction.put( ChatLogicInternal::getSenderTable(), ChatLogicInternal::makeSenderKey( message._senderID, message._sent.count(), historyKey ) );
-                    const string senderIndexKey = ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent.count() );
+                    const string senderIndexKey = ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent );
                     VectorUtil::addUnique( listSenderIndexKey, senderIndexKey );
                 }
                 for ( const string& senderIndexKey : listSenderIndexKey )
@@ -278,10 +278,10 @@ namespace sw
             [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override
             {
                 (void)connection;
-                int64 sentMs = 0;
-                if ( ChatLogicInternal::readHistoryTimeMs( record, sentMs ) == false )
+                UnixMilliseconds sent{};
+                if ( ChatLogicInternal::readHistoryTimeMs( record, sent ) == false )
                     return false;
-                outIndexKey = ChatLogicInternal::makeGroupIndexKey( string_view( record._key ).substr( 0, record._key.rfind( '/' ) ), sentMs );
+                outIndexKey = ChatLogicInternal::makeGroupIndexKey( string_view( record._key ).substr( 0, record._key.rfind( '/' ) ), sent );
                 return true;
             }
         };
@@ -308,7 +308,7 @@ namespace sw
         , _reportSequence{ 0 }
         , _store{}
         , _uniqueIndexedGroupKeys{}
-        , _indexedDayEndMs{ 0 }
+        , _indexedDayEnd{}
         , _bHistoryWriting{ SW_FALSE }
     {
     }
@@ -796,11 +796,11 @@ namespace sw
         const bool bNothingToFlush = _store.hasStore() == false || _bHistoryWriting == SW_TRUE || _listHistoryQueue.empty();
         if ( bNothingToFlush )
             return;
-        const int64 dayEndMs = ChatLogicInternal::getDayEndMs( nowMs.count() );
-        if ( dayEndMs != _indexedDayEndMs )
+        const UnixMilliseconds dayEnd = ChatLogicInternal::getDayEnd( nowMs );
+        if ( dayEnd != _indexedDayEnd )
         {
             _uniqueIndexedGroupKeys.clear(); // 지난 날짜의 줄은 이미 넣었다. 늦게 온 지난 날짜 기록은 줄을 다시 넣어도 된다(덮어쓴다)
-            _indexedDayEndMs = dayEndMs;
+            _indexedDayEnd = dayEnd;
         }
         // 기록 하나는 쓰기 둘(기록 · 보낸 사람 색인), 이 서버가 아직 넣지 않은 채널 · 날짜는 색인 줄 하나, 묶음 안의 보낸 사람 · 날짜마다 그 TTL 색인 줄 하나가 더 든다.
         // 합이 트랜잭션 상한을 넘지 않게 자른다.
@@ -810,9 +810,9 @@ namespace sw
         while ( takeCount < _listHistoryQueue.size() && takeCount < static_cast<size_t>( _settings._historyFlushMax ) )
         {
             const ChatMessage& message    = _listHistoryQueue[takeCount];
-            const string       indexKey   = ChatLogicInternal::makeGroupIndexKey( message._channelID, message._sent.count() );
+            const string       indexKey   = ChatLogicInternal::makeGroupIndexKey( message._channelID, message._sent );
             const bool         bNewGroup  = _uniqueIndexedGroupKeys.count( indexKey ) == 0 && VectorUtil::contains( listIndexKey, indexKey ) == false;
-            const string       senderKey  = message._senderID == kInvalidAccountID ? string() : ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent.count() );
+            const string       senderKey  = message._senderID == kInvalidAccountID ? string() : ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent );
             const bool         bNewSender = senderKey.empty() == false && VectorUtil::contains( listSenderIndexKey, senderKey ) == false;
             const size_t       writeCount = ( takeCount + 1 ) * 2 + listIndexKey.size() + listSenderIndexKey.size() + ( bNewGroup ? 1 : 0 ) + ( bNewSender ? 1 : 0 );
             if ( writeCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
@@ -883,12 +883,12 @@ namespace sw
             for ( const ServiceRecord& record : listSender )
             {
                 transaction.erase( Internal::getSenderTable(), record._key, record._version );
-                int64 sentMs = 0;
-                if ( record._key.size() <= prefix.size() + width + 1 || Internal::readSenderTimeMs( record, sentMs ) == false )
+                UnixMilliseconds sent{};
+                if ( record._key.size() <= prefix.size() + width + 1 || Internal::readSenderTimeMs( record, sent ) == false )
                     continue; // 깨진 색인 줄이다 — 지우기만 한다
                 const string historyKey = record._key.substr( prefix.size() + width + 1 );
                 transaction.erase( Internal::getHistoryTable(), historyKey );
-                const string senderIndexKey = Internal::makeSenderIndexKey( accountID, sentMs );
+                const string senderIndexKey = Internal::makeSenderIndexKey( accountID, sent );
                 if ( VectorUtil::contains( listSenderIndexKey, senderIndexKey ) == false )
                 {
                     transaction.erase( Internal::getSenderIndexTable(), senderIndexKey );

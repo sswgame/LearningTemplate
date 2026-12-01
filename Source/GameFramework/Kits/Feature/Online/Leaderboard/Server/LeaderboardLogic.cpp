@@ -110,44 +110,44 @@ namespace sw
             }
 
             /**
-             * @brief 기간 @p periodID 의 점수가 더 쓰이지 않게 되는 시각입니다(TTL 색인의 기준 시각). 0 이면 지우지 않습니다.
+             * @brief 기간 @p periodID 의 점수가 더 쓰이지 않게 되는 시각입니다(TTL 색인의 기준 시각). 비면 지우지 않습니다.
              * @details 일간 · 주간은 다음 초기화(기간 id 가 기간 시작 시각이다), 시즌은 시즌 끝 + 정산 창이다 — 정산이 점수를 모두 읽은 뒤에야 지운다.
              */
-            static int64 computeScoreExpiryBaseMs( const LeaderboardDef& definition, uint64 periodID )
+            static optional<UnixMilliseconds> computeScoreExpiryBase( const LeaderboardDef& definition, uint64 periodID )
             {
                 switch ( definition._reset )
                 {
                     case LeaderboardReset::Daily:
                     {
-                        return static_cast<int64>( periodID ) + kDayMs;
+                        return UnixMilliseconds{ static_cast<int64>( periodID ) } + kDayMs;
                     }
                     case LeaderboardReset::Weekly:
                     {
-                        return static_cast<int64>( periodID ) + kWeekMs;
+                        return UnixMilliseconds{ static_cast<int64>( periodID ) } + kWeekMs;
                     }
                     case LeaderboardReset::Season:
                     {
                         for ( const LeaderboardSeason& season : definition._listSeason )
                         {
                             if ( season._seasonID == periodID )
-                                return season._end.count() + kSettlementWindowMs;
+                                return season._end + kSettlementWindowMs;
                         }
-                        return 0;
+                        return nullopt;
                     }
                     default:
                     {
-                        return 0; // 초기화 없는 보드의 점수는 지우지 않는다
+                        return nullopt; // 초기화 없는 보드의 점수는 지우지 않는다
                     }
                 }
             }
 
             /** @brief 점수 값의 갱신 시각을 읽습니다(보존 쓸기). 기간 끝보다 늦을 수 없으므로 색인 줄이 기간을 넘기면 레코드도 넘긴다. */
-            [[nodiscard]] static bool readScoreTimeMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readScoreTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 LeaderboardValueRecord value;
                 if ( getScoreTable().decode( record, value ) == false )
                     return false;
-                outTimeMs = value._updated.count();
+                outTime = value._updated;
                 return true;
             }
 
@@ -383,20 +383,20 @@ namespace sw
                 }
                 if ( pBoard == nullptr )
                     return false;
-                int64 baseMs = 0;
+                optional<UnixMilliseconds> base;
                 if ( _kind == Kind::Score )
-                    baseMs = LeaderboardLogicInternal::computeScoreExpiryBaseMs( *pBoard, periodID );
+                    base = LeaderboardLogicInternal::computeScoreExpiryBase( *pBoard, periodID );
                 else
                 {
                     for ( const LeaderboardSeason& season : pBoard->_listSeason )
                     {
                         if ( season._seasonID == periodID )
-                            baseMs = season._end.count() + LeaderboardLogicInternal::kSettlementWindowMs; // 쓰는 쪽(`stageSeasonResult`)과 같은 시각이다
+                            base = season._end + LeaderboardLogicInternal::kSettlementWindowMs; // 쓰는 쪽(`stageSeasonResult`)과 같은 시각이다
                     }
                 }
-                if ( baseMs <= 0 )
+                if ( base.has_value() == false )
                     return false;
-                outIndexKey = ServiceTTLRule::makeTTLIndexKey( baseMs, key );
+                outIndexKey = ServiceTTLRule::makeTTLIndexKey( *base, key );
                 return true;
             }
 
@@ -418,8 +418,8 @@ namespace sw
         UnixMilliseconds                                  _nowMs{ 0 };
         LeaderboardUpdate                                 _update{ LeaderboardUpdate::Best };
         LeaderboardOrder                                  _order{ LeaderboardOrder::Descending };
-        NetIdempotencyKey                                 _idempotencyKey{};  ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
-        int64                                             _expiryBaseMs{ 0 }; ///< 0 이 아니면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
+        NetIdempotencyKey                                 _idempotencyKey{}; ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
+        optional<UnixMilliseconds>                        _expiryBase{};     ///< 있으면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
     };
 
     namespace
@@ -504,8 +504,8 @@ namespace sw
                     }
                     ServiceTransaction transaction;
                     transaction.put( *input._pTable, input._key, Internal::encodeScore( write._finalValue, input._nowMs, input._displayName ), record._version );
-                    if ( readResult == ServiceStoreResult::NotFound && input._expiryBaseMs > 0 ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
-                        transaction.put( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( input._expiryBaseMs, input._key ),
+                    if ( readResult == ServiceStoreResult::NotFound && input._expiryBase.has_value() ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
+                        transaction.put( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *input._expiryBase, input._key ),
                                                 ServiceRecord::kAnyVersion );
                     ServiceStoreResult committed = ServiceStoreResult::Ok;
                     if ( bRecorded )
@@ -814,7 +814,7 @@ namespace sw
                 if ( read != ServiceStoreResult::NotFound )
                     return false;
                 inoutTransaction.put( Internal::getSeasonResultTable(), key, LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
-                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end.count() + Internal::kSettlementWindowMs, key ),
+                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindowMs, key ),
                                       ServiceRecord::kAnyVersion ); // 정산 창이 닫힌 뒤부터 잰다 - 창 안에서는 이 결과가 다시 돌기의 멱등이다
                 const LeaderboardRewardTier* pTier = findTier( season, rank );
                 if ( pTier == nullptr )
@@ -982,8 +982,8 @@ namespace sw
             keyBuilder.appendFormat( "%#%#", Internal::makeScorePrefix( board._boardID, periodID ), accountHex );
             const string key( keyBuilder.view() );
             transaction.erase( Internal::getScoreTable(), key );
-            if ( const int64 expiryBaseMs = Internal::computeScoreExpiryBaseMs( board, periodID ); expiryBaseMs > 0 )
-                transaction.erase( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expiryBaseMs, key ) );
+            if ( const optional<UnixMilliseconds> expiryBase = Internal::computeScoreExpiryBase( board, periodID ); expiryBase.has_value() )
+                transaction.erase( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key ) );
             return flush();
         };
         for ( const LeaderboardDef& board : _boardCatalog.getAll() )
@@ -1011,7 +1011,7 @@ namespace sw
                             break;
                         const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
                         transaction.erase( Internal::getSeasonResultTable(), resultKey );
-                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end.count() + Internal::kSettlementWindowMs, resultKey ) );
+                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindowMs, resultKey ) );
                         erased = flush();
                     }
                     break;
@@ -1038,13 +1038,13 @@ namespace sw
             case LeaderboardReset::Daily:
             {
                 schedule._kind                     = ScheduleKind::Daily;
-                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs.count() );
+                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
                 return occurrenceMs.has_value() ? static_cast<uint64>( *occurrenceMs ) : uint64{ 0 };
             }
             case LeaderboardReset::Weekly:
             {
                 schedule._kind                     = ScheduleKind::Weekly;
-                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs.count() );
+                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
                 return occurrenceMs.has_value() ? static_cast<uint64>( *occurrenceMs ) : uint64{ 0 };
             }
             case LeaderboardReset::Season:
@@ -1103,7 +1103,7 @@ namespace sw
         input._update         = pBoard->_update;
         input._order          = pBoard->_order;
         input._idempotencyKey = idempotencyKey;
-        input._expiryBaseMs   = LeaderboardLogicInternal::computeScoreExpiryBaseMs( *pBoard, periodID );
+        input._expiryBase     = LeaderboardLogicInternal::computeScoreExpiryBase( *pBoard, periodID );
         submitWrite( input, pBoard->_boardID, accountID, periodID, requestTag, LeaderboardOperation::Submit );
     }
 

@@ -84,11 +84,13 @@ namespace
         }
     };
 
-    bool readLeadingTime( const ServiceRecord& record, int64& outTimeMs )
+    bool readLeadingTime( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
         if ( ServiceStoreTestAccess::getBytes( record ).size() < sizeof( int64 ) )
             return false;
-        Memory::copy( &outTimeMs, ServiceStoreTestAccess::getBytes( record ).data(), sizeof( int64 ) );
+        int64 timeMs = 0;
+        Memory::copy( &timeMs, ServiceStoreTestAccess::getBytes( record ).data(), sizeof( int64 ) );
+        outTime = UnixMilliseconds{ timeMs };
         return true;
     }
 
@@ -123,7 +125,7 @@ namespace
         void putIndex( int64 timeMs, string_view target )
         {
             ServiceTransaction transaction;
-            transaction.put( _ttlIndexTable, ServiceTTLRule::makeTTLIndexKey( timeMs, target ), ServiceRecord::kAnyVersion );
+            transaction.put( _ttlIndexTable, ServiceTTLRule::makeTTLIndexKey( UnixMilliseconds{ timeMs }, target ), ServiceRecord::kAnyVersion );
             SW_REQUIRE_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
@@ -141,11 +143,11 @@ namespace
 /** @brief [ServiceSchedulerTest] 일일 회차: 오늘 시각이 지났으면 오늘, 아직이면 어제다 */
 SW_TEST_CASE( ServiceSchedulerTest, DailyOccurrence )
 {
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 60 ), kNowMs ) == kDayStart + 60 * kMinuteMs );
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 23 * 60 ), kNowMs ) == kDayStart - kDayMs + 23 * 60 * kMinuteMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 60 ), UnixMilliseconds{ kNowMs } ) == kDayStart + 60 * kMinuteMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 23 * 60 ), UnixMilliseconds{ kNowMs } ) == kDayStart - kDayMs + 23 * 60 * kMinuteMs );
     const int64 exactMs = kDayStart + 22 * 60 * kMinuteMs;
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 22 * 60 ), exactMs ) == exactMs ); // 정각은 그 회차다
-    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( makeDaily(), -1 ).has_value() );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 22 * 60 ), UnixMilliseconds{ exactMs } ) == exactMs ); // 정각은 그 회차다
+    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( makeDaily(), UnixMilliseconds{ -1 } ).has_value() );
 }
 
 /** @brief [ServiceSchedulerTest] 주간 회차: 요일은 월요일 0 이고, 오늘이 그 요일이어도 시각 전이면 지난주다 */
@@ -156,14 +158,14 @@ SW_TEST_CASE( ServiceSchedulerTest, WeeklyOccurrence )
     weekly._kind  = ScheduleKind::Weekly;
 
     weekly._dayOfWeek = 0; // 월요일 - 어제다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, kNowMs ) == kDayStart - kDayMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart - kDayMs );
     weekly._dayOfWeek = 1; // 화요일 - 오늘이다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, kNowMs ) == kDayStart );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart );
     weekly._minuteOfDay = 23 * 60; // 오늘 저녁 전이다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, kNowMs ) == kDayStart - 7 * kDayMs + 23 * 60 * kMinuteMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart - 7 * kDayMs + 23 * 60 * kMinuteMs );
     weekly._minuteOfDay = 0;
     weekly._dayOfWeek   = 2; // 수요일 - 지난주다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, kNowMs ) == kDayStart - 6 * kDayMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart - 6 * kDayMs );
 }
 
 /** @brief [ServiceSchedulerTest] 기간은 [시작, 끝) 안에서 시작 시각 하나이고, 간격은 UTC 0 기준 배수다 */
@@ -174,15 +176,15 @@ SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
     window._kind        = ScheduleKind::Window;
     window._windowStart = UnixMilliseconds{ kNowMs - 10 };
     window._windowEnd   = UnixMilliseconds{ kNowMs + 10 };
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, kNowMs ) == window._windowStart.count() );
-    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowEnd.count() ).has_value() );
-    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowStart.count() - 1 ).has_value() );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, UnixMilliseconds{ kNowMs } ) == window._windowStart.count() );
+    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowEnd ).has_value() );
+    SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowStart - 1 ).has_value() );
 
     ScheduleDef interval;
     interval._jobID      = "interval.sweep";
     interval._kind       = ScheduleKind::Interval;
     interval._intervalMs = 10 * kMinuteMs;
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( interval, kNowMs ) == ( kNowMs / interval._intervalMs ) * interval._intervalMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( interval, UnixMilliseconds{ kNowMs } ) == ( kNowMs / interval._intervalMs ) * interval._intervalMs );
 }
 
 /** @brief [ServiceSchedulerTest] 일정 검사: 작업 id 글자 · 시각 범위 · 요일 · 기간 · 간격 상한. 틀리면 등록하지 않는다 */
@@ -336,9 +338,9 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
 
     ServiceTTLRule        rule = ServiceScheduler::makeRunTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 500, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceScheduler::getTable() ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( ServiceScheduler::getTable() ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "service_schedule_expiry" ) ) ); // 차지 줄 · 끝 줄 둘 다 지웠다
 
@@ -370,7 +372,7 @@ SW_TEST_CASE( ServiceTTLTest, DeletesOnlyExpired )
 
     ServiceTTLRule        rule = rig.makeRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 4, report._scannedCount );
     SW_EXPECT_EQUAL( SW_TRUE, report._bWrapped );
@@ -388,15 +390,15 @@ SW_TEST_CASE( ServiceTTLTest, LimitsResumeFromCursor )
     }
     ServiceTTLRule        rule = rig.makeRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 2, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 2, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 2, rig.count() );
     SW_EXPECT_EQUAL( string( "b" ), rule._cursor );
 
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 1, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 1, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._scannedCount );
     SW_EXPECT_EQUAL( 1, rig.count() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig.count() );
 }
 
@@ -408,10 +410,10 @@ SW_TEST_CASE( ServiceTTLTest, FailedCommitDoesNotSkipRecords )
     ServiceTTLRule        rule = rig.makeRule();
     ServiceTTLSweepReport report;
     rig._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Unavailable );
+    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( 1, rig.count() );
 
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 0, rig.count() );
 }
@@ -422,10 +424,10 @@ SW_TEST_CASE( ServiceTTLTest, InvalidRuleIsRefused )
     TTLFixture            rig;
     ServiceTTLRule        rule = rig.makeRule( 0 );
     ServiceTTLSweepReport report;
-    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Invalid );
     rule              = rig.makeRule();
     rule._pfnReadTime = nullptr;
-    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Invalid );
 }
 
 /** @brief [ServiceTTLTest] TTL 색인: 기간이 지난 줄까지만 읽고, 대상이 없거나 다시 써서 늦춰졌으면 색인 줄만 지운다 */
@@ -443,7 +445,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexExpiresByRange )
 
     ServiceTTLRule        rule = rig.makeIndexRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 3, report._scannedCount ); // 기간 안의 줄에서 멈춘다
     SW_EXPECT_EQUAL( 2, rig.count() );
@@ -469,7 +471,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupExpiresPrefix )
 
     ServiceTTLRule        rule = rig.makeIndexRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 1000, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 100, report._deletedCount );
     SW_EXPECT_EQUAL( 2, rig.count() );
     SW_EXPECT_EQUAL( 0, rig.countIndex() );
@@ -488,10 +490,10 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
     rig.putIndex( kNowMs - 2000, "ch/" );
     ServiceTTLRule        rule = rig.makeIndexRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 10, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 10, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 63, report._deletedCount ); // 한 쪽(쓰기 상한 - 색인 줄)을 지운 뒤 상한에 닿았다
     SW_EXPECT_EQUAL( 1, rig.countIndex() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 1000, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig.count() );
     SW_EXPECT_EQUAL( 0, rig.countIndex() );
 }
@@ -508,26 +510,26 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillsLegacyRecordsOnce )
     rule._backfillVersion = 0;
 
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 2, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 2, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 훑기 상한까지만 - 진행은 저장소에 남는다
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceTTLRule::getBackfillTable() ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 이어서 c 만
     SW_EXPECT_EQUAL( 0, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig.count() );
     SW_EXPECT_EQUAL( 1, rig.countIndex() );
 
     rig.put( "d", kNowMs - 5000 ); // 백필이 끝난 뒤 색인 없이 쓴 레코드는 다시 훑지 않는다 - 색인은 쓰는 쪽이 넣는다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount );
     SW_EXPECT_EQUAL( 2, rig.count() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // c 는 색인으로 지운다
     SW_EXPECT_EQUAL( 1, rig.count() );
 
     rule._backfillVersion = 1; // 쓰는 쪽의 줄 모양이 바뀌었다 - 새 판은 처음부터 다시 훑어 d 를 줍는다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 0, rig.count() );
@@ -544,17 +546,17 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
     rule._backfillRolloutMs = 10000;
 
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 0, rig.count() );
     rig.put( "b", kNowMs - 5000 ); // 옛 판 서버가 배포 창 안에서 색인 줄 없이 썼다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 5000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 5000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 창 안의 다음 바퀴가 줍는다
     SW_EXPECT_EQUAL( 0, rig.count() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 20000, 100, 100, report ) == ServiceStoreResult::Ok ); // 창이 지난 뒤 마지막 바퀴를 시작한다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 30000, 100, 100, report ) == ServiceStoreResult::Ok ); // 마지막 바퀴가 끝나 판을 닫는다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 20000 }, 100, 100, report ) == ServiceStoreResult::Ok ); // 창이 지난 뒤 마지막 바퀴를 시작한다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 30000 }, 100, 100, report ) == ServiceStoreResult::Ok ); // 마지막 바퀴가 끝나 판을 닫는다
     rig.put( "c", kNowMs - 5000 );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 40000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 40000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount ); // 판이 끝났다 - 창 뒤의 색인 없는 쓰기는 없다(옛 판 서버가 모두 내려갔다)
     SW_EXPECT_EQUAL( 1, rig.count() );
 }
