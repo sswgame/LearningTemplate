@@ -274,15 +274,13 @@ namespace sw::editor
 
     ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
     {
-        // 새로 받아들인 소켓 파일(@p path)이면 그것을, 다시 읽기(Load 단추)면 경로 칸(처음은 팩 데이터의 소켓 파일)을 연다.
-        if ( path.empty() == false && path != string_view( getLoadedAssetPath() ) )
-            _document.editPaths()._socketPath = path;
-        const CharacterEditorPaths& paths = _document.getPaths();
-        if ( paths._socketPath.empty() )
-            return ToolAssetLoadResult::Missing;
-        if ( editor::getSubsystem<AssetPaths>().findLooseFile( string_view( paths._socketPath.c_str() ) ).has_value() == false )
-            return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
-        return _document.loadSocketFile() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        _document.ensureKindTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        return _document.loadDocument( path ); // 읽으면 경로 칸도 @p path 로 맞는다. 못 읽으면 열린 표 · 칸 · 고름이 그대로다
+    }
+
+    string CharacterEditorPanel::getDefaultDocumentPath() const
+    {
+        return string{ _document.getPaths()._socketPath.c_str() }; // 처음 여는 문서는 팩 데이터가 채운 경로 칸의 소켓 파일이다
     }
 
     ScenePreviewPolicy CharacterEditorPanel::getPreviewPolicy() const

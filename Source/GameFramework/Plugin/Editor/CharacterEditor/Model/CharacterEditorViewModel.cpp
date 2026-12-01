@@ -8,6 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -73,7 +74,6 @@ namespace sw::editor
         , _paths{}
         , _socketFile{}
         , _refPoseFile{}
-        , _status{}
         , _selectedSocket{}
         , _selectedBone{}
         , _listClipName{}
@@ -168,47 +168,67 @@ namespace sw::editor
             _sockets.setKindTable( kinds );
     }
 
-    bool CharacterEditorViewModel::loadSocketFile()
+    ToolAssetLoadResult CharacterEditorViewModel::readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const
     {
-        ensureKindTable(); // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
-        const auto readPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._socketPath.c_str() ) );
-        if ( readPath.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Socket file '%#' has no file on disk to load", _paths._socketPath.c_str() );
-            _status = string( status.view() );
-            return false;
-        }
-        if ( _sockets.loadFromFile( *readPath ) == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Socket file '%#' could not be loaded (see log)", readPath->str() );
-            _status = string( status.view() );
-            return false;
-        }
+        if ( path.empty() )
+            return ToolAssetLoadResult::Missing;
+        outStaged._readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
+        if ( outStaged._readPath.has_value() == false )
+            return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
+        if ( _sockets.readFile( *outStaged._readPath, outStaged._sockets ) )
+            return ToolAssetLoadResult::Loaded;
+        StringBuilder<constant::buffer::kMax512> status;
+        status.appendFormat( "Socket file '%#' could not be loaded (see log)", outStaged._readPath->str() );
+        outStatus = string( status.view() );
+        return ToolAssetLoadResult::Malformed;
+    }
+
+    void CharacterEditorViewModel::applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _sockets.applyLoaded( std::move( staged._sockets ) );
+        if ( staged._readPath.has_value() )
+            _writer.capture( *staged._readPath );
+        _paths._socketPath = path;
+        _socketFile        = staged._readPath.has_value() ? string{ path } : string{}; // 새 문서는 없는 자리에만 만든다
         _status.clear();
-        _writer.capture( *readPath );
-        _socketFile      = string( _paths._socketPath.c_str() );
         _selectedSocket  = hashed_string{};
         _bExternalChange = SW_FALSE;
         _pReloadWatch->markSeen();
-        return true;
+    }
+
+    bool CharacterEditorViewModel::reloadSocketFile()
+    {
+        ensureKindTable(); // 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        if ( _socketFile.empty() || editor::getSubsystem<AssetPaths>().findLooseFile( string_view{ _socketFile } ).has_value() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> status;
+            status.appendFormat( "Socket file '%#' has no file on disk to load", _socketFile.c_str() );
+            _status = string( status.view() );
+            return false; // 디스크에서 사라진 파일로 열린 표를 비우지 않는다
+        }
+        const string path = _socketFile; // 넘겨받기가 `_socketFile` 을 다시 쓴다
+        return loadDocument( string_view{ path } ) == ToolAssetLoadResult::Loaded;
+    }
+
+    void CharacterEditorViewModel::focusSocketFile( string_view assetPath )
+    {
+        EditorAssetCommands::focusPath( assetPath );
     }
 
     void CharacterEditorViewModel::pollExternalChange()
     {
         // 다시 읽은 횟수는 종류 하나가 나눠 쓴다 — 다른 소켓 파일의 다시 읽기와 우리 저장은 내용이 같아 걸리지 않는다.
-        if ( _pReloadWatch->takeChanged() )
+        if ( _pReloadWatch->takeChanged() && _socketFile.empty() == false )
         {
-            const auto socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._socketPath.c_str() ) );
+            const auto socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view{ _socketFile } );
             if ( socketPath.has_value() && _writer.isChangedOnDisk( *socketPath ) )
                 _bExternalChange = SW_TRUE;
         }
-        if ( _bExternalChange && _paths._socketPath.empty() )
-            _bExternalChange = SW_FALSE; // 열어 둔 소켓 파일이 없으면 반영할 모델이 없다
+        if ( _bExternalChange && _socketFile.empty() )
+            _bExternalChange = SW_FALSE; // 연 소켓 파일이 없으면 반영할 모델이 없다
         // 고치지 않은 모델은 바뀐 파일을 바로 다시 읽는다. 읽기가 실패하면 표시가 남고 화면이 다시 읽기 단추를 낸다.
         const bool bCanAutoReload = _bExternalChange && _sockets.isUnsaved() == false;
-        if ( bCanAutoReload && loadSocketFile() )
+        if ( bCanAutoReload && reloadSocketFile() )
             _bExternalChange = SW_FALSE;
     }
 

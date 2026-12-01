@@ -12,6 +12,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+
 #include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 
@@ -43,8 +45,9 @@ namespace sw::editor
     /**
      * @class BehaviorTreeEditModel
      * @brief 노드 트리 하나의 편집 상태입니다. 루트는 하나다.
+     * @details 파일 읽기는 기반의 `loadDocument( path )` 다. 읽는 새 값이 이 형식 한 벌이고(`parse` 가 사본에 읽는 것과 같다), 다 읽었을 때만 트리를 넘겨받는다.
      */
-    class BehaviorTreeEditModel
+    class BehaviorTreeEditModel : public EditorDocumentModel<BehaviorTreeEditModel>
     {
     public:
         /** @brief "노드 없음" 번호입니다(루트의 부모, 빈 트리의 루트). 번호는 1 부터라 0 이 비어 있다. */
@@ -125,6 +128,11 @@ namespace sw::editor
         string makeDisplayName( uint32 id ) const;
 
     private:
+        /** @brief @p path 의 파일을 @p outStaged 에 읽습니다. 파일을 읽지 못하거나 `parse` 가 거절하면 `Malformed` 이고 까닭은 @p outStatus 와 로그에 남는다. */
+        ToolAssetLoadResult readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view /*path*/, BehaviorTreeEditModel&& staged, ToolAssetLoadResult /*result*/ ) noexcept override { applyLoadedTree( std::move( staged ) ); }
+        /** @brief @p next 의 트리(노드 · 번호 · 부모 id)를 넘겨받습니다. 편집 알림 창구 · 상태 줄은 그대로다(바꾸면 다음 편집이 창구 없이 멈춘다). */
+        void applyLoadedTree( BehaviorTreeEditModel&& next ) noexcept;
         /**
          * @brief 편집 알림 창구입니다 — `edit( 라벨, 본체 )` 로 고치면 바뀐 때만 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
          * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.

@@ -52,12 +52,11 @@ namespace sw::editor
         SocketSet loaded;
         if ( loaded.loadFromDetachedText( xmlText, sourceName, _kinds ) == false )
             return false;
-        _sockets = std::move( loaded );
-        _state.reset( _sockets.saveToXMLText() );
+        applyLoaded( std::move( loaded ) );
         return true;
     }
 
-    bool SocketEditModel::loadFromFile( const DiskPath& absolutePath )
+    bool SocketEditModel::readFile( const DiskPath& absolutePath, SocketSet& outSockets ) const
     {
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
@@ -65,7 +64,13 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "SocketEditModel.SocketFileCouldNot", "Socket file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;
         }
-        return loadFromDetachedText( text, absolutePath.str() );
+        return outSockets.loadFromDetachedText( text, absolutePath.str(), _kinds );
+    }
+
+    void SocketEditModel::applyLoaded( SocketSet&& sockets )
+    {
+        _sockets = std::move( sockets );
+        _state.reset( _sockets.saveToXMLText() );
     }
 
     void SocketEditModel::clear()
