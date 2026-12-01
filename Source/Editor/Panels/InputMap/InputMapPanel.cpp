@@ -919,7 +919,7 @@ namespace sw::editor
             ruler._pTooltip                   = SW_LOCKEY( "EditorInputMap", "TimelineFrameTip" );
             const EditorTimelineResult result = ruler.drawRuler( _replayTimeline );
             if ( result._bTimeChanged != SW_FALSE )
-                _document.seekReplay( static_cast<uint32>( MathUtil::round( result._time ) ) );
+                _document.seekReplay( MathUtil::roundToInt<uint32>( result._time ) );
         }
     }
 

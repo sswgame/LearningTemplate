@@ -94,7 +94,7 @@ namespace sw::editor
             /** @brief 눈금 글을 "HH:MM" 으로 씁니다(`EditorTimelineScale::FormatFn`). */
             static void formatClockTick( float64 minute, utf8* pOut, size_t capacity )
             {
-                const string text = ScheduleTimelineRows::formatClock( static_cast<int32>( MathUtil::round( minute ) ) );
+                const string text = ScheduleTimelineRows::formatClock( MathUtil::roundToInt<int32>( minute ) );
                 formatstring( pOut, capacity, "%#", text.c_str() );
             }
         };
@@ -217,7 +217,7 @@ namespace sw::editor
         const EditorTimelineResult  trackResult = timeline.drawTracks( _timelineState, planTrack );
         const EditorTimelineResult& result      = rulerResult._bTimeChanged != SW_FALSE ? rulerResult : trackResult;
         if ( result._bTimeChanged != SW_FALSE )
-            _model.setPreviewMinute( static_cast<int32>( MathUtil::round( result._time ) ) );
+            _model.setPreviewMinute( MathUtil::roundToInt<int32>( result._time ) );
 
         const vector<ScheduleTimelineRow>& listRow = _state._listRow;
         const ImGuiTableFlags              flags   = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
