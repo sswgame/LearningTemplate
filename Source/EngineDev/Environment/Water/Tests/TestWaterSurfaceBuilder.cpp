@@ -24,7 +24,7 @@ namespace
 {
     struct WaterSurfaceBuilderTestUtil
     {
-        static constexpr const utf8* kEntities =
+        static constexpr const utf8* kSceneObjects =
             "<entities>"
             "<entity id=\"7\" name=\"Lake\"><GameObject _schemaVersion=\"0\" _name=\"Lake\" _bActive=\"true\"><_listComponent>"
             "<WaterBodyComponent _localPosition=\"3,1,2\" _shape=\"Lake\" _size=\"8,6\" _cellSize=\"2\" /></_listComponent></GameObject></entity>"
@@ -34,7 +34,7 @@ namespace
             "<entity id=\"9\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject></entity>"
             "</entities>";
 
-        static string makeScene() { return test::makeMinimalSceneXML( "WaterCook", kEntities ); }
+        static string makeScene() { return test::makeMinimalSceneXML( "WaterCook", kSceneObjects ); }
 
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */
         static const MeshSection* findSection( const MeshAssetData& data, const hashed_string& name )

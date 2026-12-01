@@ -332,7 +332,7 @@ namespace sw
             atomic<bool>             _bReady{ SW_FALSE };
             atomic<bool>             _bAccepting{ true };
             /// 지금 로드의 중단 원천(`dispatchLoad` 가 로드마다 새로 만들고 토큰을 잡 인자로 넘긴다 — 게임 스레드만 만진다). `requestAsyncLoadStop`(종료)과
-            /// 다른 경로의 요청이 대기열에 들 때(밀려난 로드) 올린다. `Scene::instantiate` 가 엔티티마다 읽는다
+            /// 다른 경로의 요청이 대기열에 들 때(밀려난 로드) 올린다. `Scene::instantiate` 가 씬 오브젝트마다 읽는다
             StopSource               _stop;
             TaskPromise<SceneHandle> _promise{};
             uint32                   _typeTableGeneration{ 0 }; ///< 로드를 띄울 때의 `TypeRegistry::getGeneration` — 다르면 짓는 동안 타입(생성 함수)이 바뀌었다

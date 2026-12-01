@@ -225,7 +225,7 @@ namespace sw::editor
         void   setScrollToComponentID( uint64 id ) { _scrollToComponentID = id; }
 
         // ------------------------------------------------------------------------------
-        // 7) 프리팹 인스턴스 경로. 인스턴스 기록은 둘이다 — 씬에 놓은 인스턴스(그 오브젝트가 사는 씬의 `Scene::getEntityPrefabPath`)와,
+        // 7) 프리팹 인스턴스 경로. 인스턴스 기록은 둘이다 — 씬에 놓은 인스턴스(그 오브젝트가 사는 씬의 `Scene::getSceneObjectPrefabPath`)와,
         //    다른 프리팹 인스턴스가 스폰한 중첩 부품(그 씬의 `PrefabInstanceRegistrySubsystem`). "이 오브젝트는 어느 프리팹의 인스턴스인가" 는
         //    `findPrefabPath` 하나로 묻는다. 놓은 인스턴스 기록만 따로 보는 일(복사 · 중첩으로 옮기기)만 `getPlacedPrefabPath` 를 쓴다.
         // ------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ namespace sw::editor
          */
         static uint32 remapComponentAssetPaths( Component& component, const unordered_map<string, string>& mapOldToNew, vector<hashed_string>& outListChanged );
         /**
-         * @brief @p scene 의 조립 기록(`Scene::remapAssetPaths` — 부모 씬 · 인스턴스 씬 · 엔티티 프리팹), 모든 오브젝트 컴포넌트(`remapComponentAssetPaths` + `onPropertyChanged`),
+         * @brief @p scene 의 조립 기록(`Scene::remapAssetPaths` — 부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹), 모든 오브젝트 컴포넌트(`remapComponentAssetPaths` + `onPropertyChanged`),
          *        중첩 프리팹 부품의 프리팹 경로를 고칩니다. 바꾼 참조 수입니다.
          * @details 씬을 다시 읽지 않는다 — 되돌리기 · 선택 · 플레이 상태가 그대로다. 디스크의 씬 글은 `applyAssetMoves` 가 같은 묶음으로 이미 고쳤으므로
          *          메모리를 디스크에 맞출 뿐이라 씬을 dirty 로 만들지 않는다(언리얼은 고친 참조자를 dirty 로 표시해 저장을 요구한다 — 거기서는 디스크를 아직 고치지 않았다).

@@ -56,14 +56,14 @@ namespace sw
         float32 computePriority( int32 connectionID, const NetObjectState& netObject ) const override;
         bool    evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const override;
         /** @brief 자리를 알리지 않은 복제 객체의 월드 번호를 모읍니다(연결마다 월드 전체를 돌지 않게, 틱마다 한 번). */
-        void prepareSnapshots( const vector<NetObjectState>& listWorldEntity ) override;
+        void prepareSnapshots( const vector<NetObjectState>& listWorldNetObject ) override;
         /** @brief 지난 알림 뒤 관련 여부가 바뀐 복제 객체(보이는 목록 드나듦 · 자리 알림 시작 · 지움 · 관찰자 지움)를 넘기고 잊습니다. */
         void collectWokenNetObjects( vector<uint32>& outListNetObjectID ) override;
         /**
          * @brief 관찰자의 보이는 목록(id 순)과 자리 없는 복제 객체 목록을 후보와 나란히 걸어 월드 차례로 합칩니다 — 복제 객체 × 연결이던 일이 (보이는 수 + 자리 없는 수 + 후보 수) × 연결이 된다.
          * @details 결과는 기본 구현(후보마다 `evaluateNetObject`)과 같다: 보이는 목록에 남아 있어도 자리를 지운 복제 객체는 자리 없는 복제 객체로 한 번만 든다.
          */
-        void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldEntity, const vector<uint32>& listCandidate,
+        void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
                                         vector<NetRelevantObject>& outList ) const override;
 
         int32 getVisibleCount( int32 connectionID ) const;

@@ -1,7 +1,7 @@
 /**
  * @file SceneObjectReference.h
  * @brief 씬 · 프리팹 파일을 넘는 오브젝트 참조(언리얼 `FSoftObjectPath` 의 "패키지 경로 + 하위 오브젝트 경로" 자리)입니다.
- * @details 파일 안의 참조는 엔티티의 파일 id 로 잇는다(`ObjectStateBatch`). 파일을 넘는 참조는 (씬의 에셋 GUID, 파일 id) 두 칸이다.
+ * @details 파일 안의 참조는 씬 오브젝트의 파일 id 로 잇는다(`ObjectStateBatch`). 파일을 넘는 참조는 (씬의 에셋 GUID, 파일 id) 두 칸이다.
  *          오브젝트마다 영속 GUID 를 새로 싣지 않은 이유: 파일 id 가 이미 그 파일 안에서 영속 키다 — 한 번 준 id 는 오브젝트가 사라져도 다시 주지 않는다
  *          (`Scene::computeNextFileID`). 그래서 (파일, 파일 id) 가 오브젝트를 영원히 하나만 가리키고, 씬 파일 형식을 바꾸지 않아도 된다.
  *          씬은 경로가 아니라 GUID(`AssetRef`)로 적는다 — 씬 파일을 옮겨도 컴포넌트 칸 · 세이브의 참조가 이어진다(언리얼은 리다이렉터가 맡는 자리).
@@ -41,7 +41,7 @@ namespace sw
 {
     /**
      * @struct SceneObjectReference
-     * @brief (씬, 그 파일의 엔티티 파일 id) 입니다. 컴포넌트의 `PROPERTY` 로 둡니다.
+     * @brief (씬, 그 파일의 씬 오브젝트 파일 id) 입니다. 컴포넌트의 `PROPERTY` 로 둡니다.
      */
     REFLECT()
     struct SW_API SceneObjectReference
@@ -52,7 +52,7 @@ namespace sw
         PROPERTY( SkipIfEmpty )
         AssetRef<SceneDocument> _targetScene;
 
-        /** @brief 대상 엔티티의 파일 id(씬 파일 `<entity id>`)입니다. 0 은 비어 있음입니다. */
+        /** @brief 대상 씬 오브젝트의 파일 id(씬 파일 `<sceneObject id>`)입니다. 0 은 비어 있음입니다. */
         PROPERTY()
         uint64 _fileID{ 0 };
 

@@ -33,7 +33,7 @@ namespace sw
     struct SW_API MeleeHitClaim
     {
         uint32 _step{ 0 };     ///< 휘두른 걸음 번호(클라이언트의 입력 틱) — 서버도 그 입력의 걸음에서 휘두른다(`MeleeHitParams::_step`)
-        uint64 _targetID{ 0 }; ///< 게임이 정한 표적 번호(네트워크 엔티티 번호 등). 서버가 오브젝트로 옮긴다
+        uint64 _targetID{ 0 }; ///< 게임이 정한 표적 번호(네트워크 씬 오브젝트 번호 등). 서버가 오브젝트로 옮긴다
 
         void write( BitWriter& writer ) const;
         /** @brief 깨졌거나 모자라면 false 이고 @p outClaim 은 그대로입니다. */

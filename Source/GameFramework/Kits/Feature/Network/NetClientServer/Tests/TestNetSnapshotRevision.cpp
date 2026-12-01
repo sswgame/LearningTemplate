@@ -80,13 +80,13 @@ namespace
             }
         }
 
-        /** @brief 복제 객체 열 개(id 1~10, 32 바이트)를 싣고 보냅니다. @p changedEntityID 만 값이 @p changedValue 입니다(0 이면 바뀐 것 없음). */
-        void sendTick( uint32 tick, uint32 changedEntityID, uint8 changedValue )
+        /** @brief 복제 객체 열 개(id 1~10, 32 바이트)를 싣고 보냅니다. @p changedNetObjectID 만 값이 @p changedValue 입니다(0 이면 바뀐 것 없음). */
+        void sendTick( uint32 tick, uint32 changedNetObjectID, uint8 changedValue )
         {
             _server.beginTick( tick );
             for ( uint32 netObjectID = 1; netObjectID <= 10; ++netObjectID )
             {
-                const uint8 value = netObjectID == changedEntityID ? changedValue : static_cast<uint8>( netObjectID );
+                const uint8 value = netObjectID == changedNetObjectID ? changedValue : static_cast<uint8>( netObjectID );
                 _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
             }
             _server.endTick();
@@ -97,7 +97,7 @@ namespace
 } // namespace
 
 /** @brief [NetSnapshotRevisionTest] 종류 · 바이트가 같으면 판을 물려받고, 바뀌거나 지웠다 다시 만든 복제 객체는 겹치지 않는 새 판을 받는다. */
-SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedEntities )
+SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedNetObjects )
 {
     static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
     static constexpr NetObjectTypeID kSecond = test::ReplicationTestTypes::get<test::ReplicationTestKind::Second>();
@@ -135,7 +135,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedEntities )
 }
 
 /** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 복제 객체만 싣고, 기록은 (복제 객체, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
-SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
+SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
 {
     static_assert( std::is_trivially_copyable<NetSentObject>::value && sizeof( NetSentObject ) <= 16, "보낸 기록은 상태 바이트 없이 (복제 객체, 판)만 든다" );
     using Internal = NetSnapshotRevisionTestInternal;
@@ -260,7 +260,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
 }
 
 /** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 복제 객체 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
-SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
+SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedNetObject )
 {
     NetSnapshotRevisionTestRig rig;
     rig.sendTick( 1, 0, 0 );

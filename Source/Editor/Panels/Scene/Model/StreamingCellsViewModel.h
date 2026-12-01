@@ -100,9 +100,9 @@ namespace sw::editor
         bool refreshPreview();
         /** @brief 위반 줄 @p rowIndex 의 두 오브젝트(가리키는 쪽 · 가리켜진 쪽)를 고릅니다. */
         void selectViolationObjects( uint32 rowIndex );
-        /** @brief 셀 줄 @p rowIndex 의 엔티티를 고릅니다. */
+        /** @brief 셀 줄 @p rowIndex 의 씬 오브젝트를 고릅니다. */
         void selectCellObjects( uint32 rowIndex );
-        /** @brief 늘 올라 있는 엔티티를 고릅니다. */
+        /** @brief 늘 올라 있는 씬 오브젝트를 고릅니다. */
         void selectAlwaysLoadedObjects();
 
         /** @brief 게임 카메라 @p pCamera 에서 본 셀 @p cell 의 상태입니다. 카메라가 없으면 `NoCamera` 입니다. */

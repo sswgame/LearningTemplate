@@ -277,7 +277,7 @@ namespace sw
         SceneAttachReference getLoadedAttachReference() const;
         /**
          * @brief 찾지 못한 부착 참조를 남깁니다. 다음 저장이 살아 있는 부모(없음)에서 필드를 다시 만들어 연결을 지우지 않게 합니다.
-         * @details 프리팹이 없는 엔티티의 자식이나 아직 없는 부모처럼 나중에 찾을 수 있는 참조다(유니티의 missing reference 에 해당).
+         * @details 프리팹이 없는 씬 오브젝트의 자식이나 아직 없는 부모처럼 나중에 찾을 수 있는 참조다(유니티의 missing reference 에 해당).
          *          붙이거나 떼면(`attachToComponent`, `detachFromComponent`) 이 참조를 버린다.
          */
         void keepUnresolvedAttach( const SceneAttachReference& reference );

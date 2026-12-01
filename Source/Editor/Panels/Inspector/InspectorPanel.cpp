@@ -370,7 +370,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyInstanceOverrides" ) );
         }
 
-        // 멤버의 레이어는 내부 씬의 엔티티와 앵커가 정한다 — gather 가 줄을 비운다.
+        // 멤버의 레이어는 내부 씬의 씬 오브젝트와 앵커가 정한다 — gather 가 줄을 비운다.
         if ( _state._listDataLayer.empty() == false )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "DataLayers" ) );

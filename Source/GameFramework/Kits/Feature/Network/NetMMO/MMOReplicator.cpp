@@ -53,7 +53,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readEntity( BitReader& reader, MMONetObject& outNetObject, bool bWithType )
+            [[nodiscard]] static bool readNetObject( BitReader& reader, MMONetObject& outNetObject, bool bWithType )
             {
                 MMONetObjectEnterHeader header;
                 const LayoutReadResult  result = bWithType ? ReplicatedLayout::readFull( reader, header, nullptr ) : ReplicatedLayout::readFull( reader, header._header, nullptr );
@@ -101,7 +101,7 @@ namespace sw
         , _pHost{ nullptr }
         , _pPolicy{ nullptr }
         , _sentUpdateCount{ 0 }
-        , _oversizedEntityCount{ 0 }
+        , _oversizedNetObjectCount{ 0 }
         , _outOfRangeNetObjectCount{ 0 }
         , _headerScratch{}
         , _parallel{}
@@ -157,10 +157,10 @@ namespace sw
     {
         if ( static_cast<int32>( netObject._listState.size() ) > NetMMOMessage::kMaxStateBytes )
         {
-            if ( _oversizedEntityCount == 0 )
+            if ( _oversizedNetObjectCount == 0 )
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorEntityStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
                                  static_cast<int32>( netObject._listState.size() ), NetMMOMessage::kMaxStateBytes );
-            ++_oversizedEntityCount;
+            ++_oversizedNetObjectCount;
             return;
         }
         // 머리는 보낼 때 다시 쓴다 — 여기서 받아 두면 보내는 쪽(여러 스레드)이 범위 밖 머리를 만나지 않는다.
@@ -741,7 +741,7 @@ namespace sw
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
             MMONetObject netObject;
-            if ( MMOReplicatorInternal::readEntity( reader, netObject, true ) == false )
+            if ( MMOReplicatorInternal::readNetObject( reader, netObject, true ) == false )
                 return NetHandleResult::Malformed;
             listEntered.push_back( std::move( netObject ) );
         }
@@ -830,7 +830,7 @@ namespace sw
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
             MMONetObject update;
-            if ( MMOReplicatorInternal::readEntity( reader, update, false ) == false )
+            if ( MMOReplicatorInternal::readNetObject( reader, update, false ) == false )
                 return NetHandleResult::Malformed;
             listUpdate.push_back( std::move( update ) );
         }

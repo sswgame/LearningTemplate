@@ -50,7 +50,7 @@ namespace sw
         /**
          * @brief 핸들의 경계를 바꿉니다. 없던 핸들이면 넣습니다.
          * @details 새 경계가 덮는 셀 범위가 지금과 같으면 셀 목록은 건드리지 않고 경계만 바꿉니다(옛 겹침 월드의 상자 갱신과 같은
-         *          지름길) — 틱마다 조금씩 움직이는 점 엔티티는 거의 늘 이 길입니다. 좁힘 판정은 언제나 새 경계로 합니다.
+         *          지름길) — 틱마다 조금씩 움직이는 점 씬 오브젝트는 거의 늘 이 길입니다. 좁힘 판정은 언제나 새 경계로 합니다.
          */
         void update( SlotHandle handle, float32 minX, float32 minY, float32 maxX, float32 maxY );
         void remove( SlotHandle handle );

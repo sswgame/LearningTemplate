@@ -1165,7 +1165,7 @@ namespace sw
                 if ( carried._pTarget != nullptr && carried._componentStateBytes.empty() == false )
                     ComponentStateCodec::restoreObject( *carried._pTarget, carried._componentStateBytes );
             }
-            // 중첩 프리팹 부품 표시도 같은 id 로 옮긴다 — 없으면 들어온 씬을 저장할 때 부품이 따로 엔티티로 적혀 다음 로드에서 두 벌이 된다.
+            // 중첩 프리팹 부품 표시도 같은 id 로 옮긴다 — 없으면 들어온 씬을 저장할 때 부품이 따로 씬 오브젝트로 적혀 다음 로드에서 두 벌이 된다.
             const PrefabInstanceRegistrySubsystem& sourceParts = pSource->getSubsystem<PrefabInstanceRegistrySubsystem>();
             PrefabInstanceRegistrySubsystem&       targetParts = pTarget->getSubsystem<PrefabInstanceRegistrySubsystem>();
             for ( const CarriedObject& carried : listCarried )

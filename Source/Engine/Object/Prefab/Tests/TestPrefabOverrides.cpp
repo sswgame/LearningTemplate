@@ -83,7 +83,7 @@ SW_TEST_CASE( PrefabOverridesTest, SameStateHasNoOverrides )
     SW_EXPECT_TRUE( Util::makeOverrides( Util::kBase, Util::kBase ).empty() );
 }
 
-// 이름과 판은 엔티티 · 직렬화기의 것이라 덮어쓰기가 아니다.
+// 이름과 판은 씬 오브젝트 · 직렬화기의 것이라 덮어쓰기가 아니다.
 SW_TEST_CASE( PrefabOverridesTest, NameAndSchemaAreNotOverrides )
 {
     string instance = Util::kBase;

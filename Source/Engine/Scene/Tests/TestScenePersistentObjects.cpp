@@ -51,7 +51,7 @@ namespace
 
     struct ScenePersistentObjectsTestUtil
     {
-        /** @brief 셀 (0,0) 에 엔티티 하나(파일 id 1, 자리 2,0,5)인 스트리밍 문서입니다. 셀 한 변 10 m, 로딩 반경 6 m. */
+        /** @brief 셀 (0,0) 에 씬 오브젝트 하나(파일 id 1, 자리 2,0,5)인 스트리밍 문서입니다. 셀 한 변 10 m, 로딩 반경 6 m. */
         static SceneDocument makeStreamedDocument()
         {
             SceneDocument doc{};
@@ -140,7 +140,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
     const GameObject* pLeft = pScene->getObjectManager()->findGameObjectByID( musicID );
     SW_EXPECT_TRUE( pLeft != nullptr && pLeft->isPendingDestroy() == false );
 
-    // 다시 오른 셀이 같은 엔티티를 또 세우지 않는다.
+    // 다시 오른 셀이 같은 씬 오브젝트를 또 세우지 않는다.
     Util::streamAround( *pScene, float3{ 2.0f, 0.0f, 5.0f } );
     vector<GameObject*> listMusic;
     pScene->getObjectManager()->findGameObjectsByBaseName( "Music", listMusic );

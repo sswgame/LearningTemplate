@@ -3,7 +3,7 @@
  * @brief 월드 스트리밍(D1-7)의 런타임 격자입니다. 위치를 셀 좌표로 바꾸고, 스트리밍 원점 둘레의 셀을 고르고, 셀을 넘는 참조를 가립니다.
  *
  * [어디에 쓰는가]
- * 편집은 한 씬으로 하고, 쿠킹이 오브젝트 위치와 이 격자로 엔티티를 셀로 나눈다(`SceneCooker`). 런타임은 플레이어(서버는 접속자마다) 둘레의 셀을 활성 씬에 더해
+ * 편집은 한 씬으로 하고, 쿠킹이 오브젝트 위치와 이 격자로 씬 오브젝트를 셀로 나눈다(`SceneCooker`). 런타임은 플레이어(서버는 접속자마다) 둘레의 셀을 활성 씬에 더해
  * 올리고 내린다. 언리얼 World Partition 의 런타임 격자(`UWorldPartitionRuntimeHashSet` 의 셀 크기 · 로딩 반경)와 같은 자리다.
  *
  *
@@ -47,7 +47,7 @@ namespace sw
 {
     /**
      * @struct StreamingCellBounds
-     * @brief 셀 조각이 덮는 XZ 사각형(절대 좌표)입니다 — 셀 사각형에 그 조각 엔티티의 경계를 더한 것입니다.
+     * @brief 셀 조각이 덮는 XZ 사각형(절대 좌표)입니다 — 셀 사각형에 그 조각 씬 오브젝트의 경계를 더한 것입니다.
      * @details 조각을 올릴지는 셀 사각형이 아니라 이것으로 잰다(언리얼 `UWorldPartitionRuntimeCell::GetStreamingBounds` — 내용 경계). 소속은 자리(피벗)로 정하므로 셀보다 큰 건물 · 다리 · 바닥은
      *          피벗 셀이 반경 밖이어도 몸이 반경 안일 수 있다 — 셀 사각형으로 재면 눈앞의 몸이 사라지고 밟은 바닥이 없다.
      */
@@ -129,7 +129,7 @@ namespace sw
     {
         uint64              _objectID{ 0 };
         StreamingCellCoord  _cell{};
-        StreamingCellBounds _bounds{};               ///< 그 엔티티(다른 엔티티가 아닌 자식까지)의 경계 — 크기가 없으면 빈 경계다
+        StreamingCellBounds _bounds{};               ///< 그 씬 오브젝트(다른 씬 오브젝트가 아닌 자식까지)의 경계 — 크기가 없으면 빈 경계다
         bool                _bAlwaysLoaded{ false }; ///< 공간 로드를 하지 않는 오브젝트(항상 올라 있다)
     };
 } // namespace sw
@@ -162,7 +162,7 @@ namespace sw
          */
         [[nodiscard]] static bool tryCreate( const StreamingCellGridDef& def, StreamingCellGrid& outGrid );
 
-        /** @brief 조각 하나의 경계가 덮을 수 있는 셀 수의 상한입니다 — 넘는 엔티티는 쿠커가 늘 올라 있게 한다(언리얼도 격자 단계보다 큰 액터는 늘 올라 있다). */
+        /** @brief 조각 하나의 경계가 덮을 수 있는 셀 수의 상한입니다 — 넘는 씬 오브젝트는 쿠커가 늘 올라 있게 한다(언리얼도 격자 단계보다 큰 액터는 늘 올라 있다). */
         static constexpr int64 kMaxCoveredCells = 4096;
 
         /** @brief 셀 @p cell 의 사각형입니다. */

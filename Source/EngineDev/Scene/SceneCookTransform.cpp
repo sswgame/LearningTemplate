@@ -79,13 +79,13 @@ namespace sw
         outListObject.clear();
         unordered_map<uint64, GameObject*> mapObjectByFileID;
         scene.collectObjectsByFileID( mapObjectByFileID );
-        // 상태 글이 없는 엔티티(펼치기만 하는 자리)는 쿠킹이 굽지 않는다. 그 오브젝트는 실행 때 쿠킹된 프리팹 · 씬에서 다시 선다.
-        for ( const SceneDocument::SceneObjectNode& entity : doc._listSceneObjectNode )
+        // 상태 글이 없는 씬 오브젝트(펼치기만 하는 자리)는 쿠킹이 굽지 않는다. 그 오브젝트는 실행 때 쿠킹된 프리팹 · 씬에서 다시 선다.
+        for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
         {
-            const auto objectIt = mapObjectByFileID.find( entity._fileID );
-            if ( entity._embeddedXML.empty() || objectIt == mapObjectByFileID.end() || objectIt->second == nullptr )
+            const auto objectIt = mapObjectByFileID.find( sceneObject._fileID );
+            if ( sceneObject._embeddedXML.empty() || objectIt == mapObjectByFileID.end() || objectIt->second == nullptr )
                 continue;
-            outListObject.push_back( SceneCookObject{ objectIt->second, entity._fileID } );
+            outListObject.push_back( SceneCookObject{ objectIt->second, sceneObject._fileID } );
         }
     }
 

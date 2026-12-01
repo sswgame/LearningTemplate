@@ -43,7 +43,7 @@ namespace sw
             static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 ) * 4;
             static constexpr const utf8* kSaveSource      = "save game (streaming cells)";
 
-            /** @brief 세이브 엔티티 목록(`SceneDocument::writeSavedNodes`)을 섹션 하나로 씁니다. */
+            /** @brief 세이브 씬 오브젝트 목록(`SceneDocument::writeSavedNodes`)을 섹션 하나로 씁니다. */
             static void writeNodes( Archive& arch, const vector<SceneDocument::SceneObjectNode>& listNode )
             {
                 vector<uint8> bytes;
@@ -133,7 +133,7 @@ namespace sw
         _contentPath                 = contentPath;
         _pScene                      = &scene;
         _cameraSource._loadingRadius = settings._cellGrid._loadingRadius;
-        // 내려간 셀의 엔티티는 오브젝트가 없다 — 색인만 읽은 셀은 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
+        // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
         scene.recordHeldFileID( maxFileCellFileID );
         for ( const SceneDocument::StreamingCell& cell : listCell )
         {
@@ -378,7 +378,7 @@ namespace sw
     {
         if ( _pScene == nullptr || _mapObjectSlot.empty() )
             return false;
-        // 셀 엔티티에 붙은 자식(중첩 프리팹 부품)은 셀이 다시 지을 때 함께 선다 — 조상이 셀에 들었으면 셀 몫이다. 부모가 지워져도 남는 것(탑승자)은 조상의 몫이 아니다.
+        // 셀 씬 오브젝트에 붙은 자식(중첩 프리팹 부품)은 셀이 다시 지을 때 함께 선다 — 조상이 셀에 들었으면 셀 몫이다. 부모가 지워져도 남는 것(탑승자)은 조상의 몫이 아니다.
         for ( const GameObject* pObject = _pScene->getObjectManager()->findGameObjectByID( objectID ); pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
         {
             if ( _mapObjectSlot.find( pObject->getObjectID() ) != _mapObjectSlot.end() )
@@ -391,7 +391,7 @@ namespace sw
     {
         const auto indexIt = _pScene != nullptr ? _mapCellIndex.find( makeCellKey( cell ) ) : _mapCellIndex.end();
         if ( indexIt == _mapCellIndex.end() )
-            return true; // 스트리밍하지 않거나 엔티티가 없는 셀이다 — 기다릴 것이 없다
+            return true; // 스트리밍하지 않거나 씬 오브젝트가 없는 셀이다 — 기다릴 것이 없다
         for ( const uint32 slotIndex : indexIt->second )
         {
             if ( isSlotUnfinished( getSlot( slotIndex ) ) )
@@ -534,8 +534,8 @@ namespace sw
 
     void SceneStreamingSubsystem::buildQueuedCells()
     {
-        // 셀을 가까운 순으로 시간 예산 안에서 엔티티 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
-        // 엔티티 하나는 예산과 상관없이 짓는다(엔티티 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
+        // 셀을 가까운 순으로 시간 예산 안에서 씬 오브젝트 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
+        // 씬 오브젝트 하나는 예산과 상관없이 짓는다(씬 오브젝트 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _settings._addToWorldBudgetMicroseconds ) ) );
         budget.start();
         bool bProgressed = false;
@@ -744,11 +744,11 @@ namespace sw
                 return;
             }
             // 셀에 들지 않은 루트 — 늘 올라 있는 것 · 레이어 묶음 · 네트워크로 복제하는 스폰(생성 번호, `NetObjectTableSubsystem::registerSpawned`)은 그대로,
-            // 그 밖의 런타임 스폰은 반경 밖이면 그 자리 셀에 든다. 복제 스폰은 서버가 매긴 번호 · 엔티티 id 가 클라이언트와 이어져 있어 셀과 함께 지우면 복제가 끊긴다 —
+            // 그 밖의 런타임 스폰은 반경 밖이면 그 자리 셀에 든다. 복제 스폰은 서버가 매긴 번호 · 씬 오브젝트 id 가 클라이언트와 이어져 있어 셀과 함께 지우면 복제가 끊긴다 —
             // 보일지 말지는 복제기의 관심 영역(관찰자 반경)이 정한다(언리얼도 복제 액터의 존재는 서버가, 클라이언트 관련성은 Replication Graph 가 정한다).
             // 하위 레벨 멤버는 앵커에서 떼어 루트가 되어도 하위 레벨 몫이다. 셀에 넣으면 두 묶음에 들어 셀과 함께 지워지고 세이브에 두 번 실린다(`Scene::collectCellGroup` 과 같은 규칙).
             const bool bReplicated = ( netObjects.findID( *pObject ) & NetObjectTableSubsystem::kSpawnedBit ) != 0;
-            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findEntityDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
+            const bool bResident   = pObject->isAlwaysLoaded() || _pScene->findSceneObjectDataLayers( objectID ) != nullptr || bReplicated || subLevels.isSubLevelObject( objectID );
             if ( bStreamSpawns && bResident == false && isWithinSources( _grid.computeCellBounds( cell ), _settings._unloadMargin ) == false )
                 listMove.push_back( MoveCandidate{ objectID, kNoSlot, cell } );
         } );
@@ -765,7 +765,7 @@ namespace sw
                                                    const bool bFromUnloading )
     {
         const GameObjectManager& objects = *_pScene->getObjectManager();
-        // 루트와, 같은 조각에 든 자손 엔티티(엔티티에 붙은 엔티티) — 함께 떠야 부착의 파일 id 가 이어진다.
+        // 루트와, 같은 조각에 든 자손 씬 오브젝트(씬 오브젝트에 붙은 씬 오브젝트) — 함께 떠야 부착의 파일 id 가 이어진다.
         vector<uint64> listGroup;
         listGroup.push_back( rootObjectID );
         if ( fromIndex != kNoSlot )
@@ -814,7 +814,7 @@ namespace sw
         if ( bKeepAlive )
         {
             if ( fromIndex == kNoSlot )
-                (void)_pScene->getOrAssignFileID( rootObjectID ); // 셀에 드는 스폰도 셀 엔티티처럼 파일 id 를 든다
+                (void)_pScene->getOrAssignFileID( rootObjectID ); // 셀에 드는 스폰도 셀 씬 오브젝트처럼 파일 id 를 든다
             for ( const uint64 objectID : listGroup )
             {
                 to._listObjectID.push_back( objectID );
@@ -824,7 +824,7 @@ namespace sw
         }
 
         // 조각이 내려가 있다 — 떠서 그 조각의 상태에 합치고 지운다. 다음에 오를 때 그 조각과 같은 배치로 다시 선다.
-        // 런타임 스폰은 여기서 파일 id 를 받는다 — 다른 엔티티가 가리키던 핸들이 떠 둔 상태에서 이어지고, 세이브 몫이 같은 id 로 싣는다(새 id 는 읽지 않은 셀 내용 위에서 고른다).
+        // 런타임 스폰은 여기서 파일 id 를 받는다 — 다른 씬 오브젝트가 가리키던 핸들이 떠 둔 상태에서 이어지고, 세이브 몫이 같은 id 로 싣는다(새 id 는 읽지 않은 셀 내용 위에서 고른다).
         if ( fromIndex == kNoSlot )
             (void)_pScene->getOrAssignFileID( rootObjectID );
         vector<SceneDocument::SceneObjectNode> listNode;
@@ -834,7 +834,7 @@ namespace sw
             _mapObjectSlot.erase( objectID );
         }
         _pScene->unloadCell( listGroup );
-        // 짓는 중인 조각은 짓기를 처음으로 되돌린다. 짓기는 시작 때의 `_listNode` 만 지어, 들어온 엔티티는 조각이 다 지어져도 서지 않는다.
+        // 짓는 중인 조각은 짓기를 처음으로 되돌린다. 짓기는 시작 때의 `_listNode` 만 지어, 들어온 씬 오브젝트는 조각이 다 지어져도 서지 않는다.
         // 끝난 뒤 따로 지으면 같은 배치가 아니다. 지은 것은 드러난 적이 없어 뜰 상태가 없고, 읽은 내용은 그대로 두어 다시 읽지 않는다(`Ready`).
         if ( to._state == CellState::Building )
         {
@@ -843,7 +843,7 @@ namespace sw
             to._listObjectID.clear();
             setSlotState( to, CellState::Ready );
         }
-        // 떠 둔 상태를 든 조각이 아직 짓기 전이면 그 상태에, 아니면(쿠킹 내용을 읽는 중 · 짓는 중 · 쿠킹 내용만 듦) 들어온 엔티티로 둔다.
+        // 떠 둔 상태를 든 조각이 아직 짓기 전이면 그 상태에, 아니면(쿠킹 내용을 읽는 중 · 짓는 중 · 쿠킹 내용만 듦) 들어온 씬 오브젝트로 둔다.
         const bool                              bIntoContent = to._bContentHeld && ( to._state == CellState::Unloaded || to._state == CellState::Ready );
         vector<SceneDocument::SceneObjectNode>& listInto     = bIntoContent ? to._listNode : to._listArrivedNode;
         for ( SceneDocument::SceneObjectNode& node : listNode )
@@ -926,7 +926,7 @@ namespace sw
         CellSlot& slot = getSlot( slotIndex );
         if ( slot._state == CellState::Ready )
         {
-            // 들어온 엔티티를 내용 뒤에 붙여 같은 배치로 짓는다 — 따로 지으면 먼저 선 쪽이 아직 없는 쪽을 찾는다. 붙인 뒤로는 내용을 든다(짓다 내려도 들어온 엔티티를 잃지 않게).
+            // 들어온 씬 오브젝트를 내용 뒤에 붙여 같은 배치로 짓는다 — 따로 지으면 먼저 선 쪽이 아직 없는 쪽을 찾는다. 붙인 뒤로는 내용을 든다(짓다 내려도 들어온 씬 오브젝트를 잃지 않게).
             if ( slot._listArrivedNode.empty() == false )
             {
                 for ( SceneDocument::SceneObjectNode& node : slot._listArrivedNode )

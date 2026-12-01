@@ -118,16 +118,16 @@ namespace sw
 
             /**
              * @brief 데이터 레이어를 넘는 참조를 찾습니다. 대상의 레이어가 가리키는 쪽의 레이어에 모두 들어 있어야 한다 — 그래야 가리키는 쪽이 오를 때 대상이 늘 올라 있다. 셀을 넘는 참조와 같은 규칙이다.
-             * @return 위반이 있으면 엔티티마다 오류를 남기고 false 입니다. 레이어를 쓰지 않는 씬은 짓지 않고 true 입니다.
+             * @return 위반이 있으면 씬 오브젝트마다 오류를 남기고 false 입니다. 레이어를 쓰지 않는 씬은 짓지 않고 true 입니다.
              */
             [[nodiscard]] static bool validateDataLayerReferences( const SceneEngineSubsystems& services, const SceneDocument& doc, string_view scenePath )
             {
                 bool                                                         bHasLayered = false;
                 unordered_map<uint64, const SceneDocument::SceneObjectNode*> mapNodeByFileID;
-                for ( const SceneDocument::SceneObjectNode& entity : doc._listSceneObjectNode )
+                for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
                 {
-                    bHasLayered = bHasLayered || entity._listDataLayer.empty() == false;
-                    mapNodeByFileID.emplace( entity._fileID, &entity );
+                    bHasLayered = bHasLayered || sceneObject._listDataLayer.empty() == false;
+                    mapNodeByFileID.emplace( sceneObject._fileID, &sceneObject );
                 }
                 if ( bHasLayered == false )
                     return true;
@@ -143,9 +143,9 @@ namespace sw
 
                 bool           bValid = true;
                 vector<uint64> listReferencedID;
-                for ( const SceneDocument::SceneObjectNode& entity : doc._listSceneObjectNode )
+                for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
                 {
-                    const auto objectIt = mapObjectByFileID.find( entity._fileID );
+                    const auto objectIt = mapObjectByFileID.find( sceneObject._fileID );
                     if ( objectIt == mapObjectByFileID.end() )
                         continue;
                     listReferencedID.clear();
@@ -158,9 +158,9 @@ namespace sw
                     {
                         const auto targetIDIt = mapSavedID.find( referencedObjectID );
                         const auto targetIt   = targetIDIt != mapSavedID.end() ? mapNodeByFileID.find( targetIDIt->second ) : mapNodeByFileID.end();
-                        if ( targetIt == mapNodeByFileID.end() || containsLayers( entity._listDataLayer, targetIt->second->_listDataLayer ) )
+                        if ( targetIt == mapNodeByFileID.end() || containsLayers( sceneObject._listDataLayer, targetIt->second->_listDataLayer ) )
                             continue;
-                        SW_LOG_ERROR_ID( "SceneCooker.DataLayerCrossReference", "Scene cook: '%#' - entity '%#' refers to '%#' on a data layer it is not on; put the referrer on that layer too or move the target", scenePath, entity._name, targetIt->second->_name );
+                        SW_LOG_ERROR_ID( "SceneCooker.DataLayerCrossReference", "Scene cook: '%#' - entity '%#' refers to '%#' on a data layer it is not on; put the referrer on that layer too or move the target", scenePath, sceneObject._name, targetIt->second->_name );
                         bValid = false;
                     }
                 }
@@ -184,7 +184,7 @@ namespace sw
             }
 
             /**
-             * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 엔티티 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
+             * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 씬 오브젝트 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
              * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
              */
             static CookOutputResult cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
@@ -223,19 +223,19 @@ namespace sw
                 }
                 // 다른 게임 팩의 씬은 훑기(`AssetCookPath::collectFilesToCook`)가 이미 뺐다. 여기 오는 씬의 모르는 타입은 아래에서 실패로 센다.
 
-                // Packed Level: 묶는 씬을 넣은 앵커의 정적 메시를 인스턴스 메시로 바꾼다(에디터는 원본을 편집한다). 바뀐 엔티티도 아래에서 바이너리 상태로 쿠킹된다.
+                // Packed Level: 묶는 씬을 넣은 앵커의 정적 메시를 인스턴스 메시로 바꾼다(에디터는 원본을 편집한다). 바뀐 씬 오브젝트도 아래에서 바이너리 상태로 쿠킹된다.
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
                     return CookOutputResult::Failed;
-                // 쿠킹 전에 "상태가 있는 엔티티" 수를 세 둔다. 쿠킹하고 나면 XML 이 비워져 셀 수 없다.
+                // 쿠킹 전에 "상태가 있는 씬 오브젝트" 수를 세 둔다. 쿠킹하고 나면 XML 이 비워져 셀 수 없다.
                 uint32 statefulCount{ 0 };
-                for ( const SceneDocument::SceneObjectNode& entity : doc._listSceneObjectNode )
+                for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
                 {
-                    if ( entity._embeddedXML.empty() == false )
+                    if ( sceneObject._embeddedXML.empty() == false )
                         ++statefulCount;
                 }
 
                 uint32                 missingComponentCount{ 0 };
-                const optional<uint32> cookedResult = SceneCooker::cookEntityState( services, doc, AssetCookPath::toCookedPath( relativeScene ), &missingComponentCount );
+                const optional<uint32> cookedResult = SceneCooker::cookSceneObjectState( services, doc, AssetCookPath::toCookedPath( relativeScene ), &missingComponentCount );
                 // 쿠킹 변환이 실패하면(까닭은 변환이 남겼다) 씬을 쓰지 않는다. 쓰면 배포가 굽지 않은 길을 싣는다.
                 if ( cookedResult.has_value() == false )
                     return CookOutputResult::Failed;
@@ -259,7 +259,7 @@ namespace sw
                 // 배포 계열이 그리지 못하는 씬 기능(모바일의 볼륨 안개 …)도 쿠킹 실패다 — 런타임은 평범한 하늘 · 안개로 조용히 바꿔 그린다.
                 if ( validateRenderFeatures( services, doc, source, featureCheck ) == false )
                     return CookOutputResult::Failed;
-                // 스트리밍하는 씬은 엔티티를 셀로 나눈다. 셀을 넘는 참조가 있으면 쿠킹 실패다 — 런타임에 조용히 끊기는 참조를 싣지 않는다.
+                // 스트리밍하는 씬은 씬 오브젝트를 셀로 나눈다. 셀을 넘는 참조가 있으면 쿠킹 실패다 — 런타임에 조용히 끊기는 참조를 싣지 않는다.
                 if ( SceneCellSplitter::split( services, doc, scenePath.str() ) == false )
                     return CookOutputResult::Failed;
                 // 합친 HLOD 대리는 옆에 굽는 메시(`cookHLODMesh`)의 구간을 그린다 — 실행 때 합치지 않는다.
@@ -272,7 +272,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedWrite", "Scene cook failed to write '%#'.", outputPath.str() );
                     return CookOutputResult::Failed;
                 }
-                SW_LOG_INFO_ID( "SceneCooker.CookedEntitiesBinaryState", "Cooked '%#' -> '%#' (%# entities, %# as binary state)", scenePath.str(), outputPath.str(), static_cast<uint32>( doc.computeTotalEntityCount() ),
+                SW_LOG_INFO_ID( "SceneCooker.CookedEntitiesBinaryState", "Cooked '%#' -> '%#' (%# entities, %# as binary state)", scenePath.str(), outputPath.str(), static_cast<uint32>( doc.computeTotalSceneObjectCount() ),
                                 cookedCount );
                 return CookOutputResult::Written;
             }
@@ -343,7 +343,7 @@ namespace sw
 
 namespace sw
 {
-    optional<uint32> SceneCooker::cookEntityState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath, uint32* pOutMissingComponentCount )
+    optional<uint32> SceneCooker::cookSceneObjectState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath, uint32* pOutMissingComponentCount )
     {
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = 0;
@@ -352,22 +352,22 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookNotCooked", "Scene cook: '%#' is not cooked - the engine services have no type registry", inoutDoc._name );
             return 0;
         }
-        // 런타임이 읽는 그대로 짓고 쿠킹한다. 엔티티를 하나씩 따로 읽으면 부모가 문서에서 뒤에 있는 자식이 부모를 찾지 못하고 저장이
+        // 런타임이 읽는 그대로 짓고 쿠킹한다. 씬 오브젝트를 하나씩 따로 읽으면 부모가 문서에서 뒤에 있는 자식이 부모를 찾지 못하고 저장이
         // 그 연결을 지운다(배포본에서 자식이 루트가 된다). 그래서 문서 전체를 `Scene::instantiate`(프리팹 스폰 · 묶음 부착까지 런타임과
-        // 같은 길)로 짓고, 쿠킹된 문서를 다시 지어 엔티티마다 상태 전체를 비교한다(컴포넌트 타입 목록만 보면 값이 어긋나도 통과한다).
-        // 엔티티는 파일 id 로 찾는다 — 쿠킹된 상태의 부착도 파일 id 로만 부모를 가리킨다. id 없는 엔티티는 읽는 쪽이 받지 않는 문서다.
-        for ( const SceneDocument::SceneObjectNode& entity : inoutDoc._listSceneObjectNode )
+        // 같은 길)로 짓고, 쿠킹된 문서를 다시 지어 씬 오브젝트마다 상태 전체를 비교한다(컴포넌트 타입 목록만 보면 값이 어긋나도 통과한다).
+        // 씬 오브젝트는 파일 id 로 찾는다 — 쿠킹된 상태의 부착도 파일 id 로만 부모를 가리킨다. id 없는 씬 오브젝트는 읽는 쪽이 받지 않는 문서다.
+        for ( const SceneDocument::SceneObjectNode& sceneObject : inoutDoc._listSceneObjectNode )
         {
-            if ( entity._fileID == 0 )
+            if ( sceneObject._fileID == 0 )
             {
-                SW_LOG_ERROR_ID( "SceneCooker.SceneCookEntityNo", "Scene cook: entity '%#' of '%#' has no id - nothing is cooked", entity._name, inoutDoc._name );
+                SW_LOG_ERROR_ID( "SceneCooker.SceneCookEntityNo", "Scene cook: entity '%#' of '%#' has no id - nothing is cooked", sceneObject._name, inoutDoc._name );
                 return 0;
             }
         }
 
         // 쿠킹 전용 씬이다. 실제 씬 매니저의 것을 쓰면 쿠킹하는 동안 만든 임시 오브젝트가 실제 씬에 남는다.
         Scene source{ "SceneCooker.Source", services };
-        source.setBuildAllDataLayers(); // 끈 레이어의 엔티티도 굽는다
+        source.setBuildAllDataLayers(); // 끈 레이어의 씬 오브젝트도 굽는다
         if ( source.instantiate( inoutDoc ) == false )
             return 0;
         const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( DevSceneIterationAccess::getKey(), source );
@@ -389,24 +389,24 @@ namespace sw
         saveOptions._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`cookAllScenes` 의 `CookJobDesc::make`) 배치가 바뀌면 다시 굽는다
 
         SceneDocument cooked = inoutDoc;
-        for ( SceneDocument::SceneObjectNode& entity : cooked._listSceneObjectNode )
+        for ( SceneDocument::SceneObjectNode& sceneObject : cooked._listSceneObjectNode )
         {
-            if ( entity._embeddedXML.empty() )
+            if ( sceneObject._embeddedXML.empty() )
                 continue;
-            const auto  sourceIt = mapSourceByFileID.find( entity._fileID );
+            const auto  sourceIt = mapSourceByFileID.find( sceneObject._fileID );
             GameObject* pSource  = ( sourceIt != mapSourceByFileID.end() ) ? sourceIt->second : nullptr;
             if ( pSource == nullptr )
                 continue;
             vector<uint8> stateBytes;
             if ( ObjectStateSerializer::save( pSource, stateBytes, saveOptions ) && stateBytes.empty() == false )
             {
-                entity._embeddedStateBytes = std::move( stateBytes );
-                entity._embeddedXML.clear();
+                sceneObject._embeddedStateBytes = std::move( stateBytes );
+                sceneObject._embeddedXML.clear();
             }
         }
 
-        // 쿠킹된 것을 다시 지어 본다. 모르는 컴포넌트 타입 · 값이 바뀌는 필드 · 부모를 잃는 부착이 있으면 그 엔티티의 상태가 어긋나고, 그
-        // 엔티티는 XML 로 남는다. 쿠킹이 조용히 무언가를 떨어뜨리지 않는다.
+        // 쿠킹된 것을 다시 지어 본다. 모르는 컴포넌트 타입 · 값이 바뀌는 필드 · 부모를 잃는 부착이 있으면 그 씬 오브젝트의 상태가 어긋나고, 그
+        // 씬 오브젝트는 XML 로 남는다. 쿠킹이 조용히 무언가를 떨어뜨리지 않는다.
         Scene verify{ "SceneCooker.Verify", services };
         verify.setBuildAllDataLayers();
         if ( verify.instantiate( cooked ) == false )
@@ -415,18 +415,18 @@ namespace sw
         verify.collectObjectsByFileID( mapVerifyByFileID );
 
         uint32 cookedCount{ 0 };
-        for ( size_t entityIndex = 0; entityIndex < inoutDoc._listSceneObjectNode.size(); ++entityIndex )
+        for ( size_t sceneObjectIndex = 0; sceneObjectIndex < inoutDoc._listSceneObjectNode.size(); ++sceneObjectIndex )
         {
-            SceneDocument::SceneObjectNode&       entity      = inoutDoc._listSceneObjectNode[entityIndex];
-            const SceneDocument::SceneObjectNode& cookedState = cooked._listSceneObjectNode[entityIndex];
+            SceneDocument::SceneObjectNode&       sceneObject = inoutDoc._listSceneObjectNode[sceneObjectIndex];
+            const SceneDocument::SceneObjectNode& cookedState = cooked._listSceneObjectNode[sceneObjectIndex];
             if ( cookedState._embeddedStateBytes.empty() )
             {
-                if ( entity._embeddedXML.empty() == false )
-                    SW_LOG_WARNING_ID( "SceneCooker.EntityCouldNotCooked", "Entity '%#' could not be cooked to binary state - keeping XML.", entity._name );
+                if ( sceneObject._embeddedXML.empty() == false )
+                    SW_LOG_WARNING_ID( "SceneCooker.EntityCouldNotCooked", "Entity '%#' could not be cooked to binary state - keeping XML.", sceneObject._name );
                 continue;
             }
-            const auto        sourceIt = mapSourceByFileID.find( entity._fileID );
-            const auto        verifyIt = mapVerifyByFileID.find( entity._fileID );
+            const auto        sourceIt = mapSourceByFileID.find( sceneObject._fileID );
+            const auto        verifyIt = mapVerifyByFileID.find( sceneObject._fileID );
             const GameObject* pSource  = ( sourceIt != mapSourceByFileID.end() ) ? sourceIt->second : nullptr;
             const GameObject* pVerify  = ( verifyIt != mapVerifyByFileID.end() ) ? verifyIt->second : nullptr;
             // 어느 쪽이든 글로 쓰지 못하면 같다고 볼 수 없다 — XML 을 둔다.
@@ -435,14 +435,14 @@ namespace sw
             const bool             bStateMismatch = sourceState.has_value() == false || verifyState.has_value() == false || *sourceState != *verifyState;
             if ( bStateMismatch )
             {
-                SW_LOG_WARNING_ID( "SceneCooker.EntityChangesWhenCooked", "Entity '%#' changes when its cooked state is read back - keeping XML.", entity._name );
+                SW_LOG_WARNING_ID( "SceneCooker.EntityChangesWhenCooked", "Entity '%#' changes when its cooked state is read back - keeping XML.", sceneObject._name );
                 continue;
             }
 
-            entity._embeddedStateBytes = cookedState._embeddedStateBytes;
+            sceneObject._embeddedStateBytes = cookedState._embeddedStateBytes;
             // 둘 다 실으면 파일만 커진다. 바이너리가 기준이 된 순간 XML 은 뺀다. 인스턴스 덮어쓰기도 이미 얹힌 값이다.
-            entity._embeddedXML.clear();
-            entity._listInstanceOverrideXML.clear();
+            sceneObject._embeddedXML.clear();
+            sceneObject._listInstanceOverrideXML.clear();
             ++cookedCount;
         }
 
@@ -743,7 +743,7 @@ namespace sw
 
         Scene packing{ "SceneCooker.Pack", services };
         packing.setBuildAllDataLayers();
-        if ( packing.instantiate( inoutDoc ) == false || packing.getUnresolvedEntityCount() > 0 )
+        if ( packing.instantiate( inoutDoc ) == false || packing.getUnresolvedSceneObjectCount() > 0 )
         {
             SW_LOG_ERROR_ID( "SceneCooker.PackCouldNotBuild", "Scene cook: '%#' could not be built to pack its static meshes", scenePath );
             return false;
@@ -753,7 +753,7 @@ namespace sw
         ObjectSavedIDMap mapSavedID;
         packing.collectSavedIDMap( mapSavedID );
 
-        // 가리켜지는 엔티티는 묶지 않는다 — 묶으면 그 오브젝트가 사라져 참조가 빈다(부착된 자식도 부모를 가리킨다).
+        // 가리켜지는 씬 오브젝트는 묶지 않는다 — 묶으면 그 오브젝트가 사라져 참조가 빈다(부착된 자식도 부모를 가리킨다).
         unordered_set<uint64> uniqueReferenced;
         vector<uint64>        listReferencedID;
         for ( const SceneDocument::SceneObjectNode& node : inoutDoc._listSceneObjectNode )
@@ -793,10 +793,10 @@ namespace sw
         string                arrText[kMeshKeyCount];
         for ( const SceneDocument::SceneObjectNode& node : inoutDoc._listSceneObjectNode )
         {
-            const bool bAnchorMember = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
-            const bool bTopEntity    = bPackTop && node._instanceAnchorFileID == 0;
-            const auto objectIt      = mapObjectByFileID.find( node._fileID );
-            if ( ( bAnchorMember == false && bTopEntity == false ) || node._sceneInstance.empty() == false || uniqueReferenced.count( node._fileID ) != 0 || objectIt == mapObjectByFileID.end() )
+            const bool bAnchorMember   = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
+            const bool bTopSceneObject = bPackTop && node._instanceAnchorFileID == 0;
+            const auto objectIt        = mapObjectByFileID.find( node._fileID );
+            if ( ( bAnchorMember == false && bTopSceneObject == false ) || node._sceneInstance.empty() == false || uniqueReferenced.count( node._fileID ) != 0 || objectIt == mapObjectByFileID.end() )
                 continue;
             const GameObject* pObject  = objectIt->second;
             const auto        ownerIt  = mapObjectByFileID.find( node._instanceAnchorFileID );
@@ -831,7 +831,7 @@ namespace sw
         if ( listGroup.empty() )
             return true;
 
-        // 묶은 엔티티 하나 — 인스턴스 메시 컴포넌트 하나를 가진 오브젝트. 앵커 멤버면 앵커 범위의 넓은 id(내부 파일 id 와 겹치지 않는 높은 자리)로 앵커에 붙는다.
+        // 묶은 씬 오브젝트 하나 — 인스턴스 메시 컴포넌트 하나를 가진 오브젝트. 앵커 멤버면 앵커 범위의 넓은 id(내부 파일 id 와 겹치지 않는 높은 자리)로 앵커에 붙는다.
         constexpr uint64                       kPackedInnerIDBase = uint64{ 1 } << 62;
         uint64                                 nextTopFileID      = SceneDocument::computeMaxFileID( inoutDoc._listSceneObjectNode ) + 1;
         vector<SceneDocument::SceneObjectNode> listPacked;

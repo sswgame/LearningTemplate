@@ -37,7 +37,7 @@ namespace sw::test
 
     /**
      * @brief 씬 글을 짓습니다. 루트 `<Scene>` 에 `<SceneSettings>` 를 넣고 @p body 를 잇습니다.
-     * @param body `<SceneSettings>` 뒤에 올 글(보통 `<entities>…</entities>`)
+     * @param body `<SceneSettings>` 뒤에 올 글(보통 `<sceneObjects>…</sceneObjects>`)
      * @param rootExtraAttributes 루트에 더 얹을 칸
      */
     inline string makeMinimalSceneXML( string_view name, string_view body, const SceneSettingsFixture& settings = {}, string_view rootExtraAttributes = {} )

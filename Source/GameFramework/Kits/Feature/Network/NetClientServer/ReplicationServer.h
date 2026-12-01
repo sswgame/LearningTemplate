@@ -94,9 +94,9 @@ namespace sw
         }
         /**
          * @brief 이번 틱 스냅샷을 보내기 전에 한 번 불립니다(게임 스레드, `ReplicationServer::sendSnapshots` 가 연결을 나눠 돌기 전). 연결이 함께 쓰는 표를 세운다.
-         * @param listWorldEntity 이번 틱 월드 복제 객체(id 오름차순, `ReplicationServer::endTick` 이 정렬했다)
+         * @param listWorldNetObject 이번 틱 월드 복제 객체(id 오름차순, `ReplicationServer::endTick` 이 정렬했다)
          */
-        virtual void prepareSnapshots( const vector<NetObjectState>& listWorldEntity ) { (void)listWorldEntity; }
+        virtual void prepareSnapshots( const vector<NetObjectState>& listWorldNetObject ) { (void)listWorldNetObject; }
         /**
          * @brief 복제 객체 상태 밖의 까닭(관찰자 이동 · 자리 지움 등)으로 관련 여부가 바뀐 복제 객체 id 를 @p outListNetObjectID 에 더하고 잊습니다(게임 스레드, `prepareSnapshots` 뒤 한 번).
          * @details 서버는 이 복제 객체를 휴면에서 깨워 연결마다 다시 평가한다. 관련 여부가 복제 객체 상태와 이 알림 말고 다른 것으로 바뀌는 정책은 휴면 복제 객체의 판단이 굳는다.
@@ -108,7 +108,7 @@ namespace sw
          * @details 기본은 후보마다 `evaluateNetObject` 를 묻는다(후보 × 연결). 관찰자마다 보이는 목록을 아는 정책은 그 목록만 돌게 재정의한다(`InterestReplicationPolicy`).
          *          재정의한 결과는 기본 구현과 같아야 한다 — 차례 · 우선도가 같으면 스냅샷 바이트가 같다(테스트 `InterestReplicationPolicyTest` 가 바이트로 대조한다).
          */
-        virtual void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldEntity, const vector<uint32>& listCandidate,
+        virtual void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
                                                 vector<NetRelevantObject>& outList ) const;
     };
 } // namespace sw
@@ -294,7 +294,7 @@ namespace sw
         vector<ClientState*>                _listClientScratch;     ///< 위 연결의 상태. 나눠 실행하기 전에 모두 찾아 두어, 실행 중에 목록이 커지지 않게 한다
         size_t                              _pendingNetObjectCount; ///< 이 틱에 `setNetObject` 를 호출한 수. 복제 객체 버퍼는 틱을 넘어 재사용하므로 용량을 남겨 둔다
         uint64                              _lastRevision;          ///< 마지막으로 나눠 준 판 번호. 0 은 "판 없음" 이라 1 부터 준다
-        uint64                              _oversizedEntityCount;
+        uint64                              _oversizedNetObjectCount;
         const int32*                        _pRangeConnection; ///< 나눠 실행하는 본문이 읽는 `_listConnectionScratch.data()`. 워커는 컨테이너를 직접 만지지 않는다
         ClientState* const*                 _ppRangeClient;    ///< 나눠 실행하는 본문이 읽는 `_listClientScratch.data()`
     };

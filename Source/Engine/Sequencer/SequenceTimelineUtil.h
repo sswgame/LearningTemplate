@@ -74,7 +74,7 @@ namespace sw
     /**
      * @struct SequenceBindingSlot
      * @brief 씬의 바인딩 하나 — 시퀀스의 바인딩 id 에 묶인 오브젝트입니다(유니티 PlayableDirector 의 바인딩 표 한 줄).
-     * @details 오브젝트는 핸들 PROPERTY 라 씬 파일에는 엔티티의 파일 id 로 적히고 로드 때 이 실행의 오브젝트로 바뀐다(`ObjectStateBatch`) — 이름을 바꿔도 끊기지 않는다.
+     * @details 오브젝트는 핸들 PROPERTY 라 씬 파일에는 씬 오브젝트의 파일 id 로 적히고 로드 때 이 실행의 오브젝트로 바뀐다(`ObjectStateBatch`) — 이름을 바꿔도 끊기지 않는다.
      */
     REFLECT()
     struct SW_API SequenceBindingSlot
