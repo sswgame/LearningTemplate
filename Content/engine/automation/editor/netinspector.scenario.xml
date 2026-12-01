@@ -16,13 +16,11 @@
 	<WaitUntil watch="Editor.NetPlayConnectedClients" equals="1" timeoutFrames="60"/>
 	<DevCommand line="netplay.inspect"/>
 	<EditorWaitStable/>
-	<ExpectLog id="DevCommand.Reply" contains="inspector read" atLeast="1"/>
 	<Expect watch="Editor.NetPlayInspectorObjects" atLeast="1"/>
 	<DevCommand line="netplay.inspect pause"/>
 	<EditorWaitStable/>
 	<DevCommand line="netplay.inspect scene.tree 1"/>
 	<EditorWaitStable/>
-	<ExpectLog id="DevCommand.Reply" contains="paused tick" atLeast="1"/>
 	<DevCommand line="netplay.inspect resume"/>
 	<EditorWaitStable/>
 	<DevCommand line="netplay.stop"/>

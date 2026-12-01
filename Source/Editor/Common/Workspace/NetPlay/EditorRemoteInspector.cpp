@@ -125,14 +125,9 @@ namespace sw::editor
         string helpBody;
         if ( request( "help", helpBody ) == false )
         {
-            if ( helpBody.empty() )
-            {
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "the debug channel at %# did not answer help", remote.toString() );
-                _lastError = string( errorBuilder.view() );
-            }
-            else
-                _lastError = helpBody;
+            StringBuilder<constant::buffer::kMax256> errorBuilder;
+            errorBuilder.appendFormat( "the debug channel at %# did not answer help: %#", remote.toString(), _lastError );
+            _lastError = string( errorBuilder.view() );
             disconnect();
             return false;
         }
@@ -152,18 +147,14 @@ namespace sw::editor
 
     bool EditorRemoteInspector::request( string_view commandLine, string& outBody )
     {
-        if ( _client->isConnected() == false )
+        DebugChannelReply reply = _client->request( commandLine, kRequestTimeout );
+        if ( reply.has_value() == false )
         {
-            outBody.clear();
-            _lastError = "not connected to a debug channel";
+            _lastError = std::move( reply.error() );
             return false;
         }
-        const bool bOk = _client->request( commandLine, kRequestTimeout, outBody );
-        if ( bOk == false && _client->isConnected() == false )
-            _lastError = "the debug channel closed the connection";
-        else if ( bOk == false )
-            _lastError = outBody.empty() ? "no answer within the request timeout" : outBody;
-        return bOk;
+        outBody = std::move( *reply );
+        return true;
     }
 
     bool EditorRemoteInspector::refreshTree()

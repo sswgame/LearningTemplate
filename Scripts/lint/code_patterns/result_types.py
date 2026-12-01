@@ -7,8 +7,8 @@ Scripts/lint/code_patterns/result_types.py
 - `std-optional`: `std::optional` · `std::nullopt` 직접 사용(주석 · 문자열 · 전처리 줄은 세지 않는다).
 - `out-error`: `string& outError` · `string& outReason`(`sw::string&` · `outErrorText` 처럼 이름이 이어져도) 출력 인자 모양.
 - `out-error-pointer`: 같은 결함의 포인터 철자 `string* pOutError` · `pOutReason` · `pOutMessage`(널이면 이유를 버린다 — 2026-11-09, 참조형만 세던 사이 남은 자리).
-- `out-text-on-failure`: 이름은 달라도(`outReply` · `outUnknown` · `outFailureText` …) 실패 갈래에서만 쓰는 글 출력 인자 — 함수 본문의 모든 쓰기 바로 뒤가
-  `return false` · `nullptr` · `nullopt` · `unexpected` 이고 그 인자를 다른 함수에 넘기지 않는 정의만 센다(넘기면 성공 쪽 쓰기를 볼 수 없어 세지 않는다).
+- `out-text-on-failure`: 이름은 달라도(`outReply` · `outDescription` · `outPreview` …) 실패 까닭을 싣는 글 출력 인자 — 그 인자에 쓴 문장 바로 뒤가
+  `return false` · `nullptr` · `nullopt` · `unexpected` · 실패 열거 값인 정의를 센다(판정은 `count_failure_only_text`).
 
 왜 린트인가. 형식(`sw::expected`)은 새 함수가 옛 모양을 쓰지 못하게 막지 못한다 — `std::optional` 도 `string&` 도 언어가 준다. 그래서 모든 파일이
 0 이어야 하고, 예외는 `Config/Rules/Lint/CodePatterns.json` 의 `_exemptions`(`경로|종류` → 까닭)에만 둔다. 예전에는 Core 밖 파일마다 종류별 수를
@@ -37,7 +37,10 @@ PATTERN = {
 # out-text-on-failure: 이름이 이유를 말하지 않는 `string& outX` 정의(이유 이름은 위 out-error 가 센다)
 OUT_TEXT_PARAM = re.compile(r"\b(?:sw\s*::\s*)?string\s*&\s*(out\w+)\s*(?=[,)])")
 REASON_NAME = re.compile(r"Error|Reason|Message")
-FAILURE_RETURN = re.compile(r"\s*return\s+(?:false\b|nullptr\b|(?:std\s*::\s*|sw\s*::\s*)?nullopt\b|(?:sw\s*::\s*)?unexpected\b)")
+REPLY_NAME = re.compile(r"Reply")  # 성공 답과 실패 까닭을 한 칸에 싣는 이름(넘기기만 해도 세는 아래 (2) · (3) 을 이 이름으로 좁힌다)
+# 실패 반환: false · nullptr · nullopt · unexpected 와 실패를 뜻하는 열거 값(`return DevConsoleResult::Failed;` — 2026-12-02 열거 결과 + 답 칸이 빠져나갔다)
+FAILURE_RETURN = re.compile(r"(?:\s*\})*\s*return\s+(?:false\b|nullptr\b|(?:std\s*::\s*|sw\s*::\s*)?nullopt\b|(?:sw\s*::\s*)?unexpected\b"
+                            r"|\w+\s*::\s*(?:Failed|Failure|Error|Invalid\w*|Unknown\w*|NotFound)\b)")
 ADVICE = {
     "std-optional": "`sw::optional<T>`(없음이 정상) 이나 `sw::expected<T, E>`(이유가 둘 이상)로 — docs/agents/CppStyle.md Errors",
     "out-error": "`bool f( …, string& outError )` 대신 `sw::expected<T>` · `sw::expected<void>` 를 돌려준다 — docs/agents/CppStyle.md Errors",
@@ -47,13 +50,37 @@ ADVICE = {
 
 
 def is_failure_only_write(body: str, write: re.Match[str]) -> bool:
-    """쓰기 문장 바로 다음 문장이 실패 반환인지 봅니다."""
+    """쓰기 문장 바로 다음 문장이 실패 반환인지 봅니다(사이의 `}` 는 건너뛴다)."""
     semicolon = body.find(";", write.end())
     return semicolon >= 0 and FAILURE_RETURN.match(body, semicolon + 1) is not None
 
 
+def find_return_head(code: str, param_index: int) -> str:
+    """인자 @p param_index 가 든 인자 목록 `(` 앞의 선언 머리(반환 형식 · 이름)입니다."""
+    depth = 0
+    position = param_index - 1
+    while position >= 0:
+        if code[position] == ")":
+            depth += 1
+        elif code[position] == "(":
+            if depth == 0:
+                break
+            depth -= 1
+        position -= 1
+    start = max(code.rfind(";", 0, position), code.rfind("{", 0, position), code.rfind("}", 0, position)) + 1
+    return code[start:max(position, 0)]
+
+
 def count_failure_only_text(code: str) -> int:
-    """`string& outX` 인자를 실패 갈래에서만 쓰는 함수 정의 수입니다(선언 · 쓰지 않는 정의 · 다른 함수에 넘기는 정의는 세지 않는다)."""
+    """실패를 글 출력 인자 `string& outX` 로 알리는 함수 정의 수입니다(선언은 세지 않는다).
+
+    셋 중 하나면 센다. (1) 이름과 상관없이 그 인자에 글을 쓴 문장 바로 뒤가 실패 반환이다(성공 쪽에도 쓰는 `outDescription` · `outPreview` 처럼
+    성공 답과 실패 까닭을 한 칸에 싣는 꼴 — 2026-12-02 이름에 Reply 가 없어 빠져나갔다). 값 출력(`readTextFile( …, string& outText )`)은 성공 때만
+    쓰고 실패 앞에서는 비우기(`clear()`)나 안쪽 읽기에 넘기기만 하므로 걸리지 않는다. (2) 이름에 `Reply` 가 든 인자이고 `bool` 을 돌려주며 실패
+    반환 바로 앞에서 그 인자를 넘긴다. (3) 이름에 `Reply` 가 든 인자이고 포인터를 돌려주며 그 인자를 쓰거나 넘긴다(nullptr 과 까닭을 따로 돌려주는
+    찾기 도우미 — 쓰기 뒤가 `return pFound;` 라 (1) 이 못 본다). (2) · (3) 을 이름으로 좁힌 까닭: 값 출력도 안쪽 읽기에 넘긴 뒤 실패를 돌려준다.
+    못 보는 꼴: 쓰기 뒤가 계산한 bool(`return head == "OK";`)인 함수는 성공 · 실패를 글자로 가를 수 없어 리뷰가 본다.
+    """
     count = 0
     for match in OUT_TEXT_PARAM.finditer(code):
         name = match.group(1)
@@ -64,9 +91,14 @@ def count_failure_only_text(code: str) -> int:
             continue
         body = code[opening.end() - 1:match_brace(code, opening.end() - 1)]
         list_write = list(re.finditer(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\+=|\.\s*(?:append|assign|push_back)\s*\()", body))
-        if not list_write or re.search(r"[(,]\s*" + name + r"\s*[,)]", body):
-            continue
-        if all(is_failure_only_write(body, write) for write in list_write):
+        list_pass = list(re.finditer(r"[(,]\s*" + name + r"\s*[,)]", body))
+        head = find_return_head(code, match.start())
+        is_reply = REPLY_NAME.search(name) is not None
+        if is_reply and re.search(r"\*\s*(?:[\w:]+\s*::\s*)?\w+\s*$", head) and (list_write or list_pass):
+            count += 1
+        elif any(is_failure_only_write(body, write) for write in list_write):
+            count += 1
+        elif is_reply and re.search(r"\bbool\s+(?:[\w:]+\s*::\s*)?\w+\s*$", head) and any(is_failure_only_write(body, use) for use in list_pass):
             count += 1
     return count
 
@@ -117,9 +149,20 @@ class ResultTypesPart(RulePart):
         assert count_text(failure_only) == {"out-text-on-failure": 1}, "a text output written only before `return false` is counted"
         assert count_text("Item* pick( string& outUnknown ) { if ( a ) { outUnknown = name; return nullptr; } return p; }") == {"out-text-on-failure": 1}, "`return nullptr` is a failure return"
         both_sides = "bool run( string& outReply )\n{\n    if ( a )\n    {\n        outReply = \"no\";\n        return false;\n    }\n    outReply = \"done\";\n    return true;\n}\n"
-        assert count_text(both_sides) == {}, "a text output also written on success is not counted"
-        assert count_text("bool run( string& outReply ) { if ( a ) { outReply = \"no\"; return false; } return inner( outReply ); }") == {}, "a text output passed on is not counted"
+        assert count_text(both_sides) == {"out-text-on-failure": 1}, "a bool function that also writes the reply before `return false` is counted"
+        assert count_text("bool run( string& outReply ) { if ( a ) { outReply = \"no\"; return false; } return inner( outReply ); }") == {"out-text-on-failure": 1}, "a bool failure write is counted even when the text is passed on"
+        assert count_text("bool run( string& outText ) { outText = \"done\"; return true; }") == {}, "a bool function writing only on success is not counted"
+        assert count_text("void f( string& outText ) { if ( a ) { outText = \"no\"; return; } outText = \"x\"; }") == {}, "a void function is not counted"
+        assert count_text("Grabber* find( string& outReply ) { Grabber* p = get(); if ( p == nullptr ) outReply = \"none\"; return p; }") == {"out-text-on-failure": 1}, "a pointer finder with a text output is counted"
+        assert count_text("static T* find( const string& name, string& outReply ) { if ( ok ) return p; say( outReply, name ); return nullptr; }") == {"out-text-on-failure": 1}, "a pointer finder passing its text output on is counted"
+        assert count_text("int32 f( string& outText ) { if ( a ) { outText = \"no\"; } return n; }") == {}, "a write not followed by a failure return in a non-bool function is not counted"
         assert count_text("bool run( string& outReply );") == {}, "a declaration is not counted"
+        assert count_text("bool apply( Doc& doc, string& outDescription ) { if ( a ) { outDescription = \"none\"; return false; } outDescription = \"Edited\"; return true; }") == {"out-text-on-failure": 1}, "any name written before `return false` is counted"
+        assert count_text("Result execute( string& outAnswer ) { if ( a ) { outAnswer = \"usage\"; return Result::Failed; } outAnswer = \"ok\"; return Result::Ok; }") == {"out-text-on-failure": 1}, "a failure enum value is a failure return"
+        assert count_text("Result f( string& outText ) { if ( a ) return Result::Empty; outText = \"x\"; return Result::Ok; }") == {}, "a write before a success enum value is not counted"
+        value_output = "bool readTextFile( const Path& path, string& outText ) { outText.clear(); if ( open( path ) == false ) return false; if ( read( path, outText ) == false ) { outText.clear(); return false; } return true; }"
+        assert count_text(value_output) == {}, "a value output cleared or passed to a reader before `return false` is not counted"
+        assert count_text("bool load( string& outText ) { if ( readAll( outText ) == false ) return false; outText += \"\\n\"; return true; }") == {}, "a value output written only on success is not counted"
         exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Foundation/expected.h|std-optional": "bridge"})
         assert find_problems({"Source/Engine/A.cpp": {}}, exemptions, False) == [], "zero passes"
         assert len(find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions, False)) == 1, "any count outside Core fails"

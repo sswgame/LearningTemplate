@@ -24,8 +24,8 @@ namespace sw
     {
         struct AppearanceCommandsInternal
         {
-            /** @brief 활성 씬에서 이름 @p objectName 의 외형 컴포넌트입니다. 없으면 까닭을 @p outReply 에 적고 nullptr 입니다. */
-            static CharacterAppearanceComponent* findAppearance( const string& objectName, string& outReply )
+            /** @brief 활성 씬에서 이름 @p objectName 의 외형 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
+            static expected<CharacterAppearanceComponent*, DevCommandFailure> findAppearance( const string& objectName )
             {
                 GameObject*                   pObject     = engine::findActiveObject( hashed_string( objectName ) );
                 CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
@@ -33,7 +33,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no object named '%#' with a CharacterAppearanceComponent in the active scene", objectName );
-                    outReply = string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 return pAppearance;
             }
@@ -44,15 +44,18 @@ namespace sw
             /** @brief `appearance.save <object> <file>` — 지금 모습을 공유 코드(플레이어 프리셋 저장소의 형식)로 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
-                CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], reply );
-                const AppearanceDatabase*     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
-                AppearanceSelection           selection;
-                if ( pAppearance == nullptr )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readPath.has_value() == false )
+                    return unexpected<DevCommandFailure>( readPath.error() );
+                const AbsolutePath&                                              path       = *readPath;
+                const expected<CharacterAppearanceComponent*, DevCommandFailure> appearance = findAppearance( listArgument[0] );
+                if ( appearance.has_value() == false )
+                    return unexpected<DevCommandFailure>( appearance.error() );
+                CharacterAppearanceComponent* const pAppearance = *appearance;
+                const AppearanceDatabase* const     pDatabase   = pAppearance->findDatabase();
+                AppearanceSelection                 selection;
                 pAppearance->captureSelection( selection );
                 if ( selection._basePresetID.empty() )
                 {
@@ -76,15 +79,18 @@ namespace sw
             /** @brief `appearance.load <object> <file>` — 공유 코드를 읽어 게임 선택으로 입힌다(저장한 프리셋 불러오기). */
             static DevCommandResult runLoad( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
-                CharacterAppearanceComponent* pAppearance = findAppearance( listArgument[0], reply );
-                const AppearanceDatabase*     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
-                string                        code;
-                if ( pAppearance == nullptr )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readPath.has_value() == false )
+                    return unexpected<DevCommandFailure>( readPath.error() );
+                const AbsolutePath&                                              path       = *readPath;
+                const expected<CharacterAppearanceComponent*, DevCommandFailure> appearance = findAppearance( listArgument[0] );
+                if ( appearance.has_value() == false )
+                    return unexpected<DevCommandFailure>( appearance.error() );
+                CharacterAppearanceComponent* const pAppearance = *appearance;
+                const AppearanceDatabase* const     pDatabase   = pAppearance->findDatabase();
+                string                              code;
                 if ( pDatabase == nullptr || FileUtil::readTextFile( path, code ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

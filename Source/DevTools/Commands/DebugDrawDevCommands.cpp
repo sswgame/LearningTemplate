@@ -8,6 +8,7 @@
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "DevTools/DebugDraw/VisualLoggerSubsystem.h"
 
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -104,16 +105,15 @@ namespace sw
 
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                AbsolutePath filePath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], filePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                const expected<AbsolutePath, DevCommandFailure> filePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                if ( filePath.has_value() == false )
+                    return DevCommandFailure::make( filePath.error()._reason );
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
-                if ( pLogger->saveToFile( filePath ) == false )
+                if ( pLogger->saveToFile( *filePath ) == false )
                     return DevCommandFailure::make( "vlog: could not write the file" );
                 return "vlog: saved";
             }
@@ -139,6 +139,17 @@ namespace sw
                 replyBuilder.appendFormat( "vlog: replayed %# entries of frame %#", count, static_cast<uint64>( frame ) );
                 return string( replyBuilder.view() );
             }
+
+            /** @brief 감시 값 `VisualLog.Recording` — 시각 로그가 기록 중이면 1 입니다. 로거가 없으면 읽지 못한다. */
+            [[nodiscard]] static bool readRecording( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const VisualLoggerSubsystem* const pLogger = findLogger();
+                if ( pLogger == nullptr )
+                    return false;
+                outValue = pLogger->isEnabled() ? 1.0 : 0.0;
+                return true;
+            }
         };
     } // namespace
 
@@ -150,4 +161,5 @@ namespace sw
     SW_DEV_COMMAND( VisualLogStatus, "visuallog.status", "visuallog.status", "Show whether the visual log records and how many entries it holds", &DebugDrawCommandsInternal::runStatus );
     SW_DEV_COMMAND( VisualLogSave, "visuallog.save", "visuallog.save <file.vlog.json>", "Write the recorded visual log to a file", &DebugDrawCommandsInternal::runSave );
     SW_DEV_COMMAND( VisualLogReplay, "visuallog.replay", "visuallog.replay <frame>", "Draw the shapes of a recorded frame through the debug draw queue for one frame", &DebugDrawCommandsInternal::runReplay );
+    SW_AUTOMATION_WATCH( visualLogRecording, "VisualLog.Recording", "1 while the visual logger records entries (visuallog.on)", &DebugDrawCommandsInternal::readRecording, Simulation );
 } // namespace sw

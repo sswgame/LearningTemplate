@@ -31,8 +31,8 @@ namespace sw
     {
         struct GrabberDevCommandsInternal
         {
-            /** @brief 활성 씬에서 이름 붙은 오브젝트의 집기 컴포넌트입니다. 없으면 까닭을 적고 nullptr 입니다. */
-            static GrabberComponent* findGrabber( const string& name, string& outReply )
+            /** @brief 활성 씬에서 이름 붙은 오브젝트의 집기 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
+            static expected<GrabberComponent*, DevCommandFailure> findGrabber( const string& name )
             {
                 GameObject*       pObject  = engine::findActiveObject( hashed_string( name ) );
                 GrabberComponent* pGrabber = pObject != nullptr ? pObject->getComponent<GrabberComponent>() : nullptr;
@@ -40,7 +40,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no object named '%#' with a GrabberComponent in the active scene", name );
-                    outReply = string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 return pGrabber;
             }
@@ -48,22 +48,19 @@ namespace sw
             /** @brief `grab.pick <holder> <target>` — 든 쪽이 대상을 집습니다(게임의 집기 입력과 같은 함수). */
             static DevCommandResult runPick( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 2 )
                     return DevCommandFailure::invalidArguments();
-                GrabberComponent* pGrabber = findGrabber( listArgument[0], reply );
-                GameObject*       pTarget  = engine::findActiveObject( hashed_string( listArgument[1] ) );
-                if ( pGrabber == nullptr || pTarget == nullptr )
+                const expected<GrabberComponent*, DevCommandFailure> grabber = findGrabber( listArgument[0] );
+                if ( grabber.has_value() == false )
+                    return unexpected<DevCommandFailure>( grabber.error() );
+                GameObject* const pTarget = engine::findActiveObject( hashed_string( listArgument[1] ) );
+                if ( pTarget == nullptr )
                 {
-                    if ( pTarget == nullptr )
-                    {
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "no object named '%#' in the active scene", listArgument[1] );
-                        reply = string( replyBuilder.view() );
-                    }
-                    return DevCommandFailure::make( reply );
+                    StringBuilder<constant::buffer::kMax256> replyBuilder;
+                    replyBuilder.appendFormat( "no object named '%#' in the active scene", listArgument[1] );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
-                if ( pGrabber->grab( *pTarget ) == false )
+                if ( ( *grabber )->grab( *pTarget ) == false )
                 {
                     return DevCommandFailure::make( "could not grab (already holding, the holder itself, or no scene component)" );
                 }

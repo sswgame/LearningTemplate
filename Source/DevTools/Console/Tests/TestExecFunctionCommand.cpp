@@ -6,6 +6,7 @@
 #include "DevTools/Console/ExecFunctionCommand.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -20,16 +21,16 @@ SW_TEST_CASE( ExecFunctionCommandTest, OnlyExecFunctionsAreCalled )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "ExecTarget" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    string reply;
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "4" }, reply ) ); // 그 메서드를 가진 컴포넌트가 없다
-    SW_EXPECT_TRUE( reply.find( "ExecTarget" ) != string::npos );
+    const DevCommandResult missing = ExecFunctionCommand::run( *pObject, "jump", { "4" } ); // 그 메서드를 가진 컴포넌트가 없다
+    SW_REQUIRE_FALSE( missing.has_value() );
+    SW_EXPECT_TRUE( missing.error()._reason.find( "ExecTarget" ) != string::npos );
 
     SW_REQUIRE_NOT_NULL( pObject->addComponent<CharacterControllerComponent>() );
-    SW_EXPECT_TRUE( ExecFunctionCommand::run( *pObject, "jump", { "4" }, reply ) );
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", {}, reply ) );                     // 기본 인자가 없다
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "high" }, reply ) );             // 수가 아니다
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "4", "5" }, reply ) );           // 인자가 많다
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "setMoveVelocity", { "0 0 0" }, reply ) ); // FUNCTION 이 아니다
+    SW_EXPECT_TRUE( ExecFunctionCommand::run( *pObject, "jump", { "4" } ).has_value() );
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", {} ).has_value() );                     // 기본 인자가 없다
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "high" } ).has_value() );             // 수가 아니다
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "jump", { "4", "5" } ).has_value() );           // 인자가 많다
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "setMoveVelocity", { "0 0 0" } ).has_value() ); // FUNCTION 이 아니다
 }
 
 /**
@@ -42,7 +43,7 @@ SW_TEST_CASE( ExecFunctionCommandTest, FalseReturnFailsTheCommand )
     SW_REQUIRE_NOT_NULL( pObject );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<SkeletalAnimatorComponent>() );
     SW_EXPECT_LOG( "SkeletalAnimator.AnimationClipNotFound" );
-    string reply;
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "play", { "NoSuchClip" }, reply ) ); // loop 는 기본 인자다
-    SW_EXPECT_TRUE( reply.find( "SkeletalAnimatorComponent.play" ) != string::npos );
+    const DevCommandResult played = ExecFunctionCommand::run( *pObject, "play", { "NoSuchClip" } ); // loop 는 기본 인자다
+    SW_REQUIRE_FALSE( played.has_value() );
+    SW_EXPECT_TRUE( played.error()._reason.find( "SkeletalAnimatorComponent.play" ) != string::npos );
 }

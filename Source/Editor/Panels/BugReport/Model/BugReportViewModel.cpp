@@ -13,6 +13,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -85,11 +86,11 @@ namespace sw::editor
 
     void BugReportViewModel::goTo( const string& directory )
     {
-        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        string          reply;
-        if ( pSceneManager == nullptr || BugReport::goTo( *pSceneManager, directory, reply ) == false )
-            SW_LOG_WARNING_ID( "BugReportPanel.BugReportGoFailed", "BugReport go to failed: %#", reply.c_str() );
+        SceneSubsystem* const  pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const DevCommandResult moved         = pSceneManager != nullptr ? BugReport::goTo( *pSceneManager, directory ) : DevCommandResult( DevCommandFailure::make( "no scene manager" ) );
+        if ( moved.has_value() == false )
+            SW_LOG_WARNING_ID( "BugReportPanel.BugReportGoFailed", "BugReport go to failed: %#", moved.error()._reason );
         else
-            SW_LOG_INFO_ID( "BugReportPanel.Reply", "%#", reply.c_str() );
+            SW_LOG_INFO_ID( "BugReportPanel.Reply", "%#", *moved );
     }
 } // namespace sw::editor

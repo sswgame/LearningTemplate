@@ -87,7 +87,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 string command;
                 for ( size_t index = 1; index < listArgument.size(); ++index )
@@ -103,6 +103,8 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sent to %# process(es): %#", sentCount, command );
+                if ( sentCount == 0 )
+                    return DevCommandFailure::make( replyBuilder.view() );
                 return string( replyBuilder.view() );
             }
 
@@ -156,13 +158,16 @@ namespace sw::editor
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32       askedCount    = 0;
                 const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
-                return makeStatsReply( *pSession, answeredCount, askedCount );
+                string      reply         = makeStatsReply( *pSession, answeredCount, askedCount );
+                if ( askedCount == 0 || answeredCount < askedCount )
+                    return DevCommandFailure::make( reply ); // 시한 안에 모두 답하지 않았다
+                return reply;
             }
 
             /**
              * @brief `netplay.waitResent <수> <초>`: 프로세스들이 다시 보낸 신뢰 메시지의 합이 <수> 이상이 될 때까지 보고를 거듭 물으며 이 프레임을 붙잡습니다.
              * @details 재전송은 연결의 벽시계 시한으로 일어납니다. 프레임 수로 기다리면 프레임이 빠른 구성(Release)에서 시한이 오기 전에 묻습니다.
-             *          그래서 시간으로 기다립니다. 시한(<초>)을 넘기면 마지막 보고를 그대로 남기고, 뒤의 `Expect` 가 그 값으로 집니다. 기본 시한은 두지 않습니다.
+             *          그래서 시간으로 기다립니다. 시한(<초>)을 넘기면 마지막 보고를 까닭으로 실패합니다. 기본 시한은 두지 않습니다.
              */
             static DevCommandResult runWaitResent( const vector<string>& listArgument )
             {
@@ -202,6 +207,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> replyPart;
                     replyPart.appendFormat( " (resent stayed below %# for %# s)", wantedCount, seconds );
                     reply += replyPart.c_str();
+                    return DevCommandFailure::make( reply );
                 }
                 return reply;
             }

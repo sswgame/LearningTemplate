@@ -77,41 +77,40 @@ namespace sw::editor
             };
 
             /**
-             * @brief 임시 에셋 인자를 읽습니다. 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리 밖인 절대 경로일 때만 true 입니다.
+             * @brief 임시 에셋 인자를 읽습니다. 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리 밖인 절대 경로일 때만 그 경로, 아니면 까닭을 담은 실패입니다.
              * @details 시나리오가 저장 단계를 밟아도 저장소 에셋이 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다).
              */
-            [[nodiscard]] static bool resolveTempAssetPath( const string& path, AbsolutePath& outAbsolutePath, string& outReply )
+            [[nodiscard]] static expected<AbsolutePath, DevCommandFailure> resolveTempAssetPath( const string& path )
             {
-                AbsolutePath absolutePath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( path, absolutePath, outReply ) == false )
-                    return false;
+                expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( path );
+                if ( absolutePath.has_value() == false )
+                    return absolutePath;
                 const string automationFolder = makeAutomationOutputFolderPath().str();
-                if ( PathText::isPathUnderRoot( automationFolder, absolutePath.str(), RootInclusion::IncludeRoot ) == false )
+                if ( PathText::isPathUnderRoot( automationFolder, absolutePath->str(), RootInclusion::IncludeRoot ) == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath.str() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
+                    reasonBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
+                    return DevCommandFailure::make( reasonBuilder.view() );
                 }
                 const string& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath().str();
-                if ( contentRoot.empty() == false && PathText::isPathUnderRoot( contentRoot, absolutePath.str(), RootInclusion::IncludeRoot ) )
+                if ( contentRoot.empty() == false && PathText::isPathUnderRoot( contentRoot, absolutePath->str(), RootInclusion::IncludeRoot ) )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "temp assets must not be in the content tree: '%#'", absolutePath.str() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
+                    reasonBuilder.appendFormat( "temp assets must not be in the content tree: '%#'", absolutePath->str() );
+                    return DevCommandFailure::make( reasonBuilder.view() );
                 }
-                outAbsolutePath = absolutePath;
-                return true;
+                return absolutePath;
             }
 
             /** @brief 임시 에셋 하나를 새 문서로 엽니다. 남은 옛 파일을 먼저 지워 매번 같은 상태(파일 없이 기본 문서)로 시작합니다. */
             static DevCommandResult runOpenTempAsset( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath absolutePath;
-                if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], absolutePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 1 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -432,10 +431,12 @@ namespace sw::editor
              */
             static DevCommandResult runMakeTempFolder( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath folderPath;
-                if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], folderPath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 1 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readFolderPath = resolveTempAssetPath( listArgument[0] );
+                if ( readFolderPath.has_value() == false )
+                    return DevCommandFailure::make( readFolderPath.error()._reason );
+                const AbsolutePath& folderPath = *readFolderPath;
                 if ( FileUtil::ensureFolderExists( folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -450,10 +451,12 @@ namespace sw::editor
             /** @brief 시나리오가 끝날 때 임시 에셋 파일을 지웁니다. 파일이 없으면 할 일이 없으므로 성공입니다. */
             static DevCommandResult runRemoveTempAsset( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath absolutePath;
-                if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], absolutePath, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 1 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -490,10 +493,12 @@ namespace sw::editor
              */
             static DevCommandResult runImportAsset( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath sourcePath;
-                if ( listArgument.size() != 2 || EditorAssetFileCommands::readSourceFileArgument( listArgument[0], sourcePath, reply ) == false )
-                    return DevCommandFailure::make( reply ); // 원본이 없으면 readSourceFileArgument 가 이유를 적었다
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
+                if ( readSourcePath.has_value() == false )
+                    return DevCommandFailure::make( readSourcePath.error()._reason );
+                const AbsolutePath&          sourcePath = *readSourcePath;
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[1] );
                 if ( folderPath.has_value() == false )
                 {
@@ -517,12 +522,14 @@ namespace sw::editor
              */
             static DevCommandResult runReplaceAssetContent( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath sourcePath;
-                if ( listArgument.size() != 2 || EditorAssetFileCommands::readSourceFileArgument( listArgument[1], sourcePath, reply ) == false )
-                    return DevCommandFailure::make( reply ); // 원본이 없으면 readSourceFileArgument 가 이유를 적었다
-                const PathKey targetKey = PathText::normalizePath( listArgument[0] );
-                const string  targetID  = targetKey.str();
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[1] );
+                if ( readSourcePath.has_value() == false )
+                    return DevCommandFailure::make( readSourcePath.error()._reason );
+                const AbsolutePath& sourcePath = *readSourcePath;
+                const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
+                const string        targetID   = targetKey.str();
                 if ( targetKey.isAtOrUnderComponent( kImportTempFolder ) == false || targetID.find( ".." ) != string::npos )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -598,12 +605,12 @@ namespace sw::editor
              */
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )
             {
-                string       reply;
-                const bool   bEditorActive = editor::isEditorShellActive();
-                AbsolutePath absolutePath;
-                const bool   bInvalidArguments = listArgument.size() != 1 || bEditorActive == false || resolveTempAssetPath( listArgument[0], absolutePath, reply ) == false;
-                if ( bInvalidArguments )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 1 || editor::isEditorShellActive() == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create prefab" ) ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                 {
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
@@ -650,7 +657,6 @@ namespace sw::editor
              */
             static DevCommandResult runSpawnPrefab( const vector<string>& listArgument )
             {
-                string             reply;
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( listArgument.size() != 1 || pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
@@ -658,10 +664,11 @@ namespace sw::editor
                 // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(`Saved/`)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
                 if ( PathText::isAbsolutePath( path ) )
                 {
-                    AbsolutePath absolutePath;
-                    if ( resolveTempAssetPath( listArgument[0], absolutePath, reply ) == false )
-                        return DevCommandFailure::make( reply );
-                    path = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
+                    const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
+                    if ( readAbsolutePath.has_value() == false )
+                        return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                    const AbsolutePath& absolutePath = *readAbsolutePath;
+                    path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
                     if ( path.empty() )
                     {
                         StringBuilder<constant::buffer::kMax256> replyBuilder;

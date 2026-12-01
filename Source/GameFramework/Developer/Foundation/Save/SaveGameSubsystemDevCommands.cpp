@@ -46,11 +46,13 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "%#: no game is running", pVerb );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const bool                               bQueued = bSave ? pSaveSlots->save( slot ) : pSaveSlots->load( slot );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#: %# '%#'", pVerb, bQueued ? "queued" : "refused", slot.empty() ? string_view( "<default>" ) : slot );
+                if ( bQueued == false )
+                    return DevCommandFailure::make( replyBuilder.view() );
                 return string( replyBuilder.view() );
             }
         };

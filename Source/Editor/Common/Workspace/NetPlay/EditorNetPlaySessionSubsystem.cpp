@@ -201,21 +201,20 @@ namespace sw::editor
             }
             if ( listInput.size() < 2 )
                 return mergedPath;
-            string json;
-            string report;
-            if ( ProfilerTraceExport::mergeTraceJSON( listInput, json, report ) == false )
+            const expected<ProfilerTraceMerged> merged = ProfilerTraceExport::mergeTraceJSON( listInput );
+            if ( merged.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %#", report );
+                SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %# %#", merged.error().message(), merged.error().detail() );
                 return mergedPath;
             }
             mergedPath = input._traceFolder.join( EditorNetPlaySessionSubsystem::kMergedTraceFileName );
-            if ( FileUtil::writeFile( mergedPath, json ).has_value() == false )
+            if ( FileUtil::writeFile( mergedPath, merged->_json ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "NetPlay.MergedTraceCouldNot", "Merged trace could not be written to %#", mergedPath.str() );
                 mergedPath = {};
                 return mergedPath;
             }
-            SW_LOG_INFO_ID( "NetPlay.TracesMerged", "Traces merged: %# -> %#", report, mergedPath.str() );
+            SW_LOG_INFO_ID( "NetPlay.TracesMerged", "Traces merged: %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, mergedPath.str() );
             return mergedPath;
 #else
             (void)input;

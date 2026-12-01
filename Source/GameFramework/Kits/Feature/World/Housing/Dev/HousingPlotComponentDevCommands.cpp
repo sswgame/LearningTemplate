@@ -79,11 +79,13 @@ namespace sw
                 return true;
             }
 
-            /** @brief 결과 한 줄입니다(개발 명령 답). */
-            static string describe( const HousingPlotComponent& plot, HousingPlaceResult result )
+            /** @brief @p prefix 뒤에 결과 · 배치 수 · 자금을 적은 한 줄입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
+            static DevCommandResult describe( const HousingPlotComponent& plot, HousingPlaceResult result, string_view prefix )
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "%# placements %# funds %#", getEnumName( result ), plot.getLayout().getPlacements().size(), plot.getFunds() );
+                resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getLayout().getPlacements().size(), plot.getFunds() );
+                if ( result != HousingPlaceResult::Ok )
+                    return DevCommandFailure::make( resultBuilder.view() );
                 return string( resultBuilder.view() );
             }
 
@@ -129,9 +131,9 @@ namespace sw
                 candidate._partID                               = hashed_string( listArgument[1] );
                 uint32                                   newID  = 0;
                 const HousingPlaceResult                 result = pPlot->place( candidate, newID );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "id %# - %#", newID, describe( *pPlot, result ) );
-                return string( replyBuilder.view() );
+                StringBuilder<constant::buffer::kMax256> prefixBuilder;
+                prefixBuilder.appendFormat( "id %# - ", newID );
+                return describe( *pPlot, result, prefixBuilder.view() );
             }
 
             /**
@@ -155,7 +157,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 const float32    cellSize = catalog.getRoot()._cellSize;
                 HousingCandidate candidate;
@@ -176,9 +178,14 @@ namespace sw
                         placed += result == HousingPlaceResult::Ok ? 1 : 0;
                     }
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "filled %# - %#", placed, describe( *pPlot, result ) );
-                return string( replyBuilder.view() );
+                // 막힌 칸은 건너뛰므로 마지막 결과가 아니라 놓인 수로 판정한다. 하나도 못 놓았으면 실패다.
+                StringBuilder<constant::buffer::kMax256> prefixBuilder;
+                prefixBuilder.appendFormat( "filled %# - ", placed );
+                const DevCommandResult described = describe( *pPlot, result, prefixBuilder.view() );
+                const string&          line      = described.has_value() ? *described : described.error()._reason;
+                if ( placed == 0 )
+                    return DevCommandFailure::make( line );
+                return line;
             }
 
             /** @brief `housing.remove <plot> <placementID>` */
@@ -190,7 +197,7 @@ namespace sw
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                return string( describe( *pPlot, pPlot->remove( placementID ) ) );
+                return describe( *pPlot, pPlot->remove( placementID ), {} );
             }
 
             /** @brief `housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]` */
@@ -204,16 +211,18 @@ namespace sw
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                return string( describe( *pPlot, pPlot->move( placementID, transform, mode ) ) );
+                return describe( *pPlot, pPlot->move( placementID, transform, mode ), {} );
             }
 
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
             static DevCommandResult runSave( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readPath.has_value() == false )
+                    return DevCommandFailure::make( readPath.error()._reason );
+                const AbsolutePath&   path  = *readPath;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {
@@ -229,10 +238,12 @@ namespace sw
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
             static DevCommandResult runLoad( const vector<string>& listArgument )
             {
-                string       reply;
-                AbsolutePath path;
-                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                if ( listArgument.size() != 2 )
+                    return DevCommandFailure::invalidArguments();
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                if ( readPath.has_value() == false )
+                    return DevCommandFailure::make( readPath.error()._reason );
+                const AbsolutePath&   path  = *readPath;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
                 {

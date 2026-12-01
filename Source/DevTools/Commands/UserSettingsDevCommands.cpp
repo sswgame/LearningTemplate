@@ -39,13 +39,15 @@ namespace sw
                         pSettings->revertPending();
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
                         replyBuilder.appendFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
-                        return string( replyBuilder.view() );
+                        return DevCommandFailure::make( replyBuilder.view() );
                     }
                 }
                 const UserSettingsApplyResult            applied = pSettings->applyPending();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
                                            applied._bAwaitingConfirm ? "pending" : "not needed" );
+                if ( applied._failedCount > 0 )
+                    return DevCommandFailure::make( replyBuilder.view() );
                 return string( replyBuilder.view() );
             }
 
@@ -56,7 +58,7 @@ namespace sw
                 UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr || pSettings->isAwaitingConfirm() == false )
                 {
-                    return "settings: nothing awaits confirmation";
+                    return DevCommandFailure::make( "settings: nothing awaits confirmation" );
                 }
                 pSettings->confirmChanges();
                 return "settings: confirmed";

@@ -854,9 +854,11 @@ namespace sw::editor
         const bool bTypedHandle = static_cast<ReflectBuiltinIndex>( builtin._index ) == ReflectBuiltinOf<ComponentHandle>::kIndex && prop._handleTargetTypeName.empty() == false;
         if ( bTypedHandle )
         {
-            row._bHandlePicker        = SW_TRUE;
-            row._handleTargetTypeName = prop._handleTargetTypeName;
-            if ( describeComponentHandle( prop._handleTargetTypeName, *static_cast<const ComponentHandle*>( pValue ), row._valueText, row._handleState ) == false )
+            row._bHandlePicker               = SW_TRUE;
+            row._handleTargetTypeName        = prop._handleTargetTypeName;
+            expected<string, string> preview = describeComponentHandle( prop._handleTargetTypeName, *static_cast<const ComponentHandle*>( pValue ), row._handleState );
+            row._valueText                   = preview.has_value() ? std::move( *preview ) : std::move( preview.error() ); // 칸에는 오류 글도 보인다
+            if ( preview.has_value() == false )
             {
                 // 활성 씬이나 모든 컴포넌트로 넓히는 것은 폴백이다 — 오류 글과 한 번의 로그로 멈춘다.
                 row._bHandleUnavailable = SW_TRUE;
@@ -1466,7 +1468,7 @@ namespace sw::editor
         return true;
     }
 
-    bool PropertyGridViewModel::describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, string& outPreview, PropertyGridHandleState& outState ) const
+    expected<string, string> PropertyGridViewModel::describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, PropertyGridHandleState& outState ) const
     {
         const TypeInfo*          pTargetType = PropertyGridComponentChoice::findTargetType( getTypeRegistry(), targetTypeName );
         const GameObjectManager* pManager    = findEditOwnerManager();
@@ -1477,12 +1479,10 @@ namespace sw::editor
                 formatstring( text.data(), text.capacity(), "(unknown component type '%#')", targetTypeName.c_str() );
             else
                 formatstring( text.data(), text.capacity(), "(no scene: cannot pick a component)" );
-            outPreview = text.c_str();
-            return false;
+            return unexpected<string>( text.c_str() );
         }
-        outState   = PropertyGridComponentChoice::computeHandleState( *pManager, *pTargetType, handle );
-        outPreview = PropertyGridComponentChoice::makePreview( *pManager, handle, outState );
-        return true;
+        outState = PropertyGridComponentChoice::computeHandleState( *pManager, *pTargetType, handle );
+        return PropertyGridComponentChoice::makePreview( *pManager, handle, outState );
     }
 
     void PropertyGridViewModel::collectComponentChoices( const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& outListChoice ) const

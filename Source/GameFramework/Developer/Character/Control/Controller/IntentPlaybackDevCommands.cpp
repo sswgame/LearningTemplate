@@ -37,15 +37,15 @@ namespace sw
 
             static DevCommandResult runPlay( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = findActiveManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "intent: no active scene" );
-                AbsolutePath path;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, reply ) == false )
-                    return DevCommandFailure::make( reply );
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                if ( readPath.has_value() == false )
+                    return DevCommandFailure::make( readPath.error()._reason );
+                const AbsolutePath&  path = *readPath;
                 vector<uint8>        bytes;
                 expected<void>       loaded = FileUtil::readFile( path, bytes );
                 ControlIntentHistory history;

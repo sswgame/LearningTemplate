@@ -103,27 +103,22 @@ namespace sw::editor
             _lastError = string( errorBuilder.view() );
             return false;
         }
-        string                                   body;
         const bool                               bSceneChannel = _hashChannel == StateHashHistorySubsystem::kSceneChannelName;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "state.hashes 0 %#", kMaxRequestedTicks );
         if ( bSceneChannel == false )
             textBuilder.appendFormat( " %#", _hashChannel );
-        const bool bAnswered = client.request( textBuilder.view(), kChannelTimeout, body );
+        DebugChannelReply reply = client.request( textBuilder.view(), kChannelTimeout );
         client.disconnect();
-        if ( bAnswered == false )
+        if ( reply.has_value() == false )
         {
             // 서버가 이력을 켜지 않았거나 그 이름의 줄이 없으면 `state.hashes` 가 그 이유를 오류로 답한다.
-            if ( body.empty() )
-            {
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "no state.hashes answer from %#", remote.toString() );
-                _lastError = string( errorBuilder.view() );
-            }
-            else
-                _lastError = body;
+            StringBuilder<constant::buffer::kMax256> errorBuilder;
+            errorBuilder.appendFormat( "no state.hashes answer from %#: %#", remote.toString(), reply.error() );
+            _lastError = string( errorBuilder.view() );
             return false;
         }
+        const string&                            body = *reply;
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         if ( bSceneChannel )
             labelBuilder.append( remote.toString() );
@@ -155,21 +150,16 @@ namespace sw::editor
             _lastError = string( errorBuilder.view() );
             return false;
         }
-        string     text;
-        const bool bAnswered = client.request( "state.objects", kChannelTimeout, text );
+        DebugChannelReply reply = client.request( "state.objects", kChannelTimeout );
         client.disconnect();
-        if ( bAnswered == false )
+        if ( reply.has_value() == false )
         {
-            if ( text.empty() )
-            {
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "no state.objects answer from %#", origin._remote.toString() );
-                _lastError = string( errorBuilder.view() );
-            }
-            else
-                _lastError = text;
+            StringBuilder<constant::buffer::kMax256> errorBuilder;
+            errorBuilder.appendFormat( "no state.objects answer from %#: %#", origin._remote.toString(), reply.error() );
+            _lastError = string( errorBuilder.view() );
             return false;
         }
+        const string& text = *reply;
         if ( SceneObjectHash::parseTickedObjectReport( text, outTick, outListObject ) == false )
         {
             _lastError = "an answer is not a ticked object hash list (tick <n>, then <hex hash> <name> per line)";

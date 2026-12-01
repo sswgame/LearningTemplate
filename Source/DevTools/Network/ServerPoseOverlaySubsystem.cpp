@@ -297,14 +297,14 @@ namespace sw
         if ( _pClient->isConnected() == false &&
              _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( gv_serverPoseOverlayPort ) ), gv_serverPoseOverlayToken.get(), ServerPoseOverlaySubsystemInternal::kRequestTimeout ) == false )
             delayNanoseconds = ServerPoseOverlaySubsystemInternal::kReconnectNanoseconds;
-        string     body;
-        const bool bReceived = _pClient->isConnected() && _pClient->request( "scene.poses", ServerPoseOverlaySubsystemInternal::kRequestTimeout, body );
+        DebugChannelReply reply     = _pClient->request( "scene.poses", ServerPoseOverlaySubsystemInternal::kRequestTimeout ); // 붙지 않았으면 실패로 돌아온다
+        const bool        bReceived = reply.has_value();
         if ( _pClient->isConnected() && bReceived == false )
             _pClient->disconnect();
         ScopedLock<mutex> lock{ _mutex };
         if ( bReceived )
         {
-            _latestText = std::move( body );
+            _latestText = std::move( *reply );
             _bReceived  = SW_TRUE;
         }
         _nextPollTime = MonotonicClock::now() + Duration::fromNanoseconds( delayNanoseconds );

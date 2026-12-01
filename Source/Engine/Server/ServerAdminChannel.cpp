@@ -46,8 +46,8 @@ namespace sw
         StreamTransportDesc transportSettings;
         transportSettings._idleTimeoutSeconds = config._admin._idleTimeoutSeconds; // 열어 두고 잊은 연결을 닫는다
         const bool bStarted                   = _channel->initialize( _transport.get(), transportSettings, settings,
-                                                                      SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line, string& outReply )
-                          { return executeCommand( line, outReply ); } ) );
+                                                                      SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line )
+                          { return executeCommand( line ); } ) );
         if ( bStarted == false )
         {
             SW_LOG_ERROR_ID( "Server.AdminChannelAdminChannelPortCould", "The admin channel (_adminChannelPort=%#) could not start", config._adminChannelPort );
@@ -75,56 +75,40 @@ namespace sw
             (void)_channel->poll();
     }
 
-    bool ServerAdminChannel::executeCommand( string_view line, string& outReply )
+    expected<string, string> ServerAdminChannel::executeCommand( string_view line )
     {
         const string_view command  = StringUtil::trim( line );
         const size_t      space    = command.find( ' ' );
         const string_view name     = space == string_view::npos ? command : command.substr( 0, space );
         const string_view argument = space == string_view::npos ? string_view{} : StringUtil::trim( command.substr( space + 1 ) );
         if ( name == "help" )
-        {
-            outReply = "admin commands: status | maintenance on|off|state | shutdown";
-            return true;
-        }
+            return string( "admin commands: status | maintenance on|off|state | shutdown" );
         if ( name == "status" )
         {
             const ServerAdminStatus                  status = _status();
             StringBuilder<constant::buffer::kMax256> reply;
             reply.appendFormat( "tick %# connections %# maintenance %# draining %#", status._tickCount, status._connectionCount, _bMaintenance ? "on" : "off", status._bDraining ? "yes" : "no" );
-            outReply.assign( reply.view() );
-            return true;
+            return string( reply.view() );
         }
         if ( name == "maintenance" )
         {
             if ( argument == "state" )
-            {
-                outReply = _bMaintenance ? "maintenance on" : "maintenance off";
-                return true;
-            }
+                return string( _bMaintenance ? "maintenance on" : "maintenance off" );
             if ( argument != "on" && argument != "off" )
-            {
-                outReply = "usage: maintenance on|off|state";
-                return false;
-            }
+                return unexpected<string>( "usage: maintenance on|off|state" );
             if ( _status()._bDraining )
-            {
-                outReply = "the server is draining for shutdown - maintenance mode cannot change";
-                return false;
-            }
+                return unexpected<string>( "the server is draining for shutdown - maintenance mode cannot change" );
             _bMaintenance = argument == "on";
             _pHealthRegistry->setDraining( _bMaintenance ); // /readyz 503 이면 부하 분산기가 새 접속을 보내지 않는다. 이미 접속한 사람은 그대로다.
             SW_LOG_INFO_ID( "Server.AdminChannelMaintenanceMode", "Admin channel: maintenance mode %#", _bMaintenance ? "on" : "off" );
-            outReply = _bMaintenance ? "maintenance on" : "maintenance off";
-            return true;
+            return string( _bMaintenance ? "maintenance on" : "maintenance off" );
         }
         if ( name == "shutdown" )
         {
             SW_LOG_INFO_ID( "Server.AdminChannelGracefulShutdown", "Admin channel: graceful shutdown requested" );
             ShutdownSignal::request( ShutdownCause::Terminate ); // 종료 신호(SIGTERM)와 같은 길 - 드레인 뒤 정상 종료
-            outReply = "shutdown requested";
-            return true;
+            return string( "shutdown requested" );
         }
-        outReply = "unknown admin command (help lists them)";
-        return false;
+        return unexpected<string>( "unknown admin command (help lists them)" );
     }
 } // namespace sw

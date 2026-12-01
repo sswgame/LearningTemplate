@@ -23,105 +23,95 @@ namespace sw
 {
     namespace
     {
-        /** @brief 시연 명령이 함께 쓰는 대상 찾기 · 답 적기입니다. */
+        /** @brief 시연 명령이 함께 쓰는 대상 찾기 · 답 글 만들기입니다. */
         struct FeatureDemoCommandInternal
         {
-            /** @brief 활성 씬에서 이름 @p objectName 의 열린 시연(@p TDemo)입니다. 없으면 까닭을 @p outReply 에 적고 nullptr 입니다. */
+            /** @brief 활성 씬에서 이름 @p objectName 의 열린 시연(@p TDemo)입니다. 없으면 까닭을 담은 실패입니다. */
             template <typename TDemo>
-            [[nodiscard]] static TDemo* findStarted( const string& objectName, string& outReply )
+            [[nodiscard]] static expected<TDemo*, DevCommandFailure> findStarted( const string& objectName )
             {
                 GameObject* pObject = engine::findActiveObject( hashed_string( objectName ) );
                 TDemo*      pDemo   = pObject != nullptr ? pObject->getComponent<TDemo>() : nullptr;
                 if ( pDemo != nullptr && pDemo->isStarted() )
                     return pDemo;
-                reply( outReply, "no object named '%#' with a started demo component", objectName );
-                return nullptr;
+                return DevCommandFailure::make( format( "no object named '%#' with a started demo component", objectName ) );
             }
 
-            /** @brief 형식 글로 답을 적습니다. */
+            /** @brief 형식 글로 답 글을 만듭니다. */
             template <typename... TArgs>
-            static void reply( string& outReply, const utf8* pFormat, const TArgs&... args )
+            [[nodiscard]] static string format( const utf8* pFormat, const TArgs&... args )
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( pFormat, args... );
-                outReply = string( builder.view() );
+                return string( builder.view() );
             }
         };
 
         struct TurnOrderDemoDevCommandsInternal
         {
-            /** @brief 명령 인자 `<demo object> <combatant> …` 의 앞 둘을 읽습니다. 시연이 없거나 없는 행위자면 까닭을 적고 nullptr 입니다. */
-            [[nodiscard]] static TurnOrderDemoComponent* findTurnCombatant( const vector<string>& listArgument, int32& outCombatantID, string& outReply )
+            /** @brief 명령 인자 `<demo object> <combatant> …` 의 앞 둘을 읽습니다. 시연이 없거나 없는 행위자면 까닭을 담은 실패입니다. */
+            [[nodiscard]] static expected<TurnOrderDemoComponent*, DevCommandFailure> findTurnCombatant( const vector<string>& listArgument, int32& outCombatantID )
             {
                 if ( StringUtil::parseInt( listArgument[1], outCombatantID ) == false )
-                    return nullptr;
-                TurnOrderDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0], outReply );
-                if ( pDemo == nullptr || pDemo->hasCombatant( outCombatantID ) )
-                    return pDemo;
-                FeatureDemoCommandInternal::reply( outReply, "no actor %# in the turn order", outCombatantID );
-                return nullptr;
+                    return DevCommandFailure::invalidArguments();
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false || ( *demo )->hasCombatant( outCombatantID ) )
+                    return demo;
+                return DevCommandFailure::make( FeatureDemoCommandInternal::format( "no actor %# in the turn order", outCombatantID ) );
             }
 
-            static void writeReply( const TurnOrderDemoComponent& demo, string& outReply )
+            [[nodiscard]] static string describeTurn( const TurnOrderDemoComponent& demo )
             {
-                FeatureDemoCommandInternal::reply( outReply, "turn %#, next %#", demo.getCurrentCombatant(), demo.getOrderText() );
+                return FeatureDemoCommandInternal::format( "turn %#, next %#", demo.getCurrentCombatant(), demo.getOrderText() );
             }
 
             static DevCommandResult runNext( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                TurnOrderDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0], reply );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( reply );
-                pDemo->advanceTurn();
-                writeReply( *pDemo, reply );
-                return reply;
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->advanceTurn();
+                return describeTurn( **demo );
             }
 
             static DevCommandResult runDelay( const vector<string>& listArgument )
             {
-                string  reply;
                 float32 amount      = 0.0f;
                 int32   combatantID = 0;
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], amount ) == false )
                     return DevCommandFailure::invalidArguments();
-                TurnOrderDemoComponent* pDemo = findTurnCombatant( listArgument, combatantID, reply );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( reply );
-                pDemo->delayCombatant( combatantID, amount );
-                writeReply( *pDemo, reply );
-                return reply;
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->delayCombatant( combatantID, amount );
+                return describeTurn( **demo );
             }
 
             static DevCommandResult runPriority( const vector<string>& listArgument )
             {
-                string reply;
-                int32  priority    = 0;
-                int32  combatantID = 0;
+                int32 priority    = 0;
+                int32 combatantID = 0;
                 if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[2], priority ) == false )
                     return DevCommandFailure::invalidArguments();
-                TurnOrderDemoComponent* pDemo = findTurnCombatant( listArgument, combatantID, reply );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( reply );
-                pDemo->setPriority( combatantID, priority );
-                writeReply( *pDemo, reply );
-                return reply;
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->setPriority( combatantID, priority );
+                return describeTurn( **demo );
             }
 
             static DevCommandResult runRemove( const vector<string>& listArgument )
             {
-                string reply;
-                int32  combatantID = 0;
+                int32 combatantID = 0;
                 if ( listArgument.size() != 2 )
                     return DevCommandFailure::invalidArguments();
-                TurnOrderDemoComponent* pDemo = findTurnCombatant( listArgument, combatantID, reply );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( reply );
-                pDemo->removeCombatant( combatantID );
-                writeReply( *pDemo, reply );
-                return reply;
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->removeCombatant( combatantID );
+                return describeTurn( **demo );
             }
         };
 
@@ -129,61 +119,51 @@ namespace sw
         {
             static DevCommandResult runLock( const vector<string>& listArgument )
             {
-                string replyText;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                GuardDemoComponent* pGuard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0], replyText );
-                if ( pGuard == nullptr )
-                    return DevCommandFailure::make( replyText );
-                (void)pGuard->lockBest(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
-                FeatureDemoCommandInternal::reply( replyText, "locked %#", pGuard->getLockedTarget() );
-                return replyText;
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
+                if ( guard.has_value() == false )
+                    return unexpected<DevCommandFailure>( guard.error() );
+                (void)( *guard )->lockBest(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
+                return FeatureDemoCommandInternal::format( "locked %#", ( *guard )->getLockedTarget() );
             }
 
             static DevCommandResult runCycle( const vector<string>& listArgument )
             {
-                string     replyText;
                 const bool bRight = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "right", TextCase::IgnoreCase );
                 const bool bLeft  = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "left", TextCase::IgnoreCase );
                 if ( bRight == false && bLeft == false )
                     return DevCommandFailure::invalidArguments();
-                GuardDemoComponent* pGuard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0], replyText );
-                if ( pGuard == nullptr )
-                    return DevCommandFailure::make( replyText );
-                pGuard->cycleLock( bRight ? 1 : -1 );
-                FeatureDemoCommandInternal::reply( replyText, "locked %#", pGuard->getLockedTarget() );
-                return replyText;
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
+                if ( guard.has_value() == false )
+                    return unexpected<DevCommandFailure>( guard.error() );
+                ( *guard )->cycleLock( bRight ? 1 : -1 );
+                return FeatureDemoCommandInternal::format( "locked %#", ( *guard )->getLockedTarget() );
             }
 
             static DevCommandResult runRelease( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                GuardDemoComponent* pGuard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0], reply );
-                if ( pGuard == nullptr )
-                    return DevCommandFailure::make( reply );
-                pGuard->releaseLock();
-                return "released";
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
+                if ( guard.has_value() == false )
+                    return unexpected<DevCommandFailure>( guard.error() );
+                ( *guard )->releaseLock();
+                return string( "released" );
             }
 
             /** @brief `noise.report <object> <radius>` — 자극 원천이 낸 소리 반경(m)을 겁니다. 0 이면 거둡니다. */
             static DevCommandResult runNoise( const vector<string>& listArgument )
             {
-                string  replyText;
                 float32 radius = 0.0f;
                 if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], radius ) == false )
                     return DevCommandFailure::invalidArguments();
                 GameObject*                pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 AIStimulusSourceComponent* pSource = pObject != nullptr ? pObject->getComponent<AIStimulusSourceComponent>() : nullptr;
                 if ( pSource == nullptr )
-                {
-                    FeatureDemoCommandInternal::reply( replyText, "no object named '%#' with an AIStimulusSourceComponent", listArgument[0] );
-                    return DevCommandFailure::make( replyText );
-                }
+                    return DevCommandFailure::make( FeatureDemoCommandInternal::format( "no object named '%#' with an AIStimulusSourceComponent", listArgument[0] ) );
                 pSource->reportNoise( radius );
-                FeatureDemoCommandInternal::reply( replyText, "%# makes noise of radius %#", listArgument[0], radius );
-                return replyText;
+                return FeatureDemoCommandInternal::format( "%# makes noise of radius %#", listArgument[0], radius );
             }
         };
 
@@ -191,61 +171,52 @@ namespace sw
         {
             static DevCommandResult runEnqueue( const vector<string>& listArgument )
             {
-                string     replyText;
                 int32      count     = 1;
                 const bool bBadCount = listArgument.size() == 3 && StringUtil::parseInt( listArgument[2], count ) == false;
                 if ( listArgument.size() < 2 || listArgument.size() > 3 || bBadCount )
                     return DevCommandFailure::invalidArguments();
-                CraftingDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0], replyText );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( replyText );
-                if ( pDemo->enqueue( hashed_string( listArgument[1] ), count ).has_value() == false )
-                {
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                if ( ( *demo )->enqueue( hashed_string( listArgument[1] ), count ).has_value() == false )
                     return DevCommandFailure::make( "the crafting demo has no character with a bag" );
-                }
-                FeatureDemoCommandInternal::reply( replyText, "craft %# x%#: %#", listArgument[1], count, pDemo->getLastResult().c_str() ); // 거절도 명령의 답이다
-                return replyText;
+                return FeatureDemoCommandInternal::format( "craft %# x%#: %#", listArgument[1], count, ( *demo )->getLastResult().c_str() ); // 거절도 명령의 답이다
             }
 
             static DevCommandResult runCancel( const vector<string>& listArgument )
             {
-                string reply;
-                int32  index = 0;
+                int32 index = 0;
                 if ( listArgument.size() != 2 || StringUtil::parseInt( listArgument[1], index ) == false )
                     return DevCommandFailure::invalidArguments();
-                CraftingDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0], reply );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( reply );
-                if ( ( pDemo->cancel( index ) ) == false )
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                if ( ( *demo )->cancel( index ) == false )
                     return DevCommandFailure::make( "not cancelled (no such job or no room for its inputs)" );
-                return "cancelled";
+                return string( "cancelled" );
             }
 
             static DevCommandResult runLearn( const vector<string>& listArgument )
             {
-                string replyText;
                 if ( listArgument.size() != 2 )
                     return DevCommandFailure::invalidArguments();
-                CraftingDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0], replyText );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( replyText );
-                pDemo->learn( hashed_string( listArgument[1] ) );
-                FeatureDemoCommandInternal::reply( replyText, "learned %#", listArgument[1] );
-                return replyText;
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->learn( hashed_string( listArgument[1] ) );
+                return FeatureDemoCommandInternal::format( "learned %#", listArgument[1] );
             }
 
             static DevCommandResult runLevel( const vector<string>& listArgument )
             {
-                string replyText;
-                int32  level = 0;
+                int32 level = 0;
                 if ( listArgument.size() != 2 || StringUtil::parseInt( listArgument[1], level ) == false )
                     return DevCommandFailure::invalidArguments();
-                CraftingDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0], replyText );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( replyText );
-                pDemo->setLevel( level );
-                FeatureDemoCommandInternal::reply( replyText, "crafting level %#", level );
-                return replyText;
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->setLevel( level );
+                return FeatureDemoCommandInternal::format( "crafting level %#", level );
             }
         };
 
@@ -257,16 +228,14 @@ namespace sw
             /** @brief `schedule.advance <demo object> <hour>` — 첫날 그 시각(소수 시간)까지 일정을 흘립니다. */
             static DevCommandResult runAdvance( const vector<string>& listArgument )
             {
-                string  replyText;
                 float32 hour = 0.0f;
                 if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], hour ) == false || hour < 0.0f || hour > kMaxHour )
                     return DevCommandFailure::invalidArguments();
-                SmartObjectDemoComponent* pDemo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0], replyText );
-                if ( pDemo == nullptr )
-                    return DevCommandFailure::make( replyText );
-                pDemo->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( kMinutesPerHour ) ) );
-                FeatureDemoCommandInternal::reply( replyText, "schedule at hour %#", hour );
-                return replyText;
+                const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return unexpected<DevCommandFailure>( demo.error() );
+                ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( kMinutesPerHour ) ) );
+                return FeatureDemoCommandInternal::format( "schedule at hour %#", hour );
             }
         };
     } // namespace

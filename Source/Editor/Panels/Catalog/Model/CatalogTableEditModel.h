@@ -53,9 +53,8 @@ namespace sw::editor
 
         /**
          * @brief 문서에 넣습니다.
-         * @param outDescription 바뀌었으면 한 줄 설명(`Edited Item.cost`), 실패했으면 문서가 말한 이유입니다.
-         * @return 문서가 바뀌었으면 true 입니다.
+         * @return 문서가 바뀌었으면 한 줄 설명(`Edited Item.cost`), 아니면 문서가 말한 이유입니다(`None` 이면 빈 글).
          */
-        [[nodiscard]] bool apply( CatalogDocument& inoutDocument, string& outDescription ) const;
+        [[nodiscard]] expected<string, string> apply( CatalogDocument& inoutDocument ) const;
     };
 } // namespace sw::editor

@@ -10,6 +10,7 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
@@ -153,13 +154,11 @@ namespace sw::editor
 #if !defined( SW_SHIPPING )
     void ProfilerTimelineViewModel::saveTrace( const FrameProfilerSubsystem& profiler ) const
     {
-        AbsolutePath savedPath;
-        string       reply;
-        const bool   bSaved = ProfilerTraceExport::saveRecentFrames( profiler, _frameCount, {}, "Editor", savedPath, reply );
-        if ( bSaved )
-            SW_LOG_INFO_ID( "Profiler.TimelineTrace", "Timeline trace: %#", reply );
+        const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( profiler, _frameCount, {}, "Editor" );
+        if ( saved.has_value() )
+            SW_LOG_INFO_ID( "Profiler.TimelineTrace", "Timeline trace: %#", *saved );
         else
-            SW_LOG_WARNING_ID( "ProfilerTimelineViewModel.TimelineTraceNotSaved", "Timeline trace not saved: %#", reply );
+            SW_LOG_WARNING_ID( "ProfilerTimelineViewModel.TimelineTraceNotSaved", "Timeline trace not saved: %#", saved.error()._reason );
     }
 
     bool ProfilerTimelineViewModel::loadTraceFile( const AbsolutePath& path )

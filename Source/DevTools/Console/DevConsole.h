@@ -19,6 +19,16 @@ namespace sw
         UnknownCommand, ///< 명령도 전역 변수도 아니다
         Failed          ///< 인자가 잘못됐거나 명령이 실패했다
     };
+
+    /** @brief 한 줄을 실행하지 못한 까닭입니다. */
+    struct DevConsoleFailure
+    {
+        DevConsoleResult _result{ DevConsoleResult::Failed }; ///< `Empty` · `UnknownCommand` · `Failed` 중 하나
+        string           _reason;                             ///< 사람이 읽는 오류 글(빈 줄이면 비었다)
+    };
+
+    /** @brief 한 줄을 실행한 답입니다. 값은 답 글, 실패는 `DevConsoleFailure` 입니다. */
+    using DevConsoleReply = expected<string, DevConsoleFailure>;
 } // namespace sw
 
 namespace sw
@@ -52,7 +62,7 @@ namespace sw
         /** @brief 한 줄을 실행하고, 기록에 넣고, 입력 · 답을 출력 줄과 로그에 남깁니다. */
         DevConsoleResult submit( string_view line );
         /** @brief 한 줄을 실행해 답만 돌려줍니다(기록 · 출력 · 로그를 건드리지 않습니다). */
-        DevConsoleResult execute( string_view line, string& outReply ) const;
+        [[nodiscard]] DevConsoleReply execute( string_view line ) const;
 
         /**
          * @brief 로그로 내보낼 줄 `> <명령> : <답>` 을 만듭니다. 머리(`> <명령> : `)까지 포함해 `DebugReplyLine::kMaxBytes` 를 넘지 않으며,

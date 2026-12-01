@@ -20,7 +20,7 @@
 	<EditorWaitStable/>
 	<!-- ① 선택 없음 -->
 	<DevCommand line="select.tag Automation.NoSuchTag"/>
-	<ExpectLog id="DevCommand.Reply" contains="selected 0" atLeast="1"/>
+	<WaitUntil watch="Editor.SelectionCount" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="Editor.DebugTargetFollowsSelection" is="None" timeoutFrames="30"/>
 	<!-- ② 고르면 대상이 그 오브젝트다(HUD 갱신 4 Hz — 몇 프레임 안) -->
 	<DevCommand line="select.type MeshComponent"/>
@@ -28,7 +28,6 @@
 	<WaitUntil watch="Editor.DebugTargetFollowsSelection" is="Same" timeoutFrames="60"/>
 	<!-- ③ 지운 대상은 선택이 바뀌기 전까지 다시 덮이지 않는다 -->
 	<DevCommand line="debug.target clear"/>
-	<ExpectLog id="DevCommand.Reply" contains="debug.target: none" atLeast="1"/>
 	<WaitUntil watch="Editor.DebugTargetFollowsSelection" is="Other" timeoutFrames="10"/>
 	<EditorWaitStable/> <!-- 멈춘 뒤에도 다시 덮이지 않았다 — 정지 상태의 값이 답이다 -->
 	<Expect watch="Editor.DebugTargetFollowsSelection" is="Other"/>

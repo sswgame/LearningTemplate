@@ -1109,18 +1109,19 @@ namespace sw::editor
         }
 
         // 타입 핸들 인자 — 프로퍼티와 같은 선택기다. 칸의 값은 타입 없는 핸들이고(`_typeName` 이 `ComponentHandle`), 호출 썽크가 대상 타입을 다시 확인한다.
-        const ComponentHandle*  pCurrent = slot._value.getStoredSize() == sizeof( ComponentHandle ) ? slot._value.getPointer<ComponentHandle>() : nullptr;
-        string                  preview;
-        PropertyGridHandleState state{};
-        if ( pCurrent == nullptr || model.describeComponentHandle( parameter._handleTargetTypeName, *pCurrent, preview, state ) == false )
+        const ComponentHandle*         pCurrent = slot._value.getStoredSize() == sizeof( ComponentHandle ) ? slot._value.getPointer<ComponentHandle>() : nullptr;
+        PropertyGridHandleState        state{};
+        const expected<string, string> preview = pCurrent != nullptr ? model.describeComponentHandle( parameter._handleTargetTypeName, *pCurrent, state )
+                                                                     : expected<string, string>( unexpected<string>( "(unsupported argument value)" ) );
+        if ( preview.has_value() == false )
         {
             ImGui::TextDisabled( "%s", pLabel );
             ImGui::SameLine();
-            EditorThemeUtil::textError( pCurrent == nullptr ? "(unsupported argument value)" : preview.c_str() );
+            EditorThemeUtil::textError( preview.error().c_str() );
             return false;
         }
         ComponentHandle picked{};
-        if ( ComponentHandleProperty::drawPicker( pLabel, preview, state, *pCurrent, model, parameter._handleTargetTypeName, inoutListChoice, picked ) == false )
+        if ( ComponentHandleProperty::drawPicker( pLabel, *preview, state, *pCurrent, model, parameter._handleTargetTypeName, inoutListChoice, picked ) == false )
             return false;
         slot._value = TaskValue{ picked };
         return true;

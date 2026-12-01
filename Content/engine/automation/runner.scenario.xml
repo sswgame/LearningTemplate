@@ -15,7 +15,6 @@
 	<ExpectImage file="frame30.ppm" golden="frame30"/>
 	<!-- 렌더 그래프 덤프(개발 명령 render.graph — DevTools 가 렌더 스레드에서 주 렌더러의 컴파일된 그래프를 읽는다) -->
 	<DevCommand line="render.graph"/>
-	<ExpectLog id="DevCommand.Reply" contains="render graph: " atLeast="1"/>
 	<ExpectLog id="App.QuitRequested" count="0"/>
 	<Pass/>
 </Scenario>

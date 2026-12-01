@@ -50,30 +50,25 @@ namespace sw::editor
 
             static RecordState& getState() { return getEditorState<RecordState>(); }
 
-            [[nodiscard]] static bool startRecording( const string& path, string& outReply )
+            [[nodiscard]] static DevCommandResult startRecording( const string& path )
             {
                 if ( ScenarioRecorder::isAllowedOutputPath( path ) == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "output must be a relative path under Saved/Automation/ ending in .scenario.xml, got '%#'", path );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
+                    reasonBuilder.appendFormat( "output must be a relative path under Saved/Automation/ ending in .scenario.xml, got '%#'", path );
+                    return DevCommandFailure::make( reasonBuilder.view() );
                 }
                 getState()._recorder.start();
                 getState()._outputPath = path;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "recording input to %#", path );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            [[nodiscard]] static bool stopRecording( string& outReply )
+            [[nodiscard]] static DevCommandResult stopRecording()
             {
                 if ( getState()._recorder.isRecording() == false )
-                {
-                    outReply = "not recording";
-                    return false;
-                }
+                    return DevCommandFailure::make( "not recording" );
                 ScenarioRecordParams params;
                 params._name                        = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
                 const GenericWindow* pWindow        = editor::getSubsystem<MainWindowSubsystem>().getWindow();
@@ -84,42 +79,32 @@ namespace sw::editor
                 AssetWriter                writer;
                 if ( writer.writeText( diskPath, output._xmlText ) != AssetWriteResult::Written )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not write '%#'", getState()._outputPath );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
+                    reasonBuilder.appendFormat( "could not write '%#'", getState()._outputPath );
+                    return DevCommandFailure::make( reasonBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "wrote %# (%# steps, %# events skipped)", getState()._outputPath, output._writtenStepCount, output._skippedEventCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             static DevCommandResult runRecord( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() == 2 && listArgument[0] == "start" )
-                {
-                    const bool bStarted = startRecording( listArgument[1], reply );
-                    return DevCommandRegistrySubsystem::makeResult( bStarted, std::move( reply ) );
-                }
+                    return startRecording( listArgument[1] );
                 if ( listArgument.size() == 1 && listArgument[0] == "stop" )
-                {
-                    const bool bStopped = stopRecording( reply );
-                    return DevCommandRegistrySubsystem::makeResult( bStopped, std::move( reply ) );
-                }
+                    return stopRecording();
                 return DevCommandFailure::invalidArguments();
             }
 
             /** @brief 메뉴 커맨드 — 녹화 중이 아니면 기본 경로로 시작하고, 녹화 중이면 멈추고 씁니다. */
             static void runToggle()
             {
-                string     reply;
-                const bool bOk = getState()._recorder.isRecording() ? stopRecording( reply ) : startRecording( makeDefaultOutputPath(), reply );
-                if ( bOk )
-                    SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", reply.c_str() );
+                const DevCommandResult result = getState()._recorder.isRecording() ? stopRecording() : startRecording( makeDefaultOutputPath() );
+                if ( result.has_value() )
+                    SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", result->c_str() );
                 else
-                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", reply.c_str() );
+                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", result.error()._reason.c_str() );
             }
 
             /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 엔진 프레임의 실제 경과(재생과 같은 시계)와 함께 넘깁니다. */

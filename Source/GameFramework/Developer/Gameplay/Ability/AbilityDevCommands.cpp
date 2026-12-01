@@ -53,7 +53,7 @@ namespace sw
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 healedCount   = 0;
@@ -80,7 +80,7 @@ namespace sw
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 const hashed_string                   name( listArgument[0] );
@@ -94,7 +94,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> failBuilder;
                     failBuilder.appendFormat( "cheat.attribute: no ability system has the attribute '%#'", listArgument[0] );
-                    return string( failBuilder.view() );
+                    return DevCommandFailure::make( failBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.attribute set %# on %# ability system(s)", listArgument[0], changedCount );
@@ -127,7 +127,7 @@ namespace sw
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 SceneSubsystem* const                 pSceneManager = game::findSubsystem<SceneSubsystem>();
@@ -165,7 +165,7 @@ namespace sw
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 removedCount  = 0;

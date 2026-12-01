@@ -72,7 +72,7 @@
 ## 로그 · 기록
 
 - 로그 게이트: 시나리오 구간의 Warning · Error 는 `<ExpectLog>`(기대)나 `<AllowLog>`(허용, 사유 필수)가 없으면 실패다. id 없는 줄은 허용할 수 없으니 소스에 id 를 붙인다.
-- 사건은 `<ExpectLog id="영역.사건">` 로만 센다. 세려는 줄은 소스에서 `SW_LOG_*_ID` 로 쓴다. `contains` 는 그 id 줄의 값(경로 · 수)을 좁힐 때만 붙인다. 개발 명령의 답은 `DevCommand.Reply` 줄이다.
+- 사건은 `<ExpectLog id="영역.사건">` 로만 센다. 세려는 줄은 소스에서 `SW_LOG_*_ID` 로 쓴다. `contains` 는 그 id 줄의 값(경로 · 수)을 좁힐 때만 붙인다. `<DevCommand>` 는 명령 결과로 판정한다. 명령이 실패하면 단계가 지고, 거절을 확인하는 단계는 `expect="Failed"` 를 적는다. 답 글(`DevCommand.Reply`)을 찾아 성공을 짐작하지 않는다. 명령이 바꾼 상태는 감시 값으로 본다.
 - `<Record watch="…"/>` 는 값을 보고 `records[]` 에 남기고, 부모 App(`AutomationPerBackend`)이 통과한 백엔드들의 기록을 순번대로 견준다. 다르면 실행이 실패(10)이고 `record mismatch - <시나리오>: …` 가 남는다. `<Record>` 가 있는 시나리오는 `-scenario-backend-split=independent` 에서도 모든 백엔드에서 돈다.
 - 산출물(사진 · 보고)은 `Saved/Automation/<시나리오>/<프로세스>/`. 무인 실행은 사용자 설정 파일을 읽지도 쓰지도 않고 사양 자동 프리셋을 쓰지 않는다.
 - 실행마다 `[Scenario] <이름> timeline:` 줄(프레임 종류별 ms · 무거운 단계 · 가장 긴 대기)과 단계 사이 `stage reset took` 이 남는다. 무엇이 느린지는 새로 재지 말고 이 줄을 모은다.

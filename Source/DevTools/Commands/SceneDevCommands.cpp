@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -31,32 +32,31 @@ namespace sw
         /** @brief 활성 씬의 개발 명령(순간이동 · 데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. */
         struct SceneCommandsInternal
         {
-            /** @brief `<object> <x> <y> <z>` 인자를 활성 씬 오브젝트의 루트 트랜스폼과 위치로 풉니다. 못 풀면 nullptr 이고 @p outReply 에 까닭을 적습니다. */
-            static SceneComponent* resolveMoveTarget( const vector<string>& listArgument, float3& outPosition, string& outReply )
+            /** @brief `<object> <x> <y> <z>` 인자를 활성 씬 오브젝트의 루트 트랜스폼과 위치로 풉니다. 못 풀면 까닭을 담은 실패입니다. */
+            static expected<SceneComponent*, DevCommandFailure> resolveMoveTarget( const vector<string>& listArgument, float3& outPosition )
             {
                 const bool bInvalidMoveArguments = listArgument.size() != 4 || StringUtil::parseFloat( listArgument[1], outPosition._x ) == false ||
                                                    StringUtil::parseFloat( listArgument[2], outPosition._y ) == false || StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
                 if ( bInvalidMoveArguments )
-                    return nullptr;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*     pObject   = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SceneComponent* pRootNode = pObject != nullptr ? pObject->getComponent<SceneComponent>() : nullptr;
                 if ( pRootNode == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "no object named '%#' with a transform in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 return pRootNode;
             }
 
             static DevCommandResult runTeleport( const vector<string>& listArgument )
             {
-                string          replyText;
-                float3          position{};
-                SceneComponent* pRootNode = resolveMoveTarget( listArgument, position, replyText );
-                if ( pRootNode == nullptr )
-                    return DevCommandFailure::make( replyText );
-                pRootNode->teleportTo( position );
+                float3                                             position{};
+                const expected<SceneComponent*, DevCommandFailure> rootNode = resolveMoveTarget( listArgument, position );
+                if ( rootNode.has_value() == false )
+                    return unexpected<DevCommandFailure>( rootNode.error() );
+                ( *rootNode )->teleportTo( position );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "teleported %#", listArgument[0] );
                 return string( reply.view() );
@@ -65,12 +65,11 @@ namespace sw
             /** @brief `move <object> <x> <y> <z>` — 순간이동이 아니라 이어진 움직임으로 옮깁니다. 화면 속도 · 물리의 이동 경로 기록이 남는다(시나리오가 이어진 카메라 움직임을 만든다). */
             static DevCommandResult runMove( const vector<string>& listArgument )
             {
-                string          replyText;
-                float3          position{};
-                SceneComponent* pRootNode = resolveMoveTarget( listArgument, position, replyText );
-                if ( pRootNode == nullptr )
-                    return DevCommandFailure::make( replyText );
-                pRootNode->setWorldPosition( position );
+                float3                                             position{};
+                const expected<SceneComponent*, DevCommandFailure> rootNode = resolveMoveTarget( listArgument, position );
+                if ( rootNode.has_value() == false )
+                    return unexpected<DevCommandFailure>( rootNode.error() );
+                ( *rootNode )->setWorldPosition( position );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "moved %#", listArgument[0] );
                 return string( reply.view() );
@@ -302,6 +301,17 @@ namespace sw
                 return string( replyBuilder.view() );
             }
 
+            /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
+            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                const GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
+                if ( pTimeScale == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pTimeScale->getSetting() );
+                return true;
+            }
+
             /**
              * @brief `world.streamqueue`: 로드 큐를 보입니다. 올리려는 셀 조각(줄 차례: 우선순위 · 거리 · 단계)과 HLOD 대리 수, 텍스처 밉 줄(우선순위 · 밉)과 읽는 중 · 업로드 중 수.
              * @details 셀과 텍스처가 같은 우선순위(`Priority`)로 줄을 선다 — 둘을 한 화면에 놓아 차례가 어긋났는지 본다. 줄마다 앞 @p kMaxListedEntries 개만 적는다.
@@ -378,4 +388,6 @@ namespace sw
     SW_DEV_COMMAND( TagAdd, "tag.add", "tag.add <object> <tag>", "Add a gameplay tag to a named object of the active scene", &SceneCommandsInternal::runTagAdd );
     SW_DEV_COMMAND( TimeScale, "timescale", "timescale [scale]", "Show or set the game time scale (gv_timeScale, 0 = frozen)",
                     &SceneCommandsInternal::runTimeScale );
+    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneCommandsInternal::readTimeScaleSetting,
+                         Simulation );
 } // namespace sw

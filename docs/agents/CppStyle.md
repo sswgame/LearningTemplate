@@ -72,7 +72,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 | the reason carries data | `sw::expected<T, DomainError>` |
 
 - Branch on `kind()`, never on text. `message()` is a fixed English literal; log where reported with `SW_LOG_ERROR_ID`; add context with `prependDetail`.
-- No output parameter for the reason (`string& outError`); a multi-problem check fills a caller's list or returns a report. A reply text written on success and failure (`outReply`) stays.
+- No output parameter for the reason (`string& outError`); a multi-problem check fills a caller's list or returns a report. A reply that is text on success and reason on failure is `expected<string, E>` too (dev commands `DevCommandResult`, console `DevConsoleReply`, debug channel `DebugChannelReply`), never a bool · enum result with a `string&` output that is also written on the failure path, whatever its name (`outReply` · `outBody` · `outDescription`), or a pointer finder with `outReply` (린트 `code-patterns` out-text-on-failure). A value output written only on success (`readTextFile( …, string& outText )`) stays.
 - No sentinel for "none": lookups return `sw::optional<uint32>`; closed slot sets are scoped enums with a none enumerator. Only a stored or wire format keeps `-1`, named and written with `value_or`.
 - No `std::optional`; no `value_or` fallback for a required value ([Constants](#constants)).
 - Inside `namespace sw` write `unexpected( … )`; with only `using namespace sw;` write `sw::unexpected( … )` (MSVC `<eh.h>`).

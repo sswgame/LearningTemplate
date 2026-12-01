@@ -29,55 +29,59 @@ namespace sw
     {
         struct MemoryDevCommandsInternal
         {
-            /** @brief 정책을 읽어 이 프로세스의 스냅숏을 찍습니다. 정책이 없으면 이유를 @p outReply 에 담고 false 입니다. */
-            [[nodiscard]] static bool captureLocal( MemorySnapshotPolicy& outPolicy, MemorySnapshot& outSnapshot, string& outReply )
+            /** @brief 스냅숏 정책을 읽습니다. 없으면 그 까닭으로 실패합니다. */
+            [[nodiscard]] static expected<MemorySnapshotPolicy, DevCommandFailure> readPolicy()
             {
                 expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
                 {
-                    outReply = "memory: ";
-                    outReply += policy.error().message();
-                    outReply += " - ";
-                    outReply += policy.error().detail();
-                    return false;
+                    StringBuilder<constant::buffer::kMax512> reason;
+                    reason.appendFormat( "memory: %# - %#", policy.error().message(), policy.error().detail() );
+                    return DevCommandFailure::make( reason.view() );
                 }
-                outPolicy   = *policy;
-                outSnapshot = MemorySnapshotSources::makeEngine( outPolicy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
-                return true;
+                return std::move( *policy );
+            }
+
+            /** @brief 이 프로세스의 스냅숏을 찍습니다. */
+            static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy )
+            {
+                return MemorySnapshotSources::makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
             }
 
             /** @brief `memory.snapshot`: 이 프로세스의 스냅숏을 전송 글로 답합니다 — 에디터의 원격 메모리 창이 디버그 채널로 부른다. */
             static DevCommandResult runSnapshot( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
-                MemorySnapshotPolicy policy;
-                MemorySnapshot       snapshot;
-                if ( captureLocal( policy, snapshot, reply ) == false )
-                    return DevCommandFailure::make( reply ); // 답이 이유다
-                return snapshot.writeText();
+                const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
+                if ( policy.has_value() == false )
+                    return DevCommandFailure::make( policy.error()._reason );
+                return captureLocal( *policy ).writeText();
             }
 
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
             static DevCommandResult runExport( const vector<string>& listArgument )
             {
-                string replyText;
                 if ( listArgument.size() > 1 )
                     return DevCommandFailure::invalidArguments();
-                MemorySnapshotPolicy policy;
-                MemorySnapshot       snapshot;
-                if ( captureLocal( policy, snapshot, replyText ) == false )
-                    return DevCommandFailure::make( replyText );
-                AbsolutePath root = MemorySnapshotExport::getDefaultRoot( policy );
-                if ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], root, replyText ) == false )
-                    return DevCommandFailure::make( replyText ); // 답이 이유다(절대 경로만 받는다)
-                const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
+                const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
+                if ( policy.has_value() == false )
+                    return DevCommandFailure::make( policy.error()._reason );
+                AbsolutePath root = MemorySnapshotExport::getDefaultRoot( *policy );
+                if ( listArgument.size() == 1 )
+                {
+                    const expected<AbsolutePath, DevCommandFailure> argumentRoot = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] ); // 절대 경로만 받는다
+                    if ( argumentRoot.has_value() == false )
+                        return DevCommandFailure::make( argumentRoot.error()._reason );
+                    root = *argumentRoot;
+                }
+                MemorySnapshot     snapshot = captureLocal( *policy );
+                const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.export: could not create a folder under '%#'", root.str() );
-                    return string( reply.view() );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 MemoryExportSubsystem* const pExport = engine::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
                 if ( pExport == nullptr )
@@ -89,7 +93,7 @@ namespace sw
             }
 
             /**
-             * @brief `memory.exportinfo [시트]`: 가장 최근 내보내기 폴더의 `<시트>.csv`(없으면 Tags)를 읽어 BOM · 머리말 · 행 수를 답합니다 — 시나리오가 파일을 확인하는 자리.
+             * @brief `memory.exportinfo [시트]`: 가장 최근 내보내기 폴더의 `<시트>.csv`(없으면 Tags)를 읽어 BOM · 머리말 · 행 수를 답합니다. 셋 중 하나가 틀리면 실패다(시나리오가 파일을 확인하는 자리).
              * @details 행 수는 머리말을 뺀 줄 수다(따옴표 안 줄바꿈은 세지 않는다 — 칸의 줄바꿈은 콜스택 글에만 있고 수집이 한 줄로 접는다).
              */
             static DevCommandResult runExportInfo( const vector<string>& listArgument )
@@ -109,7 +113,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.exportinfo: no file '%#'", path.str() );
-                    return string( reply.view() );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 const string_view                         text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
                 const bool                                bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
@@ -119,9 +123,19 @@ namespace sw
                 StringBuilder<constant::buffer::kMax1024> reply;
                 const uint32                              rowCount = lineCount > 0 ? lineCount - 1 : 0u;
                 // 태그 시트는 이 빌드의 태그마다 한 줄이다 — 부르는 쪽이 태그 수를 적지 않게 여기서 견준다.
-                const bool bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
-                reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( rowCount == kMemoryTagCount ? " tags=all" : " tags=missing" ) : "",
-                                    body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd ), rowCount );
+                const bool        bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
+                const string_view header    = body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd );
+                // 시트 서술이 있으면 머리말이 첫 칸 이름으로 시작해야 한다(Summary 는 서술이 없어 비지 않았는지만 본다).
+                MemorySheetKind sheetKind      = MemorySheetKind::Tags;
+                const bool      bHeaderMatches = MemorySheetSchema::findKind( sheetName, sheetKind )
+                                                   ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetKind )._pColumn[0]._pName )
+                                                   : header.empty() == false;
+                const bool      bTagsComplete  = bTagSheet == false || rowCount == kMemoryTagCount;
+                reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header,
+                                    rowCount );
+                // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.
+                if ( bBOM == false || bHeaderMatches == false || bTagsComplete == false )
+                    return DevCommandFailure::make( reply.view() );
                 return string( reply.view() );
             }
 

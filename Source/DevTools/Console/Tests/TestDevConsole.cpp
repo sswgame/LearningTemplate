@@ -113,10 +113,9 @@ SW_TEST_CASE( DevConsoleTest, ClearEmptiesTheOutputAndKeepsTheHistory )
  */
 SW_TEST_CASE( DevConsoleTest, ClearIsABuiltinCommand )
 {
-    const DevConsole console( nullptr );
-    string           reply = "stale";
-    SW_EXPECT_TRUE( console.execute( "clear", reply ) == DevConsoleResult::Ok );
-    SW_EXPECT_TRUE( reply.empty() );
+    const DevConsole      console( nullptr );
+    const DevConsoleReply reply = console.execute( "clear" );
+    SW_EXPECT_TRUE( reply.has_value() && reply->empty() );
 
     vector<string> listCandidate;
     console.collectCompletions( "cle", listCandidate );

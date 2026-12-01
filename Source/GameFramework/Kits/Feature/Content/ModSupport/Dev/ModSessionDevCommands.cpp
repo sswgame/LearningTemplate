@@ -63,20 +63,27 @@ namespace sw
 
             static DevCommandResult runRead( const vector<string>& listArgument )
             {
-                if ( listArgument.size() != 1 )
+                if ( listArgument.empty() || listArgument.size() > 2 )
                     return DevCommandFailure::invalidArguments();
                 string text;
                 if ( XMLReadUtil::readText( AssetID{ listArgument[0] }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "mod.read %#: not found", listArgument[0] );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )
                 {
                     if ( ch == '\r' || ch == '\n' || ch == '\t' )
                         ch = ' ';
+                }
+                // 둘째 인자는 글에 있어야 할 조각이다. 시나리오가 답 글을 찾지 않고 명령 결과로 판정한다.
+                if ( listArgument.size() == 2 && line.find( listArgument[1] ) == string::npos )
+                {
+                    StringBuilder<constant::buffer::kMax256> replyBuilder;
+                    replyBuilder.appendFormat( "mod.read %#: no '%#' in the text", listArgument[0], listArgument[1] );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 if ( line.size() > kReplyLineLimit )
                     line.resize( kReplyLineLimit );
@@ -116,7 +123,7 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( ModStatus, "mod.status", "mod.status", "Show the mods of this session: count, id@version#content hash list and the config hash", &ModSessionDevCommandsInternal::runStatus );
-    SW_DEV_COMMAND( ModRead, "mod.read", "mod.read <asset id>", "Read a text asset through the asset entrance (mod packs included) and reply its text on one line",
+    SW_DEV_COMMAND( ModRead, "mod.read", "mod.read <asset id> [expected text]", "Read a text asset through the asset entrance (mod packs included) and reply its text on one line; fail if it lacks the expected text",
                     &ModSessionDevCommandsInternal::runRead );
     SW_DEV_COMMAND( ModPack, "mod.pack", "mod.pack <mod id>", "Pack the source mod <id> from the Mods folder into Saved/ModPacks/<id> (mod.xml + content.pack) for a shipping package",
                     &ModSessionDevCommandsInternal::runPack );

@@ -19,6 +19,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
@@ -27,8 +28,10 @@
 
 namespace sw
 {
-    /** @brief 명령 한 줄을 실행하고 답을 @p outReply 에 씁니다. 실패면 false(답은 오류 글). 게임 스레드에서만 부릅니다. */
-    using DebugChannelExecuteDelegate = Delegate<bool( string_view line, string& outReply )>;
+    /** @brief 명령 한 줄의 답입니다. 값은 `OK` 본문, 실패는 `ERR` 본문(받는 사람에게 보이는 오류 글 그대로)입니다. */
+    using DebugChannelReply = expected<string, string>;
+    /** @brief 명령 한 줄을 실행하고 답을 돌려줍니다. 게임 스레드에서만 부릅니다. */
+    using DebugChannelExecuteDelegate = Delegate<DebugChannelReply( string_view line )>;
 
     /** @brief 디버그 채널 설정입니다. */
     struct DebugChannelDesc
@@ -111,9 +114,9 @@ namespace sw
         void               disconnect();
         bool               isConnected() const;
         /**
-         * @brief 명령 한 줄을 보내고 답을 기다립니다. 서버가 `ERR` 로 답하면 false 이고 @p outBody 는 오류 글입니다. 시한이 지나거나 끊기면 false 이고 @p outBody 가 비어 있습니다.
+         * @brief 명령 한 줄을 보내고 답을 기다립니다. 값은 `OK` 본문입니다. 실패는 서버의 `ERR` 본문이거나, 붙지 않았을 때 · 끊겼을 때 · 시한이 지났을 때 그 까닭을 적은 글입니다.
          */
-        [[nodiscard]] bool request( string_view commandLine, Duration timeout, string& outBody );
+        [[nodiscard]] DebugChannelReply request( string_view commandLine, Duration timeout );
 
         // IStreamHandler — I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;

@@ -108,12 +108,12 @@ SW_TEST_CASE( DevConsoleRegistryTest, CountArgument )
 /** @brief [DevConsoleRegistryTest] 경로 인자는 절대 경로만 받고 거절하면 이유를 답한다. 불리언 인자는 없으면 기본값을 둔다 */
 SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 {
-    AbsolutePath absolutePath;
-    string       reply;
-    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readDiskPathArgument( test::makeScratchPath( "a.txt" ).str(), absolutePath, reply ) );
-    SW_EXPECT_FALSE( absolutePath.empty() );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readDiskPathArgument( "relative/a.txt", absolutePath, reply ) );
-    SW_EXPECT_TRUE( reply.find( "relative/a.txt" ) != string::npos );
+    const expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( test::makeScratchPath( "a.txt" ).str() );
+    SW_REQUIRE_TRUE( absolutePath.has_value() );
+    SW_EXPECT_FALSE( absolutePath->empty() );
+    const expected<AbsolutePath, DevCommandFailure> relativePath = DevCommandRegistrySubsystem::readDiskPathArgument( "relative/a.txt" );
+    SW_REQUIRE_TRUE( relativePath.has_value() == false );
+    SW_EXPECT_TRUE( relativePath.error()._reason.find( "relative/a.txt" ) != string::npos );
 
     bool bValue = true;
     SW_EXPECT_TRUE( readOptionalBoolArgument( {}, 0, bValue ) );

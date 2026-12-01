@@ -30,14 +30,11 @@ namespace sw
                 reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
                 return DevCommandFailure::make( reply.view() );
             }
-            string reply;
-            if ( ExecFunctionCommand::run( *pObject, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ), reply ) == false )
-                return DevCommandFailure::make( reply );
-            return reply;
+            return ExecFunctionCommand::run( *pObject, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
         }
     } // namespace
 
-    bool ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument, string& outReply )
+    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument )
     {
         const hashed_string                      name( functionName );
         StringBuilder<constant::buffer::kMax256> reply;
@@ -52,17 +49,18 @@ namespace sw
             ReflectedValue          returned;
             const ReflectCallResult result     = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned );
             const bool* const       pbReturned = returned.findValue<bool>(); // bool 을 돌려주는 메서드의 false 는 하지 못했다는 답이다 — 명령도 실패다
-            const bool              bCalled    = result == ReflectCallResult::Ok;
-            if ( bCalled )
-                reply.appendFormat( "%#.%# %#", pType->_name.c_str(), functionName, returned.toText() );
-            else
+            if ( result != ReflectCallResult::Ok )
+            {
                 reply.appendFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
-            outReply.assign( reply.view() );
-            return bCalled && ( pbReturned == nullptr || *pbReturned );
+                return DevCommandFailure::make( reply.view() );
+            }
+            reply.appendFormat( "%#.%# %#", pType->_name.c_str(), functionName, returned.toText() );
+            if ( pbReturned != nullptr && *pbReturned == false )
+                return DevCommandFailure::make( reply.view() );
+            return string( reply.view() );
         }
         reply.appendFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
-        outReply.assign( reply.view() );
-        return false;
+        return DevCommandFailure::make( reply.view() );
     }
 
     SW_DEV_COMMAND( ExecFunction, "exec", "exec <object> <function> [argument...]", "Call a FUNCTION( Exec ) method of a named object's component in the active scene", &runExecCommand );

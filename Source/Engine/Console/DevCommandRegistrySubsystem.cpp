@@ -22,18 +22,16 @@ namespace sw
         }
     } // namespace
 
-    bool DevCommandRegistrySubsystem::readDiskPathArgument( string_view argument, AbsolutePath& outAbsolutePath, string& outReply )
+    expected<AbsolutePath, DevCommandFailure> DevCommandRegistrySubsystem::readDiskPathArgument( string_view argument )
     {
         const optional<AbsolutePath> absolutePath = AbsolutePath::tryMake( argument );
         if ( absolutePath.has_value() == false )
         {
-            outReply = "needs an absolute path (use {out}/...): '";
-            outReply.append( argument.data(), argument.size() );
-            outReply.push_back( '\'' );
-            return false;
+            StringBuilder<constant::buffer::kMax512> reason;
+            reason.appendFormat( "needs an absolute path (use {out}/...): '%#'", argument );
+            return DevCommandFailure::make( reason.view() );
         }
-        outAbsolutePath = *absolutePath;
-        return true;
+        return *absolutePath;
     }
 
     bool DevCommandRegistrySubsystem::readCountArgument( string_view argument, uint32& outValue )

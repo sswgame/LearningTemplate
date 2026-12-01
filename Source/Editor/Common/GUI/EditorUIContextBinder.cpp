@@ -118,8 +118,8 @@ namespace sw::editor
                 return string( replyBuilder.view() );
             }
 
-            /** @brief 인자의 id 가 문서 패널이면 그것을, 아니면 이유를 적고 nullptr 를 돌려줍니다(`panel.saveDocument` · `panel.reloadDocument`). */
-            static EditorDocumentPanelBase* findDocumentPanel( const vector<string>& listArgument, string& outReply )
+            /** @brief 인자의 id 가 문서 패널이면 그것을, 아니면 까닭을 담은 실패를 돌려줍니다(`panel.saveDocument` · `panel.reloadDocument`). */
+            static expected<EditorDocumentPanelBase*, DevCommandFailure> findDocumentPanel( const vector<string>& listArgument )
             {
                 const bool               bEditorActive = editor::isEditorShellActive();
                 EditorPanel*             pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
@@ -128,7 +128,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no document panel '%#'", listArgument.empty() ? string_view{} : string_view{ listArgument[0] } );
-                    outReply = string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 return pDocument;
             }
@@ -139,10 +139,10 @@ namespace sw::editor
              */
             static DevCommandResult runPanelSaveDocument( const vector<string>& listArgument )
             {
-                string                   reply;
-                EditorDocumentPanelBase* pDocument = findDocumentPanel( listArgument, reply );
-                if ( pDocument == nullptr )
-                    return DevCommandFailure::make( reply );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
+                if ( document.has_value() == false )
+                    return unexpected<DevCommandFailure>( document.error() );
+                EditorDocumentPanelBase* const pDocument = *document;
                 if ( pDocument->saveDocumentAndClearDirty() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -157,10 +157,10 @@ namespace sw::editor
             /** @brief 문서 패널의 문서를 dirty 와 무관하게 디스크에서 다시 읽습니다(`EditorDocumentPanelBase::reloadDocument`). */
             static DevCommandResult runPanelReloadDocument( const vector<string>& listArgument )
             {
-                string                   reply;
-                EditorDocumentPanelBase* pDocument = findDocumentPanel( listArgument, reply );
-                if ( pDocument == nullptr )
-                    return DevCommandFailure::make( reply );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
+                if ( document.has_value() == false )
+                    return unexpected<DevCommandFailure>( document.error() );
+                EditorDocumentPanelBase* const pDocument = *document;
                 pDocument->reloadDocument();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reloaded the document of %#", listArgument[0] );
@@ -170,11 +170,11 @@ namespace sw::editor
             /** @brief 문서 패널의 되돌리기가 문서를 그대로 돌리는지 봅니다(`EditorDocumentPanelBase::validateUndoRoundTrip`, 되돌리기 전수 시나리오의 문서 패널 단계). 아니면 실패입니다. */
             static DevCommandResult runPanelExpectUndoRoundTrip( const vector<string>& listArgument )
             {
-                string                   reply;
-                EditorDocumentPanelBase* pDocument = findDocumentPanel( listArgument, reply );
-                if ( pDocument == nullptr )
-                    return DevCommandFailure::make( reply );
-                const expected<void> roundTrip = pDocument->validateUndoRoundTrip();
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
+                if ( document.has_value() == false )
+                    return unexpected<DevCommandFailure>( document.error() );
+                EditorDocumentPanelBase* const pDocument = *document;
+                const expected<void>           roundTrip = pDocument->validateUndoRoundTrip();
                 if ( roundTrip.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -193,11 +193,11 @@ namespace sw::editor
              */
             static DevCommandResult runPanelLockSaveFiles( const vector<string>& listArgument )
             {
-                string                         reply;
-                const EditorDocumentPanelBase* pDocument = findDocumentPanel( listArgument, reply );
-                if ( pDocument == nullptr )
-                    return DevCommandFailure::make( reply );
-                vector<DiskPath> listPath;
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
+                if ( document.has_value() == false )
+                    return unexpected<DevCommandFailure>( document.error() );
+                const EditorDocumentPanelBase* const pDocument = *document;
+                vector<DiskPath>                     listPath;
                 pDocument->collectFilesToSave( listPath );
                 if ( listPath.empty() )
                 {
@@ -217,10 +217,10 @@ namespace sw::editor
             /** @brief 문서 패널 저장이 거절되면(`saveDocumentAndClearDirty` 가 false) 성공입니다 — 잠근 파일 앞에서 쓰지 않고 알렸는지 본다(알림 · 로그는 시나리오가 따로 본다). */
             static DevCommandResult runPanelExpectSaveRefused( const vector<string>& listArgument )
             {
-                string                   reply;
-                EditorDocumentPanelBase* pDocument = findDocumentPanel( listArgument, reply );
-                if ( pDocument == nullptr )
-                    return DevCommandFailure::make( reply );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
+                if ( document.has_value() == false )
+                    return unexpected<DevCommandFailure>( document.error() );
+                EditorDocumentPanelBase* const pDocument = *document;
                 if ( pDocument->saveDocumentAndClearDirty() )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
