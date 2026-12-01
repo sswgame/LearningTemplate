@@ -42,9 +42,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64       kNowMs     = 1700000000000ll;
-    constexpr const utf8* kSecretEnv = "SW_TEST_POSTGRES_END_TO_END_SECRET";
-    constexpr const utf8* kSecret    = "db-secret";
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr const utf8*      kSecretEnv = "SW_TEST_POSTGRES_END_TO_END_SECRET";
+    constexpr const utf8*      kSecret    = "db-secret";
 
     /** @brief 와이어 메시지 하나를 쌓습니다. 정수는 빅 엔디언입니다. */
     struct PgMessageWriter
@@ -759,7 +759,7 @@ namespace
             int32 completeCount = 0;
             rig._runtime.getContext()._pStore->submit( sw::make_unique<PostgresTestJob<TFunction>>( std::move( function ), completeCount ) );
             return test::pollUntil( [&rig]()
-            { rig.updateAll( kNowMs, 1 ); }, [&completeCount]()
+            { rig.updateAll( test::OnlineTestClock{ kNow }, 1 ); }, [&completeCount]()
             { return completeCount == 1; } );
         }
     };
@@ -775,7 +775,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     test::OnlineRuntimeFixture rig;
     string                     error;
     {
-        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNowMs );
+        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     SW_EXPECT_TRUE( server.getMigrationCount() >= 1 );
@@ -840,7 +840,7 @@ SW_TEST_CASE( PostgresEndToEndTest, WrongPasswordStopsStartup )
 
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNowMs ) );
+    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "postgres connection failed" ) != string::npos );
     SW_EXPECT_EQUAL( 0, server.getAuthenticatedCount() );
@@ -852,7 +852,7 @@ SW_TEST_CASE( PostgresEndToEndTest, MissingSecretStopsStartup )
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( 5432 ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNowMs ) );
+    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( 5432 ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "main" ) != string::npos );
 }
@@ -865,19 +865,19 @@ SW_TEST_CASE( PostgresEndToEndTest, NewerBreakingDatabaseStopsStartup )
     const test::ScopedEnvironmentVariable secret{ kSecretEnv, kSecret };
     {
         test::OnlineRuntimeFixture rig;
-        const auto                 result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNowMs );
+        const auto                 result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     {
         SW_EXPECT_LOG( "SQLMigrationRunner.NewerBackwardSchema" ); // 더 새 빌드의 호환 판은 막지 않고 경고만 남긴다
         server.seedNewerMigration( 9998, false );
         test::OnlineRuntimeFixture rig;
-        const auto                 result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNowMs );
+        const auto                 result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
         SW_EXPECT_TRUE( result.has_value() );
     }
     server.seedNewerMigration( 9999, true );
     test::OnlineRuntimeFixture rig;
-    const string               error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNowMs ) );
+    const string               error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
     SW_EXPECT_TRUE( error.find( "newer" ) != string::npos );
     SW_EXPECT_TRUE( server.getUnknownStatements().empty() );
 }

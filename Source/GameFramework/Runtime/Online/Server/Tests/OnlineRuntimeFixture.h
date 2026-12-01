@@ -59,15 +59,16 @@ namespace sw::test
             return string( text.view() );
         }
 
-        /** @brief @p serverJSON(`ServerConfig`)과 @p onlineJSON(`OnlineServerConfig`)으로 조립을 세웁니다. 실패하면 그 까닭입니다. */
-        [[nodiscard]] SW_GF_API expected<void> fromConfig( string_view serverJSON, string_view onlineJSON, int64 nowMs );
+        /** @brief @p serverJSON(`ServerConfig`)과 @p onlineJSON(`OnlineServerConfig`)으로 유닉스 시각 @p serverNow 에 조립을 세웁니다. 실패하면 그 까닭입니다. */
+        [[nodiscard]] SW_GF_API expected<void> fromConfig( string_view serverJSON, string_view onlineJSON, UnixMilliseconds serverNow );
 
-        void updateAll( int64 nowMs, int32 roundCount = 6 )
+        /** @brief 클라이언트 묶음과 조립을 번갈아 @p roundCount 번 돌립니다. 조립은 @p clock 의 유닉스 시각, 클라이언트는 단조 시각을 받는다. */
+        void updateAll( const OnlineTestClock& clock, int32 roundCount = 6 )
         {
             for ( int32 round = 0; round < roundCount; ++round )
             {
-                _clients.update( nowMs );
-                _runtime.update( UnixMilliseconds{ nowMs } );
+                _clients.update( clock._clientTime );
+                _runtime.update( clock._serverTime );
             }
         }
     };

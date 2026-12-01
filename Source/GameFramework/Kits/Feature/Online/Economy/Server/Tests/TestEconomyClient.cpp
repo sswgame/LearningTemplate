@@ -19,8 +19,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64  kNowMs   = 1700000000000ll;
-    constexpr uint64 kAccount = 0x0123456789ABCDEFull;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr uint64           kAccount = 0x0123456789ABCDEFull;
 
     /** @brief 가짜 서버가 낼 답입니다. 메서드마다 그 응답 형식으로 옮겨 보낸다(`FakeEconomyService::respond`). */
     struct EconomyTestReply
@@ -114,7 +114,7 @@ namespace
             SW_EXPECT_TRUE( _rig._clients.getClient( _clientIndex ).isReady() );
         }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, kNowMs ); }
+        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
     };
 
     /** @brief 받은 답 하나입니다. 메서드마다 응답 형식이 달라 공통 칸만 옮겨 적는다. */

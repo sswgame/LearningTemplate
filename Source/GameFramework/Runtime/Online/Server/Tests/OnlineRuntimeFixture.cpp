@@ -38,7 +38,7 @@ namespace sw::test
         };
     } // namespace
 
-    expected<void> OnlineRuntimeFixture::fromConfig( string_view serverJSON, string_view onlineJSON, int64 nowMs )
+    expected<void> OnlineRuntimeFixture::fromConfig( string_view serverJSON, string_view onlineJSON, UnixMilliseconds serverNow )
     {
         ConfigSubsystem manager;
         if ( manager.loadConfigFromDetachedText<ServerConfig>( string( serverJSON ), "OnlineRuntimeFixture.server" ) == false || manager.loadConfigFromDetachedText<OnlineServerConfig>( string( onlineJSON ), "OnlineRuntimeFixture.online" ) == false )
@@ -52,7 +52,7 @@ namespace sw::test
         settings._pClock                = &_clock;
         settings._pTransport            = _serverTransport.get();
         settings._listenAddress         = NetAddress::makeLoopback( kPort );
-        return _runtime.initialize( std::move( settings ), UnixMilliseconds{ nowMs } );
+        return _runtime.initialize( std::move( settings ), serverNow );
     }
 
     SW_REGISTER_ONLINE_SERVER_KIT( TestLoginServerKit, "testLogin" );

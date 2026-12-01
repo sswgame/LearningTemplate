@@ -36,9 +36,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64       kNowMs     = 1700000000000ll;
-    constexpr const utf8* kSecretEnv = "SW_TEST_RESP_END_TO_END_SECRET";
-    constexpr const utf8* kSecret    = "cache-secret";
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr const utf8*      kSecretEnv = "SW_TEST_RESP_END_TO_END_SECRET";
+    constexpr const utf8*      kSecret    = "cache-secret";
 
     /** @brief 값을 기억하는 작은 RESP 서버입니다. 전용 I/O 스레드에서 답합니다 - 저장소가 구독 확인을 막고 기다린다. 테스트 스레드는 잠금을 지나 값을 봅니다. */
     class RESPEndpointServer final : public IStreamHandler
@@ -231,12 +231,12 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     test::OnlineRuntimeFixture rig;
     string                     error;
     {
-        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNowMs );
+        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     const auto poll = [&rig]()
     {
-        rig.updateAll( kNowMs, 1 );
+        rig.updateAll( test::OnlineTestClock{ kNow }, 1 );
     };
 
     CacheStoreRouter&  router = *rig._runtime.getContext()._pRouter;
@@ -275,7 +275,7 @@ SW_TEST_CASE( RESPEndToEndTest, MissingSecretStopsStartup )
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( 6379 ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNowMs ) );
+    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( 6379 ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "valkey" ) != string::npos );
 }
@@ -286,7 +286,7 @@ SW_TEST_CASE( RESPEndToEndTest, UnknownDriverStopsStartup )
     constexpr const utf8*      kServerJSON = R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "valkey", "_driver": "memcached", "_endpoint": "127.0.0.1:1" } ] })";
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNowMs ) );
+    error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "memcached" ) != string::npos );
 }

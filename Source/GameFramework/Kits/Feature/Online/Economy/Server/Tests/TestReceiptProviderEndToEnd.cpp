@@ -48,7 +48,6 @@ namespace
 
     struct ReceiptEndpointTestUtil
     {
-        static int64 getNowMs() { return WallClock::nowUnixMilliseconds().count(); }
     };
 
     /**
@@ -230,13 +229,13 @@ namespace
 
         void poll()
         {
-            _registry.update( UnixMilliseconds{ ReceiptEndpointTestUtil::getNowMs() } );
+            _registry.update( WallClock::nowUnixMilliseconds() );
             _endpoint._server.update();
         }
 
         ReceiptValidationResult validate( string_view storeName, string_view payload )
         {
-            const uint64 ticket = _registry.submitValidation( storeName, payload, kBuyer, UnixMilliseconds{ ReceiptEndpointTestUtil::getNowMs() } );
+            const uint64 ticket = _registry.submitValidation( storeName, payload, kBuyer, WallClock::nowUnixMilliseconds() );
             SW_EXPECT_TRUE( ticket != 0 );
             vector<ReceiptValidationResult> listResult;
             const bool                      bDone = test::pollUntil( [this]()
@@ -284,7 +283,7 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, GoogleReachesTheEndpoint )
     task._storeName   = "google";
     task._recordKey   = "rcpt.google/rec";
     task._deliveryKey = result._deliveryKey;
-    SW_REQUIRE_TRUE( _registry.confirmDelivery( task, UnixMilliseconds{ ReceiptEndpointTestUtil::getNowMs() } ) );
+    SW_REQUIRE_TRUE( _registry.confirmDelivery( task, WallClock::nowUnixMilliseconds() ) );
     vector<ReceiptDeliveryResult> listServiceResult;
     SW_REQUIRE_TRUE( test::pollUntil( [this]()
     { poll(); }, [this, &listServiceResult]()
@@ -366,7 +365,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitOptionsSelectTheProviders )
 
     {
         test::OnlineRuntimeFixture noTrust;
-        const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), ReceiptEndpointTestUtil::getNowMs() );
+        const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), WallClock::nowUnixMilliseconds() );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
@@ -379,12 +378,12 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitOptionsSelectTheProviders )
     const string               trustOption{ trustOptionBuilder.view() };
     test::OnlineRuntimeFixture rig;
     {
-        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( trustOption ), ReceiptEndpointTestUtil::getNowMs() );
+        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( trustOption ), WallClock::nowUnixMilliseconds() );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
     SW_REQUIRE_TRUE( test::pollUntil( [&rig, &endpoint]()
     {
-        rig.updateAll( ReceiptEndpointTestUtil::getNowMs(), 1 );
+        rig.updateAll( test::OnlineTestClock{ WallClock::nowUnixMilliseconds() }, 1 );
         endpoint._server.update();
     }, [&endpoint]()
     { return endpoint._voidedRequestCount > 0; } ) );

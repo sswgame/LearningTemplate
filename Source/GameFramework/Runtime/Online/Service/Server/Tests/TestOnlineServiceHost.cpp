@@ -259,7 +259,7 @@ namespace
         FakeOnlineService            _serviceB;
         OnlineServiceHost            _host;
         vector<ClientSide*>          _listClient;
-        UnixMilliseconds             _nowMs;
+        test::OnlineTestClock        _clock;
 
         explicit HostFixture( OnlineServiceHostConfig settings = makeSettings(), bool bAdminListener = false )
             : _network{ 13u }
@@ -269,7 +269,7 @@ namespace
             , _serviceB{ kProtocolB }
             , _host{}
             , _listClient{}
-            , _nowMs{ 1000 }
+            , _clock{ UnixMilliseconds{ 1000 } }
         {
             SW_EXPECT_TRUE( _host.registerServerService( &_serviceA ) );
             SW_EXPECT_TRUE( _host.registerServerService( &_serviceB ) );
@@ -298,12 +298,12 @@ namespace
         {
             for ( int32 index = 0; index < count; ++index )
             {
-                _nowMs += 10;
+                _clock.advance( Duration::fromMilliseconds( 10 ) );
                 for ( ClientSide* pClient : _listClient )
                 {
-                    pClient->_client.update( MonotonicMilliseconds{ _nowMs.count() } );
+                    pClient->_client.update( _clock._clientTime );
                 }
-                _host.update( _nowMs );
+                _host.update( _clock._serverTime );
             }
         }
 
@@ -644,7 +644,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SchemaHashMismatchStopsTheClientWithoutReco
     for ( int32 index = 0; index < 20; ++index )
     {
         rig.step( 1 );
-        rig._nowMs += 1000;
+        rig._clock.advance( Duration::fromSeconds( 1 ) );
     }
     SW_EXPECT_TRUE( client._client.getState() == OnlineClientState::VersionMismatch );
     SW_EXPECT_EQUAL( 0, rig._host.getConnectionCount() );

@@ -22,15 +22,15 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kNowMs     = 1700000000000ll;
-    constexpr AccountID kAlice     = 11;
-    constexpr AccountID kBob       = 12;
-    constexpr AccountID kCarol     = 13;
-    constexpr AccountID kRemote    = 14; ///< 디렉터리에는 있지만 이 서버에 연결이 없는 계정(다른 서버)
-    constexpr uint64    kServerID  = 1;
-    constexpr int32     kAliceSlot = 0;
-    constexpr int32     kBobSlot   = 1;
-    constexpr int32     kCarolSlot = 2;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kAlice     = 11;
+    constexpr AccountID        kBob       = 12;
+    constexpr AccountID        kCarol     = 13;
+    constexpr AccountID        kRemote    = 14; ///< 디렉터리에는 있지만 이 서버에 연결이 없는 계정(다른 서버)
+    constexpr uint64           kServerID  = 1;
+    constexpr int32            kAliceSlot = 0;
+    constexpr int32            kBobSlot   = 1;
+    constexpr int32            kCarolSlot = 2;
 
     /** @brief 표시 이름 → 계정의 가짜 디렉터리입니다. */
     class FakeTradeDirectory final : public IAccountDirectory
@@ -249,7 +249,7 @@ namespace
             }
         }
 
-        void poll() const { test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 12 ); }
+        void poll() const { test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 12 ); }
 
         void grant( AccountID accountID, string_view assetID, int64 amount ) const
         {

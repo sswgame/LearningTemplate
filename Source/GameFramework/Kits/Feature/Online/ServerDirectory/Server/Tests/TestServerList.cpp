@@ -129,7 +129,7 @@ namespace
             _bReady = _rig._clients.getClient( clientIndex ).isReady();
         }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, 0 ); }
+        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } ); }
     };
 
     bool isSameEntry( const ServerListEntry& left, const ServerListEntry& right )

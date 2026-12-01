@@ -25,9 +25,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kPlayer             = 22;
-    constexpr int64     kNowMs              = 1700000000000ll;
-    constexpr int64     kClaimedRetentionMs = 1000000; ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
+    constexpr AccountID        kPlayer = 22;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr int64            kClaimedRetentionMs = 1000000; ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
 
     /** @brief 호스트와 클라이언트까지 실제로 도는 묶음입니다. 선언 순서가 수명이다(서비스가 망보다 오래 산다). */
     struct MailboxFixture
@@ -54,10 +54,10 @@ namespace
 
         ~MailboxFixture() { _service.shutdown(); }
 
-        void update( int64 nowMs = kNowMs ) { test::updateAll( { &_rig._server }, _rig._clients, nowMs ); }
+        void update( UnixMilliseconds now = kNow ) { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
 
         template <typename TMethod>
-        OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, int64 nowMs = kNowMs )
+        OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )
         {
             using Result    = OnlineResult<typename TMethod::Reply>;
             Result result   = {};
@@ -68,12 +68,12 @@ namespace
                 bReplied = true;
             } },
                                                   key );
-            update( nowMs );
+            update( now );
             SW_EXPECT_TRUE( bReplied );
             return result;
         }
 
-        OnlineResult<MailboxListReply> list( int64 nowMs = kNowMs ) { return call<MailboxMethod::List>( MailboxListRequest{}, NetIdempotencyKey{}, nowMs ); }
+        OnlineResult<MailboxListReply> list( UnixMilliseconds now = kNow ) { return call<MailboxMethod::List>( MailboxListRequest{}, NetIdempotencyKey{}, now ); }
 
         /** @brief 클라이언트 창구를 거치지 않고 본문을 그대로 보내 공통 오류를 받습니다(창구는 키 없는 수령 · 깨진 본문을 만들지 않는다). */
         uint16 sendRaw( uint16 method, const BitWriter& body, const NetRequestOptions& options = NetRequestOptions{} )
@@ -90,7 +90,7 @@ namespace
             return errorCode;
         }
 
-        string sendMail( int64 amount, int64 expiresMs = 0, string_view idempotencyKey = "mail.a" )
+        string sendMail( int64 amount, UnixMilliseconds expires = UnixMilliseconds{ 0 }, string_view idempotencyKey = "mail.a" )
         {
             ServiceMailMessage message;
             message._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", amount } );
@@ -98,8 +98,8 @@ namespace
             message._idempotencyKey     = string( idempotencyKey );
             message._fundingHolder      = LedgerHolder::makeMint();
             message._recipientAccountID = kPlayer;
-            message._created            = UnixMilliseconds{ kNowMs };
-            message._expires            = UnixMilliseconds{ expiresMs };
+            message._created            = kNow;
+            message._expires            = expires;
             message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
             ServiceTransaction transaction;
             string             mailKey;
@@ -228,8 +228,8 @@ SW_TEST_CASE( MailboxServiceTest, DomainResultTravelsInTheReply )
 SW_TEST_CASE( MailboxServiceTest, ClaimAllCounts )
 {
     MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    (void)rig.sendMail( 5, 0, "mail.a" );
-    (void)rig.sendMail( 7, 0, "mail.b" );
+    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
+    (void)rig.sendMail( 7, UnixMilliseconds{ 0 }, "mail.b" );
     const OnlineResult<MailboxClaimReply> claimed = rig.call<MailboxMethod::ClaimAll>( OnlineNoBody{} );
     SW_EXPECT_TRUE( claimed.isOk() );
     SW_EXPECT_EQUAL( 2, claimed._reply._claimedCount );
@@ -248,23 +248,23 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     campaign._campaignID = 1;
     campaign._actorID    = 7;
     campaign._titleKey   = "mail.campaign";
-    campaign._start      = UnixMilliseconds{ kNowMs - 1 };
-    campaign._end        = UnixMilliseconds{ kNowMs + 10000 };
+    campaign._start      = kNow - 1;
+    campaign._end        = kNow + 10000;
     campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
     SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
     SW_EXPECT_TRUE( rig.list()._reply._listMail.empty() ); // 아직 다시 읽지 않았다
-    rig.update( kNowMs + 1000 );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNowMs + 1000 )._reply._listMail.size() );
+    rig.update( kNow + 1000 );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + 1000 )._reply._listMail.size() );
 
     rig._rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig.update( kNowMs + 2000 );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNowMs + 2000 )._reply._listMail.size() );
+    rig.update( kNow + 2000 );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + 2000 )._reply._listMail.size() );
 
-    rig.update( kNowMs + 12000 );
-    SW_EXPECT_TRUE( rig.list( kNowMs + 12000 )._reply._listMail.empty() );
+    rig.update( kNow + 12000 );
+    SW_EXPECT_TRUE( rig.list( kNow + 12000 )._reply._listMail.empty() );
 }
 
 /** @brief [MailboxServiceTest] TTL: 끝난 캠페인과 그 수령 표식(묶음 줄 하나)을 기간 뒤에 지운다. 색인 없는 옛 표식은 백필이 캠페인을 읽어 줄을 채운다(감사 O-9) */
@@ -275,8 +275,8 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     campaign._campaignID = 1;
     campaign._actorID    = 7;
     campaign._titleKey   = "mail.campaign";
-    campaign._start      = UnixMilliseconds{ kNowMs - 1 };
-    campaign._end        = UnixMilliseconds{ kNowMs + 10000 };
+    campaign._start      = kNow - 1;
+    campaign._end        = kNow + 10000;
     campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
@@ -290,12 +290,12 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, UnixMilliseconds{ kNowMs + 5000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + 5000, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );                                          // 캠페인이 없는 옛 표식만 - 받을 캠페인이 없다
     SW_EXPECT_EQUAL( 2, database.countRecords( ServiceMailCampaign::getClaimTable() ) ); // 진행 중인 캠페인의 표식은 남는다(다시 받기를 막는다)
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, UnixMilliseconds{ kNowMs + 12000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + 12000, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getClaimTable() ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, UnixMilliseconds{ kNowMs + 12000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, kNow + 12000, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getCampaignTable() ) );
 }
 
@@ -305,10 +305,10 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
     MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._sweepIntervalMs     = 0; // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
-    (void)rig.sendMail( 5, kNowMs + 10 );
+    (void)rig.sendMail( 5, kNow + 10 );
     rig._service.requestSweep();
-    rig.update( kNowMs + 11 );
-    SW_EXPECT_TRUE( rig.list( kNowMs + 11 )._reply._listMail.empty() );
+    rig.update( kNow + 11 );
+    SW_EXPECT_TRUE( rig.list( kNow + 11 )._reply._listMail.empty() );
     SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
 }
 
@@ -330,13 +330,13 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
     MailboxServiceConfig settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._sweepIntervalMs     = 0; // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
-    const string   mailKey = rig.sendMail( 5, kNowMs + 10 );
+    const string   mailKey = rig.sendMail( 5, kNow + 10 );
     SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
     rig._service.requestSweep();
-    rig.update( kNowMs + 11 );
+    rig.update( kNow + 11 );
     SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMail::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
     rig._service.requestSweep();
-    rig.update( kNowMs + kClaimedRetentionMs );
+    rig.update( kNow + kClaimedRetentionMs );
     SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMail::getMailTable() ) );
     SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
 }
@@ -371,7 +371,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
     settings._notificationIntervalMs = 1;
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5 );
-    rig.update( kNowMs + 10 );
+    rig.update( kNow + 10 );
 
     ConsumerLease lease;
     SW_REQUIRE_TRUE( rig._client.claimNewMail( lease ) );
@@ -390,7 +390,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
     settings._pOfflinePush           = &offlinePush;
     MailboxFixture rig( settings, false );
     (void)rig.sendMail( 5 );
-    rig.update( kNowMs + 10 );
+    rig.update( kNow + 10 );
     SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
     SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
 }
@@ -434,14 +434,14 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다
     test::OnlineRuntimeFixture rig;
     {
-        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( kOnlineJSON ), kNowMs );
+        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( kOnlineJSON ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     const int32 clientIndex = rig._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
     client.initialize( &rig._clients.getClient( clientIndex ) );
-    rig.updateAll( kNowMs );
+    rig.updateAll( test::OnlineTestClock{ kNow } );
     rig._clients.login( clientIndex, kPlayer );
-    rig.updateAll( kNowMs );
+    rig.updateAll( test::OnlineTestClock{ kNow } );
 
     bool bReplied = false;
     (void)client.call<MailboxMethod::List>( MailboxListRequest{}, OnlineReplyDelegate<MailboxMethod::List>{ [&bReplied]( const OnlineResult<MailboxListReply>& result )
@@ -449,11 +449,11 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
         SW_EXPECT_TRUE( result.isOk() );
         bReplied = true;
     } } );
-    rig.updateAll( kNowMs );
+    rig.updateAll( test::OnlineTestClock{ kNow } );
     SW_EXPECT_TRUE( bReplied );
 
     test::OnlineRuntimeFixture unnamed;
-    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "mailbox", "_settings": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } ] })" ), kNowMs );
+    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "mailbox", "_settings": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } ] })" ), kNow );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );

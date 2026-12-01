@@ -52,6 +52,27 @@ namespace sw::test
      */
     SW_GF_API const OnlineProtocolEntry& getTestLoginProtocol();
 
+    /**
+     * @brief 테스트의 시각 둘입니다. 서버 루프는 유닉스 시각, 클라이언트는 단조 시각을 받으므로 따로 들고, 감기는 같은 길이로 둘 다 민다.
+     * @details 단조 시각은 0 에서 시작한다. 기준점이 없는 시계라 서버 시각과 값이 같을 까닭이 없고, 한쪽 값을 다른 쪽에 넣으면 컴파일이 안 된다.
+     */
+    struct OnlineTestClock
+    {
+        UnixMilliseconds      _serverTime;
+        MonotonicMilliseconds _clientTime{ 0 };
+
+        constexpr explicit OnlineTestClock( UnixMilliseconds serverStart ) noexcept
+            : _serverTime{ serverStart }
+        {
+        }
+
+        void advance( Duration delta ) noexcept
+        {
+            _serverTime = _serverTime + delta;
+            _clientTime = _clientTime + delta;
+        }
+    };
+
     /** @brief 테스트 로그인 — 몸 `varuint 계정 id` 로 이 연결을 그 계정에 묶습니다. 계정 0 이면 kInvalidRequest, 이미 다른 연결에 붙은 계정이면 kConflict. */
     class TestLoginLogic final : public IOnlineServerService
     {
@@ -150,8 +171,8 @@ namespace sw::test
             }
         }
 
-        /** @brief 호스트 틱(전송 · 저장소 완료 · 캐시 라우터 · 버스 · 서비스)입니다. 테스트 클라이언트와 같은 틱 시각을 서버 시각으로 씁니다. */
-        void update( int64 nowMs ) { _host.update( UnixMilliseconds{ nowMs } ); }
+        /** @brief 호스트 틱(전송 · 저장소 완료 · 캐시 라우터 · 버스 · 서비스)입니다. */
+        void update( UnixMilliseconds now ) { _host.update( now ); }
     };
 } // namespace sw::test
 
@@ -216,14 +237,14 @@ namespace sw::test
 
         OnlineServiceClient& getClient( int32 clientIndex ) { return *_listClient[static_cast<size_t>( clientIndex )]; }
 
-        void update( int64 nowMs )
+        void update( MonotonicMilliseconds now )
         {
             (void)_transport->pollIO( 0 );
             (void)_endpoint.poll( *this );
             _requestClient.update();
             for ( unique_ptr<OnlineServiceClient>& client : _listClient )
             {
-                client->update( MonotonicMilliseconds{ nowMs } ); // 클라이언트는 테스트의 같은 틱 카운터를 단조 시각으로 쓴다
+                client->update( now );
             }
         }
 
@@ -290,15 +311,15 @@ namespace sw::test
         }
     };
 
-    /** @brief 클라이언트 묶음과 서버들을 번갈아 @p roundCount 번 돌립니다(요청 → 응답 · 알림 한 왕복에 넉넉한 수). */
-    inline void updateAll( std::initializer_list<OnlineTestServer*> listServer, OnlineTestClients& clients, int64 nowMs, int32 roundCount = 6 )
+    /** @brief 클라이언트 묶음과 서버들을 번갈아 @p roundCount 번 돌립니다(요청 → 응답 · 알림 한 왕복에 넉넉한 수). 서버는 @p clock 의 유닉스 시각, 클라이언트는 단조 시각을 받는다. */
+    inline void updateAll( std::initializer_list<OnlineTestServer*> listServer, OnlineTestClients& clients, const OnlineTestClock& clock, int32 roundCount = 6 )
     {
         for ( int32 round = 0; round < roundCount; ++round )
         {
-            clients.update( nowMs );
+            clients.update( clock._clientTime );
             for ( OnlineTestServer* pServer : listServer )
             {
-                pServer->update( nowMs );
+                pServer->update( clock._serverTime );
             }
         }
     }
@@ -354,7 +375,7 @@ namespace sw::test
     template <typename TProtocol, typename TReply>
     struct ReplyRetentionFixture
     {
-        static constexpr int64 kNowMs = 1700000000000ll;
+        static constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
         TestReplyServerService<TProtocol, TReply> _service{};
         TestProtocolClientService<TProtocol>      _clientService{};
@@ -366,7 +387,7 @@ namespace sw::test
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
             _rig._server.start();
             _clientIndex = _rig._clients.connect( _rig._server._port, { &_clientService } );
-            updateAll( { &_rig._server }, _rig._clients, kNowMs );
+            updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             SW_EXPECT_TRUE( _rig._clients.getClient( _clientIndex ).isReady() );
         }
 
@@ -379,7 +400,7 @@ namespace sw::test
             NetRequestOptions options;
             options._idempotencyKey = key;
             (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, options, OnlineResponseDelegate{} );
-            updateAll( { &_rig._server }, _rig._clients, kNowMs );
+            updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             return _service._callCount - callsBefore;
         }
 

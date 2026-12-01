@@ -12,10 +12,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kNowMs  = 1700000000000ll;
-    constexpr AccountID kAlice  = 42;
-    constexpr uint64    kServer = 1;
-    constexpr uint64    kOther  = 2;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kAlice  = 42;
+    constexpr uint64           kServer = 1;
+    constexpr uint64           kOther  = 2;
 
     struct FoundSink
     {
@@ -59,10 +59,10 @@ namespace
         {
             for ( int32 round = 0; round < 6; ++round )
             {
-                _serverA.update( kNowMs );
-                _serverB.update( kNowMs );
-                _presenceA.update( UnixMilliseconds{ kNowMs } );
-                _presenceB.update( UnixMilliseconds{ kNowMs } );
+                _serverA.update( kNow );
+                _serverB.update( kNow );
+                _presenceA.update( kNow );
+                _presenceB.update( kNow );
             }
         }
 
@@ -178,11 +178,11 @@ SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsNotFoundOnTheNextTick )
     const uint64 lookupID = presence.submitFindByAccount( kAlice, SW_DELEGATE_METHOD( AccountPresenceDelegate, &FoundSink::onFound, &sink ), owner );
     SW_EXPECT_TRUE( lookupID != 0 );
     SW_EXPECT_TRUE( sink._listResult.empty() );
-    presence.update( UnixMilliseconds{ kNowMs } );
+    presence.update( kNow );
     SW_REQUIRE_EQUAL( size_t( 1 ), sink._listResult.size() );
     SW_EXPECT_EQUAL( lookupID, sink._listResult[0]._requestID );
     SW_EXPECT_FALSE( sink._listResult[0].isOnline() );
-    presence.update( UnixMilliseconds{ kNowMs } );
+    presence.update( kNow );
     SW_EXPECT_EQUAL( size_t( 1 ), sink._listResult.size() );
     owner.reset();
 }
