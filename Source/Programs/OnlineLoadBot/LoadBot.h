@@ -69,8 +69,8 @@ namespace sw
         [[nodiscard]] bool start( const NetAddress& serverAddress );
         /** @brief 연결을 끊고 소켓을 닫습니다. 두 번 불러도 됩니다. */
         void stop();
-        /** @brief 호스트를 돌리고 사건으로 상태를 갱신합니다. */
-        void update( float64 nowSeconds );
+        /** @brief 호스트를 돌리고 사건으로 상태를 갱신합니다. @p now 는 실행기 시계(`LoadBotRunner::getNow`)입니다. */
+        void update( MonotonicNanoseconds now );
 
         State               getState() const { return _state; }
         NetDisconnectReason getFailReason() const { return _failReason; }
