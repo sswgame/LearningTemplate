@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -41,7 +42,7 @@ namespace sw
         PROPERTY( Name = "tier3", Min = "_tier2Potency" )
         float32 _tier3Potency{ 7.0f };
         PROPERTY( Min = 0.0 )
-        float32 _maxDuration{ 1800.0f };
+        Duration _maxDurationSeconds{ Duration::fromSeconds( 1800 ) };
     };
 } // namespace sw
 
@@ -128,7 +129,7 @@ namespace sw
     /**
      * @class AdventureCooking
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureCooking maxIngredients="5" heartScale="2" durationPerIngredient="30" station="CookingPot" generic="simmeredDish"
-     *        dubious="dubiousFood" dubiousHearts="4"><Effect id="Chilly" tier2="4" tier3="7" maxDuration="1800"/></AdventureCooking>`
+     *        dubious="dubiousFood" dubiousHearts="4"><Effect id="Chilly" tier2="4" tier3="7" maxDurationSeconds="1800"/></AdventureCooking>`
      * @details 재료 수치는 공통 `ItemCatalog` 의 조각(`AdventureIngredientFragment`)이다. `<Effect>` 가 하나도 없으면 읽기 실패다.
      */
     class SW_KIT_API AdventureCooking : public XMLCatalog<AdventureCooking>

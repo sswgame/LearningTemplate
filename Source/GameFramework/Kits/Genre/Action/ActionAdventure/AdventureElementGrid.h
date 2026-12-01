@@ -14,6 +14,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -48,7 +49,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001 )
-        float32 _stepTime{ 0.25f };
+        Duration _stepTimeSeconds{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Min = 1, Max = 255 )
         int32 _grassBurnSteps{ 4 };
         PROPERTY( Min = 1, Max = 255 )

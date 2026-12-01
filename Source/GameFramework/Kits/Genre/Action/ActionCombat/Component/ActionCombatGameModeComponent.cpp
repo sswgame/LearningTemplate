@@ -31,7 +31,7 @@ namespace sw
         , _roomSettings{}
         , _playerMaxHP{ 100 }
         , _playerSpeed{ 4.0f }
-        , _bossDelaySeconds{ 1.0f }
+        , _bossDelaySeconds{ Duration::fromSeconds( 1 ) }
         , _victoryHeal{ 25 }
         , _room{}
         , _bossDelay{}
@@ -142,8 +142,8 @@ namespace sw
         if ( _phase == ActionCombatPhase::Hall )
         {
             _phase = ActionCombatPhase::BossWait;
-            _bossDelay.start( _bossDelaySeconds );
-            SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelaySeconds );
+            _bossDelay.start( static_cast<float32>( _bossDelaySeconds.toSeconds() ) );
+            SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelaySeconds.toSeconds() );
             return;
         }
         endMatch( MatchResult::Win );

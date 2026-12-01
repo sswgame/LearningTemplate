@@ -44,7 +44,7 @@ namespace sw
         RegenGaugeSettings staminaSettings;
         staminaSettings._max              = settings._staminaMax;
         staminaSettings._regenRate        = settings._staminaRegenRate;
-        staminaSettings._regenDelay       = settings._staminaRegenDelay;
+        staminaSettings._regenDelay       = static_cast<float32>( settings._staminaRegenDelaySeconds.toSeconds() );
         staminaSettings._exhaustThreshold = settings._staminaRecoverLevel;
         HealthStateMachine health;
         RegenGauge         magic;

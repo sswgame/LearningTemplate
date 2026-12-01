@@ -6,7 +6,7 @@
  *     <MonsterCatalog>
  *       <Monster id="boss" name="Boss" archetype="RangedShooter">
  *         <Stats hp="220" maxHP="220" atk="12" def="16" speed="0.9" radius="0.7" invincibility="0"/>
- *         <AI coolTime="1.6" firstDelay="1.2"/>
+ *         <AI coolTimeSeconds="1.6" firstDelaySeconds="1.2"/>
  *         <Shot angle="0" projectile="boss_orb"/>
  *         <Shot angle="90" projectile="boss_orb_slow"/>
  *         <Prefab path=""/>
@@ -19,6 +19,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Radians.h"
@@ -114,10 +115,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "coolTime", Min = 0.0 )
-        float32 _attackCoolTime{ 1.5f }; ///< 공격 간격(s). `<Shot>` 이 있는 종은 0 보다 커야 한다
-        PROPERTY( Name = "firstDelay", Min = 0.0 )
-        float32 _firstAttackDelay{ 0.0f }; ///< 나타나서 첫 공격까지의 시간(s)
+        PROPERTY( Name = "coolTimeSeconds", Min = 0.0 )
+        Duration _attackCoolTimeSeconds{ Duration::fromMilliseconds( 1500 ) }; ///< 공격 간격. `<Shot>` 이 있는 종은 0 보다 커야 한다
+        PROPERTY( Name = "firstDelaySeconds", Min = 0.0 )
+        Duration _firstAttackDelaySeconds{}; ///< 나타나서 첫 공격까지의 시간
     };
 } // namespace sw
 
@@ -126,7 +127,7 @@ namespace sw
     /**
      * @brief 몬스터 한 종의 데이터 정의입니다(이름과 행동 유형, 스탯, AI, 사격, 드롭 보상).
      * @details 스탯(`_stats`)과 AI(`_ai`)는 각자의 스키마로 읽는다 — 원소 하나가 스키마 하나다(언리얼 DataTable 행의 하위 구조체 자리).
-     *          액션 룸(`ActionCombatRoom`)은 스탯과 사격(`_ai._attackCoolTime`, `_ai._firstAttackDelay`, `_listShot`)을 읽는다.
+     *          액션 룸(`ActionCombatRoom`)은 스탯과 사격(`_ai._attackCoolTimeSeconds`, `_ai._firstAttackDelaySeconds`, `_listShot`)을 읽는다.
      */
     REFLECT()
     struct SW_KIT_API MonsterDef

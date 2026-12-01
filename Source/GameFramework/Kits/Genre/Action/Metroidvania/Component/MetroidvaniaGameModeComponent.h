@@ -12,6 +12,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
@@ -191,8 +192,8 @@ namespace sw
         float32 _playerPoiseDamage;
         PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _playerReach;
-        PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05, Units = s )
-        float32 _playerAttackInterval;
+        PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05 )
+        Duration _playerAttackIntervalSeconds;
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Min = 0.0 )
         float32 _enemyDamage;
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage", Min = 0.0 )
@@ -201,12 +202,12 @@ namespace sw
         float32 _bossDamageTakenScale;
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _enemyReach;
-        PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05, Units = s )
-        float32 _enemyStartup;
-        PROPERTY( Category = "Enemy", DisplayName = "Interval", Min = 0.05, Units = s )
-        float32 _enemyInterval;
-        PROPERTY( Category = "Result", DisplayName = "Respawn Delay", Min = 0.05, Units = s )
-        float32 _respawnDelaySeconds;
+        PROPERTY( Category = "Enemy", DisplayName = "Startup", Tooltip = "Seconds from the attack pose to the hit (the parry window)", Min = 0.05 )
+        Duration _enemyStartupSeconds;
+        PROPERTY( Category = "Enemy", DisplayName = "Interval", Min = 0.05 )
+        Duration _enemyIntervalSeconds;
+        PROPERTY( Category = "Result", DisplayName = "Respawn Delay", Min = 0.05 )
+        Duration _respawnDelaySeconds;
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed;
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDefenseResult Sounds", Tooltip = "Sound event per MetroidvaniaDefenseResult; an empty value is silent (every key must be written)" )

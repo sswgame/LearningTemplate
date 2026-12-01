@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -43,12 +44,12 @@ namespace sw
         LockOnSettings _lockOn{};
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _deadZone{ 0.0f }; ///< 이 값 아래의 입력은 없는 것으로 본다
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _backflipDuration{ 0.0f }; ///< 회피 동작 동안은 다른 입력을 받지 않는다
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _sideHopDuration{ 0.0f };
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _evadeInvulnerable{ 0.0f }; ///< 회피를 시작하고 이 시간 동안은 무적이다(게임이 `isInvulnerable` 로 확인한다)
+        PROPERTY( Required, Min = 0.0 )
+        Duration _backflipDurationSeconds{}; ///< 회피 동작 동안은 다른 입력을 받지 않는다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _sideHopDurationSeconds{};
+        PROPERTY( Required, Min = 0.0 )
+        Duration _evadeInvulnerableSeconds{}; ///< 회피를 시작하고 이 시간 동안은 무적이다(게임이 `isInvulnerable` 로 확인한다)
     };
 } // namespace sw
 

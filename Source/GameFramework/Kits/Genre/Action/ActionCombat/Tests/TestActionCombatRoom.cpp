@@ -31,11 +31,11 @@ namespace
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
   <Monster id="grunt" name="Grunt"><Stats hp="50" maxHP="50" atk="7" def="4" speed="0" radius="0.5"/></Monster>
   <Monster id="walker" name="Walker"><Stats hp="50" maxHP="50" atk="7" speed="2" radius="0.5"/></Monster>
-  <Monster id="gunner" name="Gunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1" firstDelay="0.5"/><Shot projectile="bolt"/></Monster>
-  <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
-  <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="drift"/></Monster>
-  <Monster id="forever" name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="endless"/></Monster>
-  <Monster id="ghostShot" name="GhostShot"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1"/><Shot projectile="ghost"/></Monster>
+  <Monster id="gunner" name="Gunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTimeSeconds="1" firstDelaySeconds="0.5"/><Shot projectile="bolt"/></Monster>
+  <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTimeSeconds="4" firstDelaySeconds="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
+  <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTimeSeconds="4" firstDelaySeconds="0.25"/><Shot projectile="drift"/></Monster>
+  <Monster id="forever" name="Forever"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTimeSeconds="1"/><Shot projectile="endless"/></Monster>
+  <Monster id="ghostShot" name="GhostShot"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTimeSeconds="1"/><Shot projectile="ghost"/></Monster>
 </MonsterCatalog>)";
 
     // 사격 줄이 가리키는 탄(쏘는 법은 몬스터, 날아가는 것은 탄). 룸에는 벽이 없어 수명으로 끝나고 사거리는 두지 않는다. `endless` 는 수명도 사거리도 없어 룸이 받지 않는다.
@@ -725,7 +725,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
   <Monster id="boss" name="Boss" archetype="RangedShooter">
     <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
-    <AI coolTime="1.5" firstDelay="1.25"/>
+    <AI coolTimeSeconds="1.5" firstDelaySeconds="1.25"/>
     <Shot angle="0" projectile="orb"/>
     <Shot angle="85.94367" projectile="orb_slow"/>
     <Prefab path="prefabs/boss"/>
@@ -745,7 +745,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_REQUIRE_TRUE( pBoss->_stats.applyTo( *pUnit ) ); // 카탈로그의 스탯이 전투 세트에 그대로 옮는다
     SW_EXPECT_NEAR( 220.0f, pUnit->getAttributeValue( sw::CombatAttributes::health() ).value_or( 0.0f ), kRoomTolerance );
     SW_EXPECT_NEAR( 300.0f, pUnit->getAttributeValue( sw::CombatAttributes::maxHealth() ).value_or( 0.0f ), kRoomTolerance );
-    SW_EXPECT_NEAR( 1.25f, pBoss->_ai._firstAttackDelay, kRoomTolerance );
+    SW_EXPECT_TRUE( pBoss->_ai._firstAttackDelaySeconds == sw::Duration::fromMilliseconds( 1250 ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
     SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kRoomTolerance );
     SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
@@ -796,11 +796,11 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
 
     sw::MonsterCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="rapid" name="r"><AI coolTime="0"/><Shot projectile="bolt"/></Monster>
+  <Monster id="rapid" name="r"><AI coolTimeSeconds="0"/><Shot projectile="bolt"/></Monster>
   <Monster id="odd" name="o"><Mystery/></Monster>
   <Monster id="debt" name="d"><Drop gold="-1"/></Monster>
   <Beast/>
-  <Monster id="still" name="s"><AI coolTime="0"/></Monster>
+  <Monster id="still" name="s"><AI coolTimeSeconds="0"/></Monster>
 </MonsterCatalog>)",
                                                    "broken" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "rapid" ) ) == nullptr );
@@ -830,7 +830,7 @@ SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
 
     sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTime="1"/></Monster></MonsterCatalog>)", "dropped" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTimeSeconds="1"/></Monster></MonsterCatalog>)", "dropped" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "a" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "b" ) ) != nullptr );
 }

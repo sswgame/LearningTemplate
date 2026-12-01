@@ -54,7 +54,7 @@ namespace sw
         , _listAllySpawn{}
         , _listEnemyMech{}
         , _listEnemySpawn{}
-        , _botThinkSeconds{ 0.6f }
+        , _botThinkSeconds{ Duration::fromMilliseconds( 600 ) }
         , _botKeepDistance{ 12.0f }
         , _botFireRange{ 30.0f }
         , _botMeleeRange{ 4.0f }
@@ -241,7 +241,7 @@ namespace sw
     {
         using Internal                    = MechArenaGameModeComponentInternal;
         BotHand&              hand        = _listBotHand[static_cast<size_t>( pilot )];
-        const bool            bDecision   = hand._think.updateRepeat( step, _botThinkSeconds, true );
+        const bool            bDecision   = hand._think.updateRepeat( step, static_cast<float32>( _botThinkSeconds.toSeconds() ), true );
         const optional<int32> target      = findNearestEnemy( pilot );
         const MechPilot&      self        = *_world.findPilot( pilot );
         const bool            bCannotPlay = self._state != MechPilotState::Active || target.has_value() == false;

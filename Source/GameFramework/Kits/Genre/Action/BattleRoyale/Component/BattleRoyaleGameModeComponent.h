@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
@@ -148,7 +149,7 @@ namespace sw
         void stepPlayer( float32 deltaTime );
         /** @brief 컴퓨터 하나의 걸음 — 구역 안으로, 기절한 동료에게, 가까운 적에게 순으로 움직이고 닿으면 쏜다. */
         void stepBot( int32 person, StepSeconds step );
-        /** @brief 컴퓨터 @p person 을 @p goal 로 가는 내비메시 길을 따라 한 걸음 옮깁니다. 길은 `_botRouteInterval` 마다 다시 구한다. */
+        /** @brief 컴퓨터 @p person 을 @p goal 로 가는 내비메시 길을 따라 한 걸음 옮깁니다. 길은 `_botRouteIntervalSeconds` 마다 다시 구한다. */
         void walkRoute( int32 person, const float2& goal, StepSeconds step );
         /** @brief @p person 을 @p direction 으로 한 걸음 옮깁니다. 건물에 막히면 미끄러지고 맵 밖으로 나가지 않는다. */
         void movePerson( int32 person, const float2& direction, float32 speed, float32 deltaTime );
@@ -205,8 +206,8 @@ namespace sw
         float32 _bodyRadius;
         PROPERTY( Category = "People", DisplayName = "Eye Height", Tooltip = "Height of sight and fire lines - lower cover does not block them", Min = 0.1, Units = m )
         float32 _eyeHeight;
-        PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05, Units = s )
-        float32 _botRouteInterval;
+        PROPERTY( Category = "People", DisplayName = "Bot Route Interval", Tooltip = "Seconds between two navmesh routes of one computer person", Min = 0.05 )
+        Duration _botRouteIntervalSeconds;
         PROPERTY( Category = "Weapon", DisplayName = "Weapons", Tooltip = "Weapons of this match, worst first - everyone starts with the first and picks up better ones (weapon table ids, each with an item and an ammo item)" )
         vector<CatalogKey<WeaponDef>> _listWeaponID;
         PROPERTY( Category = "Weapon", DisplayName = "Start Reserve Ammo", Min = 0 )

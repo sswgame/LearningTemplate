@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
@@ -68,8 +69,8 @@ namespace sw
         void updateHUD();
 
     private:
-        PROPERTY( Category = "Notification", DisplayName = "Notification Seconds", Min = 0.1, Units = s, Tooltip = "How long the cleared and defeated notifications stay" )
-        float32 _notificationSeconds;
+        PROPERTY( Category = "Notification", DisplayName = "Notification Seconds", Min = 0.1, Tooltip = "How long the cleared and defeated notifications stay" )
+        Duration _notificationSeconds;
         PROPERTY( Category = "Camera", DisplayName = "Clear Shake", Min = 0.0, Units = m, Tooltip = "Camera shake amplitude when the room is cleared; 0 = none" )
         float32 _clearShake;
         PROPERTY( Category = "Camera", DisplayName = "Boss Shake Scale", Min = 0.0, Tooltip = "Clear Shake is multiplied by this when a boss fell" )
@@ -80,8 +81,8 @@ namespace sw
         float32 _damageShake;
         PROPERTY( Category = "Camera", DisplayName = "Damage Shake Radius", Min = 0.01, Units = m, Tooltip = "Damage farther than this from the camera does not shake it" )
         float32 _damageShakeRadius;
-        PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01, Units = s )
-        float32 _shakeSeconds;
+        PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01 )
+        Duration _shakeSeconds;
 
         SW_TRANSIENT unique_ptr<ActionCombatRoomHUDViewModel> _viewModel;
         Subscription                                          _gateSubscription;

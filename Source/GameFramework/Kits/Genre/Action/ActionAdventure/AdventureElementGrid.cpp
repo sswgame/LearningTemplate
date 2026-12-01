@@ -105,7 +105,7 @@ namespace sw
     {
         using Internal = AdventureElementGridInternal;
         _table.clear();
-        _table.setStepTime( _settings._stepTime );
+        _table.setStepTime( static_cast<float32>( _settings._stepTimeSeconds.toSeconds() ) );
         // 이 표는 코드가 정한 것이라 더하기는 실패하지 않는다(실패하면 결함 — value 가 단언한다).
         const int32 flammable  = _table.addFlag( "Flammable" ).value();
         const int32 conductive = _table.addFlag( "Conductive" ).value();

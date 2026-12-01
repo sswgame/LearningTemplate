@@ -13,7 +13,7 @@
 namespace
 {
     constexpr const utf8* kCookXML = R"(<AdventureCooking maxIngredients="3" heartScale="2" durationPerIngredient="30">
-  <Effect id="Chilly" tier2="2" tier3="3" maxDuration="200"/>
+  <Effect id="Chilly" tier2="2" tier3="3" maxDurationSeconds="200"/>
   <Effect id="Spicy"/>
 </AdventureCooking>)";
 

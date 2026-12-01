@@ -111,7 +111,7 @@ namespace sw
                 outDish._effectTier = 3;
             else if ( potency >= pEffect->_tier2Potency )
                 outDish._effectTier = 2;
-            outDish._duration = MathUtil::min( outDish._duration, pEffect->_maxDuration );
+            outDish._duration = MathUtil::min( outDish._duration, static_cast<float32>( pEffect->_maxDurationSeconds.toSeconds() ) );
         }
         return AdventureCookResult::Ok;
     }
