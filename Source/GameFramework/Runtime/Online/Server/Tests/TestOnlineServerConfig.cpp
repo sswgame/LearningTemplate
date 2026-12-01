@@ -8,6 +8,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
@@ -46,13 +47,13 @@ SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
-"_listKit": [ { "_name": "testkit", "_settings": { "_port": 7777, "_bDebug": true, "_listMode": [ "duel", "squad" ] } } ] })",
+"_mapKit": { "testkit": { "_port": 7777, "_bDebug": true, "_listMode": [ "duel", "squad" ] } } })",
                                                                                  "inline" ) );
     const sw::OnlineServerConfig* pConfig = manager.getConfig<sw::OnlineServerConfig>();
-    SW_REQUIRE_EQUAL( size_t( 1 ), pConfig->_listKit.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pConfig->_mapKit.size() );
     sw::OnlineConfigTestKitConfig kitConfig;
     {
-        const auto result = pConfig->_listKit[0].readSettings( kitConfig );
+        const auto result = makeEntry( pConfig->_mapKit.at( sw::string( "testkit" ) ).c_str() ).readSettings( kitConfig );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( 7777, kitConfig._port );
@@ -76,7 +77,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     const auto loadsWithout = []( sw::string_view fieldText )
     {
-        sw::string   text     = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [] })" );
+        sw::string   text     = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_mapKit": {} })" );
         const size_t position = text.find( fieldText );
         SW_EXPECT_TRUE( position != sw::string::npos );
         text.erase( position, fieldText.size() );
@@ -212,12 +213,12 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         if ( filePath.str().find( ".online.json" ) != sw::string::npos )
             continue;
         sw::string serverText;
-        sw::string onlineText;
         SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, serverText ).has_value() );
-        SW_REQUIRE_TRUE_MSG( sw::FileUtil::readTextFile( sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( filePath.str() ) ), onlineText ).has_value(), filePath.c_str() );
+        sw::OnlineServerConfig onlineConfig;
+        SW_REQUIRE_TRUE_MSG( sw::OnlineServerConfig::readFile( onlineConfig, sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( filePath.str() ) ) ) == sw::ReadResult::Read,
+                             filePath.c_str() ); // 바탕(`_base`)을 합쳐 읽는 길은 전용 서버와 같다
         sw::ConfigSubsystem manager;
         SW_REQUIRE_TRUE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( serverText, filePath.c_str() ), filePath.c_str() );
-        SW_REQUIRE_TRUE_MSG( manager.loadConfigFromDetachedText<sw::OnlineServerConfig>( onlineText, filePath.c_str() ), filePath.c_str() );
         // 비밀값은 환경 변수로만 온다 — 값이 아니라 설정의 짝이 맞는지 보는 테스트라 빈칸을 가짜 값으로 채운다.
         const sw::ServerConfig& serverConfig = *manager.getConfig<sw::ServerConfig>();
         SW_EXPECT_TRUE_MSG( serverConfig._bOnlineServices, filePath.c_str() ); // 짝이 있는 서버 설정은 온라인을 켠다(끄면 서버가 기동을 멈춘다)
@@ -237,7 +238,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         }
         sw::OnlineServerRuntimeConfig settings;
         {
-            const auto result = sw::OnlineServerRuntime::resolveStores( *manager.getConfig<sw::ServerConfig>(), *manager.getConfig<sw::OnlineServerConfig>(), settings );
+            const auto result = sw::OnlineServerRuntime::resolveStores( *manager.getConfig<sw::ServerConfig>(), onlineConfig, settings );
             SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         }
         for ( const sw::string& name : listSecretName )
@@ -247,4 +248,56 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         ++pairCount;
     }
     SW_EXPECT_TRUE( pairCount > 0 );
+}
+
+namespace
+{
+    /** @brief @p config 의 키트 @p pKit 설정 글을 JSON 으로 읽습니다. 없거나 JSON 이 아니면 테스트가 진다. */
+    bool parseKitSettings( const sw::OnlineServerConfig& config, const utf8* pKit, sw::JSONDocument& outDocument )
+    {
+        const auto iter = config._mapKit.find( sw::string( pKit ) );
+        return iter != config._mapKit.end() && outDocument.parse( iter->second, pKit ) && outDocument.getRoot().isObject();
+    }
+} // namespace
+
+/**
+ * @brief [OnlineServerConfigTest] `_base` 위에 덮으면 키트 설정이 키 단위로 합쳐진다 — 덮는 파일이 적은 키만 바뀌고 나머지 바탕 키 · 키트는 남는다
+ * @details 저장소의 바깥 판(`Playground.external.online.json`)이 바탕 판의 차이만 적는다. 바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 쪽이 빈 값으로 끈다.
+ */
+SW_TEST_CASE( OnlineServerConfigTest, BaseLayerMergesKitSettingsByKey )
+{
+    sw::OnlineServerConfig baseConfig;
+    sw::OnlineServerConfig externalConfig;
+    const sw::AbsolutePath root = sw::ProcessRoots::get()._project;
+    SW_REQUIRE_TRUE( sw::OnlineServerConfig::readFile( baseConfig, root.join( "Config/Server/Online/Playground.online.json" ) ) == sw::ReadResult::Read );
+    SW_REQUIRE_TRUE( sw::OnlineServerConfig::readFile( externalConfig, root.join( "Config/Server/Online/Playground.external.online.json" ) ) == sw::ReadResult::Read );
+
+    SW_EXPECT_EQUAL( sw::string( "main" ), externalConfig._storeName );            // 덮은 맨 위 칸
+    SW_EXPECT_EQUAL( baseConfig._maxConnections, externalConfig._maxConnections ); // 적지 않은 맨 위 칸은 바탕 값
+    SW_EXPECT_EQUAL( baseConfig._mapKit.size(), externalConfig._mapKit.size() );   // 적지 않은 키트도 바탕에서 온다
+    SW_EXPECT_TRUE( baseConfig._mapKit.at( sw::string( "chat" ) ) == externalConfig._mapKit.at( sw::string( "chat" ) ) );
+
+    sw::JSONDocument baseAccount;
+    sw::JSONDocument externalAccount;
+    SW_REQUIRE_TRUE( parseKitSettings( baseConfig, "account", baseAccount ) );
+    SW_REQUIRE_TRUE( parseKitSettings( externalConfig, "account", externalAccount ) );
+    SW_EXPECT_EQUAL( sw::string( "SW_PLAYGROUND_TICKET_KEY" ), externalAccount.getRoot().get( "_ticketKeySecretEnvironment" ).asString() ); // 더한 키
+    SW_EXPECT_EQUAL( size_t( 0 ), externalAccount.getRoot().get( "_listSeedTestAccount" ).size() );                                         // 배열은 통째로 바뀐다
+    SW_EXPECT_TRUE( baseAccount.getRoot().get( "_listSeedTestAccount" ).size() > 0 );
+    SW_EXPECT_EQUAL( baseAccount.getRoot().get( "_login" ).describe(), externalAccount.getRoot().get( "_login" ).describe() ); // 적지 않은 키는 바탕 값
+}
+
+/**
+ * @brief [OnlineServerConfigTest] 옛 배열 꼴(`_listKit`)은 모르는 키로 거절하고, 바탕이 다시 `_base` 를 두거나 바탕 파일이 없으면 읽지 못한다
+ */
+SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndChainedBase )
+{
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    SW_EXPECT_LOG( "OnlineServerConfig.BaseChained" );
+    SW_EXPECT_LOG( "OnlineServerConfig.BaseMissing" );
+    sw::OnlineServerConfig config;
+    const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "testkit", "_settings": {} } ] })" );
+    SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, oldArray, "old array" ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, R"({ "_base": "Config/Server/Online/Playground.external.online.json" })", "chained" ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, R"({ "_base": "Config/Server/Online/__missing.online.json" })", "missing base" ) == sw::ReadResult::Invalid );
 }

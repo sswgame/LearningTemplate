@@ -1,6 +1,6 @@
 /**
  * @file OnlineServerKitName.h
- * @brief 온라인 서버 키트 이름입니다. 설정 파일(`_listKit[]._name`) · 로그 · 의존 칸과, 키트가 내놓는 인터페이스의 제공 키트 상수(`kProviderKit`)가 같은 상수를 씁니다.
+ * @brief 온라인 서버 키트 이름입니다. 설정 파일(`_mapKit` 의 키) · 로그 · 의존 칸과, 키트가 내놓는 인터페이스의 제공 키트 상수(`kProviderKit`)가 같은 상수를 씁니다.
  * @details 서버 전용 폴더(`Server/`) 밖에 둔다 — 공유 헤더의 인터페이스(`ILedgerPolicy`)도 제공 키트 상수를 들어야 하기 때문이다(이름 상수뿐이라 클라이언트에 새는 것이 없다).
  */
 #pragma once

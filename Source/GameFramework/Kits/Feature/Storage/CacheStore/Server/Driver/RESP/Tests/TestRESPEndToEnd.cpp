@@ -217,7 +217,7 @@ namespace
             return string( resultBuilder.view() );
         }
 
-        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "valkey", "_listKit": [ { "_name": "testLogin" } ] })";
+        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "valkey", "_mapKit": { "testLogin": {} } })";
     };
 } // namespace
 

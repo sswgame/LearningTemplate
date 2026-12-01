@@ -93,22 +93,20 @@ namespace sw
                 inoutConfig._maxConnectionsPerRemote = settings._maxConnections; // 봇은 모두 루프백 한 주소에서 붙는다
                 if ( settings._bLightPasswordHash == SW_FALSE )
                     return {};
-                for ( OnlineServerKitEntry& kit : inoutConfig._listKit )
-                {
-                    if ( kit._name != kAccountKit )
-                        continue;
-                    // 설정 글은 키트 모듈의 형식이라 봇이 모른다. 부하 값 하나만 글 위에 얹는다.
-                    JSONDocument document;
-                    if ( document.parse( kit._settings.empty() ? string_view( "{}" ) : string_view( kit._settings ) ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the account kit settings are not JSON", document.getLastError() } );
-                    document.getRoot().set( "_bLightPasswordHash" ).setBool( true );
-                    const expected<string> settingsText = document.dump();
-                    if ( settingsText.has_value() == false )
-                        return unexpected( settingsText.error() );
-                    kit._settings = *settingsText;
-                    return {};
-                }
-                return unexpected( Error{ ErrorKind::NotFound, "--light-hash needs the account kit in the online config", kAccountKit } );
+                const auto iter = inoutConfig._mapKit.find( string( kAccountKit ) );
+                if ( iter == inoutConfig._mapKit.end() )
+                    return unexpected( Error{ ErrorKind::NotFound, "--light-hash needs the account kit in the online config", kAccountKit } );
+                // 설정 글은 키트 모듈의 형식이라 봇이 모른다. 부하 값 하나만 글 위에 얹는다.
+                string&      settings = iter->second;
+                JSONDocument document;
+                if ( document.parse( settings.empty() ? string_view( "{}" ) : string_view( settings ) ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the account kit settings are not JSON", document.getLastError() } );
+                document.getRoot().set( "_bLightPasswordHash" ).setBool( true );
+                const expected<string> settingsText = document.dump();
+                if ( settingsText.has_value() == false )
+                    return unexpected( settingsText.error() );
+                settings = *settingsText;
+                return {};
             }
         };
     } // namespace
