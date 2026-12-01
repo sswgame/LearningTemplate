@@ -2,7 +2,7 @@
  * @file TestStepContext.h
  * @brief 여러 프레임에 걸쳐 도는 단계형 케이스(`SW_TEST_CASE_STEPPED`)의 단계 결과와 케이스 하나의 단계 상태입니다.
  * @details 단계형 케이스는 프레임마다 한 번 불리고 "다음 프레임에 다시" · "호스트가 멈춘 뒤 다시" · "끝" 가운데 하나를 돌려준다. 실행기(`TestRunner::run`)는 단계 사이에
- *          부르는 쪽이 준 프레임 구동기(`TestRunOptions::_frameDriver`)로 프레임을 돌린다. 언리얼 Automation 의 latent command(`ADD_LATENT_AUTOMATION_COMMAND`)가
+ *          부르는 쪽이 준 프레임 구동기(`TestRunParams::_frameDriver`)로 프레임을 돌린다. 언리얼 Automation 의 latent command(`ADD_LATENT_AUTOMATION_COMMAND`)가
  *          `Update` 가 true 를 낼 때까지 엔진 틱마다 불리는 자리다. 벽시계 대기(`FWaitLatentCommand`)는 두지 않고, 기다림은 프레임 진행과 조건뿐이다.
  */
 #pragma once

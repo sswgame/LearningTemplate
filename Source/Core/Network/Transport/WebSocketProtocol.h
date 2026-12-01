@@ -11,7 +11,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 
 namespace sw
 {

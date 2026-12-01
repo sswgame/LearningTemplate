@@ -136,7 +136,7 @@ namespace sw
     {
     }
 
-    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorConfig& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy )
+    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy )
     {
         // 실패하면 호스트 없는 복제기로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost                  = nullptr;
@@ -334,7 +334,7 @@ namespace sw
         }
     }
 
-    bool MMOReplicator::initializeWithStreaming( INetPeers* pHost, const MMOReplicatorConfig& settings, const SceneStreamingSubsystem& streaming, const IInterestPolicy* pPolicy )
+    bool MMOReplicator::initializeWithStreaming( INetPeers* pHost, const MMOReplicatorDesc& settings, const SceneStreamingSubsystem& streaming, const IInterestPolicy* pPolicy )
     {
         return initialize( pHost, settings, streaming.getGrid(), pPolicy );
     }
@@ -648,7 +648,7 @@ namespace sw
         _heldCount = 0;
     }
 
-    bool MMOClientView::setWorld( const INetClientWorld& world, const MMOClientViewConfig& settings )
+    bool MMOClientView::setWorld( const INetClientWorld& world, const MMOClientViewDesc& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )

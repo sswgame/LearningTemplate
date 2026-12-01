@@ -225,7 +225,7 @@ namespace sw
         SRPGUnit*               findUnit( int32 unitIndex );
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
-        const SRPGSettings&     getSettings() const { return _settings; }
+        const SRPGRules&        getSettings() const { return _settings; }
         const SRPGCatalog*      getCatalog() const { return _pCatalog; }
         GameRandom&             getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
@@ -268,7 +268,7 @@ namespace sw
         SW_CODEC_STATE vector<SRPGUnit> _listUnit;
         SW_TRANSIENT NotificationBuffer<SRPGEvent> _eventBuffer;
         SW_TRANSIENT mutable GridSearchScratch     _cellMarks; ///< `collectThreatCells` 가 "한 셀은 한 번만" 처리하려고 쓰는 표시이다
-        SW_TRANSIENT SRPGSettings                  _settings;
+        SW_TRANSIENT SRPGRules                     _settings;
         SW_CODEC_STATE TurnOrder                   _turnOrder;
         SW_CODEC_STATE GameRandom                  _random;
         const SRPGCatalog*                         _pCatalog;

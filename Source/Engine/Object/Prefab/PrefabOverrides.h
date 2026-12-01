@@ -49,7 +49,7 @@ namespace sw
      *          키는 프리팹 쪽 컴포넌트의 지역 id 키(`#<16진>` — `ComponentStableKey`)입니다. 옛 순번 키(`이름#n`)는 오류로 남기고 받지 않습니다. 프리팹 컴포넌트의
      *          이름을 바꾼 인스턴스는 그 컴포넌트를 지우고 새로 더한 것으로 적힙니다(언리얼도 상속한 컴포넌트의 이름은 바꾸지 못한다).
      *          비교는 같은 직렬화기가 쓴 두 상태 XML 의 칸 글(속성 값 · 자식 원소)을 비교합니다 — 저장될 값 그대로를 비교하므로 부착 · 핸들 PROPERTY 도
-     *          저장할 id 로 비교합니다(`ObjectSaveOptions`).
+     *          저장할 id 로 비교합니다(`ObjectSaveParams`).
      */
     class SW_API PrefabOverrides
     {

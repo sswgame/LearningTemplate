@@ -238,7 +238,7 @@ namespace
         {
             SW_EXPECT_TRUE( _client.registerClientService( &_serviceA ) );
             SW_EXPECT_TRUE( _client.registerClientService( &_serviceB ) );
-            OnlineServiceClientConfig settings{ OnlineClientSecurity::plaintextLoopback(), retryPolicy };
+            OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), retryPolicy };
             settings._transportSettings._ioThreadCount = 0;
             settings._serverAddress                    = NetAddress::makeLoopback( port );
             settings._gameBuild                        = "test-1";
@@ -261,7 +261,7 @@ namespace
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
 
-        explicit HostFixture( OnlineServiceHostConfig settings = makeSettings(), bool bAdminListener = false )
+        explicit HostFixture( OnlineServiceHostDesc settings = makeSettings(), bool bAdminListener = false )
             : _network{ 13u }
             , _hostTransport{ _network.createTransport() }
             , _adminTransport{ bAdminListener ? _network.createTransport() : nullptr }
@@ -280,9 +280,9 @@ namespace
             }
         }
 
-        static OnlineServiceHostConfig makeSettings()
+        static OnlineServiceHostDesc makeSettings()
         {
-            OnlineServiceHostConfig settings;
+            OnlineServiceHostDesc settings;
             settings._transportSettings._ioThreadCount = 0;
             settings._listenAddress                    = NetAddress::makeLoopback( 0 );
             settings._requestBurstPerRemote            = 1000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
@@ -308,7 +308,7 @@ namespace
         }
 
         /** @brief 요청 하나를 보내고 답이 올 때까지 돕니다. */
-        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestOptions& options = NetRequestOptions{} )
+        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestParams& options = NetRequestParams{} )
         {
             ResponseRecord record;
             BitWriter      body;
@@ -343,9 +343,9 @@ namespace
             , _lastBodyBytes{}
             , _bAnswered{ false }
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointConfig{} ) );
+            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointDesc{} ) );
             SW_EXPECT_TRUE( _transport->initialize( &_endpoint, transportSettings ) );
             _requestClient.initialize( &_endpoint );
             _handle = _endpoint.connect( NetAddress::makeLoopback( port ) );
@@ -368,7 +368,7 @@ namespace
         void sendBytes( uint16 method, const uint8* pBody, int32 bodySize )
         {
             _bAnswered = false;
-            (void)_requestClient.sendRequest( _handle, method, pBody, bodySize, NetRequestOptions{},
+            (void)_requestClient.sendRequest( _handle, method, pBody, bodySize, NetRequestParams{},
                                               SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &RawClientSide::onResponse, this ) );
         }
 
@@ -436,9 +436,9 @@ namespace
             , _endpoint{}
             , _requestClient{}
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointConfig{} ) );
+            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointDesc{} ) );
             SW_EXPECT_TRUE( _transport->initialize( &_endpoint, transportSettings ) );
             _requestClient.initialize( &_endpoint );
             for ( int32 index = 0; index < 2; ++index )
@@ -473,7 +473,7 @@ namespace
             for ( int32 index = 0; index < 2; ++index )
             {
                 if ( _arrHandle[index] == handle )
-                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientConfig{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
             }
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
@@ -756,7 +756,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
 /** @brief [OnlineServiceHostTest] Hello 를 기한 안에 끝내지 않은 연결은 서버가 닫고, 한 주소의 동시 연결은 상한을 넘지 못한다 */
 SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 {
-    OnlineServiceHostConfig settings  = HostFixture::makeSettings();
+    OnlineServiceHostDesc settings    = HostFixture::makeSettings();
     settings._helloTimeout            = Duration::fromMilliseconds( 200 );
     settings._maxConnectionsPerRemote = 2;
     HostFixture rig( settings );
@@ -791,7 +791,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 
 SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
 {
-    OnlineServiceHostConfig settings         = HostFixture::makeSettings();
+    OnlineServiceHostDesc settings           = HostFixture::makeSettings();
     settings._requestBurstPerRemote          = 3;
     settings._requestRefillIntervalPerRemote = Duration::fromSeconds( 10 );
     HostFixture rig( settings );
@@ -804,7 +804,7 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
     BitWriter      bigBody;
     vector<uint8>  bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
     bigBody.writeBytes( bytes.data(), static_cast<int32>( bytes.size() ) );
-    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, bigBody, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, bigBody, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
     rig.step( 10 );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, oversized._errorCode );
 
@@ -833,7 +833,7 @@ SW_TEST_CASE( OnlineServiceHostTest, LateAnswersUseTheTokenAndAnswersAfterCloseA
     // 답하기 전에 연결이 닫히면 그 답은 버려진다.
     rig._serviceA._bHoldLateAnswers = SW_TRUE;
     ResponseRecord orphan;
-    (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
     rig.step( 6 );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceA._listLateToken.size() );
     const NetRequestToken held = rig._serviceA._listLateToken[0];
@@ -904,7 +904,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandle
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestOptions options;
+    NetRequestParams options;
     options._idempotencyKey = NetIdempotencyKey::create();
     const int32 before      = rig._serviceB._handledCount;
     SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, options )._status == NetRequestStatus::Ok );
@@ -920,7 +920,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestOptions options;
+    NetRequestParams options;
     options._idempotencyKey = NetIdempotencyKey::create();
     const int32 before      = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
@@ -935,12 +935,12 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
 
 SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 {
-    SystemMonotonicClock    clock;
-    MemoryCacheDatabase     database{ clock };
-    MemoryCacheStore        writer( &database );
-    MemoryCacheStore        hostCache( &database );
-    OnlineServiceHostConfig settings = HostFixture::makeSettings();
-    settings._pCacheStore            = &hostCache;
+    SystemMonotonicClock  clock;
+    MemoryCacheDatabase   database{ clock };
+    MemoryCacheStore      writer( &database );
+    MemoryCacheStore      hostCache( &database );
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pCacheStore          = &hostCache;
     HostFixture rig( settings );
     (void)writer.submit( CacheRequest::makeSet( "a", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 1 } ), sw::Duration::zero() ) );    // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
     (void)writer.submit( CacheRequest::makeSet( "b", sw::CacheStoreTestAccess::makeValue( vector<uint8>{ 2, 2 } ), sw::Duration::zero() ) ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
@@ -959,11 +959,11 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 
 SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices )
 {
-    LocalServerBusHub       hub;
-    LocalServerBus          busOfHost( &hub, 1 );
-    LocalServerBus          busOfOther( &hub, 2 );
-    OnlineServiceHostConfig settings = HostFixture::makeSettings();
-    settings._pServerBusTransport    = &busOfHost;
+    LocalServerBusHub     hub;
+    LocalServerBus        busOfHost( &hub, 1 );
+    LocalServerBus        busOfOther( &hub, 2 );
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pServerBusTransport  = &busOfHost;
     HostFixture        rig( settings );
     Subscription       subscriptionA = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
     const Subscription subscriptionB = rig._host.subscribeServerBus( "sd.changed", &rig._serviceB );
@@ -998,14 +998,14 @@ SW_TEST_CASE( OnlineServiceHostTest, SubscribingWithoutABusTransportIsAnAssembly
  */
 SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCacheReplies )
 {
-    SystemMonotonicClock    clock;
-    MemoryCacheDatabase     database{ clock };
-    MemoryCacheStore        hostCache( &database );
-    LocalServerBusHub       hub;
-    LocalServerBus          busOfHost( &hub, 1 );
-    OnlineServiceHostConfig settings = HostFixture::makeSettings();
-    settings._pCacheStore            = &hostCache;
-    settings._pServerBusTransport    = &busOfHost;
+    SystemMonotonicClock  clock;
+    MemoryCacheDatabase   database{ clock };
+    MemoryCacheStore      hostCache( &database );
+    LocalServerBusHub     hub;
+    LocalServerBus        busOfHost( &hub, 1 );
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pCacheStore          = &hostCache;
+    settings._pServerBusTransport  = &busOfHost;
     HostFixture        rig( settings );
     const Subscription subscription    = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
     const Subscription cacheReplyOwner = rig._host.getCacheRouter()->openReplyOwner();
@@ -1037,7 +1037,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
     {
         BitWriter body;
         body.writeVarUint( static_cast<uint64>( 100 + index ) );
-        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, NetRequestOptions{},
+        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, NetRequestParams{},
                                                   SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
     }
     for ( int32 index = 0; index < 10; ++index )
@@ -1070,7 +1070,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
         ScopedLogContext scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
         BitWriter        body;
         body.writeVarUint( 0u );
-        (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
+        (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
     }
     for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )
     {
@@ -1088,7 +1088,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingPendingCallLimit )
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    OnlineServiceHostConfig      settings  = HostFixture::makeSettings();
+    OnlineServiceHostDesc        settings  = HostFixture::makeSettings();
     settings._maxPendingCallsPerService    = 0;
     OnlineServiceHost host;
     SW_EXPECT_FALSE( host.initialize( transport.get(), settings ).has_value() );
@@ -1112,7 +1112,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     before                       = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount ); // 멱등 키가 없으면 적용됐는지 모르므로 다시 보내지 않는다
-    NetRequestOptions keyed;
+    NetRequestParams keyed;
     keyed._idempotencyKey = NetIdempotencyKey::create();
     before                = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, keyed )._errorCode );

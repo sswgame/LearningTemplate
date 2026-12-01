@@ -18,7 +18,7 @@ namespace sw
 {
     /** @brief 되감기 키 상태 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `IntentRewindBuffer::initialize` 가 오류로 거절합니다. */
     REFLECT()
-    struct SW_GF_API IntentRewindConfig
+    struct SW_GF_API IntentRewindDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 1, Max = 100000, Tooltip = "Ticks between two key snapshots - a seek re-simulates at most this many ticks" )
@@ -48,7 +48,7 @@ namespace sw
         IntentRewindBuffer();
 
         /** @brief 설정을 받아 비운 채 시작합니다. 범위 밖이면 오류를 남기고 false 이며 이전 설정 · 내용 그대로입니다. */
-        [[nodiscard]] bool initialize( const IntentRewindConfig& config );
+        [[nodiscard]] bool initialize( const IntentRewindDesc& config );
         /** @brief 틱 @p tick 이 키를 찍을 차례(간격의 배수)이면 true 입니다. */
         bool isKeyTick( uint32 tick ) const;
         /**

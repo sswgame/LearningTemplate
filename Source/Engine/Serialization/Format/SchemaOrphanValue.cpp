@@ -262,7 +262,7 @@ namespace sw
             return pBase;
 
         // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`). 값 주소는 걷기가 준다(비트필드는 nullptr — 만들 것이 없다).
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pBase, [&]( const ReflectVisitField& field )
         {
             const PropertyInfo& prop         = field._property;
@@ -299,7 +299,7 @@ namespace sw
             return;
         if ( SchemaMigrateInternal::destroyIfDefaultConstructed( pInstance, typeInfo ) )
             return;
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitField& field )
         {
             const PropertyInfo& prop         = field._property;
@@ -573,7 +573,7 @@ namespace sw
         return finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
     }
 
-    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadOptions& options, const PayloadSoftReadFn& softRead )
+    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& options, const PayloadSoftReadFn& softRead )
     {
         SerializeReadResult      softResult{ SerializeReadResult::NotParsed };
         uint32                   readVersion{ 0 };

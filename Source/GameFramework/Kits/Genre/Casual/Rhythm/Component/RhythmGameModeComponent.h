@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Category = "Song", DisplayName = "Clock", Tooltip = "Music follows the audio segment clock the client hands over; Simulation adds frame time" )
         RhythmClock _clock;
         PROPERTY( Required, Category = "Judge", DisplayName = "Play", Tooltip = "Judgment windows, ranks and life of the song; every value is required" )
-        RhythmPlaySettings _playSettings;
+        RhythmPlayRules _playSettings;
         PROPERTY( Category = "Match", DisplayName = "Clear Reward", Tooltip = "Money for clearing the song", Min = 0 )
         int32 _clearReward;
         PROPERTY( Required, Category = "Sound", DisplayName = "Judged Sound" )

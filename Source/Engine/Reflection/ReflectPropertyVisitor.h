@@ -80,7 +80,7 @@ namespace sw
     using ReflectVisitConstField = ReflectVisitFieldOf<const void>;
 
     /** @brief 걷기 설정입니다. */
-    struct ReflectVisitOptions
+    struct ReflectVisitParams
     {
         PropertyRoleMask       _roleMask{};          ///< 이 역할의 칸만 알린다(최상위만 거른다 — 고른 칸 안의 구조체 칸은 모두 그 칸의 몫이다)
         uint8                  _bIntoValues     : 1; ///< 반사 구조체 값 · 구조체 원소 시퀀스로 내려간다
@@ -88,7 +88,7 @@ namespace sw
         uint8                  _bIntoContainers : 1; ///< `_bIntoValues` 와 함께 켜면 맵 값 · 중첩 컨테이너 안의 반사 구조체까지 내려간다. 끄면 원소가 구조체인 평평한 시퀀스까지다
         [[maybe_unused]] uint8 _reserved        : 5;
 
-        ReflectVisitOptions() noexcept
+        ReflectVisitParams() noexcept
             : _roleMask{}
             , _bIntoValues{ SW_FALSE }
             , _bWithBase{ SW_TRUE }
@@ -105,7 +105,7 @@ namespace sw
     class ReflectPropertyVisitor
     {
     public:
-        ReflectPropertyVisitor( const TypeRegistry& registry, const ReflectVisitOptions& options ) noexcept
+        ReflectPropertyVisitor( const TypeRegistry& registry, const ReflectVisitParams& options ) noexcept
             : _pRegistry{ &registry }
             , _options{ options }
         {
@@ -115,7 +115,7 @@ namespace sw
          * @brief 최상위 칸만 도는 걷기입니다. 내려가지 않으므로 타입 표가 필요 없다 — 서비스 없이 부르는 직렬화(원시 칸만 든 구조체의 바이너리 쓰기)가 서비스에 묶이지 않는다.
          *        @p options 가 내려가기(`_bIntoValues`)를 켜면 멈춘다(내려가려면 타입 표로 구조체를 찾아야 한다).
          */
-        explicit ReflectPropertyVisitor( const ReflectVisitOptions& options ) noexcept
+        explicit ReflectPropertyVisitor( const ReflectVisitParams& options ) noexcept
             : _pRegistry{ nullptr }
             , _options{ options }
         {
@@ -269,7 +269,7 @@ namespace sw
 
     private:
         const TypeRegistry* _pRegistry; ///< 내려가는 걷기만 쓴다(최상위 걷기는 nullptr 이어도 된다)
-        ReflectVisitOptions _options;
+        ReflectVisitParams  _options;
     };
 } // namespace sw
 
@@ -306,9 +306,9 @@ namespace sw
         }
 
         /** @brief 이 방문자와 함께 쓸 걷기 설정입니다(구조체 값 · 컨테이너 안까지 내려간다). */
-        static ReflectVisitOptions makeVisitOptions() noexcept
+        static ReflectVisitParams makeVisitOptions() noexcept
         {
-            ReflectVisitOptions options;
+            ReflectVisitParams options;
             options._bIntoValues     = SW_TRUE;
             options._bIntoContainers = SW_TRUE;
             return options;

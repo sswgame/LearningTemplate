@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserOptions.h"
+#include "Programs/ReflectionParser/Config/ParserParams.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -245,7 +245,7 @@ namespace sw
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
 
-    uint64 IncrementalCheck::makeArgsHash( const ParserOptions& options, const string_view libclangVersion )
+    uint64 IncrementalCheck::makeArgsHash( const ParserParams& options, const string_view libclangVersion )
     {
         Hasher hasher;
         hasher.add( options._moduleName, TextCase::Exact ).add( options._bModuleLocal );
@@ -257,7 +257,7 @@ namespace sw
         return hasher.finish();
     }
 
-    IncrementalCheck::IncrementalCheck( const ParserOptions& options, const ParserConfig& config, const string_view libclangVersion )
+    IncrementalCheck::IncrementalCheck( const ParserParams& options, const ParserConfig& config, const string_view libclangVersion )
         : _newestToolWriteTime{ 0 }
         , _argsHash{ makeArgsHash( options, libclangVersion ) }
     {

@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( Category = "Overworld", DisplayName = "Interact Button", Tooltip = "Pawn button that talks and advances a talk (input map action name)" )
         hashed_string _interactButton;
         PROPERTY( Required, Category = "Overworld", DisplayName = "Mover", Tooltip = "Dead zone, step time and encounter rate of the hero; every value is required" )
-        OverworldTileMoverSettings _moverSettings;
+        OverworldTileMoverRules _moverSettings;
 
         SW_CODEC_STATE TileMap            _tileMap;
         SW_CODEC_STATE OverworldTileMover _mover;

@@ -27,16 +27,16 @@ namespace sw
     class RegistrationSlot;
 
     /**
-     * @struct LiveOpsDevOptions
+     * @struct LiveOpsDevExtension
      * @brief 라이브 운영 키트의 개발 대체물 값입니다. DevOnline 단위(이 파일 아래)가 올리고 단위가 없는 구성(배포)에서 `_bFakePush` 를 켜면 기동 오류다.
      */
-    struct LiveOpsDevOptions
+    struct LiveOpsDevExtension
     {
         using CreateFakePushProviderFunction = unique_ptr<IPushNotificationProvider> ( * )();
 
         CreateFakePushProviderFunction _pCreateFakePushProvider{ nullptr }; ///< `_bFakePush` 가 발송기에 올리는 가짜 제공자("fake")를 만든다
 
-        static RegistrationSlot<const LiveOpsDevOptions>& getDevOnline(); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        static RegistrationSlot<const LiveOpsDevExtension>& getDevOnline(); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
     };
 } // namespace sw
 
@@ -150,10 +150,10 @@ namespace sw
             {
                 if ( bFakePush == false )
                     return {};
-                const expected<const LiveOpsDevOptions*> devOptions = DevOnlineExtension<LiveOpsDevOptions>::require();
-                if ( devOptions.has_value() == false )
-                    return unexpected( devOptions.error() );
-                _pFakeProvider = ( *devOptions )->_pCreateFakePushProvider();
+                const expected<const LiveOpsDevExtension*> devExtension = DevOnlineExtension<LiveOpsDevExtension>::require();
+                if ( devExtension.has_value() == false )
+                    return unexpected( devExtension.error() );
+                _pFakeProvider = ( *devExtension )->_pCreateFakePushProvider();
                 if ( _dispatcher.registerProvider( _pFakeProvider.get() ) )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the fake push provider could not be registered" } );
@@ -189,16 +189,16 @@ namespace sw
                 return make_unique<FakePushProvider>();
             }
 
-            static constexpr LiveOpsDevOptions kDevOptions{ &createFakePushProvider };
+            static constexpr LiveOpsDevExtension kDevExtension{ &createFakePushProvider };
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( LiveOpsDevOptions, "_bFakePush" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, "_bFakePush" )
 
     SW_REGISTER_ONLINE_SERVER_KIT( LiveOpsOnlineServerKit, OnlineServerKitName::kLiveOps );
 
-    SW_REGISTER_DEV_ONLINE_EXTENSION( LiveOpsDevOptions, LiveOpsDevOnlineInternal::kDevOptions );
+    SW_REGISTER_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, LiveOpsDevOnlineInternal::kDevExtension );
 } // namespace sw

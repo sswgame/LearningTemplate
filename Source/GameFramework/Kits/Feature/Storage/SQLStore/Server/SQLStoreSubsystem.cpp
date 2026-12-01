@@ -53,9 +53,9 @@ namespace sw
          */
         expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds now )
         {
-            if ( driverName == OnlineServerStoreConfig::kMemoryDriverName )
+            if ( driverName == OnlineServerStoreDesc::kMemoryDriverName )
                 return unique_ptr<ServiceStore>( make_unique<MemoryServiceStore>( &_memoryDatabase ) );
-            SQLConnectionPoolConfig settings;
+            SQLConnectionPoolDesc settings;
             settings._connection                = string( connection );
             settings._secret                    = string( secret );
             settings._workerCount               = workerCount;

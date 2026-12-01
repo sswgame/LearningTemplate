@@ -3,7 +3,7 @@
  * @brief 포트 샤드마다 하나씩 있는 `NetEndpoint` 여럿을 키트에게 연결 하나의 목록(`INetPeers`)으로 보이게 묶습니다.
  * @details 전용 서버는 받기 스레드 하나가 차면 포트를 나눈다(포트 샤딩 — 샤드마다 소켓 · `NetEndpoint` · `NetEndpointThread` 하나).
  *          키트 · 라우터는 엔드포인트가 몇 개인지 모르고 연결 ID 만 다룬다. 이 묶음이 연결 ID 에 샤드 번호를 접어 넣는다:
- *          `연결 ID = 샤드 번호 × 간격 + 샤드 안의 연결 ID`. 간격은 샤드 하나의 연결 상한(`NetEndpointConfig::_maxConnections`)이라
+ *          `연결 ID = 샤드 번호 × 간격 + 샤드 안의 연결 ID`. 간격은 샤드 하나의 연결 상한(`NetEndpointDesc::_maxConnections`)이라
  *          두 샤드의 ID 가 겹치지 않는다. 샤드 하나(클라이언트 · 샤딩하지 않는 서버)면 ID 가 엔드포인트의 것과 같다.
  *
  *          스레드: 샤드 목록은 `initialize` 뒤 바뀌지 않으므로, 보내기 · 묻기는 어느 스레드에서나 부를 수 있다(각 엔드포인트가 잠금으로 지킨다).

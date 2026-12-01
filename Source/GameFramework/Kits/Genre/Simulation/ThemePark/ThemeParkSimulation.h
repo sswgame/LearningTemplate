@@ -176,7 +176,7 @@ namespace sw
      *          걸음)이 0 이면 도착률 · 걷는 시간이 무한대 · NaN 이 되어 공원이 조용히 멈췄다(감사 K-4). 하한 · 상한 짝(손님 돈 · 강도 · 멀미 참기)은 읽기가 교차로 본다.
      */
     REFLECT()
-    struct SW_KIT_API ThemeParkSettings
+    struct SW_KIT_API ThemeParkRules
     {
         REFLECT_BODY();
         float3 _gatePosition{}; ///< 손님이 들어오고 나가는 정문
@@ -314,12 +314,12 @@ namespace sw
         ThemeParkSimulation();
 
         /**
-         * @brief 설정으로 빈 공원을 엽니다. 공원 돈은 빌린 지갑(@p wallet — 통화는 `ThemeParkSettings::_currency`)이고, 시작 자금은 게임이 넣습니다.
+         * @brief 설정으로 빈 공원을 엽니다. 공원 돈은 빌린 지갑(@p wallet — 통화는 `ThemeParkRules::_currency`)이고, 시작 자금은 게임이 넣습니다.
          * @param walkGrid 손님이 돌아갈 장애물(가판 · 의자 · 지을 땅)의 격자입니다. 시뮬레이션보다 오래 산다. 장애물이 없는 공원은 칸이 없는 격자를 준다 — 그때 곧게 걷는다.
          * @details 건설은 `trySpend`, 입장료와 탈것 요금은 `add`, 운영비는 `charge`(빚이 될 수 있다)로 처리한다.
          * @return 설정이 범위 밖이거나 하한이 상한보다 크면 false 이고 공원을 열지 않는다(오류 로그).
          */
-        [[nodiscard]] bool initialize( const ThemeParkSettings& settings, Wallet& wallet, const NavGrid& walkGrid );
+        [[nodiscard]] bool initialize( const ThemeParkRules& settings, Wallet& wallet, const NavGrid& walkGrid );
         /** @brief 시간을 진행합니다. 큰 시간은 0.25초씩 나눠 처리합니다. */
         void update( GameSeconds frameTime );
 
@@ -359,8 +359,8 @@ namespace sw
         float32 getAverageHappiness() const;
         float32 getElapsedTime() const { return _elapsedTime; }
         /** @brief 지금 공원 안 손님 중 그 생각을 하는 수를 반환합니다. */
-        uint32                   countGuestsThinking( ParkGuestThought thought ) const;
-        const ThemeParkSettings& getSettings() const { return _settings; }
+        uint32                countGuestsThinking( ParkGuestThought thought ) const;
+        const ThemeParkRules& getSettings() const { return _settings; }
 
         /**
          * @brief 놀이기구(운행 상태 포함), 손님, 돈, 평가, 난수, 입장료를 씁니다(핫 리로드와 세이브용). 나머지 설정은 쓰지 않으며, 읽는 쪽이 같은 설정으로 `initialize` 해야 합니다.
@@ -388,7 +388,7 @@ namespace sw
         float32    nextRandom() { return _random.nextFloat(); }
 
     private:
-        SW_CODEC_STATE ThemeParkSettings _settings;
+        SW_CODEC_STATE ThemeParkRules _settings;
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide;
         PROPERTY( RuntimeState )

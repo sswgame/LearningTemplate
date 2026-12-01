@@ -26,16 +26,16 @@ namespace sw
 {
     namespace
     {
-        /** @brief 무기 칸마다의 씨앗입니다 — 판은 결정적이라 판의 씨앗(`MechArenaSettings::_seed`)에서 나온다. 판의 씨앗은 여는 쪽이 정한다(`WorldSeed::makeForWorld`). */
+        /** @brief 무기 칸마다의 씨앗입니다 — 판은 결정적이라 판의 씨앗(`MechArenaRules::_seed`)에서 나온다. 판의 씨앗은 여는 쪽이 정한다(`WorldSeed::makeForWorld`). */
         uint32 mixMechArenaSeed( uint32 seed, int32 pilot, int32 slot )
         {
             return GameRandom::deriveSeed( seed, RandomMix::mix32( static_cast<uint32>( pilot ) * 0x9E3779B1u + static_cast<uint32>( slot ) ) );
         }
 
         /** @brief 기체 정의에서 기반 `HealthStateMachine` 설정을 만듭니다(범위는 `HealthStateMachine::initialize` 가 본다). */
-        HealthSettings makeMechHealthMachine( const MechDef& mech )
+        HealthRules makeMechHealthMachine( const MechDef& mech )
         {
-            HealthSettings healthMachine;
+            HealthRules healthMachine;
             healthMachine._maxHealth                 = mech._maxHealth;
             healthMachine._poiseMax                  = mech._downMax;
             healthMachine._poiseRegenDelaySeconds    = mech._downRecoveryDelaySeconds;
@@ -46,9 +46,9 @@ namespace sw
         }
 
         /** @brief 기체 정의에서 부스트(과열형 `RegenGauge`) 설정을 만듭니다(범위는 `RegenGauge::initialize` 가 본다). */
-        RegenGaugeSettings makeMechBoost( const MechDef& mech )
+        RegenGaugeRules makeMechBoost( const MechDef& mech )
         {
-            RegenGaugeSettings boost;
+            RegenGaugeRules boost;
             boost._max                     = mech._boostMax;
             boost._regenRate               = mech._boostRegen;
             boost._regenDelaySeconds       = mech._boostRegenDelaySeconds;
@@ -263,8 +263,8 @@ namespace sw
                     return true;
                 }
             }
-            const MechArenaSettings& settings = _world._settings;
-            const bool               bOutside = MathUtil::abs( to._x ) > settings._arenaHalfSize || MathUtil::abs( to._z ) > settings._arenaHalfSize || to._y < 0.0f || to._y > settings._ceiling;
+            const MechArenaRules& settings = _world._settings;
+            const bool            bOutside = MathUtil::abs( to._x ) > settings._arenaHalfSize || MathUtil::abs( to._z ) > settings._arenaHalfSize || to._y < 0.0f || to._y > settings._ceiling;
             if ( bOutside == false )
                 return false;
             // 판 밖은 표면이다 — 튕기는 탄이 아니면 여기서 끝난다(판 밖 탄은 스냅샷 양자화 범위 밖이다). 법선은 넘은 경계의 안쪽이다.
@@ -310,7 +310,7 @@ namespace sw
     {
     }
 
-    bool MechArenaSimulation::initialize( const MechArenaSettings& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
+    bool MechArenaSimulation::initialize( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
                                           const MoveCatalog& moveCatalog )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
@@ -331,7 +331,7 @@ namespace sw
         _projectiles = ProjectileSimulation{};
         _listTeamName.clear();
         _eventBuffer.clear();
-        _match.initialize( MatchSettings{} );
+        _match.initialize( MatchRules{} );
         _timer        = FixedStepTimer( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _tick         = 0;
         _bStarted     = SW_FALSE;
@@ -345,7 +345,7 @@ namespace sw
         return static_cast<int32>( _listTeamName.size() ) - 1;
     }
 
-    expected<int32> MechArenaSimulation::addPilot( const MechPilotConfig& config )
+    expected<int32> MechArenaSimulation::addPilot( const MechPilotDesc& config )
     {
         const bool bPilotRejected = _bStarted == SW_TRUE || _pMechCatalog == nullptr || config._listMechID.empty() || config._team < 0 ||
                                     config._team >= static_cast<int32>( _listTeamName.size() );
@@ -395,7 +395,7 @@ namespace sw
     {
         if ( _bStarted == SW_TRUE )
             return;
-        _match.initialize( makeMatchSettings() );
+        _match.initialize( makeMatchRules() );
         for ( size_t team = 0; team < _listTeamName.size(); ++team )
         {
             int32 gauge = _settings._teamGauge;
@@ -633,7 +633,7 @@ namespace sw
             return false;
         pilot._bWasOverheated = SW_FALSE;
 
-        LockOnSettings lockOn;
+        LockOnRules lockOn;
         lockOn._maxDistance   = pMech->_lockOnRange;
         lockOn._breakDistance = pMech->_lockOnRange * pMech->_lockOnBreakScale;
         lockOn._maxAngle      = pMech->_lockOnAngle.degrees(); // 기반 LockOnSelector 는 도 단위다
@@ -1075,7 +1075,7 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            _match.initialize( _bStarted == SW_TRUE ? makeMatchSettings() : MatchSettings{} );
+            _match.initialize( _bStarted == SW_TRUE ? makeMatchRules() : MatchRules{} );
         }
         io.value( _match );
         if ( io.check( _bStarted != SW_TRUE || _match.getTeamCount() == static_cast<int32>( _listTeamName.size() ) ) == false )
@@ -1111,9 +1111,9 @@ namespace sw
         _eventBuffer.clear();
     }
 
-    MatchSettings MechArenaSimulation::makeMatchSettings() const
+    MatchRules MechArenaSimulation::makeMatchRules() const
     {
-        MatchSettings matchSettings;
+        MatchRules matchSettings;
         matchSettings._respawnDelaySeconds = _settings._respawnDelaySeconds;
         matchSettings._timeLimitSeconds    = _settings._timeLimitSeconds;
         matchSettings._scorePerKill        = 1;

@@ -186,7 +186,7 @@ namespace sw
                 [[nodiscard]] expected<void> parseScreenDesc( const XMLNode& element ) const
                 {
                     vector<SchemaOrphanValue> listOrphan;
-                    const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadOptions::soft( listOrphan ) )._result;
+                    const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadParams::soft( listOrphan ) )._result;
                     return acceptSoftRead( element, "UIScreenDef", result, listOrphan );
                 }
 
@@ -223,7 +223,7 @@ namespace sw
                     vector<SchemaOrphanValue>                 listOrphan;
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
-                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadOptions::soft( listOrphan ) )._result;
+                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
                     if ( expected<void> accepted = acceptSoftRead( element, "_listAnimation", result, listOrphan ); accepted.has_value() == false )
                         return accepted;
                     vector<UIAnimation>& listAnimation = _pAsset->_listAnimation;
@@ -303,7 +303,7 @@ namespace sw
                     }
 
                     vector<SchemaOrphanValue>               listOrphan;
-                    const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadOptions::soft( listOrphan ) )._result;
+                    const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( listOrphan ) )._result;
                     fixed_string<constant::buffer::kMax256> what;
                     formatstring( what.data(), what.capacity(), "'%#'", node._typeName.c_str() );
                     const string problem = describeSoftReadProblem( what, result, listOrphan );

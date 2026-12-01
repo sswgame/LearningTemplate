@@ -403,15 +403,15 @@ namespace sw
             }
 
             /**
-             * @brief 저장할 때 `GameObjectHandle` 값을 저장할 id 로 바꿔 쓰는 텍스트와 바이너리 처리기입니다. 부착과 같은 규칙입니다(`ObjectSaveOptions::getSavedObjectID`).
+             * @brief 저장할 때 `GameObjectHandle` 값을 저장할 id 로 바꿔 쓰는 텍스트와 바이너리 처리기입니다. 부착과 같은 규칙입니다(`ObjectSaveParams::getSavedObjectID`).
              * @details 세 형식이 모두 이 처리기를 거친다. 런타임 id 를 그대로 적으면 씬 파일을 다시 열 때 같은 값을 받은 다른 오브젝트를 가리킬 수 있다.
              *          핸들은 내장 타입이라 기본 컨텍스트에 8 바이트 바이너리 처리기가 있다. 텍스트 처리기만 바꾸면 바이너리(쿠킹한 씬, 세이브)는 런타임
              *          id 를 그대로 싣고, 읽는 배치가 그 id 를 파일 id 로 찾지 못해 핸들이 비게 된다. 바이너리도 같은 8 바이트 형태로 바꿔 적는다.
              */
             struct ReferenceWriter
             {
-                const ObjectSaveOptions* _pOptions{ nullptr };
-                const GameObject*        _pOuter{ nullptr }; ///< 지금 쓰는 오브젝트다. 컴포넌트 핸들의 대상이 이 오브젝트의 것인지(소유자 0) 가린다
+                const ObjectSaveParams* _pOptions{ nullptr };
+                const GameObject*       _pOuter{ nullptr }; ///< 지금 쓰는 오브젝트다. 컴포넌트 핸들의 대상이 이 오브젝트의 것인지(소유자 0) 가린다
 
                 /** @brief 컴포넌트 핸들의 런타임 id 글(`오브젝트:컴포넌트`)입니다. 같은 실행의 스냅샷이 쓰고, 읽기 처리기의 숫자 분기가 읽는다. */
                 static string writeRuntimeComponentText( const void* pValue )
@@ -556,7 +556,7 @@ namespace sw
             class GameObjectWriteContext
             {
             public:
-                GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveOptions& options )
+                GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveParams& options )
                     : _writer{ &options, pGameObject }
                     , _context{ makeGameObjectContext( const_cast<GameObject*>( pGameObject ), options.getPurpose(),
                                                        SW_DELEGATE_METHOD( SerializeContext::TextWriteFn, &ReferenceWriter::writeComponent, &_writer ), nullptr ) }
@@ -594,7 +594,7 @@ namespace sw
 namespace sw
 {
     template <typename TSerializer>
-    expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveOptions& options )
+    expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& options )
     {
         if ( pGameObject == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no game object to save" } );
@@ -612,7 +612,7 @@ namespace sw
 
         const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
         // XML · JSON 모두 실패를 까닭으로 돌려준다 — 빈 글을 실패로 읽던 호출처가 없다(로그는 무엇을 저장하던 중인지 아는 호출처가 남긴다).
-        expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
+        expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
         if ( text.has_value() && text->empty() ) // XML 은 문서를 글로 못 쓰면 빈 글이다
             text = unexpected( Error{ ErrorKind::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
         if ( text.has_value() == false )
@@ -644,7 +644,7 @@ namespace sw
         if ( context._bRestorePreviousOnFailure && pGameObject->getComponents().empty() == false )
         {
             previousIdentity = captureIdentity( pGameObject );
-            if ( save( pGameObject, previousBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+            if ( save( pGameObject, previousBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                 previousBytes.clear();
         }
         pGameObject->clearComponents();
@@ -708,7 +708,7 @@ namespace sw
 
         return loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
+            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
     }
 
@@ -728,7 +728,7 @@ namespace sw
         return false;
     }
 
-    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveOptions& options )
+    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& options )
     {
         switch ( format )
         {
@@ -742,7 +742,7 @@ namespace sw
         return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
     }
 
-    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options )
+    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& options )
     {
         if ( pGameObject == nullptr )
             return false;
@@ -762,7 +762,7 @@ namespace sw
 
         const size_t                                                bodyStart = writer.getByteCount();
         const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
-        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
+        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
             return false;
         writer.writePodAt( sizeHeaderPosition, static_cast<uint32>( writer.getByteCount() - bodyStart ) );
 
@@ -787,7 +787,7 @@ namespace sw
 
         const bool bLoaded = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, SerializeReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
+            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
         return bLoaded ? reader.getOffset() : 0;
     }
@@ -1182,7 +1182,7 @@ namespace sw
             const bool  bExternal = pOwner != pObject;
             if ( bExternal && entry._bExternalParentAllowed == false )
             {
-                // 프리팹 루트에는 부모가 없다. 프리팹을 쓰는 쪽은 다른 오브젝트로의 부착을 싣지 않는다(`ObjectSaveOptions::_bOmitExternalParent`).
+                // 프리팹 루트에는 부모가 없다. 프리팹을 쓰는 쪽은 다른 오브젝트로의 부착을 싣지 않는다(`ObjectSaveParams::_bOmitExternalParent`).
                 SW_LOG_WARNING_ID( "ObjectStateSerializer.PrefabStateCarriesParent", "Prefab state of '%#' carries a parent reference to '%#' (id %#, %#) - a prefab root has no parent, the reference is dropped",
                                    pObject->getName().c_str(), reference._ownerName.empty() ? "?" : reference._ownerName.c_str(), reference._ownerID,
                                    reference._componentKey.c_str() );

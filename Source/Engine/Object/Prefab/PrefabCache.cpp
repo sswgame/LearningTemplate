@@ -672,7 +672,7 @@ namespace sw
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;
         PrefabCacheInternal::collectPartTree( scratchRegistry, pScratchRoot->getObjectID(), listScratchPartID );
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
+        ObjectSaveParams options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리가 정한다
         unordered_map<string, string> mapBaseState;
         for ( const uint64 scratchPartID : listScratchPartID )
@@ -700,7 +700,7 @@ namespace sw
             if ( baseIt == mapBaseState.end() )
                 continue; // 프리팹이 더는 스폰하지 않는 부품 — 다음 로드에 다시 생기지 않는다
             PrefabPartOverride part{ partPath, {} };
-            ObjectSaveOptions  partOptions{ SerializePurpose::Authoring };
+            ObjectSaveParams   partOptions{ SerializePurpose::Authoring };
             partOptions._pSavedIDMap         = pSavedIDMap;
             partOptions._bOmitExternalParent = pSavedIDMap == nullptr ? SW_TRUE : SW_FALSE;
             if ( pPart->getParent() != nullptr )

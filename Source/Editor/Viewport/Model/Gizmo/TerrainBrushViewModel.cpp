@@ -357,7 +357,7 @@ namespace sw::editor
                 }
             }
 
-            TerrainBrushOptions& getOptions() { return _options; }
+            TerrainBrushParams& getOptions() { return _options; }
 
             /** @brief 되돌리기 자료의 한쪽(@p bAfter)을 지형에 다시 씁니다. 지형이 사라졌으면 아무것도 하지 않습니다. */
             static void applyRecord( const TerrainBrushToolInternal::EditRecord& record, bool bAfter )
@@ -463,7 +463,7 @@ namespace sw::editor
                     {  TerrainBrushMode::FillHole,    "fill"},
                     {TerrainBrushMode::EraseLayer,   "erase"},
                 } );
-                TerrainBrushOptions   options      = get()._options;
+                TerrainBrushParams    options      = get()._options;
                 bool                  bKnownMode   = false;
                 for ( const TerrainBrushMode mode : EnumRange<TerrainBrushMode>{} )
                 {
@@ -709,7 +709,7 @@ namespace sw::editor
             }
 
         private:
-            TerrainBrushOptions              _options;
+            TerrainBrushParams               _options;
             TerrainBrushToolInternal::Stroke _stroke;
             vector<TerrainBrushSample>       _listSample; ///< 프레임마다 지우고 채우는 재사용 버퍼(UI 스레드 하나만 쓴다)
             GameObjectHandle                 _lastEdited;
@@ -835,7 +835,7 @@ namespace sw::editor
         TerrainBrushToolState::get().apply( listCommand );
     }
 
-    TerrainBrushOptions& TerrainBrushViewModel::getOptions()
+    TerrainBrushParams& TerrainBrushViewModel::getOptions()
     {
         return TerrainBrushToolState::get().getOptions();
     }

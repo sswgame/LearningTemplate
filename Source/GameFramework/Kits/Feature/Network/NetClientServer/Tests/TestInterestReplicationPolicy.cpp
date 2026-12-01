@@ -67,7 +67,7 @@ namespace
          */
         static vector<uint64> runReplication( bool bReference )
         {
-            NetEndpointConfig settings;
+            NetEndpointDesc settings;
             settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             settings._saltSeed     = 77;
             test::LoopbackCluster cluster( 31u );
@@ -82,9 +82,9 @@ namespace
 
             InterestReplicationPolicy interest;
             SW_EXPECT_TRUE( interest.initialize( 16.0f, 40.0f, 48.0f ) );
-            AllNetObjectReference   reference( interest );
-            ReplicationServer       server;
-            ReplicationServerConfig serverSettings;
+            AllNetObjectReference reference( interest );
+            ReplicationServer     server;
+            ReplicationServerDesc serverSettings;
             serverSettings._snapshotBudgetBytes = 300; // 예산이 모자라 우선도가 결과를 바꾼다
             IReplicationPolicy* pPolicy         = bReference ? static_cast<IReplicationPolicy*>( &reference ) : static_cast<IReplicationPolicy*>( &interest );
             SW_EXPECT_TRUE( server.initialize( &cluster.getServer(), serverSettings, pPolicy ) );
@@ -93,7 +93,7 @@ namespace
             for ( int32 index = 0; index < cluster.getClientCount(); ++index )
             {
                 listReplication.emplace_back();
-                SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientConfig{} ) );
+                SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientDesc{} ) );
             }
             vector<int32> listConnection;
             cluster.getServer().collectConnected( listConnection );

@@ -79,7 +79,7 @@ namespace sw
 namespace sw
 {
     /** @brief 화면 시계 설정입니다. */
-    struct NetRenderClockConfig
+    struct NetRenderClockDesc
     {
         uint32   _stride{ 1 };                                               ///< 이 기능의 틱 하나가 서버 틱 몇 개인지(`NetClock::computeStride`)
         Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 화면 지연의 최솟값. 실제 지연은 이 값과 (표본 간격 x `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
@@ -109,7 +109,7 @@ namespace sw
         NetRenderClock();
 
         /** @brief 설정을 저장하고 비웁니다. */
-        void initialize( const NetRenderClockConfig& settings );
+        void initialize( const NetRenderClockDesc& settings );
         /** @brief 받은 표본과 화면 틱을 비웁니다(재연결). 설정은 그대로 둡니다. */
         void reset();
         /** @brief 틱 @p tick(이 기능의 번호)의 표본을 받았습니다. */
@@ -128,10 +128,10 @@ namespace sw
         Duration getSampleInterval() const { return _settings._sampleIntervalSeconds; }
 
     private:
-        NetRenderClockConfig _settings;
-        float64              _renderTick;
-        uint32               _newestTick;
-        uint8                _bHasSample;
-        uint8                _bRendering; ///< 화면 틱이 정해졌다 — 그 뒤로는 되돌아가지 않는다
+        NetRenderClockDesc _settings;
+        float64            _renderTick;
+        uint32             _newestTick;
+        uint8              _bHasSample;
+        uint8              _bRendering; ///< 화면 틱이 정해졌다 — 그 뒤로는 되돌아가지 않는다
     };
 } // namespace sw

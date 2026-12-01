@@ -61,8 +61,8 @@ namespace sw
                 , _traceFrame{ 0 }
                 , _bBoneErrorShown{ SW_FALSE }
             {
-                // 근접 스위치는 주소로 건다 — 이 부분의 갱신은 게임 플레이 중에만 돌지만 조종자는 에디터의 넷 시뮬 월드에서도 돈다(`ShooterAutoPlayOptions`).
-                if ( ShooterAutoPlayOptions* const pOptions = game::findSubsystem<ShooterAutoPlayOptions>() )
+                // 근접 스위치는 주소로 건다 — 이 부분의 갱신은 게임 플레이 중에만 돌지만 조종자는 에디터의 넷 시뮬 월드에서도 돈다(`ShooterAutoPlayParams`).
+                if ( ShooterAutoPlayParams* const pOptions = game::findSubsystem<ShooterAutoPlayParams>() )
                 {
                     pOptions->_pForceMelee = &gv_shooterAutoMelee;
                     pOptions->_pEnemiesOff = &gv_shooterNoEnemies;
@@ -71,7 +71,7 @@ namespace sw
 
             ~ShooterDevPart() override
             {
-                if ( ShooterAutoPlayOptions* const pOptions = game::findSubsystem<ShooterAutoPlayOptions>() )
+                if ( ShooterAutoPlayParams* const pOptions = game::findSubsystem<ShooterAutoPlayParams>() )
                 {
                     pOptions->_pForceMelee = nullptr;
                     pOptions->_pEnemiesOff = nullptr;

@@ -34,7 +34,7 @@ namespace
                 }
             }
             _mover.setTileMap( &_map );
-            OverworldTileMoverSettings settings;
+            OverworldTileMoverRules settings;
             settings._moveDeadZone  = 0.5f;
             settings._stepSeconds   = Duration::fromSeconds( kStepSeconds );
             settings._encounterRate = 0.5f;
@@ -174,9 +174,9 @@ SW_TEST_CASE( OverworldTileMoverTest, InteractWinsOverMoveAndIsConsumedOnce )
 // 결함: 걸음 시간 0 이면 타이머가 서지 않아 `Walk` 에 영원히 갇혀 다시는 입력을 받지 못했다.
 SW_TEST_CASE( OverworldTileMoverTest, ZeroStepTimeDoesNotLockTheWalker )
 {
-    OverworldFixture           rig;
-    OverworldTileMoverSettings settings = rig._mover.getSettings();
-    settings._stepSeconds               = Duration::zero();
+    OverworldFixture        rig;
+    OverworldTileMoverRules settings = rig._mover.getSettings();
+    settings._stepSeconds            = Duration::zero();
     rig._mover.setSettings( settings );
     rig.push( 1.0f, 0.0f );
     rig.push( 1.0f, 0.0f );
@@ -194,8 +194,8 @@ SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
     warp._targetTileY = 8;
     rig._map.setOrUpdateWarp( warp );
     rig._map.setEncounter( 3, 2, true );
-    OverworldTileMoverSettings settings = rig._mover.getSettings();
-    settings._encounterRate             = 1.0f;
+    OverworldTileMoverRules settings = rig._mover.getSettings();
+    settings._encounterRate          = 1.0f;
     rig._mover.setSettings( settings );
 
     rig.walkRight();

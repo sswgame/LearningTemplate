@@ -41,19 +41,19 @@ SW_TEST_CASE( AdventureVitalsTest, RefusesOutOfRangeSettingsInsteadOfClamping )
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
     SW_EXPECT_EQUAL( 12, vitals.computeHealthQuarters() );
 
-    sw::AdventureVitalsSettings moreThanMax;
+    sw::AdventureVitalsRules moreThanMax;
     moreThanMax._startHeartCount = 21;
     SW_EXPECT_FALSE( vitals.initialize( moreThanMax ) );
-    sw::AdventureVitalsSettings noPieces;
+    sw::AdventureVitalsRules noPieces;
     noPieces._piecesPerHeart = 0;
     SW_EXPECT_FALSE( vitals.initialize( noPieces ) );
-    sw::AdventureVitalsSettings recoverAboveMax;
+    sw::AdventureVitalsRules recoverAboveMax;
     recoverAboveMax._staminaRecoverLevel = 101.0f;
     SW_EXPECT_FALSE( vitals.initialize( recoverAboveMax ) );
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
     SW_EXPECT_EQUAL( 4, vitals.getSettings()._piecesPerHeart );
 
-    sw::AdventureVitalsSettings valid;
+    sw::AdventureVitalsRules valid;
     valid._startHeartCount = 5;
     SW_REQUIRE_TRUE( vitals.initialize( valid ) );
     SW_EXPECT_EQUAL( 20, vitals.getMaxHealthQuarters() );
@@ -90,7 +90,7 @@ SW_TEST_CASE( AdventureVitalsTest, DamageAndHealRespectBounds )
  */
 SW_TEST_CASE( AdventureVitalsTest, HeartPiecesBecomeContainersUpToTheLimit )
 {
-    sw::AdventureVitalsSettings settings;
+    sw::AdventureVitalsRules settings;
     settings._startHeartCount = 2;
     settings._maxHeartCount   = 3;
     settings._piecesPerHeart  = 2;
@@ -112,7 +112,7 @@ SW_TEST_CASE( AdventureVitalsTest, HeartPiecesBecomeContainersUpToTheLimit )
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
 
     sw::AdventureVitals dead;
-    SW_REQUIRE_TRUE( dead.initialize( sw::AdventureVitalsSettings{} ) );
+    SW_REQUIRE_TRUE( dead.initialize( sw::AdventureVitalsRules{} ) );
     SW_EXPECT_TRUE( dead.applyDamage( 100 ) );
     SW_EXPECT_TRUE( dead.addHeartContainer() );
     SW_EXPECT_TRUE( dead.isDead() );
@@ -223,7 +223,7 @@ SW_TEST_CASE( AdventureVitalsTest, DrowningDamagesAndRefills )
  */
 SW_TEST_CASE( AdventureVitalsTest, StaminaVesselsStopAtTheLimit )
 {
-    sw::AdventureVitalsSettings settings;
+    sw::AdventureVitalsRules settings;
     settings._staminaVessel    = 20.0f;
     settings._staminaVesselMax = 40.0f;
     sw::AdventureVitals vitals;

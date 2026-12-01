@@ -45,7 +45,7 @@ namespace sw
 
         /**
          * @brief @p environment 변수(서버 비밀)에서 주 키(32 B)를 읽습니다. 로그인 서버(`account`)와 게임 서버(`gameConnect`)가 같은 키를 나눠 가집니다.
-         * @details 변수 이름이 비면 개발 키(경고 — DevOnline 단위가 확장점 `AccountDevOptions` 에 올린다)이고, 그 단위가 없는 구성(배포)은 실패다. 값은 16 진수 64 자다.
+         * @details 변수 이름이 비면 개발 키(경고 — DevOnline 단위가 확장점 `AccountDevExtension` 에 올린다)이고, 그 단위가 없는 구성(배포)은 실패다. 값은 16 진수 64 자다.
          *          읽은 비밀 글은 바로 지운다. 실패하면 그 까닭입니다.
          */
         [[nodiscard]] static expected<void> readMasterKey( const string& environment, uint8 ( &outArrKey )[kMasterKeySize] );

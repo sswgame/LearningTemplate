@@ -86,7 +86,7 @@ namespace sw::editor
         /** @brief 명령들을 차례로 적용합니다. */
         static void apply( const vector<TerrainBrushCommand>& listCommand );
         /** @brief 브러시 설정입니다(설정 창과 개발 명령 `terrain.brush` 가 고칩니다). */
-        static TerrainBrushOptions& getOptions();
+        static TerrainBrushParams& getOptions();
         /** @brief 설정 창이 새 해상도를 골랐습니다. */
         static void setResizeResolution( uint32 resolution );
         /** @brief 크기 바꾸기 대상이 받는 해상도(청크 칸의 배수 + 1)를 모읍니다. 대상이 없으면 비었다. */

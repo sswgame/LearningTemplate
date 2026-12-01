@@ -150,7 +150,7 @@ namespace sw
 {
     /** @brief 전투 설정입니다. 값은 데이터(디렉터의 `_battleSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
-    struct SW_KIT_API CardBattleSettings
+    struct SW_KIT_API CardBattleRules
     {
         REFLECT_BODY();
         PROPERTY( Required, DisplayName = "Player HP", Min = 1 )
@@ -201,7 +201,7 @@ namespace sw
          * @brief 덱(@p listDeckCardID 의 정의 id 목록)을 섞어 첫 턴을 엽니다. 카탈로그에 없는 id 가 있으면 오류를 남기고 열지 않습니다(빼고 열면 오타 하나가 다른 덱이 된다).
          * @return 덱이 비거나 모르는 카드가 있으면 false 를 반환한다.
          */
-        [[nodiscard]] bool initialize( const CardBattleCatalog& catalog, const CardBattleSettings& settings, const vector<hashed_string>& listDeckCardID,
+        [[nodiscard]] bool initialize( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
                                        const CardBattleEnemy& enemy, uint32 seed );
         /** @brief 손의 @p handIndex 번째 패를 씁니다. 에너지가 모자라거나 내 턴이 아니면 false 를 반환합니다. */
         [[nodiscard]] bool playCard( int32 handIndex );
@@ -238,10 +238,10 @@ namespace sw
         SW_CODEC_STATE CardPile      _discardPile;
         SW_CODEC_STATE CardPile      _exhaustPile;
         PROPERTY( RuntimeState )
-        CardBattleEnemy                   _enemy;
-        SW_CODEC_STATE CardBattleSettings _settings;
-        SW_CODEC_STATE GameRandom         _random;
-        const CardBattleCatalog*          _pCatalog;
+        CardBattleEnemy                _enemy;
+        SW_CODEC_STATE CardBattleRules _settings;
+        SW_CODEC_STATE GameRandom      _random;
+        const CardBattleCatalog*       _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP;
         PROPERTY( RuntimeState, Min = 0 )

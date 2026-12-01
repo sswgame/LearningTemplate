@@ -169,5 +169,5 @@ REGISTER_ANNOTATION_FIELD_FN( Function, NetRole, _netRole, applyNetRole, Runtime
 REGISTER_ANNOTATION_FIELD( Function, Reliable, _bReliable, Runtime )
 REGISTER_ANNOTATION_FIELD( Function, Validate, _bValidate, Runtime )
 // 원격 호출(`RemoteCall`)의 연결마다 · 함수마다 초당 상한(1 이상의 정수 또는 그 생성 코드에서 보이는 정수 상수 이름 — 클래스 상수는 `Type::kName` 으로 적는다).
-// 적지 않은 함수는 연결 상한(`RemoteCallServerConfig`)만 받는다 — 기본값으로 대신하는 것이 아니라 계약이다. `Server` 함수에만 적는다(다른 역할이면 등록이 거절한다)
+// 적지 않은 함수는 연결 상한(`RemoteCallServerDesc`)만 받는다 — 기본값으로 대신하는 것이 아니라 계약이다. `Server` 함수에만 적는다(다른 역할이면 등록이 거절한다)
 REGISTER_ANNOTATION_FIELD_FN( Function, MaxCallsPerSecond, _maxCallsPerSecond, applyMaxCallsPerSecond, Manual )

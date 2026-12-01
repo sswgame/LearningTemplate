@@ -35,8 +35,8 @@ namespace sw
         All,         ///< 모든 시나리오를 하나씩
     };
 
-    /** @struct AutomationPerBackendOptions @brief 백엔드마다 실행 하나의 입력입니다. */
-    struct AutomationPerBackendOptions
+    /** @struct AutomationPerBackendParams @brief 백엔드마다 실행 하나의 입력입니다. */
+    struct AutomationPerBackendParams
     {
         AbsolutePath           _executablePath{};                      ///< 자식으로 띄울 App(이 프로세스의 실행 파일)
         string                 _scenarioPath{};                        ///< `-scenario` 의 값 그대로
@@ -85,7 +85,7 @@ namespace sw
          *          나머지는 순서대로 돌아가며 하나에게 준다. All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
          *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
          */
-        static vector<string> assignScenarios( const AutomationPerBackendOptions& options );
+        static vector<string> assignScenarios( const AutomationPerBackendParams& options );
 
         /**
          * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
@@ -122,6 +122,6 @@ namespace sw
          * @brief 백엔드마다 자식을 동시에 띄우고 모두 끝나기를 기다린 뒤 모은 종료 코드를 돌려줍니다(파일 머리 주석의 규칙).
          * @details 끝에 진 단계를 백엔드로 접은 요약(`foldFailures`)을 로그에 남기고, 표준 출력의 마지막 줄로 `makeResultLine` 을 쓴다.
          */
-        [[nodiscard]] static int32 run( const AutomationPerBackendOptions& options );
+        [[nodiscard]] static int32 run( const AutomationPerBackendParams& options );
     };
 } // namespace sw

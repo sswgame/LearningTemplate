@@ -67,7 +67,7 @@ namespace sw
             {
                 ObjectSavedIDMap mapSavedID;
                 scene.collectSavedIDMap( mapSavedID );
-                ObjectSaveOptions options{ SerializePurpose::Authoring };
+                ObjectSaveParams options{ SerializePurpose::Authoring };
                 options._pSavedIDMap = &mapSavedID;
                 return ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
             }
@@ -149,7 +149,7 @@ namespace sw
                     if ( objectIt == mapObjectByFileID.end() )
                         continue;
                     listReferencedID.clear();
-                    ObjectSaveOptions options{ SerializePurpose::Authoring };
+                    ObjectSaveParams options{ SerializePurpose::Authoring };
                     options._pSavedIDMap          = &mapSavedID;
                     options._pOutListReferencedID = &listReferencedID;
                     vector<uint8> stateBytes;
@@ -384,7 +384,7 @@ namespace sw
 
         ObjectSavedIDMap mapSourceSavedID;
         source.collectSavedIDMap( mapSourceSavedID );
-        ObjectSaveOptions saveOptions{ SerializePurpose::Authoring };
+        ObjectSaveParams saveOptions{ SerializePurpose::Authoring };
         saveOptions._pSavedIDMap   = &mapSourceSavedID;
         saveOptions._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`cookAllScenes` 의 `CookJobDesc::make`) 배치가 바뀌면 다시 굽는다
 
@@ -568,7 +568,7 @@ namespace sw
             if ( VectorUtil::contains( outList, feature ) == false )
                 outList.push_back( feature );
         };
-        // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `RenderConfig::isFeatureScaledOff` 에 그 기능을 적는다.
+        // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `RenderSettings::isFeatureScaledOff` 에 그 기능을 적는다.
         manager.forEachComponentOfType<SkyComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const SkyComponent* pSky )
         {
             if ( pSky->getCloudMode() == SkyCloudMode::Volumetric )
@@ -762,7 +762,7 @@ namespace sw
             if ( objectIt == mapObjectByFileID.end() )
                 continue;
             listReferencedID.clear();
-            ObjectSaveOptions options{ SerializePurpose::Authoring };
+            ObjectSaveParams options{ SerializePurpose::Authoring };
             options._pSavedIDMap          = &mapSavedID;
             options._pOutListReferencedID = &listReferencedID;
             vector<uint8> stateBytes;

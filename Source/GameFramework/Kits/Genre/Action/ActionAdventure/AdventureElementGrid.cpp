@@ -180,7 +180,7 @@ namespace sw
         _table.addStepRule( spread );
     }
 
-    bool AdventureElementGrid::initialize( int32 width, int32 height, const AdventureElementSettings& settings )
+    bool AdventureElementGrid::initialize( int32 width, int32 height, const AdventureElementRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )

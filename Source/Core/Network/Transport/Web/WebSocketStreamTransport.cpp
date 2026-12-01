@@ -39,7 +39,7 @@ namespace sw
         WebSocketStreamTransport();
         ~WebSocketStreamTransport() override;
 
-        [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override;
+        [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         void                   shutdown() override;
         [[nodiscard]] bool     listen( const NetAddress& bindAddress ) override;
         uint16                 getListenPort() const override { return 0; }
@@ -77,11 +77,11 @@ namespace sw
         StreamCloseReason releaseSlotLocked( uint32 slotIndex, bool bWasClean );
 
     private:
-        IStreamHandler*       _pHandler;
-        StreamTransportConfig _settings;
-        mutable mutex         _mutex; ///< `_listSlot` · `_stats` — 보내기는 아무 스레드에서나 온다
-        vector<Slot>          _listSlot;
-        StreamTransportStats  _stats;
+        IStreamHandler*      _pHandler;
+        StreamTransportDesc  _settings;
+        mutable mutex        _mutex; ///< `_listSlot` · `_stats` — 보내기는 아무 스레드에서나 온다
+        vector<Slot>         _listSlot;
+        StreamTransportStats _stats;
     };
 } // namespace sw
 
@@ -150,7 +150,7 @@ namespace sw
         shutdown();
     }
 
-    bool WebSocketStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings )
+    bool WebSocketStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
         if ( pHandler == nullptr || emscripten_websocket_is_supported() == false )
             return false;

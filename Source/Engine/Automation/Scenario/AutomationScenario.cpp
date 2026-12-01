@@ -413,7 +413,7 @@ namespace sw
         if ( name == "requiresModule" )
         {
             _testOptions._listRequiredModule.clear();
-            for ( const string_view moduleName : StringUtil::split( pText, ",", StringSplitOptions{ true, true } ) )
+            for ( const string_view moduleName : StringUtil::split( pText, ",", StringSplitParams{ true, true } ) )
             {
                 _testOptions._listRequiredModule.emplace_back( moduleName );
             }
@@ -641,7 +641,7 @@ namespace sw
         return {};
     }
 
-    string AutomationTestOptions::makeLaunchArguments() const
+    string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
         for ( const AutomationAttribute& variable : _listLaunchVariable )

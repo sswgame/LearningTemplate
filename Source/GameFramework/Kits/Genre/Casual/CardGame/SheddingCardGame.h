@@ -53,7 +53,7 @@ namespace sw
      *          값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API SheddingCardSettings
+    struct SW_KIT_API SheddingCardRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 2, Max = 10 )
@@ -133,14 +133,14 @@ namespace sw
          * @brief 108장을 @p seed 로 섞어 한 장씩 돌려 나누고, 와일드가 아닌 첫 장을 뒤집습니다(첫 장의 효과는 적용하지 않습니다).
          * @return 설정이 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다.
          */
-        [[nodiscard]] bool initialize( const SheddingCardSettings& settings, uint32 seed );
+        [[nodiscard]] bool initialize( const SheddingCardRules& settings, uint32 seed );
         /**
          * @brief `initialize` 와 같되 나눌 때 · 다시 섞을 때 비밀 키 @p shuffleKey 로 섞습니다(`CardPile::shuffleSecret`). 같은 키 · 판 번호 @p dealID 면 같은 판입니다.
          * @details 패를 숨기는 온라인 판의 서버가 쓴다. 키는 상태 바이트에 싣지 않으므로 이 판은 저장하지 않는다 — 서버가 행동을 다시 돌려 되살린다.
          */
-        [[nodiscard]] bool initializeSecret( const SheddingCardSettings& settings, const SipHashKey& shuffleKey, uint64 dealID );
+        [[nodiscard]] bool initializeSecret( const SheddingCardRules& settings, const SipHashKey& shuffleKey, uint64 dealID );
         /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
-        [[nodiscard]] bool initializeFromLayout( const SheddingCardSettings& settings, const SheddingCardLayout& layout, uint32 seed = GameRandom::kDefaultSeed );
+        [[nodiscard]] bool initializeFromLayout( const SheddingCardRules& settings, const SheddingCardLayout& layout, uint32 seed = GameRandom::kDefaultSeed );
 
         /** @brief 차례인 @p player 가 낼 수 있는 패 @p cardID 를 냅니다. 와일드는 @p chosenColor 가 네 색 중 하나여야 합니다. */
         [[nodiscard]] bool playCard( int32 player, uint16 cardID, SheddingCardColor chosenColor = SheddingCardColor::Wild, bool bDeclareLastCard = false );
@@ -177,7 +177,7 @@ namespace sw
 
     private:
         /** @brief 섞인 더미 @p deck 에서 손패를 나누고 첫 장을 뒤집은 배치를 만듭니다. */
-        static void makeDealtLayout( const SheddingCardSettings& settings, CardPile&& deck, SheddingCardLayout& outLayout );
+        static void makeDealtLayout( const SheddingCardRules& settings, CardPile&& deck, SheddingCardLayout& outLayout );
         int32       findNextPlayer( int32 player, int32 steps ) const;
         int32       drawInto( int32 player, int32 count );
         bool        hasColor( int32 player, SheddingCardColor color, uint16 exceptCardID ) const;
@@ -187,7 +187,7 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<SheddingCardEvent> _eventBuffer;
         SW_CODEC_STATE CardPile                            _drawPile;
         SW_CODEC_STATE CardPile                            _discardPile;
-        SW_TRANSIENT SheddingCardSettings                  _settings;
+        SW_TRANSIENT SheddingCardRules                     _settings;
         SW_CODEC_STATE GameRandom                          _random;
         SW_TRANSIENT optional<SipHashKey> _shuffleKey; ///< 있으면 다시 섞을 때 난수 대신 이 키를 쓴다(`initializeSecret`)
         PROPERTY( RuntimeState )

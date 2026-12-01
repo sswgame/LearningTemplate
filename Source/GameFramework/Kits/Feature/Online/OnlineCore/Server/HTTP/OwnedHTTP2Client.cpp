@@ -26,9 +26,9 @@ namespace sw
 
     bool OwnedHTTP2Client::initialize()
     {
-        HTTPClientConfig settings;
+        HTTPClientDesc settings;
         settings._maxConcurrentRequests = HTTPConstant::kHTTP2MaxConcurrentRequests;
-        return _client.initialize( StreamTransportFactory::createPlatformTransport(), StreamTransportConfig{}, settings );
+        return _client.initialize( StreamTransportFactory::createPlatformTransport(), StreamTransportDesc{}, settings );
     }
 
     void OwnedHTTP2Client::shutdown()

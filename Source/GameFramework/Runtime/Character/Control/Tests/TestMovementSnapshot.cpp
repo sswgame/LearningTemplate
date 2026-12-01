@@ -55,7 +55,7 @@ SW_TEST_CASE( MovementSnapshotTest, RestoredCharacterContinuesTheSameMotion )
     original.drive( 4 ); // 걷는 속도(4 m/s)에 닿기 전 — 가속 중이다
     const CharacterMovementComponent* pMovement = original._pWalker->getComponent<CharacterMovementComponent>();
     SW_REQUIRE_TRUE( 0.5f < pMovement->getHorizontalVelocity()._z && pMovement->getHorizontalVelocity()._z < 3.5f );
-    const expected<string> state = ObjectStateSerializer::save( original._pWalker, SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+    const expected<string> state = ObjectStateSerializer::save( original._pWalker, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
     SW_REQUIRE_TRUE( state.has_value() );
 
     TestMovementSnapshotWorld restored;

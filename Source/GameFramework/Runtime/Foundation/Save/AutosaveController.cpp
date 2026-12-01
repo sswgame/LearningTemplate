@@ -41,7 +41,7 @@ namespace sw
 
 namespace sw
 {
-    AutosaveSettings::AutosaveSettings()
+    AutosaveRules::AutosaveRules()
         : _intervalSeconds{ Duration::fromSeconds( 300 ) }
         , _minimumGapSeconds{ Duration::fromSeconds( 30 ) }
         , _slotCount{ 3 }
@@ -55,17 +55,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 정책 수치
     // ------------------------------------------------------------------------------
-    bool AutosaveSettings::loadFromAsset( const AssetID& assetID )
+    bool AutosaveRules::loadFromAsset( const AssetID& assetID )
     {
-        return GameDataXML::loadFromAsset( *this, &AutosaveSettings::loadRoot, assetID, "Autosave" );
+        return GameDataXML::loadFromAsset( *this, &AutosaveRules::loadRoot, assetID, "Autosave" );
     }
 
-    bool AutosaveSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    bool AutosaveRules::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return GameDataXML::loadFromDetachedText( *this, &AutosaveSettings::loadRoot, xmlText, sourceName, "Autosave" );
+        return GameDataXML::loadFromDetachedText( *this, &AutosaveRules::loadRoot, xmlText, sourceName, "Autosave" );
     }
 
-    bool AutosaveSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    bool AutosaveRules::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않은 칸은 생성자의 초기값이다. 깨진 값 · 범위 밖 값(슬롯 1..64 등)은 읽기 실패다 — PROPERTY 가 본다.
         const string previousGroup = _group;
@@ -82,14 +82,14 @@ namespace sw
         return bValid;
     }
 
-    string AutosaveSettings::makeSlotName( int32 slot ) const
+    string AutosaveRules::makeSlotName( int32 slot ) const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%#/%#%#", _group, _prefix, slot );
         return string( resultBuilder.view() );
     }
 
-    string AutosaveSettings::makeInfoSlotName( int32 slot ) const
+    string AutosaveRules::makeInfoSlotName( int32 slot ) const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%#/%#%#%#", _group, _prefix, slot, AutosaveInternal::kInfoExtension );
@@ -126,14 +126,14 @@ namespace sw
     {
     }
 
-    bool AutosaveController::initialize( const AutosaveSettings& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad )
+    bool AutosaveController::initialize( const AutosaveRules& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad )
     {
-        const bool bRangesValid = PropertyConstraints::isWithinDeclaredRanges( *AutosaveSettings::StaticType(), ObjectAddress{ &settings } ); // AutosaveSettings 의 PROPERTY( Min · Max )
+        const bool bRangesValid = PropertyConstraints::isWithinDeclaredRanges( *AutosaveRules::StaticType(), ObjectAddress{ &settings } ); // AutosaveRules 의 PROPERTY( Min · Max )
         // 가장 긴 이름(마지막 슬롯의 기록)이 규칙을 지키면 모든 슬롯 이름이 지킨다.
         const bool bNamesValid = bRangesValid && ILocalStore::isValidSlotName( settings.makeInfoSlotName( settings._slotCount - 1 ) );
         if ( bNamesValid == false )
         {
-            SW_LOG_ERROR_ID( "Autosave.AutosaveControllerRefusedSettingsSlots", "AutosaveController: refused settings - slots %#, interval %# and minimumGap %# (PROPERTY ranges of AutosaveSettings), slot names '%#' (local store slot name rule)",
+            SW_LOG_ERROR_ID( "Autosave.AutosaveControllerRefusedSettingsSlots", "AutosaveController: refused settings - slots %#, interval %# and minimumGap %# (PROPERTY ranges of AutosaveRules), slot names '%#' (local store slot name rule)",
                              settings._slotCount, settings._intervalSeconds.toSeconds(), settings._minimumGapSeconds.toSeconds(), settings.makeInfoSlotName( 0 ).c_str() );
             return false;
         }
@@ -396,8 +396,8 @@ namespace sw
         if ( bCaptured == false || writeSlotInfo( info, infoBytes ) == false )
             return false;
 
-        LocalStoreWriteOptions stateOptions{};
-        LocalStoreWriteOptions infoOptions{};
+        LocalStoreWriteParams stateOptions{};
+        LocalStoreWriteParams infoOptions{};
         stateOptions._seal = LocalStoreSubsystem::kGameSaveSeal;
         infoOptions._seal  = LocalStoreSubsystem::kGameSaveSeal;
         _savingSlot        = info;

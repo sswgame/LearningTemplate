@@ -93,7 +93,7 @@ namespace sw
                 ScheduleSimulation schedules;
                 schedules.setFlags( &flags );
                 schedules.setActionContext( world );
-                if ( schedules.initialize( *pCatalog, ScheduleSimulationSettings{}, 7 * kMinutesPerHour ) == false )
+                if ( schedules.initialize( *pCatalog, ScheduleSimulationRules{}, 7 * kMinutesPerHour ) == false )
                 {
                     outReply = "the schedule system did not start";
                     return false;

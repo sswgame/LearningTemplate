@@ -97,7 +97,7 @@ SW_TEST_CASE( SerializerTranscodeTest, ArchiveCarriesTheConvertedObject )
     SW_REQUIRE_EQUAL( fromJSON.getSize(), fromXML.getSize() );
 
     Archive readArchive( fromJSON.getData(), fromJSON.getSize() );
-    SW_EXPECT_EQUAL( *json, readArchive.convertFromBinary( type, SerializeFormat::JSON, SerializeWriteOptions{} ) );
+    SW_EXPECT_EQUAL( *json, readArchive.convertFromBinary( type, SerializeFormat::JSON, SerializeWriteParams{} ) );
 
     Archive refused;
     SW_EXPECT_FALSE( refused.convertToBinary( "", SerializeFormat::JSON, type ) );

@@ -110,8 +110,8 @@ SW_TEST_CASE( NetMessageChannelTest, MessageKindFromTableRoundTrips )
 {
     NetMessageChannel channel;
     SW_REQUIRE_TRUE( channel.registerMessage<LayoutSampleStat>( kSnapshotKindForTest ) );
-    NetEndpointConfig sealedSettings;
-    SW_REQUIRE_TRUE( channel.seal( NetEndpointConfig{}, sealedSettings ) );
+    NetEndpointDesc sealedSettings;
+    SW_REQUIRE_TRUE( channel.seal( NetEndpointDesc{}, sealedSettings ) );
 
     LayoutSampleStat sent;
     sent._health = 321;
@@ -157,10 +157,10 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     SW_EXPECT_TRUE( GameNetSessionSubsystem::combineWireContent( 7u, currentContent ) != GameNetSessionSubsystem::combineWireContent( 7u, otherContent ) );
     SW_EXPECT_EQUAL( GameNetSessionSubsystem::combineWireContent( 7u, GameNetWireContent{} ), 7u );
 
-    NetEndpointConfig baseSettings;
-    NetEndpointConfig serverSettings;
-    NetEndpointConfig sameSettings;
-    NetEndpointConfig otherSettings;
+    NetEndpointDesc baseSettings;
+    NetEndpointDesc serverSettings;
+    NetEndpointDesc sameSettings;
+    NetEndpointDesc otherSettings;
     SW_REQUIRE_TRUE( current.seal( baseSettings, serverSettings ) );
     SW_REQUIRE_TRUE( same.seal( baseSettings, sameSettings ) );
     SW_REQUIRE_TRUE( other.seal( baseSettings, otherSettings ) );

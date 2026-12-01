@@ -28,7 +28,7 @@ namespace
         Wallet        _wallet;
         uint64        _owner;
 
-        HousingNetTestPlotState( const HousingPlotSettings& settings, const HousingPartCatalog& catalog, int64 funds )
+        HousingNetTestPlotState( const HousingPlotDesc& settings, const HousingPartCatalog& catalog, int64 funds )
             : _layout{}
             , _wallet{}
             , _owner{ HousingOwnerID::kNone }
@@ -67,7 +67,7 @@ namespace
         };
 
         HousingPartCatalog                  _catalog;
-        HousingPlotSettings                 _settings;
+        HousingPlotDesc                     _settings;
         FakeNetPeers                        _serverPeers;
         HousingReplicationServer            _server;
         unique_ptr<HousingNetTestPlotState> _pServerPlot;
@@ -93,7 +93,7 @@ namespace
             _settings._levelCount = 2;
             _settings._maxReach   = maxReach;
             _pServerPlot          = make_unique<HousingNetTestPlotState>( _settings, _catalog, serverFunds );
-            HousingServerConfig config;
+            HousingServerDesc config;
             config._maxRequestsPerTick = maxRequestsPerTick;
             config._locateCaller       = locator;
             SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config ) );

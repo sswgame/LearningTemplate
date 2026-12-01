@@ -213,7 +213,7 @@ namespace sw
         shutdown();
     }
 
-    bool NetSimHarness::initialize( const SceneEngineSubsystems& services, const NetSimConfig& settings, INetSimGame* pGame )
+    bool NetSimHarness::initialize( const SceneEngineSubsystems& services, const NetSimDesc& settings, INetSimGame* pGame )
     {
         shutdown();
         if ( settings._tickInterval <= Duration::zero() )
@@ -289,8 +289,8 @@ namespace sw
 
     unique_ptr<NetSimWorld> NetSimHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
     {
-        NetEndpointConfig hostSettings = _settings._hostSettings;
-        hostSettings._saltSeed         = mixNetSimSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
+        NetEndpointDesc hostSettings = _settings._hostSettings;
+        hostSettings._saltSeed       = mixNetSimSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
         // 송신 간격이 틱의 배수일 때 틱 시각(틱 × 간격)의 반올림 오차로 한 틱 늦게 나갈 수 있다. 반 틱 앞당겨서 "k 틱마다 한 번" 이 정확히 지켜지게 한다.
         hostSettings._sendInterval = MathUtil::max( Duration::zero(), hostSettings._sendInterval - _settings._tickInterval / 2 );
         Scene* pBorrowedScene      = nullptr;
@@ -319,7 +319,7 @@ namespace sw
         if ( pLink == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the client link" } );
         ++_nextWorldIndex;
-        applyLinkConditions( worldIndex, conditions );
+        setLinkConditions( worldIndex, conditions );
         unique_ptr<NetSimWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
@@ -351,7 +351,13 @@ namespace sw
 
     void NetSimHarness::setLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions )
     {
-        applyLinkConditions( worldIndex, conditions );
+        Link*      pClientLink   = findLink( worldIndex );
+        Link*      pServerLink   = findLink( 0 );
+        const bool bInvalidLinks = pClientLink == nullptr || pServerLink == nullptr || worldIndex == 0;
+        if ( bInvalidLinks )
+            return;
+        pClientLink->_pEmulation->setDefaultConditions( conditions._upstream );
+        pServerLink->_pEmulation->setConditions( pClientLink->_address, conditions._downstream );
     }
 
     bool NetSimHarness::setInputFocus( int32 worldIndex )
@@ -384,17 +390,6 @@ namespace sw
                 return pWorld->getWorldIndex();
         }
         return constant::invalid_index::kInt32;
-    }
-
-    void NetSimHarness::applyLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions )
-    {
-        Link*      pClientLink   = findLink( worldIndex );
-        Link*      pServerLink   = findLink( 0 );
-        const bool bInvalidLinks = pClientLink == nullptr || pServerLink == nullptr || worldIndex == 0;
-        if ( bInvalidLinks )
-            return;
-        pClientLink->_pEmulation->setDefaultConditions( conditions._upstream );
-        pServerLink->_pEmulation->setConditions( pClientLink->_address, conditions._downstream );
     }
 
     NetSimWorld* NetSimHarness::findClient( int32 worldIndex ) const

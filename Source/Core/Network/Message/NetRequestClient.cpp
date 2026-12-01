@@ -124,7 +124,7 @@ namespace sw
         pending._onResponse( response );
     }
 
-    uint64 NetRequestClient::sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestOptions& options,
+    uint64 NetRequestClient::sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& options,
                                           Delegate<void( const NetResponse& )> onResponse )
     {
         Pending pending;
@@ -309,7 +309,7 @@ namespace sw
     {
     }
 
-    void NetRequestServer::initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerConfig& settings )
+    void NetRequestServer::initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerDesc& settings )
     {
         // 설정은 요청 기록과 같은 잠금, 끝점은 보내기와 같은 잠금 아래에서만 만진다(다시 정하려면 shutdown). 설정이 없으면 꺼진 서버다.
         {

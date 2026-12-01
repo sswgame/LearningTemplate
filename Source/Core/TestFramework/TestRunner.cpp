@@ -530,7 +530,7 @@ namespace sw::test
     }
 
     TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
-                                                  const TestCaseOptions& options )
+                                                  const TestCaseParams& options )
     {
         _listName.reserve( count );
         _listRegistration.reserve( count ); // 크기를 먼저 정한다 — 등록표가 원소의 주소를 쥔다
@@ -765,7 +765,7 @@ namespace sw::test
     {
         ChildRunResult&      result  = outResult;
         const ProcessCommand command = ProcessCommand::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
-        ProcessOptions       options;
+        ProcessParams        options;
         options._workingFolder = FileUtil::getCurrentPath().str();
         Process process;
         result._bLaunched = process.launch( command, options );
@@ -1047,7 +1047,7 @@ namespace sw::test
         return listName;
     }
 
-    bool TestRunner::run( const TestRunOptions& options, vector<string>* pOutListFailure )
+    bool TestRunner::run( const TestRunParams& options, vector<string>* pOutListFailure )
     {
         using Internal          = TestRunnerInternal;
         const bool bChildRun    = options._childRole.empty() == false;

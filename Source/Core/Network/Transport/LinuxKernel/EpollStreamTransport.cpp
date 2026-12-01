@@ -44,7 +44,7 @@ namespace sw
         EpollStreamTransport();
         ~EpollStreamTransport() override;
 
-        [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override;
+        [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         void                   shutdown() override;
         [[nodiscard]] bool     listen( const NetAddress& bindAddress ) override;
         uint16                 getListenPort() const override;
@@ -133,7 +133,7 @@ namespace sw
             bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return isCurrentGenerationLocked( eventHandle ) && _loopIndex == loopIndex; }
 
             /** @brief 빈 슬롯을 fd @p fd 의 연결로 엽니다(잠금 안). */
-            void openLocked( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportConfig& settings )
+            void openLocked( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportDesc& settings )
             {
                 openStateLocked( remote, phase, settings );
                 _fd              = fd;
@@ -394,7 +394,7 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;
         vector<unique_ptr<EpollLoop>>        _listLoop;
         int32                                _loopCount{ 0 };
-        OnceInit<StreamTransportConfig>      _settings;          ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
+        OnceInit<StreamTransportDesc>        _settings;          ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
         OnceInit<IStreamHandler*>            _pHandler;          ///< 위와 같다.
         MonotonicNanoseconds                 _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
         int32                                _listenFd{ -1 };
@@ -761,7 +761,7 @@ namespace sw
         shutdown();
     }
 
-    bool EpollStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings )
+    bool EpollStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
         State& state = *_state;
         if ( pHandler == nullptr || state._bInitialized == SW_TRUE )

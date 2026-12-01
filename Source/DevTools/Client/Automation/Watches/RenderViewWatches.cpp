@@ -71,7 +71,7 @@ namespace sw
             return true;
         }
 
-        /** @brief 마지막 수집에서 자리(`RenderConfig::_maxExtraViewCount`)를 얻지 못해 빠진 추가 뷰 수입니다. 렌더러가 없는 실행에는 값이 없다. */
+        /** @brief 마지막 수집에서 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못해 빠진 추가 뷰 수입니다. 렌더러가 없는 실행에는 값이 없다. */
         [[nodiscard]] bool tryGetOverflowViewCount( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;

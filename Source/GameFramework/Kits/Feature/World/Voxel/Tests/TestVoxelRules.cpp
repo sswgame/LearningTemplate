@@ -10,7 +10,7 @@
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelBody.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelHotbar.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
-#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 
 using namespace sw;
@@ -123,9 +123,9 @@ namespace
     /** @brief 씬 데이터(`island.scene.xml`)와 같은 지형 설정입니다(코드에는 기본값이 없다 — 눈 · 광석은 테스트가 더한다). */
     struct VoxelTerrainTestUtil
     {
-        static VoxelTerrainSettings makeSettings()
+        static VoxelTerrainRules makeSettings()
         {
-            VoxelTerrainSettings settings;
+            VoxelTerrainRules settings;
             settings._seed            = 1337u;
             settings._baseHeight      = 18;
             settings._heightAmplitude = 18;
@@ -820,18 +820,18 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
     const VoxelBlockIndex bedrock = rig.addBlock( "bedrock", true, true );
     (void)rig.addBlock( "sand", true, true );
 
-    VoxelTerrainSettings settings = VoxelTerrainTestUtil::makeSettings();
-    settings._treeChance          = 0.0f;
-    const auto loadTerrain        = [&rig, &settings]( VoxelWorld& world )
+    VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
+    settings._treeChance       = 0.0f;
+    const auto loadTerrain     = [&rig, &settings]( VoxelWorld& world )
     {
         SW_REQUIRE_TRUE( world.initialize( 2, 2, rig._catalog ) );
-        world.setChunkGenerator( VoxelTerrainSettings::makeChunkGenerator( settings ) );
+        world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
         SW_REQUIRE_EQUAL( uint32( 4 ), world.updateResidency( 0, 0, 1, 4 ) );
     };
     VoxelWorld world;
     loadTerrain( world );
     vector<VoxelBlockIndex>  listBlock;
-    const VoxelTerrainReport report = VoxelTerrainSettings::fillChunk( world, settings, 0, 0, listBlock );
+    const VoxelTerrainReport report = VoxelTerrainRules::fillChunk( world, settings, 0, 0, listBlock );
     SW_EXPECT_TRUE( report._minHeight <= report._maxHeight );
     SW_EXPECT_EQUAL( uint32( 0 ), report._treeCount );
     SW_EXPECT_TRUE( listBlock == world.findChunk( 0, 0 )->_listBlock ); // 생성 훅이 낸 청크와 같다
@@ -840,7 +840,7 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
     SW_EXPECT_TRUE( world.countBlocks( dirt ) > 0 );
     SW_EXPECT_EQUAL( uint32( 0 ), world.getStoredChunkCount() ); // 생성한 청크는 바뀐 청크가 아니다
 
-    const int32 surface = VoxelTerrainSettings::computeSurfaceHeight( 3, 3, settings );
+    const int32 surface = VoxelTerrainRules::computeSurfaceHeight( 3, 3, settings );
     SW_EXPECT_TRUE( report._minHeight <= surface && surface <= report._maxHeight );
     SW_EXPECT_TRUE( world.findTopSolidY( 3, 3 ) == surface ); // 나무가 없으면 맨 위 단단한 블록이 지면이다
 
@@ -863,10 +863,10 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
     const VoxelBlockIndex leaves = rig.addBlock( "leaves", true, false );
     (void)rig.addBlock( "grass", true, true );
     (void)rig.addBlock( "dirt", true, true );
-    VoxelTerrainSettings settings = VoxelTerrainTestUtil::makeSettings();
-    settings._treeChance          = 0.3f;
-    settings._waterLevel          = 0; // 물 · 모래가 없어 모든 기둥이 풀이다
-    settings._heightAmplitude     = 0;
+    VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
+    settings._treeChance       = 0.3f;
+    settings._waterLevel       = 0; // 물 · 모래가 없어 모든 기둥이 풀이다
+    settings._heightAmplitude  = 0;
     VoxelWorld world;
     SW_REQUIRE_TRUE( world.initialize( 2, 1, rig._catalog ) );
     // 경계(x = 15 | 16)에 맞닿은 두 기둥: 한쪽에 줄기가 있으면 맞은편 같은 높이는 잎이다(잎 덩어리 반경 안). 경계에 나무가 서는 씨앗이 나올 때까지 씨앗을 바꿔 본다.
@@ -876,8 +876,8 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
         settings._seed = seed;
         vector<VoxelBlockIndex> listLeft;
         vector<VoxelBlockIndex> listRight;
-        (void)VoxelTerrainSettings::fillChunk( world, settings, 0, 0, listLeft );
-        (void)VoxelTerrainSettings::fillChunk( world, settings, 1, 0, listRight );
+        (void)VoxelTerrainRules::fillChunk( world, settings, 0, 0, listLeft );
+        (void)VoxelTerrainRules::fillChunk( world, settings, 1, 0, listRight );
         for ( int32 z = 0; z < kVoxelChunkSize; ++z )
         {
             for ( int32 y = settings._baseHeight + 4; y < kVoxelChunkHeight; ++y ) // 줄기 맨 위 아래 두 칸까지가 잎 높이다
@@ -909,16 +909,16 @@ SW_TEST_CASE( VoxelTerrainTest, DecorationsFollowSeed )
     {
         VoxelWorld world;
         SW_EXPECT_TRUE( world.initialize( 2, 2, fixture._catalog ) );
-        VoxelTerrainSettings settings = VoxelTerrainTestUtil::makeSettings();
-        settings._seed                = seed;
-        settings._treeChance          = 0.0f;
-        settings._heightAmplitude     = 0; // 평지 — 지면은 씨앗과 무관해 광석 자리만 씨앗을 따르는지 본다
+        VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
+        settings._seed             = seed;
+        settings._treeChance       = 0.0f;
+        settings._heightAmplitude  = 0; // 평지 — 지면은 씨앗과 무관해 광석 자리만 씨앗을 따르는지 본다
         VoxelOreLayer ore;
         ore._block     = CatalogKey<VoxelBlockDef>{ hashed_string( "coal" ) };
         ore._chance    = 0.05f;
         ore._maxHeight = kVoxelChunkHeight;
         settings._listOreLayer.push_back( ore );
-        world.setChunkGenerator( VoxelTerrainSettings::makeChunkGenerator( settings ) );
+        world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
         (void)world.updateResidency( 0, 0, 1, 4 );
         uint64 digest = 14695981039346656037ull;
         int32  count  = 0;

@@ -67,7 +67,7 @@ SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
     vector<int32>      listOrder;
     const Subscription renderer = window.bindLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
     { listOrder.push_back( 0 ); } ) );
-    const Subscription listener = window.addLifecycleListener( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
+    const Subscription listener = window.registerLifecycleListener( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
     { listOrder.push_back( 1 ); } ) );
 
     window.notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );

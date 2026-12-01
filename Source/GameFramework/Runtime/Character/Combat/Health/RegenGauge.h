@@ -30,7 +30,7 @@ namespace sw
      *          탈진 문턱과 과열 복귀 수준이 `_max` 이하여야 한다는 관계도 `Max = "_max"` 로 선언한다.
      */
     REFLECT()
-    struct SW_GF_API RegenGaugeSettings
+    struct SW_GF_API RegenGaugeRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001 )
@@ -71,14 +71,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 기본 설정(`RegenGaugeSettings{}`, 범위 안)으로 가득 찬 상태입니다. 다른 설정은 `initialize` 로 줍니다. */
+        /** @brief 기본 설정(`RegenGaugeRules{}`, 범위 안)으로 가득 찬 상태입니다. 다른 설정은 `initialize` 로 줍니다. */
         RegenGauge();
 
         /**
          * @brief 설정을 두고 가득 찬(과열형은 식은) 상태로 시작합니다. 최대치 보너스는 0, 회복 배율은 1 로 둡니다.
          * @details 범위 밖 값(`_max` 를 넘는 탈진 문턱 · 과열 복귀 수준 포함)은 오류를 남기고 거절하며 false 를 반환한다. 거절하면 상태는 그대로이다. 값을 조용히 맞추지 않는다.
          */
-        [[nodiscard]] bool initialize( const RegenGaugeSettings& settings );
+        [[nodiscard]] bool initialize( const RegenGaugeRules& settings );
         /** @brief 지금 설정 그대로 처음 상태(가득 찬, 과열형은 식은)로 되돌립니다. 설정을 새로 받지 않으므로 실패하지 않습니다. */
         void reset();
 
@@ -111,10 +111,10 @@ namespace sw
         /** @brief 최대치 보너스를 둡니다. 스태미나 그릇이나 업그레이드가 씁니다. 보통형은 늘어난 만큼 함께 차고, 줄면 값을 새 최대로 자릅니다. */
         void setMaxBonus( float32 bonus );
 
-        const RegenGaugeSettings& getSettings() const { return _settings; }
-        float32                   getValue() const { return _value; }
-        float32                   getMax() const { return _settings._max + _maxBonus; }
-        float32                   getMaxBonus() const { return _maxBonus; }
+        const RegenGaugeRules& getSettings() const { return _settings; }
+        float32                getValue() const { return _value; }
+        float32                getMax() const { return _settings._max + _maxBonus; }
+        float32                getMaxBonus() const { return _maxBonus; }
         /** @brief 값을 최대로 나눈 비율입니다. 과열형은 열의 비율입니다. */
         float32 getRatio() const;
         /** @brief 보통형에서 바닥나 잠겼으면 true 입니다. */
@@ -132,12 +132,12 @@ namespace sw
 
     private:
         /** @brief 범위를 본 뒤의 설정으로 상태를 비웁니다(`initialize` 와 기본 생성자가 부른다). */
-        void applySettings( const RegenGaugeSettings& settings );
+        void applySettings( const RegenGaugeRules& settings );
         void markUsed();
         void releaseLockIfRecovered();
 
     private:
-        SW_TRANSIENT RegenGaugeSettings _settings;
+        SW_TRANSIENT RegenGaugeRules _settings;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _value;
         PROPERTY( RuntimeState )

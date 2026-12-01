@@ -76,7 +76,7 @@ namespace sw
          * @brief 이번 프레임의 메시 집합에 풀을 맞춥니다. 프레임마다 한 번 부릅니다(돌려받은 구간의 대기 번호가 이 호출 수입니다).
          * @details 순서가 아니라 집합을 봅니다. 배치 정렬이 바뀌어도 메시가 같으면 아무것도 올리지 않습니다. 항목의 키가 주소가 아니라
          *          내용 토큰(`Mesh::getContentID`)이라, 지워진 자리에 새 메시가 생기거나 정점이 바뀐 메시는 저절로 나간 메시 + 들어온 메시입니다.
-         *          예산(@p maxVertexCount — `RenderConfig::_meshPoolMaxVertices`, 인덱스는 그 `kIndicesPerVertex` 배)을 넘는 메시는 들어가지 못하고 `kInvalidBase` 를 받습니다.
+         *          예산(@p maxVertexCount — `RenderSettings::_meshPoolMaxVertices`, 인덱스는 그 `kIndicesPerVertex` 배)을 넘는 메시는 들어가지 못하고 `kInvalidBase` 를 받습니다.
          * @param listMesh 소유하지 않는 포인터들. 스냅샷 배치가 소유권을 보관하는 동안에만 유효합니다.
          * @return 어느 메시의 시작 오프셋이라도 바뀌었으면(들어옴, 나감, 다시 채움) true 입니다. 배치 테이블을 다시 올려야 합니다.
          */

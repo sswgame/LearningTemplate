@@ -14,7 +14,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 
 namespace sw
 {

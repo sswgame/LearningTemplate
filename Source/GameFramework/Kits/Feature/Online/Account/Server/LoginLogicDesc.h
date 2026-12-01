@@ -1,5 +1,5 @@
 /**
- * @file LoginLogicConfig.h
+ * @file LoginLogicDesc.h
  * @brief 계정 키트(서버)의 공통 타입입니다. 설정, 자격, 발급 결과, 이벤트와 암호 인터페이스(`ILoginCrypto` · `IPasswordHasher`)를 정의합니다. 와이어 타입(결과, 토큰, 티켓)은 공유 모듈 `GF_Account` 의 `AccountTypes.h` 에 있습니다.
  */
 #pragma once
@@ -27,7 +27,7 @@ namespace sw
 namespace sw
 {
     /** @brief 로그인 서비스 설정입니다. */
-    struct LoginLogicConfig : LoginPolicy
+    struct LoginLogicDesc : LoginPolicy
     {
         NetPasswordHashParams _passwordHashParams{};             ///< Argon2id 해시 파라미터이다. 기본값은 OWASP 권장(19 MiB, 2회, 1레인)이며, 바꾸면 다음 로그인에서 다시 해시한다
         int32                 _attemptBurst{ 10 };               ///< 연결(주소)마다 한꺼번에 할 수 있는 시도 횟수이다

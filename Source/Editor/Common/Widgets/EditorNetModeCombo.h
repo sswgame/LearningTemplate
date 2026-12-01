@@ -9,7 +9,7 @@
 
 namespace sw::editor
 {
-    struct EditorNetPlayOptions;
+    struct EditorNetPlayParams;
 
     /**
      * @struct EditorNetModeCombo
@@ -22,6 +22,6 @@ namespace sw::editor
          * @details 세션이 아니라 구성 값을 받는다 — Multiplayer 창은 ViewModel 이 모은 구성 사본을 고쳐 돌려주고(MVVM), 툴바는 세션의 구성을 그대로 준다.
          * @param pMark 드롭다운의 레이블입니다. 툴바와 Multiplayer 창이 함께 보이면 같은 레이블이 두 자리에 남으므로 자리마다 다르다.
          */
-        static bool draw( EditorNetPlayOptions& inoutPlayOptions, bool bLocked, const utf8* pMark );
+        static bool draw( EditorNetPlayParams& inoutPlayOptions, bool bLocked, const utf8* pMark );
     };
 } // namespace sw::editor

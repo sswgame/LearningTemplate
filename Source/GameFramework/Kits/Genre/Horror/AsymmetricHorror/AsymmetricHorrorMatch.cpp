@@ -83,7 +83,7 @@ namespace sw
     {
     }
 
-    bool AsymmetricHorrorMatch::initialize( const AsymmetricHorrorMatchSettings& settings, const AsymmetricHorrorRulesCatalog& catalog )
+    bool AsymmetricHorrorMatch::initialize( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -104,7 +104,7 @@ namespace sw
         _listLocker.clear();
         _listLockerOccupant.clear();
         _eventBuffer.clear();
-        _match.initialize( MatchSettings{} );
+        _match.initialize( MatchRules{} );
         _timer = FixedStepTimer( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _collapseRemaining.clear();
         _completedGeneratorCount = 0;
@@ -136,7 +136,7 @@ namespace sw
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         const int32                  index = static_cast<int32>( _listSurvivor.size() );
 
-        HealthSettings healthMachine;
+        HealthRules healthMachine;
         healthMachine._maxHealth                      = 2.0f;
         healthMachine._bDownedEnabled                 = SW_TRUE;
         healthMachine._downedHealth                   = rules._bleedoutTimeSeconds.toSecondsFloat32();
@@ -145,7 +145,7 @@ namespace sw
         healthMachine._invulnerableAfterReviveSeconds = Duration::zero();
         healthMachine._bDamageInterruptsRevive        = SW_FALSE;
 
-        InteractionConfig heal;
+        InteractionDesc heal;
         heal._durationSeconds           = rules._heal._timeSeconds;
         heal._listParticipantScale      = rules._heal._listScale;
         heal._gradeBonus                = rules._skillCheck._bonus;
@@ -218,7 +218,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        InteractionConfig            config;
+        InteractionDesc              config;
         config._durationSeconds = rules._endgame._gateTimeSeconds;
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
@@ -241,7 +241,7 @@ namespace sw
         const bool bCannotStart = _bStarted == SW_TRUE || _pCatalog == nullptr || _killer._pDef == nullptr;
         if ( bCannotStart )
             return;
-        _match.initialize( makeMatchSettings() );
+        _match.initialize( makeMatchRules() );
         _survivorTeam = _match.addTeam( hashed_string( "Survivors" ) );
         _killerTeam   = _match.addTeam( hashed_string( "Killer" ) );
         for ( AsymmetricHorrorSurvivor& survivor : _listSurvivor )
@@ -1116,7 +1116,7 @@ namespace sw
     bool AsymmetricHorrorMatch::configureGenerator( int32 generator, bool bRegressing )
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        InteractionConfig            config;
+        InteractionDesc              config;
         config._durationSeconds           = rules._generator._timeSeconds;
         config._listParticipantScale      = rules._generator._listScale;
         config._gradeBonus                = rules._skillCheck._bonus;
@@ -1234,7 +1234,7 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            _match.initialize( bStarted == SW_TRUE ? makeMatchSettings() : MatchSettings{} );
+            _match.initialize( bStarted == SW_TRUE ? makeMatchRules() : MatchRules{} );
         }
         io.value( _match );
         io.value( _collapseRemaining ); // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
@@ -1431,9 +1431,9 @@ namespace sw
         return true;
     }
 
-    MatchSettings AsymmetricHorrorMatch::makeMatchSettings() const
+    MatchRules AsymmetricHorrorMatch::makeMatchRules() const
     {
-        MatchSettings settings;
+        MatchRules settings;
         settings._bRespawn = SW_FALSE;
         return settings;
     }

@@ -20,7 +20,7 @@
  *          연동은 이름과 외부 주체 레코드를 "없어야 함" 조건으로 넣는다. 이미 다른 계정의 것이면 `AlreadyLinked` 이며, 계정을 자동으로 합치지 않는 것은 사용자가 정한 정책이다.
  *
  *          느린 비밀번호 해시는 여기서 돌지 않는다(감사 O-3) — 이 객체는 `IPasswordHasher` 를 받지 않는다. 비밀번호 로그인은 세 단계다: 읽기(`readLoginChallenge`, 저장소) →
- *          해시(`PasswordHashQueue`, 작업 풀) → 커밋(`commitLogin`, 저장소). 가입 · 연동은 해시(새 솔트) → 커밋 두 단계이고 해시를 마친 값(`PasswordHashRecord`)을 받는다.
+ *          해시(`PasswordHashQueue`, 작업 풀) → 커밋(`passwordLogin`, 저장소). 가입 · 연동은 해시(새 솔트) → 커밋 두 단계이고 해시를 마친 값(`PasswordHashRecord`)을 받는다.
  *          읽기와 커밋 사이가 벌어져도 낙관적 버전 조건이 정합성을 지킨다 — 커밋이 다시 읽은 솔트 · 매개변수가 해시한 것과 같으면 계산한 해시를 그대로 쓰고, 다르면 해시 단계로 돌아간다.
  */
 #pragma once
@@ -30,7 +30,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginAccountRecord.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 커밋이 "그사이 비밀번호 · 매개변수가 바뀌었다"(`outbHashStale`)고 할 때 읽기 단계부터 다시 하는 상한입니다. 넘으면 `kUnavailable` 이다. */
         static constexpr int32 kMaxHashRestartCount = 4;
 
-        LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& ticketAuthority,
+        LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& ticketAuthority,
                          LoginStoreResult& outResult );
 
         /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다. */
@@ -142,7 +142,7 @@ namespace sw
         /** @brief 새 비밀번호를 받는 요청(가입 · 연동)의 이름 · 비밀번호 형식을 봅니다. 해시를 맡기기 전에 서비스 스레드가 부른다(형식 밖 입력에 해시를 치르지 않는다). */
         static LoginServiceResult validateNewCredential( const LoginCredential& credential );
         /**
-         * @brief 비밀번호 로그인의 읽기 단계입니다. Ok 면 @p outChallenge 를 해시하고 `commitLogin` 으로 넘긴다(없는 이름도 Ok 다). 다른 값(잠금 · 저장소 문제)이면 그것이 답이다.
+         * @brief 비밀번호 로그인의 읽기 단계입니다. Ok 면 @p outChallenge 를 해시하고 `passwordLogin` 으로 넘긴다(없는 이름도 Ok 다). 다른 값(잠금 · 저장소 문제)이면 그것이 답이다.
          * @details 매개변수가 바뀐 계정이면 `_bRehash` 를 켠다. 잠금은 커밋 단계도 다시 본다.
          */
         LoginServiceResult readLoginChallenge( string_view loginName, UnixMilliseconds now, PasswordHashChallenge& outChallenge, LoginGrant& outGrant );
@@ -150,7 +150,7 @@ namespace sw
          * @brief 비밀번호 로그인의 커밋 단계입니다. 다시 읽은 계정의 솔트 · 매개변수가 문제와 같으면 @p hashResult 의 해시로 확인하고 세션을 엽니다(Conflict 면 다시 읽는다).
          * @param outbHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kStoreRetryLimit` 안에서).
          */
-        LoginServiceResult commitLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& outbHashStale );
+        LoginServiceResult passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& outbHashStale );
         /** @brief 장치 비밀로 들어옵니다. 그 장치의 게스트 계정이 없으면 만들고 `_bCreated` 를 켭니다. 비밀은 저장하지 않고 다이제스트만 저장합니다. */
         LoginServiceResult guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 제공자가 확인한 주체로 들어옵니다. 연결된 계정이 없으면 만들고 `_bCreated` 를 켜며, 표시 이름은 @p displayNameHint 에서 가져옵니다. */
@@ -217,7 +217,7 @@ namespace sw
     private:
         ServiceReadSetConnection    _connection; ///< 읽은 레코드(프로필 · 게스트 · 외부 연결)를 다음 커밋의 조건으로 붙인다 — 손으로 `requireVersion` 을 걸지 않는다
         ILoginCrypto&               _crypto;
-        const LoginLogicConfig&     _settings;
+        const LoginLogicDesc&       _settings;
         const LoginTicketAuthority& _ticketAuthority;
         LoginStoreResult&           _result;
     };

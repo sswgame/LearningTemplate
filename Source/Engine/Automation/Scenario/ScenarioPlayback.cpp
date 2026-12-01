@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    bool ScenarioPlayback::play( const AssetID& scenarioPath, const ScenarioPlayOptions& options )
+    bool ScenarioPlayback::play( const AssetID& scenarioPath, const ScenarioPlayParams& options )
     {
         if ( options._loopMode == LoopMode::PingPong )
         {

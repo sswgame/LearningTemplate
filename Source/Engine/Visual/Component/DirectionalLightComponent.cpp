@@ -439,7 +439,7 @@ namespace sw
         return projection;
     }
 
-    DirectionalShadowProjection DirectionalLightComponent::computeShadowProjectionForView( const float4x4& cameraViewProj, uint32 shadowMapResolution, const RenderConfig& renderConfig,
+    DirectionalShadowProjection DirectionalLightComponent::computeShadowProjectionForView( const float4x4& cameraViewProj, uint32 shadowMapResolution, const RenderSettings& renderConfig,
                                                                                            uint32 maxCascadeCount ) const
     {
         using Internal = DirectionalLightComponentInternal;

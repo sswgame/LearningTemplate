@@ -129,7 +129,7 @@ namespace sw
 
     private:
         vector<PartyRoundDef>                _listRound;
-        RoundSeriesSettings                  _seriesSettings; ///< 다음 `start` 가 시리즈에 넘길 순위 점수, 목표, 동점 규칙(서든 데스)이다
+        RoundSeriesRules                     _seriesSettings; ///< 다음 `start` 가 시리즈에 넘길 순위 점수, 목표, 동점 규칙(서든 데스)이다
         RoundSeries                          _series;
         NotificationBuffer<PartySeriesEvent> _eventBuffer;
     };

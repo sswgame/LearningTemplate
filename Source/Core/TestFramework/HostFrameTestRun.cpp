@@ -46,7 +46,7 @@ namespace sw::test
         }
 
         /** @brief 실행기 스레드 본체입니다. */
-        void run( TestRunOptions options )
+        void run( TestRunParams options )
         {
             options._frameDriver      = Delegate<bool( TestStep, const TestHostCall& )>( [this]( TestStep wait, const TestHostCall& call )
             { return handOff( wait, call ); } );
@@ -65,7 +65,7 @@ namespace sw::test
         }
     };
 
-    HostFrameTestRun::HostFrameTestRun( TestRunOptions options )
+    HostFrameTestRun::HostFrameTestRun( TestRunParams options )
         : _pState{ make_unique<State>() }
     {
         State* const pState = _pState.get();

@@ -546,7 +546,7 @@ namespace sw
     {
         // 주 창의 처리기 칸은 주인이 하나다 — 구독을 쥐고, 창(엔진 종료 때 파괴)이 먼저 사라지면 구독이 무효가 된다.
         _windowMessageSubscription   = _pWindow->bindCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &App::onWindowMessage, this ) );
-        _appLifecycleSubscription    = _pWindow->addLifecycleListener( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &App::onAppLifecycle, this ) );
+        _appLifecycleSubscription    = _pWindow->registerLifecycleListener( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &App::onAppLifecycle, this ) );
         _modalLoopUpdateSubscription = _pWindow->bindModalLoopUpdateCallback( SW_DELEGATE_METHOD( WindowModalLoopUpdateDelegate, &App::onWindowModalLoopUpdate, this ) );
 
         // 연결 대상이 프레임마다 바뀌지 않으므로 루프 안이 아니라 여기서 한 번만 연결한다.

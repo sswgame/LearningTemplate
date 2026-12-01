@@ -27,7 +27,7 @@ namespace
 
         void start( LoopbackStreamNetwork& network )
         {
-            StreamTransportConfig settings;
+            StreamTransportDesc settings;
             settings._ioThreadCount = 0;
             _transport              = network.createTransport();
             SW_REQUIRE_TRUE( _transport->initialize( this, settings ) );
@@ -51,16 +51,16 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     server.start( network );
     // 실제 클라이언트 컨텍스트다. 서버가 답하지 않아 핸드셰이크가 ClientHello 에서 멈춘다.
     INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
-    TLSContextConfig      tlsSettings;
+    TLSContextDesc        tlsSettings;
     string                privateKeyPem;
     tlsSettings._role = NetPeerRole::Client;
     SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
     expected<unique_ptr<ITLSContext>> tlsContext = security.createTLSContext( tlsSettings );
     SW_REQUIRE_TRUE( tlsContext.has_value() );
-    HTTP2Client           client{ clock };
-    StreamTransportConfig settings;
+    HTTP2Client         client{ clock };
+    StreamTransportDesc settings;
     settings._ioThreadCount = 0;
-    SW_REQUIRE_TRUE( client.initialize( network.createTransport(), settings, HTTPClientConfig{} ) );
+    SW_REQUIRE_TRUE( client.initialize( network.createTransport(), settings, HTTPClientDesc{} ) );
     client.registerTLSContext( "127.0.0.1", tlsContext.value().get() );
     const auto poll = [&client, &server]()
     {

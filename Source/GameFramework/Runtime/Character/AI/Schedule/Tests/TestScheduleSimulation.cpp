@@ -112,7 +112,7 @@ SW_TEST_CASE( ScheduleSimulationTest, SaveRestoreKeepsTheDay )
 {
     sw::ScheduleCatalog catalog;
     loadCatalog( catalog );
-    const sw::ScheduleSimulationSettings settings;
+    const sw::ScheduleSimulationRules settings;
 
     sw::ScheduleSimulation original;
     SW_REQUIRE_TRUE( original.initialize( catalog, settings, 6 * kHour ) );
@@ -142,8 +142,8 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
 {
     sw::ScheduleCatalog catalog;
     loadCatalog( catalog );
-    const sw::ScheduleSimulationSettings settings;
-    const sw::hashed_string              talk( "talk" );
+    const sw::ScheduleSimulationRules settings;
+    const sw::hashed_string           talk( "talk" );
 
     sw::ScheduleSimulation original;
     SW_REQUIRE_TRUE( original.initialize( catalog, settings, 6 * kHour ) );
@@ -173,7 +173,7 @@ SW_TEST_CASE( ScheduleSimulationTest, SameInputsGiveTheSameState )
 {
     sw::ScheduleCatalog catalog;
     loadCatalog( catalog );
-    const sw::ScheduleSimulationSettings settings;
+    const sw::ScheduleSimulationRules settings;
 
     sw::ScheduleSimulation first;
     sw::ScheduleSimulation second;
@@ -219,7 +219,7 @@ SW_TEST_CASE( ScheduleSimulationTest, NPCObjectIsFoundByItsComponentNotItsName )
     sw::ScheduleCatalog catalog;
     loadCatalog( catalog );
     sw::ScheduleSimulation schedule;
-    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationSettings{}, 6 * kHour ) );
+    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationRules{}, 6 * kHour ) );
 
     sw::GameObjectManager manager;
     sw::GameObject*       pVillager = manager.createGameObject( sw::hashed_string( "Villager.b" ) );
@@ -289,7 +289,7 @@ SW_TEST_CASE( ScheduleSimulationTest, SwappingTheLocatorReturnsReservationsToThe
     RecordingLocator       second( 100 );
     sw::ScheduleSimulation schedule;
     schedule.setActivityLocator( &first );
-    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationSettings{}, 6 * kHour ) );
+    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationRules{}, 6 * kHour ) );
     const uint32 heldID = first._nextID - 1;
 
     schedule.setActivityLocator( &second );
@@ -310,7 +310,7 @@ SW_TEST_CASE( ScheduleSimulationTest, CustomLocatorReservationsRoundTrip )
     RecordingLocator       locator( 1 );
     sw::ScheduleSimulation schedule;
     schedule.setActivityLocator( &locator );
-    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationSettings{}, 6 * kHour ) );
+    SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationRules{}, 6 * kHour ) );
 
     sw::ScheduleSaveState saved;
     schedule.fillSaveState( saved );

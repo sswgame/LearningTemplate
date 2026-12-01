@@ -81,9 +81,9 @@ namespace sw
         };
     } // namespace
 
-    MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePackConfig& packConfig, GameInstance& owner )
+    MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, GameInstance& owner )
         : _gameScope( gameScope )
-        , _packConfig( packConfig )
+        , _gamePack( packConfig )
         , _owner( owner )
         , _stack{}
         , _pActive{ nullptr }
@@ -147,7 +147,7 @@ namespace sw
         return true;
     }
 
-    string MinigameSubsystem::makeAssetPath( const GamePackConfig& packConfig, string_view name )
+    string MinigameSubsystem::makeAssetPath( const GamePack& packConfig, string_view name )
     {
         StringBuilder<constant::buffer::kMax256> relativeBuilder;
         relativeBuilder.appendFormat( "%#%#%#", kMinigameFolder, name, kMinigameSuffix );
@@ -158,7 +158,7 @@ namespace sw
     {
         outListName.clear();
         vector<AssetID> listAsset;
-        if ( AssetIO::collectAssets( AssetID{ _packConfig.resolve( kMinigameFolder ) }, kMinigameSuffix, listAsset ) == AssetFolderListing::Failed )
+        if ( AssetIO::collectAssets( AssetID{ _gamePack.resolve( kMinigameFolder ) }, kMinigameSuffix, listAsset ) == AssetFolderListing::Failed )
             return; // 까닭은 나열이 남겼다. 폴더가 없는 팩은 미니게임이 없다
         for ( const AssetID& assetID : listAsset )
         {
@@ -210,7 +210,7 @@ namespace sw
         return false;
     }
 
-    bool MinigameSubsystem::loadDefinitionFile( const GamePackConfig& packConfig, string_view name, MinigameDefinition& outDefinition )
+    bool MinigameSubsystem::loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition )
     {
         const string assetPath = makeAssetPath( packConfig, name );
         if ( MinigameDefinition::loadFromAsset( AssetID{ assetPath }, outDefinition ) == false )
@@ -228,9 +228,9 @@ namespace sw
 
     bool MinigameSubsystem::loadDefinition( string_view name, MinigameDefinition& outDefinition ) const
     {
-        if ( loadDefinitionFile( _packConfig, name, outDefinition ) == false )
+        if ( loadDefinitionFile( _gamePack, name, outDefinition ) == false )
             return false;
-        const string assetPath = makeAssetPath( _packConfig, name );
+        const string assetPath = makeAssetPath( _gamePack, name );
         // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
         if ( outDefinition.validate( game::getSubsystem<GameFeatureSubsystem>(), assetPath ) == false )
             return false;
@@ -242,7 +242,7 @@ namespace sw
     bool MinigameSubsystem::validateDepth( string_view name ) const
     {
         // 정책 값은 엔진 설정이다 — 없으면(0) 기본값으로 메우지 않고 진입을 거절한다.
-        const uint32 depthLimit = game::getSubsystem<const MinigameConfig>()._stackDepthLimit;
+        const uint32 depthLimit = game::getSubsystem<const MinigameSettings>()._stackDepthLimit;
         if ( depthLimit == 0 )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.DepthLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._stackDepthLimit must be > 0 (Config/Engine/EngineConfig.json)", name );
@@ -386,7 +386,7 @@ namespace sw
         Scene* const                       pScene      = MinigameSubsystem::findActivePlayScene();
         const SceneNetLinkSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         const bool                         bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
-        if ( bReplicated && game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds <= Duration::zero() )
+        if ( bReplicated && game::getSubsystem<const MinigameSettings>()._subLevelReadySeconds <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReadySeconds must be > 0 (Config/Engine/EngineConfig.json)", name );
             return false;
@@ -572,7 +572,7 @@ namespace sw
         SW_ASSERT( listFrame.empty() == false );
         if ( rejectIfLoadPending( "load" ) )
             return false;
-        const uint32 depthLimit = game::getSubsystem<const MinigameConfig>()._stackDepthLimit;
+        const uint32 depthLimit = game::getSubsystem<const MinigameSettings>()._stackDepthLimit;
         if ( listFrame.size() > depthLimit )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SavedDepthOverLimit", "The save was made %# minigames deep but the limit is %# (EngineConfig _minigame._stackDepthLimit) - it is not loaded",
@@ -858,7 +858,7 @@ namespace sw
         for ( const string& name : listName )
         {
             MinigameDefinition definition;
-            const bool         bSameMap = MinigameDefinition::loadFromAsset( AssetID{ makeAssetPath( _packConfig, name ) }, definition ) && definition._entry == MinigameEntry::SceneSwitch &&
+            const bool         bSameMap = MinigameDefinition::loadFromAsset( AssetID{ makeAssetPath( _gamePack, name ) }, definition ) && definition._entry == MinigameEntry::SceneSwitch &&
                                   definition.isMatch() == false && definition._map.isSet() && definition._map.get() == sceneID; // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
             if ( bSameMap == false )
                 continue;
@@ -955,7 +955,7 @@ namespace sw
     unique_ptr<GameFeatureScope> MinigameSubsystem::activate( const MinigameDefinition& definition, ActivationRole role )
     {
         InputSubsystem* const        pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        unique_ptr<GameFeatureScope> scope  = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _packConfig, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+        unique_ptr<GameFeatureScope> scope  = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                              definition._name, GameFeatureScope::CatalogRule::Declared, definition._listCatalog );
         if ( scope->activateFeatures( definition._listFeature ) == false )
             return nullptr;
@@ -1050,7 +1050,7 @@ namespace sw
                 _replicationServer.removeEntry( name );
         }
         const MonotonicNanoseconds now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
-        const MonotonicNanoseconds readyDeadline = now + game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds;
+        const MonotonicNanoseconds readyDeadline = now + game::getSubsystem<const MinigameSettings>()._subLevelReadySeconds;
         for ( const string& name : listName )
         {
             const MinigameNetEntry* const     pEntry    = VectorUtil::findBy<&MinigameNetEntry::_name>( _replicationServer.getEntries(), name );

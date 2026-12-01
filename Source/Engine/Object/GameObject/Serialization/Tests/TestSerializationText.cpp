@@ -44,7 +44,7 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
     SW_REQUIRE_NOT_NULL( pObject );
     pObject->addComponent<sw::SceneComponent>();
 
-    const sw::expected<sw::string> saved = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, sw::ObjectSaveOptions{ sw::SerializePurpose::Authoring } );
+    const sw::expected<sw::string> saved = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, sw::ObjectSaveParams{ sw::SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( saved.has_value() );
     sw::string state    = *saved;
     size_t     position = state.find( "\"SceneComponent\"" );
@@ -68,7 +68,7 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
  */
 SW_TEST_CASE( SerializationTextTest, TextSaveReturnsExpected )
 {
-    const sw::ObjectSaveOptions    options{ sw::SerializePurpose::Authoring };
+    const sw::ObjectSaveParams     options{ sw::SerializePurpose::Authoring };
     const sw::expected<sw::string> missing = sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::XML, options );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == sw::ErrorKind::InvalidArgument );

@@ -181,7 +181,7 @@ namespace sw
 
         /** @brief 스토어 이름을 반환합니다. `[0-9a-z_]` 형식이며 27자 이하이고 분개 범위 `rcpt.<이름>` 에 들어갑니다. */
         virtual const utf8* getStoreName() const = 0;
-        /** @brief 개발과 테스트 전용 제공자이면 true 입니다. 서명이 없으므로 DevOnline 단위가 없는 구성(배포)의 서비스가 거절합니다(`EconomyDevOptions`). */
+        /** @brief 개발과 테스트 전용 제공자이면 true 입니다. 서명이 없으므로 DevOnline 단위가 없는 구성(배포)의 서비스가 거절합니다(`EconomyDevExtension`). */
         virtual bool isDevelopmentOnly() const { return false; }
         /** @brief 이 제공자의 구매자 규칙입니다. 결과의 `_buyerRule` 과 같은 값이며, 서비스가 기동 때 필요한 포트가 있는지 확인합니다. */
         virtual const ReceiptBuyerRule& getBuyerRule() const = 0;

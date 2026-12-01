@@ -57,7 +57,7 @@ namespace sw
     {
     }
 
-    void JRPGBattle::initialize( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleSettings& settings, uint32 seed )
+    void JRPGBattle::initialize( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
     {
         _pCatalog = &catalog;
         _pJudge   = &judge;
@@ -248,7 +248,7 @@ namespace sw
         return MathUtil::clamp( chance, _settings._fleeChanceMin, _settings._fleeChanceMax );
     }
 
-    int32 JRPGBattle::computePhysicalDamage( const JRPGBattleSettings& settings, int32 attack, int32 defense, GameRandom& random )
+    int32 JRPGBattle::computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, GameRandom& random )
     {
         const int32 base = attack / 2 - defense / 4;
         if ( base < 1 )

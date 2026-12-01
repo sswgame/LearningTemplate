@@ -542,7 +542,7 @@ namespace sw
         {
             ObjectStateSerializer::writeIdentity( ObjectStateSerializer::captureIdentity( pObj ), outBytes );
             // 개수를 이미 앞에 적었으므로 하나라도 못 쓰면 개수와 본문이 어긋난다. 그래서 통째로 실패로 처리한다.
-            if ( ObjectStateSerializer::save( pObj, outBytes, ObjectSaveOptions{ purpose } ) == false )
+            if ( ObjectStateSerializer::save( pObj, outBytes, ObjectSaveParams{ purpose } ) == false )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.SceneObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pObj->getName().c_str() );
                 outBytes.clear();

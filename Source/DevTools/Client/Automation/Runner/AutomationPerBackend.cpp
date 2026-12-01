@@ -101,7 +101,7 @@ namespace sw
                 AbsolutePath    _reportPath{};
                 AbsolutePath    _runRoot{}; ///< 자식의 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`) — 죽이기 전 덤프도 여기 쓴다
                 ProcessCommand  _command{}; ///< 띄울 명령(슬롯이 비면 띄운다)
-                ProcessOptions  _options{}; ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
+                ProcessParams   _options{}; ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
                 Process         _process{};
                 thread          _flushThread{};
                 Deadline        _killDeadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
@@ -294,7 +294,7 @@ namespace sw
              * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/history_store.py` `read_parent_report`).
              * @details 백엔드마다 맡은 단계(`stages[]`: 경로 · 시나리오 이름, 이름을 못 읽었으면 경로)와 띄운 시각을 적어, 보고 없이 죽은 단계도 이름을 갖는다.
              */
-            static void writeReport( const AutomationPerBackendOptions& options, const AbsolutePath& reportPath, const vector<string>& listScenarioList,
+            static void writeReport( const AutomationPerBackendParams& options, const AbsolutePath& reportPath, const vector<string>& listScenarioList,
                                      const vector<std::pair<string, string>>& listStageName, const vector<unique_ptr<Child>>& listChild, const vector<string>& listRecordMismatch,
                                      const vector<string>& listFailureLine, int32 exitCode )
             {
@@ -433,7 +433,7 @@ namespace sw
         return listArgument;
     }
 
-    vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendOptions& options )
+    vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendParams& options )
     {
         using Internal = AutomationPerBackendInternal;
         vector<string> listScenarioList( options._listBackend.size() );
@@ -571,7 +571,7 @@ namespace sw
         return listMismatch;
     }
 
-    int32 AutomationPerBackend::run( const AutomationPerBackendOptions& options )
+    int32 AutomationPerBackend::run( const AutomationPerBackendParams& options )
     {
         using Internal            = AutomationPerBackendInternal;
         const string scenarioStem = getAutomationScenarioStem( options._scenarioPath ); // x.scenario.xml → x(스크립트의 `ScenarioDeclaration.stem` 과 같은 규칙)
@@ -587,7 +587,7 @@ namespace sw
             return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE );
         } );
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
-        AutomationPerBackendOptions assignOptions = options;
+        AutomationPerBackendParams assignOptions = options;
         if ( options._split != AutomationBackendSplit::None && assignOptions._splitOffset < 0 )
         {
             assignOptions._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, options._listBackend.size() ) ) );

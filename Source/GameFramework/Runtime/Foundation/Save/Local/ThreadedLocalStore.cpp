@@ -32,7 +32,7 @@ namespace sw
         return enqueueRequest( std::move( request ) );
     }
 
-    uint64 ThreadedLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options )
+    uint64 ThreadedLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options )
     {
         LocalStoreRequest request;
         request._bytes     = std::move( bytes );

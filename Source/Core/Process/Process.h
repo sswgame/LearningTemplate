@@ -91,10 +91,10 @@ namespace sw
     };
 
     /**
-     * @struct ProcessOptions
+     * @struct ProcessParams
      * @brief 프로세스 생성 옵션입니다.
      */
-    struct ProcessOptions
+    struct ProcessParams
     {
         string _workingFolder{};
         bool   _bCreateWindow{ false };
@@ -147,7 +147,7 @@ namespace sw
         /** @brief 빈 프로세스 핸들로 만듭니다. */
         Process();
         /**
-         * @brief 파이프를 닫고 자식을 거둔 뒤 자원을 정리합니다. 아직 돌면 `ProcessOptions::_releaseMode` 대로 기다리거나 죽인 뒤 거둡니다.
+         * @brief 파이프를 닫고 자식을 거둔 뒤 자원을 정리합니다. 아직 돌면 `ProcessParams::_releaseMode` 대로 기다리거나 죽인 뒤 거둡니다.
          * @details 예전에는 도는 자식을 분리했다 — POSIX 에서는 그 자식이 나중에 끝나면 이 프로세스(에디터 · 서버)가 끝날 때까지 좀비로 남았다.
          *          기다리지 않을 실행은 `launchDetached` 를 쓴다. 파이프를 먼저 닫으므로 출력에 막힌 자식은 EPIPE 로 끝난다.
          */
@@ -165,7 +165,7 @@ namespace sw
          * @param options 작업 디렉터리 등 프로세스 옵션
          * @return 프로세스를 만들었으면 true. 실행 파일이 비었거나 찾지 못하면 false 입니다(POSIX 도 셸의 127 이 아니라 여기서 진다).
          */
-        bool launch( const ProcessCommand& command, const ProcessOptions& options = {} );
+        bool launch( const ProcessCommand& command, const ProcessParams& options = {} );
 
         /**
          * @brief 파이프에서 다음 출력 한 줄을 읽습니다.
@@ -254,7 +254,7 @@ namespace sw
          * @return 띄웠으면 그 프로세스의 종료 코드, 띄우지 못했으면(실행 파일 없음 · 빈 명령) 명령줄이 대상인 오류입니다.
          *         예전에는 띄우기 실패도 종료 코드 -1 이라 -1 로 끝난 프로세스와 갈리지 않았고, 부르는 쪽마다 -1 을 따로 비교했다.
          */
-        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const ProcessOptions& options = {}, const ProcessOutputDelegate& onOutput = {} );
+        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const ProcessParams& options = {}, const ProcessOutputDelegate& onOutput = {} );
 
         /**
          * @brief 출력을 받지 않고 기다리지도 않고 프로세스를 띄웁니다. 띄웠으면 true 입니다(종료 코드는 볼 수 없습니다).
@@ -265,7 +265,7 @@ namespace sw
          *          좀비를 남기지 않습니다).
          * @return 띄운 프로세스의 id 입니다(`waitForDetachedExit` 로 끝을 기다릴 수 있다). 띄우지 못했으면 없음이고 이유는 로그로 남겼다.
          */
-        static optional<DetachedProcessID> launchDetached( const ProcessCommand& command, const ProcessOptions& options = {} );
+        static optional<DetachedProcessID> launchDetached( const ProcessCommand& command, const ProcessParams& options = {} );
         /**
          * @brief 분리 실행한 프로세스 @p id 가 끝날 때까지 많아야 @p timeoutMilliseconds 기다립니다. 끝났거나 이미 없으면 true 입니다.
          * @details 핸들을 들지 않은 실행이라 id 로 찾는다. 끝난 뒤 같은 id 를 다른 프로세스가 받으면 그것을 기다릴 수 있다(짧게 기다리는 테스트 · 도구만 쓴다).
@@ -378,7 +378,7 @@ namespace sw
         atomic<int32>      _processID;
         ProcessReleaseMode _releaseMode;      ///< 아직 도는 자식을 놓을 때 할 일(`launch` 의 옵션)
         bool               _bNewProcessGroup; ///< `requestStop` 이 보낼 수 있는 자식인가(Windows) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessOptions::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(이동 생성이 칸마다 옮긴다)
+        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(이동 생성이 칸마다 옮긴다)
     };
 } // namespace sw
 

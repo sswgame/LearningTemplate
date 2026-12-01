@@ -2304,7 +2304,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
     request._path  = "engine/pipeline/deferredpipeline.xml";
     request._asset = make_shared<const RenderPipelineAsset>();
     FrameRenderer renderer;
-    SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) ); // 장치가 없다
+    SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingSettings{} ) ); // 장치가 없다
     SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
     SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
 }

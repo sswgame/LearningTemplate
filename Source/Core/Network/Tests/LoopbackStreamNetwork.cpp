@@ -100,7 +100,7 @@ namespace sw
 
             ~LoopbackStreamTransport() override { shutdown(); }
 
-            [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override
+            [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override
             {
                 if ( pHandler == nullptr || settings._ioThreadCount != 0 )
                 {
@@ -180,7 +180,7 @@ namespace sw
                 link._arrHandle[1]                      = peerHandle;
                 for ( int32 side = 0; side < 2; ++side )
                 {
-                    const StreamTransportConfig& sideSettings = link._arrSide[side]->_settings.get();
+                    const StreamTransportDesc& sideSettings = link._arrSide[side]->_settings.get();
                     link._arrQueue[side].configure( sideSettings._sendHighWatermarkBytes, sideSettings._sendLowWatermarkBytes, sideSettings._maxQueuedSendBytes );
                 }
                 *_slotTable.get( handle )            = LoopbackHandleSlot{ linkIndex, 0 };
@@ -434,7 +434,7 @@ namespace sw
             SlotHandleTable<LoopbackHandleSlot, SlotTableSync::External> _slotTable;    ///< 이 전송 쪽 연결(칸 번호 + 세대) — 망 잠금이 지킨다
             vector<LoopbackEvent>                                        _listPending;  ///< 망 잠금 안에서 쌓인 사건
             vector<LoopbackEvent>                                        _listDispatch; ///< pollIO 스레드 전용 — 잠금 밖에서 넘긴다
-            OnceInit<StreamTransportConfig>                              _settings;     ///< initialize 가 한 번 정한다 — 저쪽 전송이 망 잠금 아래에서 읽는다.
+            OnceInit<StreamTransportDesc>                                _settings;     ///< initialize 가 한 번 정한다 — 저쪽 전송이 망 잠금 아래에서 읽는다.
             StreamTransportStats                                         _stats;
             LoopbackNetworkState* const                                  _pState; ///< 생성자에서 받는다(망이 전송보다 오래 산다).
             OnceInit<IStreamHandler*>                                    _pHandler;

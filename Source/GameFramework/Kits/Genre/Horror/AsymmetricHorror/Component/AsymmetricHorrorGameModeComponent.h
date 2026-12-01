@@ -83,7 +83,7 @@ namespace sw
 
     private:
         /** @brief 씬 데이터로 판의 설정을 만듭니다. */
-        AsymmetricHorrorMatchSettings makeSettings() const;
+        AsymmetricHorrorMatchRules makeSettings() const;
         /** @brief 생존자 하나의 명령을 판에 적용합니다. */
         void applyCommand( int32 survivor, const AsymmetricHorrorCommand& command, float32 deltaTime );
         /** @brief 쓰기 누름 — 곁에서 할 수 있는 첫 일을 합니다. 할 일이 없으면 아무것도 하지 않습니다. */
@@ -104,7 +104,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Stage" )
         AsymmetricHorrorStage _stage;
         PROPERTY( Category = "Bot", DisplayName = "Bot" )
-        AsymmetricHorrorBotSettings _botSettings;
+        AsymmetricHorrorBotRules _botSettings;
         PROPERTY( Category = "Result", DisplayName = "Escape Reward", Tooltip = "Money the base game gets per escaped survivor", Min = 0 )
         int32 _escapeReward;
         PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventKind Sounds", Tooltip = "Sound event per AsymmetricHorrorEventKind; an empty value is silent (every key must be written)" )

@@ -164,7 +164,7 @@ namespace sw
         /**
          * @brief 이번 프레임에 모프할 메시 목록을 받아 풀을 맞춥니다(스킨드 메시 없음). 프레임마다 한 번 부릅니다.
          * @details 목록이 지난 프레임과 같으면 아무것도 하지 않는다. 바뀌면 들어온 메시의 레스트만 올린다.
-         *          예산(@p maxVertexCount, `RenderConfig::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
+         *          예산(@p maxVertexCount, `RenderSettings::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
          *          언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
          * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
          */
@@ -368,7 +368,7 @@ namespace sw
         vector<float4> _listScratchPaletteRow;
         uint32         _vertexCount{ 0 };
         uint32         _skinVertexBase{ 0 };
-        uint32         _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderConfig::_meshDeformPoolMaxVertices`)
+        uint32         _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderSettings::_meshDeformPoolMaxVertices`)
         uint32         _skinBoneCount{ 0 };
         uint32         _skinSourceVertexCount{ 0 };
         uint32         _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)

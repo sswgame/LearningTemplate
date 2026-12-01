@@ -183,8 +183,8 @@
 	<Field owner="RTSCommanderUnits" field="_supplyID" tag="RTSUnitDef"/>
 	<Field owner="RTSCommanderUnits" field="_productionID" tag="RTSUnitDef"/>
 	<Field owner="RTSCommanderUnits" field="_armyUnitID" tag="RTSUnitDef"/>
-	<Struct owner="SkirmishGameModeComponent" field="_matchSettings" type="SkirmishMatchSettings"/>
-	<Struct owner="SkirmishMatchSettings" field="_units" type="RTSCommanderUnits"/>
+	<Struct owner="SkirmishGameModeComponent" field="_matchSettings" type="SkirmishMatchRules"/>
+	<Struct owner="SkirmishMatchRules" field="_units" type="RTSCommanderUnits"/>
 	<Field owner="SkirmishUnitPlacement" field="_unitID" tag="RTSUnitDef"/>
 	<Derived type="LockstepSkirmishGameModeComponent" base="SkirmishGameModeComponent"/>
 	<CatalogKey tag="CityBuildingDef" catalog="CityCatalog" entry="Building"/>
@@ -222,17 +222,17 @@
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
 	<CatalogKey tag="VoxelBlockDef" catalog="VoxelBlockCatalog" entry="Block"/>
-	<Field owner="VoxelTerrainSettings" field="_grassBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_dirtBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_stoneBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_sandBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_waterBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_bedrockBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_logBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_leavesBlock" tag="VoxelBlockDef"/>
-	<Field owner="VoxelTerrainSettings" field="_snowBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_grassBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_dirtBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_stoneBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_sandBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_waterBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_bedrockBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_logBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_leavesBlock" tag="VoxelBlockDef"/>
+	<Field owner="VoxelTerrainRules" field="_snowBlock" tag="VoxelBlockDef"/>
 	<Field owner="VoxelOreLayer" field="_block" tag="VoxelBlockDef"/>
-	<Struct owner="VoxelGameModeComponent" field="_terrain" type="VoxelTerrainSettings"/>
+	<Struct owner="VoxelGameModeComponent" field="_terrain" type="VoxelTerrainRules"/>
 	<Field owner="VoxelPlayerComponent" field="_waterBlock" tag="VoxelBlockDef"/>
 	<Field owner="VoxelPlayerComponent" field="_listStartBlock" tag="VoxelBlockDef"/>
 	<CatalogKey tag="CharacterAppearanceDef" catalog="CharacterAppearanceCatalog" entry="CharacterAppearance"/>

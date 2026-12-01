@@ -34,7 +34,7 @@ namespace sw
         OnlineLocalServer( const OnlineLocalServer& )            = delete;
         OnlineLocalServer& operator=( const OnlineLocalServer& ) = delete;
 
-        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeConfig settings, UnixMilliseconds now ) { return _runtime.initialize( std::move( settings ), now ); }
+        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now ) { return _runtime.initialize( std::move( settings ), now ); }
 
         uint16        getListenPort() const override { return _runtime.getListenPort(); }
         void          update( UnixMilliseconds now ) override { _runtime.update( now ); }
@@ -52,10 +52,10 @@ namespace sw
 
         expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds now ) override
         {
-            const string              serverPath{ serverConfigPath };
-            const string              onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
-            ServerConfig              serverConfig;
-            OnlineServerRuntimeConfig settings;
+            const string            serverPath{ serverConfigPath };
+            const string            onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
+            ServerConfig            serverConfig;
+            OnlineServerRuntimeDesc settings;
             if ( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( serverPath ) ) != ReadResult::Read ||
                  ConfigSubsystem::readConfigFile( settings._config, ConfigSubsystem::resolveConfigPath( onlinePath ) ) != ReadResult::Read )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the server config or its online config could not be read", serverPath } );

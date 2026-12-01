@@ -104,9 +104,9 @@ namespace sw
                 return params._bShardsSharePort ? 1 : params._shardCount;
             }
             /** @brief 스트림 전송의 설정입니다. */
-            static StreamTransportConfig makeStreamConfig( const GameNetSessionParams& params )
+            static StreamTransportDesc makeStreamConfig( const GameNetSessionParams& params )
             {
-                StreamTransportConfig settings;
+                StreamTransportDesc settings;
                 settings._maxConnections = params._hostSettings._maxConnections * kStreamConnectionsPerSlot;
                 // 보낼 줄이 차면 데이터그램을 버린다(UDP 와 같다) — 연결 하나가 1 초 남짓의 송신 상한까지만 쌓는다.
                 settings._maxQueuedSendBytes     = MathUtil::max( params._hostSettings._maxBytesPerSecond, kNetMaxPacketSize );
@@ -152,20 +152,20 @@ namespace sw
         };
 
         /**
-         * @struct GameNetDevOptions
+         * @struct GameNetDevExtension
          * @brief 게임 포트의 개발 대체물 — 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 여는 허용입니다(`DevOnlineExtension.h`).
          * @details 값이 걸려 있지 않은 구성(배포)은 평문 공개 포트를 거절한다(`makeServerParams`). 구성 이름으로 묻지 않고 등록으로 묻는다 — 다른 개발 대체물과 같은 길이다.
          */
-        struct GameNetDevOptions
+        struct GameNetDevExtension
         {
-            static RegistrationSlot<const GameNetDevOptions>& getDevOnline();
+            static RegistrationSlot<const GameNetDevExtension>& getDevOnline();
         };
 
-        constexpr GameNetDevOptions kGameNetDevOptions{};
+        constexpr GameNetDevExtension kGameNetDevExtension{};
     } // namespace
 
-    SW_DEFINE_DEV_ONLINE_EXTENSION( GameNetDevOptions, "a plaintext game port outside loopback (_bGameConnectTicket off)" )
-    SW_REGISTER_DEV_ONLINE_EXTENSION( GameNetDevOptions, kGameNetDevOptions );
+    SW_DEFINE_DEV_ONLINE_EXTENSION( GameNetDevExtension, "a plaintext game port outside loopback (_bGameConnectTicket off)" )
+    SW_REGISTER_DEV_ONLINE_EXTENSION( GameNetDevExtension, kGameNetDevExtension );
 
     /**
      * @brief 합성 대조가 어긋난 뒤 끊기 전에 기다리는 시간(초)입니다.
@@ -348,9 +348,9 @@ namespace sw
             outParams._hostSettings._security._pProvider      = pProvider;
             outParams._hostSettings._security._pAuthenticator = &_connectSecurity;
         }
-        // U4: 개발 허용(`GameNetDevOptions`)이 없는 서버(배포)는 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 열지 않는다. 공개 포트는 접속 티켓(암호화 + 세션 비밀 결속)이 있어야 한다.
+        // U4: 개발 허용(`GameNetDevExtension`)이 없는 서버(배포)는 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 열지 않는다. 공개 포트는 접속 티켓(암호화 + 세션 비밀 결속)이 있어야 한다.
         // 언리얼 · 유니티 NGO 는 평문이 기본이고 암호화가 선택이다 — 여기서는 기본을 닫고 LAN 파티 같은 평문 운영은 루프백 · 개발 빌드로만 남긴다.
-        const bool bPlainPublicPort = DevOnlineExtension<GameNetDevOptions>::isRegistered() == false && outParams._hostSettings._security._mode == NetSecurityMode::LanUnsecured && outParams._bLoopbackOnly == false;
+        const bool bPlainPublicPort = DevOnlineExtension<GameNetDevExtension>::isRegistered() == false && outParams._hostSettings._security._mode == NetSecurityMode::LanUnsecured && outParams._bLoopbackOnly == false;
         if ( bPlainPublicPort )
         {
             SW_LOG_ERROR_ID( "GameNetSessionSubsystem.ShippingServerOpensNon", "A shipping server opens a non-loopback game port only with _bGameConnectTicket (encrypted, session-bound) - the game port stays closed" );
@@ -474,8 +474,8 @@ namespace sw
         {
             _listenPort = _listShard.front()->_transport->getLocalAddress()._port;
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
-            const NetSecurityConfig& security = params._hostSettings._security;
-            _bTicketBound                     = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
+            const NetSecurityDesc& security = params._hostSettings._security;
+            _bTicketBound                   = security._mode == NetSecurityMode::Encrypted && security._pAuthenticator != nullptr ? SW_TRUE : SW_FALSE;
             for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
             {
                 _listShard[static_cast<size_t>( shardIndex )]->_metrics = registerShardMetrics( shardIndex );

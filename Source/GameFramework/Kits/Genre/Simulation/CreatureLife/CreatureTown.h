@@ -290,7 +290,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listOpenRequest; ///< 이 마을이 받은 부탁 중 아직 끝나지 않은 것이다(퀘스트 id)
         SW_TRANSIENT NotificationBuffer<CreatureTownEvent> _eventBuffer;
-        SW_TRANSIENT CreatureTownSettings                  _settings;
+        SW_TRANSIENT CreatureTownRules                     _settings;
         const CreatureLifeCatalog*                         _pCatalog;
         ReputationState*                                   _pReputation; ///< 빌린 평판이다(호감도 — `initialize` 뒤 늘 있다)
         QuestLog*                                          _pQuestLog;   ///< 빌린 부탁 일지(`initialize` 뒤 늘 있다)

@@ -263,7 +263,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     const sw::AbsolutePath markerPath  = sw::test::makeScratchPath( "detached_marker.txt" );
     const sw::AbsolutePath releasePath = sw::test::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
-    sw::ProcessOptions options;
+    sw::ProcessParams options;
     options._workingFolder = sw::PathText::getFolderPart( markerPath.str() );
     // 놓아 주기를 1 초 간격으로 10 번 본다(케이스 시한 30 초 안) — 그 안에 오지 않으면 timeout(분리 실행이 기다렸다는 뜻).
 #if defined( SW_PLATFORM_WINDOWS )
@@ -298,7 +298,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
  */
 SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
 {
-    sw::ProcessOptions options;
+    sw::ProcessParams options;
     options._bPipeStandardInput = true;
     sw::Process process;
 #if defined( SW_PLATFORM_WINDOWS )
@@ -451,13 +451,13 @@ SW_TEST_CASE( ProcessTest, BufferedLineSplitsAcrossChunks )
 }
 
 /**
- * @brief `ProcessOptions::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
+ * @brief `ProcessParams::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
  * @details 변이: 덮어쓰기를 무시하면 첫 단언이 지고, 부모 환경을 바꾸면 둘째 단언이 진다.
  */
 SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_OVERRIDE";
-    sw::ProcessOptions    options;
+    sw::ProcessParams     options;
     options._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
@@ -481,7 +481,7 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 
     SW_EXPECT_LOG( "Process.InvalidEnvironmentName" );
     SW_EXPECT_LOG( "Process.DetachedEnvironment" );
-    sw::ProcessOptions badOptions;
+    sw::ProcessParams badOptions;
     badOptions._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
     sw::Process badProcess;
     SW_EXPECT_FALSE( badProcess.launch( command, badOptions ) );
@@ -519,7 +519,7 @@ SW_TEST_CASE( ProcessTest, ReleasingARunningChildWaitsAndReapsIt )
 /** @brief [ProcessTest] `ProcessReleaseMode::Terminate` 로 띄운 자식은 놓을 때 죽이고 거둔다 — 기다리지 않고 좀비도 남지 않는다 */
 SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 {
-    sw::ProcessOptions options;
+    sw::ProcessParams options;
     options._releaseMode                    = sw::ProcessReleaseMode::Terminate;
     pid_t                          childPid = 0;
     const sw::MonotonicNanoseconds start    = sw::MonotonicClock::now();
@@ -535,7 +535,7 @@ SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 #endif
 
 /**
- * @brief 부모와 함께 끝낼 자식(`ProcessOptions::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
+ * @brief 부모와 함께 끝낼 자식(`ProcessParams::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
  * @details 예전에는 Job 에 KILL_ON_JOB_CLOSE 가 없어 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 고아로 남았다. 분리 실행은 이 옵션을 거절한다.
  */
 SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
@@ -547,7 +547,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
 #else
     #error "Unsupported platform"
 #endif
-    sw::ProcessOptions options;
+    sw::ProcessParams options;
     options._bEndWithParent = true;
     int32 childID{ 0 };
     {
@@ -573,7 +573,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
 {
     SW_EXPECT_LOG( "PosixProcess.EndWithParentOffMainThread" );
     const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
-    sw::ProcessOptions       options;
+    sw::ProcessParams        options;
     options._bEndWithParent = true;
     bool        bLaunched   = true;
     std::thread launchThread{ [&]()

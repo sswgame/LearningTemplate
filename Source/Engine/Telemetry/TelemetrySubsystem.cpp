@@ -793,7 +793,7 @@ namespace sw
         {
             if ( chunk.empty() )
                 return;
-            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteOptions{ FileWritePlacement::Append } ).has_value() )
+            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWritePlacement::Append } ).has_value() )
                 _currentFileBytes += chunk.size();
             else
                 SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
@@ -837,7 +837,7 @@ namespace sw
         ++_fileIndex;
     }
 
-    void TelemetrySubsystem::enforceLimitsSpoolLocked( const TelemetryPipelineConfig& settings )
+    void TelemetrySubsystem::enforceLimitsSpoolLocked( const TelemetryPipelineSettings& settings )
     {
         uint64 totalBytes = _currentFileBytes;
         for ( const AbsolutePath& path : _listClosedFile )

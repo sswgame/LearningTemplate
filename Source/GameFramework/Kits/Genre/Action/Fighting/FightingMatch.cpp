@@ -43,10 +43,10 @@ namespace sw
                        timeline.restoreState( pMove->_frame, timeline.getFrame(), timeline.getHitstopRemaining(), timeline.hasContact(), timeline.wasBlocked() );
             }
 
-            /** @brief 격투의 라운드 규칙입니다. 라운드 승은 1위가 1점이고(순위 점수 목록은 없다), 둘이 함께 선승 조건에 닿으면 무승부입니다. 시간과 대기가 최소 1프레임인 것은 `FightingSettings` 의 범위가 지킨다. */
-            static RoundSeriesSettings makeSeriesSettings( const FightingSettings& settings )
+            /** @brief 격투의 라운드 규칙입니다. 라운드 승은 1위가 1점이고(순위 점수 목록은 없다), 둘이 함께 선승 조건에 닿으면 무승부입니다. 시간과 대기가 최소 1프레임인 것은 `FightingRules` 의 범위가 지킨다. */
+            static RoundSeriesRules makeSeriesSettings( const FightingRules& settings )
             {
-                RoundSeriesSettings series;
+                RoundSeriesRules series;
                 series._winScore          = settings._roundsToWin;
                 series._roundTicks        = settings._roundFrames;
                 series._intermissionTicks = settings._roundOverFrames;
@@ -84,7 +84,7 @@ namespace sw
     {
     }
 
-    bool FightingMatch::initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingSettings& settings )
+    bool FightingMatch::initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -1172,12 +1172,12 @@ namespace sw
         if ( io.isWriting() )
         {
             // 실패하면 아카이브가 오류 상태가 된다. 세이브를 마무리하는 쪽이 아카이브 상태로 실패를 본다.
-            (void)BinarySerializer::serialize( this, *StaticType(), io.getArchive(), SerializeWriteOptions::versioned( StaticType()->_metadata->getVersion() ) );
+            (void)BinarySerializer::serialize( this, *StaticType(), io.getArchive(), SerializeWriteParams::versioned( StaticType()->_metadata->getVersion() ) );
             return;
         }
         // 세이브에 없는 필드(정의 포인터, 설정)는 사본에서 이어진다. 선언된 `Min` · `Max` 와 읽기 검사(이 타입과 값으로 든 고리 버퍼 · 라운드 시리즈의 `ReadValidate`)는
         // 읽기 공통 끝이 본다(`PropertyConstraints::isReadAccepted`).
-        if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadOptions::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
+        if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadParams::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
         {
             completeLoad();
         }

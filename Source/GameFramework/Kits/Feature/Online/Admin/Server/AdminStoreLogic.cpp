@@ -394,7 +394,7 @@ namespace sw
                     case AdminMethod::PostAnnouncement::kID:
                     case AdminMethod::RemoveAnnouncement::kID:
                         return request._announcementID != 0;
-                    case AdminMethod::PutLiveEvent::kID:
+                    case AdminMethod::SetLiveEvent::kID:
                         return request._eventJSON.empty() == false;
                     case AdminMethod::RemoveLiveEvent::kID:
                         return request._eventID.empty() == false;

@@ -46,16 +46,16 @@ namespace sw
     bool WesternSurvival::initialize( const WesternCatalog& catalog, const ItemCatalog& items )
     {
         const WesternSurvivalDef& survival = catalog.getSurvival();
-        RegenGaugeSettings        healthSettings;
+        RegenGaugeRules           healthSettings;
         healthSettings._max               = survival._health;
         healthSettings._regenRate         = survival._healthRegen;
         healthSettings._regenDelaySeconds = survival._healthRegenDelaySeconds;
-        RegenGaugeSettings staminaSettings;
+        RegenGaugeRules staminaSettings;
         staminaSettings._max               = survival._stamina;
         staminaSettings._regenRate         = survival._staminaRegen;
         staminaSettings._regenDelaySeconds = survival._staminaRegenDelaySeconds;
         staminaSettings._exhaustThreshold  = survival._stamina * survival._exhaustRatio;
-        RegenGaugeSettings deadEyeSettings;
+        RegenGaugeRules deadEyeSettings;
         deadEyeSettings._max               = survival._deadEye;
         deadEyeSettings._regenRate         = survival._deadEyeRegen;
         deadEyeSettings._regenDelaySeconds = survival._deadEyeRegenDelaySeconds;

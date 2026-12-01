@@ -40,7 +40,7 @@ namespace sw
         _arrTagCounterSlot.fill( FrameProfilerSubsystem::kInvalidSlot );
     }
 
-    void MemoryBudgetConfig::validate( ValidationContext& context ) const
+    void MemoryBudgetSettings::validate( ValidationContext& context ) const
     {
         array<uint8, kMemoryTagCount> arrListed{};
         for ( size_t index = 0; index < _listBudget.size(); ++index )
@@ -51,18 +51,18 @@ namespace sw
             detailBuilder.appendFormat( "entry %# '%#'", index, entry._tag );
             if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) == false )
             {
-                context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
+                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
                 return;
             }
             if ( entry._megabytes <= 0.0 )
             {
-                context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
+                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
                 return;
             }
             uint8& listed = arrListed[static_cast<uint32>( tag )];
             if ( listed == SW_TRUE )
             {
-                context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );
+                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );
                 return;
             }
             listed = SW_TRUE;
@@ -72,14 +72,14 @@ namespace sw
 
     expected<void> MemoryBudgetMonitor::applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )
     {
-        const expected<MemoryBudgetConfig> budget = ConfigSubsystem::parseConfig<MemoryBudgetConfig>( jsonText, "MemoryBudget" );
+        const expected<MemoryBudgetSettings> budget = ConfigSubsystem::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
         if ( budget.has_value() == false )
             return unexpected( budget.error() );
         applyBudget( *budget, profiler );
         return {};
     }
 
-    void MemoryBudgetMonitor::applyBudget( const MemoryBudgetConfig& budget, MemoryProfiler& profiler )
+    void MemoryBudgetMonitor::applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler )
     {
         array<uint64, kMemoryTagCount> arrBudgetBytes{};
         for ( const MemoryBudgetEntry& entry : budget._listBudget )

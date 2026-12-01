@@ -41,7 +41,7 @@ namespace sw
         };
     } // namespace
 
-    // EngineConfig 로드 실패 시에도 WindowConfig::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.
+    // EngineConfig 로드 실패 시에도 WindowSettings::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.
     // 이 플랫폼에서 쓸 수 없으면 RHI::initialize 가 경고(RHI.ConfiguredBackendUnavailable)를 남기고 getDefaultPlatformBackend() 로 내려간다.
     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::SW_RHI_BACKEND_DEFAULT, "Current RHI Backend" );
 

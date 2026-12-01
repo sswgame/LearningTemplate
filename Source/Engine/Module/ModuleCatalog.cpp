@@ -76,7 +76,7 @@ namespace sw
             {
                 SerializeContext          context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
                 vector<SchemaOrphanValue> listOrphan;
-                const SerializeReadResult result = JSONSerializer::deserialize( &outFile, *ModuleManifestFile::StaticType(), jsonText, SerializeReadOptions::soft( listOrphan ), context )._result;
+                const SerializeReadResult result = JSONSerializer::deserialize( &outFile, *ModuleManifestFile::StaticType(), jsonText, SerializeReadParams::soft( listOrphan ), context )._result;
                 if ( result == SerializeReadResult::NotParsed )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "not valid JSON, or the root is not an object", where } );
                 StringBuilder<constant::buffer::kMax512> problem;

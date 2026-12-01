@@ -43,12 +43,12 @@ SW_TEST_CASE( AdventureElementGridTest, InitializeRefusesBadInput )
     empty.step();
     SW_EXPECT_EQUAL( 0u, empty.getStepCount() );
 
-    const sw::AdventureElementSettings settings{};
-    sw::AdventureElementGrid           grid;
+    const sw::AdventureElementRules settings{};
+    sw::AdventureElementGrid        grid;
     SW_REQUIRE_TRUE( grid.initialize( 3, 2, settings ) );
     SW_EXPECT_FALSE( grid.initialize( 0, 2, settings ) );
     SW_EXPECT_FALSE( grid.initialize( 2, -1, settings ) );
-    sw::AdventureElementSettings noBurn;
+    sw::AdventureElementRules noBurn;
     noBurn._grassBurnSteps = 0;
     SW_EXPECT_FALSE( grid.initialize( 2, 2, noBurn ) );
     SW_EXPECT_EQUAL( 3, grid.getWidth() );
@@ -61,7 +61,7 @@ SW_TEST_CASE( AdventureElementGridTest, InitializeRefusesBadInput )
 SW_TEST_CASE( AdventureElementGridTest, FireSpreadsToFourNeighborsWithoutWind )
 {
     sw::AdventureElementGrid grid;
-    SW_REQUIRE_TRUE( grid.initialize( 5, 5, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( grid.initialize( 5, 5, sw::AdventureElementRules{} ) );
     AdventureElementGridTestUtil::fill( grid, sw::AdventureMaterial::Grass );
 
     const sw::int2 center{ 2, 2 };
@@ -88,7 +88,7 @@ SW_TEST_CASE( AdventureElementGridTest, FireSpreadsToFourNeighborsWithoutWind )
 SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
 {
     sw::AdventureElementGrid row;
-    SW_REQUIRE_TRUE( row.initialize( 5, 1, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( row.initialize( 5, 1, sw::AdventureElementRules{} ) );
     AdventureElementGridTestUtil::fill( row, sw::AdventureMaterial::Grass );
     row.setWind( sw::int2{ 5, -9 } );
     SW_EXPECT_EQUAL( 1, row.getWind()._x );
@@ -103,7 +103,7 @@ SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
     SW_EXPECT_FALSE( row.isBurning( sw::int2{ 1, 0 } ) );
 
     sw::AdventureElementGrid diagonal;
-    SW_REQUIRE_TRUE( diagonal.initialize( 3, 3, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( diagonal.initialize( 3, 3, sw::AdventureElementRules{} ) );
     AdventureElementGridTestUtil::fill( diagonal, sw::AdventureMaterial::Grass );
     diagonal.setWind( sw::int2{ 1, 1 } );
     SW_REQUIRE_TRUE( diagonal.applyFire( sw::int2{ 0, 0 } ) );
@@ -112,7 +112,7 @@ SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
     SW_EXPECT_FALSE( diagonal.isBurning( sw::int2{ 1, 0 } ) );
     SW_EXPECT_FALSE( diagonal.isBurning( sw::int2{ 0, 1 } ) );
 
-    sw::AdventureElementSettings crosswindSettings;
+    sw::AdventureElementRules crosswindSettings;
     crosswindSettings._bCrosswindSpread = SW_TRUE;
     sw::AdventureElementGrid crosswind;
     SW_REQUIRE_TRUE( crosswind.initialize( 3, 3, crosswindSettings ) );
@@ -131,7 +131,7 @@ SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
  */
 SW_TEST_CASE( AdventureElementGridTest, SpreadWaitsForTheDelay )
 {
-    sw::AdventureElementSettings settings;
+    sw::AdventureElementRules settings;
     settings._spreadDelaySteps = 3;
     sw::AdventureElementGrid grid;
     SW_REQUIRE_TRUE( grid.initialize( 2, 1, settings ) );
@@ -150,7 +150,7 @@ SW_TEST_CASE( AdventureElementGridTest, SpreadWaitsForTheDelay )
 SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
 {
     sw::AdventureElementGrid grass;
-    SW_REQUIRE_TRUE( grass.initialize( 1, 1, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( grass.initialize( 1, 1, sw::AdventureElementRules{} ) );
     grass.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Grass );
     SW_EXPECT_FALSE( grass.hasUpdraft( sw::int2{ 0, 0 } ) );
     SW_REQUIRE_TRUE( grass.applyFire( sw::int2{ 0, 0 } ) );
@@ -170,7 +170,7 @@ SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
     SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::BurnedOut ) );
 
     sw::AdventureElementGrid wood;
-    SW_REQUIRE_TRUE( wood.initialize( 1, 1, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( wood.initialize( 1, 1, sw::AdventureElementRules{} ) );
     wood.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Wood );
     SW_REQUIRE_TRUE( wood.applyFire( sw::int2{ 0, 0 } ) );
     SW_EXPECT_FALSE( wood.hasUpdraft( sw::int2{ 0, 0 } ) );
@@ -183,7 +183,7 @@ SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
     SW_EXPECT_TRUE( wood.getMaterial( sw::int2{ 0, 0 } ) == sw::AdventureMaterial::Empty );
 
     sw::AdventureElementGrid mixed;
-    SW_REQUIRE_TRUE( mixed.initialize( 3, 2, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( mixed.initialize( 3, 2, sw::AdventureElementRules{} ) );
     mixed.setMaterial( sw::int2{ 2, 1 }, sw::AdventureMaterial::Grass );
     mixed.setMaterial( sw::int2{ 0, 1 }, sw::AdventureMaterial::Grass );
     mixed.setMaterial( sw::int2{ 1, 0 }, sw::AdventureMaterial::Wood );
@@ -204,7 +204,7 @@ SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
 SW_TEST_CASE( AdventureElementGridTest, FireOnNonFlammablesAndMelting )
 {
     sw::AdventureElementGrid grid;
-    SW_REQUIRE_TRUE( grid.initialize( 4, 1, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( grid.initialize( 4, 1, sw::AdventureElementRules{} ) );
     grid.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Metal );
     grid.setMaterial( sw::int2{ 1, 0 }, sw::AdventureMaterial::Water );
     grid.setMaterial( sw::int2{ 3, 0 }, sw::AdventureMaterial::Ice );
@@ -219,7 +219,7 @@ SW_TEST_CASE( AdventureElementGridTest, FireOnNonFlammablesAndMelting )
     SW_EXPECT_FALSE( grid.isBurning( sw::int2{ 3, 0 } ) );
 
     sw::AdventureElementGrid neighbor;
-    SW_REQUIRE_TRUE( neighbor.initialize( 2, 2, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( neighbor.initialize( 2, 2, sw::AdventureElementRules{} ) );
     neighbor.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Grass );
     neighbor.setMaterial( sw::int2{ 1, 0 }, sw::AdventureMaterial::Ice );
     neighbor.setMaterial( sw::int2{ 1, 1 }, sw::AdventureMaterial::Ice );
@@ -238,7 +238,7 @@ SW_TEST_CASE( AdventureElementGridTest, FireOnNonFlammablesAndMelting )
 SW_TEST_CASE( AdventureElementGridTest, IceExtinguishesAndFreezes )
 {
     sw::AdventureElementGrid grid;
-    SW_REQUIRE_TRUE( grid.initialize( 3, 1, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( grid.initialize( 3, 1, sw::AdventureElementRules{} ) );
     grid.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Grass );
     grid.setMaterial( sw::int2{ 1, 0 }, sw::AdventureMaterial::Metal );
     grid.setMaterial( sw::int2{ 2, 0 }, sw::AdventureMaterial::Water );
@@ -272,7 +272,7 @@ SW_TEST_CASE( AdventureElementGridTest, IceExtinguishesAndFreezes )
 SW_TEST_CASE( AdventureElementGridTest, ElectricityFloodsConductorsAndIceBlocks )
 {
     sw::AdventureElementGrid grid;
-    SW_REQUIRE_TRUE( grid.initialize( 6, 1, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( grid.initialize( 6, 1, sw::AdventureElementRules{} ) );
     grid.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Metal );
     grid.setMaterial( sw::int2{ 1, 0 }, sw::AdventureMaterial::Metal );
     grid.setMaterial( sw::int2{ 2, 0 }, sw::AdventureMaterial::Water );
@@ -306,7 +306,7 @@ SW_TEST_CASE( AdventureElementGridTest, CopiesOutliveTheOriginal )
     sw::AdventureElementGrid assigned;
     {
         sw::AdventureElementGrid source;
-        SW_REQUIRE_TRUE( source.initialize( 3, 1, sw::AdventureElementSettings{} ) );
+        SW_REQUIRE_TRUE( source.initialize( 3, 1, sw::AdventureElementRules{} ) );
         AdventureElementGridTestUtil::fill( source, sw::AdventureMaterial::Grass );
         SW_REQUIRE_TRUE( source.applyFire( sw::int2{ 0, 0 } ) );
         assigned = source;
@@ -328,7 +328,7 @@ SW_TEST_CASE( AdventureElementGridTest, CopiesOutliveTheOriginal )
 SW_TEST_CASE( AdventureElementGridTest, UpdateConsumesFixedSteps )
 {
     sw::AdventureElementGrid grid;
-    SW_REQUIRE_TRUE( grid.initialize( 1, 1, sw::AdventureElementSettings{} ) ); // 스텝 0.25 초
+    SW_REQUIRE_TRUE( grid.initialize( 1, 1, sw::AdventureElementRules{} ) ); // 스텝 0.25 초
     SW_EXPECT_EQUAL( 1, grid.update( sw::GameSeconds{ 0.25f } ) );
     SW_EXPECT_EQUAL( 0, grid.update( sw::GameSeconds{ 0.125f } ) );
     SW_EXPECT_EQUAL( 1, grid.update( sw::GameSeconds{ 0.125f } ) );
@@ -345,7 +345,7 @@ SW_TEST_CASE( AdventureElementGridTest, StateRoundTripIsDeterministic )
 {
     const auto run = []( sw::AdventureElementGrid& grid )
     {
-        SW_EXPECT_TRUE( grid.initialize( 4, 3, sw::AdventureElementSettings{} ) );
+        SW_EXPECT_TRUE( grid.initialize( 4, 3, sw::AdventureElementRules{} ) );
         AdventureElementGridTestUtil::fill( grid, sw::AdventureMaterial::Grass );
         grid.setMaterial( sw::int2{ 3, 2 }, sw::AdventureMaterial::Ice );
         grid.setWind( sw::int2{ 1, 0 } );
@@ -364,7 +364,7 @@ SW_TEST_CASE( AdventureElementGridTest, StateRoundTripIsDeterministic )
     original.writeState( written );
 
     sw::AdventureElementGrid restored;
-    SW_REQUIRE_TRUE( restored.initialize( 4, 3, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( restored.initialize( 4, 3, sw::AdventureElementRules{} ) );
     SW_REQUIRE_TRUE( restored.applyElectric( sw::int2{ 0, 0 } ) == 1 ); // 읽으면 사라질 알림
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
@@ -383,12 +383,12 @@ SW_TEST_CASE( AdventureElementGridTest, StateRoundTripIsDeterministic )
     }
 
     sw::AdventureElementGrid wider;
-    SW_REQUIRE_TRUE( wider.initialize( 5, 3, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( wider.initialize( 5, 3, sw::AdventureElementRules{} ) );
     sw::Archive forWider( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( wider.readState( forWider ) );
 
     sw::AdventureElementGrid truncatedTarget;
-    SW_REQUIRE_TRUE( truncatedTarget.initialize( 4, 3, sw::AdventureElementSettings{} ) );
+    SW_REQUIRE_TRUE( truncatedTarget.initialize( 4, 3, sw::AdventureElementRules{} ) );
     const uint64 hashBefore = truncatedTarget.computeStateHash();
     sw::Archive  truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( truncatedTarget.readState( truncated ) );
@@ -403,7 +403,7 @@ SW_TEST_CASE( AdventureElementGridTest, ElementGridDeterminism )
 {
     const auto setup = []( sw::AdventureElementGrid& grid )
     {
-        if ( grid.initialize( 8, 8, sw::AdventureElementSettings{} ) == false )
+        if ( grid.initialize( 8, 8, sw::AdventureElementRules{} ) == false )
             return false;
         constexpr sw::AdventureMaterial kArrMaterial[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,
                                                            sw::AdventureMaterial::Water, sw::AdventureMaterial::Ice, sw::AdventureMaterial::Empty };

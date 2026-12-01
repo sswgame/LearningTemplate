@@ -19,7 +19,7 @@ namespace sw
     {
     }
 
-    bool RoundSeries::initialize( const RoundSeriesSettings& settings )
+    bool RoundSeries::initialize( const RoundSeriesRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )

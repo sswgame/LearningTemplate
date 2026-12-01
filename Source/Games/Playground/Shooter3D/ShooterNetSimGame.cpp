@@ -154,7 +154,7 @@ namespace sw
 
     unique_ptr<INetSimSession> ShooterNetSimGame::createSession( NetSimWorld& world )
     {
-        GamePackConfig packConfig{};
+        GamePack packConfig{};
         packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
         MinigameDefinition definition{};
         if ( MinigameSubsystem::loadDefinitionFile( packConfig, kMinigame, definition ) == false )

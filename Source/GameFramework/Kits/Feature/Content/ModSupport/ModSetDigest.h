@@ -35,7 +35,7 @@ namespace sw
         static ModSetDigest make( vector<ModDigestEntry> listEntry );
 
         /**
-         * @brief 넷 와이어 버전에 이 구성을 섞습니다(`NetEndpointConfig::_wireVersion`). 빈 구성이면 @p wireVersion 그대로입니다.
+         * @brief 넷 와이어 버전에 이 구성을 섞습니다(`NetEndpointDesc::_wireVersion`). 빈 구성이면 @p wireVersion 그대로입니다.
          * @details 모드 구성이 다른 클라이언트는 핸드셰이크에서 `VersionMismatch` 로 갈린다 — 연결된 뒤에 어긋남을 찾지 않고 형식으로 막는다.
          *          언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존).
          */

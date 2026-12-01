@@ -249,8 +249,8 @@ namespace sw
     void ParkViewComponent::spawnGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
         // 최대 손님 수만큼 미리 스폰하고 숨긴다(오브젝트를 매 프레임 만들고 지우지 않는다). 손님 하나는 뷰 컴포넌트 하나가 시뮬레이션의 같은 번호를 따라간다.
-        const GameObjectHandle   gameMode = getOwner()->getHandle();
-        const ThemeParkSettings& settings = director.getSimulation().getSettings();
+        const GameObjectHandle gameMode = getOwner()->getHandle();
+        const ThemeParkRules&  settings = director.getSimulation().getSettings();
         for ( int32 guestIndex = 0; guestIndex < settings._maxGuests; ++guestIndex )
         {
             GameObject*    pGuest = spawnView( manager, _guestPrefab, "ParkGuest" );

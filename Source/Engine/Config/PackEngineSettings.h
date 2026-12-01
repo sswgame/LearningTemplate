@@ -65,7 +65,7 @@ namespace sw
 
         /**
          * @brief 이 게임이 렌더 파이프라인에 요구하는 기능입니다(탄흔 데칼이면 `DBufferDecal`). 팩은 파이프라인 파일을 고르지 않습니다.
-         * @details 계열은 엔진 렌더 설정(`RenderConfig::_listRenderPipeline`, 플랫폼 · 품질 단계)이 정하고, 그 가운데 이 기능을 모두 받는 첫 파일을 그립니다.
+         * @details 계열은 엔진 렌더 설정(`RenderSettings::_listRenderPipeline`, 플랫폼 · 품질 단계)이 정하고, 그 가운데 이 기능을 모두 받는 첫 파일을 그립니다.
          *          받는 파일이 없으면 기동 오류입니다(`RenderPipelineRequest::choose`). 언리얼 프로젝트 설정 r.DBuffer + 플랫폼 DeviceProfile, 유니티 URP Renderer Feature + 플랫폼별 Quality 자리다.
          *          팩이 파일을 고르면 플랫폼 층(Android 모바일 파이프라인)이 닿지 못하므로 팩은 기능만 적는다.
          */

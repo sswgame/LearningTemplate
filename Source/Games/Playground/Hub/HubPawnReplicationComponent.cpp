@@ -184,7 +184,7 @@ namespace sw
             return;
         }
         _stride = *stride;
-        PredictionSmootherSettings smoothing;
+        PredictionSmootherDesc smoothing;
         smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
         smoothing._snapDistance    = _smoothingSnapDistance;
         if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( getTickSeconds(), smoothing ) == false )
@@ -195,14 +195,14 @@ namespace sw
         }
         if ( bServer )
         {
-            ReplicationServerConfig settings;
+            ReplicationServerDesc settings;
             settings._tickIntervalSeconds = _tickIntervalSeconds;
             if ( _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) && _server.initialize( link._pPeers, settings, &_interest ) )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
         }
         else
         {
-            ReplicationClientConfig settings;
+            ReplicationClientDesc settings;
             settings._tickIntervalSeconds = _tickIntervalSeconds;
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );

@@ -50,7 +50,7 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
-            {          "_derivedData",                                                                "",              &readSection<sw::DerivedDataConfig>},
+            {          "_derivedData",                                                                "",            &readSection<sw::DerivedDataSettings>},
             {            "_fileWatch",                                                                "",                &readSection<sw::FileWatchPolicy>},
             {          "_goldenImage",                                                                "",         &readSection<sw::AutomationGoldenPolicy>},
             {       "_materialLayers",                                                                "",       &readSection<sw::MaterialGraphLayerLimits>},

@@ -80,7 +80,7 @@ namespace sw
 {
     /**
      * @brief 서비스가 어느 리슨의 연결에서 요청을 받는지입니다(노출 면).
-     * @details `Admin` 서비스는 GM 리슨(`OnlineServiceHostConfig::_pAdminTransport`)의 연결만 받는다. GM 리슨 없이 `Admin` 서비스를 올리면 `initialize` · `registerServerService` 가
+     * @details `Admin` 서비스는 GM 리슨(`OnlineServiceHostDesc::_pAdminTransport`)의 연결만 받는다. GM 리슨 없이 `Admin` 서비스를 올리면 `initialize` · `registerServerService` 가
      *          거절한다 — 플레이어 포트가 GM 서비스를 받는 숨은 폴백은 두지 않는다(GM 도구를 공용 포트에 여는 설정 실수를 기동에서 잡는다).
      */
     enum class OnlineServiceExposure : uint8
@@ -164,23 +164,23 @@ namespace sw
 namespace sw
 {
     /** @brief 호스트 설정입니다. 저장소, 캐시, 버스, 원격 설정은 빌려 쓰므로 호스트보다 오래 살아야 합니다. */
-    struct OnlineServiceHostConfig
+    struct OnlineServiceHostDesc
     {
-        StreamTransportConfig _transportSettings{}; ///< `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트)
-        StreamEndpointConfig  _endpointSettings{};
-        NetAddress            _listenAddress{ NetAddress::makeAnyInterface( OnlineProtocolConstant::kDefaultPort ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
-        NetAddress            _adminListenAddress{ NetAddress::makeLoopback( 0 ) };                                   ///< `_pAdminTransport` 가 받을 주소. 포트 0 = 아무 포트(`getAdminListenPort`)
-        IStreamTransport*     _pAdminTransport{ nullptr };                                                            ///< 빌려 쓴다. 있으면 GM 리슨을 따로 열고 서비스의 노출(`getExposure`)대로 리슨을 가른다
-        ServiceStore*         _pServiceStore{ nullptr };
-        ICacheStore*          _pCacheStore{ nullptr };         ///< 없으면 서버 한 대(라우터 없음)
-        IServerBusTransport*  _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
-        RemoteConfig*         _pRemoteConfig{ nullptr };
-        int32                 _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
-        Duration              _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
-        int32                 _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
-        Duration              _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
-        Duration              _helloTimeout{ Duration::fromSeconds( 5 ) }; ///< 연결이 Hello 를 끝내야 하는 기한. 넘으면 닫는다(열기만 하고 슬롯을 잡는 연결을 막는다)
-        int32                 _maxConnectionsPerRemote{ 0 };               ///< 필수(온라인 서버 설정) — 주소(IP)마다 동시 연결 상한. 넘는 연결은 바로 닫는다. 한 주소에서 많이 붙이는 부하 봇은 올린다
+        StreamTransportDesc  _transportSettings{}; ///< `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트)
+        StreamEndpointDesc   _endpointSettings{};
+        NetAddress           _listenAddress{ NetAddress::makeAnyInterface( OnlineProtocolConstant::kDefaultPort ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
+        NetAddress           _adminListenAddress{ NetAddress::makeLoopback( 0 ) };                                   ///< `_pAdminTransport` 가 받을 주소. 포트 0 = 아무 포트(`getAdminListenPort`)
+        IStreamTransport*    _pAdminTransport{ nullptr };                                                            ///< 빌려 쓴다. 있으면 GM 리슨을 따로 열고 서비스의 노출(`getExposure`)대로 리슨을 가른다
+        ServiceStore*        _pServiceStore{ nullptr };
+        ICacheStore*         _pCacheStore{ nullptr };         ///< 없으면 서버 한 대(라우터 없음)
+        IServerBusTransport* _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
+        RemoteConfig*        _pRemoteConfig{ nullptr };
+        int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
+        Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
+        int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
+        Duration             _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
+        Duration             _helloTimeout{ Duration::fromSeconds( 5 ) }; ///< 연결이 Hello 를 끝내야 하는 기한. 넘으면 닫는다(열기만 하고 슬롯을 잡는 연결을 막는다)
+        int32                _maxConnectionsPerRemote{ 0 };               ///< 필수(온라인 서버 설정) — 주소(IP)마다 동시 연결 상한. 넘는 연결은 바로 닫는다. 한 주소에서 많이 붙이는 부하 봇은 올린다
         /**
          * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.
          * @details 저장소 대기열(SQL 워커 큐)은 상한이 없어 로그인 폭주가 원장 · 우편 · 거래를 뒤에 세웠다(감사 O-3). 서비스마다 상한을 두면 대기열 길이가 서비스 수 × 상한으로 묶인다.
@@ -206,7 +206,7 @@ namespace sw
         OnlineServiceHost& operator=( const OnlineServiceHost& ) = delete;
 
         /** @brief 전송(빌려 쓴다)을 띄우고 받기 시작합니다. `_pAdminTransport` 가 있으면 GM 리슨도 엽니다. 서비스는 그 전에 등록해야 합니다. */
-        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const OnlineServiceHostConfig& settings );
+        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const OnlineServiceHostDesc& settings );
         void                         shutdown();
 
         /** @brief 서비스를 등록합니다. 빌려 쓰며, 영역이 이미 있거나 메서드 번호가 겹치면 오류 로그를 남기고 false 를 반환하고 아무것도 등록하지 않습니다. */
@@ -270,7 +270,7 @@ namespace sw
         ServiceStore* getServiceStore() const { return _settings._pServiceStore; }
         ICacheStore*  getCacheStore() const { return _settings._pCacheStore; }
         uint16        getListenPort() const;
-        /** @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다(`OnlineServiceHostConfig::_maxPendingCallsPerService`). */
+        /** @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다(`OnlineServiceHostDesc::_maxPendingCallsPerService`). */
         int32 getMaxPendingCallsPerService() const { return _settings._maxPendingCallsPerService; }
         /** @brief GM 리슨의 포트입니다. GM 리슨이 없으면 0 입니다. */
         uint16 getAdminListenPort() const;
@@ -335,7 +335,7 @@ namespace sw
         void closeExpiredHelloConnections();
 
     private:
-        OnlineServiceHostConfig                          _settings;
+        OnlineServiceHostDesc                            _settings;
         StreamMessageEndpoint                            _endpoint;
         NetRequestServer                                 _requestServer;
         CacheStoreRouter                                 _cacheRouter;

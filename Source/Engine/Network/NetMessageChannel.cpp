@@ -67,7 +67,7 @@ namespace sw
         return hash != 0 ? hash : kNonEmptySchemaHash; // 0 은 "등록 없음" 이다
     }
 
-    bool NetMessageChannel::seal( const NetEndpointConfig& baseSettings, NetEndpointConfig& outSettings )
+    bool NetMessageChannel::seal( const NetEndpointDesc& baseSettings, NetEndpointDesc& outSettings )
     {
         if ( _bSealed == SW_TRUE || _listEntry.empty() )
         {

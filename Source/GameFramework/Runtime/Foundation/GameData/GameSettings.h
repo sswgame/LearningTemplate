@@ -175,11 +175,11 @@ namespace sw
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 2) GamePackConfig — 팩 루트 + GameSettings
+    // 2) GamePack — 팩 루트 + GameSettings
     // ------------------------------------------------------------------------------
-    /** @brief Content 아래 팩 루트와 gamesettings 를 로딩하는 설정입니다. */
+    /** @brief 게임 팩 하나입니다. Content 아래 팩 루트와 거기서 읽은 gamesettings 를 함께 듭니다(설정 파일의 뿌리 형식은 `GameSettings`). */
     REFLECT()
-    struct SW_GF_API GamePackConfig
+    struct SW_GF_API GamePack
     {
     public:
         REFLECT_BODY();

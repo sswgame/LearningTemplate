@@ -12,7 +12,7 @@ using namespace sw;
  */
 SW_TEST_CASE( AutomationTestOptionsTest, LaunchVariablesBecomeCommandLineArguments )
 {
-    AutomationTestOptions options;
+    AutomationTestParams options;
     SW_EXPECT_TRUE( options.makeLaunchArguments().empty() );
 
     options._listLaunchVariable.push_back( AutomationAttribute{ "gv_a", "1" } );

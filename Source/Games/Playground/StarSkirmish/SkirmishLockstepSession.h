@@ -2,7 +2,7 @@
  * @file SkirmishLockstepSession.h
  * @brief RTS 한 판의 2 인 락스텝 대전입니다. 게임 넷 세션(`GameNetSessionSubsystem`)이 열려 있으면 서버(리슨 호스트)가 0 번, 붙은 클라이언트가 1 번을 맡고,
  *        사람의 명령(`RTSCommand`)만 틱마다 나눠 두 프로세스가 같은 판을 같은 걸음으로 돌립니다.
- * @details - 걸음은 월드의 고정 걸음(`RTSSettings::_fixedStep`, 20 Hz)이다. 걸음마다 내 명령 묶음 하나를 입력으로 내고(`LockstepSession::submitLocalInput`), 두 플레이어의 입력이
+ * @details - 걸음은 월드의 고정 걸음(`RTSRules::_fixedStep`, 20 Hz)이다. 걸음마다 내 명령 묶음 하나를 입력으로 내고(`LockstepSession::submitLocalInput`), 두 플레이어의 입력이
  *            모인 틱만 진행한다 — 명령을 플레이어 순서로 적용하고(`RTSSimulation::applyCommand`) 판을 한 걸음 돌린다. 컴퓨터 상대는 판 안의 규칙이라 양쪽이 같이 돌린다(보내지 않는다).
  *          - 입력은 상대가 붙은 뒤에만 낸다. 붙기 전에 낸 입력은 받을 쪽이 없어 사라지고, 그 틱은 영영 모이지 않는다. 두 세션은 링크를 열 때 바로 서서 먼저 온 입력도 받는다.
  *          - `kChecksumInterval` 틱마다 판 상태(세이브와 같은 바이트)의 해시를 맞춘다. 어긋나면 비동기로 알리고 그 틱을 남긴다(에이지 오브 엠파이어의 동기 검사).

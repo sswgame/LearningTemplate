@@ -99,7 +99,7 @@ namespace sw
             _keyProvider = make_unique<LocalDeviceKeyProvider>( UserDataPath::getDataFolder( gameName ).join( LocalDeviceKeyProvider::kKeyFileName ), pSecurityProvider );
             _sealContext = LocalSealContext{ pSecurityProvider, _keyProvider.get(), nullptr };
         }
-        const LocalStoreConfig            config{ LocalStoreFactory::kFileBackendName, location };
+        const LocalStoreDesc              config{ LocalStoreFactory::kFileBackendName, location };
         expected<unique_ptr<ILocalStore>> store = LocalStoreFactory::createLocalStore( gameName, config, _sealContext );
         if ( store.has_value() )
         {
@@ -137,7 +137,7 @@ namespace sw
         return track( _store->submitRead( slot, seal ), onComplete );
     }
 
-    Subscription LocalStoreChannel::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete )
+    Subscription LocalStoreChannel::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options, const CompletionFunction& onComplete )
     {
         return track( _store->submitWrite( slot, std::move( bytes ), options ), onComplete );
     }

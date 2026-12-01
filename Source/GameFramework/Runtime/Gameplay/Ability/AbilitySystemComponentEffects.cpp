@@ -206,7 +206,7 @@ namespace sw
             pActiveEffect->_stackCount -= stacksToRemove;
             for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
             {
-                recomputeAttribute( modifier._attribute );
+                computeAttribute( modifier._attribute );
             }
             return true;
         }
@@ -494,7 +494,7 @@ namespace sw
         pAttributeSet->preAttributeBaseChange( modifier._attribute, newBase );
         guardHealthBaseChange( modifier._attribute, oldBase, newBase );
         pData->_baseValue = newBase;
-        recomputeAttribute( modifier._attribute );
+        computeAttribute( modifier._attribute );
 
         // 훅이 다른 어트리뷰트(체력)를 바꿔도 세트 목록은 건드리지 않으므로, 세트 포인터를 그대로 써도 된다.
         AttributeModCallbackData callbackData;
@@ -522,7 +522,7 @@ namespace sw
                     ++pExisting->_stackCount;
                     for ( const EvaluatedModifier& modifier : pExisting->_listEvaluatedModifier )
                     {
-                        recomputeAttribute( modifier._attribute );
+                        computeAttribute( modifier._attribute );
                     }
                 }
                 if ( def._bRefreshDurationOnStack == SW_TRUE )
@@ -609,7 +609,7 @@ namespace sw
         }
         for ( const EvaluatedModifier& modifier : activeEffect._listEvaluatedModifier )
         {
-            recomputeAttribute( modifier._attribute );
+            computeAttribute( modifier._attribute );
         }
     }
 
@@ -623,7 +623,7 @@ namespace sw
         activeEffect._listGrantedAbilityHandle.clear();
         for ( const EvaluatedModifier& modifier : activeEffect._listEvaluatedModifier )
         {
-            recomputeAttribute( modifier._attribute );
+            computeAttribute( modifier._attribute );
         }
     }
 
@@ -699,7 +699,7 @@ namespace sw
                         pActiveEffect->_remainingTime = pActiveEffect->_durationSeconds;
                         for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
                         {
-                            recomputeAttribute( modifier._attribute );
+                            computeAttribute( modifier._attribute );
                         }
                     }
                     else

@@ -87,7 +87,7 @@ namespace
         MemoryServiceDatabase database;
         FakeLoginCrypto       crypto;
         FakeLoginHasher       hasher;
-        LoginLogicConfig      settings;
+        LoginLogicDesc        settings;
         LoginTicketAuthority  ticketAuthority;
 
         Fixture()
@@ -151,7 +151,7 @@ namespace
                 return read;
             const PasswordHashResult hashResult = hashChallenge( challenge, password );
             bool                     bHashStale = false;
-            return logic.commitLogin( challenge, hashResult, now, outGrant, bHashStale );
+            return logic.passwordLogin( challenge, hashResult, now, outGrant, bHashStale );
         }
     };
 } // namespace
@@ -408,7 +408,7 @@ SW_TEST_CASE( LoginStoreLogicTest, ConflictAfterHashReusesTheVerifiedHash )
     SW_EXPECT_TRUE( fixture.login( "Liam_21", "wrong horse!", other ) == LoginResult::WrongCredentials ); // 그사이 계정 레코드의 버전이 바뀐다
     const int32 hashCount  = fixture.hasher._callCount;
     bool        bHashStale = true;
-    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::Ok );
     SW_EXPECT_FALSE( bHashStale );
     SW_EXPECT_EQUAL( hashCount, fixture.hasher._callCount ); // 커밋은 해시하지 않는다
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
@@ -431,7 +431,7 @@ SW_TEST_CASE( LoginStoreLogicTest, CommitAfterSaltChangeAsksForANewHash )
     LoginGrant other;
     SW_REQUIRE_TRUE( fixture.login( "Mia_22", "correct horse", other ) == LoginResult::Ok ); // 다른 로그인이 먼저 새 솔트로 바꿨다
     bool bHashStale = false;
-    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNow, grant, bHashStale ) != LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) != LoginResult::Ok );
     SW_EXPECT_TRUE( bHashStale );
 }
 
@@ -487,7 +487,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RacingFailuresAreAllCounted )
     SW_REQUIRE_TRUE( logic.readLoginChallenge( "Erin_06", kNow, challenge, grant ) == LoginResult::Ok );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "wrong horse!" );
     bool                     bHashStale = false;
-    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::AccountLocked ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
+    SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::AccountLocked ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
     SW_EXPECT_TRUE( fixture.login( "Erin_06", "correct horse", grant ) == LoginResult::AccountLocked );
 }
 

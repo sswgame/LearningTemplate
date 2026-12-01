@@ -155,7 +155,7 @@ namespace sw
     {
     }
 
-    bool KartRace::initialize( const KartRaceSettings& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
+    bool KartRace::initialize( const KartRaceRules& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
                                const ProjectileCatalog* pProjectileCatalog )
     {
         if ( settings._bItems && ( pItemCatalog == nullptr || pRankTableCatalog == nullptr || pProjectileCatalog == nullptr ) )
@@ -238,7 +238,7 @@ namespace sw
         return static_cast<int32>( _listRacer.size() ) - 1;
     }
 
-    void KartRace::setRacerAI( int32 racer, const KartAISettings& settings )
+    void KartRace::setRacerAI( int32 racer, const KartAIRules& settings )
     {
         if ( isValidRacer( racer ) )
             _listRacer[static_cast<size_t>( racer )]._ai.setSettings( settings );
@@ -718,7 +718,7 @@ namespace sw
             candidate._priority = ahead == static_cast<int32>( racerIndex ) ? KartRaceInternal::kAheadPriority : 0.0f;
             listCandidate.push_back( candidate );
         }
-        LockOnSettings lockSettings;
+        LockOnRules lockSettings;
         lockSettings._maxDistance   = _settings._redShellLockDistance;
         lockSettings._breakDistance = _settings._redShellLockDistance;
         lockSettings._maxAngle      = _settings._redShellLockAngle.degrees(); // 잠금 고르기는 도를 받는다

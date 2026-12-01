@@ -61,7 +61,7 @@ namespace sw
     class ServiceScheduler;
 
     /** @brief 서비스 설정입니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
-    struct EconomyServiceConfig : EconomyPolicy
+    struct EconomyServiceDesc : EconomyPolicy
     {
         const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
         SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
@@ -181,7 +181,7 @@ namespace sw
         EconomyService& operator=( const EconomyService& ) = delete;
 
         /** @brief 카탈로그나 저장소가 없거나 Shipping 에 개발 전용 영수증 제공자가 있으면 false 를 반환합니다. 호스트에 등록하는 일은 호출하는 쪽이 합니다(`host.registerServerService( &service )`). */
-        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceConfig& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings );
         void               shutdown();
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
@@ -284,7 +284,7 @@ namespace sw
     private:
         LocalCallTable                            _localCalls;
         unordered_map<uint64, EconomyReceiptCall> _mapTicketToCall; ///< 영수증 검증을 기다리는 호출(검증 표지 → 호출)
-        EconomyServiceConfig                      _settings;
+        EconomyServiceDesc                        _settings;
         AccountPresenceTracker                    _presenceFinds;             ///< 다른 서버에 붙은 계정을 찾는 잔액 변경 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         unordered_set<string>                     _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키

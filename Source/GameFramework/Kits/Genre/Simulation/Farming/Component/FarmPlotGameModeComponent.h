@@ -77,7 +77,7 @@ namespace sw
         PROPERTY( Required, Category = "Data", DisplayName = "Harvested Flag", Tooltip = "Shared flag that counts what the field harvested" )
         hashed_string _harvestedFlag;
         PROPERTY( Category = "World", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons, land); the land cell size must match the cell size of the housing part catalog" )
-        GameStateSettings _stateSettings;
+        GameStateDesc _stateSettings;
         PROPERTY( Category = "Field", DisplayName = "Field Width", Min = 1, Tooltip = "Tiles along X" )
         int32 _fieldWidth;
         PROPERTY( Category = "Field", DisplayName = "Field Height", Min = 1, Tooltip = "Tiles along Z" )

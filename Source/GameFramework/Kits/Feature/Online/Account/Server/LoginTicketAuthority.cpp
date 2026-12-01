@@ -12,8 +12,8 @@
 
 #include "Engine/Config/Server/ServerSecret.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/AccountDevOptions.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -146,11 +146,11 @@ namespace sw
         if ( environment.empty() )
         {
             // 개발 키는 DevOnline 단위만 준다 — 그 단위가 없는 구성(배포)은 주 키가 반드시 있어야 한다.
-            expected<const AccountDevOptions*> devOptions = DevOnlineExtension<AccountDevOptions>::require();
-            if ( devOptions.has_value() == false )
-                return unexpected( std::move( devOptions.error().appendDetail( " - the game ticket master key is required, set the ticketKeySecretEnvironment option" ) ) );
+            expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::require();
+            if ( devExtension.has_value() == false )
+                return unexpected( std::move( devExtension.error().appendDetail( " - the game ticket master key is required, set the ticketKeySecretEnvironment option" ) ) );
             SW_LOG_WARNING_ID( "LoginTicketKey.AccountKitNoTicketKeySecretEnvironment", "Account kit: no ticketKeySecretEnvironment - using the development ticket key (DevOnline)" );
-            Memory::set( outArrKey, ( *devOptions )->_devTicketKeyByte, sizeof( outArrKey ) );
+            Memory::set( outArrKey, ( *devExtension )->_devTicketKeyByte, sizeof( outArrKey ) );
             return {};
         }
         SecretText secret;

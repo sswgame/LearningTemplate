@@ -10,14 +10,14 @@
 
 namespace sw
 {
-    uint32 ScreenshotRequestQueueSubsystem::put( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
+    uint32 ScreenshotRequestQueueSubsystem::requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
         const ScopedDeferredLog deferredLog;
         const ScopedLock<mutex> lock{ _mutex };
         return enqueue( ScreenshotRequest{ filePath, filePath.str(), sourceTexture, sourceFormat, 0, ScreenshotOutput::File } );
     }
 
-    uint32 ScreenshotRequestQueueSubsystem::putForPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
+    uint32 ScreenshotRequestQueueSubsystem::requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
         if ( requestName.empty() )
         {
@@ -100,7 +100,7 @@ namespace sw
         return true;
     }
 
-    bool ScreenshotRequestQueueSubsystem::putForNextPacket( PacketScreenshotRequest request )
+    bool ScreenshotRequestQueueSubsystem::requestForNextPacket( PacketScreenshotRequest request )
     {
         const ScopedLock<mutex> lock{ _mutex };
         if ( _pendingPacket._path.empty() == false )

@@ -1,6 +1,6 @@
 /**
- * @file EditorNetPlayOptions.h
- * @brief 멀티 프로세스 재생 구성(`EditorNetPlayOptions`)과 그 구성을 이름 붙여 저장하는 사용자 프리셋 파일의 형식입니다. ImGui 에 의존하지 않습니다.
+ * @file EditorNetPlayParams.h
+ * @brief 멀티 프로세스 재생 구성(`EditorNetPlayParams`)과 그 구성을 이름 붙여 저장하는 사용자 프리셋 파일의 형식입니다. ImGui 에 의존하지 않습니다.
  * @details 리플렉션 타입이라 파일 읽기 · 쓰기가 프로퍼티 그래프를 따른다(`EditorNetPlayPresetStore`). 칸을 더하면 저장도 따라오므로 손으로 직렬화하지 않는다.
  *          모든 칸이 `Required` 다 — 사용자 프리셋 파일에 칸이 빠졌으면 그 파일은 깨진 것으로 보고(`EditorUserFile`) 조용히 코드 기본값을 넣지 않는다.
  */
@@ -33,7 +33,7 @@ namespace sw::editor
      *          나란히 준다(`EditorNetPlaySessionSubsystem::makeWindowArguments`). 언리얼 PIE 가 클라이언트 창을 겹치지 않게 놓는 것에 해당한다.
      */
     REFLECT()
-    struct EditorNetPlayOptions
+    struct EditorNetPlayParams
     {
         REFLECT_BODY();
 
@@ -80,7 +80,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _name{}; ///< 비어 있지 않고 파일 안에서 하나뿐이다
         PROPERTY( Required )
-        EditorNetPlayOptions _settings{};
+        EditorNetPlayParams _settings{};
     };
 } // namespace sw::editor
 

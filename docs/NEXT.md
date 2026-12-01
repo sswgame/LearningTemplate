@@ -41,6 +41,7 @@
 - GameObjectRegistry 에서 컴포넌트 풀(ComponentPoolEntry 맵 · 목록)과 id 표(ObjectSlotTable · 넘침 맵 → SlotHandleTable)를 뗀다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
 - 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 갱신 · 등록 · set/apply · 설정 접미 · 줄임말 남은 몫: `_scopedWords` 줄임말 경로 300 곳 — 우리 합성 이름(pSrc · srcSize · pDst · dstCapacity · _pPrev · _dstOffset · arg0 · val64 따위)은 rename-symbol 로 풀고, 같은 함수에 새 이름이 이미 있어 못 푼 지역 이름은 다른 이름으로, 바깥 헤더 철자(srcAccessMask · SrcAlpha · MSG)와 매크로는 둔다).
+- 등록 짝 맞추기(조사 D6): `register*` 와 짝인 해제가 `remove*` 인 명사 16 개(Observer · Extension · Component · Entry · Obstacle · Override …)를 `unregister*` 로, `bind` 175 개 가운데 GPU 자원 · 입력 키 밖의 것(델리게이트 · 계정 · 캐릭터 소켓)을 `register` · `attach` · `link` 로 바꾼다.
 
 ## 4. 리플레이
 

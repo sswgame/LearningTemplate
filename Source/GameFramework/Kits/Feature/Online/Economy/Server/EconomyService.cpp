@@ -10,7 +10,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDevOptions.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Fake/FakeReceiptValidator.h"
@@ -60,14 +60,14 @@ namespace sw
                 return make_unique<FakeReceiptValidator>();
             }
 
-            static constexpr EconomyDevOptions kDevOptions{ &createFakeReceiptValidator };
+            static constexpr EconomyDevExtension kDevExtension{ &createFakeReceiptValidator };
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevOptions, "_bFakeReceipts" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "_bFakeReceipts" )
 
     EconomyService::EconomyService()
         : _localCalls{}
@@ -94,7 +94,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceConfig& settings )
+    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings )
     {
         const bool bMissingDependencies = settings._pCurrencyCatalog == nullptr || settings._pOfferCatalog == nullptr;
         if ( bMissingDependencies )
@@ -108,7 +108,7 @@ namespace sw
             return false;
         }
         // 서명 없는 개발 전용 제공자는 DevOnline 단위가 있는 구성(개발)에서만 받는다 — 배포는 그 단위를 짓지 않는다.
-        const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevOptions>::isRegistered() == false;
+        const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
         if ( bDevValidatorRefused )
         {
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceRefusesDevelopmentOnly", "EconomyService refuses a development-only receipt validator in a build without the DevOnline unit (Shipping)" );
@@ -657,5 +657,5 @@ namespace sw
     const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod{}, EconomyPushName::BalanceChanged, EconomyProtocol::MessageTypes{},
                                                             OnlinePushBody<EconomyBalanceChanged>{} };
 
-    SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevOptions, EconomyDevOnlineInternal::kDevOptions );
+    SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevExtension, EconomyDevOnlineInternal::kDevExtension );
 } // namespace sw

@@ -228,7 +228,7 @@ SW_TEST_CASE( VehicleSeatTest, RestoredRiderSitsAgain )
     VehicleFixture rig;
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( rig._pVehicle, bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( rig._pVehicle, bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
     rig._manager.destroyGameObject( rig._pVehicle ); // 되감기 · 불러오기가 씬을 비운다 — 뜬 상태에는 앉아 있다(내린 것은 좌석의 사실이라 뜨기 전에만 실린다)
     rig.update();
 
@@ -268,7 +268,7 @@ SW_TEST_CASE( VehicleSeatTest, UnloadedVehicleLetsTheStayingRiderOff )
     SW_EXPECT_TRUE( rig._pSeat->isFree() );
     SW_EXPECT_TRUE( rig._pRiderPawn->getController() == rig._pController->getHandle() );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( rig._pVehicle, bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( rig._pVehicle, bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
     rig._manager.destroyGameObject( rig._pVehicle );
     rig.update();
 

@@ -196,7 +196,7 @@ namespace
         explicit TradeServiceFixture( bool bWithPresence = false, bool bWithRemoteConfig = false )
         {
             _pRig = make_unique<test::OnlineTestFixture>( false );
-            TradeLogicConfig settings;
+            TradeLogicDesc settings;
             settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
             _tradeLogic.initialize( _pRig->_server._store, &_policy, nullptr, kServerID, settings );
@@ -232,7 +232,7 @@ namespace
         void startWithRemoteConfig()
         {
             test::OnlineTestServer& server = _pRig->_server;
-            OnlineServiceHostConfig settings;
+            OnlineServiceHostDesc   settings;
             settings._transportSettings._ioThreadCount = 0;
             settings._listenAddress                    = NetAddress::makeLoopback( server._port );
             settings._pServiceStore                    = &server._store;
@@ -274,7 +274,7 @@ namespace
         const TradeResponseSink& sendRaw( int32 slot, uint16 method, const BitWriter& body )
         {
             _response = TradeResponseSink{};
-            NetRequestOptions options;
+            NetRequestParams options;
             options._idempotencyKey = NetIdempotencyKey::create(); // 표의 호출 규칙이다. 빠진 요청은 kInvalidRequest 다
             (void)_pRig->_clients.getClient( slot ).sendRequest( method, body, options, SW_DELEGATE_METHOD( OnlineResponseDelegate, &TradeResponseSink::onResponse, &_response ) );
             poll();

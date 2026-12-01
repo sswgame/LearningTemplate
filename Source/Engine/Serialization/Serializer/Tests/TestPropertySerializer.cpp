@@ -356,13 +356,13 @@ SW_TEST_CASE( SchemaMigrateTest, JSONReadSkipsUnknownKeysAndWrongTypesAndRejects
     SerializerSample sample;
     sample._ratio = 0.5f;
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &sample, getSampleType(), R"({"_schemaVersion":3,"_count":12,"_unknownKey":1,"_ratio":"abc"})", SerializeReadOptions::versioned( 3, ReadStrictness::Soft ) ).isRead() );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &sample, getSampleType(), R"({"_schemaVersion":3,"_count":12,"_unknownKey":1,"_ratio":"abc"})", SerializeReadParams::versioned( 3, ReadStrictness::Soft ) ).isRead() );
     SW_EXPECT_EQUAL( 12, sample._count );
     SW_EXPECT_NEAR( 0.5f, sample._ratio, 1e-6 ); // 읽지 못한 칸은 읽기 전 값
 
     SerializerSample old;
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( JSONSerializer::deserialize( &old, getSampleType(), R"({"_schemaVersion":2,"_count":12})", SerializeReadOptions::versioned( 3, ReadStrictness::Soft ) ).isRead() );
+    SW_EXPECT_FALSE( JSONSerializer::deserialize( &old, getSampleType(), R"({"_schemaVersion":2,"_count":12})", SerializeReadParams::versioned( 3, ReadStrictness::Soft ) ).isRead() );
 }
 
 /** @brief [SchemaMigrateTest] 바이너리 읽기는 같은 빌드의 산출물만 받는다 — 판이 다르면 거절하고, 같으면 왕복한다 */
@@ -372,15 +372,15 @@ SW_TEST_CASE( SchemaMigrateTest, BinaryVersionedReadAcceptsOnlyTheSameVersion )
     source._count = 33;
     source._name  = "bin";
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), bytes, SerializeWriteOptions::versioned( 5 ), getContext() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), bytes, SerializeWriteParams::versioned( 5 ), getContext() ) );
     SerializerSample target;
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &target, getSampleType(), bytes.data(), bytes.size(), SerializeReadOptions::versioned( 5, ReadStrictness::Soft ) ).isRead() );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &target, getSampleType(), bytes.data(), bytes.size(), SerializeReadParams::versioned( 5, ReadStrictness::Soft ) ).isRead() );
     SW_EXPECT_EQUAL( 33, target._count );
     SW_EXPECT_EQUAL( string( "bin" ), target._name );
 
     SerializerSample other;
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( BinarySerializer::deserialize( &other, getSampleType(), bytes.data(), bytes.size(), SerializeReadOptions::versioned( 6, ReadStrictness::Soft ) ).isRead() );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &other, getSampleType(), bytes.data(), bytes.size(), SerializeReadParams::versioned( 6, ReadStrictness::Soft ) ).isRead() );
     SW_EXPECT_EQUAL( 0, other._count );
 }
 
@@ -396,7 +396,7 @@ SW_TEST_CASE( SchemaMigrateTest, BinaryVersionHeaderPrefixesThePlainStream )
     vector<uint8> plain;
     vector<uint8> versioned;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), plain, {}, getContext() ) );
-    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), versioned, SerializeWriteOptions::versioned( 9 ), getContext() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), versioned, SerializeWriteParams::versioned( 9 ), getContext() ) );
     SW_REQUIRE_TRUE( versioned.size() == plain.size() + sizeof( uint32 ) );
     const uint32 header = static_cast<uint32>( versioned[0] ) | ( static_cast<uint32>( versioned[1] ) << 8 ) | ( static_cast<uint32>( versioned[2] ) << 16 ) |
                           ( static_cast<uint32>( versioned[3] ) << 24 );
@@ -404,13 +404,13 @@ SW_TEST_CASE( SchemaMigrateTest, BinaryVersionHeaderPrefixesThePlainStream )
     SW_EXPECT_TRUE( std::equal( plain.begin(), plain.end(), versioned.begin() + sizeof( uint32 ) ) );
 
     SerializerSample    strict;
-    const SerializeRead read = BinarySerializer::deserialize( &strict, getSampleType(), versioned.data(), versioned.size(), SerializeReadOptions::versioned( 9, ReadStrictness::Strict ) );
+    const SerializeRead read = BinarySerializer::deserialize( &strict, getSampleType(), versioned.data(), versioned.size(), SerializeReadParams::versioned( 9, ReadStrictness::Strict ) );
     SW_EXPECT_TRUE( read.isRead() );
     SW_EXPECT_EQUAL( 9u, read._readVersion );
     SW_EXPECT_EQUAL( 7, strict._count );
 
     SerializerSample    mismatch;
-    const SerializeRead other = BinarySerializer::deserialize( &mismatch, getSampleType(), versioned.data(), versioned.size(), SerializeReadOptions::versioned( 8, ReadStrictness::Strict ) );
+    const SerializeRead other = BinarySerializer::deserialize( &mismatch, getSampleType(), versioned.data(), versioned.size(), SerializeReadParams::versioned( 8, ReadStrictness::Strict ) );
     SW_EXPECT_TRUE( other._result == SerializeReadResult::VersionMismatch );
     SW_EXPECT_EQUAL( 9u, other._readVersion );
     SW_EXPECT_EQUAL( 0, mismatch._count );
@@ -423,19 +423,19 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveVersionedReadLeavesTheTargetOnVersionMis
     source._count = 33;
     source._name  = "bin";
     Archive written;
-    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteOptions::versioned( 5 ), getContext() ) );
+    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams::versioned( 5 ), getContext() ) );
 
     SerializerSample target;
     target._count = 7;
     target._name  = "kept";
     Archive mismatched( written.getData(), written.getSize() );
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( mismatched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadOptions::versioned( 6, ReadStrictness::Soft ), getContext() ) );
+    SW_EXPECT_FALSE( mismatched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams::versioned( 6, ReadStrictness::Soft ), getContext() ) );
     SW_EXPECT_EQUAL( 7, target._count );
     SW_EXPECT_EQUAL( string( "kept" ), target._name );
 
     Archive matched( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( matched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadOptions::versioned( 5, ReadStrictness::Soft ), getContext() ) );
+    SW_REQUIRE_TRUE( matched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams::versioned( 5, ReadStrictness::Soft ), getContext() ) );
     SW_EXPECT_EQUAL( 33, target._count );
     SW_EXPECT_EQUAL( string( "bin" ), target._name );
 }
@@ -447,17 +447,17 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
     source._count = 41;
     source._name  = "packed";
     Archive written;
-    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteOptions{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
+    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
 
     SerializerSample target;
     Archive          reader( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( reader.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadOptions{}, getContext() ) );
+    SW_REQUIRE_TRUE( reader.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams{}, getContext() ) );
     SW_EXPECT_EQUAL( 41, target._count );
     SW_EXPECT_EQUAL( string( "packed" ), target._name );
 
     Archive text;
     SW_EXPECT_LOG( "Archive.TextCompression" );
-    SW_EXPECT_FALSE( text.serializeObject( &source, getSampleType(), SerializeFormat::JSON, SerializeWriteOptions{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
+    SW_EXPECT_FALSE( text.serializeObject( &source, getSampleType(), SerializeFormat::JSON, SerializeWriteParams{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
     SW_EXPECT_TRUE( text.isError() );
 }
 
@@ -612,7 +612,7 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     expectSame( strictRead );
     SerializerSampleGroup     softRead;
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( BinarySerializer::deserialize( &softRead, type, layoutBytes.data(), layoutBytes.size(), SerializeReadOptions::soft( listOrphan ), cookContext )._result == SerializeReadResult::Read );
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &softRead, type, layoutBytes.data(), layoutBytes.size(), SerializeReadParams::soft( listOrphan ), cookContext )._result == SerializeReadResult::Read );
     SW_EXPECT_TRUE( listOrphan.empty() );
     expectSame( softRead );
 
@@ -645,7 +645,7 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     SW_EXPECT_LOG( "BinarySerializer.SchemaLayoutMismatch" );
     SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), {}, cookContext ).isRead() );
     listOrphan.clear();
-    SW_EXPECT_TRUE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), SerializeReadOptions::soft( listOrphan ), cookContext )._result == SerializeReadResult::Rejected );
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), SerializeReadParams::soft( listOrphan ), cookContext )._result == SerializeReadResult::Rejected );
     // 잘린 스트림은 읽지 않는다.
     SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), 2, {}, cookContext ).isRead() );
     SW_EXPECT_EQUAL( 0, untouched._count );
@@ -675,7 +675,7 @@ SW_TEST_CASE( BinarySerializerTest, CorruptPayloadSizeAndCountAreRejected )
         SerializerSampleGroup     read;
         vector<SchemaOrphanValue> listOrphan;
         SW_EXPECT_FALSE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), {}, context ).isRead() );
-        SW_EXPECT_TRUE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), SerializeReadOptions::soft( listOrphan ), context )._result == SerializeReadResult::NotParsed );
+        SW_EXPECT_TRUE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), SerializeReadParams::soft( listOrphan ), context )._result == SerializeReadResult::NotParsed );
         SW_EXPECT_TRUE( read._listText.empty() );
         SW_EXPECT_EQUAL( 0, read._count );
     };
@@ -713,7 +713,7 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutRejectsWhatItCannotHold )
     vector<uint8> bytes;
     SW_EXPECT_LOG( "BinarySerializer.SchemaLayoutCannotHold" );
     const vector<SchemaOrphanValue> listUnknown{ unknown };
-    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, SerializeWriteOptions{}.withUnknown( listUnknown ), cookContext ) );
+    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, SerializeWriteParams{}.withUnknown( listUnknown ), cookContext ) );
     SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, {}, saveContext ) );
 }
 
@@ -724,7 +724,7 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     {
         SerializerSampleGroup     group;
         vector<SchemaOrphanValue> listOrphan;
-        SW_EXPECT_TRUE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), text, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::Read );
+        SW_EXPECT_TRUE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
         return listOrphan.size();
     };
     SW_EXPECT_EQUAL( size_t{ 0 }, readOrphanCount( R"(<SerializerSampleGroup _count="3"><_listText><item>a</item></_listText><_part _count="2" /></SerializerSampleGroup>)" ) );
@@ -779,19 +779,19 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
         SerializerSampleGroup read;
         read._listText = { "kept" };
         vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( JSONSerializer::deserialize( &read, groupType, *json, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::Read, read, listOrphan );
+        expectSameRead( JSONSerializer::deserialize( &read, groupType, *json, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read, read, listOrphan );
     }
     {
         SerializerSampleGroup read;
         read._listText = { "kept" };
         vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( XMLSerializer::deserialize( &read, groupType, xml, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::Read, read, listOrphan );
+        expectSameRead( XMLSerializer::deserialize( &read, groupType, xml, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read, read, listOrphan );
     }
     {
         SerializerSampleGroup read;
         read._listText = { "kept" };
         vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( BinarySerializer::deserialize( &read, groupType, bytes.data(), bytes.size(), SerializeReadOptions::soft( listOrphan ) ).isRead(), read, listOrphan );
+        expectSameRead( BinarySerializer::deserialize( &read, groupType, bytes.data(), bytes.size(), SerializeReadParams::soft( listOrphan ) ).isRead(), read, listOrphan );
     }
 }
 
@@ -997,31 +997,31 @@ SW_TEST_CASE( SchemaMigrateTest, TextVersionedOptionsRoundTripAndJudgeTheVersion
     SerializerSample source;
     source._count = 12;
 
-    const expected<string> json = JSONSerializer::serialize( &source, getSampleType(), SerializeWriteOptions::versioned( 3 ) );
+    const expected<string> json = JSONSerializer::serialize( &source, getSampleType(), SerializeWriteParams::versioned( 3 ) );
     SW_REQUIRE_TRUE( json.has_value() );
     SW_EXPECT_EQUAL( size_t{ 0 }, json->find( R"({"_schemaVersion":3,)" ) );
-    const string xml = XMLSerializer::serialize( &source, getSampleType(), SerializeWriteOptions::versioned( 3 ) );
+    const string xml = XMLSerializer::serialize( &source, getSampleType(), SerializeWriteParams::versioned( 3 ) );
     SW_EXPECT_TRUE( xml.find( R"(_schemaVersion="3")" ) != string::npos );
 
     SerializerSample    fromJSON;
-    const SerializeRead jsonRead = JSONSerializer::deserialize( &fromJSON, getSampleType(), *json, SerializeReadOptions::versioned( 3, ReadStrictness::Soft ) );
+    const SerializeRead jsonRead = JSONSerializer::deserialize( &fromJSON, getSampleType(), *json, SerializeReadParams::versioned( 3, ReadStrictness::Soft ) );
     SW_EXPECT_TRUE( jsonRead.isRead() );
     SW_EXPECT_EQUAL( 3u, jsonRead._readVersion );
     SW_EXPECT_EQUAL( 12, fromJSON._count );
     SerializerSample fromXML;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromXML, getSampleType(), xml, SerializeReadOptions::versioned( 3, ReadStrictness::Strict ) ).isRead() );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromXML, getSampleType(), xml, SerializeReadParams::versioned( 3, ReadStrictness::Strict ) ).isRead() );
     SW_EXPECT_EQUAL( 12, fromXML._count );
 
     SW_EXPECT_LOG( "Schema.VersionMismatch" ); // JSON · XML 하나씩
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
     SerializerSample other;
-    SW_EXPECT_TRUE( JSONSerializer::deserialize( &other, getSampleType(), *json, SerializeReadOptions::versioned( 4, ReadStrictness::Soft ) )._result == SerializeReadResult::VersionMismatch );
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &other, getSampleType(), xml, SerializeReadOptions::versioned( 4, ReadStrictness::Soft ) )._result == SerializeReadResult::VersionMismatch );
+    SW_EXPECT_TRUE( JSONSerializer::deserialize( &other, getSampleType(), *json, SerializeReadParams::versioned( 4, ReadStrictness::Soft ) )._result == SerializeReadResult::VersionMismatch );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &other, getSampleType(), xml, SerializeReadParams::versioned( 4, ReadStrictness::Soft ) )._result == SerializeReadResult::VersionMismatch );
 
     const vector<SchemaOrphanValue> listUnknown;
-    SW_EXPECT_FALSE( JSONSerializer::serialize( &source, getSampleType(), SerializeWriteOptions().withUnknown( listUnknown ) ).has_value() );
+    SW_EXPECT_FALSE( JSONSerializer::serialize( &source, getSampleType(), SerializeWriteParams().withUnknown( listUnknown ) ).has_value() );
     SW_EXPECT_LOG( "XMLSerializer.KeptUnknownNotWritable" );
-    SW_EXPECT_TRUE( XMLSerializer::serialize( &source, getSampleType(), SerializeWriteOptions().withUnknown( listUnknown ) ).empty() );
+    SW_EXPECT_TRUE( XMLSerializer::serialize( &source, getSampleType(), SerializeWriteParams().withUnknown( listUnknown ) ).empty() );
 }
 
 /**

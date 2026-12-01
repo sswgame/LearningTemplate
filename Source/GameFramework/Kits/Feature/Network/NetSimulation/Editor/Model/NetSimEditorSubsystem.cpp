@@ -55,7 +55,7 @@ namespace sw::editor
         stop();
     }
 
-    expected<void> NetSimEditorSubsystem::start( const EditorNetSimSettings& settings )
+    expected<void> NetSimEditorSubsystem::start( const EditorNetSimDesc& settings )
     {
         stop();
         const NetSimGameEntry* pEntry = NetSimGameRegistry::find( settings._gameName );
@@ -79,7 +79,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::ExternalFailure, "the game created nothing", settings._gameName } );
         }
         _conditions          = settings._conditions;
-        NetSimConfig config  = settings._harness;
+        NetSimDesc config    = settings._harness;
         config._pSceneSource = _pSceneSource.get();
         _pHarness            = make_unique<NetSimHarness>();
         if ( _pHarness->initialize( pSceneManager->getSceneEngineSubsystems(), config, _pGame.get() ) == false )

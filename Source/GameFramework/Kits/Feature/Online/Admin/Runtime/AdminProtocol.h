@@ -47,7 +47,7 @@ namespace sw
         PostAnnouncement,
         RemoveAnnouncement,
         ListLiveEvents,
-        PutLiveEvent,
+        SetLiveEvent,
         RemoveLiveEvent,
         Count,
     };
@@ -126,7 +126,7 @@ namespace sw
         PROPERTY( MaxCount = AdminProtocol::kMaxEventIDSize )
         string _eventID{}; ///< RemoveLiveEvent 의 이벤트 id 이다
         PROPERTY( MaxCount = AdminProtocol::kMaxEventJSONSize )
-        string _eventJSON{}; ///< PutLiveEvent 의 정의(`LiveEventDef` 의 리플렉션 JSON)이다. 상한은 `AdminProtocol::kMaxEventJSONSize` 와 같다
+        string _eventJSON{}; ///< SetLiveEvent 의 정의(`LiveEventDef` 의 리플렉션 JSON)이다. 상한은 `AdminProtocol::kMaxEventJSONSize` 와 같다
         PROPERTY( MaxCount = ServiceReportConstant::kMaxReportKeySize )
         string _reportKey{}; ///< ResolveReport 의 대상이다. 상한은 `ServiceReportConstant::kMaxReportKeySize` 와 같다
         PROPERTY()
@@ -256,7 +256,7 @@ namespace sw
         using PostAnnouncement   = Method<MethodName::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
         using RemoveAnnouncement = Method<MethodName::RemoveAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 공지 `_announcementID` 를 삭제한다
         using ListLiveEvents     = Method<MethodName::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
-        using PutLiveEvent       = Method<MethodName::PutLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
+        using SetLiveEvent       = Method<MethodName::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
         using RemoveLiveEvent    = Method<MethodName::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
 
         /** @brief 상태를 바꾸는 명령이면 true 입니다. 이 경우 멱등 키와 메모가 필수입니다. 멱등 키는 서술자의 호출 규칙과 같습니다. */
@@ -270,7 +270,7 @@ namespace sw
             return method == SetMaintenance::kID || method == ClearMaintenance::kID || method == PostAnnouncement::kID || method == RemoveAnnouncement::kID;
         }
         /** @brief 라이브 운영 키트(`ILiveEventControl`)가 처리하는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
-        static constexpr bool isLiveEventMethod( uint16 method ) { return method == ListLiveEvents::kID || method == PutLiveEvent::kID || method == RemoveLiveEvent::kID; }
+        static constexpr bool isLiveEventMethod( uint16 method ) { return method == ListLiveEvents::kID || method == SetLiveEvent::kID || method == RemoveLiveEvent::kID; }
         /** @brief 다른 키트에 넘기는 명령이면 true 입니다(저장소 작업은 등급과 형식만 확인한다). */
         static constexpr bool isForwardedMethod( uint16 method ) { return isDirectoryMethod( method ) || isLiveEventMethod( method ); }
     };
@@ -284,7 +284,7 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::PutLiveEvent, AdminMethod::RemoveLiveEvent>, OnlinePushList<>>;
+        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent>, OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = AdminResult;
 

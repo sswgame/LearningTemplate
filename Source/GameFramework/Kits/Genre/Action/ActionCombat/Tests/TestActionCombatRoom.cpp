@@ -72,9 +72,9 @@ namespace
     struct ActionCombatRoomTestUtil
     {
         /** @brief 씬 데이터(`kitdemo_actioncombat.scene.xml`)와 같은 플레이어 값입니다(코드에는 기본값이 없다). */
-        static sw::ActionCombatRoomSettings makeSettings()
+        static sw::ActionCombatRoomRules makeSettings()
         {
-            sw::ActionCombatRoomSettings settings{};
+            sw::ActionCombatRoomRules settings{};
             settings._dashCooldownSeconds     = sw::Duration::fromMilliseconds( 850 );
             settings._dashInvulnerableSeconds = sw::Duration::fromMilliseconds( 220 );
             settings._hitInvulnerableSeconds  = sw::Duration::fromMilliseconds( 700 );
@@ -161,9 +161,9 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDirectionsAndMinimumDamage )
 
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    sw::ActionCombatRoomSettings settings = ActionCombatRoomTestUtil::makeSettings();
-    settings._playerAttackDamage          = 1.0f;
-    settings._attackCooldownSeconds       = sw::Duration::fromMilliseconds( 125 );
+    sw::ActionCombatRoomRules settings = ActionCombatRoomTestUtil::makeSettings();
+    settings._playerAttackDamage       = 1.0f;
+    settings._attackCooldownSeconds    = sw::Duration::fromMilliseconds( 125 );
     room.setSettings( settings );
     ActionCombatRoomTestUtil::beginBossWith( room, kGrunt, sw::float2{ 0.0f, 1.0f } );
 
@@ -284,10 +284,10 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
     SW_REQUIRE_TRUE( bench.setUp() );
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
-    sw::ActionCombatRoomSettings settings = ActionCombatRoomTestUtil::makeSettings();
-    settings._dashCooldownSeconds         = sw::Duration::fromSeconds( 1 );
-    settings._dashInvulnerableSeconds     = sw::Duration::fromMilliseconds( 500 );
-    settings._hitInvulnerableSeconds      = sw::Duration::fromMilliseconds( 1500 );
+    sw::ActionCombatRoomRules settings = ActionCombatRoomTestUtil::makeSettings();
+    settings._dashCooldownSeconds      = sw::Duration::fromSeconds( 1 );
+    settings._dashInvulnerableSeconds  = sw::Duration::fromMilliseconds( 500 );
+    settings._hitInvulnerableSeconds   = sw::Duration::fromMilliseconds( 1500 );
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     room.setSettings( settings );

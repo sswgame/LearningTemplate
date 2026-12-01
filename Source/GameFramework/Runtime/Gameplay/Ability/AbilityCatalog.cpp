@@ -171,7 +171,7 @@ namespace sw
         }
         unique_ptr<Ability> pAbility = ( *pFactory )();
         if ( pAbility != nullptr )
-            pAbility->setConfig( pDef->_config );
+            pAbility->setDef( *pDef );
         return pAbility;
     }
 
@@ -232,9 +232,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AbilityCatalog.AddAbilityAbilityWithoutId", "addAbility: an ability without an id was ignored" );
             return;
         }
-        AbilityDef stored  = def;
-        stored._config._id = def._id;
-        _mapAbility.insert_or_assign( def._id, std::move( stored ) );
+        _mapAbility.insert_or_assign( def._id, def );
     }
 
     void AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
@@ -470,17 +468,15 @@ namespace sw
         outDef._className     = params._class;
         // 클래스 이름은 여기서 찾지 않는다. 클래스는 게임 모듈이 등록하므로 데이터를 읽는 순서에 영향받으면 안 된다. 없는 클래스는 만들 때(`createAbility`) 경고한다.
 
-        AbilityConfig& config              = outDef._config;
-        config._id                         = outDef._id;
-        config._pCostEffect                = resolveEffectReference( params._cost.empty() ? nullptr : params._cost.c_str(), pID, context.getSourceLabel() );
-        config._pCooldownEffect            = resolveEffectReference( params._cooldown.empty() ? nullptr : params._cooldown.c_str(), pID, context.getSourceLabel() );
-        config._bRetriggerInstancedAbility = params._bRetrigger ? SW_TRUE : SW_FALSE;
-        config._bActivateOnGranted         = params._bActivateOnGranted ? SW_TRUE : SW_FALSE;
+        outDef._pCostEffect                = resolveEffectReference( params._cost.empty() ? nullptr : params._cost.c_str(), pID, context.getSourceLabel() );
+        outDef._pCooldownEffect            = resolveEffectReference( params._cooldown.empty() ? nullptr : params._cooldown.c_str(), pID, context.getSourceLabel() );
+        outDef._bRetriggerInstancedAbility = params._bRetrigger ? SW_TRUE : SW_FALSE;
+        outDef._bActivateOnGranted         = params._bActivateOnGranted ? SW_TRUE : SW_FALSE;
         bool bValid                        = true;
 
         // 쿨다운은 이펙트의 부여 태그로 "쿨다운 중" 을 본다(`Ability::isOnCooldown`) — 태그가 없거나 즉시 이펙트면 늘 거짓이라 조용히 연타가 된다(감사 G-8).
         // 언리얼 GAS 도 쿨다운 이펙트의 GrantedTags 로 본다(`UGameplayAbility::GetCooldownTags`). 쿠커도 이 읽기를 돌아 같은 데이터를 거절한다.
-        const AbilityEffectDef* const pCooldown = config._pCooldownEffect.get();
+        const AbilityEffectDef* const pCooldown = outDef._pCooldownEffect.get();
         if ( pCooldown != nullptr && ( pCooldown->_grantedTags.getTagCount() == 0 || pCooldown->_durationPolicy == EffectDurationPolicy::Instant ) )
         {
             context.addError( "AbilityCatalog.CooldownEffectGrantsNoTag", "ability '%#' has cooldown effect '%#' that grants no tag or is Instant - the ability would never be on cooldown",
@@ -488,14 +484,14 @@ namespace sw
             bValid = false;
         }
 
-        AbilityCatalogInternal::readTagChildren( node, "AbilityTag", config._abilityTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "CancelTag", config._cancelAbilitiesWithTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "BlockTag", config._blockAbilitiesWithTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "OwnedTag", config._activationOwnedTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "RequiredTag", config._activationRequiredTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "BlockedTag", config._activationBlockedTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "TriggerTag", config._triggerEventTags, context );
-        AbilityCatalogInternal::readTagChildren( node, "OwnedTagTrigger", config._ownedTagTriggerTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "AbilityTag", outDef._abilityTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "CancelTag", outDef._cancelAbilitiesWithTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "BlockTag", outDef._blockAbilitiesWithTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "OwnedTag", outDef._activationOwnedTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "RequiredTag", outDef._activationRequiredTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "BlockedTag", outDef._activationBlockedTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "TriggerTag", outDef._triggerEventTags, context );
+        AbilityCatalogInternal::readTagChildren( node, "OwnedTagTrigger", outDef._ownedTagTriggerTags, context );
 
         for ( XMLNode paramNode = node.findChild( "Param" ); paramNode; paramNode = paramNode.findNextSibling( "Param" ) )
         {
@@ -507,13 +503,13 @@ namespace sw
             }
             if ( param._text.has_value() )
             {
-                config._mapNameParameter.insert_or_assign( param._name, *param._text );
+                outDef._mapNameParameter.insert_or_assign( param._name, *param._text );
                 continue;
             }
             // 글이 아닌 매개변수는 값을 반드시 적는다 — 빠진 값을 0 으로 두지 않는다.
             if ( param._value.has_value() )
             {
-                config._mapParameter.insert_or_assign( param._name, *param._value );
+                outDef._mapParameter.insert_or_assign( param._name, *param._value );
                 continue;
             }
             context.addError( "AbilityCatalog.AbilityParamNeedsValue", "ability '%#' <Param name=\"%#\"> needs text or value", pID, param._name.c_str() );

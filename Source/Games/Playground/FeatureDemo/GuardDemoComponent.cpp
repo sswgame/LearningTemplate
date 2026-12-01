@@ -75,7 +75,7 @@ namespace sw
         _perception.setSettings( sense );
         _perception.clearAll();
 
-        LockOnSettings lockOn;
+        LockOnRules lockOn;
         lockOn._maxDistance           = _lockMaxDistance;
         lockOn._breakDistance         = _lockBreakDistance;
         lockOn._lostSightGraceSeconds = _lockLostSightGraceSeconds;

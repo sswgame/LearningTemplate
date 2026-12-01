@@ -29,7 +29,7 @@ namespace
 
         uint64 send( uint16 method, const BitWriter& body, const DoneDelegate& onDone )
         {
-            return _callTable.send( *_pClient, method, body, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &CallTableClient::onResponse, this ), onDone );
+            return _callTable.send( *_pClient, method, body, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &CallTableClient::onResponse, this ), onDone );
         }
 
         void onResponse( const OnlineResponse& response )
@@ -153,7 +153,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedWhileFailingQueuedCallsGet
     kit->_pOwner                                          = &kit;
     kit->_pResponseCount                                  = &responseCount;
     SW_REQUIRE_TRUE( client.registerClientService( kit.get() ) );
-    OnlineServiceClientConfig settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
     settings._serverAddress                    = NetAddress::makeLoopback( 1 ); // 평문은 루프백에만 맺는다 — 서버는 없다
     settings._transportSettings._ioThreadCount = 0;                             // 루프백 전송은 IO 스레드를 두지 않는다
     {
@@ -162,8 +162,8 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedWhileFailingQueuedCallsGet
     }
 
     const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
-    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, NetRequestOptions{}, onResponse );
-    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, NetRequestOptions{}, onResponse );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, NetRequestParams{}, onResponse );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, NetRequestParams{}, onResponse );
     client.shutdown(); // 첫 실패 알림이 키트를 파괴한다
 
     SW_EXPECT_EQUAL( responseCount, 1 );
@@ -309,7 +309,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, UnwritableMessageEndsAsInvalidRequestI
     SW_REQUIRE_TRUE( pText != nullptr );
     pText->setValue( &tooLong._assetID, string( LedgerConstant::kMaxAssetIDSize + 1, 'a' ) );
     SW_EXPECT_LOG( "OnlineProtocol.MessageOutOfRange" ); // 범위 밖 값은 로그를 남기고 보내지 않는다
-    const uint64 requestID = tableClient._callTable.sendMessage<OnlineMessageTypes<LedgerBalance>>( client, OnlineMethodRange::kGame + 1, tooLong, NetRequestOptions{},
+    const uint64 requestID = tableClient._callTable.sendMessage<OnlineMessageTypes<LedgerBalance>>( client, OnlineMethodRange::kGame + 1, tooLong, NetRequestParams{},
                                                                                                     SW_DELEGATE_METHOD( OnlineResponseDelegate, &CallTableClient::onResponse, &tableClient ),
                                                                                                     SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
     SW_EXPECT_TRUE( requestID != 0 );
@@ -328,7 +328,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, PlaintextToANonLoopbackAddressIsRefuse
     LoopbackStreamNetwork        network( 5u );
     unique_ptr<IStreamTransport> transport = network.createTransport();
     OnlineServiceClient          client;
-    OnlineServiceClientConfig    settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
     SW_REQUIRE_TRUE( NetAddress::parse( "203.0.113.7", 7780, settings._serverAddress ) ); // 문서용 주소(TEST-NET-3)
     settings._transportSettings._ioThreadCount = 0;
     const auto failed1                         = client.initialize( transport.get(), settings );

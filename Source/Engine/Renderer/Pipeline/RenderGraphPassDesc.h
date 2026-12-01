@@ -203,7 +203,7 @@ namespace sw
         /**
          * @brief 볼륨 구름입니다(volumetric_clouds.hlsl — 언리얼 Volumetric Cloud · 유니티 HDRP Volumetric Clouds 자리). 씬의 하늘이 볼륨 구름(`SkyCloudMode::Volumetric`)이면 저해상도 첨부(SkyCloudColor)에
          *        층을 걷고 뷰의 구름 기록(`ViewGraphResource::skyCloudHistory`)과 섞는다. 스카이 패스(`Sky`)가 그 출력을 하늘 위에 얹으므로 장면 깊이를 쓴 뒤 · 하늘 앞에 둔다.
-         *        구름이 없거나 품질이 껐거나(`SkyCloudConfig::_bVolumetric`) 표면 값 보기면 기록하지 않고 출력도 기록 텍스처도 없다(`kCullWhenUnconsumed` 고르기 — 스카이 패스는 걸지 않는다).
+         *        구름이 없거나 품질이 껐거나(`SkyCloudSettings::_bVolumetric`) 표면 값 보기면 기록하지 않고 출력도 기록 텍스처도 없다(`kCullWhenUnconsumed` 고르기 — 스카이 패스는 걸지 않는다).
          */
         VolumetricClouds,
         /**
@@ -451,7 +451,7 @@ namespace sw
      * @enum RenderResolutionSpace
      * @brief 첨부가 사는 해상도 공간입니다 — 시간 업스케일(TAAU) 앞의 렌더 해상도와 뒤의 출력 해상도(언리얼 1 차 · 2 차 화면 배율, `ScreenPercentage` 앞 · 뒤).
      * @details 파이프라인 XML 이 첨부마다 선언한다(`RenderPassAttachment::_resolutionSpace`). 렌더 공간은 장면(G버퍼 · 깊이 · 속도 · 조명), 출력 공간은 TAA 가 키운 색과 그 뒤 후처리다.
-     *          시간 업스케일을 쓰지 않으면(`RenderConfig::_temporalUpscaleRenderScale` 1 · TAA 없는 파이프라인) 두 공간이 같은 크기라 지금까지와 같은 그림이다.
+     *          시간 업스케일을 쓰지 않으면(`RenderSettings::_temporalUpscaleRenderScale` 1 · TAA 없는 파이프라인) 두 공간이 같은 크기라 지금까지와 같은 그림이다.
      *          출력 공간 패스가 렌더 공간 첨부(깊이 · 속도)를 읽는 것은 UV 로 읽어 된다 — 두 공간의 사각형 비율이 같다(`FrameViewTarget::updateViewRect`).
      */
     ENUM()

@@ -82,11 +82,11 @@ namespace sw::editor
             static constexpr const utf8* kTraceExtension = ".trace.json";
 #endif
 
-            /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다(`EditorNetPlayOptions` 의 `Min` 과 같다). */
+            /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다(`EditorNetPlayParams` 의 `Min` 과 같다). */
             static constexpr int32 kMinWindowSide = 64;
 
             /** @brief 창 배치를 켠 구성의 크기와 열 수가 쓸 수 있는 값이면 true 입니다. 아니면 이유를 오류로 남깁니다. */
-            static bool isWindowLayoutValid( const EditorNetPlayOptions& playOptions )
+            static bool isWindowLayoutValid( const EditorNetPlayParams& playOptions )
             {
                 const bool bValid = playOptions._bArrangeWindows == false ||
                                     ( playOptions._windowColumnCount >= 1 && playOptions._windowWidth >= kMinWindowSide && playOptions._windowHeight >= kMinWindowSide );
@@ -253,8 +253,8 @@ namespace sw::editor
     {
         // 사용자 파일이라 깨졌어도 기동은 계속한다. 깨진 파일을 치우고 오류를 남기는 일은 `load` 가 이미 했다(`EditorUserFile`).
         // 고른 프리셋은 읽은 파일에만 있다. 파일이 없거나 치웠으면 빈 목록이므로, 읽었을 때만 다음 세션의 구성으로 적용한다.
-        const EditorUserFileResult  loadResult = _presetStore.load( EditorNetPlayPresetStore::getDefaultFilePath() );
-        const EditorNetPlayOptions* pSelected  = loadResult == EditorUserFileResult::Loaded ? _presetStore.findSelectedPreset() : nullptr;
+        const EditorUserFileResult loadResult = _presetStore.load( EditorNetPlayPresetStore::getDefaultFilePath() );
+        const EditorNetPlayParams* pSelected  = loadResult == EditorUserFileResult::Loaded ? _presetStore.findSelectedPreset() : nullptr;
         if ( pSelected != nullptr )
         {
             _pendingPlayOptions = *pSelected;
@@ -266,7 +266,7 @@ namespace sw::editor
     void EditorNetPlaySessionSubsystem::resetToFreshEditor()
     {
         stopAndWait(); // 다음 단계는 새 프로세스와 같은 자리다 - 남은 멈춤까지 끝낸다. 합친 트레이스는 아래에서 버린다
-        _pendingPlayOptions   = EditorNetPlayOptions{};
+        _pendingPlayOptions   = EditorNetPlayParams{};
         _bMergedTraceUnopened = SW_FALSE;
         _mergedTracePath      = {};
     }
@@ -279,7 +279,7 @@ namespace sw::editor
         return _mergedTracePath;
     }
 
-    vector<string> EditorNetPlaySessionSubsystem::makeWindowArguments( const EditorNetPlayOptions& playOptions, int32 windowIndex )
+    vector<string> EditorNetPlaySessionSubsystem::makeWindowArguments( const EditorNetPlayParams& playOptions, int32 windowIndex )
     {
         if ( playOptions._bArrangeWindows == false )
             return {};
@@ -353,7 +353,7 @@ namespace sw::editor
     {
         unique_ptr<IStreamTransport>                             probe = StreamTransportFactory::createPlatformTransport();
         EditorNetPlaySessionSubsystemInternal::NullStreamHandler handler;
-        if ( probe == nullptr || probe->initialize( &handler, StreamTransportConfig{} ) == false )
+        if ( probe == nullptr || probe->initialize( &handler, StreamTransportDesc{} ) == false )
             return 0;
         uint16 port = 0;
         if ( probe->listen( NetAddress::makeLoopback( 0 ) ) )
@@ -406,7 +406,7 @@ namespace sw::editor
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.netassetdigest, Linux).
         const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
         const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
-        ProcessOptions       options;
+        ProcessParams        options;
         options._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널
         options._bEndWithParent     = true; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
         if ( FileUtil::exists( executablePath ) == false || pChild->_process.launch( command, options ) == false )
@@ -428,12 +428,12 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "NetPlay.ReplayServerNeedsIntent", "A replay server needs an intent recording (.swreplay) path" );
             return false;
         }
-        EditorNetPlayOptions playOptions = _pendingPlayOptions;
-        playOptions._mode                = EditorNetMode::DedicatedServer;
-        playOptions._clientCount         = 0; // 클라이언트 없이 서버 하나만 — 의도 재생이 폰을 움직이고 에디터는 그 서버만 본다
-        _bReplayServer                   = SW_TRUE;
-        const bool bStarted              = start( playOptions, {} );
-        _bReplayServer                   = SW_FALSE;
+        EditorNetPlayParams playOptions = _pendingPlayOptions;
+        playOptions._mode               = EditorNetMode::DedicatedServer;
+        playOptions._clientCount        = 0; // 클라이언트 없이 서버 하나만 — 의도 재생이 폰을 움직이고 에디터는 그 서버만 본다
+        _bReplayServer                  = SW_TRUE;
+        const bool bStarted             = start( playOptions, {} );
+        _bReplayServer                  = SW_FALSE;
         if ( bStarted == false )
             return false;
         // 서버는 멈춘 채 떴다(`-gv_serverStartPaused`). 틱 0 에서 재생을 건다 — 다음 `step N` 이 목표 틱까지 정확히 진행한다.
@@ -448,7 +448,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNetPlaySessionSubsystem::start( const EditorNetPlayOptions& playOptions, string_view firstScenePath )
+    bool EditorNetPlaySessionSubsystem::start( const EditorNetPlayParams& playOptions, string_view firstScenePath )
     {
         if ( isRunning() )
         {

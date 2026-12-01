@@ -83,7 +83,7 @@ namespace sw
         SRPGCampaign();
 
         /** @brief 캠페인을 새로 엽니다. 지도 설정이 범위 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
-        [[nodiscard]] bool initialize( const RunMapSettings& settings, uint32 seed );
+        [[nodiscard]] bool initialize( const RunMapRules& settings, uint32 seed );
         /** @brief 명단에 추가합니다. 모르는 기체나 파일럿이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel = 1 );
 

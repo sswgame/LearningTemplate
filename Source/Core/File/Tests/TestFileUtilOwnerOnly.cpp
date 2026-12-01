@@ -19,7 +19,7 @@ SW_TEST_CASE( FileUtilOwnerOnlyTest, OwnerOnlyFileIsCreatedPrivate )
     const AbsolutePath  path  = test::makeScratchPath( "owner_only.key" );
     const vector<uint8> bytes = { 1, 2, 3, 4 };
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() ); // 넓은 권한의 옛 파일
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size(), FileWriteOptions{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size(), FileWriteParams{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } ).has_value() );
     vector<uint8> readBack;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, readBack ).has_value() );
     SW_EXPECT_TRUE( readBack == bytes );

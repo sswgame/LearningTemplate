@@ -39,7 +39,7 @@ namespace sw
 
         const ScopedListLock lock{ *this };
         pRaw->onGranted();
-        if ( pRaw->getConfig()._bActivateOnGranted == SW_TRUE )
+        if ( pRaw->getDef()._bActivateOnGranted == SW_TRUE )
             (void)tryActivateAbility( handle ); // 패시브가 조건에 막히면 다음 부여나 발동을 기다린다
         return handle;
     }
@@ -105,8 +105,8 @@ namespace sw
         if ( pSpec == nullptr || pSpec->_pAbility == nullptr )
             return AbilityActivationResult::InvalidSpec;
 
-        const Ability&       ability = *pSpec->_pAbility;
-        const AbilityConfig& config  = ability.getConfig();
+        const Ability&    ability = *pSpec->_pAbility;
+        const AbilityDef& config  = ability.getDef();
         if ( ability.isActive() && config._bRetriggerInstancedAbility == SW_FALSE )
             return AbilityActivationResult::AlreadyActive;
         if ( isAbilityBlocked( config._abilityTags ) )
@@ -131,7 +131,7 @@ namespace sw
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
             const bool bMatches = pSpec->_bPendingRemove == SW_FALSE &&
-                                  pSpec->_pAbility->getConfig()._abilityTags.hasAnyTag( tags );
+                                  pSpec->_pAbility->getDef()._abilityTags.hasAnyTag( tags );
             if ( bMatches )
                 listCandidate.push_back( pSpec->_handle );
         }
@@ -149,7 +149,7 @@ namespace sw
     {
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
-            if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_pAbility->getConfig()._id == abilityID )
+            if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_pAbility->getDef()._id == abilityID )
                 return pSpec->_handle;
         }
         return AbilitySpecHandle{};
@@ -189,7 +189,7 @@ namespace sw
             const bool   bSkip    = spec._bPendingRemove == SW_TRUE || pAbility == pIgnore || pAbility->isActive() == false;
             if ( bSkip )
                 continue;
-            if ( pAbility->getConfig()._abilityTags.hasAnyTag( tags ) )
+            if ( pAbility->getDef()._abilityTags.hasAnyTag( tags ) )
                 pAbility->cancelAbility();
         }
     }
@@ -293,7 +293,7 @@ namespace sw
             if ( spec._bPendingRemove == SW_TRUE )
                 continue;
             bool bTriggers = false;
-            for ( const TagID& triggerTag : spec._pAbility->getConfig()._triggerEventTags.getTags() )
+            for ( const TagID& triggerTag : spec._pAbility->getDef()._triggerEventTags.getTags() )
             {
                 if ( eventTag.isSubtagOf( triggerTag ) )
                 {
@@ -415,7 +415,7 @@ namespace sw
 
     void AbilitySystemComponent::handleAbilityActivated( Ability& ability )
     {
-        const AbilityConfig& config = ability.getConfig();
+        const AbilityDef& config = ability.getDef();
         _ownedTagCounts.updateCounts( config._activationOwnedTags, TagCountContainer::kGrantDelta );
         _blockedAbilityTagCounts.updateCounts( config._blockAbilitiesWithTags, TagCountContainer::kGrantDelta );
         cancelAbilitiesWithTags( config._cancelAbilitiesWithTags, &ability );
@@ -426,7 +426,7 @@ namespace sw
     void AbilitySystemComponent::handleAbilityEnded( Ability& ability, bool bWasCancelled )
     {
         // 발동할 때 붙인 것을 그대로 뗀다. 실행 중에는 설정을 바꾸지 않는다는 `Ability::getConfig` 의 약속에 의존한다.
-        const AbilityConfig& config = ability.getConfig();
+        const AbilityDef& config = ability.getDef();
         _ownedTagCounts.updateCounts( config._activationOwnedTags, TagCountContainer::kRevokeDelta );
         _blockedAbilityTagCounts.updateCounts( config._blockAbilitiesWithTags, TagCountContainer::kRevokeDelta );
         refreshTickEnabled();

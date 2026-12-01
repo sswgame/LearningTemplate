@@ -14,9 +14,9 @@ namespace
 {
     struct TextureStreamingPolicyTestUtil
     {
-        static TextureStreamingConfig makeConfig()
+        static TextureStreamingSettings makeConfig()
         {
-            TextureStreamingConfig config;
+            TextureStreamingSettings config;
             config._uploadsPerFrame         = 8;
             config._upgradesPerFrame        = 2;
             config._poolMegabytes           = 768;
@@ -134,15 +134,15 @@ SW_TEST_CASE( TextureStreamingPolicyTest, WantedMipFromScreenTexels )
  */
 SW_TEST_CASE( TextureStreamingPolicyTest, BoundaryOscillationIsDamped )
 {
-    using Util                               = TextureStreamingPolicyTestUtil;
-    constexpr uint32       kMinFrames        = 10;
-    constexpr uint32       kFrameCount       = 60;
-    constexpr uint64       kBudget           = 4000;
-    constexpr uint64       kOtherUnderBudget = 2400; // 이 텍스처를 밉 0 까지 올려도(1360) 예산 아래
-    constexpr uint64       kOtherOverBudget  = 3800; // 밉 1 만 있어도(336) 예산을 넘는다
-    TextureStreamingConfig config            = Util::makeConfig();
-    config._minFramesBetweenChanges          = kMinFrames;
-    config._promoteBudgetMarginPercent       = 0;
+    using Util                                 = TextureStreamingPolicyTestUtil;
+    constexpr uint32         kMinFrames        = 10;
+    constexpr uint32         kFrameCount       = 60;
+    constexpr uint64         kBudget           = 4000;
+    constexpr uint64         kOtherUnderBudget = 2400; // 이 텍스처를 밉 0 까지 올려도(1360) 예산 아래
+    constexpr uint64         kOtherOverBudget  = 3800; // 밉 1 만 있어도(336) 예산을 넘는다
+    TextureStreamingSettings config            = Util::makeConfig();
+    config._minFramesBetweenChanges            = kMinFrames;
+    config._promoteBudgetMarginPercent         = 0;
     vector<TextureStreamingCandidate> listCandidate{ Util::make( 1, 0 ) };
     listCandidate[0]._framesSinceChange = kMinFrames;
     vector<TextureStreamingDecision> listDecision;

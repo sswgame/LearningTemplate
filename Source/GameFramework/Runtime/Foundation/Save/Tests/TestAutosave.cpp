@@ -90,9 +90,9 @@ namespace
         return sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) );
     }
 
-    sw::AutosaveSettings makeSettings()
+    sw::AutosaveRules makeSettings()
     {
-        sw::AutosaveSettings settings;
+        sw::AutosaveRules settings;
         settings._intervalSeconds = sw::Duration::zero();
         settings._slotCount       = 3;
         return settings;
@@ -140,7 +140,7 @@ SW_TEST_CASE( AutosaveTest, RestoredProgressForgetsThePreviousRun )
  */
 SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
 {
-    const sw::AutosaveSettings  settings = makeSettings();
+    const sw::AutosaveRules     settings = makeSettings();
     sw::MemoryLocalStoreBackend database;
     FakeGame                    game;
     {
@@ -185,8 +185,8 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
  */
 SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
 {
-    sw::AutosaveSettings settings = makeSettings();
-    settings._minimumGapSeconds   = sw::Duration::fromSeconds( 30 );
+    sw::AutosaveRules settings  = makeSettings();
+    settings._minimumGapSeconds = sw::Duration::fromSeconds( 30 );
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -228,8 +228,8 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
  */
 SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
 {
-    sw::AutosaveSettings settings = makeSettings();
-    settings._minimumGapSeconds   = sw::Duration::zero();
+    sw::AutosaveRules settings  = makeSettings();
+    settings._minimumGapSeconds = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -264,7 +264,7 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
 {
     SW_EXPECT_LOG( "Autosave.WriteFailed" );
 
-    const sw::AutosaveSettings  settings = makeSettings();
+    const sw::AutosaveRules     settings = makeSettings();
     sw::MemoryLocalStoreBackend database;
     FakeGame                    game;
     {
@@ -294,9 +294,9 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
  */
 SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
 {
-    sw::AutosaveSettings settings = makeSettings();
-    settings._intervalSeconds     = sw::Duration::fromSeconds( 10 );
-    settings._minimumGapSeconds   = sw::Duration::zero();
+    sw::AutosaveRules settings  = makeSettings();
+    settings._intervalSeconds   = sw::Duration::fromSeconds( 10 );
+    settings._minimumGapSeconds = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
@@ -339,8 +339,8 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
  */
 SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
 {
-    sw::AutosaveSettings settings = makeSettings();
-    settings._minimumGapSeconds   = sw::Duration::zero();
+    sw::AutosaveRules settings  = makeSettings();
+    settings._minimumGapSeconds = sw::Duration::zero();
     sw::MemoryLocalStoreBackend             database;
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;

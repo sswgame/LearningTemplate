@@ -108,7 +108,7 @@ namespace
         explicit HubLinkTestRig( int32 clientCount )
             : _clientCount{ clientCount }
         {
-            const NetEndpointConfig settings;
+            const NetEndpointDesc settings;
             (void)_cluster.addEndpoint( 4500, settings );
             for ( int32 index = 0; index < clientCount; ++index )
             {

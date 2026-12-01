@@ -240,7 +240,7 @@ namespace sw
         const FunctionEditorMetadata* _pEditor;
         /**
          * @brief `MaxCallsPerSecond = N` — 원격 호출 서버가 연결마다 이 함수에 거는 초당 상한(`RemoteCallServer`). 0 은 적지 않았다는 뜻이다.
-         * @details 적지 않은 함수는 연결 상한(`RemoteCallServerConfig`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
+         * @details 적지 않은 함수는 연결 상한(`RemoteCallServerDesc`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
          */
         uint32                 _maxCallsPerSecond;
         FunctionNetRole        _netRole;

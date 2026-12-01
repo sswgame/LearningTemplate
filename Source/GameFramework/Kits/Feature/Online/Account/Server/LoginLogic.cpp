@@ -110,12 +110,12 @@ namespace sw
         };
 
         /** @brief 비밀번호 로그인의 커밋 단계가 넘기는 값입니다. `_bHashStale` 이면 그사이 솔트 · 매개변수가 바뀌어 읽기부터 다시 한다. */
-        struct LoginCommitResult
+        struct PasswordLoginResult
         {
             LoginCallResult _done{};
             uint8           _bHashStale : 1;
 
-            LoginCommitResult()
+            PasswordLoginResult()
                 : _bHashStale{ SW_FALSE }
             {
             }
@@ -124,7 +124,7 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 로그인 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct LoginStoreRun
         {
-            static LoginCallResult runCall( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static LoginCallResult runCall( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                             LoginCallInput& inoutInput )
             {
                 LoginCallInput& input = inoutInput;
@@ -139,7 +139,7 @@ namespace sw
                 return done;
             }
 
-            static void runOperation( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static void runOperation( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                       LoginCallInput& input, LoginCallResult& done )
             {
                 LoginCompletion&       completion = done._completion;
@@ -229,7 +229,7 @@ namespace sw
                 }
             }
 
-            static LoginStoreResult runMaintenance( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
+            static LoginStoreResult runMaintenance( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
                                                     const LoginMaintenanceInput& input )
             {
                 LoginStoreResult serviceResult;
@@ -253,7 +253,7 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 읽기 단계입니다(저장소 스레드). 비밀번호는 오지 않는다. */
-            static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings,
+            static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
                                                         const LoginTicketAuthority& authority, const string& loginName, UnixMilliseconds now )
             {
                 LoginStoreResult   unused;
@@ -264,8 +264,8 @@ namespace sw
             }
 
             /** @brief 가입 · 이름 연동의 커밋 단계입니다(저장소 스레드). @p input 의 비밀번호는 이미 지웠다 — 해시를 마친 @p prepared 만 쓴다. */
-            static LoginCallResult runNewPasswordCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings,
-                                                         const LoginTicketAuthority& authority, const LoginCallInput& input, const PasswordHashRecord& prepared )
+            static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
+                                                              const LoginTicketAuthority& authority, const LoginCallInput& input, const PasswordHashRecord& prepared )
             {
                 LoginCallResult done;
                 done._completion._operation  = input._operation;
@@ -284,15 +284,15 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 커밋 단계입니다(저장소 스레드). */
-            static LoginCommitResult runLoginCommit( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings, const LoginTicketAuthority& authority,
-                                                     const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
+            static PasswordLoginResult runPasswordLogin( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
+                                                         const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
             {
-                LoginCommitResult commit;
+                PasswordLoginResult commit;
                 commit._done._completion._operation  = input._operation;
                 commit._done._completion._requestTag = input._requestTag;
                 LoginStoreLogic logic{ connection, crypto, settings, authority, commit._done._serviceResult };
                 bool            bHashStale       = false;
-                commit._done._completion._result = logic.commitLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
+                commit._done._completion._result = logic.passwordLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
                 commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
                 return commit;
             }
@@ -335,12 +335,12 @@ namespace sw
 
     LoginLogic::~LoginLogic() = default; // 비밀번호 요청(`LoginPasswordCall`)이 이 파일에서 완전한 형식이다
 
-    expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicConfig& settings,
+    expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
                                            const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] )
     {
         if ( const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginPolicy&>( settings ) ); rangeError.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
-        PasswordHashQueueConfig hashSettings;
+        PasswordHashQueueDesc hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
         if ( expected<void> queued = _hashQueue.initialize( taskManager, hasher, hashSettings ); queued.has_value() == false )
@@ -982,7 +982,7 @@ namespace sw
         {
             Memory::copy( call._prepared._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
             _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input ), prepared = call._prepared]( IServiceStoreConnection& connection )
-            { return LoginStoreRun::runNewPasswordCommit( connection, *pCrypto, settings, *pAuthority, input, prepared ); },
+            { return LoginStoreRun::runPasswordRegisterOrLink( connection, *pCrypto, settings, *pAuthority, input, prepared ); },
                            [this, callID]( LoginCallResult& done )
             { finishPasswordCall( callID, std::move( done._completion ), done._serviceResult ); } );
             return;
@@ -996,8 +996,8 @@ namespace sw
             hashResult._bHasRehash = SW_TRUE;
         }
         _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runLoginCommit( connection, *pCrypto, settings, *pAuthority, input, challenge, hashResult ); },
-                       [this, callID]( LoginCommitResult& commit )
+        { return LoginStoreRun::runPasswordLogin( connection, *pCrypto, settings, *pAuthority, input, challenge, hashResult ); },
+                       [this, callID]( PasswordLoginResult& commit )
         {
             const auto commitIt = _mapPasswordCall.find( callID );
             if ( commitIt == _mapPasswordCall.end() )

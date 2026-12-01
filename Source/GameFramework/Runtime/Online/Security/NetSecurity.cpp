@@ -49,14 +49,14 @@ namespace sw
                 return {};
             }
 
-            static constexpr NetSecurityDevOptions kDevOptions{ &ensureDevCertificate };
+            static constexpr NetSecurityDevExtension kDevExtension{ &ensureDevCertificate };
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( NetSecurityDevOptions, "the development TLS certificate (empty certificate / trust file)" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( NetSecurityDevExtension, "the development TLS certificate (empty certificate / trust file)" )
 
     expected<AbsolutePath> NetSecurity::resolveProjectPath( string_view path )
     {
@@ -71,10 +71,10 @@ namespace sw
 
     expected<void> NetSecurity::ensureDevCertificate( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile )
     {
-        expected<const NetSecurityDevOptions*> devOptions = DevOnlineExtension<NetSecurityDevOptions>::require();
-        if ( devOptions.has_value() == false )
-            return unexpected( std::move( devOptions.error().appendDetail( " - configure the TLS certificate and private key files" ) ) );
-        return ( *devOptions )->_pEnsureDevCertificate( provider, outCertificateFile, outPrivateKeyFile );
+        expected<const NetSecurityDevExtension*> devExtension = DevOnlineExtension<NetSecurityDevExtension>::require();
+        if ( devExtension.has_value() == false )
+            return unexpected( std::move( devExtension.error().appendDetail( " - configure the TLS certificate and private key files" ) ) );
+        return ( *devExtension )->_pEnsureDevCertificate( provider, outCertificateFile, outPrivateKeyFile );
     }
 
     expected<unique_ptr<ITLSContext>> NetSecurity::createServerTLSContext( INetSecurityProvider& provider, string_view certificateFile, string_view privateKeyFile,
@@ -94,7 +94,7 @@ namespace sw
             if ( expected<void> dev = ensureDevCertificate( provider, *certificatePath, *privateKeyPath ); dev.has_value() == false )
                 return unexpected( dev.error() );
         }
-        TLSContextConfig settings;
+        TLSContextDesc settings;
         settings._role                 = NetPeerRole::Server;
         settings._privateKeyPassphrase = string( privateKeyPassphrase );
         expected<void> pem             = Internal::readPem( *certificatePath, settings._certificatePem );
@@ -113,7 +113,7 @@ namespace sw
     expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, string_view alpnProtocol )
     {
         using Internal = NetSecurityInternal;
-        TLSContextConfig settings;
+        TLSContextDesc settings;
         settings._role                   = NetPeerRole::Client;
         settings._serverName             = string( serverName );
         settings._alpnProtocol           = string( alpnProtocol );
@@ -143,5 +143,5 @@ namespace sw
         return provider.createTLSContext( settings );
     }
 
-    SW_REGISTER_DEV_ONLINE_EXTENSION( NetSecurityDevOptions, NetSecurityDevOnlineInternal::kDevOptions );
+    SW_REGISTER_DEV_ONLINE_EXTENSION( NetSecurityDevExtension, NetSecurityDevOnlineInternal::kDevExtension );
 } // namespace sw

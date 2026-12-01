@@ -34,7 +34,7 @@ SW_TEST_CASE( TerrainBrushStrokeTest, EraseLayerLowersOnlyThatLayer )
         {1, 0, 1.0f},
         {0, 1, 1.0f}
     };
-    sw::editor::TerrainBrushOptions options;
+    sw::editor::TerrainBrushParams options;
     options._mode       = sw::editor::TerrainBrushMode::EraseLayer;
     options._layerIndex = 3;
     options._strength   = 0.5f;

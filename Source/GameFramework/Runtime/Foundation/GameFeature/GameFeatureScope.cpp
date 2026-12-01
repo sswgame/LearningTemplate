@@ -17,11 +17,11 @@
 
 namespace sw
 {
-    GameFeatureScope::GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePackConfig& packConfig, InputMap* pInputMap, const hashed_string& name,
+    GameFeatureScope::GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
                                         CatalogRule catalogRule, vector<hashed_string> listDeclaredCatalog )
         : _gameScope( gameScope )
         , _variables( variables )
-        , _packConfig( packConfig )
+        , _gamePack( packConfig )
         , _pInputMap( pInputMap )
         , _name{ name }
         , _listDeclaredCatalog{ std::move( listDeclaredCatalog ) }
@@ -255,7 +255,7 @@ namespace sw
             return false;
         }
         // 팩 데이터 규칙(게임 범위)은 경로가 있으면 선언된 것이다 — 없으면 아래가 이유를 알린다.
-        const expected<void> path = _packConfig.makeRequiredDataPath( kind.view(), outPath );
+        const expected<void> path = _gamePack.makeRequiredDataPath( kind.view(), outPath );
         if ( path.has_value() )
             return true;
         SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %# (%#)", _name.c_str(), pKind, path.error().message(), path.error().detail() );

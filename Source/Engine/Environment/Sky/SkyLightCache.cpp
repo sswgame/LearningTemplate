@@ -18,7 +18,7 @@ namespace sw
         };
     } // namespace
 
-    expected<void> SkyLightData::make( const SkyGradient& sky, const OctahedralRadianceMap* pHdriRadiance, const SkyLightConfig& config, SkyLightData& outData )
+    expected<void> SkyLightData::make( const SkyGradient& sky, const OctahedralRadianceMap* pHdriRadiance, const SkyLightSettings& config, SkyLightData& outData )
     {
         outData._ambient = SH9Color{};
         if ( expected<void> allocated = outData._reflection.allocate( float3{}, config._resolution, config._levelCount ); allocated.has_value() == false )
@@ -82,7 +82,7 @@ namespace sw
         return _hdriRadiance.getMipCount() > 0 ? &_hdriRadiance : nullptr;
     }
 
-    bool SkyLightCache::hasRadianceChanged( const SkyGradient& sky, const SkyLightConfig& config ) const
+    bool SkyLightCache::hasRadianceChanged( const SkyGradient& sky, const SkyLightSettings& config ) const
     {
         // 문턱 안의 해는 지난 해로 바꿔 견준다 — 문턱 밖이면 해 방향 차이가 그대로 `hasSameRadiance` 에 든다(문턱 0 은 그 함수의 허용 오차만 남는다).
         const float32 cosThreshold = MathUtil::cos( config._captureSunAngle.radians() );
@@ -92,7 +92,7 @@ namespace sw
         return _source.hasSameRadiance( compared ) == false;
     }
 
-    const SkyLightData* SkyLightCache::update( const SkyGradient* pSky, const SkyLightConfig& config )
+    const SkyLightData* SkyLightCache::update( const SkyGradient* pSky, const SkyLightSettings& config )
     {
         if ( pSky == nullptr )
         {

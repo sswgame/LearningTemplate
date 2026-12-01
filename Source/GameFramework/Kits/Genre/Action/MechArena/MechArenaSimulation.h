@@ -55,7 +55,7 @@ namespace sw
      *          판 크기와 천장의 범위는 스냅샷(`MechArenaSnapshot`)의 위치 양자화 범위와 같다.
      */
     REFLECT()
-    struct SW_KIT_API MechArenaSettings
+    struct SW_KIT_API MechArenaRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001, Max = 1.0 )
@@ -103,7 +103,7 @@ namespace sw
 namespace sw
 {
     /** @brief 조종사가 판에 들고 나오는 것입니다. */
-    struct MechPilotConfig
+    struct MechPilotDesc
     {
         vector<hashed_string> _listMechID{};  ///< 덱(첫 슬롯으로 출격한다)
         vector<hashed_string> _listSkillID{}; ///< 장착 스킬(기체의 `_skillSlots` 개수만큼 앞에서부터 쓴다)
@@ -255,15 +255,15 @@ namespace sw
         MechArenaSimulation();
 
         /**
-         * @brief 설정과 카탈로그를 받아 판을 비웁니다. 설정이 범위 밖(`MechArenaSettings` 의 `PROPERTY( Min · Max )`)이면 오류를 남기고 false 를 반환하며 판은 그대로입니다.
+         * @brief 설정과 카탈로그를 받아 판을 비웁니다. 설정이 범위 밖(`MechArenaRules` 의 `PROPERTY( Min · Max )`)이면 오류를 남기고 false 를 반환하며 판은 그대로입니다.
          * @details 주무기 슬롯은 무기(`WeaponCatalog`)의 기본 탄(`ProjectileCatalog`)을 장전한다.
          */
-        [[nodiscard]] bool initialize( const MechArenaSettings& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
+        [[nodiscard]] bool initialize( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
                                        const MoveCatalog& moveCatalog );
         /** @brief 팀을 추가하고 번호를 반환합니다. */
         int32 addTeam( const hashed_string& name );
         /** @brief 조종사를 추가합니다. 덱이 비었거나, 모르는 기체 · 스킬 · 팀이거나, 덱 코스트가 상한을 넘거나, 덱 기체의 체력 설정이 범위 밖이거나, 슬롯의 무기 · 기술이 카탈로그에 없으면 이유를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addPilot( const MechPilotConfig& config );
+        [[nodiscard]] expected<int32> addPilot( const MechPilotDesc& config );
         /** @brief 팀 게이지를 정하고(코스트 합) 출격시킵니다. */
         void start();
         void update( GameSeconds frameTime );
@@ -340,7 +340,7 @@ namespace sw
         /** @brief 조종사를 판에서 내립니다(판이 끝났거나 팀이 졌다). */
         static void retirePilot( MechPilot& pilot );
         /** @brief `start` 가 판에 주는 설정입니다(복원할 때 같은 설정으로 판을 다시 엽니다). */
-        MatchSettings makeMatchSettings() const;
+        MatchRules makeMatchRules() const;
         /** @brief 조종사 하나를 놓습니다. 읽을 때는 덱과 스킬을 카탈로그에서 찾고, 탄 기체를 장착한 뒤 상태를 덮어씁니다. */
         void   serializePilot( StateIO& io, int32 pilotIndex, MechPilot& pilot );
         void   collectCandidates( int32 pilot, vector<LockOnCandidate>& outListCandidate ) const;
@@ -356,7 +356,7 @@ namespace sw
         void pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
 
     private:
-        SW_CODEC_STATE MechArenaSettings _settings; ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
+        SW_CODEC_STATE MechArenaRules _settings; ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
         SW_CODEC_STATE vector<MechPilot>    _listPilot;
         SW_CODEC_STATE ProjectileSimulation _projectiles;
         PROPERTY( RuntimeState )

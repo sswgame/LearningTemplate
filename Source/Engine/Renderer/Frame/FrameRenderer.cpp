@@ -153,7 +153,7 @@ namespace sw
     }
 
     bool FrameRenderer::initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
-                                    const OcclusionCullingConfig& occlusionConfig )
+                                    const OcclusionCullingSettings& occlusionConfig )
     {
         _pDevice = pDevice;
         // 받은 판은 실패해도 든다 — 화면 밖 렌더러 표가 서지 못한 렌더러를 이 판으로 찾아 다시 짓지 않는다(`OffscreenSceneRenderers::getOrCreate`).
@@ -552,7 +552,7 @@ namespace sw
         // 워커가 읽어 둔 비동기 텍스처를 올린다 — 디바이스를 쓰는 스레드는 여기다(DX11 즉시 컨텍스트 · GL). 프레임당 상한이 있다.
         // 결정적 실행이면 상한 없이 모두 올리고 업로드 끝남까지 이 자리에서 기다린다.
         // 프레임당 상한 · 스트리밍 풀 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다.
-        const TextureStreamingConfig& streamingConfig = engine::getSubsystem<EngineConfig>()._render._textureStreaming;
+        const TextureStreamingSettings& streamingConfig = engine::getSubsystem<EngineConfig>()._render._textureStreaming;
         if ( FrameJobCompletion::current().shouldFinishThisFrame() )
             (void)textures.finishPendingLoads( pDevice );
         else
@@ -1457,8 +1457,8 @@ namespace sw
 
     uint32 FrameRenderer::prepareLocalShadowCullInputs()
     {
-        const RenderConfig& render    = engine::getSubsystem<EngineConfig>()._render;
-        const uint32        slotLimit = render._shadowLocalCullSlotLimit;
+        const RenderSettings& render    = engine::getSubsystem<EngineConfig>()._render;
+        const uint32          slotLimit = render._shadowLocalCullSlotLimit;
         if ( render._bRectLightShadows )
             SW_LOG_ERROR_ONCE_ID( "FrameRenderer.RectLightShadowsMissing", "EngineConfig _render._bRectLightShadows is on, but rect lights have no shadow path yet - they draw unshadowed" );
         // 상한이 줄었으면(설정을 다시 읽었다) 넘는 칸을 놓는다. 그 밖에는 줄이지 않는다.

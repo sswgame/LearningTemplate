@@ -286,7 +286,7 @@ namespace sw
             {
                 const void* const pInstance = instance.get();
                 // 칸 차례(기반부터)는 걷기 한 곳이 정한다 — 쓰기 · 읽기 · 문서가 같은 차례를 본다(`ReflectPropertyVisitor`).
-                const ReflectPropertyVisitor propertyVisitor{ context.getTypeRegistry(), ReflectVisitOptions{} };
+                const ReflectPropertyVisitor propertyVisitor{ context.getTypeRegistry(), ReflectVisitParams{} };
                 (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
                 {
                     const PropertyInfo& prop = field._property;
@@ -505,7 +505,7 @@ namespace sw
                 };
 
                 // 쓰기(`writeXMLProperties`)와 같은 걷기다. 되돌리지 못한 칸이 나오면 남은 칸은 읽지 않는다.
-                const ReflectPropertyVisitor propertyVisitor{ context.getTypeRegistry(), ReflectVisitOptions{} };
+                const ReflectPropertyVisitor propertyVisitor{ context.getTypeRegistry(), ReflectVisitParams{} };
                 (void)propertyVisitor.visitProperties( typeInfo, instance.get(), [&]( const ReflectVisitField& field )
                 {
                     const PropertyInfo& prop = field._property;
@@ -901,7 +901,7 @@ namespace sw
         _impl->_currentParent = _impl->_listNodeStack.back();
     }
 
-    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options, const SerializeContext& context )
+    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options, const SerializeContext& context )
     {
         if ( options.getUnknown() != nullptr )
         {
@@ -919,7 +919,7 @@ namespace sw
         return backend.endSerialize();
     }
 
-    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlString, const SerializeReadOptions& options, const SerializeContext& context )
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlString, const SerializeReadParams& options, const SerializeContext& context )
     {
         // 무효 루트(구문 오류 · 다른 이름)도 요소 판으로 넘긴다. 엄격 읽기는 거기서 어느 글인지를 더해 알린다(`Serialization.NotRead`).
         XMLDocument   document;
@@ -927,7 +927,7 @@ namespace sw
         return deserialize( pInstance, typeInfo, root, options, context );
     }
 
-    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadOptions& options,
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadParams& options,
                                               const SerializeContext& context )
     {
         if ( options.hasVersionHeader() )
@@ -1017,7 +1017,7 @@ namespace sw
         }
     }
 
-    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
+    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options,
                                     const SerializeContext& context )
     {
         if ( absPath.empty() )

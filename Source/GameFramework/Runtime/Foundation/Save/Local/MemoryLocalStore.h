@@ -25,7 +25,7 @@ namespace sw
         MemoryLocalStore( MemoryLocalStoreBackend* pDatabase, const LocalSealContext& sealContext );
 
         uint64 submitRead( string_view slot, LocalStoreSeal seal ) override;
-        uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options ) override;
+        uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options ) override;
         uint64 submitErase( string_view slot ) override;
         uint64 submitList( string_view groupPrefix ) override;
         int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override;

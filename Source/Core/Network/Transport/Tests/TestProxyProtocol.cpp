@@ -86,10 +86,10 @@ namespace
 
         bool start( vector<uint32> listTrustedProxy )
         {
-            _server                        = make_unique<ProxyProtocolAcceptTransport>( _network->createTransport(), std::move( listTrustedProxy ) );
-            _client                        = _network->createTransport();
-            StreamTransportConfig settings = {};
-            settings._ioThreadCount        = 0;
+            _server                      = make_unique<ProxyProtocolAcceptTransport>( _network->createTransport(), std::move( listTrustedProxy ) );
+            _client                      = _network->createTransport();
+            StreamTransportDesc settings = {};
+            settings._ioThreadCount      = 0;
             if ( _server->initialize( &_serverRecorder, settings ) == false || _client->initialize( &_clientRecorder, settings ) == false )
                 return false;
             if ( _server->listen( NetAddress::makeLoopback( 0 ) ) == false )

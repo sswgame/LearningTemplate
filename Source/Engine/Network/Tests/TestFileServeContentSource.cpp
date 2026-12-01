@@ -222,7 +222,7 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     missingPath.appendFormat( "%#/missing.pack", mountRoot.str() );
 
     AsyncFileIOSubsystem io;
-    AsyncFileIOConfig    settings{};
+    AsyncFileIODesc      settings{};
     settings._backendKind           = AsyncIOBackendKind::ThreadPool;
     settings._threadPoolThreadCount = 2;
     SW_REQUIRE_TRUE( io.initialize( settings ) );

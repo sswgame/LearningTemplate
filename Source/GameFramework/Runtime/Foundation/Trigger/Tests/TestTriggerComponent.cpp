@@ -37,7 +37,7 @@ namespace
         AutosaveVolumeRig()
             : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
         {
-            AutosaveSettings settings;
+            AutosaveRules settings;
             settings._intervalSeconds = Duration::zero();
             SW_REQUIRE_TRUE( _autosave.initialize( settings, *_pStore, _saveLock, SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, []( vector<uint8>& outBytes, float64& outPlayTime )
             {

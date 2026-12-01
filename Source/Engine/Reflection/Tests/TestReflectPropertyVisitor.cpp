@@ -22,7 +22,7 @@ SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
-    sw::ReflectVisitOptions options;
+    sw::ReflectVisitParams options;
     options._bIntoValues = SW_TRUE;
     sw::vector<sw::string>           listVisited;
     sw::vector<uint32>               listDepth;
@@ -57,7 +57,7 @@ SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
-    sw::ReflectVisitOptions options;
+    sw::ReflectVisitParams options;
     options._bIntoValues                        = SW_TRUE;
     uint32                           visitCount = 0;
     const sw::ReflectPropertyVisitor visitor{ registry, options };
@@ -88,7 +88,7 @@ SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
-    sw::ReflectVisitOptions options;
+    sw::ReflectVisitParams options;
     options._bIntoValues = SW_TRUE;
     options._bWithBase   = SW_FALSE;
     sw::vector<sw::string>           listVisited;

@@ -38,7 +38,7 @@ namespace sw
      * @class NetMessageRouter
      * @brief 받은 메시지를 종류(첫 바이트)마다 맡은 처리기 하나에게 바로 전달합니다(종류 256개짜리 테이블). 연결 사건은 메시지보다 먼저 모든 처리기에 알립니다.
      *        영역마다 쓰는 메시지 표의 판을 상대와 맞춰 보고, 다르면 그 연결을 끊습니다(아래 "판 맞춤").
-     * @details 판 맞춤: 키트 처리기는 접속한 뒤에 등록되므로(게임이 링크를 세우는 첫 틱) 접속 핸드셰이크 판(`NetEndpointConfig::_wireVersion`)에 섞을 수 없다.
+     * @details 판 맞춤: 키트 처리기는 접속한 뒤에 등록되므로(게임이 링크를 세우는 첫 틱) 접속 핸드셰이크 판(`NetEndpointDesc::_wireVersion`)에 섞을 수 없다.
      *          그래서 라우터가 맡는다 — 처리기의 판(`INetMessageHandler::getWireVersion`, 순수 가상)을 연결이 열릴 때와 등록이 바뀐 다음 `poll` 에서 상대 모두에게
      *          알리고(`NetMessageRange::kRouterWireVersionKind`), 상대가 알린 판은 연결마다 들고 있다가 양쪽이 같은 영역을 쓰면 견준다. 다르면 오류를 남기고 그 연결을 끊고,
      *          같은 `poll` 안의 그 연결 메시지는 처리기에 넘기지 않는다. 상대가 아직 등록하지 않은 영역은 견주지 않는다(뒤에 등록하면 그때 알려 온다).

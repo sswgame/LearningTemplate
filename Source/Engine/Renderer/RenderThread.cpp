@@ -59,7 +59,7 @@ namespace sw
                 ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr };              ///< 다 쓰면 알린다 - 엔진 종료는 모듈을 내리기 전에 엔진 태스크를 모두 기다린다
                 shared_ptr<atomic<uint32>>       _pInFlight;                        ///< 실행 중 요청: 쓰는 중인 수(0 이 될 때까지 다음 요청을 꺼내지 않는다)
                 PacketScreenshotClaim            _packetScreenshot;                 ///< 패킷 사진의 끝 알림 의무(잡이 버려져도 사라질 때 "쓰지 못함" 으로 알린다)
-                uint32                           _ticket{ 0 };                      ///< 실행 중 요청의 표(`ScreenshotRequestQueueSubsystem::put` · `putForPNGBytes`)
+                uint32                           _ticket{ 0 };                      ///< 실행 중 요청의 표(`ScreenshotRequestQueueSubsystem::requestFile` · `requestPNGBytes`)
                 ScreenshotOutput                 _output{ ScreenshotOutput::File }; ///< 실행 중 요청: PNG 바이트면 파일을 쓰지 않는다
             };
 
@@ -747,7 +747,7 @@ namespace sw
             }
         }
 
-        // 패킷이 실은 사진(`ScreenshotRequestQueueSubsystem::putForNextPacket` — 자동화 `<Screenshot>` 등)이다. 이 패킷(그 게임 프레임)이 그린 이미지를 찍는다.
+        // 패킷이 실은 사진(`ScreenshotRequestQueueSubsystem::requestForNextPacket` — 자동화 `<Screenshot>` 등)이다. 이 패킷(그 게임 프레임)이 그린 이미지를 찍는다.
         // 대기 프레임 규칙은 적용하지 않는다(맡긴 쪽이 시점을 정했다).
         // 그 프레임의 화면은 지금만 있어 읽기는 여기서 하고, 파일 쓰기는 워커가 한다 - 기다리는 쪽(시나리오 `<Pass/>`)은 처리 수로 끝을 안다.
         // 예전에는 장마다 이 스레드(인라인 제출이면 게임 스레드)에서 써 다음 프레임이 그만큼 늦었다.
@@ -856,7 +856,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderThread.ScreenshotNotRequestedHost", "Screenshot '%#' was not requested - this host has no screenshot mailbox (no renderer)", filePath.str() );
             return 0;
         }
-        return pMailbox->put( filePath, sourceTexture, sourceFormat );
+        return pMailbox->requestFile( filePath, sourceTexture, sourceFormat );
     }
 
     ScreenshotTicketState RenderThread::findScreenshotResult( uint32 ticket )
@@ -873,7 +873,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderThread.ScreenshotBytesNotRequestedHost", "Screenshot byte request '%#' was not requested - this host has no screenshot mailbox (no renderer)", requestName );
             return 0;
         }
-        return pMailbox->putForPNGBytes( requestName, sourceTexture, sourceFormat );
+        return pMailbox->requestPNGBytes( requestName, sourceTexture, sourceFormat );
     }
 
     bool RenderThread::takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )

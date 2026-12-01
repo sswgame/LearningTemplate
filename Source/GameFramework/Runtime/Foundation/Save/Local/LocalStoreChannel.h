@@ -58,7 +58,7 @@ namespace sw
         /** @brief 슬롯 하나를 읽습니다(@p seal 은 그 슬롯을 쓰는 쪽이 정한 봉인 — `ILocalStore::submitRead`). 끝나면 @p onComplete 를 부릅니다. 구독을 놓으면 콜백을 부르지 않습니다. */
         [[nodiscard]] Subscription submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete );
         /** @brief 슬롯 하나에 씁니다(슬롯 단위 원자 쓰기). 끝나면 @p onComplete 를 부릅니다. 구독을 놓아도 쓰기는 끝까지 한다. */
-        [[nodiscard]] Subscription submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete );
+        [[nodiscard]] Subscription submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options, const CompletionFunction& onComplete );
         /** @brief 슬롯 하나를 지웁니다(없는 슬롯은 저장소가 정한 결과로 끝난다). 구독을 놓아도 지우기는 끝까지 한다. */
         [[nodiscard]] Subscription submitErase( string_view slot, const CompletionFunction& onComplete );
         /** @brief 끝난 요청의 콜백을 요청 순서대로 부릅니다. 콜백 안에서 새 요청을 맡겨도 된다(다음 `update` 에 끝난다). */

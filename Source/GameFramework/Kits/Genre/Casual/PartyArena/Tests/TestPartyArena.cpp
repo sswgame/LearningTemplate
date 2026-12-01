@@ -57,7 +57,7 @@ namespace
     /** @brief 2 x 2 m 무대의 아레나입니다. 둘은 x = ±1 위 높이 3 에서 시작합니다. */
     struct PartyArenaRulesTest
     {
-        TrampolineSettings      _settings{};
+        TrampolineRules         _settings{};
         ItemCatalog             _items{};
         TrampolineArena         _arena{};
         vector<TrampolineEvent> _listEvent{};
@@ -204,9 +204,9 @@ namespace
     /** @brief 스포너를 손으로 쓴 상태 바이트로 읽어 봅니다. */
     struct PartyArenaTestUtil
     {
-        static PartyItemSpawnSettings makeSettings()
+        static PartyItemSpawnRules makeSettings()
         {
-            PartyItemSpawnSettings settings;
+            PartyItemSpawnRules settings;
             settings._minIntervalSeconds = Duration::fromSeconds( 1 );
             settings._maxIntervalSeconds = Duration::fromSeconds( 1 );
             settings._lifetimeSeconds    = Duration::fromSeconds( 2 );
@@ -574,8 +574,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BrokenInitializeIsRefused )
     SW_EXPECT_FALSE( _arena.initialize( _settings, 5, Duration::zero(), 0, 5u, &_items ) );
     SW_EXPECT_FALSE( _arena.initialize( _settings, 2, Duration::fromSeconds( -1 ), 0, 5u, &_items ) );
     SW_EXPECT_FALSE( _arena.initialize( _settings, 2, Duration::zero(), -1, 5u, &_items ) );
-    TrampolineSettings broken = _settings;
-    broken._arenaRadius       = 0.0f;
+    TrampolineRules broken = _settings;
+    broken._arenaRadius    = 0.0f;
     SW_EXPECT_FALSE( _arena.initialize( broken, 2, Duration::zero(), 0, 5u, &_items ) );
     SW_EXPECT_EQUAL( 0, _arena.getPlayerCount() );
     SW_EXPECT_NULL( _arena.findPlayer( 0 ) );
@@ -791,9 +791,9 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
  */
 SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
 {
-    PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
-    settings._lifetimeSeconds       = Duration::zero();
-    settings._maxActive             = 20;
+    PartyItemSpawnRules settings = PartyArenaTestUtil::makeSettings();
+    settings._lifetimeSeconds    = Duration::zero();
+    settings._maxActive          = 20;
     PartyItemSpawner empty;
     SW_REQUIRE_TRUE( empty.initialize( settings, 7u ) );
     empty.update( GameSeconds{ 5.0f } );
@@ -853,8 +853,8 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
  */
 SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
 {
-    PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
-    settings._lifetimeSeconds       = Duration::zero();
+    PartyItemSpawnRules settings = PartyArenaTestUtil::makeSettings();
+    settings._lifetimeSeconds    = Duration::zero();
     PartyItemSpawner source;
     source.addEntry( hashed_string( "a" ), 1.0f );
     SW_REQUIRE_TRUE( source.initialize( settings, 7u ) );
@@ -916,14 +916,14 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRefusesCraftedState )
 SW_TEST_CASE( PartyArenaTest, SpawnerRefusesBrokenSettings )
 {
     SW_EXPECT_LOG( "PartyItemSpawner.PartyItemSpawnerRefusedSettings" );
-    PartyItemSpawner       spawner;
-    PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
-    settings._maxActive             = 0;
+    PartyItemSpawner    spawner;
+    PartyItemSpawnRules settings = PartyArenaTestUtil::makeSettings();
+    settings._maxActive          = 0;
     SW_EXPECT_FALSE( spawner.initialize( settings, 7u ) );
     settings                     = PartyArenaTestUtil::makeSettings();
     settings._maxIntervalSeconds = Duration::fromSeconds( 0.5 ); // 최소보다 작다
     SW_EXPECT_FALSE( spawner.initialize( settings, 7u ) );
-    SW_EXPECT_TRUE( PartyItemSpawnSettings{}._minIntervalSeconds == spawner.getSettings()._minIntervalSeconds );
+    SW_EXPECT_TRUE( PartyItemSpawnRules{}._minIntervalSeconds == spawner.getSettings()._minIntervalSeconds );
 }
 
 /**
@@ -1136,7 +1136,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ArenaDeterminism )
 SW_TEST_CASE_F( PartyArenaRulesTest, BounceWindowsComeFromTheSettings )
 {
     SW_EXPECT_LOG( "TrampolineArena.TrampolineArenaRefusedWindows" );
-    TrampolineSettings inverted    = _settings;
+    TrampolineRules inverted       = _settings;
     inverted._perfectWindowSeconds = Duration::fromSeconds( 0.2 );
     inverted._goodWindowSeconds    = Duration::fromSeconds( 0.1 );
     SW_EXPECT_FALSE( _arena.initialize( inverted, 2, Duration::zero(), 0, 5u, &_items ) );

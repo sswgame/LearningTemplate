@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -65,8 +65,8 @@ namespace sw::editor
                     outReply = "the editor is not running";
                     return true;
                 }
-                EditorNetPlayOptions& playOptions = pSession->getPlayOptions();
-                playOptions._mode                 = playOptions._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playOptions._mode;
+                EditorNetPlayParams& playOptions = pSession->getPlayOptions();
+                playOptions._mode                = playOptions._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playOptions._mode;
                 string firstScenePath;
                 for ( const string& argument : listArgument )
                 {
@@ -78,7 +78,7 @@ namespace sw::editor
                         continue;
                     }
                     int32      playerCount          = 0;
-                    const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayOptions::kMaxPlayerCount;
+                    const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayParams::kMaxPlayerCount;
                     if ( argument == "dedicated" )
                         playOptions._mode = EditorNetMode::DedicatedServer;
                     else if ( argument == "listen" )
@@ -268,7 +268,7 @@ namespace sw::editor
         outListRow.resize( rowCount );
     }
 
-    void MultiplayerSessionViewModel::setPlayOptions( const EditorNetPlayOptions& playOptions )
+    void MultiplayerSessionViewModel::setPlayOptions( const EditorNetPlayParams& playOptions )
     {
         getSession().getPlayOptions() = playOptions;
     }

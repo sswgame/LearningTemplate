@@ -115,7 +115,7 @@ namespace sw::editor
         /** @brief 라이브 이벤트 정의(JSON)를 읽습니다. 성공하면 `getLiveEvents` 가 채워집니다. */
         void requestLiveEvents();
         /** @brief 라이브 이벤트 정의(JSON) 하나를 올리거나 덮어씁니다. 성공하면 목록을 다시 읽습니다. */
-        void requestPutLiveEvent( string_view definitionJSON, string_view memo );
+        void requestSetLiveEvent( string_view definitionJSON, string_view memo );
         void requestRemoveLiveEvent( string_view eventID, string_view memo );
 
         // ------------------------------------------------------------------------------

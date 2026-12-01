@@ -59,7 +59,7 @@ namespace sw
                 }
             }
 
-            static void serializeUnit( StateIO& io, const RTSCatalog* pCatalog, const RTSSettings& settings, RTSUnit& unit, vector<uint8>& outListFlowFieldOrder )
+            static void serializeUnit( StateIO& io, const RTSCatalog* pCatalog, const RTSRules& settings, RTSUnit& unit, vector<uint8>& outListFlowFieldOrder )
             {
                 io.reference( unit._pDef, [pCatalog]( const hashed_string& defID )
                 { return pCatalog->find( defID ); } );
@@ -215,8 +215,8 @@ namespace sw
 
     bool RTSSimulation::initialize( const RTSCatalog& catalog, int32 width, int32 height )
     {
-        const RTSSettings& settings   = catalog.getRules();
-        const string       rangeError = ConfigRangeUtil::describeRangeErrors( settings );
+        const RTSRules& settings   = catalog.getRules();
+        const string    rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
         {
             SW_LOG_ERROR_ID( "RTSSimulation.RTSSimulationRefusedSettings", "RTSSimulation: refused settings - %#", rangeError.c_str() );
@@ -523,7 +523,7 @@ namespace sw
             }
         }
         _flowParams.refreshStale( _grid );
-        recomputeSupply();
+        computeSupply();
         rebuildBuckets();
         const size_t unitCount = _listUnit.size(); // 이번 걸음에 생긴 유닛은 다음 걸음부터 처리한다
         for ( size_t index = 0; index < unitCount; ++index )
@@ -1465,7 +1465,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 보급과 버킷
     // ------------------------------------------------------------------------------
-    void RTSSimulation::recomputeSupply()
+    void RTSSimulation::computeSupply()
     {
         for ( RTSPlayer& player : _listPlayer )
         {

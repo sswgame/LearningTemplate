@@ -405,7 +405,7 @@ namespace sw
         _processID.store( 0 );
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessOptions& options )
+    bool Process::launch( const ProcessCommand& command, const ProcessParams& options )
     {
         shutdown();
         _releaseMode = options._releaseMode;
@@ -503,7 +503,7 @@ namespace sw
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessOptions& options )
+    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& options )
     {
         if ( options._bEndWithParent )
         {

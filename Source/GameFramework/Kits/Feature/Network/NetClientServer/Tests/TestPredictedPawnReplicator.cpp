@@ -39,8 +39,8 @@ namespace
 SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksCapPerFrame )
 {
     PredictedPawnReplicator<LineState, float32> replicator;
-    SW_EXPECT_FALSE( replicator.initialize( 0.0f, PredictionSmootherSettings{} ) );
-    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherSettings{} ) );
+    SW_EXPECT_FALSE( replicator.initialize( 0.0f, PredictionSmootherDesc{} ) );
+    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherDesc{} ) );
     SW_EXPECT_EQUAL( 4, replicator.consumeTicks( 1.0f ) );
     SW_EXPECT_EQUAL( 0, replicator.consumeTicks( 0.05f ) );
     SW_EXPECT_NEAR( 0.5f, replicator.computeTickAlpha(), 0.001f );
@@ -53,7 +53,7 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksCapPerFrame )
 SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksFollowFramesExactly )
 {
     PredictedPawnReplicator<LineState, float32> replicator;
-    SW_REQUIRE_TRUE( replicator.initialize( 1.0f / 30.0f, PredictionSmootherSettings{} ) );
+    SW_REQUIRE_TRUE( replicator.initialize( 1.0f / 30.0f, PredictionSmootherDesc{} ) );
     int32 tickCount = 0;
     for ( int32 frame = 0; frame < 600; ++frame )
     {
@@ -70,7 +70,7 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, FixedTicksFollowFramesExactly )
 SW_TEST_CASE( PredictedPawnReplicatorTest, TriggersCarryOverTheWireLimit )
 {
     PredictedPawnReplicator<LineState, float32> replicator;
-    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherSettings{} ) );
+    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherDesc{} ) );
     vector<ControlTrigger> listTrigger;
     for ( int32 index = 0; index < ControlIntent::kMaxTriggers + 2; ++index )
     {
@@ -91,7 +91,7 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, TriggersCarryOverTheWireLimit )
 SW_TEST_CASE( PredictedPawnReplicatorTest, ReconcileReplaysAndSmooths )
 {
     PredictedPawnReplicator<LineState, float32> replicator;
-    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherSettings{ Duration::fromSeconds( 0.1 ), 10.0f } ) );
+    SW_REQUIRE_TRUE( replicator.initialize( 0.1f, PredictionSmootherDesc{ Duration::fromSeconds( 0.1 ), 10.0f } ) );
     LineState current;
     for ( uint32 tick = 1; tick <= 3; ++tick )
     {

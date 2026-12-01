@@ -42,7 +42,7 @@ namespace sw
     class ServiceScheduler;
 
     /** @brief 우편함 서비스 설정입니다. 포인터는 빌려 씁니다. */
-    struct MailboxServiceConfig : MailboxDeliveryPolicy
+    struct MailboxServiceDesc : MailboxDeliveryPolicy
     {
         const ILedgerPolicy*     _pPolicy{ nullptr }; ///< 계정 상한이다. 게임이 CurrencyCatalog 를 넘기며, 기반 계층의 계약이라 키트끼리 몰라도 된다
         MetricRegistry*          _pMetricRegistry{ nullptr };
@@ -72,7 +72,7 @@ namespace sw
         MailboxService& operator=( const MailboxService& ) = delete;
 
         /** @brief 저장소가 없으면 false 를 반환합니다. 첫 `tick` 이 캠페인 읽기를 맡깁니다. */
-        [[nodiscard]] bool initialize( ServiceStore& store, const MailboxServiceConfig& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const MailboxServiceDesc& settings );
         /** @brief 맡긴 작업(요청, 만료 정리, 캠페인)이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -113,7 +113,7 @@ namespace sw
 
     private:
         vector<ServiceMailCampaign> _listCampaign;
-        MailboxServiceConfig        _settings;
+        MailboxServiceDesc          _settings;
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         OnlineServiceHost*          _pHost;                ///< 알림을 보낼 호스트이다. 첫 틱에 받는다
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed

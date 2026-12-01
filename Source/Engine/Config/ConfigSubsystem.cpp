@@ -194,19 +194,19 @@ namespace sw
 
     bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const utf8* pSourceLabel )
     {
-        // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`SerializeReadOptions::reportAs`).
-        return JSONSerializer::deserialize( pInstance, typeInfo, jsonString, SerializeReadOptions().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
+        // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`SerializeReadParams::reportAs`).
+        return JSONSerializer::deserialize( pInstance, typeInfo, jsonString, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::readConfigXMLDocument( void* pInstance, const TypeInfo& typeInfo, string_view documentXML, const utf8* pSourceLabel )
     {
-        return XMLSerializer::deserialize( pInstance, typeInfo, documentXML, SerializeReadOptions().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
+        return XMLSerializer::deserialize( pInstance, typeInfo, documentXML, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::readConfigXMLElement( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const utf8* pSourceLabel )
     {
         // 키는 대소문자까지 맞아야 한다(`readConfigJSON` 과 같다).
-        return XMLSerializer::deserialize( pInstance, typeInfo, element, SerializeReadOptions().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
+        return XMLSerializer::deserialize( pInstance, typeInfo, element, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey )
@@ -327,6 +327,6 @@ namespace sw
     // 엔진 설정은 엔진과 에디터가 읽고, 게임은 게임 설정만 본다.
     SW_ENGINE_SUBSYSTEM_SLOT( EngineConfig, HostOnly );
     SW_ENGINE_SUBSYSTEM_SLOT( GameConfig, GameVisible );
-    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheConfig, GameVisible ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)
-    SW_ENGINE_SUBSYSTEM_SLOT( MinigameConfig, GameVisible );           // 게임 모듈의 미니게임 흐름이 쌓기 깊이 한도를 읽는다
+    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheSettings, GameVisible ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)
+    SW_ENGINE_SUBSYSTEM_SLOT( MinigameSettings, GameVisible );           // 게임 모듈의 미니게임 흐름이 쌓기 깊이 한도를 읽는다
 } // namespace sw

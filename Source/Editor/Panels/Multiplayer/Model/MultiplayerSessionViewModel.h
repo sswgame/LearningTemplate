@@ -14,7 +14,7 @@
 #include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 
 namespace sw::editor
 {
@@ -45,7 +45,7 @@ namespace sw::editor
     {
         vector<MultiplayerProcessRow> _listProcess{};
         vector<string>                _listPresetName{};
-        EditorNetPlayOptions          _playOptions{};        ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayOptions` 로 돌려준다
+        EditorNetPlayParams           _playOptions{};        ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayOptions` 로 돌려준다
         string                        _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다
         string                        _mergedTracePath{};    ///< 지난 멈춤이 합친 트레이스. 없으면 비어 있다
         uint16                        _port{ 0 };
@@ -76,7 +76,7 @@ namespace sw::editor
         void gatherLog( int32 processIndex, vector<MultiplayerLogRow>& outListRow ) const;
 
         /** @brief 다음 세션의 구성을 @p playOptions 로 둡니다(바뀐 구성은 다음 Play 에 쓰인다). */
-        void setPlayOptions( const EditorNetPlayOptions& playOptions );
+        void setPlayOptions( const EditorNetPlayParams& playOptions );
         /** @brief 프리셋 @p name 을 고르고 그 구성을 다음 세션의 구성으로 복사합니다. 고르기를 파일에 쓰지 못했으면(오류는 저장소가 남겼다) 구성도 그대로 둡니다. */
         void selectPreset( const string& name );
         /** @brief 지금 구성을 @p name 으로 저장합니다. 실패 이유는 저장소가 오류로 남깁니다. 저장했으면 true 입니다. */

@@ -127,7 +127,7 @@ namespace sw
     {
     }
 
-    bool TrampolineArena::initialize( const TrampolineSettings& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
+    bool TrampolineArena::initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
     {
         using Internal = TrampolineArenaInternal;
         if ( playerCount < Internal::kMinPlayers || playerCount > Internal::kMaxPlayers )
@@ -176,7 +176,7 @@ namespace sw
         listWindow[1]._lateWidthSeconds  = settings._goodWindowSeconds;
         _judge.setWindows( listWindow );
 
-        MatchSettings match;
+        MatchRules match;
         match._timeLimitSeconds    = roundTime;
         match._scoreLimit          = scoreLimit;
         match._respawnDelaySeconds = _settings._respawnDelaySeconds;
@@ -191,9 +191,9 @@ namespace sw
             (void)_match.addParticipant( team, Internal::getTeamName( player ) );
         }
 
-        PartyItemSpawnSettings item = _itemSpawner.getSettings();
-        item._center                = float3{};
-        item._spawnRadius           = _settings._arenaRadius * 0.75f;
+        PartyItemSpawnRules item = _itemSpawner.getSettings();
+        item._center             = float3{};
+        item._spawnRadius        = _settings._arenaRadius * 0.75f;
         if ( _itemSpawner.initialize( item, seed ) == false )
             return false;
         _eventBuffer.clear();
@@ -734,7 +734,7 @@ namespace sw
         const TrampolinePlayer* const pBody = findPlayer( player );
         if ( pBody == nullptr || Internal::isOnBoard( *pBody ) == false )
             return input;
-        const TrampolineSettings& settings = getSettings();
+        const TrampolineRules& settings = getSettings();
 
         // 점프: 닿는 순간을 겨눈다. 닿기 전에 눌러 둔 입력도 판정 창 안이면 인정된다.
         const bool bLandingSoon = pBody->_velocity._y < 0.0f && pBody->_position._y <= -pBody->_velocity._y * settings._botJumpLeadSeconds.toSecondsFloat32();

@@ -17,7 +17,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/StreamPeer.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/IClock.h"
 

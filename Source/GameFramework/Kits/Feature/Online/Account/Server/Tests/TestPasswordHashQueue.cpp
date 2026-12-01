@@ -6,7 +6,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -43,9 +43,9 @@ namespace
             return request;
         }
 
-        static PasswordHashQueueConfig makeLimits( int32 concurrentCount, int32 queuedCount )
+        static PasswordHashQueueDesc makeLimits( int32 concurrentCount, int32 queuedCount )
         {
-            PasswordHashQueueConfig settings;
+            PasswordHashQueueDesc settings;
             settings._maxConcurrentPasswordHashes = concurrentCount;
             settings._maxQueuedPasswordHashes     = queuedCount;
             return settings;

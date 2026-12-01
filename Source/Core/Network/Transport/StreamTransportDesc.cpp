@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 
 namespace sw
 {

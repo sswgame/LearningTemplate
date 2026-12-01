@@ -188,7 +188,7 @@ namespace sw
         const TypeInfo* pType = findCachedTypeInfo();
         if ( pType == nullptr )
             return;
-        ReflectVisitOptions options;
+        ReflectVisitParams options;
         options._roleMask    = PropertyRoleMask::makeRuntimeState();
         options._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
         const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), options };

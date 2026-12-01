@@ -94,12 +94,12 @@ namespace sw
 namespace sw
 {
     /** @brief 하니스 설정입니다. */
-    struct NetSimConfig
+    struct NetSimDesc
     {
-        NetEndpointConfig _hostSettings{};                                  ///< 월드마다 쓰는 호스트 설정. 챌린지 솔트 시드는 `_seed` 로, 송신 상한 · 속도 조절은 엔진 설정 `_netSendThrottle` 로 다시 정한다(게임과 같은 회선 동작)
-        Duration          _tickInterval{ Duration::fromSeconds( 1 ) / 60 }; ///< 고정 스텝. 오브젝트 틱과 망 시각이 모두 이 간격으로 진행한다
-        uint32            _seed{ 1u };                                      ///< 망, 연결별 흉내, 챌린지 솔트의 시드
-        uint16            _serverPort{ 7000 };                              ///< 서버 엔드포인트 포트. 클라이언트는 그다음 번호부터 차례로 받고 다시 쓰지 않는다
+        NetEndpointDesc _hostSettings{};                                  ///< 월드마다 쓰는 호스트 설정. 챌린지 솔트 시드는 `_seed` 로, 송신 상한 · 속도 조절은 엔진 설정 `_netSendThrottle` 로 다시 정한다(게임과 같은 회선 동작)
+        Duration        _tickInterval{ Duration::fromSeconds( 1 ) / 60 }; ///< 고정 스텝. 오브젝트 틱과 망 시각이 모두 이 간격으로 진행한다
+        uint32          _seed{ 1u };                                      ///< 망, 연결별 흉내, 챌린지 솔트의 시드
+        uint16          _serverPort{ 7000 };                              ///< 서버 엔드포인트 포트. 클라이언트는 그다음 번호부터 차례로 받고 다시 쓰지 않는다
         /**
          * @brief 월드의 씬을 빌려 주는 쪽입니다. 비우면 하니스가 월드마다 씬을 만들어 가진다(화면 없는 테스트 · 게임 자동화 — 두 가지 다 명시적인 쓰임이다).
          * @details 하니스보다 오래 살아야 한다. 에디터 재생은 `NetSimPreviewSceneSource` 를 준다.
@@ -357,7 +357,7 @@ namespace sw
 
         /** @brief 망을 만들고 서버 월드를 만듭니다. `INetSimGame::createSession` 호출, 플레이 시작, listen 까지 처리합니다. @p pGame 은 하니스보다 오래 살아야 합니다.
          *        @p services 는 월드마다의 씬을 지을 엔진 서비스 묶음입니다(물리 · 오디오 · 에셋). 전역 표를 다시 찾지 않습니다. */
-        [[nodiscard]] bool initialize( const SceneEngineSubsystems& services, const NetSimConfig& settings, INetSimGame* pGame );
+        [[nodiscard]] bool initialize( const SceneEngineSubsystems& services, const NetSimDesc& settings, INetSimGame* pGame );
         /** @brief 클라이언트와 서버 월드를 모두 종료합니다. 소멸자도 이 함수를 부릅니다. */
         void shutdown();
 
@@ -417,11 +417,10 @@ namespace sw
         Link* findLink( int32 worldIndex );
         /** @brief 월드를 만들어 소유째 돌려줍니다. 씬을 빌리지 못하면 빈 포인터입니다. */
         unique_ptr<NetSimWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
-        void                    applyLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions );
         void                    updateNetwork();
 
     private:
-        NetSimConfig                    _settings;
+        NetSimDesc                      _settings;
         SceneEngineSubsystems           _services; ///< `initialize` 가 받은 묶음(빌림). 월드의 씬을 이것으로 짓는다
         unique_ptr<LoopbackNetwork>     _pNetwork;
         vector<unique_ptr<Link>>        _listLink;

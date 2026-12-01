@@ -98,7 +98,7 @@ namespace sw
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool openWorld( MechArenaSimulation& outWorld ) const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool addPilot( MechArenaSimulation& inoutWorld, const MechPilotConfig& config );
+        [[nodiscard]] static bool addPilot( MechArenaSimulation& inoutWorld, const MechPilotDesc& config );
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         MechInput consumePlayerInput();
         /** @brief 컴퓨터가 쥔 @p pilot 의 한 걸음 입력입니다 — 가까운 적에게 다가가 쏘고, 거리를 지키며 옆으로 돌고, 닿으면 벤다. */
@@ -110,7 +110,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (seconds, meters)" )
-        MechArenaSettings _rules;
+        MechArenaRules _rules;
         PROPERTY( Category = "Match", DisplayName = "Move Data", Tooltip = "Move catalog of the melee weapon slots (required)" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Player", DisplayName = "Player Deck", Tooltip = "Mech ids (catalog) the player can fly, the first one launches" )

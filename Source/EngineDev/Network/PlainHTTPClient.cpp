@@ -53,7 +53,7 @@ namespace sw
         };
     } // namespace
 
-    PlainHTTPClient::PlainHTTPClient( const FileServeConfig& settings )
+    PlainHTTPClient::PlainHTTPClient( const FileServeSettings& settings )
         : _settings{ settings }
     {
     }

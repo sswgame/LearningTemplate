@@ -368,7 +368,7 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
 
 /**
  * @brief [MaterialInstanceTest] `SHADER_LOD` 는 에셋 값과 셰이더 LOD 상한 중 낮은 쪽이고, 상한을 바꾸면 해시가 바뀌며 인스턴스 · 런타임 스위치 조합 · 기본 변형도 따른다
- * @details 유니티 Shader.globalMaximumLOD 처럼 플랫폼 · 품질 단계가 상한(`RenderConfig::_maxShaderLOD`)을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 값을 올리면 넷째 묶음이 진다.
+ * @details 유니티 Shader.globalMaximumLOD 처럼 플랫폼 · 품질 단계가 상한(`RenderSettings::_maxShaderLOD`)을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 값을 올리면 넷째 묶음이 진다.
  */
 SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlatform )
 {

@@ -185,7 +185,7 @@ namespace sw
 namespace sw
 {
     /** @brief 파괴 복제 설정입니다. */
-    struct DestructionReplicationConfig
+    struct DestructionReplicationDesc
     {
         Duration _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) };       ///< 서버가 상태 해시를 보내는 간격
         Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
@@ -230,7 +230,7 @@ namespace sw
     public:
         DestructionReplicationServer();
 
-        void initialize( INetPeers* pHost, GameObjectManager* pManager, const DestructionReplicationConfig& settings );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, const DestructionReplicationDesc& settings );
         /** @brief 파괴 오브젝트를 번호로 등록합니다. 서버 쪽은 권한을 켜며, 같은 번호가 이미 있으면 교체합니다. */
         void registerObject( NetObjectID netID, FractureBaseComponent& component );
         /** @brief 월드 틱 뒤에 부릅니다. 새 이벤트, 스냅숏, 자세, 해시 순서로 보냅니다. @p serverTick 은 월드의 서버 시계입니다(`NetClock::getWholeTick`). */
@@ -289,15 +289,15 @@ namespace sw
         int32 countBroadcast( int32 connectedCount, int32 sentCount );
 
     private:
-        vector<Entry>                _listEntry;
-        vector<Request>              _listRequest; ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        DestructionReplicationConfig _settings;
-        DestructionReplicationStats  _stats;
-        NetMessageWriter             _writer;
-        INetPeers*                   _pHost;
-        GameObjectManager*           _pManager;
-        float32                      _hashTime;
-        uint32                       _lastTick; ///< 지난 `update` 의 서버 틱
+        vector<Entry>               _listEntry;
+        vector<Request>             _listRequest; ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        DestructionReplicationDesc  _settings;
+        DestructionReplicationStats _stats;
+        NetMessageWriter            _writer;
+        INetPeers*                  _pHost;
+        GameObjectManager*          _pManager;
+        float32                     _hashTime;
+        uint32                      _lastTick; ///< 지난 `update` 의 서버 틱
     };
 } // namespace sw
 
@@ -319,7 +319,7 @@ namespace sw
         DestructionReplicationClient();
 
         /** @brief @p worldClock 은 월드의 서버 시계입니다(`SceneNetLinkSubsystem::getServerClock`) — 사건 · 자세의 틱을 알리고 덩어리를 그리는 시각이 따라간다. */
-        void initialize( INetPeers* pHost, GameObjectManager* pManager, NetClock& worldClock, const DestructionReplicationConfig& settings );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, NetClock& worldClock, const DestructionReplicationDesc& settings );
         /** @brief 파괴 오브젝트를 번호로 등록합니다. 권한을 끄므로 충돌이 이벤트를 만들지 않습니다. */
         void registerObject( NetObjectID netID, FractureBaseComponent& component );
         /** @brief 월드 틱 앞에 부릅니다. 지난 틱에 적용된 상태로 해시를 비교하고, 렌더 틱을 월드의 시계에 맞춰 덩어리 자세를 보간합니다. */
@@ -398,13 +398,13 @@ namespace sw
         void               requestSnapshot( Entry& entry );
 
     private:
-        vector<Entry>                _listEntry;
-        DestructionReplicationConfig _settings;
-        DestructionReplicationStats  _stats;
-        NetMessageWriter             _writer;
-        INetPeers*                   _pHost;
-        GameObjectManager*           _pManager;
-        NetClock*                    _pWorldClock; ///< 월드의 서버 시계(빌린 것)
-        NetRenderClock               _renderClock; ///< 덩어리를 그리는 서버 틱의 시계. 흐른 시간으로 서버 틱을 추정하고(받은 가장 새 틱 + 지연까지) 보간 지연을 뺀 값이며 뒤로 가지 않는다. 표본 간격은 등록한 오브젝트 중 가장 긴 자세 간격이다
+        vector<Entry>               _listEntry;
+        DestructionReplicationDesc  _settings;
+        DestructionReplicationStats _stats;
+        NetMessageWriter            _writer;
+        INetPeers*                  _pHost;
+        GameObjectManager*          _pManager;
+        NetClock*                   _pWorldClock; ///< 월드의 서버 시계(빌린 것)
+        NetRenderClock              _renderClock; ///< 덩어리를 그리는 서버 틱의 시계. 흐른 시간으로 서버 틱을 추정하고(받은 가장 새 틱 + 지연까지) 보간 지연을 뺀 값이며 뒤로 가지 않는다. 표본 간격은 등록한 오브젝트 중 가장 긴 자세 간격이다
     };
 } // namespace sw

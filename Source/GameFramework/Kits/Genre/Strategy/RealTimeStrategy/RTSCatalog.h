@@ -113,11 +113,11 @@ namespace sw
     /**
      * @brief 규칙의 수치입니다. 시간 단위는 게임 초입니다.
      * @details 규칙 자산이다 — 유닛 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 월드는 카탈로그에서만 받으므로
-     *          게임이 C++ 기본값(`RTSSettings{}`)으로 판을 열 길이 없다(감사 K-4, Lyra `ULyraExperienceDefinition` · 유니티 `ScriptableObject` 와 같은 자리).
+     *          게임이 C++ 기본값(`RTSRules{}`)으로 판을 열 길이 없다(감사 K-4, Lyra `ULyraExperienceDefinition` · 유니티 `ScriptableObject` 와 같은 자리).
      *          범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 읽기가 그 줄을 넣지 않는 오류로 거절한다. 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API RTSSettings
+    struct SW_KIT_API RTSRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0.001, Max = 1.0 )
@@ -187,7 +187,7 @@ namespace sw
         void  findProducts( const hashed_string& producerID, vector<const RTSUnitDef*>& outListDef ) const;
         int32 getSupplyMax() const { return _supplyMax; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
-        const RTSSettings& getRules() const { return _rules; }
+        const RTSRules& getRules() const { return _rules; }
 
     private:
         static constexpr const utf8* kXMLRootName = "RTSCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
@@ -198,9 +198,9 @@ namespace sw
         [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
-        RTSSettings _rules;
-        int32       _supplyMax;
-        int32       _rulesCount; ///< 이번 로드에서 읽은 `<Rules>` 줄 수(1 이어야 한다)
+        RTSRules _rules;
+        int32    _supplyMax;
+        int32    _rulesCount; ///< 이번 로드에서 읽은 `<Rules>` 줄 수(1 이어야 한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RTSCatalog>::acquire` 로 한 벌을 받습니다. */

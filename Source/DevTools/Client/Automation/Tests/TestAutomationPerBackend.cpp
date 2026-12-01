@@ -129,7 +129,7 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendSplitTakesIndependentOrAll )
  */
 SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEveryBackend )
 {
-    sw::AutomationPerBackendOptions options;
+    sw::AutomationPerBackendParams options;
     options._listBackend                      = { "dx11", "dx12" };
     options._scenarioPath                     = "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml";
     options._split                            = sw::AutomationBackendSplit::Independent;

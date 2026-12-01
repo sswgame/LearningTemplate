@@ -3,11 +3,11 @@
 #include "Core/Network/DevOnlineExtension.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "GameFramework/Kits/Feature/Online/Account/Server/AccountDevOptions.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountService.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogic.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
@@ -21,7 +21,7 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 // 계정 키트의 서버 조립 — 로그인 서비스 · 바인딩을 만들고 신원(디렉터리) · 접속 상태 · 세션 끊기 · 이름 찾기 · 외부 로그인 연동 조회를 문맥에 내놓는다.
-// 설정은 `AccountKitConfig` 이고, 개발 설정의 값(가벼운 해시 · 개발 티켓 키)은 확장점 `AccountDevOptions`(이 파일 아래의 등록이 올린다)가 준다.
+// 설정은 `AccountKitConfig` 이고, 개발 설정의 값(가벼운 해시 · 개발 티켓 키)은 확장점 `AccountDevExtension`(이 파일 아래의 등록이 올린다)가 준다.
 
 namespace sw
 {
@@ -62,7 +62,7 @@ namespace sw
                 const expected<optional<AbsolutePath>> trustFile = entry.resolveFile( kitConfig._platformTrustFile, "_platformTrustFile" );
                 if ( trustFile.has_value() == false )
                     return unexpected( trustFile.error() );
-                LoginLogicConfig loginSettings;
+                LoginLogicDesc loginSettings;
                 static_cast<LoginPolicy&>( loginSettings ) = kitConfig._login;
                 loginSettings._attemptBurst                = kitConfig._attemptBurst;
                 loginSettings._maxConcurrentPasswordHashes = kitConfig._maxConcurrentPasswordHashes;
@@ -74,11 +74,11 @@ namespace sw
                 const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._listSeedTestAccount.empty() == false;
                 if ( bDevOption )
                 {
-                    const expected<const AccountDevOptions*> devOptions = DevOnlineExtension<AccountDevOptions>::require();
-                    if ( devOptions.has_value() == false )
-                        return unexpected( devOptions.error() );
+                    const expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::require();
+                    if ( devExtension.has_value() == false )
+                        return unexpected( devExtension.error() );
                     if ( kitConfig._bLightPasswordHash )
-                        loginSettings._passwordHashParams = ( *devOptions )->_lightPasswordHashParams;
+                        loginSettings._passwordHashParams = ( *devExtension )->_lightPasswordHashParams;
                     for ( const AccountSeedEntry& seed : kitConfig._listSeedTestAccount )
                     {
                         _listSeedAccount.push_back( LoginCredential{ seed._loginName, seed._password } );
@@ -154,7 +154,7 @@ namespace sw
             [[nodiscard]] expected<void> exposeAccount( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const AccountKitConfig& kitConfig )
             {
                 _loginLogic.setRemoteConfig( context._pRemoteConfig );
-                AccountServiceConfig serverSettings;
+                AccountServiceDesc serverSettings;
                 static_cast<AccountServicePolicy&>( serverSettings ) = kitConfig._server;
                 serverSettings._pMetricRegistry                      = context._pMetricRegistry;
                 _accountService.initialize( &_loginLogic, serverSettings );
@@ -216,7 +216,7 @@ namespace sw
             static constexpr uint32 kLightHashIterations = 1;
             static constexpr uint8  kDevTicketKeyByte    = 0x5A; ///< 개발 티켓 주 키의 바이트(모든 바이트 같은 값) — 로그인 서버와 게임 서버가 같은 값을 본다
 
-            static constexpr AccountDevOptions kDevOptions{
+            static constexpr AccountDevExtension kDevExtension{
                 NetPasswordHashParams{ kLightHashMemoryKiB, kLightHashIterations },
                 kDevTicketKeyByte
             };
@@ -226,9 +226,9 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevOptions, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment)" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment)" )
 
     SW_REGISTER_ONLINE_SERVER_KIT( AccountOnlineServerKit, OnlineServerKitName::kAccount );
 
-    SW_REGISTER_DEV_ONLINE_EXTENSION( AccountDevOptions, AccountDevOnlineInternal::kDevOptions );
+    SW_REGISTER_DEV_ONLINE_EXTENSION( AccountDevExtension, AccountDevOnlineInternal::kDevExtension );
 } // namespace sw

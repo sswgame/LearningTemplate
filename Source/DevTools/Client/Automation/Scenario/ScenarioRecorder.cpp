@@ -143,7 +143,7 @@ namespace sw
             /**
              * @brief 패드 스틱 축 이벤트를 액션 스틱의 구간 값으로 받습니다. 액션 스틱이 아니면(입력 맵이 없거나 어느 액션의 그 자리도 아니다, 트리거 축) false 이고 호출자가 `GamepadAxis` 로 쓴다.
              */
-            [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordOptions& settings, vector<StickTrack>& inoutListTrack )
+            [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack )
             {
                 const uint16 axis = event._payload._gamepadData._axisIndex;
                 if ( settings._pInputMap == nullptr || axis >= kStickAxisCount )
@@ -217,7 +217,7 @@ namespace sw
             }
 
             /** @brief 슬롯 하나의 누름 · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
-            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordOptions& settings, ScenarioRecordOutput& outResult, const utf8* pKind, const InputSlot& slot )
+            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult, const utf8* pKind, const InputSlot& slot )
             {
                 string slotText;
                 // 액션의 단추면 액션 단계로 쓴다 — 키 배치를 바꿔도 녹화가 산다.
@@ -285,7 +285,7 @@ namespace sw
             }
 
             /** @brief 위치와 이동량은 프레임 끝의 값 하나로 씁니다. 눌림보다 뒤에 오지만 같은 프레임이라 실행기는 한 번에 적용한다. */
-            static void writeAccumulatedSteps( XMLWriter& writer, const FrameAccumulator& accumulator, const ScenarioRecordOptions& settings, ScenarioRecordOutput& outResult )
+            static void writeAccumulatedSteps( XMLWriter& writer, const FrameAccumulator& accumulator, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult )
             {
                 if ( accumulator._bHasPosition )
                 {
@@ -320,7 +320,7 @@ namespace sw
              *          건너뛰면 두 번째 누름이 사라진다. 재생은 원시 Down 둘을 낸다. DoubleClick 이벤트 자체를 읽는 쪽은 없다 — 입력 관리자는 Down 으로 다루고,
              *          입력 맵(DoubleClicked)과 ImGui 는 누름 간격으로 스스로 판정한다. 그 이벤트를 읽는 코드가 생기면 VirtualInputScript 에 DoubleClick 단계를 더한다.
              */
-            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordOptions& settings, vector<StickTrack>& inoutListTrack,
+            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack,
                                          ScenarioRecordOutput& outResult )
             {
                 FrameAccumulator accumulator{};
@@ -454,12 +454,12 @@ namespace sw
         _replay.recordFrame( deltaTime, input.getLastFrameEvents() );
     }
 
-    ScenarioRecordOutput ScenarioRecorder::stop( const ScenarioRecordOptions& settings )
+    ScenarioRecordOutput ScenarioRecorder::stop( const ScenarioRecordParams& settings )
     {
         if ( _replay.isRecording() == false )
             return {};
         _replay.stopRecording();
-        ScenarioRecordOptions resolved = settings;
+        ScenarioRecordParams resolved = settings;
         if ( resolved._pInputMap == nullptr )
             resolved._pInputMap = _pInputMap;
         ScenarioRecordOutput result = toScenarioXML( _replay.getFrames(), resolved );
@@ -469,7 +469,7 @@ namespace sw
         return result;
     }
 
-    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordOptions& settings )
+    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings )
     {
         using Internal = ScenarioRecorderInternal;
 

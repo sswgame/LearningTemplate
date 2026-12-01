@@ -40,7 +40,7 @@ namespace sw
              * @brief 설정이 선언된 범위 안이고 나눌 카드가 덱에 있는지 봅니다. 밖이면 오류를 남기고 false 입니다(맞추지 않는다).
              * @details 인원 × 손패 + 첫 장 한 장이 덱(108장)을 넘으면 나누기가 모자라 손패가 조용히 짧아진다.
              */
-            [[nodiscard]] static bool acceptSettings( const SheddingCardSettings& settings )
+            [[nodiscard]] static bool acceptSettings( const SheddingCardRules& settings )
             {
                 const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
                 if ( rangeError.empty() == false )
@@ -115,7 +115,7 @@ namespace sw
         return points;
     }
 
-    bool SheddingCardGame::initialize( const SheddingCardSettings& settings, uint32 seed )
+    bool SheddingCardGame::initialize( const SheddingCardRules& settings, uint32 seed )
     {
         if ( SheddingCardGameInternal::acceptSettings( settings ) == false )
             return false;
@@ -128,7 +128,7 @@ namespace sw
         return initializeFromLayout( settings, layout, random.getState() );
     }
 
-    bool SheddingCardGame::initializeSecret( const SheddingCardSettings& settings, const SipHashKey& shuffleKey, uint64 dealID )
+    bool SheddingCardGame::initializeSecret( const SheddingCardRules& settings, const SipHashKey& shuffleKey, uint64 dealID )
     {
         if ( SheddingCardGameInternal::acceptSettings( settings ) == false )
             return false;
@@ -145,7 +145,7 @@ namespace sw
         return true;
     }
 
-    void SheddingCardGame::makeDealtLayout( const SheddingCardSettings& settings, CardPile&& deck, SheddingCardLayout& outLayout )
+    void SheddingCardGame::makeDealtLayout( const SheddingCardRules& settings, CardPile&& deck, SheddingCardLayout& outLayout )
     {
         outLayout           = SheddingCardLayout{};
         outLayout._drawPile = std::move( deck );
@@ -168,7 +168,7 @@ namespace sw
         }
     }
 
-    bool SheddingCardGame::initializeFromLayout( const SheddingCardSettings& settings, const SheddingCardLayout& layout, uint32 seed )
+    bool SheddingCardGame::initializeFromLayout( const SheddingCardRules& settings, const SheddingCardLayout& layout, uint32 seed )
     {
         if ( SheddingCardGameInternal::acceptSettings( settings ) == false )
             return false;

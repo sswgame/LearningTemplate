@@ -132,7 +132,7 @@ namespace sw
 
     bool SRPGCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        SRPGSettings rules;
+        SRPGRules rules;
         if ( XMLFields::readProperties( node, rules, context ) == false )
         {
             context.addError( "SRPGCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );

@@ -2,7 +2,7 @@
  * @file PassVisibilityReadback.h
  * @brief 주 시점 GPU 컬링 결과(배치마다 그린 인스턴스 수)를 몇 프레임 늦게 되읽어 배치 종류(굴절 · 왜곡)가 화면에 보였는지 붙잡고, 컬링 통계를 냅니다.
  * @details 간접 인자 버퍼의 앞 구간(컬링이 쓴 배치마다의 인자, gpu_cull.hlsl)을 기존 되읽기 고리(`AsyncBufferReadback`)로 읽는다. 기다리지 않는다.
- *          종류가 보인 마지막 프레임을 적고, 유지 프레임(`RenderConfig::_passVisibilityHoldFrames`)이 지나도록 안 보였으면 그 종류가 숨었다고 답한다(`computeHiddenMask`).
+ *          종류가 보인 마지막 프레임을 적고, 유지 프레임(`RenderSettings::_passVisibilityHoldFrames`)이 지나도록 안 보였으면 그 종류가 숨었다고 답한다(`computeHiddenMask`).
  *          되읽기는 2 ~ 3 프레임 늦어 다시 들어온 배치를 그 프레임에 모른다. 그래서 되읽기는 끄는 쪽만 정하고, 켜는 쪽은 그 프레임 CPU 절두체 판정이 정한다
  *          (`GPUScene::mayDrawInFrustum` — 숨은 종류라도 배치 하나가 절두체에 걸치면 켠다). 절두체 밖 배치는 GPU 컬링도 그리지 않으므로 뺀 패스가 그림을 바꾸는 프레임이 없다.
  *          절두체 안에서 가려진 배치는 빼지 않는다(가림이 풀린 첫 프레임을 CPU 가 모른다). 컷 · 순간 이동 · 처음 나타남도 같은 판정이 덮는다.

@@ -77,7 +77,7 @@ namespace sw
         const RestaurantCatalog*           findCatalog() const { return _pCatalog.get(); }
         const RestaurantSimulation&        getSimulation() const { return _simulation; }
         const Inventory&                   getPantry() const { return _pantry; }
-        const RestaurantSettings&          getSettings() const { return _settings; }
+        const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
         RestaurantPhase                    getGamePhase() const { return _phase; }
         RestaurantPhase                    getPhase() const { return _phase; }
@@ -144,7 +144,7 @@ namespace sw
         PROPERTY( Category = "Staff", DisplayName = "Daily Wage", Min = 0 )
         int32 _dailyWage;
         PROPERTY( Category = "Business", DisplayName = "Settings" )
-        RestaurantSettings _settings;
+        RestaurantRules _settings;
         PROPERTY( Category = "Business", DisplayName = "Weather", Tooltip = "Weather id (catalog) of every day; empty = plain" )
         hashed_string _weather;
         PROPERTY( Category = "Business", DisplayName = "Price Step", Min = 1 )

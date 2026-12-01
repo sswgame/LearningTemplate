@@ -44,7 +44,7 @@ namespace sw
 {
     struct MonsterGrowthEvent;
 
-    /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::recomputeStats` 가 채웁니다. */
+    /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::computeStats` 가 채웁니다. */
     REFLECT()
     struct SW_KIT_API MonsterInstance
     {
@@ -109,7 +109,7 @@ namespace sw
         /** @brief 능력치 하나를 위 공식으로 계산합니다. */
         static int32 computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent );
         /** @brief 개체의 능력치를 다시 계산합니다. 최대 HP 가 바뀐 만큼 지금 HP 도 옮깁니다(기절한 개체는 0으로 그대로 둡니다). */
-        static void recomputeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster );
+        static void computeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster );
         /**
          * @brief 종과 레벨로 새 개체를 만듭니다. 개체값은 0..31 을 굴리고 성격은 카탈로그의 성격 중 하나를 굴립니다(시드가 같으면 같은 개체가 나옵니다).
          * @details 기술은 그 레벨까지 배우는 것 중 마지막 네 개다. 종이 없거나 레벨이 1 ~ `kMaxLevel` 밖이면 빈 종 id 의 개체가 된다(레벨을 맞추지 않는다).

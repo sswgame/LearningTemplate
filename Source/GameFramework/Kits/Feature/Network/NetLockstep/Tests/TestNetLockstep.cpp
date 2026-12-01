@@ -28,7 +28,7 @@ namespace
         /** @brief 서버(포트 4000) + 클라이언트 @p clientCount(4001 부터)를 30 프레임 동안 연결하고, 그 뒤 모든 엔드포인트에 @p conditions 를 겁니다. */
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )
         {
-            NetEndpointConfig settings;
+            NetEndpointDesc settings;
             settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             for ( int32 index = 0; index <= clientCount; ++index )
             {
@@ -164,7 +164,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     for ( int32 index = 0; index < 3; ++index )
     {
         const int32 player = index == 0 ? 0 : cluster.getEndpoint( index ).getClientIndex().value() + 1;
-        SW_REQUIRE_TRUE( listSession[static_cast<size_t>( index )].initialize( &cluster.getEndpoint( index ), 3, player, LockstepConfig{ 4 } ) );
+        SW_REQUIRE_TRUE( listSession[static_cast<size_t>( index )].initialize( &cluster.getEndpoint( index ), 3, player, LockstepDesc{ 4 } ) );
     }
     vector<uint8> buffer;
     for ( int32 frame = 0; frame < 60 * 6; ++frame )
@@ -251,7 +251,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
 
     NetLockstepTestInternal::TrackedDuel arrGame[2];
     RollbackSession                      arrSession[2];
-    RollbackConfig                       settings;
+    RollbackDesc                         settings;
     settings._inputDelay = 2;
     for ( int32 index = 0; index < 2; ++index )
     {
@@ -316,7 +316,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackIgnoresInputsOutsideTheFrameWindow )
 {
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             session;
-    SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackConfig{} ) );
+    SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackDesc{} ) );
     NetLockstepTestInternal::sendRollbackInput( session, 2, vector<uint8>{ 2, 3, 4, 5 } );
     NetLockstepTestInternal::sendRollbackInput( session, 3 + RollbackSession::kHistorySize, vector<uint8>{ 9 } );
     for ( int32 frame = 0; frame < 6; ++frame )
@@ -336,7 +336,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackIgnoresInputsOutsideTheFrameWindow )
 SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
 {
     LockstepSession session;
-    LockstepConfig  settings;
+    LockstepDesc    settings;
     settings._inputDelay = 0;
     settings._matchID    = 2;
     SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, settings ) );
@@ -372,7 +372,7 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
 
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             rollback;
-    RollbackConfig                              rollbackSettings;
+    RollbackDesc                                rollbackSettings;
     rollbackSettings._matchID = 2;
     SW_REQUIRE_TRUE( rollback.initialize( nullptr, &game, 2, 0, rollbackSettings ) );
     NetLockstepTestInternal::sendRollbackInput( rollback, 2, vector<uint8>{ 2, 3 }, 1 );
@@ -393,7 +393,7 @@ SW_TEST_CASE( NetLockstepTest, RematchFollowsTheServerWorldAndResendsLostInputs 
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
     NetMessageRouter serverRouter;
     NetMessageRouter clientRouter;
-    LockstepConfig   settings;
+    LockstepDesc     settings;
     settings._bMatchFollowsWorld = true;
     const auto pollAll           = [&]()
     {
@@ -460,30 +460,30 @@ SW_TEST_CASE( NetLockstepTest, RollbackRefusesOutOfRangeSettings )
     SW_EXPECT_LOG( "Rollback.RefusedToStart" ); // 범위 밖 설정은 오류와 함께 거절한다
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             session;
-    RollbackConfig                              tooLongDelay;
+    RollbackDesc                                tooLongDelay;
     tooLongDelay._inputDelay = RollbackSession::kMaxInputDelay + 1;
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, tooLongDelay ) );
     SW_EXPECT_FALSE( session.advanceFrame( 0 ) );
-    RollbackConfig noPrediction;
+    RollbackDesc noPrediction;
     noPrediction._maxPrediction = 0;
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, noPrediction ) );
-    RollbackConfig negativeAdvantage;
+    RollbackDesc negativeAdvantage;
     negativeAdvantage._maxFrameAdvantage = -1;
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, negativeAdvantage ) );
-    SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 2, RollbackConfig{} ) ); // 내 번호가 플레이어 수 밖
-    SW_EXPECT_FALSE( session.initialize( nullptr, &game, 0, 0, RollbackConfig{} ) );
-    SW_EXPECT_FALSE( session.initialize( nullptr, nullptr, 2, 0, RollbackConfig{} ) );
-    RollbackConfig tooLongPrediction;
+    SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 2, RollbackDesc{} ) ); // 내 번호가 플레이어 수 밖
+    SW_EXPECT_FALSE( session.initialize( nullptr, &game, 0, 0, RollbackDesc{} ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, nullptr, 2, 0, RollbackDesc{} ) );
+    RollbackDesc tooLongPrediction;
     tooLongPrediction._maxPrediction = RollbackSession::kMaxPrediction + 1;
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, tooLongPrediction ) );
     SW_EXPECT_EQUAL( 0, session.getFrame() );
     // 경계 값은 받는다. `PROPERTY( Max )` 리터럴과 세션 상수가 어긋나면 여기서 드러난다.
-    RollbackConfig atLimit;
+    RollbackDesc atLimit;
     atLimit._inputDelay    = RollbackSession::kMaxInputDelay;
     atLimit._maxPrediction = RollbackSession::kMaxPrediction;
     SW_EXPECT_TRUE( session.initialize( nullptr, &game, 2, 0, atLimit ) );
     // 맞는 설정이면 시작한다.
-    SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackConfig{} ) );
+    SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackDesc{} ) );
     SW_EXPECT_TRUE( session.advanceFrame( 0 ) );
 }
 
@@ -495,16 +495,16 @@ SW_TEST_CASE( NetLockstepTest, LockstepRefusesOutOfRangeSettings )
 {
     SW_EXPECT_LOG( "Lockstep.RefusedToStart" ); // 범위 밖 설정은 오류와 함께 거절한다
     LockstepSession session;
-    SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepConfig{ LockstepSession::kMaxInputDelay + 1 } ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepDesc{ LockstepSession::kMaxInputDelay + 1 } ) );
     SW_EXPECT_FALSE( session.isStarted() );
     SW_EXPECT_FALSE( session.submitLocalInput( vector<uint8>{} ) );
     vector<vector<uint8>> listInput;
     SW_EXPECT_FALSE( session.tryAdvance( listInput ) );
-    SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepConfig{ -1 } ) );
-    SW_EXPECT_FALSE( session.initialize( nullptr, 0, 0, LockstepConfig{} ) );
-    SW_EXPECT_FALSE( session.initialize( nullptr, 2, 2, LockstepConfig{} ) ); // 내 번호가 플레이어 수 밖
+    SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepDesc{ -1 } ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, 0, 0, LockstepDesc{} ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, 2, 2, LockstepDesc{} ) ); // 내 번호가 플레이어 수 밖
     SW_EXPECT_EQUAL( 0u, session.getCurrentTick() );
-    SW_EXPECT_TRUE( session.initialize( nullptr, 2, 0, LockstepConfig{ LockstepSession::kMaxInputDelay } ) );
+    SW_EXPECT_TRUE( session.initialize( nullptr, 2, 0, LockstepDesc{ LockstepSession::kMaxInputDelay } ) );
     SW_EXPECT_TRUE( session.isStarted() );
 }
 
@@ -514,7 +514,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepRefusesOutOfRangeSettings )
 SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
 {
     LockstepSession session;
-    SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepConfig{ 2 } ) );
+    SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepDesc{ 2 } ) );
     const int32       queuedBefore = session.getQueuedTickCount();
     NetMessageWriter  writer;
     LockstepInputBody input;
@@ -564,7 +564,7 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
 SW_TEST_CASE( NetLockstepTest, OversizeInputIsRefusedOnBothEnds )
 {
     LockstepSession session;
-    SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepConfig{ 2 } ) );
+    SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepDesc{ 2 } ) );
     {
         SW_EXPECT_LOG( "Lockstep.InputTooLarge" ); // 상한을 넘는 입력은 오류와 함께 거절한다
         SW_EXPECT_FALSE( session.submitLocalInput( vector<uint8>( static_cast<size_t>( NetLockstepMessage::kMaxInputBytes ) + 1, 0x5A ) ) );
@@ -595,7 +595,7 @@ SW_TEST_CASE( NetLockstepTest, OversizeInputIsRefusedOnBothEnds )
 SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
 {
     LockstepSession session;
-    SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepConfig{ 0 } ) );
+    SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepDesc{ 0 } ) );
     for ( uint32 tick = 0; tick < 10; ++tick )
     {
         session.reportChecksum( tick, 7u ); // 상대(플레이어 1)는 알리지 않는다 — 열 틱이 기다린다
@@ -627,7 +627,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputRejectsTrailingBytesAndTruncation )
 {
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             session;
-    SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackConfig{} ) );
+    SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackDesc{} ) );
     NetMessageWriter writer;
     BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
     body.writeVarUint( 0u ); // 판 번호

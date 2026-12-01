@@ -62,7 +62,7 @@ namespace sw
             }
 
             /** @brief 오브젝트 @p pObject 와 그 자식(다른 엔티티가 아닌 것 — 중첩 프리팹 부품)이 가리키는 것을 @p options 의 참조 목록에 모읍니다(바이트는 버린다). */
-            static void collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueEntityObject, const ObjectSaveOptions& options )
+            static void collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueEntityObject, const ObjectSaveParams& options )
             {
                 vector<uint8> stateBytes;
                 (void)ObjectStateSerializer::save( pObject, stateBytes, options );
@@ -115,7 +115,7 @@ namespace sw
                     outListRecord.push_back( record );
 
                     listReferencedID.clear();
-                    ObjectSaveOptions options{ SerializePurpose::Authoring };
+                    ObjectSaveParams options{ SerializePurpose::Authoring };
                     options._pSavedIDMap          = &mapSavedID;
                     options._pOutListReferencedID = &listReferencedID;
                     collectReferences( pObject, uniqueEntityObject, options );

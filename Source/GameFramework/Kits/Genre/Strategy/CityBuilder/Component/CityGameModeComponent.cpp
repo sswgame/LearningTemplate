@@ -66,7 +66,7 @@ namespace sw
         if ( acquireCatalog() == false )
             return false;
         // 이 오브젝트의 첫 디렉터가 판을 연다. 시작 돈은 새 판일 때만(복원한 판 위에 덧쌓이지 않게).
-        GameStateSettings settings;
+        GameStateDesc settings;
         settings._clock._dayLengthSeconds = _dayLengthSeconds;
         settings._clock._startHour        = _startHour;
         settings._landWidth               = _landSize;

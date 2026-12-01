@@ -83,7 +83,7 @@ namespace sw
     {
     }
 
-    void AsymmetricHorrorBot::initialize( const AsymmetricHorrorBotSettings& settings )
+    void AsymmetricHorrorBot::initialize( const AsymmetricHorrorBotRules& settings )
     {
         _settings = settings;
         AIPerceptionSettings perception;

@@ -165,7 +165,7 @@ namespace sw
         return *this;
     }
 
-    expected<int32> Process::execute( const ProcessCommand& command, const ProcessOptions& options, const ProcessOutputDelegate& onOutput )
+    expected<int32> Process::execute( const ProcessCommand& command, const ProcessParams& options, const ProcessOutputDelegate& onOutput )
     {
         Process proc;
         if ( proc.launch( command, options ) == false )

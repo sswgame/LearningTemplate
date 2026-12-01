@@ -7,7 +7,7 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamPeer.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -71,7 +71,7 @@ namespace
         void start()
         {
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
-            TLSContextConfig      settings;
+            TLSContextDesc        settings;
             settings._alpnProtocol = "h2";
             SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
             _trustFile                                = test::writeScratchText( "apns-trust.pem", settings._certificatePem );
@@ -80,7 +80,7 @@ namespace
             _tlsContext = std::move( context ).value();
             _transport  = StreamTransportFactory::createPlatformTransport();
             SW_REQUIRE_TRUE( _transport != nullptr );
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
             SW_REQUIRE_TRUE( _transport->initialize( this, transportSettings ) );
             SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( 0 ) ) );
@@ -241,9 +241,9 @@ namespace
 
         void start()
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerConfig serverSettings;
+            HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeFCMEndpoint::onRequest, this ) ) );
         }

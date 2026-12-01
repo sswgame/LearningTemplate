@@ -93,7 +93,7 @@ namespace sw
     };
 
     /** @brief HTTP 클라이언트 설정입니다(HTTP/1.1 · HTTP/2 클라이언트가 함께 쓴다). */
-    struct HTTPClientConfig
+    struct HTTPClientDesc
     {
         int32 _maxResponseBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes };
         int32 _maxConcurrentRequests{ HTTPConstant::kDefaultMaxConcurrentRequests }; ///< 넘으면 바로 전송 실패(쌓지 않는다)

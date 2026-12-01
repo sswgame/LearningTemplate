@@ -47,7 +47,7 @@ namespace sw
 
     bool HubCardTurnPolicy::replay( const TurnRoom& room, SheddingCardGame& outGame ) const
     {
-        SheddingCardSettings settings;
+        SheddingCardRules settings;
         settings._playerCount = kSeatCount;
         if ( outGame.initializeSecret( settings, _shuffleKey, room._generation ) == false ) // 방 번호로 섞으면 다시 쓴 방의 판이 지난 판과 같다
             return false;
@@ -209,7 +209,7 @@ namespace sw
         _bStartTried = SW_TRUE;
         if ( bServer )
         {
-            TurnRelayConfig config;
+            TurnRelayDesc config;
             config._seatCount         = HubCardTurnPolicy::kSeatCount;
             config._maxRoomCount      = static_cast<int32>( kMaxRoomID );
             config._maxActionsPerRoom = kMaxActionsPerRoom;

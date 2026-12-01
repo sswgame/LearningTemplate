@@ -167,7 +167,7 @@ namespace sw
 
         /**
          * @class AppearanceBakedMeshSubsystem
-         * @brief 베이크한 메시 캐시의 표입니다(키 → 구운 메시 · 원본). 예산(`CharacterMeshCacheConfig::_budgetMegabytes`)을 넘으면 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺀다.
+         * @brief 베이크한 메시 캐시의 표입니다(키 → 구운 메시 · 원본). 예산(`CharacterMeshCacheSettings::_budgetMegabytes`)을 넘으면 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺀다.
          *        `AppearanceBakedMeshCache` 창구만 부릅니다.
          * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `game::findSubsystem` 으로 찾힌다.
          *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다. 게임 서비스가 없는 실행(테스트의 손수 만든 컴포넌트)에는 표가 없어 매번 굽는다.
@@ -426,7 +426,7 @@ namespace sw
         if ( pTable == nullptr )
             return; // 게임 서비스가 없는 실행 — 기억할 곳이 없다
         // 예산이 없으면 캐시가 끝없이 자란다 — 기본값으로 메우지 않고 남기지 않는다(오류가 설정 빠짐을 드러낸다).
-        const CharacterMeshCacheConfig& config = game::getSubsystem<const CharacterMeshCacheConfig>();
+        const CharacterMeshCacheSettings& config = game::getSubsystem<const CharacterMeshCacheSettings>();
         if ( config._budgetMegabytes == 0 )
         {
             SW_LOG_ERROR_ID( "AppearanceBakedMeshSubsystem.MissingBudget", "EngineConfig _characterMeshCache._budgetMegabytes must be > 0 - add it to Config/Engine/EngineConfig.json" );

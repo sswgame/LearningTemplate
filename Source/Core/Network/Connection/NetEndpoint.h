@@ -30,10 +30,10 @@
  *          챌린지 값과 솔트는 `NetChallenge`, 슬롯과 주소 맵은 `NetSlotTable`, AEAD 봉인과 키 유도는 `NetPacketSealer` 가 맡는다.
  *          셋 다 가상 함수 없는 값 멤버이고 잠금이 없으며, 이 엔드포인트의 잠금(`_mutex`) 안에서만 쓴다. 받는 방향 복호(`NetPacketSealer::open`)만 `update` 스레드가 잠금 밖에서 한다.
  *
- *          대역폭 상한: 연결마다 토큰 버킷(`NetEndpointConfig::_maxBytesPerSecond`, 언리얼의 `NetSpeed`)을 둔다.
+ *          대역폭 상한: 연결마다 토큰 버킷(`NetEndpointDesc::_maxBytesPerSecond`, 언리얼의 `NetSpeed`)을 둔다.
  *          토큰이 남아 있으면 한 번의 전송에 패킷을 여럿(`kMaxPacketsPerSend` 까지) 보낸다.
  *          토큰을 다 쓰면 메시지 없이 헤더(확인과 연결 유지)만 보내므로, 대역폭이 포화돼도 연결은 끊기지 않는다. 헤더만 담은 패킷은 토큰에서 빼지 않는다(제어 몫은 따로다 —
- *          보내기 간격이 그 양을 묶는다). 토큰이 차는 속도는 `NetEndpointConfig::_sendThrottle` 이 있으면 연결마다 RTT · 손실로 조절한다(`NetSendThrottle`, 감사 N-11).
+ *          보내기 간격이 그 양을 묶는다). 토큰이 차는 속도는 `NetEndpointDesc::_sendThrottle` 이 있으면 연결마다 RTT · 손실로 조절한다(`NetSendThrottle`, 감사 N-11).
  *          조절 속도는 하한이 있고, 패킷 안에서는 신뢰와 비신뢰를 번갈아 앞세우므로(`NetConnection::writePacket`) 신뢰 메시지가 스로틀에 굶지 않는다.
  *          키트의 틱 예산은 `NetSendBudget::computeTickBudget` 이 연결의 지금 송신 속도(`NetConnectionStats::_sendBytesPerSecond`)에서 할당받는다.
  *
@@ -51,7 +51,7 @@
  *          잠금은 `_mutex` 하나뿐이고, 잠금을 쥔 채 부르는 바깥 코드는 `INetConnectAuthenticator` 와 `INetSecurityProvider` 뿐이다(둘 다 `NetEndpoint` 를 부르지 않는다).
  *          전송의 `receive` · `send` 와 비동기 연결 결과(`TaskPromise::setValue`)는 잠금 밖에서 부른다.
  *
- *          암호화(`NetEndpointConfig::_security`, 기본값은 꺼짐, `NetEndpointSecurity.h`): 응답과 수락에 일회용 X25519 공개 키를 싣는다.
+ *          암호화(`NetEndpointDesc::_security`, 기본값은 꺼짐, `NetEndpointSecurity.h`): 응답과 수락에 일회용 X25519 공개 키를 싣는다.
  *          서버는 상태 없는 챌린지를 통과한 응답에만 키를 계산한다. 키는 HKDF(공유 비밀, 솔트는 세션 비밀)로 만든다.
  *          데이터 패킷과 끊기 패킷은 `[종류][연결 값][64비트 번호][AEAD + 태그]` 형식이고, AAD는 프로토콜 ID와 이 헤더를 이은 값이다.
  *          받는 쪽은 1024개 크기의 재전송 방지 윈도우로 걸러 내고, 복호가 성공한 뒤에 번호를 표시한다. 먼저 표시하면 위조 패킷이 진짜 번호를 소모시킨다.
@@ -60,7 +60,7 @@
  *          암호화 방식과 토큰 결속 여부는 프로토콜 ID에 섞이지 않고 협상하지도 않는다. 한쪽만 켜면 `SecurityMismatch` 가 된다.
  *          인증기 없는 암호화(일회용 키라 중간자 공격은 막지 못한다)는 개발 빌드에서만 허용한다. Shipping 서버는 인증기 없이 암호화로 `listen` 할 수 없다.
  *
- *          디버거 대기(`NetEndpointConfig::_debugHold`, 개발 빌드만): 디버거가 붙은 엔드포인트는 데이터 패킷마다 1비트로 이 사실을 알린다.
+ *          디버거 대기(`NetEndpointDesc::_debugHold`, 개발 빌드만): 디버거가 붙은 엔드포인트는 데이터 패킷마다 1비트로 이 사실을 알린다.
  *          상대는 그 연결의 타임아웃을 `_debugHoldTimeout` 로 늘리므로, 한쪽이 중단점에 멈춰도 다른 쪽이 연결을 끊지 않는다.
  *          멈췄던 쪽은 `update` 사이의 빈 시간만큼 연결 시계를 앞으로 민다.
  *          Shipping 은 이 비트를 보내지도 믿지도 않는다. 비트를 켠 클라이언트가 슬롯을 계속 붙잡는 일을 막기 위해서다.
@@ -76,7 +76,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Network/Connection/NetSecurityConfig.h"
+#include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/Network/Connection/NetSendThrottle.h"
 #include "Core/Network/Connection/NetSlotTable.h"
 #include "Core/Network/Message/INetMessageHandler.h"
@@ -146,7 +146,7 @@ namespace sw
     /**
      * @brief 이 엔드포인트가 중단점에 멈출 수 있다고 상대에게 알릴 시점을 정합니다.
      * @details 개발 빌드에서만 동작한다. Shipping 은 알리지 않고 상대의 알림도 무시한다(엔드포인트 보안 정책 `NetEndpointSecurityPolicy` — 개발 구성만 느슨한 값을 등록한다).
-     *          알리는 쪽은 데이터 패킷마다 1비트를 켠다. 받는 쪽은 그 연결의 타임아웃을 `NetEndpointConfig::_debugHoldTimeout` 로 늘린다.
+     *          알리는 쪽은 데이터 패킷마다 1비트를 켠다. 받는 쪽은 그 연결의 타임아웃을 `NetEndpointDesc::_debugHoldTimeout` 로 늘린다.
      *          알리는 쪽 자신은 `update` 사이가 크게 벌어지면(프로세스가 멈췄다고 보고) 그만큼 시계가 멈춘 것으로 간주한다(가상 시계).
      */
     enum class NetDebugHold : uint8
@@ -160,7 +160,7 @@ namespace sw
 namespace sw
 {
     /** @brief 엔드포인트 설정입니다. */
-    struct NetEndpointConfig
+    struct NetEndpointDesc
     {
         uint32   _gameID{ NetProtocol::kDefaultGameID }; ///< 게임마다 다르게 정한다. 다르면 연결을 Rejected 로 거절한다.
         uint32   _wireVersion{ 0 };                      ///< 게임과 키트 계층의 버전(`NetWireVersion::combine`). 다르면 VersionMismatch 가 된다. Core 버전은 자동으로 섞인다.
@@ -180,9 +180,9 @@ namespace sw
          *          비워 두는 것은 Core 단위 테스트뿐이다 — Core 는 Engine 설정 파일을 읽을 수 없어(층 아래) 테스트가 고정 버킷을 명시적으로 고른다.
          *          채우면 `initialize` 가 `NetSendThrottle::validate` 로 검사하고, 틀리면 false 다.
          */
-        optional<NetSendThrottleConfig> _sendThrottle{};
-        NetSecurityConfig               _security{}; ///< 암호화와 토큰 결속 설정(기본값은 꺼짐). 양쪽이 같아야 연결된다.
-        NetDebugHold                    _debugHold{ NetDebugHold::WhenDebuggerAttached };
+        optional<NetSendThrottleDesc> _sendThrottle{};
+        NetSecurityDesc               _security{}; ///< 암호화와 토큰 결속 설정(기본값은 꺼짐). 양쪽이 같아야 연결된다.
+        NetDebugHold                  _debugHold{ NetDebugHold::WhenDebuggerAttached };
     };
 } // namespace sw
 
@@ -447,9 +447,9 @@ namespace sw
 
         /**
          * @brief 전송과 설정을 정합니다. `update` 를 도는 스레드가 없을 때 부른다.
-         * @return 송신 속도 계수(`NetEndpointConfig::_sendThrottle`)가 틀리면 오류 로그와 false 이고 아무것도 바꾸지 않는다(고정 속도로 대신 열지 않는다).
+         * @return 송신 속도 계수(`NetEndpointDesc::_sendThrottle`)가 틀리면 오류 로그와 false 이고 아무것도 바꾸지 않는다(고정 속도로 대신 열지 않는다).
          */
-        [[nodiscard]] bool initialize( INetTransport* pTransport, const NetEndpointConfig& settings ) SW_EXCLUDES_LOCK( _mutex );
+        [[nodiscard]] bool initialize( INetTransport* pTransport, const NetEndpointDesc& settings ) SW_EXCLUDES_LOCK( _mutex );
         [[nodiscard]] bool listen() SW_EXCLUDES_LOCK( _mutex );
         [[nodiscard]] bool connect( const NetConnectDesc& desc ) SW_EXCLUDES_LOCK( _mutex );
         /**
@@ -515,7 +515,7 @@ namespace sw
         /** @brief 클라이언트에서 서버가 준 자기 번호(서버 쪽 연결 ID)를 반환합니다. 연결 전이면 비어 있습니다. */
         [[nodiscard]] optional<int32> getClientIndex() const SW_EXCLUDES_LOCK( _mutex ) override;
         void                          collectConnected( vector<int32>& outListConnection ) const SW_EXCLUDES_LOCK( _mutex ) override;
-        /** @brief 이 엔드포인트가 지금 디버거 대기를 알리는지 반환합니다. 마지막 `update` 기준이며(`NetEndpointConfig::_debugHold`), Shipping 은 항상 false 입니다. */
+        /** @brief 이 엔드포인트가 지금 디버거 대기를 알리는지 반환합니다. 마지막 `update` 기준이며(`NetEndpointDesc::_debugHold`), Shipping 은 항상 false 입니다. */
         bool   isDebugHoldAnnounced() const SW_EXCLUDES_LOCK( _mutex );
         uint64 getRejectedPacketCount() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 서버에서 인증기가 이 연결에 지정한 주체(로그인 계정)를 반환합니다. 없으면 0 입니다. */
@@ -542,7 +542,7 @@ namespace sw
          *          앞당기므로, 그 밖의 길로 보낼 것이 생겨도 늦는 것은 유지 간격까지다.
          * @param timeout 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
          */
-        static MonotonicNanoseconds computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointConfig& settings, Duration timeout );
+        static MonotonicNanoseconds computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout );
         /** @brief 지금 @p now 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWait 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
         static Duration computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait );
         /**
@@ -838,7 +838,7 @@ namespace sw
         NetConnectCredentials _credentials                      SW_GUARDED_BY( _mutex );        ///< 클라이언트 전용. 지금 연결에 제시하는 자격.
         vector<DeferredWarning> _listDeferredWarning            SW_GUARDED_BY( _mutex );        ///< 잠금 안(`handlePacket`)에서 모은 경고. `update` 가 잠금을 놓은 뒤 쓴다.
         vector<ClosingRecord> _listClosing                      SW_GUARDED_BY( _mutex );        ///< 끊김 알림을 보내고 닫은 연결(오래된 것이 앞).
-        NetEndpointConfig _settings                             SW_GUARDED_BY( _mutex );
+        NetEndpointDesc _settings                               SW_GUARDED_BY( _mutex );
         NetMessageKindStatsTable _sentKindStats                 SW_GUARDED_BY( _mutex ); ///< `sendLocked` 가 큐에 넣은 메시지마다 더한다.
         vector<int32> _listDueSlot                              SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 이번에 볼 슬롯 번호(버퍼를 다시 쓴다).
         INetTransport* _pTransport                              SW_GUARDED_BY( _mutex );

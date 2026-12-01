@@ -18,7 +18,7 @@ namespace sw
 
     /** @brief 내구도 규칙입니다. 값은 데이터에 있고 코드에는 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_API AdventureWeaponWearSettings
+    struct SW_KIT_API AdventureWeaponWearRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0.0 )
@@ -56,7 +56,7 @@ namespace sw
     public:
         AdventureWeaponWear();
 
-        void setSettings( const AdventureWeaponWearSettings& settings ) { _settings = settings; }
+        void setSettings( const AdventureWeaponWearRules& settings ) { _settings = settings; }
 
         /**
          * @brief @p slot 의 무기로 칩니다. 빈 슬롯이면 피해가 0입니다.
@@ -64,9 +64,9 @@ namespace sw
          */
         AdventureStrikeResult strike( Inventory& inventory, int32 slot, float32 baseDamage, bool bThrown = false ) const;
 
-        const AdventureWeaponWearSettings& getSettings() const { return _settings; }
+        const AdventureWeaponWearRules& getSettings() const { return _settings; }
 
     private:
-        AdventureWeaponWearSettings _settings;
+        AdventureWeaponWearRules _settings;
     };
 } // namespace sw

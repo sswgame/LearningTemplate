@@ -43,7 +43,7 @@ namespace sw
 
 namespace sw
 {
-    expected<unique_ptr<ILocalStore>> LocalStoreFactory::createLocalStore( string_view gameName, const LocalStoreConfig& settings, const LocalSealContext& sealContext )
+    expected<unique_ptr<ILocalStore>> LocalStoreFactory::createLocalStore( string_view gameName, const LocalStoreDesc& settings, const LocalSealContext& sealContext )
     {
         const LocalStoreBackendCreateFunction createFunction = getEntries().withLock( [&settings]( const RegistrationList<const LocalStoreFactory>& list ) -> LocalStoreBackendCreateFunction
         {

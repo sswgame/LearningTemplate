@@ -61,7 +61,7 @@ namespace
     {
         sw::SRPGCatalog           _catalog{};
         sw::SRPGBattlefield       _field{};
-        sw::SRPGSettings          _settings{};
+        sw::SRPGRules             _settings{};
         sw::ConsumerLease         _lease{};
         sw::vector<sw::SRPGEvent> _listEvent{};
 
@@ -77,7 +77,7 @@ namespace
         void open( int32 width = 8, int32 height = 8 ) { openField( _field, width, height, "plain", _settings, 7 ); }
 
         /** @brief 바꾼 규칙을 카탈로그에 얹고 전장을 엽니다. 전장은 열 때 규칙을 복사하므로 앞서 연 전장은 그대로다. */
-        void openField( sw::SRPGBattlefield& outField, int32 width, int32 height, const sw::hashed_string& defaultTerrain, const sw::SRPGSettings& settings, uint32 seed )
+        void openField( sw::SRPGBattlefield& outField, int32 width, int32 height, const sw::hashed_string& defaultTerrain, const sw::SRPGRules& settings, uint32 seed )
         {
             _catalog.setRules( settings );
             outField.initialize( _catalog, width, height, defaultTerrain, seed );
@@ -128,11 +128,11 @@ namespace
     /** @brief 지도 설정을 만듭니다. */
     struct SRPGTestUtil
     {
-        static sw::RunMapSettings makeMapSettings( int32 floors, int32 columns, int32 paths )
+        static sw::RunMapRules makeMapSettings( int32 floors, int32 columns, int32 paths )
         {
             sw::RunNodeRule rule;
             rule._kind = "Battle";
-            sw::RunMapSettings settings;
+            sw::RunMapRules settings;
             settings._floorCount  = floors;
             settings._columnCount = columns;
             settings._pathCount   = paths;
@@ -144,9 +144,9 @@ namespace
     struct SRPGCommanderTestUtil
     {
         /** @brief 씬 데이터(`kitdemo_tactics.scene.xml`)와 같은 지휘관 가중치입니다(코드에는 기본값이 없다). */
-        static sw::SRPGCommanderAISettings makeSettings()
+        static sw::SRPGCommanderAIRules makeSettings()
         {
-            sw::SRPGCommanderAISettings settings;
+            sw::SRPGCommanderAIRules settings;
             settings._counterRiskPercent = 100;
             settings._killBonus          = 1000;
             settings._commanderBonus     = 500;
@@ -342,9 +342,9 @@ SW_TEST_CASE_F( SRPGRulesTest, XPMoraleAndDamageBounds )
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field.executeAttack( attacker, 0, senior, result ) );
     SW_EXPECT_EQUAL( int64( 14 ), unit( attacker )._pilotLevel.getTotalXP() ); // 10 + 2 × 2
 
-    sw::SRPGSettings stingy = _settings;
-    stingy._xpHit           = 1;
-    stingy._xpLevelStep     = 100;
+    sw::SRPGRules stingy = _settings;
+    stingy._xpHit        = 1;
+    stingy._xpLevelStep  = 100;
     sw::SRPGBattlefield poor;
     openField( poor, 8, 8, "plain", stingy, 7 );
     const int32 elder = poor.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 }, 9 ).value();
@@ -933,8 +933,8 @@ SW_TEST_CASE_F( SRPGRulesTest, StateRoundTrip )
  */
 SW_TEST_CASE_F( SRPGRulesTest, BattlefieldDeterminism )
 {
-    const sw::SRPGSettings rules = _catalog.getRules(); // 지원 공격 · 방어가 켜진 카탈로그 규칙 그대로
-    const auto             setup = [this, rules]( sw::SRPGBattlefield& field )
+    const sw::SRPGRules rules = _catalog.getRules(); // 지원 공격 · 방어가 켜진 카탈로그 규칙 그대로
+    const auto          setup = [this, rules]( sw::SRPGBattlefield& field )
     {
         openField( field, 10, 10, "plain", rules, 7 );
         (void)field.fillTerrain( sw::int2{ 4, 0 }, sw::int2{ 5, 9 }, "forest" );
@@ -1170,12 +1170,12 @@ SW_TEST_CASE( SRPGRunMapTest, NodeKinds )
     sw::RunNodeRule battle;
     battle._kind = "Battle";
     sw::RunNodeRule rest;
-    rest._kind                  = "Rest";
-    rest._weight                = 100.0f;
-    rest._bNoRepeat             = true;
-    rest._minFloor              = 2;
-    sw::RunMapSettings settings = SRPGTestUtil::makeMapSettings( 12, 1, 1 );
-    settings._listRule          = { battle, rest };
+    rest._kind               = "Rest";
+    rest._weight             = 100.0f;
+    rest._bNoRepeat          = true;
+    rest._minFloor           = 2;
+    sw::RunMapRules settings = SRPGTestUtil::makeMapSettings( 12, 1, 1 );
+    settings._listRule       = { battle, rest };
     settings._listForcedFloor.assign( 12, sw::hashed_string{} );
     settings._listForcedFloor[11] = "Boss";
 
@@ -1205,7 +1205,7 @@ SW_TEST_CASE( SRPGRunMapTest, NodeKinds )
 SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 {
     constexpr const utf8* kGoodXML = R"(<RunMap floors="4" columns="3" paths="2"><Node kind="Battle" weight="5"/><Floor index="-1" kind="Boss"/></RunMap>)";
-    sw::RunMapSettings    settings;
+    sw::RunMapRules       settings;
     SW_REQUIRE_TRUE( sw::RunMap::loadSettings( kGoodXML, "SRPGTest", settings ) );
     SW_EXPECT_EQUAL( 4, settings._floorCount );
     SW_REQUIRE_EQUAL( size_t( 4 ), settings._listForcedFloor.size() );
@@ -1306,7 +1306,7 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
  */
 SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
 {
-    sw::RunMapSettings settings = SRPGTestUtil::makeMapSettings( 2, 1, 1 );
+    sw::RunMapRules settings = SRPGTestUtil::makeMapSettings( 2, 1, 1 );
     settings._listForcedFloor.assign( 2, sw::hashed_string{} );
     settings._listForcedFloor[1] = "Boss";
     sw::SRPGCampaign campaign;

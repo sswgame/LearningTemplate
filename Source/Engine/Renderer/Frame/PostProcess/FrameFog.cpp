@@ -96,7 +96,7 @@ namespace sw
             _volumeState = FogVolumeState::Active; // 준비(`prepareVolumetricFog`)가 못 켜면 그 이유로 바꾼다
     }
 
-    void FrameFog::prepareVolumetricFog( bool bHasDevice, bool bPipelineReady, const VolumetricFogConfig& config )
+    void FrameFog::prepareVolumetricFog( bool bHasDevice, bool bPipelineReady, const VolumetricFogSettings& config )
     {
         _historyWeight     = config._historyWeight;
         _shadowSampleCount = _frameFog._bVolumetricShadows == SW_TRUE ? config._shadowSampleCount : 0u;

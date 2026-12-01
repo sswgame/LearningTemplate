@@ -39,7 +39,7 @@ namespace sw
     {
     }
 
-    bool SkirmishMatch::initialize( const RTSCatalog* pCatalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchSettings& matchSettings,
+    bool SkirmishMatch::initialize( const RTSCatalog* pCatalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
                                     int32 startMinerals, const BehaviorTreeAsset* pCommanderTree )
     {
         if ( pCatalog == nullptr || _world.initialize( *pCatalog, tileMap._width, tileMap._height ) == false )
@@ -66,7 +66,7 @@ namespace sw
             }
         }
 
-        const RTSSettings& settings = _world.getSettings();
+        const RTSRules& settings = _world.getSettings();
         _listPlayer.clear();
         _listPlayer.resize( map._listPlayerStart.size() ); // 월드가 지갑의 주소를 쥔다 — 아래에서 크기가 바뀌지 않는다
         _humanMask = static_cast<uint8>( humanMask & ( ( 1u << _listPlayer.size() ) - 1u ) );
@@ -88,9 +88,9 @@ namespace sw
         {
             if ( isHumanPlayer( player ) )
                 continue;
-            Player&                       state = _listPlayer[static_cast<size_t>( player )];
-            const RTSCommanderAISettings& style = hasHumanPlayer() ? _settings._opponentAI : state._start._aiRole == SkirmishAIRole::Rush ? _settings._rushAI
-                                                                                                                                          : _settings._macroAI;
+            Player&                    state = _listPlayer[static_cast<size_t>( player )];
+            const RTSCommanderAIRules& style = hasHumanPlayer() ? _settings._opponentAI : state._start._aiRole == SkirmishAIRole::Rush ? _settings._rushAI
+                                                                                                                                       : _settings._macroAI;
             SW_ASSERT( pCommanderTree != nullptr && "the game mode must read the commander behavior tree before starting a match with a computer opponent" );
             state._pAI = make_unique<RTSCommanderAI>();
             state._pAI->initialize( &_world, player, style, _settings._units, pCommanderTree->getTree() );

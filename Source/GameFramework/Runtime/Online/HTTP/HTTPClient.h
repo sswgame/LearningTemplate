@@ -52,7 +52,7 @@ namespace sw
         HTTPClient& operator=( const HTTPClient& ) = delete;
 
         /** @brief 전송(넘겨받는다)을 띄웁니다. */
-        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const HTTPClientConfig& settings );
+        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings );
         /** @brief 날아가던 요청은 전송 실패로 끝나고 다음 `pollResponses` 가 회수한다. */
         void shutdown();
 
@@ -104,7 +104,7 @@ namespace sw
         vector<unique_ptr<Call>> _listResolvingCall              SW_GUARDED_BY( _mutex ); ///< 이름 해석을 기다리는 요청
         vector<HTTPClientResponse> _listDone                     SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
-        OnceInit<HTTPClientConfig>                               _settings;
+        OnceInit<HTTPClientDesc>                                 _settings;
         HostNameResolver                                         _resolver; ///< 이름 해석 스레드(요청 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다
         IDAllocator<uint64> _requestIDAllocator                  SW_GUARDED_BY( _mutex );
         int32                                                    _ioThreadCount;

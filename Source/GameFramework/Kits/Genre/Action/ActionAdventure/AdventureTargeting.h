@@ -36,12 +36,12 @@ namespace sw
         SideHopRight ///< 오른쪽 옆 뛰기(회피)
     };
 
-    /** @brief 주목 설정입니다. 시간 단위는 초입니다. 값은 데이터에 있고 코드에는 기본값이 없다(록온 거리 · 각은 `LockOnSettings` 의 몫). */
+    /** @brief 주목 설정입니다. 시간 단위는 초입니다. 값은 데이터에 있고 코드에는 기본값이 없다(록온 거리 · 각은 `LockOnRules` 의 몫). */
     REFLECT()
-    struct SW_KIT_API AdventureTargetingSettings
+    struct SW_KIT_API AdventureTargetingRules
     {
         REFLECT_BODY();
-        LockOnSettings _lockOn{};
+        LockOnRules _lockOn{};
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _deadZone{ 0.0f }; ///< 이 값 아래의 입력은 없는 것으로 본다
         PROPERTY( Required, Min = 0.0 )
@@ -69,7 +69,7 @@ namespace sw
 
         AdventureTargeting();
 
-        void initialize( const AdventureTargetingSettings& settings );
+        void initialize( const AdventureTargetingRules& settings );
 
         /** @brief 주목 버튼을 눌렀을 때 호출합니다. 대상을 잡았으면 true 를 반환하고, 못 잡았으면 평행 주목이 됩니다. */
         bool press( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate );
@@ -104,8 +104,8 @@ namespace sw
         void refreshTargetPosition( const vector<LockOnCandidate>& listCandidate );
 
     private:
-        SW_TRANSIENT AdventureTargetingSettings _settings;
-        SW_CODEC_STATE LockOnSelector           _selector;
+        SW_TRANSIENT AdventureTargetingRules _settings;
+        SW_CODEC_STATE LockOnSelector        _selector;
         PROPERTY( RuntimeState )
         float3                   _targetPosition;
         SW_CODEC_STATE Countdown _evade;

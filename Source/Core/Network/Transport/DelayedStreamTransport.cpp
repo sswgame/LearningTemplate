@@ -29,7 +29,7 @@ namespace sw
         shutdown();
     }
 
-    bool DelayedStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings )
+    bool DelayedStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
         if ( _pInner == nullptr || _timerThread.joinable() )
             return false;

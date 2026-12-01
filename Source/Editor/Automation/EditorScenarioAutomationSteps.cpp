@@ -378,8 +378,8 @@ namespace sw::editor
                     runner.recordFailure( step, failure );
                     return true;
                 }
-                vector<string>     listPath;
-                StringSplitOptions splitOptions{};
+                vector<string>    listPath;
+                StringSplitParams splitOptions{};
                 splitOptions._bDropEmpty = true;
                 for ( const string_view token : StringUtil::split( params._files, ";", splitOptions ) )
                 {
@@ -744,15 +744,15 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem, EditorSelfTestStepSubsystem::kSubsystemOrder );
 
-    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioStepsInternal::runClick, &EditorScenarioStepValidation::validateClick, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorClickParams> ), Render );
-    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioStepsInternal::runDrag, &EditorScenarioStepValidation::validateDrag, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorDragParams> ), Render );
-    SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioStepsInternal::runDropFiles, &AutomationStep::validateProperties<EditorDropFilesParams>, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Render );
-    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioStepsInternal::runHover, &EditorScenarioStepValidation::validateHover, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorHoverParams> ), Render );
-    SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioStepsInternal::runText, &AutomationStep::validateProperties<EditorTextParams>, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilTextTarget ), Simulation );
-    SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioStepsInternal::runKey, &EditorScenarioStepValidation::validateKey, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareKey ).withHold( &EditorScenarioStepsInternal::holdUntilKeyboardStable ), Simulation );
-    SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioStepsInternal::runExpectObject, &AutomationStep::validateProperties<EditorExpectObjectParams>, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareExpectObject ), Simulation );
-    SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioStepsInternal::runDockLayout, &AutomationStep::validateProperties<EditorDockLayoutParams>, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Simulation );
-    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, &AutomationStep::validateProperties<EditorNoParams>, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilScreenStable ), Render );
-    SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioStepsInternal::runSelfTest, &AutomationStep::validateProperties<EditorSelfTestParams>, AutomationStepOptions{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilSelfTestsEnd ), Simulation );
+    SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioStepsInternal::runClick, &EditorScenarioStepValidation::validateClick, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorClickParams> ), Render );
+    SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioStepsInternal::runDrag, &EditorScenarioStepValidation::validateDrag, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorDragParams> ), Render );
+    SW_AUTOMATION_STEP( editorDropFiles, "EditorDropFiles", &EditorScenarioStepsInternal::runDropFiles, &AutomationStep::validateProperties<EditorDropFilesParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Render );
+    SW_AUTOMATION_STEP( editorHover, "EditorHover", &EditorScenarioStepsInternal::runHover, &EditorScenarioStepValidation::validateHover, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilHoverReady<EditorHoverParams> ), Render );
+    SW_AUTOMATION_STEP( editorText, "EditorText", &EditorScenarioStepsInternal::runText, &AutomationStep::validateProperties<EditorTextParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilTextTarget ), Simulation );
+    SW_AUTOMATION_STEP( editorKey, "EditorKey", &EditorScenarioStepsInternal::runKey, &EditorScenarioStepValidation::validateKey, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareKey ).withHold( &EditorScenarioStepsInternal::holdUntilKeyboardStable ), Simulation );
+    SW_AUTOMATION_STEP( editorExpectObject, "EditorExpectObject", &EditorScenarioStepsInternal::runExpectObject, &AutomationStep::validateProperties<EditorExpectObjectParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareExpectObject ), Simulation );
+    SW_AUTOMATION_STEP( editorExpectDockLayout, "EditorExpectDockLayout", &EditorScenarioStepsInternal::runDockLayout, &AutomationStep::validateProperties<EditorDockLayoutParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ), Simulation );
+    SW_AUTOMATION_STEP( editorWaitStable, "EditorWaitStable", nullptr, &AutomationStep::validateProperties<EditorNoParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilScreenStable ), Render );
+    SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioStepsInternal::runSelfTest, &AutomationStep::validateProperties<EditorSelfTestParams>, AutomationStepDesc{}.withPrepare( &EditorScenarioStepsInternal::prepareMarks ).withHold( &EditorScenarioStepsInternal::holdUntilSelfTestsEnd ), Simulation );
 
 } // namespace sw::editor

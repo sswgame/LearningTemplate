@@ -6,7 +6,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDevOptions.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
@@ -75,7 +75,7 @@ namespace sw
                     shutdown();
                     return providers;
                 }
-                EconomyServiceConfig settings;
+                EconomyServiceDesc settings;
                 settings._pCurrencyCatalog              = _pCurrencyCatalog.get();
                 settings._pOfferCatalog                 = _pOfferCatalog;
                 settings._pReceiptRegistry              = &_receiptRegistry;
@@ -148,10 +148,10 @@ namespace sw
             /** @brief 설정 `_bFakeReceipts` 의 가짜 스토어를 레지스트리에 올립니다(DevOnline 단위가 만든다 — 그 단위가 없는 구성은 거절한다). */
             [[nodiscard]] expected<void> registerFakeReceipts()
             {
-                const expected<const EconomyDevOptions*> devOptions = DevOnlineExtension<EconomyDevOptions>::require();
-                if ( devOptions.has_value() == false )
-                    return unexpected( devOptions.error() );
-                _pFakeValidator = ( *devOptions )->_pCreateFakeReceiptValidator();
+                const expected<const EconomyDevExtension*> devExtension = DevOnlineExtension<EconomyDevExtension>::require();
+                if ( devExtension.has_value() == false )
+                    return unexpected( devExtension.error() );
+                _pFakeValidator = ( *devExtension )->_pCreateFakeReceiptValidator();
                 if ( _receiptRegistry.registerValidator( _pFakeValidator.get() ) )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the fake receipt validator could not be registered" } );

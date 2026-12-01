@@ -14,7 +14,7 @@
 #include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
-#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -193,7 +193,7 @@ namespace sw
         if ( _world.initialize( _chunkCountX, _chunkCountZ, *_pCatalog ) == false )
             return false;
         // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.
-        _world.setChunkGenerator( VoxelTerrainSettings::makeChunkGenerator( _terrain ) );
+        _world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( _terrain ) );
         _centerChunkX = VoxelWorld::toChunkCoord( _world.getSizeX() / 2 );
         _centerChunkZ = VoxelWorld::toChunkCoord( _world.getSizeZ() / 2 );
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _world.getChunkCountX() * _world.getChunkCountZ() );

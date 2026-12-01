@@ -17,7 +17,7 @@ namespace sw
 {
     struct RenderDiagnosticsPolicy;
     struct FogSettings;
-    struct VolumetricFogConfig;
+    struct VolumetricFogSettings;
 
     /**
      * @brief 주 시점의 볼륨 안개가 이번 프레임에 어떤 상태인지 — 켜졌거나 왜 꺼졌는지입니다(에디터 · 자동화가 이유를 보인다).
@@ -27,7 +27,7 @@ namespace sw
     enum class FogVolumeState : uint8
     {
         NoFog           ENUMERATOR( DisplayName = "No fog in this scene. Add a Fog component to see volumetric fog." ),                                                                                             ///< 씬에 안개(`FogComponent` · 물속)가 없다
-        Disabled        ENUMERATOR( DisplayName = "Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component." ),                                                   ///< 안개 설정이 볼륨 안개를 켜지 않았거나 엔진 설정(`VolumetricFogConfig::_bVolumetric`)이 껐다
+        Disabled        ENUMERATOR( DisplayName = "Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component." ),                                                   ///< 안개 설정이 볼륨 안개를 켜지 않았거나 엔진 설정(`VolumetricFogSettings::_bVolumetric`)이 껐다
         Underwater      ENUMERATOR( DisplayName = "The camera is under water. Underwater fog has no volume." ),                                                                                                     ///< 물속 안개는 볼륨이 없다
         NoDevice        ENUMERATOR( DisplayName = "The renderer has no device this frame, so nothing is drawn." ),                                                                                                  ///< 디바이스가 없다(그리지 않는 프레임)
         MissingPipeline ENUMERATOR( DisplayName = "Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log." ), ///< 파이프라인에 froxel 패스(VolumetricFog)가 없거나 그 PSO 가 없다
@@ -68,7 +68,7 @@ namespace sw
          * @param bPipelineReady 파이프라인에 froxel 패스가 있고 그 PSO 가 있다 — 없으면 오류를 한 번 남기고 평범한 안개로 그린다(같은 패스의 꺼진 상태다).
          * @param config         품질 값(`EngineConfig::_render._volumetricFog`)
          */
-        void prepareVolumetricFog( bool bHasDevice, bool bPipelineReady, const VolumetricFogConfig& config );
+        void prepareVolumetricFog( bool bHasDevice, bool bPipelineReady, const VolumetricFogSettings& config );
         /** @brief 이번 프레임에 froxel 패스가 돌 이유가 있으면 true 입니다(안개가 있고 볼륨을 켰고 물속이 아니다). 패스 고르기(`ViewPassSceneState::_bVolumetricFog`)가 읽는다. */
         bool needsVolume() const { return _bHasFrameFog == SW_TRUE && _frameFog._bVolumetric == SW_TRUE; }
         /** @brief 이번 프레임에 안개(`FogComponent` · 물속)가 있으면 true 입니다. 기록 전에 정하고 패스는 읽기만 합니다. */
@@ -99,8 +99,8 @@ namespace sw
 
     private:
         FrameFogState  _frameFog{};
-        float32        _historyWeight{ 0.0f };  ///< `VolumetricFogConfig::_historyWeight`
-        uint32         _shadowSampleCount{ 0 }; ///< `VolumetricFogConfig::_shadowSampleCount` — 설정이 그림자를 끄면 0
+        float32        _historyWeight{ 0.0f };  ///< `VolumetricFogSettings::_historyWeight`
+        uint32         _shadowSampleCount{ 0 }; ///< `VolumetricFogSettings::_shadowSampleCount` — 설정이 그림자를 끄면 0
         uint32         _localVolumeCount{ 0 };  ///< 이번 프레임 올린 지역 안개 볼륨 수(`setLocalVolumeCount`)
         uint8          _bHasFrameFog{ SW_FALSE };
         FogVolumeState _volumeState{ FogVolumeState::NoFog };

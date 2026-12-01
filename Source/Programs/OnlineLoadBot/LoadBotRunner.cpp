@@ -55,10 +55,10 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs rampUpSeconds=\"0\" in <Load> and _arrivalRatePerSecond > 0" } );
             _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._durationSeconds };
         }
-        StreamTransportConfig transportSettings;
+        StreamTransportDesc transportSettings;
         transportSettings._ioThreadCount  = 0;
         transportSettings._maxConnections = MathUtil::max( transportSettings._maxConnections, _scenario._botCount + kSpareConnectionCount );
-        StreamEndpointConfig endpointSettings;
+        StreamEndpointDesc endpointSettings;
         endpointSettings._security._pTLSContext = settings._pTLSContext;
         const bool bTransportSetupFailed        = pTransport == nullptr || _endpoint.initialize( pTransport, endpointSettings ) == false || pTransport->initialize( &_endpoint, transportSettings ) == false;
         if ( bTransportSetupFailed )

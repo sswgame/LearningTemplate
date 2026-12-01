@@ -84,7 +84,7 @@ namespace sw
          * @details 이미 시작했으면 먼저 `shutdown` 한다. @p host 는 `shutdown` 까지 살아 있어야 한다. 처리기 등록은 구독이 소유한다 — @p router 가 먼저 사라지면
          *          등록이 무효가 되어 세션이 멈춘다(`isActive` 가 false). 라우터가 처리기를 받지 않아도(겹치는 영역, 오류가 남는다) 멈춘 채로 둔다.
          */
-        void initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side, const DestructionReplicationConfig& settings, const SceneIterationKey& key );
+        void initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side, const DestructionReplicationDesc& settings, const SceneIterationKey& key );
         /** @brief 처리기를 떼고 클라이언트면 해시 대조 요약 한 줄을 남깁니다. 두 번 불러도 됩니다. */
         void shutdown();
         /**

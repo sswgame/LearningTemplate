@@ -104,7 +104,7 @@ namespace sw
         PROPERTY( Category = "Units", DisplayName = "Pilot", Tooltip = "Pilot id (catalog) every unit flies with" )
         CatalogKey<SRPGPilotDef> _pilot;
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )
-        SRPGCommanderAISettings _aiSettings;
+        SRPGCommanderAIRules _aiSettings;
         PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventKind Sounds", Tooltip = "Sound event per SRPGEventKind; an empty value is silent (every key must be written)" )
         EnumArray<SRPGEventKind, hashed_string> _arrEventSound;
 

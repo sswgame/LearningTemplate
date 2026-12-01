@@ -57,12 +57,12 @@ namespace sw
     /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
     struct TelemetrySpoolJob
     {
-        vector<string>          _listLine{};
-        TelemetryPipelineConfig _settings{};
-        float64                 _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
-        uint64                  _jobID{ 0 };
-        int32                   _schemaVersion{ 0 };
-        TelemetrySpoolJobKind   _kind{ TelemetrySpoolJobKind::Write };
+        vector<string>            _listLine{};
+        TelemetryPipelineSettings _settings{};
+        float64                   _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
+        uint64                    _jobID{ 0 };
+        int32                     _schemaVersion{ 0 };
+        TelemetrySpoolJobKind     _kind{ TelemetrySpoolJobKind::Write };
     };
 } // namespace sw
 
@@ -253,7 +253,7 @@ namespace sw
         string       makeContextLineSpoolLocked( int32 schemaVersion ) const SW_REQUIRES_LOCK( _spoolMutex );
         AbsolutePath makeFilePathSpoolLocked( uint32 fileIndex ) const SW_REQUIRES_LOCK( _spoolMutex );
         void         closeCurrentFileSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
-        void         enforceLimitsSpoolLocked( const TelemetryPipelineConfig& settings ) SW_REQUIRES_LOCK( _spoolMutex );
+        void         enforceLimitsSpoolLocked( const TelemetryPipelineSettings& settings ) SW_REQUIRES_LOCK( _spoolMutex );
         void         purgeSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
         /** @brief 닫힌 파일을 오래된 것부터 올립니다. 파일 읽기 · 보내기 동안은 스풀 잠금을 놓는다. */
         void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _spoolMutex );

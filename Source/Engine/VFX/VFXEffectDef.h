@@ -157,7 +157,7 @@ namespace sw
      *          들어가면 닿은 것으로 본다. 법선은 깊이의 이웃 텍셀 기울기다(언리얼 Niagara GPU 깊이 버퍼 충돌). 한계: 화면 밖과 가려진 면(다른 물체 뒤)은
      *          보지 못하고, 깊이 두께보다 빨리 지나가면 뚫고, 한 프레임 늦은 깊이라 빠르게 움직이는 면은 어긋난다. 추가 뷰의 깊이는 쓰지 않는다.
      *          `RainOcclusion`(GPU): 지난 프레임의 비 가림 맵(위에서 내려다본 깊이)보다 아래면 사라진다 — 많은 빗방울을 물리 광선 없이 실내에서 뺀다(Godot GPUParticles 의 높이 맵 충돌).
-     *          씬에 맵이 없거나 품질(`RenderConfig::_rainOcclusionResolution` 0 — 모바일 · 웹)이 껐으면 가려지지 않는다.
+     *          씬에 맵이 없거나 품질(`RenderSettings::_rainOcclusionResolution` 0 — 모바일 · 웹)이 껐으면 가려지지 않는다.
      *          모든 방법이 입자 크기는 보지 않는다(점 충돌).
      */
     REFLECT()

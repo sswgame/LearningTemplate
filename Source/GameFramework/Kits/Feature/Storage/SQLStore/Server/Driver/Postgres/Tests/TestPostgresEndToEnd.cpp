@@ -145,7 +145,7 @@ namespace
             _password  = string( password );
             _transport = StreamTransportFactory::createPlatformTransport();
             SW_REQUIRE_TRUE( _transport != nullptr );
-            SW_REQUIRE_TRUE( _transport->initialize( this, StreamTransportConfig{} ) );
+            SW_REQUIRE_TRUE( _transport->initialize( this, StreamTransportDesc{} ) );
             SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( 0 ) ) );
         }
 

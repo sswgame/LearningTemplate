@@ -35,7 +35,7 @@ namespace sw::editor
         outListGroup.clear();
         // 상속분은 기반 → 파생 순으로 온다(파생이 같은 이름을 다시 선언하면 그 위치에서 바뀐다 — `TypeInfo::getPropertiesWithBase`).
         // 차례는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다. 인스턴스 없이 스키마만 걷는다.
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( type, static_cast<const void*>( nullptr ), [&]( const ReflectVisitConstField& field )
         {
             const PropertyInfo& prop = field._property;

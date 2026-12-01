@@ -27,7 +27,7 @@ namespace
         {
             addBox( "Ground", float3{ 50.0f, -0.5f, 50.0f }, float3{ 70.0f, 0.5f, 70.0f } );
             addBox( "Building", float3{ 22.0f, buildingHeight * 0.5f, 30.0f }, float3{ 2.0f, buildingHeight * 0.5f, 10.0f } );
-            _terrain.initialize( _manager, BattleRoyaleBodySettings{} );
+            _terrain.initialize( _manager, BattleRoyaleBodyDesc{} );
             _manager.beginPlay();
             _manager.update( kBattleRoyaleTerrainFrame ); // 첫 물리 프레임이 바디를 짓는다
         }
@@ -51,7 +51,7 @@ namespace
 SW_TEST_CASE( BattleRoyaleTerrainTest, WalkStopsAtTheBuildingAndSlides )
 {
     const BattleRoyaleTerrainTest test( 3.0f );
-    const float32                 wall    = 20.0f - BattleRoyaleBodySettings{}._radius;
+    const float32                 wall    = 20.0f - BattleRoyaleBodyDesc{}._radius;
     const float2                  stopped = test._terrain.walk( float2{ 18.0f, 30.0f }, float2{ 10.0f, 0.0f } );
     SW_EXPECT_NEAR( wall, stopped._x, 0.05f );
     SW_EXPECT_NEAR( 30.0f, stopped._y, 0.05f );
@@ -75,7 +75,7 @@ SW_TEST_CASE( BattleRoyaleTerrainTest, TallBuildingBlocksSightAndLowCoverDoesNot
         SW_EXPECT_FALSE( tall._terrain.hasLineOfSight( left, right ) );
         SW_EXPECT_TRUE( tall._terrain.hasLineOfSight( left, float2{ 15.0f, 60.0f } ) );
     }
-    const BattleRoyaleTerrainTest low( BattleRoyaleBodySettings{}._eyeHeight * 0.5f );
+    const BattleRoyaleTerrainTest low( BattleRoyaleBodyDesc{}._eyeHeight * 0.5f );
     SW_EXPECT_TRUE( low._terrain.hasLineOfSight( left, right ) );
     SW_EXPECT_FALSE( low._terrain.isClear( float2{ 22.0f, 30.0f } ) );
 }
@@ -101,7 +101,7 @@ SW_TEST_CASE( BattleRoyaleTerrainTest, EmptySceneBlocksNothing )
 {
     GameObjectManager        manager;
     BattleRoyaleSceneTerrain terrain;
-    terrain.initialize( manager, BattleRoyaleBodySettings{} );
+    terrain.initialize( manager, BattleRoyaleBodyDesc{} );
     SW_EXPECT_TRUE( terrain.isZoneCenterAllowed( float2{ 1.0f, 1.0f } ) );
     SW_EXPECT_TRUE( terrain.hasLineOfSight( float2{ 0.0f, 0.0f }, float2{ 10.0f, 0.0f } ) );
     const float2 walked = terrain.walk( float2{ 1.0f, 1.0f }, float2{ 2.0f, 0.0f } );

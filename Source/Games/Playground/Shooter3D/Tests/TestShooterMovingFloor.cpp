@@ -177,13 +177,13 @@ namespace
             , _halfSize{ halfSize }
         {
             _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayOptions>( &_options ) );
+            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
             SW_REQUIRE_TRUE( ShooterServerTestWorld::loadWeapons( _weapons, _projectiles ) );
             SW_REQUIRE_TRUE( _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) );
             _gameScope = make_unique<game::ScopedGameScope>( _scope );
             for ( int32 endpointIndex = 0; endpointIndex <= kClientCount; ++endpointIndex )
             {
-                SW_REQUIRE_TRUE( _cluster.addEndpoint( static_cast<uint16>( 4800 + endpointIndex ), NetEndpointConfig{} ).has_value() );
+                SW_REQUIRE_TRUE( _cluster.addEndpoint( static_cast<uint16>( 4800 + endpointIndex ), NetEndpointDesc{} ).has_value() );
             }
             SW_REQUIRE_TRUE( _cluster.connectClients( 60 ) );
             NetEmulationConditions conditions; // 한쪽 60 ms · 흔들림 10 ms · 손실 3 %
@@ -289,7 +289,7 @@ namespace
 
     private:
         test::LoopbackCluster             _cluster;
-        ShooterAutoPlayOptions            _options;
+        ShooterAutoPlayParams             _options;
         WeaponCatalog                     _weapons;
         ProjectileCatalog                 _projectiles;
         SubsystemCollection               _scope;

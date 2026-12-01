@@ -49,7 +49,7 @@ namespace
         void start( LoopbackStreamNetwork& network )
         {
             _transport = network.createTransport();
-            StreamTransportConfig settings;
+            StreamTransportDesc settings;
             settings._ioThreadCount = 0;
             SW_REQUIRE_TRUE( _transport->initialize( this, settings ) );
             SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( kPort ) ) );
@@ -125,11 +125,11 @@ namespace
             _server.start( _network );
         }
 
-        void start( RESPStoreConfig config = RESPStoreConfig{} )
+        void start( RESPStoreDesc config = RESPStoreDesc{} )
         {
             config._keyPrefix = "g:";
             config._address   = NetAddress::makeLoopback( FakeRESPServer::kPort );
-            StreamTransportConfig settings;
+            StreamTransportDesc settings;
             settings._ioThreadCount = 0;
             string error;
             SW_REQUIRE_TRUE( _store.initialize( _network.createTransport(), settings, config, nullptr ) );
@@ -401,7 +401,7 @@ SW_TEST_CASE_F( RESPStoreTest, ServerCloseFailsWaitingRequests )
 // 비밀번호가 있으면 첫 명령이 AUTH 다(사용자 이름은 있을 때만).
 SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
 {
-    RESPStoreConfig config;
+    RESPStoreDesc config;
     config._userName = "user";
     config._password = "pw";
     start( config );
@@ -413,7 +413,7 @@ SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
 // 결함: AUTH 거절 · 깨진 답으로 끊은 연결은 물러섬이 없어, 구독 연결이 폴링마다 다시 접속해 서버를 두드렸다.
 SW_TEST_CASE_F( RESPStoreTest, RejectedAuthBacksOffBeforeReconnecting )
 {
-    RESPStoreConfig config;
+    RESPStoreDesc config;
     config._password = "wrong";
     config._timeout  = Duration::fromMilliseconds( 1 );
     start( config );
@@ -479,7 +479,7 @@ SW_TEST_CASE_F( RESPStoreTest, ErrorRepliesDoNotResetTheBackoff )
 // 구독: 접두어를 붙여 구독하고, 받은 메시지는 접두어를 떼어 준다. 다른 접두어의 메시지는 버린다.
 SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
 {
-    RESPStoreConfig config;
+    RESPStoreDesc config;
     config._timeout = Duration::fromMilliseconds( 1 ); // 같은 스레드라 구독 확인을 기다릴 수 없다 - 바로 넘어가게 한다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
@@ -511,7 +511,7 @@ SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
 // 구독 연결이 끊기면 물러섬 뒤 채널을 모두 다시 구독한다.
 SW_TEST_CASE_F( RESPStoreTest, ReconnectResubscribes )
 {
-    RESPStoreConfig config;
+    RESPStoreDesc config;
     config._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
@@ -556,9 +556,9 @@ SW_TEST_CASE( RESPConnectionTest, SubscribeConnectionHoldsItsUnconfirmedCommands
     LoopbackStreamNetwork network;
     FakeRESPServer        server;
     server.start( network );
-    ManualClock           clock{ MonotonicMilliseconds{ 1000 } };
-    SubscribePeer         peer{ clock };
-    StreamTransportConfig settings;
+    ManualClock         clock{ MonotonicMilliseconds{ 1000 } };
+    SubscribePeer       peer{ clock };
+    StreamTransportDesc settings;
     settings._ioThreadCount = 0;
     peer._transport         = network.createTransport();
     SW_REQUIRE_TRUE( peer._transport->initialize( &peer, settings ) );
@@ -598,7 +598,7 @@ SW_TEST_CASE( RESPConnectionTest, SubscribeConnectionHoldsItsUnconfirmedCommands
 // 결함: 구독 확인에 시한이 없어, 답하지 않는 서버(핸드셰이크 · 프록시에서 멎음)에 붙은 구독 연결이 그대로 남아 메시지를 영영 잃었다.
 SW_TEST_CASE_F( RESPStoreTest, UnconfirmedSubscriptionReconnects )
 {
-    RESPStoreConfig config;
+    RESPStoreDesc config;
     config._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
@@ -619,7 +619,7 @@ SW_TEST_CASE_F( RESPStoreTest, UnconfirmedSubscriptionReconnects )
 // 결함: 말이 없는 구독 연결을 묻지 않아, 반쯤 끊긴 연결을 알아채지 못했다.
 SW_TEST_CASE_F( RESPStoreTest, SilentSubscriptionIsPingedAndReplaced )
 {
-    RESPStoreConfig config;
+    RESPStoreDesc config;
     config._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
@@ -674,16 +674,16 @@ SW_TEST_CASE_F( RESPStoreTest, InitializeNeedsTransportAndAddress )
     SW_EXPECT_EQUAL( _store.pollReplies( listReply ), 1 );
     SW_EXPECT_TRUE( listReply[0]._result == CacheResult::Unavailable );
 
-    string          error;
-    RESPStoreConfig config;
+    string        error;
+    RESPStoreDesc config;
     config._address = NetAddress::makeLoopback( FakeRESPServer::kPort );
-    StreamTransportConfig settings;
+    StreamTransportDesc settings;
     settings._ioThreadCount = 0;
     error                   = describeError( _store.initialize( nullptr, settings, config, nullptr ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
     error.clear();
-    error = describeError( _store.initialize( _network.createTransport(), settings, RESPStoreConfig{}, nullptr ) );
+    error = describeError( _store.initialize( _network.createTransport(), settings, RESPStoreDesc{}, nullptr ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 }

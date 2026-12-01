@@ -155,7 +155,7 @@ namespace sw::test
         /** @brief 받기 시작합니다(서비스를 모두 올린 뒤). */
         void start()
         {
-            OnlineServiceHostConfig settings;
+            OnlineServiceHostDesc settings;
             settings._transportSettings._ioThreadCount = 0;
             settings._listenAddress                    = NetAddress::makeLoopback( _port );
             settings._pServiceStore                    = &_store;
@@ -190,9 +190,9 @@ namespace sw::test
             , _listHandle{}
             , _loginClientService{}
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointConfig{} ) );
+            SW_EXPECT_TRUE( _endpoint.initialize( _transport.get(), StreamEndpointDesc{} ) );
             SW_EXPECT_TRUE( _transport->initialize( &_endpoint, transportSettings ) );
             _requestClient.initialize( &_endpoint );
         }
@@ -229,7 +229,7 @@ namespace sw::test
         {
             BitWriter body;
             body.writeVarUint( accountID );
-            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, NetRequestOptions{}, OnlineResponseDelegate{} );
+            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, NetRequestParams{}, OnlineResponseDelegate{} );
         }
 
         /** @brief 연결을 끊습니다(서버는 계정이 떠났다고 본다). */
@@ -255,7 +255,7 @@ namespace sw::test
             (void)origin;
             const optional<int32> clientIndex = findClient( handle );
             if ( clientIndex.has_value() )
-                SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientConfig{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
         }
 
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
@@ -394,10 +394,10 @@ namespace sw::test
         /** @brief 서비스가 @p reply 로 답하게 두고 @p method 를 @p key 로 보내 응답까지 돌립니다. 그사이 서비스가 불린 수입니다(0 이면 서버가 기억한 답을 줬다). */
         int32 send( uint16 method, const NetIdempotencyKey& key, const TReply& reply, uint16 errorCode = OnlineError::kOk )
         {
-            _service._reply               = reply;
-            _service._errorCode           = errorCode;
-            const int32       callsBefore = _service._callCount;
-            NetRequestOptions options;
+            _service._reply              = reply;
+            _service._errorCode          = errorCode;
+            const int32      callsBefore = _service._callCount;
+            NetRequestParams options;
             options._idempotencyKey = key;
             (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, options, OnlineResponseDelegate{} );
             updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );

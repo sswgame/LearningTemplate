@@ -50,5 +50,5 @@ namespace sw
      * @param build 지금 구성. 장치는 `kCurrentRHIDiagnosticBuild` 를 넘기고 테스트는 다른 구성을 넘긴다
      * @return 값이 없는 칸이 있으면 그 칸의 오류(대상은 인자 철자)
      */
-    [[nodiscard]] SW_API expected<RHIDiagnosticSwitches> resolveRHIDiagnosticSwitches( const RHIConfig& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build );
+    [[nodiscard]] SW_API expected<RHIDiagnosticSwitches> resolveRHIDiagnosticSwitches( const RHISettings& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build );
 } // namespace sw

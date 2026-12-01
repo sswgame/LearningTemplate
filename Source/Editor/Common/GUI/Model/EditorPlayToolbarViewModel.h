@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 
 namespace sw::editor
 {
@@ -42,17 +42,17 @@ namespace sw::editor
     /** @brief 툴바가 한 프레임 그릴 값입니다(`EditorPlayToolbarViewModel::gather`). */
     struct EditorPlayToolbarViewState
     {
-        EditorNetPlayOptions _netPlayOptions{}; ///< 다음 멀티 프로세스 재생의 구성(사본 — 바꾸면 `setNetPlayOptions`)
-        int32                _netConnectedClients{ 0 };
-        int32                _netProcessCount{ 0 };
-        float32              _timeScale{ 1.0f };
-        uint8                _bNetRunning{ SW_FALSE };
-        uint8                _bNetStopping{ SW_FALSE }; ///< 앞 세션을 거두는 중이다(`start` 가 거절한다)
-        uint8                _bStopped{ SW_FALSE };     ///< 에디터 안 재생이 멈춰 있다
-        uint8                _bPlayQueued{ SW_FALSE };  ///< 씬 로드가 끝나면 시작한다
-        uint8                _bPlaying{ SW_FALSE };     ///< 플레이어가 조종하는 재생이 돈다
-        uint8                _bSimulating{ SW_FALSE };  ///< 월드만 도는 재생(Simulate)이 돈다
-        uint8                _bPaused{ SW_FALSE };
+        EditorNetPlayParams _netPlayOptions{}; ///< 다음 멀티 프로세스 재생의 구성(사본 — 바꾸면 `setNetPlayOptions`)
+        int32               _netConnectedClients{ 0 };
+        int32               _netProcessCount{ 0 };
+        float32             _timeScale{ 1.0f };
+        uint8               _bNetRunning{ SW_FALSE };
+        uint8               _bNetStopping{ SW_FALSE }; ///< 앞 세션을 거두는 중이다(`start` 가 거절한다)
+        uint8               _bStopped{ SW_FALSE };     ///< 에디터 안 재생이 멈춰 있다
+        uint8               _bPlayQueued{ SW_FALSE };  ///< 씬 로드가 끝나면 시작한다
+        uint8               _bPlaying{ SW_FALSE };     ///< 플레이어가 조종하는 재생이 돈다
+        uint8               _bSimulating{ SW_FALSE };  ///< 월드만 도는 재생(Simulate)이 돈다
+        uint8               _bPaused{ SW_FALSE };
     };
 
     /**
@@ -86,7 +86,7 @@ namespace sw::editor
         void setTimeScale( float32 timeScale );
 
         /** @brief 다음 멀티 프로세스 재생의 구성을 바꿉니다(Net Mode 고르기). */
-        void setNetPlayOptions( const EditorNetPlayOptions& playOptions );
+        void setNetPlayOptions( const EditorNetPlayParams& playOptions );
         /** @brief 지금 구성으로 멀티 프로세스 재생을 띄웁니다(실패 이유는 세션이 로그에 남긴다). */
         void startNetPlay();
         void stopNetPlay();

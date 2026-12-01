@@ -28,8 +28,8 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
 
     SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot ).isRead() );
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadOptions::versioned( 0, ReadStrictness::Soft ) )._result ==
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::versioned( 0, ReadStrictness::Soft ) )._result ==
                     SerializeReadResult::NotParsed );
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, "wrong root" ) );
     SW_EXPECT_EQUAL( 0.0f, settings._refineHysteresis );
@@ -45,7 +45,7 @@ SW_TEST_CASE( XMLSerializerRootTest, RightRootReads )
 
     MeshLODSettings           fromSoft;
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, SerializeReadOptions::soft( listOrphan ) ).isRead() );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, SerializeReadParams::soft( listOrphan ) ).isRead() );
     SW_EXPECT_EQUAL( 0.5f, fromSoft._refineHysteresis );
 
     MeshLODSettings fromConfig;
@@ -70,5 +70,5 @@ SW_TEST_CASE( XMLSerializerRootTest, ChosenElementReadsWhateverItsName )
 
     vector<SchemaOrphanValue> listOrphan;
     MeshLODSettings           missing;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
 }

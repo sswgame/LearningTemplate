@@ -229,7 +229,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
     SW_REQUIRE_EQUAL( size_t{ 1 }, pDismemberment->getPieces().size() );
     SW_EXPECT_TRUE( manager.resolveGameObject( pDismemberment->getPieces()[0] )->isTransient() );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBody, bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBody, bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
 
     GameObject*       pRestored = manager.createGameObject( hashed_string( "Restored" ) );
     ObjectLoadContext context{ SerializePurpose::Snapshot };

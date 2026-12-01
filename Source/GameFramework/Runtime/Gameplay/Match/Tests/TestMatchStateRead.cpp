@@ -22,7 +22,7 @@ namespace
         static bool readFixture( int32 team, int32 attacker )
         {
             sw::MatchState written;
-            written.initialize( sw::MatchSettings{} );
+            written.initialize( sw::MatchRules{} );
             written.addTeam( sw::hashed_string( "A" ) );
             const bool bAdded = written.addParticipant( 0, sw::hashed_string( "role" ) ).has_value();
             written.reportDamage( 0, 0, 1.0f );
@@ -61,7 +61,7 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
     for ( const sw::optional<int32>& winner : { sw::optional<int32>{}, sw::optional<int32>( 5 ) } )
     {
         sw::MatchState state;
-        state.initialize( sw::MatchSettings{} );
+        state.initialize( sw::MatchRules{} );
         state.addTeam( sw::hashed_string( "A" ) );
         state.addTeam( sw::hashed_string( "B" ) );
         state.start();
@@ -85,7 +85,7 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
     }
 
     sw::MatchState state;
-    state.initialize( sw::MatchSettings{} );
+    state.initialize( sw::MatchRules{} );
     state.addTeam( sw::hashed_string( "A" ) );
     state.addTeam( sw::hashed_string( "B" ) );
     state.start();

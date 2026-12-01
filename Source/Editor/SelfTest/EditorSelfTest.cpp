@@ -70,7 +70,7 @@ namespace sw::editor
                 (void)EditorAutomationMarks::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
                 SW_LOG_INFO_ID( "EditorSelfTest.RunningEditorSelfTests", "Running editor self tests matching '%#'", _filter.c_str() );
 
-                test::TestRunOptions options;
+                test::TestRunParams options;
                 options._filter        = _filter;
                 options._sourceFolder  = EditorSelfTestRunner::kSourceFolder;
                 options._pCrashHandler = editor::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다

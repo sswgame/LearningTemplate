@@ -62,7 +62,7 @@ namespace sw
         ~ProxyProtocolAcceptTransport() override;
 
         // 덮어쓰지 않은 함수(shutdown · listen · connect · send · close · pollIO · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.
-        [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override;
+        [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         NetAddress         getRemoteAddress( StreamConnectionHandle handle ) const override;
 
         /**

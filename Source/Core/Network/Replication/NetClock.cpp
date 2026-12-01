@@ -90,7 +90,7 @@ namespace sw
     {
     }
 
-    void NetRenderClock::initialize( const NetRenderClockConfig& settings )
+    void NetRenderClock::initialize( const NetRenderClockDesc& settings )
     {
         SW_ASSERT( settings._stride > 0 );
         _settings = settings;

@@ -147,7 +147,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `<Health>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_health`(기반 `HealthSettings`)로 옮깁니다. */
+    /** @brief `<Health>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_health`(기반 `HealthRules`)로 옮깁니다. */
     REFLECT()
     struct MetroidvaniaHealthDef
     {
@@ -170,7 +170,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `<Stamina>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_stamina`(기반 `RegenGaugeSettings`)로 옮깁니다. */
+    /** @brief `<Stamina>` 의 스키마입니다. 읽은 값은 `MetroidvaniaRules::_stamina`(기반 `RegenGaugeRules`)로 옮깁니다. */
     REFLECT()
     struct MetroidvaniaStaminaDef
     {
@@ -195,10 +195,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        hashed_string      _currency{ "geo" }; ///< 죽으면 떨어뜨리는 통화의 이름(표시용, 루트 `currency`)
-        HealthSettings     _health{};          ///< 체력과 강인도(`poise`)
-        RegenGaugeSettings _stamina{};
-        TimingJudge        _parryJudge{}; ///< 패리 창이다. 목표 시각은 공격이 닿는 순간이다(`<Parry>` 에 창을 하나 이상 적는다)
+        hashed_string   _currency{ "geo" }; ///< 죽으면 떨어뜨리는 통화의 이름(표시용, 루트 `currency`)
+        HealthRules     _health{};          ///< 체력과 강인도(`poise`)
+        RegenGaugeRules _stamina{};
+        TimingJudge     _parryJudge{}; ///< 패리 창이다. 목표 시각은 공격이 닿는 순간이다(`<Parry>` 에 창을 하나 이상 적는다)
         PROPERTY( Min = 0.0 )
         float32 _flaskHeal{ 40.0f }; ///< 물약 한 번에 차는 체력
         PROPERTY( Min = 0.0 )

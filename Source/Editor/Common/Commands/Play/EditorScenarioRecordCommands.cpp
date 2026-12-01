@@ -73,7 +73,7 @@ namespace sw::editor
                     outReply = "not recording";
                     return false;
                 }
-                ScenarioRecordOptions options;
+                ScenarioRecordParams options;
                 options._name                       = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
                 const GenericWindow* pWindow        = editor::getSubsystem<MainWindowSubsystem>().getWindow();
                 options._clientWidth                = pWindow != nullptr ? pWindow->getWidth() : 0;

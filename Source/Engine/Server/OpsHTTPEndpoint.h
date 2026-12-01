@@ -29,7 +29,7 @@ namespace sw
 namespace sw
 {
     /** @brief 운영 HTTP 엔드포인트 설정입니다. */
-    struct OpsHTTPEndpointConfig
+    struct OpsHTTPEndpointDesc
     {
         NetAddress _bindAddress{ NetAddress::makeLoopback( 9100 ) }; ///< 받을 주소 — 기본은 이 기계만. 포트 0 = 아무 포트(테스트)
         int32      _maxRequestBytes{ 8 * 1024 };                     ///< 요청 머리 상한(넘으면 431)
@@ -56,7 +56,7 @@ namespace sw
         OpsHTTPEndpoint& operator=( const OpsHTTPEndpoint& ) = delete;
 
         /** @brief 전송(넘겨받는다) 위에 서버를 띄워 설정의 주소에서 받습니다. 레지스트리 둘은 빌려 쓴다(null 이면 그 경로는 404). */
-        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const OpsHTTPEndpointConfig& settings,
+        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const OpsHTTPEndpointDesc& settings,
                                        const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry );
         /** @brief 서버와 전송을 내립니다. 두 번 불러도 됩니다. */
         void shutdown();
@@ -87,7 +87,7 @@ namespace sw
 
     private:
         HTTPServer                             _server;
-        OnceInit<OpsHTTPEndpointConfig>        _settings;
+        OnceInit<OpsHTTPEndpointDesc>          _settings;
         OnceInit<const MetricRegistry*>        _pMetricRegistry;
         OnceInit<const ServiceHealthRegistry*> _pHealthRegistry;
     };

@@ -208,7 +208,7 @@ namespace sw
         if ( serverConfig._servicePort <= 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config exists but the server config's _servicePort is 0", path } );
 
-        OnlineServerRuntimeConfig settings;
+        OnlineServerRuntimeDesc settings;
         settings._config          = std::move( onlineConfig );
         settings._pMetricRegistry = context._pMetricRegistry;
         settings._pHealthRegistry = context._pHealthRegistry;

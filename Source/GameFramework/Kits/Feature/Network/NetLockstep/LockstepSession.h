@@ -43,7 +43,7 @@ namespace sw
      * @details 예전에는 지연을 범위 안으로 조용히 맞췄다(폴백 금지 원칙). `Max` 는 `LockstepSession::kMaxInputDelay` 상수 이름이라 세션의 지연 상한과 어긋나지 않는다.
      */
     REFLECT()
-    struct SW_KIT_API LockstepConfig
+    struct SW_KIT_API LockstepDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 0, Max = LockstepSession::kMaxInputDelay )
@@ -91,7 +91,7 @@ namespace sw
          * @brief 세션을 시작합니다. 플레이어 수가 1보다 작거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
          * @details 실패한 세션은 시작하지 않은 것과 같다. 입력을 예약하지 않고(`submitLocalInput` 이 false) 틱도 넘기지 않는다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, int32 playerCount, int32 localPlayer, const LockstepConfig& settings );
+        [[nodiscard]] bool initialize( INetPeers* pHost, int32 playerCount, int32 localPlayer, const LockstepDesc& settings );
         /**
          * @brief 내 다음 입력을 다음 빈 틱에 예약해 보냅니다.
          * @details 이미 (지금 틱 + `kMaxInputLead`)까지 예약했으면 false 를 반환하므로 틱이 넘어간 뒤 다시 낸다.

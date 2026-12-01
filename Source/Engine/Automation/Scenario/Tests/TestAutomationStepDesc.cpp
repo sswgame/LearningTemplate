@@ -11,7 +11,7 @@ using namespace sw;
 
 namespace
 {
-    struct AutomationStepOptionsTestUtil
+    struct AutomationStepDescTestUtil
     {
         static bool               run( IAutomationStepContext&, const AutomationStep& ) { return true; }
         static expected<void>     prepare( IAutomationStepContext&, const AutomationStep& ) { return {}; }
@@ -24,9 +24,9 @@ namespace
  */
 SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties )
 {
-    using Util = AutomationStepOptionsTestUtil;
+    using Util = AutomationStepDescTestUtil;
 
-    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepOptions{}, AutomationReadSource::Simulation );
+    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepDesc{}, AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( plain._pPrepare == nullptr );
     SW_EXPECT_TRUE( plain._pHold == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
@@ -34,7 +34,7 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
     SW_EXPECT_TRUE( plain._wallBudget == Duration::zero() );
     SW_EXPECT_TRUE( plain._source == AutomationReadSource::Simulation );
 
-    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepOptions{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
+    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
                                                                               AutomationReadSource::Render );
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
     SW_EXPECT_TRUE( full._pHold == &Util::hold );
@@ -43,7 +43,7 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
     SW_EXPECT_TRUE( full._wallBudget == Duration::fromSeconds( 7 ) );
     SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
-    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepOptions{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
+    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepDesc{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
 }

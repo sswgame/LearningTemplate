@@ -337,25 +337,25 @@ namespace sw
         { return input.computeCurrentHash() != input._contentHash; } );
     }
 
-    void DerivedDataConfig::validate( ValidationContext& context ) const
+    void DerivedDataSettings::validate( ValidationContext& context ) const
     {
         if ( _listLayer.empty() )
         {
-            context.addError( "DerivedDataConfig.Invalid", "the DDC config needs at least one layer" );
+            context.addError( "DerivedDataSettings.Invalid", "the DDC config needs at least one layer" );
             return;
         }
-        for ( const DerivedDataLayerConfig& entry : _listLayer )
+        for ( const DerivedDataLayerSettings& entry : _listLayer )
         {
             // 폴더와 환경 변수 중 정확히 하나 — 둘 다 적으면 어느 쪽이 이기는지가 숨은 규칙이 된다.
             if ( entry._name.empty() || entry._root.empty() == entry._rootEnvironment.empty() )
             {
-                context.addError( "DerivedDataConfig.Invalid", "a DDC layer needs a _name and exactly one of _root or _rootEnvironment (%#)", entry._name );
+                context.addError( "DerivedDataSettings.Invalid", "a DDC layer needs a _name and exactly one of _root or _rootEnvironment (%#)", entry._name );
                 return;
             }
             // 쓰는 층은 정리 규칙이 필수다 — 없으면 쿠킹 팩 항목이 코드 지문마다 쌓여 디스크를 채운다(2026-11-19 로컬 111 GB).
             if ( entry._access == DerivedDataAccess::ReadWrite && entry._unusedFileAgeDays == 0 )
             {
-                context.addError( "DerivedDataConfig.Invalid", "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1 (%#)", entry._name );
+                context.addError( "DerivedDataSettings.Invalid", "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1 (%#)", entry._name );
                 return;
             }
         }
@@ -373,15 +373,15 @@ namespace sw
         AbsolutePath      overrideRoot;
         if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::DDC_DIR, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } } };
-        const expected<DerivedDataConfig> config = ConfigSubsystem::readConfig( DerivedDataConfig::kConfigFile );
+        const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
-        const DerivedDataBucketConfig* const pBucket = VectorUtil::findIf( config->_listBucket, [bucketName]( const DerivedDataBucketConfig& entry )
+        const DerivedDataBucketSettings* const pBucket = VectorUtil::findIf( config->_listBucket, [bucketName]( const DerivedDataBucketSettings& entry )
         { return entry._name == bucketName; } );
         if ( pBucket == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the DDC config needs a _listBucket entry for every bucket", bucketName } );
         vector<DerivedDataLayer> listLayer;
-        for ( const DerivedDataLayerConfig& entry : config->_listLayer )
+        for ( const DerivedDataLayerSettings& entry : config->_listLayer )
         {
             string environmentRoot;
             if ( entry._root.empty() && Process::tryReadEnvironmentNonEmpty( entry._rootEnvironment, environmentRoot ) == false )

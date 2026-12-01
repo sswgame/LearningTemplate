@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    struct SkyCloudConfig;
+    struct SkyCloudSettings;
     struct SkyAtmosphereTables;
 } // namespace sw
 
@@ -45,7 +45,7 @@ namespace sw
     {
         None = 0,   ///< 구름이 없다
         Layer,      ///< 평면 노이즈 층(sky.hlsl — 유니티 HDRP Cloud Layer 자리). 레이마치가 없다
-        Volumetric, ///< 두께 있는 층의 레이마치(volumetric_clouds.hlsl — 언리얼 Volumetric Cloud · 유니티 HDRP Volumetric Clouds 자리). 품질(`SkyCloudConfig`)이 끄면 Layer 로 그린다
+        Volumetric, ///< 두께 있는 층의 레이마치(volumetric_clouds.hlsl — 언리얼 Volumetric Cloud · 유니티 HDRP Volumetric Clouds 자리). 품질(`SkyCloudSettings`)이 끄면 Layer 로 그린다
     };
 } // namespace sw
 
@@ -207,7 +207,7 @@ namespace sw
         uint32  _resolutionDivisor{ 0 };  ///< 레이마치 첨부(SkyCloudColor)의 해상도 나눗수(1 · 2 · 4)
 
         /** @brief 품질 값 @p config 를 싣습니다 — 볼륨을 끈 품질이면 볼륨 구름을 평면 구름으로 바꿉니다. 볼륨인데 걸음 수 · 산란 옥타브 수가 없으면 멈춥니다(폴백 없음). */
-        void applyQuality( const SkyCloudConfig& config );
+        void applyQuality( const SkyCloudSettings& config );
     };
 } // namespace sw
 

@@ -180,7 +180,7 @@ SW_TEST_CASE( PlainHTTPClientTest, ServerRootURLHasNoPathQueryOrTrailingSlash )
 
 SW_TEST_CASE( PlainHTTPClientTest, SendRefusesWithoutNetworkForNonGETOrBadURL )
 {
-    FileServeConfig settings;
+    FileServeSettings settings;
     settings._maxResponseHeaderBytes = kHeaderLimit;
     settings._maxResponseBodyBytes   = kBodyLimit;
     settings._requestTimeoutMs       = Duration::fromMilliseconds( 1 );

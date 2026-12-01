@@ -641,7 +641,7 @@ namespace sw
         markDescendantsDirty();
     }
 
-    void SceneComponent::syncAttachSerializeProperties( const ObjectSaveOptions& options ) const
+    void SceneComponent::syncAttachSerializeProperties( const ObjectSaveParams& options ) const
     {
         _attachOwner     = {};
         _attachOwnerID   = 0;
@@ -681,7 +681,7 @@ namespace sw
         if ( options._bOmitExternalParent || ( options._omitAttachToObjectID != 0 && pParentOwner->getObjectID() == options._omitAttachToObjectID ) )
             return;
 
-        // 부모 id 를 저장할 id 로 옮긴다 — 핸들 PROPERTY 와 같은 규칙 하나(`ObjectSaveOptions::getSavedObjectID`).
+        // 부모 id 를 저장할 id 로 옮긴다 — 핸들 PROPERTY 와 같은 규칙 하나(`ObjectSaveParams::getSavedObjectID`).
         _attachOwner = pParentOwner->getName();
         if ( options._attachOwnerNamePrefix.empty() == false )
         {

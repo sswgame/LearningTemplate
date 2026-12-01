@@ -44,11 +44,11 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct PackCompressionConfig
+     * @struct PackCompressionSettings
      * @brief 팩 압축 코덱 · 레벨 · 블록 크기 · 쓰기 창입니다. 코덱은 팩 단위입니다(리더가 헤더의 코덱 하나로 모든 블록을 푼다).
      */
     REFLECT()
-    struct SW_API PackCompressionConfig
+    struct SW_API PackCompressionSettings
     {
         REFLECT_BODY();
 
@@ -69,12 +69,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct PackLayoutConfig
+     * @struct PackLayoutSettings
      * @brief 팩 페이로드 배치(`PackStreamWriter` 의 `PackLayoutMode`)와 슬롯 배치의 빈 자리 한도입니다.
      * @details `Slot` 은 같은 폴더에 앞 빌드의 팩이 있으면 그 팩을 앞 빌드로 읽어 안 바뀐 항목의 자리를 지킨다(쿠커가 덮어쓸 팩 경로를 앞 빌드로 준다).
      */
     REFLECT()
-    struct SW_API PackLayoutConfig
+    struct SW_API PackLayoutSettings
     {
         REFLECT_BODY();
 
@@ -106,13 +106,13 @@ namespace sw
     };
 
     /**
-     * @struct PackSplitConfig
+     * @struct PackSplitSettings
      * @brief 도메인 팩을 여러 파일로 나누는 규칙입니다(`PackCooker::splitIntoParts`).
      * @details 청크마다 항목을 경로 해시 순으로 놓고 원본 바이트 합이 `_maxPackBytes` 를 넘기 전에 다음 번호의 팩으로 넘긴다 — 같은 입력이면 같은 나눔이다.
      *          항목 하나가 한도보다 크면 그 항목만 든 팩이 된다. 같은 도메인의 형제 팩은 항목이 겹치지 않는다(겹치면 마운트가 거절한다 — `PackManager`).
      */
     REFLECT()
-    struct SW_API PackSplitConfig
+    struct SW_API PackSplitSettings
     {
         REFLECT_BODY();
 
@@ -269,13 +269,13 @@ namespace sw
         static constexpr ConfigFileID<PackConfig> kConfigFile{ "Config/Engine/PackConfig.json" };
 
         PROPERTY( Required )
-        PackCompressionConfig _compression; ///< 팩 압축
+        PackCompressionSettings _compression; ///< 팩 압축
 
         PROPERTY( Required )
-        PackLayoutConfig _layout; ///< 페이로드 배치(항목 추가 · 삭제에 뒤 항목이 밀리지 않게 하는 슬롯 배치)
+        PackLayoutSettings _layout; ///< 페이로드 배치(항목 추가 · 삭제에 뒤 항목이 밀리지 않게 하는 슬롯 배치)
 
         PROPERTY( Required )
-        PackSplitConfig _split; ///< 도메인 팩 나누기(청크 · 크기 한도)
+        PackSplitSettings _split; ///< 도메인 팩 나누기(청크 · 크기 한도)
 
         PROPERTY( Required )
         bool _bExcludeRawShaderSource{ false }; ///< 셰이더 원본(`.hlsl` · `.hlsli`)을 팩에서 뺀다 — 배포물은 쿠킹한 바이너리만 읽는다

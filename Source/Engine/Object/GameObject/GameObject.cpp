@@ -880,7 +880,7 @@ namespace sw
             _pOwnerManager->getTickRegistry().markObjectDirty( this );
     }
 
-    void GameObject::prepareSerialize( const ObjectSaveOptions& options ) const
+    void GameObject::prepareSerialize( const ObjectSaveParams& options ) const
     {
         for ( Component* pComp : _listComponent )
         {

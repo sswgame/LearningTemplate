@@ -39,10 +39,10 @@ namespace
 
         static void configureLatinHangul( sw::test::FakeFontRasterizer& rasterizer )
         {
-            sw::test::FakeFontFaceConfig latin{};
+            sw::test::FakeFontFaceDesc latin{};
             latin.addRange( 0x20u, 0x7Eu );
             rasterizer.setFaceConfig( kLatinPath, latin );
-            sw::test::FakeFontFaceConfig hangul{};
+            sw::test::FakeFontFaceDesc hangul{};
             hangul.addRange( 0x20u, 0x20u ).addRange( 0xAC00u, 0xD7A3u );
             rasterizer.setFaceConfig( kHangulPath, hangul );
         }

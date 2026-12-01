@@ -430,8 +430,8 @@ namespace sw::editor
         EditorWidgets::drawTextFieldMultiline( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventJson" ), "Event JSON" ), _eventJSONText, 6 );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() || _eventJSONText.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "PutLiveEvent" ) } ) )
-                session.requestPutLiveEvent( _eventJSONText, _memoText );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SetLiveEvent" ) } ) )
+                session.requestSetLiveEvent( _eventJSONText, _memoText );
             EditorAutomationMarks::record( "admin.liveevent.put" );
         }
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventId" ), "Event id" ), _eventIDText, 200.0f * EditorThemeUtil::getDPIScale() );

@@ -102,7 +102,7 @@ namespace
         ProjectileCatalog      _projectiles{};
         MoveCatalog            _moves{};
         MechCatalog            _mechs{};
-        MechArenaSettings      _settings{};
+        MechArenaRules         _settings{};
         MechArenaSimulation    _world{};
         vector<MechArenaEvent> _listEvent{};
 
@@ -128,7 +128,7 @@ namespace
 
         expected<int32> addPilot( int32 team, const float3& position, const vector<hashed_string>& listMech, const vector<hashed_string>& listSkill = {} )
         {
-            MechPilotConfig config;
+            MechPilotDesc config;
             config._listMechID    = listMech;
             config._listSkillID   = listSkill;
             config._spawnPosition = position;
@@ -794,7 +794,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, BrokenPilotConfigsAreRefused )
     SW_EXPECT_EQUAL( 0, _world.getPilotCount() );
 
     MechArenaSimulation noCatalog; // initialize 전에는 받지 않는다
-    MechPilotConfig     config;
+    MechPilotDesc       config;
     config._listMechID.push_back( hashed_string( "gunner" ) );
     SW_EXPECT_FALSE( noCatalog.addPilot( config ).has_value() );
 }
@@ -806,7 +806,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, BrokenSettingsAreRefused )
 {
     SW_EXPECT_LOG( "MechArenaSimulation.MechArenaSimulationRefusedSettings" );
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
-    MechArenaSettings broken;
+    MechArenaRules broken;
     broken._fixedStep = 0.0f;
     SW_EXPECT_FALSE( _world.initialize( broken, _mechs, _weapons, _projectiles, _moves ) );
     SW_EXPECT_EQUAL( 2, _world.getPilotCount() );
@@ -891,7 +891,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateCarriesTheSeed )
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 3.0f ) );
     step( 1 );
     const vector<uint8> listSaved = writeBytes( _world );
-    MechArenaSettings   other     = _settings;
+    MechArenaRules      other     = _settings;
     other._seed                   = _settings._seed + 1u;
     MechArenaSimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( other, _mechs, _weapons, _projectiles, _moves ) );
@@ -1111,10 +1111,10 @@ SW_TEST_CASE_F( MechArenaRulesTest, WorldDeterminism )
             return false;
         (void)world.addTeam( hashed_string( "A" ) );
         (void)world.addTeam( hashed_string( "B" ) );
-        MechPilotConfig gunner;
+        MechPilotDesc gunner;
         gunner._listMechID = { hashed_string( "gunner" ) };
         gunner._team       = 0;
-        MechPilotConfig flyer;
+        MechPilotDesc flyer;
         flyer._listMechID    = { hashed_string( "flyer" ) };
         flyer._listSkillID   = { hashed_string( "iron" ) };
         flyer._spawnPosition = float3{ 0.0f, 0.0f, 8.0f };

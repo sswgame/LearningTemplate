@@ -83,7 +83,7 @@ namespace sw
             /** @brief `x,y,z` 를 읽습니다. 셋이 아니거나 수가 아니면 false 입니다. */
             static bool parseVector( string_view text, float3& outVector )
             {
-                const vector<string_view> listToken = StringUtil::split( text, ",", StringSplitOptions{ true, false } );
+                const vector<string_view> listToken = StringUtil::split( text, ",", StringSplitParams{ true, false } );
                 float32                   arrValue[3]{};
                 if ( listToken.size() != 3 )
                     return false;

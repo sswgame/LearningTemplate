@@ -34,7 +34,7 @@ namespace sw
 {
     class AudioEngine;
     class AudioSubsystem;
-    struct AudioConfig;
+    struct AudioSettings;
 
     /** @brief 서비스 @p service 를 당길 출력 장치를 만듭니다(`AudioBackendRegistrar` — 장치는 만들 때 받은 서비스로 엔진을 당기고 유실을 알린다). */
     using AudioOutputDeviceCreateFunction = unique_ptr<IAudioOutputDevice> ( * )( AudioSubsystem& service );
@@ -129,7 +129,7 @@ namespace sw
          *          @p config 는 장치를 잃었거나 없이 시작했을 때 다시 열어 보는 간격과 클립 캐시 예산이다(`EngineConfig::_audio`).
          *          상한이 첫 간격보다 작거나 캐시 예산이 0 이면 실패입니다.
          */
-        [[nodiscard]] bool initialize( const AudioConfig& config );
+        [[nodiscard]] bool initialize( const AudioSettings& config );
         /** @brief 출력 장치를 닫고 엔진을 내립니다. */
         void shutdown();
 

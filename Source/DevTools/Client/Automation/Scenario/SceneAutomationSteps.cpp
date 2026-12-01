@@ -171,10 +171,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationLoadSceneParams>, AutomationStepOptions{}.withHold( &AutomationSceneStepsInternal::holdLoadScene ), Simulation );
+    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationLoadSceneParams>, AutomationStepDesc{}.withHold( &AutomationSceneStepsInternal::holdLoadScene ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( sceneActivePath, "Scene.ActivePath", "Asset path the active scene was loaded from (compare it with isAsset)", &AutomationSceneStepsInternal::readActivePath, false,
                                false, Simulation );
-    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &AutomationSceneStepsInternal::runPlaySequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepOptions{}, Simulation );
-    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &AutomationSceneStepsInternal::runSkipSequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepOptions{}, Simulation );
-    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepOptions{}.withHold( &AutomationSceneStepsInternal::holdWaitSequence ), Simulation );
+    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &AutomationSceneStepsInternal::runPlaySequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &AutomationSceneStepsInternal::runSkipSequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}.withHold( &AutomationSceneStepsInternal::holdWaitSequence ), Simulation );
 } // namespace sw

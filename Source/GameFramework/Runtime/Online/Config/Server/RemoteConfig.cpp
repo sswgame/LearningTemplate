@@ -175,7 +175,7 @@ namespace sw
         , _lastReloadResult{ ServiceStoreResult::Ok }
         , _lastSetResult{ ServiceStoreResult::Ok }
     {
-        recomputeSnapshotHash();
+        computeSnapshotHash();
     }
 
     RemoteConfig::~RemoteConfig() = default;
@@ -285,7 +285,7 @@ namespace sw
         if ( reader.hasOverflowed() )
             return false;
         _mapEntry.swap( mapEntry );
-        recomputeSnapshotHash();
+        computeSnapshotHash();
         return true;
     }
 
@@ -361,7 +361,7 @@ namespace sw
         return &entryIt->second;
     }
 
-    void RemoteConfig::recomputeSnapshotHash()
+    void RemoteConfig::computeSnapshotHash()
     {
         BitWriter writer;
         writeClientSnapshot( writer );
@@ -380,7 +380,7 @@ namespace sw
             return;
         }
         _mapEntry.swap( inoutMapEntry );
-        recomputeSnapshotHash();
+        computeSnapshotHash();
     }
 
     void RemoteConfig::onSetCompleted( ServiceStoreResult result, const string& key, const RemoteConfigValue& value, uint64 version )
@@ -391,6 +391,6 @@ namespace sw
         Entry& entry   = _mapEntry[key];
         entry._value   = value;
         entry._version = version;
-        recomputeSnapshotHash();
+        computeSnapshotHash();
     }
 } // namespace sw

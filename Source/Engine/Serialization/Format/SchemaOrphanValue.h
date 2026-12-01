@@ -3,7 +3,7 @@
  * @brief 바이너리 값 인코딩 버전, orphan(모르는 필드) 기록과 정책, 값 강제 변환 도우미입니다.
  * @details 이 파일은 자기 기술형 스트림 안의 값 강제 변환과 모르는 칸 정책만 맡는다 — 판이 다른 데이터의 이관은 여기가 아니라 판 사슬이다:
  *          타입 판 `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`(상태 바이트 `StateIO::reflected` · 서비스 레코드 `ServiceRecordUtil`), XML 에셋 종류마다
- *          `SW_ASSET_FORMAT_UPGRADE`(`FormatUpgrade.h`), 바이트 형식은 선언이 단계를 든다(`FormatDesc`), 스키마 결합형은 `SW_LAYOUT_SCHEMA_MIGRATION`. 버전 읽기(`SerializeReadOptions::versioned`) 자체는 판이 다르면 거절한다 —
+ *          `SW_ASSET_FORMAT_UPGRADE`(`FormatUpgrade.h`), 바이트 형식은 선언이 단계를 든다(`FormatDesc`), 스키마 결합형은 `SW_LAYOUT_SCHEMA_MIGRATION`. 버전 읽기(`SerializeReadParams::versioned`) 자체는 판이 다르면 거절한다 —
  *          부르는 쪽이 사슬로 올린 뒤 지금 판으로 읽는다. 파일 이름이 `SchemaMigrate` 로 남은 것은 옛 이름이다.
  */
 #pragma once
@@ -46,7 +46,7 @@ namespace sw
         hashed_string     _name;
         uint32            _nameHash{ 0 };
         uint32            _wireTypeHash{ 0 };                        ///< 바이너리에 적힌 프로퍼티 타입 해시(없으면 0)
-        BinaryWireVersion _wireVersion{ kCurrentBinaryWireVersion }; ///< 바이너리 값을 적은 버전이다. 그대로 다시 쓸 때(`SerializeWriteOptions::withUnknown`) 같은 버전으로 읽는다
+        BinaryWireVersion _wireVersion{ kCurrentBinaryWireVersion }; ///< 바이너리 값을 적은 버전이다. 그대로 다시 쓸 때(`SerializeWriteParams::withUnknown`) 같은 버전으로 읽는다
         vector<uint8>     _listBinary;
         string            _text;
         /**
@@ -90,16 +90,16 @@ namespace sw
      *          버전 머리는 바이너리에서 본문 앞 uint32, JSON 에서 첫 키 `_schemaVersion`, XML 에서 루트 속성 `_schemaVersion` 이다.
      *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
      */
-    class SW_API SerializeWriteOptions
+    class SW_API SerializeWriteParams
     {
     public:
-        constexpr SerializeWriteOptions()
+        constexpr SerializeWriteParams()
             : _bVersionHeader( 0 ) {}
 
-        /** @brief 본문 앞에 버전 머리 @p version 을 붙입니다(`SerializeReadOptions::versioned` 가 읽는 배치). */
-        [[nodiscard]] static constexpr SerializeWriteOptions versioned( const uint32 version )
+        /** @brief 본문 앞에 버전 머리 @p version 을 붙입니다(`SerializeReadParams::versioned` 가 읽는 배치). */
+        [[nodiscard]] static constexpr SerializeWriteParams versioned( const uint32 version )
         {
-            SerializeWriteOptions options;
+            SerializeWriteParams options;
             options._version        = version;
             options._bVersionHeader = 1;
             return options;
@@ -110,20 +110,20 @@ namespace sw
          * @details 영속 레코드를 옛 빌드가 고쳐 다시 써도 새 빌드가 더한 칸의 값이 남는다(언리얼 `FPropertyTag` 보관, protobuf unknown fields 와 같은 자리).
          *          아는 이름의 칸 · 읽지 못한 아는 칸(이름이 있다) · 다른 와이어 버전의 값은 싣지 않고 오류 로그와 false 입니다. @p listUnknown 은 쓰기가 끝날 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] SerializeWriteOptions withUnknown( const vector<SchemaOrphanValue>& listUnknown ) const
+        [[nodiscard]] SerializeWriteParams withUnknown( const vector<SchemaOrphanValue>& listUnknown ) const
         {
-            SerializeWriteOptions options = *this;
-            options._pListUnknown         = &listUnknown;
+            SerializeWriteParams options = *this;
+            options._pListUnknown        = &listUnknown;
             return options;
         }
         /** @brief 임시 목록은 받지 않습니다. 옵션이 주소만 들어, 옵션을 담아 둔 뒤 쓰면 사라진 목록을 읽습니다. */
-        SerializeWriteOptions withUnknown( vector<SchemaOrphanValue>&& ) const = delete;
+        SerializeWriteParams withUnknown( vector<SchemaOrphanValue>&& ) const = delete;
 
         /** @brief JSON 을 @p indentSpaces 칸 들여 씁니다. 0 이면 한 줄입니다(기본값). XML 은 문서 쓰기가 정한 들여쓰기 하나이고 바이너리는 들여쓰기가 없습니다. */
-        [[nodiscard]] constexpr SerializeWriteOptions withIndent( const uint8 indentSpaces ) const
+        [[nodiscard]] constexpr SerializeWriteParams withIndent( const uint8 indentSpaces ) const
         {
-            SerializeWriteOptions options = *this;
-            options._indentSpaces         = indentSpaces;
+            SerializeWriteParams options = *this;
+            options._indentSpaces        = indentSpaces;
             return options;
         }
 
@@ -131,10 +131,10 @@ namespace sw
          * @brief 아카이브 객체 섹션(`Archive::serializeObject`)의 바이너리 본문을 @p codec 으로 압축합니다. 바이너리만 받고, 텍스트 형식에 주면 쓰지 않고 오류다.
          * @details 직렬화기(`BinarySerializer`)는 이 칸을 보지 않는다 — 압축은 본문을 다 쓴 뒤 섹션 단위로 한다(언리얼 `FArchive::SerializeCompressed` 자리).
          */
-        [[nodiscard]] constexpr SerializeWriteOptions withCompression( const CompressionCodecKind codec ) const
+        [[nodiscard]] constexpr SerializeWriteParams withCompression( const CompressionCodecKind codec ) const
         {
-            SerializeWriteOptions options = *this;
-            options._compression          = codec;
+            SerializeWriteParams options = *this;
+            options._compression         = codec;
             return options;
         }
 
@@ -158,11 +158,11 @@ namespace sw
      *          텍스트(JSON · XML) 엄격 읽기는 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알린다(`StrictRead::report`).
      *          로그의 출처는 타입 이름이고, 파일 · 설정 이름을 적으려면 `reportAs` 로 준다. 바이너리 엄격 읽기는 필수 칸을 보지 않는다(쿠커나 같은 빌드가 쓴 것).
      */
-    class SW_API SerializeReadOptions
+    class SW_API SerializeReadParams
     {
     public:
         /** @brief 머리 없는 본문을 엄격하게 읽습니다. 실패해도 이미 쓴 프로퍼티는 되돌리지 않으므로 임시 객체에 읽습니다. */
-        constexpr SerializeReadOptions()
+        constexpr SerializeReadParams()
             : _bVersionHeader( 0 ) {}
 
         /**
@@ -170,15 +170,15 @@ namespace sw
          * @details 읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남는다(`ObjectReadSession`). 바이너리는 payload 크기만큼 건너뛰고,
          *          기록 타입이 같은데 payload 를 끝까지 읽지 못한 필드는 이관하지 않고 orphan 이다(엄격 읽기와 같은 판정).
          */
-        [[nodiscard]] static SerializeReadOptions soft( vector<SchemaOrphanValue>& outListOrphan )
+        [[nodiscard]] static SerializeReadParams soft( vector<SchemaOrphanValue>& outListOrphan )
         {
-            SerializeReadOptions options;
+            SerializeReadParams options;
             options._strictness     = ReadStrictness::Soft;
             options._pOutListOrphan = &outListOrphan;
             return options;
         }
         /** @brief 임시 목록은 받지 않습니다. 읽은 orphan 을 부르는 쪽이 볼 수 없습니다. */
-        static SerializeReadOptions soft( vector<SchemaOrphanValue>&& ) = delete;
+        static SerializeReadParams soft( vector<SchemaOrphanValue>&& ) = delete;
 
         /**
          * @brief 버전 머리가 @p expectedVersion 과 정확히 같을 때만 본문을 읽습니다(이관하지 않는다). 다르면 `VersionMismatch` 입니다.
@@ -187,9 +187,9 @@ namespace sw
          *          텍스트 `Soft` 는 orphan 을 경고하고 버린다(`SchemaOrphanPolicy::Ignore`, 사람이 고치는 저작 파일). 텍스트 `Strict` 는 orphan 이 있으면 거절한다.
          *          다른 판은 `Schema.VersionMismatch` 로그가 판을 적는다.
          */
-        [[nodiscard]] static constexpr SerializeReadOptions versioned( const uint32 expectedVersion, const ReadStrictness strictness )
+        [[nodiscard]] static constexpr SerializeReadParams versioned( const uint32 expectedVersion, const ReadStrictness strictness )
         {
-            SerializeReadOptions options;
+            SerializeReadParams options;
             options._strictness      = strictness;
             options._expectedVersion = expectedVersion;
             options._bVersionHeader  = 1;
@@ -197,10 +197,10 @@ namespace sw
         }
 
         /** @brief 텍스트 엄격 읽기가 문제를 알릴 때 출처로 @p sourceName(파일 · 설정 이름)을 적습니다. 기본은 타입 이름입니다. @p sourceName 은 읽기가 끝날 때까지 살아 있어야 합니다. */
-        [[nodiscard]] constexpr SerializeReadOptions reportAs( const string_view sourceName ) const
+        [[nodiscard]] constexpr SerializeReadParams reportAs( const string_view sourceName ) const
         {
-            SerializeReadOptions options = *this;
-            options._sourceName          = sourceName;
+            SerializeReadParams options = *this;
+            options._sourceName         = sourceName;
             return options;
         }
 
@@ -280,7 +280,7 @@ namespace sw
     };
 
     /**
-     * @brief 버전 읽기(`SerializeReadOptions::versioned`)의 마지막 단계입니다. 읽은 판이 현재 판과 정확히 같은지, orphan 이 정책(@p orphanPolicy)에 맞는지 판정합니다.
+     * @brief 버전 읽기(`SerializeReadParams::versioned`)의 마지막 단계입니다. 읽은 판이 현재 판과 정확히 같은지, orphan 이 정책(@p orphanPolicy)에 맞는지 판정합니다.
      * @details soft 역직렬화가 끝난 뒤의 공통 로직이다. 세 포맷 모두 `runVersionedDeserialize` 를 거쳐 여기로 온다. 판이 다르면 이관하지 않고
      *          오류를 알린 뒤 false 이다(첫 출시 전이라 옛 판 리더가 없다). 판이 같을 때 `Reject` 정책이면 orphan 이 하나라도 있으면 false 이다.
      *          orphan 의 운명이 정해지는 유일한 곳이기도 하다. 로드가 성공으로 끝나는데 남은 orphan(읽지 못한 값, 타입에 없는 필드)은
@@ -389,7 +389,7 @@ namespace sw
     using SoftDeserializeFn = Delegate<bool( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
 
     /**
-     * @brief 버전 읽기(`SerializeReadOptions::versioned`)의 공통 절차입니다. 세 포맷이 함께 씁니다.
+     * @brief 버전 읽기(`SerializeReadParams::versioned`)의 공통 절차입니다. 세 포맷이 함께 씁니다.
      *
      * @param streamVersion `SchemaVersionSource::Stream` 이면 본문 앞에서 이미 읽은 판입니다. `Payload` 면 쓰지 않습니다(판은 soft 읽기가 본문에서 낸다).
      * @return 판이 @p currentVersion 과 같고 읽었으면 true 입니다. 읽은 판은 돌려주지 않는다 — 성공이면 @p currentVersion 이고, 다른 판의 거절은 `Schema.VersionMismatch` 로그가 판을 적는다.
@@ -406,10 +406,10 @@ namespace sw
     using PayloadSoftReadFn = Delegate<SerializeReadResult( MutableObjectAddress, const TypeInfo&, vector<SchemaOrphanValue>&, uint32& )>;
 
     /**
-     * @brief JSON · XML `deserialize` 의 버전 읽기(`SerializeReadOptions::versioned`)입니다. `runVersionedDeserialize` 를 부르고 결과를 `SerializeRead` 로 가릅니다.
+     * @brief JSON · XML `deserialize` 의 버전 읽기(`SerializeReadParams::versioned`)입니다. `runVersionedDeserialize` 를 부르고 결과를 `SerializeRead` 로 가릅니다.
      * @details orphan 정책은 엄격도가 정한다. `Soft` 는 경고하고 버리고(`SchemaOrphanPolicy::Ignore`), `Strict` 는 거절한다(`Reject`).
      * @return 본문을 못 읽었으면 `NotParsed`, 판이 다르면 `VersionMismatch`, 판은 같은데 읽지 못했으면 `Rejected` 입니다.
      */
-    [[nodiscard]] SW_API SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadOptions& options,
+    [[nodiscard]] SW_API SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& options,
                                                                 const PayloadSoftReadFn& softRead );
 } // namespace sw

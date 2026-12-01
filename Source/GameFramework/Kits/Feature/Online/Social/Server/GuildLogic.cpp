@@ -1176,7 +1176,7 @@ namespace sw
                 {
                     if ( bExists ) // 이미 없어도 기록은 남긴다 — 회수의 재전송도 같은 답이다
                         transaction.erase( Internal::getGrantTable(), recordKey, grantRecord._version );
-                    return commitGrant( connection, transaction, scope );
+                    return changeGrant( connection, transaction, scope );
                 }
                 ServiceRecord targetMemberRecord;
                 GuildMember   targetMember;
@@ -1197,11 +1197,11 @@ namespace sw
                         return fail( SocialResult::StorageLimit ); // 쓰지 않는 허용을 거둔 뒤에 준다
                 }
                 transaction.put( Internal::getGrantTable(), recordKey, Internal::encodeGrant( _request._amount ), bExists ? grantRecord._version : ServiceRecord::kAbsentVersion );
-                return commitGrant( connection, transaction, scope );
+                return changeGrant( connection, transaction, scope );
             }
 
             /** @brief 허용 부여 · 회수를 커밋합니다. 적용됐는지 모르는 실패(Unavailable)는 멱등 기록이 있으면 적용된 것으로 봅니다. */
-            ServiceStoreResult commitGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope ) const
+            ServiceStoreResult changeGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope ) const
             {
                 return ServiceIdempotency::commit( attempt, inoutTransaction, scope, _request._idempotencyKey.getHigh(), _request._idempotencyKey.getLow(),
                                                    vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );

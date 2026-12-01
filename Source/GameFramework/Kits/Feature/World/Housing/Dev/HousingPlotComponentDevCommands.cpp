@@ -154,9 +154,9 @@ namespace sw
                     outReply = makeNoPlotReply( listArgument[0] );
                     return true;
                 }
-                const HousingPlotSettings& settings = pPlot->getLayout().getSettings();
-                const HousingPartCatalog&  catalog  = *pPlot->getLayout().getCatalog(); // 열린 부지는 카탈로그가 있다(findPlot 이 본다)
-                const HousingPartDef*      pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
+                const HousingPlotDesc&    settings = pPlot->getLayout().getSettings();
+                const HousingPartCatalog& catalog  = *pPlot->getLayout().getCatalog(); // 열린 부지는 카탈로그가 있다(findPlot 이 본다)
+                const HousingPartDef*     pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
                 if ( pPart == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -378,7 +378,7 @@ namespace sw
     {
         Archive archive;
         writeState( archive );
-        if ( FileUtil::writeFile( absolutePath, archive.getData(), archive.getSize(), FileWriteOptions{ FileSyncMode::Durable } ).has_value() )
+        if ( FileUtil::writeFile( absolutePath, archive.getData(), archive.getSize(), FileWriteParams{ FileSyncMode::Durable } ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "HousingPlot.SaveWriteFailed", "Housing plot '%#': cannot write '%#'", _settings._plotID.c_str(), absolutePath.str() );
         return false;

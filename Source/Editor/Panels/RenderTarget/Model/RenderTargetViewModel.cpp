@@ -192,7 +192,7 @@ namespace sw::editor
         if ( pSelected == nullptr || hasSnapshot() == false )
             return false;
         int2 texel{};
-        if ( RenderTargetViewOptions::mapPreviewToTexel( localPosition, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
+        if ( RenderTargetViewParams::mapPreviewToTexel( localPosition, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
             return false;
         float4     value{};
         const bool bDepth = pSelected->_bDepth != SW_FALSE;
@@ -210,7 +210,7 @@ namespace sw::editor
         outProbe._listDecodedValue.clear();
         if ( bDepth )
         {
-            outProbe._linearDepth  = RenderTargetViewOptions::linearizeDepth( value._x, _viewOptions._nearPlane, _viewOptions._farPlane );
+            outProbe._linearDepth  = RenderTargetViewParams::linearizeDepth( value._x, _viewOptions._nearPlane, _viewOptions._farPlane );
             outProbe._channelCount = 1;
             return true;
         }
@@ -393,8 +393,8 @@ namespace sw::editor
         _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewOptions ) ? SW_TRUE : SW_FALSE;
 
         RenderTargetPreviewImage image{};
-        if ( RenderTargetViewOptions::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewOptions,
-                                                        image ) == false )
+        if ( RenderTargetViewParams::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewOptions,
+                                                       image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
 

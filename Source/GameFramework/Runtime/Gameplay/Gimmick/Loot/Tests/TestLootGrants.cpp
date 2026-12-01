@@ -75,7 +75,7 @@ SW_TEST_CASE( LootGrantTest, ItemBoxFillsThePlayerBag )
     SW_REQUIRE_NOT_NULL( pBoxA );
     SW_REQUIRE_NOT_NULL( pBoxB );
     const ItemCatalog itemCatalog{};
-    InventorySettings settings;
+    InventoryDesc     settings;
     settings._slotCount = 4;
     SW_REQUIRE_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::Fresh );
     manager.beginPlay();

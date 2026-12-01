@@ -220,7 +220,7 @@ SW_TEST_CASE( PokerHandTest, FewerThanFiveCardsGiveEmptyValue )
 SW_TEST_CASE( PokerTableTest, RefusedStartKeepsEveryChip )
 {
     sw::PokerTable table;
-    SW_REQUIRE_TRUE( table.initialize( sw::PokerSettings{}, { 100, 100 } ) );
+    SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 100, 100 } ) );
     const auto countChips = [&table]()
     {
         int32 total = 0;
@@ -257,7 +257,7 @@ SW_TEST_CASE( PokerTableTest, RefusedStartKeepsEveryChip )
  */
 SW_TEST_CASE( PokerTableTest, ShortBigBlindStillCostsAFullCall )
 {
-    sw::PokerSettings settings;
+    sw::PokerRules settings;
     settings._smallBlind = 10;
     settings._bigBlind   = 20;
     sw::PokerTable table;
@@ -284,7 +284,7 @@ SW_TEST_CASE( PokerTableTest, ShortBigBlindStillCostsAFullCall )
 SW_TEST_CASE( PokerTableTest, LoneCoveringPlayerDoesNotAct )
 {
     sw::PokerTable table;
-    SW_REQUIRE_TRUE( table.initialize( sw::PokerSettings{}, { 100, 1 } ) ); // 버튼 · 스몰 0 이 1 을 내고, 빅 1 은 1 로 올인이다
+    SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 100, 1 } ) ); // 버튼 · 스몰 0 이 1 을 내고, 빅 1 은 1 로 올인이다
     sw::GameRandom random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     SW_EXPECT_TRUE( table.getStreet() == sw::PokerStreet::HandOver );
@@ -296,7 +296,7 @@ SW_TEST_CASE( PokerTableTest, LoneCoveringPlayerDoesNotAct )
  */
 SW_TEST_CASE( PokerTableTest, ShortAllInDoesNotReopenTheBetting )
 {
-    sw::PokerSettings settings;
+    sw::PokerRules settings;
     settings._smallBlind = 10;
     settings._bigBlind   = 20;
     for ( const bool bBigBlindRaises : { false, true } )
@@ -332,7 +332,7 @@ SW_TEST_CASE( PokerTableTest, ShortAllInDoesNotReopenTheBetting )
  */
 SW_TEST_CASE( PokerTableTest, CumulativeShortAllInsReopenTheBetting )
 {
-    sw::PokerSettings settings;
+    sw::PokerRules settings;
     settings._smallBlind = 10;
     settings._bigBlind   = 20;
     sw::PokerTable table;
@@ -356,7 +356,7 @@ SW_TEST_CASE( PokerTableTest, CumulativeShortAllInsReopenTheBetting )
 SW_TEST_CASE( PokerTableTest, ReinitializedTableMatchesAFreshOne )
 {
     sw::PokerTable table;
-    SW_REQUIRE_TRUE( table.initialize( sw::PokerSettings{}, { 5000, 5000 } ) );
+    SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 5000, 5000 } ) );
     sw::GameRandom random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionKind::AllIn ) );
@@ -364,9 +364,9 @@ SW_TEST_CASE( PokerTableTest, ReinitializedTableMatchesAFreshOne )
 
     sw::PokerTable fresh;
     sw::PokerTable restored;
-    SW_REQUIRE_TRUE( table.initialize( sw::PokerSettings{}, { 100, 100 } ) );
-    SW_REQUIRE_TRUE( fresh.initialize( sw::PokerSettings{}, { 100, 100 } ) );
-    SW_REQUIRE_TRUE( restored.initialize( sw::PokerSettings{}, { 100, 100 } ) );
+    SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 100, 100 } ) );
+    SW_REQUIRE_TRUE( fresh.initialize( sw::PokerRules{}, { 100, 100 } ) );
+    SW_REQUIRE_TRUE( restored.initialize( sw::PokerRules{}, { 100, 100 } ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( table, fresh ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::roundTrips( table, restored ) );
 }

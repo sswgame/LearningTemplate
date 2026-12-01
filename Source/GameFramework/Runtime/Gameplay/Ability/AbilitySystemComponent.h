@@ -372,7 +372,7 @@ namespace sw
         AbilityActivationResult canActivateAbility( AbilitySpecHandle handle, const AbilityEventData* pTriggerEvent = nullptr ) const;
         /** @brief 어빌리티 태그가 @p tags 와 일치하는 어빌리티를 모두 발동해 봅니다. 하나라도 발동했으면 true 입니다. */
         [[nodiscard]] bool tryActivateAbilitiesByTag( const TagContainer& tags );
-        /** @brief 카탈로그 id(`AbilityConfig::_id`)로 부여된 어빌리티의 핸들을 찾습니다. 없으면 무효 핸들입니다. */
+        /** @brief 카탈로그 id(`AbilityDef::_id`)로 부여된 어빌리티의 핸들을 찾습니다. 없으면 무효 핸들입니다. */
         AbilitySpecHandle findAbilitySpecHandle( const hashed_string& abilityID ) const;
         /** @brief 부여된 어빌리티를 찾습니다. 없거나 제거하는 중이면 nullptr 입니다. */
         Ability* findAbility( AbilitySpecHandle handle ) const;
@@ -508,7 +508,7 @@ namespace sw
 
         // ---- 어트리뷰트 ----
         /** @brief 어트리뷰트 하나의 current 를 base 와 적용된 이펙트로 다시 집계하고, 바뀌었으면 알립니다. 상태를 적용하는 동안(`_bRestoringState`)에는 미룹니다. */
-        void recomputeAttribute( const hashed_string& name );
+        void computeAttribute( const hashed_string& name );
         /** @brief @p baseValue 에 @p name 을 바꾸는 걸린 이펙트를 모두 집계한 값입니다(훅 전). */
         float32 computeAggregatedValue( const hashed_string& name, float32 baseValue ) const;
         /** @brief 세트 안의 값을 찾습니다. 쓰기용입니다. */

@@ -201,7 +201,7 @@ SW_TEST_CASE( PackCookerTest, StagedFilesOnlyDropOtherBackendShaders )
  */
 SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
 {
-    PackSplitConfig split;
+    PackSplitSettings split;
     split._maxPackBytes = 64 * 1024;
     PackChunkRule& rule = split._listChunkRule.emplace_back();
     rule._name          = "music";
@@ -256,7 +256,7 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     const expected<vector<PackPart>> emptyParts = PackCooker::splitIntoParts( vector<PackSplitEntry>{}, split, {} );
     SW_REQUIRE_TRUE( emptyParts.has_value() && emptyParts->size() == 1 );
     SW_EXPECT_TRUE( emptyParts->front().isFirstPack() );
-    PackSplitConfig badName              = split;
+    PackSplitSettings badName            = split;
     badName._listChunkRule.front()._name = "music.hd";
     SW_EXPECT_FALSE( PackCooker::splitIntoParts( listEntry, badName, {} ).has_value() );
 

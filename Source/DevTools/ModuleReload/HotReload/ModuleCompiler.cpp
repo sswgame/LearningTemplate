@@ -228,7 +228,7 @@ namespace sw
             command._listArgument.push_back( targetName );
         }
 
-        ProcessOptions options{};
+        ProcessParams options{};
         options._workingFolder = buildDir.str();
         options._bCreateWindow = false;
 

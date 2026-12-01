@@ -3,14 +3,14 @@
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Panels/RenderTarget/Model/RenderTargetViewOptions.h"
+#include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 using namespace sw;
 using namespace sw::editor;
 
 SW_TEST_CASE( RenderTargetViewSettingsTest, DepthPlanesStayPositiveAndOrdered )
 {
-    RenderTargetViewOptions viewOptions;
+    RenderTargetViewParams viewOptions;
     viewOptions.setDepthPlanes( 0.0f, -5.0f );
     SW_EXPECT_TRUE( viewOptions._nearPlane > 0.0f );
     SW_EXPECT_TRUE( viewOptions._farPlane > viewOptions._nearPlane );
@@ -30,16 +30,16 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureScalesColorButNotAlpha )
     layout._height   = 1;
     layout._rowBytes = sizeof( arrPixel );
 
-    RenderTargetViewOptions  viewOptions;
+    RenderTargetViewParams   viewOptions;
     RenderTargetPreviewImage image;
-    SW_REQUIRE_TRUE( RenderTargetViewOptions::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[0] ); // 노출 0 이면 4.0 은 1 로 잘린다
     viewOptions.setExposure( -2.0f );                // 1/4 배 — 4.0 이 1 이 되고 0.25 는 0.0625
-    SW_REQUIRE_TRUE( RenderTargetViewOptions::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[0] );
     SW_EXPECT_EQUAL( uint8{ 16 }, image._byte[1] );
     viewOptions._channel = RenderTargetChannel::Alpha; // 알파는 노출을 받지 않는다
-    SW_REQUIRE_TRUE( RenderTargetViewOptions::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
     SW_EXPECT_EQUAL( uint8{ 128 }, image._byte[0] );
     SW_EXPECT_TRUE( viewOptions.needsSnapshotImage( false ) );
 }
@@ -69,12 +69,12 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, FixedRangeMapsTheRangeToBlackAndWhit
     RHITextureMipSpan layout{};
     makeRow( arrPixel, 2, byte, layout );
 
-    RenderTargetViewOptions viewOptions;
+    RenderTargetViewParams viewOptions;
     viewOptions._bFixedRange = SW_TRUE;
     viewOptions.setValueRange( 2.0f, 6.0f );
     SW_EXPECT_TRUE( viewOptions.needsSnapshotImage( false ) );
     RenderTargetPreviewImage image;
-    SW_REQUIRE_TRUE( RenderTargetViewOptions::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions, image ) );
     SW_EXPECT_EQUAL( uint8{ 128 }, image._byte[0] ); // 4 → 0.5
     SW_EXPECT_EQUAL( uint8{ 0 }, image._byte[1] );   // 1 은 아래 끝 밖
     SW_EXPECT_EQUAL( uint8{ 255 }, image._byte[2] ); // 8 은 위 끝 밖
@@ -96,7 +96,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
     RHITextureMipSpan layout{};
     makeRow( arrPixel, 4, byte, layout );
 
-    RenderTargetViewOptions viewOptions;
+    RenderTargetViewParams viewOptions;
     viewOptions._channel = RenderTargetChannel::Red;
     RenderTargetHistogram histogram;
     SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewOptions ) );
@@ -123,12 +123,12 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
 
 SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndMipExtentStaysPositive )
 {
-    RenderTargetViewOptions viewOptions;
+    RenderTargetViewParams viewOptions;
     SW_EXPECT_FALSE( viewOptions.needsSnapshotImage( false ) ); // RGBA · 노출 0 은 GPU 텍스처 그대로
     SW_EXPECT_TRUE( viewOptions.needsSnapshotImage( true ) );   // 깊이는 늘 스냅숏
     viewOptions.setExposure( 100.0f );
-    SW_EXPECT_EQUAL( RenderTargetViewOptions::kMaxExposure, viewOptions._exposure );
-    SW_EXPECT_EQUAL( 480u, RenderTargetViewOptions::getMipExtent( 1920u, 2u ) );
-    SW_EXPECT_EQUAL( 1u, RenderTargetViewOptions::getMipExtent( 3u, 5u ) );
-    SW_EXPECT_EQUAL( 1u, RenderTargetViewOptions::getMipExtent( 3u, 40u ) );
+    SW_EXPECT_EQUAL( RenderTargetViewParams::kMaxExposure, viewOptions._exposure );
+    SW_EXPECT_EQUAL( 480u, RenderTargetViewParams::getMipExtent( 1920u, 2u ) );
+    SW_EXPECT_EQUAL( 1u, RenderTargetViewParams::getMipExtent( 3u, 5u ) );
+    SW_EXPECT_EQUAL( 1u, RenderTargetViewParams::getMipExtent( 3u, 40u ) );
 }

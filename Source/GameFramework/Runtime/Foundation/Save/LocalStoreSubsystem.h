@@ -55,7 +55,7 @@ namespace sw
         /** @brief 슬롯 하나를 읽습니다(`LocalStoreChannel::submitRead`). */
         [[nodiscard]] Subscription submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete ) { return _channel.submitRead( slot, seal, onComplete ); }
         /** @brief 슬롯 하나에 씁니다(`LocalStoreChannel::submitWrite`). */
-        [[nodiscard]] Subscription submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options, const CompletionFunction& onComplete )
+        [[nodiscard]] Subscription submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options, const CompletionFunction& onComplete )
         {
             return _channel.submitWrite( slot, std::move( bytes ), options, onComplete );
         }

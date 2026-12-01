@@ -9,7 +9,8 @@
     "pump": "poll(끝난 것을 꺼내 처리한다 — 위 drain 안내와 같다)",
     "judge": "evaluate · check(판정은 Result 를 돌려준다)",
     "stamp": "mark · touch · fill(무엇을 표시 · 갱신하는지 말한다)",
-    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)"
+    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)",
+    "recompute": "compute(값 산출은 다시 셀 때도 compute — 원본에서 다시 읽기는 refresh, 파생 데이터를 처음부터는 rebuild, 조사 D5)"
   },
   "_bannedTerms": {
     "Verdict": "Result",
@@ -22,7 +23,8 @@
     "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
     "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled — 2026-12-01)",
     "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms",
-    "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)"
+    "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)",
+    "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다"
   },
   "_keepTerms": [
     "WorkGroup",
@@ -8144,7 +8146,7 @@
         "Source/Core/Compression/RLECompressionCodec.cpp",
         "Source/Core/Compression/RLECompressionCodec.h",
         "Source/Core/Compression/Tests/TestCompression.cpp",
-        "Source/Core/Network/Message/Tests/TestNetCompressionConfig.cpp",
+        "Source/Core/Network/Message/Tests/TestNetCompressionDesc.cpp",
         "Source/Editor/Common/Backend/EditorDrawDataSnapshot.cpp",
         "Source/Editor/Common/Commands/Scene/EditorSceneCommands.cpp",
         "Source/Editor/Common/Commands/Scene/EditorSceneCommands.h",
@@ -8183,7 +8185,7 @@
         "Source/Core/Compression/RLECompressionCodec.cpp",
         "Source/Core/Compression/RLECompressionCodec.h",
         "Source/Core/Compression/Tests/TestCompression.cpp",
-        "Source/Core/Network/Message/Tests/TestNetCompressionConfig.cpp",
+        "Source/Core/Network/Message/Tests/TestNetCompressionDesc.cpp",
         "Source/Engine/Compression/CompressionCodecInfo.cpp",
         "Source/Engine/Compression/CompressionCodecInfo.h",
         "Source/Engine/Graphics/Material/MaterialPacking.cpp",
@@ -8703,7 +8705,10 @@
   "_bannedPhrases": {
     "LiveReload": "HotReload — 실행 중 바꿔 끼우기(언리얼 Hot Reload). Live 는 LiveOps 만",
     "FixedCodec": "Layout…Codec — 위치 기반 이진(같은 빌드)은 스키마 결합형, 접두 Layout(언리얼 FRepLayout)",
-    "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)"
+    "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)",
+    "DevOptions": "DevExtension — DevOnline 단위가 올리는 개발 대체물 값(`SW_DEFINE_DEV_ONLINE_EXTENSION`)이다. 설정 묶음 접미(Options · Config)를 쓰지 않는다",
+    "AddObserver": "registerObserver — 나중에 불리는 것을 넘기는 등록은 register / unregister(언리얼 Register, 조사 D6). add / remove 는 소유 컨테이너만. AddListener 는 Wayland C API(wl_*_add_listener)와 겹쳐 구절로 막지 않는다",
+    "AddHandler": "registerHandler — 나중에 불리는 것을 넘기는 등록은 register / unregister(조사 D6)"
   },
   "_suffixRules": {
     "Subsystem": {
@@ -8852,6 +8857,12 @@
         "settings"
       ]
     },
+    "개발 대체물 확장점 값": {
+      "word": "DevExtension",
+      "synonyms": [
+        "DevOptions"
+      ]
+    },
     "큐 비우기": {
       "word": "flush · poll · take",
       "synonyms": [
@@ -8976,6 +8987,25 @@
       "word": "Previous",
       "synonyms": [
         "Prev"
+      ]
+    },
+    "갱신 · 산출": {
+      "word": "update(프레임 진행) · refresh(원본에서 다시 읽기) · rebuild(파생 데이터 처음부터) · sync(두 사본 맞추기) · compute(값 산출)",
+      "synonyms": [
+        "recompute"
+      ]
+    },
+    "나중에 불리는 것 등록": {
+      "word": "register / unregister",
+      "synonyms": [
+        "AddObserver",
+        "AddHandler"
+      ]
+    },
+    "설정 파일 뿌리 · 배포 구성": {
+      "word": "Config",
+      "synonyms": [
+        "Cfg"
       ]
     }
   }

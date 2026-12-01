@@ -170,7 +170,7 @@ namespace
             monster._level     = level;
             monster._nickname  = pSpecies != nullptr ? pSpecies->_name : sw::string{};
             monster._exp       = pSpecies != nullptr ? _catalog.getExpCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
-            sw::MonsterInstance::recomputeStats( _catalog, monster );
+            sw::MonsterInstance::computeStats( _catalog, monster );
             if ( moveA.empty() == false )
                 SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, monster, moveA ) );
             if ( moveB.empty() == false )
@@ -271,7 +271,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatFormula )
 
     sw::MonsterInstance strong = make( "normie", 50 );
     strong._natureID           = "Adamant";
-    sw::MonsterInstance::recomputeStats( _catalog, strong );
+    sw::MonsterInstance::computeStats( _catalog, strong );
     SW_EXPECT_EQUAL( 60, strong.getStat( sw::MonsterStat::Attack ) );
     SW_EXPECT_EQUAL( 49, strong.getStat( sw::MonsterStat::SpecialAttack ) );
     SW_EXPECT_EQUAL( 110, strong.getMaxHP() );

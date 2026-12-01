@@ -170,7 +170,7 @@ namespace sw::test
                 return nullptr;
             return make_unique<FakeAEAD>( pKey );
         }
-        expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextConfig& settings ) override
+        expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) override
         {
             (void)settings;
             return unexpected( Error{ ErrorKind::Unsupported, "not supported" } );

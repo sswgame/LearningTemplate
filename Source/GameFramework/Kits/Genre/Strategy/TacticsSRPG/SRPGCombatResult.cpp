@@ -56,8 +56,8 @@ namespace sw
             /** @brief 방어자와 이웃한 아군 중, 대신 맞아도 쓰러지지 않고 HP 가 가장 많은 유닛을 반환합니다. 없으면 비어 있습니다. */
             static optional<int32> findSupportDefender( const SRPGBattlefield& field, int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex )
             {
-                const SRPGSettings& settings  = field.getSettings();
-                const SRPGUnit*     pDefender = field.findUnit( defenderIndex );
+                const SRPGRules& settings  = field.getSettings();
+                const SRPGUnit*  pDefender = field.findUnit( defenderIndex );
                 if ( settings._bSupportDefense == false || pDefender == nullptr )
                     return nullopt;
                 optional<int32> bestIndex;
@@ -135,10 +135,10 @@ namespace sw
                 const bool      bDeadCombatant = pAttacker == nullptr || pDefender == nullptr || pAttacker->_bAlive == SW_FALSE || pDefender->_bAlive == SW_FALSE;
                 if ( bDeadCombatant )
                     return;
-                const SRPGSettings& settings      = field.getSettings();
-                const int32         attackerLevel = pAttacker->_pilotLevel.getLevel();
-                const int32         defenderLevel = pDefender->_pilotLevel.getLevel();
-                SRPGStrikeResult    result;
+                const SRPGRules& settings      = field.getSettings();
+                const int32      attackerLevel = pAttacker->_pilotLevel.getLevel();
+                const int32      defenderLevel = pDefender->_pilotLevel.getLevel();
+                SRPGStrikeResult result;
                 result._preview = preview;
                 result._role    = role;
                 result._bHit    = field.getRandom().nextInt( 0, kSRPGPercentScale - 1 ) < preview._hit ? SW_TRUE : SW_FALSE;
@@ -179,7 +179,7 @@ namespace sw
         const bool           bMissingStrikeData = pAttacker == nullptr || pDefender == nullptr || pWeapon == nullptr;
         if ( bMissingStrikeData )
             return preview;
-        const SRPGSettings&   settings = getSettings();
+        const SRPGRules&      settings = getSettings();
         const SRPGUnit&       attacker = *pAttacker;
         const SRPGUnit&       defender = *pDefender;
         const SRPGTerrainDef* pTerrain = findTerrainAt( defenderCell );

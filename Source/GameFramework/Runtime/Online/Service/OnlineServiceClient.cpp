@@ -125,7 +125,7 @@ namespace sw
         }
     }
 
-    expected<void> OnlineServiceClient::initialize( IStreamTransport* pTransport, const OnlineServiceClientConfig& settings )
+    expected<void> OnlineServiceClient::initialize( IStreamTransport* pTransport, const OnlineServiceClientDesc& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._security._kind == OnlineClientSecurity::Kind::SharedEndpoint )
@@ -134,7 +134,7 @@ namespace sw
         if ( settings._security._kind == OnlineClientSecurity::Kind::PlaintextLoopback && settings._serverAddress.isLoopback() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
         _settings                               = settings;
-        StreamEndpointConfig endpointSettings   = settings._endpointSettings;
+        StreamEndpointDesc endpointSettings     = settings._endpointSettings;
         endpointSettings._security._pTLSContext = settings._security._pTLSContext; // 보안 선택이 컨텍스트의 유일한 길이다
         _pTransport                             = pTransport;
         _schemaHash                             = OnlineProtocolRegistry::computeSchemaHash();
@@ -153,7 +153,7 @@ namespace sw
     }
 
     bool OnlineServiceClient::initializeOnSharedEndpoint( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle,
-                                                          const OnlineServiceClientConfig& settings )
+                                                          const OnlineServiceClientDesc& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         const bool bInvalidClientArguments = pEndpoint == nullptr || pRequestClient == nullptr || handle.isValid() == false;
@@ -219,7 +219,7 @@ namespace sw
         }
     }
 
-    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, const OnlineResponseDelegate& onResponse )
+    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& options, const OnlineResponseDelegate& onResponse )
     {
         QueuedCall call;
         call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
@@ -376,7 +376,7 @@ namespace sw
         vector<uint8> helloBytes;
         ByteOrderCodec::appendUint64( helloBytes, _schemaHash );
         helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
-        NetRequestOptions options;
+        NetRequestParams options;
         options._timeout = OnlineServiceClientInternal::kHelloTimeout;
         (void)_pRequestClient->sendRequest( _connection, OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), options,
                                             SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onHelloResponse, this ) );
@@ -384,7 +384,7 @@ namespace sw
 
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
-        NetRequestOptions options = call._options;
+        NetRequestParams options  = call._options;
         options._timeout          = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadline - _now );
         _pSendingCall             = &call;
         const uint64 netRequestID = _pRequestClient->sendRequest( _connection, call._method, call._bodyBytes.data(), static_cast<int32>( call._bodyBytes.size() ),

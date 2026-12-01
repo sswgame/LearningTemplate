@@ -12,7 +12,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Connection/NetSecurityConfig.h"
+#include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 

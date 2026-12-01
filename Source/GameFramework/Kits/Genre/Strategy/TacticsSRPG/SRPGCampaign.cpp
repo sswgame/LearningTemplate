@@ -95,7 +95,7 @@ namespace sw
     {
     }
 
-    bool SRPGCampaign::initialize( const RunMapSettings& settings, uint32 seed )
+    bool SRPGCampaign::initialize( const RunMapRules& settings, uint32 seed )
     {
         if ( _runMap.generate( settings, seed ) == false )
             return false;

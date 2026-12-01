@@ -22,7 +22,7 @@ namespace sw
         return executeRequest( request );
     }
 
-    uint64 MemoryLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteOptions& options )
+    uint64 MemoryLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options )
     {
         LocalStoreRequest request;
         request._bytes     = std::move( bytes );

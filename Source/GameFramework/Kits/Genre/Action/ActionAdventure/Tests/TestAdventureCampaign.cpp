@@ -47,9 +47,9 @@ namespace
 
     struct TestAdventureCampaignInternal
     {
-        static AdventureVitalsSettings makeVitals()
+        static AdventureVitalsRules makeVitals()
         {
-            AdventureVitalsSettings settings;
+            AdventureVitalsRules settings;
             settings._maxHeartCount   = 10;
             settings._startHeartCount = 3;
             return settings;

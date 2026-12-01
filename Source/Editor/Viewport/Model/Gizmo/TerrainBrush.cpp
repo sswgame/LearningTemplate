@@ -37,7 +37,7 @@ namespace sw::editor
         return cellGrid;
     }
 
-    bool TerrainBrush::applyHole( vector<uint8>& inoutListHole, uint32 cellResolution, const vector<TerrainBrushSample>& listSample, const TerrainBrushOptions& options )
+    bool TerrainBrush::applyHole( vector<uint8>& inoutListHole, uint32 cellResolution, const vector<TerrainBrushSample>& listSample, const TerrainBrushParams& options )
     {
         const bool bHoleMode = getTarget( options._mode ) == TerrainBrushTarget::Hole && options._mode != TerrainBrushMode::Count;
         if ( bHoleMode == false || inoutListHole.size() != static_cast<size_t>( cellResolution ) * cellResolution )
@@ -56,7 +56,7 @@ namespace sw::editor
         return bChanged;
     }
 
-    float32 TerrainBrush::computeFalloffWeight( float32 distance, const TerrainBrushOptions& options )
+    float32 TerrainBrush::computeFalloffWeight( float32 distance, const TerrainBrushParams& options )
     {
         if ( options._radius <= 0.0f || distance >= options._radius )
             return 0.0f;
@@ -67,7 +67,7 @@ namespace sw::editor
         return 1.0f - t * t * ( 3.0f - 2.0f * t );
     }
 
-    void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushOptions& options,
+    void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& options,
                                        vector<TerrainBrushSample>& outListSample )
     {
         outListSample.clear();
@@ -93,7 +93,7 @@ namespace sw::editor
     }
 
     bool TerrainBrush::applyHeight( vector<float32>& inOutListHeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
-                                    const TerrainBrushOptions& options, float32 flattenHeight, float32 deltaTime )
+                                    const TerrainBrushParams& options, float32 flattenHeight, float32 deltaTime )
     {
         const bool bNotHeightMode = getTarget( options._mode ) != TerrainBrushTarget::Height || options._mode == TerrainBrushMode::Count;
         if ( bNotHeightMode || inOutListHeight.size() != static_cast<size_t>( resolution ) * resolution )
@@ -169,7 +169,7 @@ namespace sw::editor
     }
 
     bool TerrainBrush::applyLayerWeight( vector<SurfaceLayerWeights>& inOutListWeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
-                                         const TerrainBrushOptions& options, float32 deltaTime )
+                                         const TerrainBrushParams& options, float32 deltaTime )
     {
         const bool bErase            = options._mode == TerrainBrushMode::EraseLayer;
         const bool bCannotPaintLayer = ( options._mode != TerrainBrushMode::PaintLayer && bErase == false ) || options._layerIndex >= SurfaceLayerWeights::kLayerCount ||

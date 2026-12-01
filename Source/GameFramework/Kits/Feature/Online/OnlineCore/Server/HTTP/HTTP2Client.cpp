@@ -31,7 +31,7 @@ namespace sw
         shutdown();
     }
 
-    bool HTTP2Client::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const HTTPClientConfig& settings )
+    bool HTTP2Client::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings )
     {
         if ( transport == nullptr || _bInitialized.load( std::memory_order_acquire ) == true )
             return false;
@@ -236,7 +236,7 @@ namespace sw
             failSessionLocked( session, "server did not negotiate h2" );
             return false;
         }
-        HTTP2ConnectionConfig config;
+        HTTP2ConnectionDesc config;
         config._maxResponseBodyBytes = _settings->_maxResponseBodyBytes;
         session._connection          = make_unique<HTTP2Connection>( config );
         session._connection->start( session._outBytes );

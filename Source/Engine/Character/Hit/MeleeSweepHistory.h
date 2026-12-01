@@ -60,7 +60,7 @@ namespace sw
     public:
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "MeleeSweepHistory";
-        /** @brief 기록을 보관하는 프레임 수입니다. 지연 보상이 되감는 범위(`ReplicationServerConfig::_maxViewLagTicks` 의 한도 256)보다 짧게 잡지 않는다. */
+        /** @brief 기록을 보관하는 프레임 수입니다. 지연 보상이 되감는 범위(`ReplicationServerDesc::_maxViewLagTicks` 의 한도 256)보다 짧게 잡지 않는다. */
         static constexpr uint32 kKeepFrameCount = 256;
         /** @brief 주장의 걸음과 기록의 걸음이 이만큼까지 어긋나도 같은 휘두름으로 본다(서버의 창이 예측보다 늦게 열린 때). */
         static constexpr uint32 kClaimSlackSteps = 2;

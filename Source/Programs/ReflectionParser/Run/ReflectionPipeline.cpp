@@ -16,7 +16,7 @@
 #include "Engine/Reflection/PropertyInfo.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserOptions.h"
+#include "Programs/ReflectionParser/Config/ParserParams.h"
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
@@ -208,7 +208,7 @@ namespace sw
         };
     } // namespace
 
-    ReflectionPipeline::ReflectionPipeline( const ParserOptions& options, const ParserSession& session )
+    ReflectionPipeline::ReflectionPipeline( const ParserParams& options, const ParserSession& session )
         : _pOptions{ &options }
         , _pSession{ &session }
         , _incrementalCheck{ options, session._config, CursorReader::takeString( clang_getClangVersion() ) }

@@ -2,7 +2,7 @@
  * @file HTTP2Client.h
  * @brief HTTP/2 클라이언트입니다(온라인 키트 H2-4). `HTTPClient` 와 같은 모양(`submitRequest` · `update` · `pollResponses`)이라 제공자가 같은 방식으로 쓰고, 안은 호스트마다 하나의 TLS(ALPN `h2`) 연결을 오래 열어 두고 요청을 스트림으로 다중화합니다.
  * @details - 연결은 호스트 · 포트마다 하나이고 처음 요청이 올 때 맺는다. 푸시 서버(APNs)처럼 연결을 오래 쓰는 상대를 위한 구조다 — 연결이 닫히면 날아가던 요청은 전송 실패로 끝나고 다음 요청이 새 연결을 맺는다.
- *          - `https://` 만 받는다(평문 h2c 는 없다). 그 호스트에 `registerTLSContext` 한 컨텍스트(`TLSContextConfig::_alpnProtocol` = `kALPNProtocol`)가 있어야 하고, 핸드셰이크 뒤 협상된 프로토콜이 `h2` 가 아니면 그 연결은 실패다.
+ *          - `https://` 만 받는다(평문 h2c 는 없다). 그 호스트에 `registerTLSContext` 한 컨텍스트(`TLSContextDesc::_alpnProtocol` = `kALPNProtocol`)가 있어야 하고, 핸드셰이크 뒤 협상된 프로토콜이 `h2` 가 아니면 그 연결은 실패다.
  *          - 이름 해석 · 시한 · 응답 상한은 `HTTPClient` 와 같다(해석은 전용 스레드, 시한은 요청한 때부터, 상한을 넘으면 전송 실패). 시한이 넘은 스트림은 RST_STREAM(CANCEL)으로 취소하고 연결은 둔다.
  *          - 프로토콜 상태(스트림 · 흐름 제어 · SETTINGS · GOAWAY)는 `HTTP2Connection` 이 맡고 이 클래스는 전송 · TLS · 요청 id · 시한을 잇는다. GOAWAY 를 받은 연결은 새 요청을 받지 않고 남은 스트림이 끝나면 닫는다.
  *          - HTTP/2 가 서기 전(연결 · 핸드셰이크)에 기다리던 요청이 모두 시한을 넘긴 연결은 닫는다 — 말없이 멎은 상대의 연결을 남기면 그 호스트의 뒤 요청이 모두 같은 연결에서 시한을 넘긴다.
@@ -54,7 +54,7 @@ namespace sw
         HTTP2Client& operator=( const HTTP2Client& ) = delete;
 
         /** @brief 전송(넘겨받는다)을 띄웁니다. */
-        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const HTTPClientConfig& settings );
+        [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings );
         /** @brief 날아가던 요청은 전송 실패로 끝나고 다음 `pollResponses` 가 회수한다. */
         void shutdown();
 
@@ -146,7 +146,7 @@ namespace sw
         unordered_map<string, ITLSContext*> _mapHostToTLSContext SW_GUARDED_BY( _mutex );
         vector<HTTPClientResponse> _listDone                     SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
-        OnceInit<HTTPClientConfig>                               _settings;
+        OnceInit<HTTPClientDesc>                                 _settings;
         HostNameResolver                                         _resolver; ///< 이름 해석 스레드(연결 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다
         IDAllocator<uint64> _requestIDAllocator                  SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _sessionIDAllocator                  SW_GUARDED_BY( _mutex );

@@ -19,7 +19,7 @@ namespace sw::test
         stopThreads();
     }
 
-    optional<int32> LoopbackCluster::addEndpoint( uint16 port, const NetEndpointConfig& settings )
+    optional<int32> LoopbackCluster::addEndpoint( uint16 port, const NetEndpointDesc& settings )
     {
         SW_ASSERT( _listThread.empty() && "LoopbackCluster::addEndpoint called while endpoint threads run" );
         LoopbackTransport* pTransport = _network.createEndpoint( port );
@@ -73,7 +73,7 @@ namespace sw::test
         }
     }
 
-    bool LoopbackCluster::startThreads( const NetEndpointThreadConfig& settings )
+    bool LoopbackCluster::startThreads( const NetEndpointThreadDesc& settings )
     {
         SW_ASSERT( _listThread.empty() && "LoopbackCluster::startThreads called twice" );
         bool bStarted = true;

@@ -70,9 +70,9 @@ namespace
         }
 
         /** @brief 경기 씬과 같은 AI 운전 수치입니다(코드에는 기본값이 없다). */
-        static sw::KartAISettings makeAISettings()
+        static sw::KartAIRules makeAISettings()
         {
-            sw::KartAISettings settings;
+            sw::KartAIRules settings;
             settings._lookAheadBase       = 6.0f;
             settings._lookAheadPerSpeed   = 0.35f;
             settings._steerGain           = 2.5f;
@@ -91,9 +91,9 @@ namespace
         }
 
         /** @brief 경기 씬과 같은 경기 설정입니다(코드에는 기본값이 없다). */
-        static sw::KartRaceSettings makeRaceSettings()
+        static sw::KartRaceRules makeRaceSettings()
         {
-            sw::KartRaceSettings settings;
+            sw::KartRaceRules settings;
             settings._ai                    = makeAISettings();
             settings._step                  = sw::constant::time::kDefaultFixedStepSeconds;
             settings._countdownSeconds      = sw::Duration::fromSeconds( 3 );
@@ -155,7 +155,7 @@ namespace
         sw::ItemCatalog               _items{};
         sw::KartItemCatalog           _rankTables{};
         sw::ProjectileCatalog         _projectiles{};
-        sw::KartRaceSettings          _settings{ KartTestUtil::makeRaceSettings() };
+        sw::KartRaceRules             _settings{ KartTestUtil::makeRaceSettings() };
         sw::KartRace                  _race{};
         sw::vector<sw::KartRaceEvent> _listEvent{};
 
@@ -169,7 +169,7 @@ namespace
         }
 
         /** @brief @p race 를 이 판의 트랙 · 카탈로그로 엽니다(@p pTrack 이 비면 이 판의 트랙). */
-        void initializeRace( sw::KartRace& race, const sw::KartRaceSettings& settings, const sw::KartTrack* pTrack = nullptr )
+        void initializeRace( sw::KartRace& race, const sw::KartRaceRules& settings, const sw::KartTrack* pTrack = nullptr )
         {
             SW_REQUIRE_TRUE( race.initialize( settings, pTrack != nullptr ? *pTrack : _track, &_items, &_rankTables, &_projectiles ) );
         }
@@ -471,8 +471,8 @@ SW_TEST_CASE( KartTrackTest, RefusesUnusableDefinitions )
     SW_EXPECT_FALSE( track.isValid() );
     SW_EXPECT_NEAR( 0.0f, track.getLength(), kKartTolerance );
 
-    sw::KartRaceSettings noItems = KartTestUtil::makeRaceSettings();
-    noItems._bItems              = false;
+    sw::KartRaceRules noItems = KartTestUtil::makeRaceSettings();
+    noItems._bItems           = false;
     sw::KartRace race;
     SW_EXPECT_TRUE( race.initialize( noItems, track, nullptr, nullptr, nullptr ) );
     SW_EXPECT_FALSE( race.addRacer( sw::KinematicVehicleSettings{}, false ).has_value() );
@@ -766,9 +766,9 @@ SW_TEST_CASE( KartAITest, SteeringAndDrift )
     const sw::float3 start = track.sample( 0.0f )._position;
     const float32    yaw   = KartTestUtil::computeTrackYaw( track, 0.0f );
 
-    sw::KartAIDriver   driver;
-    sw::KartAISettings settings = KartTestUtil::makeAISettings();
-    settings._driftStartAngle   = 3.0f; // 드리프트 없이 조향만 본다
+    sw::KartAIDriver driver;
+    sw::KartAIRules  settings = KartTestUtil::makeAISettings();
+    settings._driftStartAngle = 3.0f; // 드리프트 없이 조향만 본다
     driver.setSettings( settings );
     motor.reset( start, yaw + 1.2f ); // 길보다 오른쪽을 본다
     SW_EXPECT_NEAR( -1.0f, driver.computeInput( track, motor, 0.0f )._steer, kKartTolerance );
@@ -1514,8 +1514,8 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
     }
     SW_EXPECT_TRUE( lastTaken.empty() ); // 받은 것이 없다
 
-    sw::KartRaceSettings noItems = _settings;
-    noItems._bItems              = false;
+    sw::KartRaceRules noItems = _settings;
+    noItems._bItems           = false;
     sw::KartRace plain;
     initializeRace( plain, noItems );
     SW_REQUIRE_TRUE( plain.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
@@ -1568,8 +1568,8 @@ SW_TEST_CASE_F( KartRaceTest, RubberBandScale )
 
     SW_EXPECT_NEAR( 1.0f, _race.computeRubberBandScale( -1 ), kKartTolerance );
 
-    sw::KartRaceSettings off = _settings;
-    off._bRubberBand         = false;
+    sw::KartRaceRules off = _settings;
+    off._bRubberBand      = false;
     sw::KartRace plain;
     initializeRace( plain, off );
     (void)plain.addRacer( sw::KinematicVehicleSettings{}, false );
@@ -1738,11 +1738,11 @@ SW_TEST_CASE_F( KartRaceTest, AIDrivingValuesAreRequired )
 {
     SW_EXPECT_LOG( "KartRace.AISettingsMissing" );
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
-    sw::KartRaceSettings missing = _settings;
-    missing._ai._steerGain       = 0.0f;
+    sw::KartRaceRules missing = _settings;
+    missing._ai._steerGain    = 0.0f;
     SW_EXPECT_FALSE( _race.initialize( missing, _track, &_items, &_rankTables, &_projectiles ) );
-    sw::KartRaceSettings written = _settings;
-    written._ai._shellRange      = 12.0f;
+    sw::KartRaceRules written = _settings;
+    written._ai._shellRange   = 12.0f;
     initializeRace( _race, written );
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, true ) == 0 );
     SW_REQUIRE_TRUE( _race.findRacer( 0 ) != nullptr );

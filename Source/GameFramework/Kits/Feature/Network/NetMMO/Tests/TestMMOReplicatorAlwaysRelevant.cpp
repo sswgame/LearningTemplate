@@ -72,7 +72,7 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedW
 {
     using Internal = MMOReplicatorAlwaysRelevantTestInternal;
 
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._sendInterval   = Duration::fromMilliseconds( 50 );
     settings._saltSeed       = 7;
     settings._maxConnections = Internal::kClientCount + 2;
@@ -85,7 +85,7 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedW
     SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
     cluster.enterWorld();
 
-    MMOReplicatorConfig mmoSettings;
+    MMOReplicatorDesc mmoSettings;
     mmoSettings._enterRadius = 50.0f;
     mmoSettings._leaveRadius = 60.0f;
     StreamingCellGridDef cellGridDef;

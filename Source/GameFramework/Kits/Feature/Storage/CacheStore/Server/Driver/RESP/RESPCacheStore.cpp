@@ -64,7 +64,7 @@ namespace sw
         shutdown();
     }
 
-    expected<void> RESPCacheStore::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const RESPStoreConfig& settings,
+    expected<void> RESPCacheStore::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPStoreDesc& settings,
                                                unique_ptr<ITLSContext> tlsContext )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );

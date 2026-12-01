@@ -51,7 +51,7 @@ namespace sw
     };
 
     /** @brief 연결 설정입니다. */
-    struct HTTP2ConnectionConfig
+    struct HTTP2ConnectionDesc
     {
         int32  _maxResponseBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes };
         int32  _maxHeaderBlockBytes{ 64 * 1024 };                            ///< 받는 헤더 블록(HEADERS + CONTINUATION)의 합 상한 — 넘으면 연결 오류
@@ -75,7 +75,7 @@ namespace sw
         static constexpr uint32 kUnlimitedStreams  = 0xFFFFFFFFu;
         static constexpr size_t kPingOpaqueSize    = 8;
 
-        explicit HTTP2Connection( const HTTP2ConnectionConfig& settings );
+        explicit HTTP2Connection( const HTTP2ConnectionDesc& settings );
 
         HTTP2Connection( const HTTP2Connection& )            = delete;
         HTTP2Connection& operator=( const HTTP2Connection& ) = delete;
@@ -153,7 +153,7 @@ namespace sw
 
     private:
         HPACKDecoder                    _decoder;
-        HTTP2ConnectionConfig           _settings;
+        HTTP2ConnectionDesc             _settings;
         unordered_map<uint32, Stream>   _mapStream;
         deque<Queued>                   _listQueued; ///< 스트림 자리를 기다리는 요청(보낸 순서) — 앞에서 꺼내므로 링이다
         EventBuffer<HTTPClientResponse> _responseBuffer;

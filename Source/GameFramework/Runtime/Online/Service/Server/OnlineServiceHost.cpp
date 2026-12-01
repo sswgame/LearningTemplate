@@ -107,7 +107,7 @@ namespace sw
         [[nodiscard]] bool listenAdmin( const NetAddress& bindAddress ) { return hasAdminListener() && _arrTransport[kAdminListener]->listen( bindAddress ); }
         uint16             getAdminListenPort() const { return hasAdminListener() ? _arrTransport[kAdminListener]->getListenPort() : 0; }
 
-        bool initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override
+        bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override
         {
             _pHandler = pHandler;
             for ( uint32 listener = 0; listener < _listenerCount; ++listener )
@@ -246,7 +246,7 @@ namespace sw
         shutdown();
     }
 
-    expected<void> OnlineServiceHost::initialize( IStreamTransport* pTransport, const OnlineServiceHostConfig& settings )
+    expected<void> OnlineServiceHost::initialize( IStreamTransport* pTransport, const OnlineServiceHostDesc& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( pTransport == nullptr )
@@ -266,7 +266,7 @@ namespace sw
             releaseTransportSide();
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not set up its stream endpoint" } );
         }
-        NetRequestServerConfig requestSettings;
+        NetRequestServerDesc requestSettings;
         _requestServer.initialize( &_endpoint, requestSettings );
         if ( _requestServer.registerMethod( OnlineHostMethod::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false || _requestServer.registerMethod( OnlineHostMethod::kPing, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
         {

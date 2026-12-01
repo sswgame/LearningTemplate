@@ -141,7 +141,7 @@ namespace sw
                 CultureInfo     info;
                 // 엄격한 `deserialize` 는 로그로 알린다. 여기는 소프트로 모으고 필수 칸을 따로 본 뒤 한 글로 옮긴다(엄격 읽기와 같은 판정).
                 vector<SchemaOrphanValue> listOrphan;
-                const SerializeReadResult softResult = XMLSerializer::deserialize( &info, type, element, SerializeReadOptions::soft( listOrphan ) )._result;
+                const SerializeReadResult softResult = XMLSerializer::deserialize( &info, type, element, SerializeReadParams::soft( listOrphan ) )._result;
                 vector<string>            listMissing;
                 if ( softResult != SerializeReadResult::NotParsed )
                     XMLSerializer::collectMissingRequired( element, type, listMissing );

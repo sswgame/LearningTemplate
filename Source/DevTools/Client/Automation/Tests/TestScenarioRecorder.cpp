@@ -15,7 +15,7 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     vector<ReplayRawInputFrame> listFrame( 4 );
     listFrame[0]._listRawEvent.push_back( RawInputEvent::makeKeyDown( Key::A ) );
     listFrame[3]._listRawEvent.push_back( RawInputEvent::makeKeyUp( Key::A ) );
-    ScenarioRecordOptions settings;
+    ScenarioRecordParams settings;
     settings._firstFrame = 1;
 
     const ScenarioRecordOutput output = ScenarioRecorder::toScenarioXML( listFrame, settings );

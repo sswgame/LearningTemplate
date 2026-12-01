@@ -333,7 +333,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
         Util::expectBakedMatchesPreview( baked, section, *pRoadObject );
 
         // 쿠킹이 싣는 상태(글로 쓰고 다시 읽은 오브젝트)에도 구운 칸 · 충돌이 남는다.
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
+        ObjectSaveParams options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE;
         const expected<string> state = ObjectStateSerializer::save( pRoadObject, SerializeFormat::XML, options );
         SW_REQUIRE_TRUE( state.has_value() );

@@ -61,7 +61,7 @@ namespace
     {
         SubsystemCollection   _gameScope;
         GlobalVariableManager _variables;
-        GamePackConfig        _packConfig;
+        GamePack              _gamePack;
         InputMap              _inputMap;
         int32                 _volume;
         uint8                 _bRegistered : 1;
@@ -69,7 +69,7 @@ namespace
         GameFeatureScopeFixture()
             : _gameScope{}
             , _variables{}
-            , _packConfig{}
+            , _gamePack{}
             , _inputMap{}
             , _volume{ 10 }
             , _bRegistered{ SW_FALSE }
@@ -80,7 +80,7 @@ namespace
         /** @brief 이 바탕의 상태에 거는 범위를 만듭니다. */
         unique_ptr<GameFeatureScope> makeScope( string_view name, GameFeatureScope::CatalogRule rule = GameFeatureScope::CatalogRule::Declared, vector<hashed_string> listCatalog = {} )
         {
-            return make_unique<GameFeatureScope>( _gameScope, _variables, _packConfig, &_inputMap, hashed_string( name ), rule, std::move( listCatalog ) );
+            return make_unique<GameFeatureScope>( _gameScope, _variables, _gamePack, &_inputMap, hashed_string( name ), rule, std::move( listCatalog ) );
         }
     };
 } // namespace
@@ -93,7 +93,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
     TestKitService service;
     vector<int32>  listOrder;
     {
-        GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._packConfig, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+        GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
         SW_REQUIRE_TRUE( scope.bindService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "3" ) );
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
@@ -114,7 +114,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
 
     // 끄지 않고 사라진 범위도 거둔다.
     {
-        GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._packConfig, &fixture._inputMap, hashed_string( "b" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+        GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "b" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
         SW_REQUIRE_TRUE( scope.bindService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "7" ) );
     }
@@ -130,7 +130,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeRejectsConflicts )
     GameFeatureScopeFixture fixture;
     TestKitService          first;
     TestKitService          second;
-    GameFeatureScope        scope( fixture._gameScope, fixture._variables, fixture._packConfig, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+    GameFeatureScope        scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
     SW_REQUIRE_TRUE( scope.bindService( &first ) );
     SW_EXPECT_FALSE( scope.bindService( &second ) );
     SW_EXPECT_FALSE( scope.bindService( static_cast<const TestKitService*>( &second ) ) ); // const 칸도 같은 타입이다
@@ -149,12 +149,12 @@ SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
     TestOtherService otherA;
     TestKitService   serviceB;
     {
-        GameFeatureScope first( fixture._gameScope, fixture._variables, fixture._packConfig, &fixture._inputMap, hashed_string( "first" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+        GameFeatureScope first( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "first" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
         SW_REQUIRE_TRUE( first.bindService( &serviceA ) );
         SW_REQUIRE_TRUE( first.bindService( &otherA ) );
         SW_REQUIRE_TRUE( first.overrideGlobalVariable( "gv_testGameFeatureVolume", "1" ) );
     }
-    GameFeatureScope second( fixture._gameScope, fixture._variables, fixture._packConfig, &fixture._inputMap, hashed_string( "second" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+    GameFeatureScope second( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "second" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
     SW_EXPECT_NULL( fixture._gameScope.find<TestOtherService>() );
     SW_EXPECT_EQUAL( 10, fixture._volume );
@@ -291,7 +291,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
 
     // 세이브에 들지 않고, 제자리에서 다시 읽으면 받는 쪽이 다시 붙인다 — 들면 저작한 것처럼 남아 기능을 꺼도 떨어지지 않는다.
     vector<uint8> savedBytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBefore, savedBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBefore, savedBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pBefore, savedBytes.data(), savedBytes.size(), ObjectLoadContext{ SerializePurpose::Snapshot } ) != 0 );
     manager.update( 1.0f / 60.0f );
     SW_REQUIRE_NOT_NULL( pBefore->getComponent<TagComponent>() );
