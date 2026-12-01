@@ -439,7 +439,7 @@ namespace sw
          */
         void               setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
         bool               isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
-        [[nodiscard]] bool setDoubleClickTime( float32 seconds );
+        [[nodiscard]] bool setDoubleClickTime( Duration time );
         [[nodiscard]] bool setDoubleClickMaxDistance( float32 pixels );
         /** @brief 클릭과 끌기를 가르는 포인터 이동 거리(픽셀)입니다. `Click` · `Drag` 트리거가 씁니다. [0, `kDragThresholdMax`] 밖이면 거절합니다. */
         [[nodiscard]] bool setDragThreshold( float32 pixels );
@@ -465,7 +465,7 @@ namespace sw
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _def._virtualCursorStick = stick; }
         InputSubsystem*       getInputManager() const { return _pInput; }
-        float32               getDoubleClickTime() const { return _triggerRules._doubleClickTime; }
+        Duration              getDoubleClickTime() const { return _triggerRules._doubleClickSeconds; }
         float32               getDragThreshold() const { return _triggerRules._dragThreshold; }
         float32               getDoubleClickMaxDistance() const { return _triggerRules._doubleClickMaxDistance; }
         Duration              getDoubleTapTime() const { return _triggerRules._doubleTapSeconds; }

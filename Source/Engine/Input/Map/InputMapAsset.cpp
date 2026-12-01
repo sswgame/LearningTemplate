@@ -199,7 +199,7 @@ namespace sw
             _def._virtualCursorStick = params._virtualCursor;
             return true;
         }
-        const bool bTimingRefused = setDoubleClickTime( static_cast<float32>( params._doubleClickSeconds.toSeconds() ) ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
+        const bool bTimingRefused = setDoubleClickTime( params._doubleClickSeconds ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
                                     setHoldThreshold( params._holdThresholdSeconds ) == false || setDragThreshold( params._dragThreshold ) == false;
         if ( bTimingRefused )
             return false;
@@ -541,7 +541,7 @@ namespace sw
         const XMLNode      root = doc.appendRoot( "InputMap" );
         InputMapRootParams rootParams;
         rootParams._defaultLayer           = _def._defaultLayerName;
-        rootParams._doubleClickSeconds     = Duration::fromSeconds( _triggerRules._doubleClickTime );
+        rootParams._doubleClickSeconds     = _triggerRules._doubleClickSeconds;
         rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
         rootParams._holdThresholdSeconds   = _triggerRules._holdThresholdSeconds;
         rootParams._dragThreshold          = _triggerRules._dragThreshold;
@@ -586,7 +586,7 @@ namespace sw
         {
             InputMapRootParams rootParams;
             rootParams._defaultLayer           = _def._defaultLayerName;
-            rootParams._doubleClickSeconds     = Duration::fromSeconds( _triggerRules._doubleClickTime );
+            rootParams._doubleClickSeconds     = _triggerRules._doubleClickSeconds;
             rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
             rootParams._holdThresholdSeconds   = _triggerRules._holdThresholdSeconds;
             rootParams._dragThreshold          = _triggerRules._dragThreshold;

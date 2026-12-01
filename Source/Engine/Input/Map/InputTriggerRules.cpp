@@ -14,7 +14,7 @@ namespace sw
         const uint32  requiredTaps   = getRequiredTapCount( binding );
         const bool    bDoubleTrigger = requiredTaps > 0;
         const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : static_cast<float32>( _holdThresholdSeconds.toSeconds() );
-        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _doubleClickTime;
+        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : static_cast<float32>( _doubleClickSeconds.toSeconds() );
 
         state._bWasDown = state._bDown;
         state._bDown    = sample._bDown ? SW_TRUE : SW_FALSE;
@@ -103,7 +103,7 @@ namespace sw
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {
-                mapTime = _doubleClickTime;
+                mapTime = static_cast<float32>( _doubleClickSeconds.toSeconds() );
                 break;
             }
             case ActionTrigger::Pressed:
