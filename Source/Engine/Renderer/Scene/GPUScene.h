@@ -160,14 +160,14 @@ namespace sw
     inline constexpr uint32 kMaxCompactSegment = 64;
     inline constexpr uint32 kMinCompactSegment = 4;
 
-    /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 셰이더의 kSortStage* 와 같은 값이다. */
+    /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
     enum class GPUSortStageKind : uint32
     {
-        Block,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
-        Flip,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
-        Distance, ///< 블록 크기 이상의 거리 비교
-        Merge,    ///< 블록 절반부터 1 까지의 거리 비교를 블록 안에서
-        Resolve,  ///< 차례 → 칸
+        Block    = SW_SORT_STAGE_BLOCK,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
+        Flip     = SW_SORT_STAGE_FLIP,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
+        Distance = SW_SORT_STAGE_DISTANCE, ///< 블록 크기 이상의 거리 비교
+        Merge    = SW_SORT_STAGE_MERGE,    ///< 블록 절반부터 1 까지의 거리 비교를 블록 안에서
+        Resolve  = SW_SORT_STAGE_RESOLVE,  ///< 차례 → 칸
     };
 
     /** @brief 다단 정렬의 디스패치 하나입니다. */

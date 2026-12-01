@@ -24,6 +24,10 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( LightData, g_SwLights, SW_SLOT_LIGHT_SRV );
 
+// PBR 칸이 없는 표면(머티리얼 없는 배치 · 스프라이트 · 툰 · 잎 · 왜곡 · 사용자 색 · 화면)은 거친 유전체로 본다. 조명 식과 보기 모드 Roughness · Metallic 이 이 값을 받는다.
+static const float kRoughDielectricRoughness = 1.0f;
+static const float kRoughDielectricMetallic  = 0.0f;
+
 /** @brief 빛 버퍼 읽기 — 빛 구간은 g_SwLightCount, 뒤에 붙은 그림자 타일까지는 g_SwLightElementCount 가 범위다. */
 struct LightBuffer
 {

@@ -368,7 +368,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateVisibleInstance", "Failed to create the visible instance buffer (%# slots over %# cull slots)", visibleCount, _cullLayout._slotCount );
         // 가시 목록 항목은 아래 24비트가 인스턴스 번호(칸)다(다음 3비트는 LOD 단계, 위쪽 5비트는 크로스페이드 코드 — instance_data.hlsli `kVisibleEntryIDMask`).
         // 투명 정렬 배치는 컬링이 차례를 적었다가 정렬이 칸으로 바꾼다 — 차례도 같은 칸에 든다.
-        SW_ASSERT( MathUtil::max( slotCount, orderCount ) <= 0x00FFFFFFu );
+        SW_ASSERT( MathUtil::max( slotCount, orderCount ) <= SW_VISIBLE_ENTRY_ID_MASK );
         ensureLODStateBuffers( pDevice, slotCount );
     }
 

@@ -609,5 +609,27 @@
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
 #define SW_GPU_SORT_GROUP_ELEMENTS 512
 #define SW_GPU_SORT_GROUP_THREADS  256
+// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 g_SortStage · C++ GPUSortStageKind).
+#define SW_SORT_STAGE_BLOCK    0u
+#define SW_SORT_STAGE_FLIP     1u
+#define SW_SORT_STAGE_DISTANCE 2u
+#define SW_SORT_STAGE_MERGE    3u
+#define SW_SORT_STAGE_RESOLVE  4u
+// 가시 목록 항목의 아래 24 비트가 인스턴스 번호다(instance_data.hlsli kVisibleEntryIDMask · C++ GPUScene 의 칸 수 상한).
+#define SW_VISIBLE_ENTRY_ID_MASK 0x00FFFFFFu
+// 황금각(라디안). 보겔 원판 · 구면 피보나치 표본이 이 각으로 돈다(common.hlsli kGoldenAngle · C++ RealtimeProbeUpdater 의 하늘 투영).
+#define SW_GOLDEN_ANGLE 2.39996323f
+// HZB 밉 수 상한, 깊이 한 축 2^16 px 까지 1 x 1 에 닿는다(hzb.hlsli HZB::computeMipOffset · C++ HZBLayout).
+#define SW_HZB_MAX_MIP_COUNT 16u
+// 지형 레이어 규칙 띠의 페이드 폭 하한. 0 으로 나누지 않게 한다(material_functions.hlsli · C++ TerrainLayerRule).
+#define SW_TERRAIN_RULE_MIN_FADE 1.0e-4f
+// SDR 화면이 신호를 보이는 감마(display_encode.hlsli · C++ FrameDisplayEncode 의 UI 휘도 역변환).
+#define SW_DISPLAY_SIGNAL_GAMMA 2.2f
+// 메시 모디파이어 GPU 프로그램(mesh_modifier.hlsli · C++ MeshModifier · MeshModifierGPUProgram). 기록 하나의 고정 float4 수, 텍스처 입력 격자 한 변 텍셀 수(4 의 배수),
+// 스플라인 입력의 표본 구간 수(표본은 하나 더, 하나에 float4 셋), 곡선 매개변수의 표본 수(4 의 배수).
+#define SW_MODIFIER_RECORD_FLOAT4      17
+#define SW_MODIFIER_TEXTURE_RESOLUTION 64
+#define SW_MODIFIER_PATH_SEGMENTS      128
+#define SW_MODIFIER_CURVE_SAMPLES      32
 
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

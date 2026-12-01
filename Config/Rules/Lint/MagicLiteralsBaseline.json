@@ -474,7 +474,7 @@
     "Source/Engine/Renderer/Lighting/RealtimeProbeUpdater.cpp": {"float": 1},
     "Source/Engine/Renderer/Scene/GPUMeshBatchBinding.h": {"integer": 1},
     "Source/Engine/Renderer/Scene/GPUMeshMorphPool.h": {"integer": 1},
-    "Source/Engine/Renderer/Scene/GPUScene.cpp": {"integer": 2, "hex": 1},
+    "Source/Engine/Renderer/Scene/GPUScene.cpp": {"integer": 2},
     "Source/Engine/Renderer/Scene/GPUSceneBuilder.cpp": {"minus-one": 1},
     "Source/Engine/Renderer/Scene/GPUSceneSnapshot.h": {"integer": 1},
     "Source/Engine/Renderer/Scene/GPUVertexAnimationPool.cpp": {"integer": 1},
