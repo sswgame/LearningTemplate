@@ -93,6 +93,11 @@ namespace sw
         SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
     }
 
+    uint64 ControlSystem::computeStateHash( const GameObjectManager& manager )
+    {
+        return SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
+    }
+
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
     {
         const ComponentRegistry& registry = manager.getComponentRegistry();
@@ -169,9 +174,9 @@ namespace sw
 
     bool ControlSystem::attachReplayRecorder( ReplayRecorder& recorder )
     {
-        if ( recorder.getStartTick() != _tick )
+        if ( recorder.getAttachTick() != _tick )
         {
-            SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderTickMismatch", "Replay recording: the recorder starts at tick %# but the control system stands at tick %# - not attached", recorder.getStartTick(), _tick );
+            SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderTickMismatch", "Replay recording: the recorder continues at tick %# but the control system stands at tick %# - not attached", recorder.getAttachTick(), _tick );
             return false;
         }
         if ( recorder._pControlSystem != nullptr && recorder._pControlSystem != this )
@@ -190,6 +195,7 @@ namespace sw
     {
         if ( _pReplayRecorder == nullptr )
             return;
+        _pReplayRecorder->_attachTick     = _tick; // 덩이는 이 틱부터 이어진다. 다시 붙는 시스템은 이 틱에 서 있어야 한다
         _pReplayRecorder->_pControlSystem = nullptr;
         _pReplayRecorder                  = nullptr;
     }
