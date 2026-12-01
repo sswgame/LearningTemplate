@@ -2,6 +2,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/DynamicBitset.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -1545,6 +1546,35 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
     float64                    arrComponent[sw::PropertyInfo::kMaxRangeComponentCount]{};
     SW_REQUIRE_EQUAL( uint32( 1 ), uint32( time.readRangeComponents( sw::ReflectBuiltinOf<sw::UnixMilliseconds>::kIndex, &openAt, arrComponent ) ) );
     SW_EXPECT_EQUAL( 1700000000123.0, arrComponent[0] );
+}
+
+/**
+ * @brief [ReflectionTypeInfoTest] MaxCount 는 길이를 세는 칸(글 · DynamicBitset · 컨테이너)에만 붙는다. 수 · 이름 칸에 적으면 등록이 멈추는 판정이 false 다
+ * @details 상한을 적지 않은 칸은 형식과 상관없이 true 다(음성 대조). 글 길이는 바이트 수, DynamicBitset 은 비트 수다.
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
+{
+    const auto makeCounted = []( const utf8* pTypeName, const uint32 maxCount )
+    {
+        sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
+        prop._metadata.edit()._maxCount = maxCount;
+        return prop;
+    };
+    SW_EXPECT_TRUE( makeCounted( "string", 4 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_TRUE( makeCounted( "DynamicBitset", 4 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_FALSE( makeCounted( "hashed_string", 4 ).isDeclaredMaxCountReadable() );
+    SW_EXPECT_TRUE( makeCounted( "int32", 0 ).isDeclaredMaxCountReadable() );
+
+    const sw::string text( "abcde" );
+    size_t           length = 0;
+    SW_REQUIRE_TRUE( makeCounted( "string", 4 ).readMaxCountLength( &text, length ) );
+    SW_EXPECT_EQUAL( size_t( 5 ), length );
+    const sw::DynamicBitset bits( 9u );
+    SW_REQUIRE_TRUE( makeCounted( "DynamicBitset", 4 ).readMaxCountLength( &bits, length ) );
+    SW_EXPECT_EQUAL( size_t( 9 ), length );
+    const int32 number = 3;
+    SW_EXPECT_FALSE( makeCounted( "int32", 4 ).readMaxCountLength( &number, length ) );
 }
 
 /**

@@ -64,6 +64,19 @@ namespace sw
             }
 
             /**
+             * @brief `MaxCount` 를 적은 칸의 길이가 그 상한 안인지입니다. 적지 않은 칸은 true 입니다.
+             * @details 길이 읽기는 `PropertyInfo::readMaxCountLength` 하나다(레이아웃 스키마의 길이와 같은 수). 셀 수 없는 칸에 적은 상한은 등록이 멈추므로 여기까지 오지 않는다.
+             *          넘는 값은 잘라 받지 않고 읽기를 거절한다.
+             */
+            static bool isLengthWithinMaxCount( const PropertyInfo& prop, const void* pValue, size_t& outLength )
+            {
+                outLength = 0;
+                if ( prop._metadata->_maxCount == 0 || prop.readMaxCountLength( pValue, outLength ) == false )
+                    return true;
+                return outLength <= prop._metadata->_maxCount;
+            }
+
+            /**
              * @brief `collectRangeErrors` 와 같은 칸을 같은 규칙으로 보되 글을 만들지 않고 첫 위반에서 멈춥니다. 읽기마다 도는 빠른 길입니다.
              * @details 범위를 선언하지 않은 숫자 칸은 값을 읽지 않습니다. 위반이 있을 때만 `collectRangeErrors` 가 경로가 붙은 글을 만듭니다.
              *          범위는 저장 목적과 관계없이 모든 칸을 본다 — 중첩 타입 판정(`findNestedObjectType`)에 내장 핸들러 표만 쓰므로 저작 목적의 기본 문맥을 쓴다.
@@ -78,6 +91,9 @@ namespace sw
                     if ( bSkipProperty )
                         continue;
                     const void* const pValue = prop.getRawPtr( pInstance );
+                    size_t            length = 0;
+                    if ( isLengthWithinMaxCount( prop, pValue, length ) == false )
+                        return false;
                     if ( prop._bIsContainer == SW_TRUE )
                     {
                         const bool bNestedContainer = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
@@ -208,6 +224,13 @@ namespace sw
         // 소프트 읽기가 읽기 전 값으로 되돌린 칸은 파일 값이 아니다 — orphan 이 이미 알렸다.
         if ( pListRestored != nullptr && VectorUtil::contains( *pListRestored, RestoredPropertyValue{ pValue, &prop } ) )
             return;
+        size_t length = 0;
+        if ( Internal::isLengthWithinMaxCount( prop, pValue, length ) == false )
+        {
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( "%# has %# entries, more than MaxCount %#", path, length, prop._metadata->_maxCount );
+            outListError.push_back( string( textBuilder.view() ) );
+        }
         if ( prop._bIsContainer == SW_TRUE )
         {
             // 시퀀스 원소만 본다. 맵과 중첩 컨테이너는 원소 경로를 하나로 정할 수 없어 보지 않는다.

@@ -1112,3 +1112,38 @@ SW_TEST_CASE( ValueSerializerTest, RangeChecksTimePointTicksAndVectorComponents 
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &wideOffset } ) );
 }
+
+/**
+ * @brief [ValueSerializerTest] MaxCount 는 레이아웃 스키마 밖 읽기(JSON · 읽기 공통 끝)에서도 지켜진다. 상한과 같은 길이는 지나가고(음성 대조), 한 글자 · 한 원소만 넘어도 자르지 않고 거절한다.
+ * @details 샘플은 상한 없는 목록 칸이 있어 레이아웃 스키마 적격이 아니다 — 스키마 길이 검사(`LayoutFieldCodec::readCount`)를 거치지 않는 칸이다.
+ */
+SW_TEST_CASE( ValueSerializerTest, MaxCountRejectsLongerValuesOnRead )
+{
+    const TypeInfo& countedType = *SerializerSampleCounted::StaticType();
+
+    SerializerSampleCounted fits;
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fits, countedType, R"({"_name":"abcd","_listValue":[1,2],"_listFree":[1,2,3,4,5]})" ).isRead() );
+    SW_EXPECT_EQUAL( string( "abcd" ), fits._name );
+    SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( countedType, ObjectAddress{ &fits } ) );
+
+    SerializerSampleCounted longName = fits;
+    longName._name                   = "abcde";
+    vector<string> listError;
+    PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longName }, string(), listError, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
+    SW_EXPECT_TRUE( listError[0].find( "_name has 5 entries, more than MaxCount 4" ) != string::npos );
+
+    SerializerSampleCounted longList = fits;
+    longList._listValue.push_back( 3 );
+    listError.clear();
+    PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longList }, string(), listError, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
+    SW_EXPECT_TRUE( listError[0].find( "_listValue has 3 entries" ) != string::npos );
+
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( PropertyConstraints::areValuesWithinDeclaredRanges( countedType, ObjectAddress{ &longList } ) );
+    SerializerSampleCounted fromLongName;
+    SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongName, countedType, R"({"_name":"abcde"})" ).isRead() );
+    SerializerSampleCounted fromLongList;
+    SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongList, countedType, R"({"_listValue":[1,2,3]})" ).isRead() );
+}

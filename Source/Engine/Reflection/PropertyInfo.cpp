@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/DynamicBitset.h"
 #include "Core/Container/pair.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
@@ -75,6 +76,23 @@ namespace sw
             const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
             const bool           bDuration    = prop._bIsContainer == SW_TRUE ? prop._elementTypeName == durationName : prop._typeName == durationName;
             return bDuration ? Duration::findKeyUnitNanoseconds( prop._name.view() ) : 0;
+        }
+
+        /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 길이를 세는 형식(string · DynamicBitset)이면 그 형식, 아니면 None 입니다. */
+        enum class MaxCountTextKind : uint8
+        {
+            None,
+            String,
+            Bitset,
+        };
+
+        MaxCountTextKind findMaxCountTextKind( const hashed_string& typeName )
+        {
+            // 형식 이름은 파서가 정규화해 싣는다(`sw::` 없음). DynamicBitset 은 원소 주소가 없어 컨테이너 래퍼가 아닌 글 핸들러로 읽힌다.
+            static const hashed_string kBitsetTypeName( "DynamicBitset" );
+            if ( ReflectBuiltinInfo::findBuiltinIndex( typeName ) == ReflectBuiltinIndex::kstring )
+                return MaxCountTextKind::String;
+            return typeName == kBitsetTypeName ? MaxCountTextKind::Bitset : MaxCountTextKind::None;
         }
     } // namespace
 } // namespace sw
@@ -206,6 +224,42 @@ namespace sw
         const bool bNestedContainer = _nestedContainer != nullptr && _nestedContainer->_elementNested != nullptr;
         const bool bSequence        = _containerWrapper != nullptr && _containerWrapper->asSequence() != nullptr && bNestedContainer == false;
         return bSequence && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _elementTypeName ) ) != 0;
+    }
+
+    bool PropertyInfo::readMaxCountLength( const void* pValue, size_t& outLength ) const
+    {
+        if ( pValue == nullptr || _bIsBitField == SW_TRUE || hasValueAccessor() )
+            return false;
+        if ( _bIsContainer == SW_TRUE )
+        {
+            if ( _containerWrapper == nullptr )
+                return false;
+            outLength = _containerWrapper->getSize( pValue );
+            return true;
+        }
+        switch ( findMaxCountTextKind( _typeName ) )
+        {
+            case MaxCountTextKind::String:
+                outLength = static_cast<const string*>( pValue )->size();
+                return true;
+            case MaxCountTextKind::Bitset:
+                outLength = static_cast<const DynamicBitset*>( pValue )->size();
+                return true;
+            case MaxCountTextKind::None:
+                break;
+        }
+        return false;
+    }
+
+    bool PropertyInfo::isDeclaredMaxCountReadable() const
+    {
+        if ( _metadata->_maxCount == 0 )
+            return true;
+        if ( _bIsBitField == SW_TRUE || hasValueAccessor() )
+            return false;
+        if ( _bIsContainer == SW_TRUE )
+            return _containerWrapper != nullptr;
+        return findMaxCountTextKind( _typeName ) != MaxCountTextKind::None;
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, SetBitFunction pSetBit )

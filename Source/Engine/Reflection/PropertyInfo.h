@@ -359,6 +359,13 @@ namespace sw
          *          형식 이름은 파서가 정규화해 싣으므로 레지스트리 없이 내장 표로 찾는다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다.
          */
         [[nodiscard]] bool isDeclaredRangeReadable() const;
+        /**
+         * @brief `MaxCount` 가 세는 길이를 값 주소 @p pValue 에서 읽습니다. 컨테이너는 원소 수, string 은 바이트 수, DynamicBitset 은 비트 수입니다.
+         * @details 레이아웃 스키마가 쓰고 읽는 길이(`LayoutFieldCodec::writeCount`)와 같은 수다. 비트필드 · 접근자 칸이나 그 밖의 형식이면 false 입니다.
+         */
+        [[nodiscard]] bool readMaxCountLength( const void* pValue, size_t& outLength ) const;
+        /** @brief `MaxCount` 를 적은 칸이면 그 길이를 셀 수 있는지입니다. 적지 않은 칸은 true 입니다. 등록(`TypeRegistry::registerClass`)이 false 인 칸에서 멈춘다. */
+        [[nodiscard]] bool isDeclaredMaxCountReadable() const;
 
         /**
          * @brief 객체 안 오프셋입니다. 비트필드는 그 비트가 든 바이트 번호입니다. 레이아웃 확인 · 덤프에만 씁니다.

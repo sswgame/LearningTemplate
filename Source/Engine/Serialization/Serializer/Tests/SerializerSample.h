@@ -164,4 +164,20 @@ namespace sw
         PROPERTY( Min = 0 )
         vector<UnixMilliseconds> _listOpenAt;
     };
+
+    /** @brief 길이 상한(`MaxCount`)이 있는 글 · 목록 칸 샘플입니다(`ValueSerializerTest.MaxCountRejectsLongerValuesOnRead`). */
+    REFLECT()
+    struct SerializerSampleCounted
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = 4 )
+        string _name;
+
+        PROPERTY( MaxCount = 2 )
+        vector<int32> _listValue;
+
+        PROPERTY()
+        vector<int32> _listFree;
+    };
 } // namespace sw

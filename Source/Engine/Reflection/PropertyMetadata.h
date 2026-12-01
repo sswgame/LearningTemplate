@@ -123,7 +123,8 @@ namespace sw
         float32                       _maxRange;
         /**
          * @brief 문자열 · 컨테이너 최대 길이입니다(`PROPERTY( MaxCount = 32 )`, `MaxCount = kMaxSlotCount`). 적지 않았으면 0 입니다.
-         * @details 레이아웃 스키마가 쓰기와 읽기에서 지키는 상한과 같은 값입니다. 상수 이름으로 적으면 생성기가 그 상수의 값을 넣으므로
+         * @details 레이아웃 스키마가 쓰기와 읽기에서 지키는 상한과 같은 값이고, JSON · XML · 이진 읽기는 읽기 공통 끝(`PropertyConstraints::isReadAccepted`)이 넘는 길이를 거절한다.
+         *          세는 길이는 `PropertyInfo::readMaxCountLength` 이다. 상수 이름으로 적으면 생성기가 그 상수의 값을 넣으므로
          *          상한을 C++ 상수와 애노테이션 두 곳에 숫자로 적지 않습니다.
          */
         uint32 _maxCount;
