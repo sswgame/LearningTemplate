@@ -35,8 +35,8 @@ namespace sw
                         return left._ratingDistance < right._ratingDistance;
                     const MatchTicket& leftTicket  = ( *_pListTicket )[static_cast<size_t>( left._ticketIndex )];
                     const MatchTicket& rightTicket = ( *_pListTicket )[static_cast<size_t>( right._ticketIndex )];
-                    if ( leftTicket._enqueuedMs != rightTicket._enqueuedMs )
-                        return leftTicket._enqueuedMs < rightTicket._enqueuedMs;
+                    if ( leftTicket._enqueued != rightTicket._enqueued )
+                        return leftTicket._enqueued < rightTicket._enqueued;
                     return leftTicket._ticketID < rightTicket._ticketID;
                 }
             };
@@ -46,8 +46,8 @@ namespace sw
             {
                 bool operator()( const MatchTicket& left, const MatchTicket& right ) const
                 {
-                    if ( left._enqueuedMs != right._enqueuedMs )
-                        return left._enqueuedMs < right._enqueuedMs;
+                    if ( left._enqueued != right._enqueued )
+                        return left._enqueued < right._enqueued;
                     return left._ticketID < right._ticketID;
                 }
             };
@@ -90,9 +90,9 @@ namespace sw
         return true;
     }
 
-    int32 MatchMaker::computeRatingWindow( const MatchTicket& ticket, int64 nowMs ) const
+    int32 MatchMaker::computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds nowMs ) const
     {
-        const int64 waitedSeconds = MathUtil::max<int64>( 0, nowMs - ticket._enqueuedMs ) / constant::time::kMillisecondsPerSecond;
+        const int64 waitedSeconds = MathUtil::max<int64>( 0, nowMs - ticket._enqueued ) / constant::time::kMillisecondsPerSecond;
         const int64 window        = static_cast<int64>( _definition._baseRatingWindow ) + waitedSeconds * _definition._ratingWindowPerSecond;
         return static_cast<int32>( MathUtil::min<int64>( window, _definition._maxRatingWindow ) );
     }
@@ -126,7 +126,7 @@ namespace sw
         return MatchmakingResult::Ok;
     }
 
-    void MatchMaker::processBackfills( int64 nowMs, vector<MatchBackfilled>& outListBackfilled )
+    void MatchMaker::processBackfills( UnixMilliseconds nowMs, vector<MatchBackfilled>& outListBackfilled )
     {
         VectorUtil::sort<SortStability::Stable>( _listTicket, MatchMakerInternal::AgeOrder{} );
         for ( size_t backfillIndex = 0; backfillIndex < _listBackfill.size(); )
@@ -137,7 +137,7 @@ namespace sw
                 const MatchTicket& ticket       = _listTicket[ticketIndex];
                 const int32        memberCount  = static_cast<int32>( ticket._listMember.size() );
                 const int32        ratingGap    = std::abs( ticket.computeAverageRating() - request._averageRating );
-                const bool         bRegionRelax = nowMs - ticket._enqueuedMs >= _definition._regionRelaxMs;
+                const bool         bRegionRelax = nowMs - ticket._enqueued >= _definition._regionRelaxMs;
                 const bool         bRegionOk    = bRegionRelax || ticket._region == request._region;
                 int32              team         = constant::invalid_index::kInt32;
                 for ( size_t teamIndex = 0; teamIndex < request._listOpenSlot.size() && team < 0; ++teamIndex )
@@ -160,7 +160,7 @@ namespace sw
             {
                 bFull = bFull && openSlot == 0;
             }
-            const bool bExpired = nowMs - request._requestedMs >= _definition._maxWaitMs;
+            const bool bExpired = nowMs - request._requested >= _definition._maxWaitMs;
             if ( bFull || bExpired )
                 _listBackfill.erase( _listBackfill.begin() + static_cast<ptrdiff_t>( backfillIndex ) );
             else
@@ -196,14 +196,14 @@ namespace sw
         return VectorUtil::containsBy<&MatchTicket::_ticketID>( _listTicket, ticketID );
     }
 
-    void MatchMaker::process( int64 nowMs, vector<MatchFormed>& outListMatch, vector<MatchTicket>& outListTimedOut )
+    void MatchMaker::process( UnixMilliseconds nowMs, vector<MatchFormed>& outListMatch, vector<MatchTicket>& outListTimedOut )
     {
         // 1) 시한을 넘긴 티켓을 넣은 순서대로 돌려준다.
         vector<MatchTicket> listWaiting;
         listWaiting.reserve( _listTicket.size() );
         for ( MatchTicket& ticket : _listTicket )
         {
-            if ( nowMs - ticket._enqueuedMs > _definition._maxWaitMs )
+            if ( nowMs - ticket._enqueued > _definition._maxWaitMs )
                 outListTimedOut.push_back( std::move( ticket ) );
             else
                 listWaiting.push_back( std::move( ticket ) );
@@ -234,12 +234,12 @@ namespace sw
         _listTicket.swap( listRemaining );
     }
 
-    bool MatchMaker::tryFormMatch( int32 anchorIndex, int64 nowMs, vector<uint8>& inoutListUsed, MatchFormed& outMatch ) const
+    bool MatchMaker::tryFormMatch( int32 anchorIndex, UnixMilliseconds nowMs, vector<uint8>& inoutListUsed, MatchFormed& outMatch ) const
     {
         const MatchTicket& anchor       = _listTicket[static_cast<size_t>( anchorIndex )];
         const int32        anchorRating = anchor.computeAverageRating();
         const int32        anchorWindow = computeRatingWindow( anchor, nowMs );
-        const bool         bAnchorRelax = nowMs - anchor._enqueuedMs >= _definition._regionRelaxMs;
+        const bool         bAnchorRelax = nowMs - anchor._enqueued >= _definition._regionRelaxMs;
         const int32        totalSlots   = _definition._teamCount * _definition._teamSize;
 
         vector<MatchMakerInternal::Candidate> listCandidate;
@@ -251,7 +251,7 @@ namespace sw
             const int32        distance = std::abs( ticket.computeAverageRating() - anchorRating );
             if ( distance > MathUtil::max( anchorWindow, computeRatingWindow( ticket, nowMs ) ) )
                 continue;
-            const bool bRelax = bAnchorRelax || nowMs - ticket._enqueuedMs >= _definition._regionRelaxMs;
+            const bool bRelax = bAnchorRelax || nowMs - ticket._enqueued >= _definition._regionRelaxMs;
             if ( bRelax == false && ticket._region != anchor._region )
                 continue;
             listCandidate.push_back( MatchMakerInternal::Candidate{ index, distance } );

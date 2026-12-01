@@ -96,22 +96,22 @@ namespace sw
         void push( OnlineServiceHost& host, AccountID accountID, uint16 kind, const TBody& message );
 
     private:
-        vector<PartyLobbyCompletion>        _listPartyCompletionScratch;
-        vector<PartyLobbyNotification>      _listPartyNotificationScratch;
-        vector<LobbyStartRequest>           _listLobbyStartScratch;
-        vector<uint64>                      _listBrokenTicketScratch;
-        vector<MatchQueueCompletion>        _listQueueCompletionScratch;
-        vector<MatchQueueNotification>      _listQueueNotificationScratch;
-        vector<MatchQueueTopicChange>       _listTopicChangeScratch;
-        unordered_map<string, Subscription> _mapTopicSubscription; ///< 버스 주제 → 그 구독(배정 주제와 큐가 고른 주제). 서버가 한 대면 비어 있다
-        PartyLobbyLogic*                    _pPartyLobby;
-        MatchQueueLogic*                    _pQueue;
-        MatchServerAgent*                   _pAgent;
-        unordered_map<AccountID, int64>     _mapAccountToGraceEnd; ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다
-        AccountPresenceTracker              _presenceFinds;        ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
-        IGroupChannelMembership*            _pGroupChannels;
-        OnlineServiceHost*                  _pHost; ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
-        UnixMilliseconds                    _nowMs;
-        int64                               _reconnectGraceMs;
+        vector<PartyLobbyCompletion>               _listPartyCompletionScratch;
+        vector<PartyLobbyNotification>             _listPartyNotificationScratch;
+        vector<LobbyStartRequest>                  _listLobbyStartScratch;
+        vector<uint64>                             _listBrokenTicketScratch;
+        vector<MatchQueueCompletion>               _listQueueCompletionScratch;
+        vector<MatchQueueNotification>             _listQueueNotificationScratch;
+        vector<MatchQueueTopicChange>              _listTopicChangeScratch;
+        unordered_map<string, Subscription>        _mapTopicSubscription; ///< 버스 주제 → 그 구독(배정 주제와 큐가 고른 주제). 서버가 한 대면 비어 있다
+        PartyLobbyLogic*                           _pPartyLobby;
+        MatchQueueLogic*                           _pQueue;
+        MatchServerAgent*                          _pAgent;
+        unordered_map<AccountID, UnixMilliseconds> _mapAccountToGraceEnd; ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다
+        AccountPresenceTracker                     _presenceFinds;        ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
+        IGroupChannelMembership*                   _pGroupChannels;
+        OnlineServiceHost*                         _pHost; ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
+        UnixMilliseconds                           _nowMs;
+        int64                                      _reconnectGraceMs;
     };
 } // namespace sw

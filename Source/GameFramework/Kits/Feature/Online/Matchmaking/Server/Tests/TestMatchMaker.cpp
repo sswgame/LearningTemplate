@@ -30,9 +30,9 @@ namespace
     MatchTicket makeTicket( uint64 ticketID, int32 rating, const utf8* pRegion, int64 enqueuedMs, int32 memberCount = 1 )
     {
         MatchTicket ticket;
-        ticket._ticketID   = ticketID;
-        ticket._region     = pRegion;
-        ticket._enqueuedMs = enqueuedMs;
+        ticket._ticketID = ticketID;
+        ticket._region   = pRegion;
+        ticket._enqueued = UnixMilliseconds{ enqueuedMs };
         for ( int32 index = 0; index < memberCount; ++index )
             ticket._listMember.push_back( MatchMember{ ticketID * 10 + static_cast<uint64>( index ), rating } );
         return ticket;
@@ -51,10 +51,10 @@ SW_TEST_CASE( MatchMakerTest, RatingWindowWidensPerSecondAndStopsAtTheCap )
 {
     const MatchMaker  maker  = makeMaker( 2, 1 );
     const MatchTicket ticket = makeTicket( 1, 1500, "eu", 0 );
-    SW_EXPECT_EQUAL( 100, maker.computeRatingWindow( ticket, 0 ) );
-    SW_EXPECT_EQUAL( 100, maker.computeRatingWindow( ticket, 999 ) );
-    SW_EXPECT_EQUAL( 200, maker.computeRatingWindow( ticket, 4000 ) );
-    SW_EXPECT_EQUAL( 300, maker.computeRatingWindow( ticket, 1000000 ) );
+    SW_EXPECT_EQUAL( 100, maker.computeRatingWindow( ticket, UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_EQUAL( 100, maker.computeRatingWindow( ticket, UnixMilliseconds{ 999 } ) );
+    SW_EXPECT_EQUAL( 200, maker.computeRatingWindow( ticket, UnixMilliseconds{ 4000 } ) );
+    SW_EXPECT_EQUAL( 300, maker.computeRatingWindow( ticket, UnixMilliseconds{ 1000000 } ) );
 }
 
 /** @brief [MatchMakerTest] 창 안의 두 티켓은 한 경기로 묶이고, 창 밖의 티켓은 남는다 — 기다리면 창이 넓어져 묶인다 */
@@ -67,7 +67,7 @@ SW_TEST_CASE( MatchMakerTest, TicketsWithinTheWindowFormAMatch )
 
     vector<MatchFormed> listMatch;
     vector<MatchTicket> listTimedOut;
-    maker.process( 0, listMatch, listTimedOut );
+    maker.process( UnixMilliseconds{ 0 }, listMatch, listTimedOut );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
     SW_EXPECT_EQUAL( size_t( 2 ), listMatch[0]._listTeam.size() );
     SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region );
@@ -86,9 +86,9 @@ SW_TEST_CASE( MatchMakerTest, RegionsStayApartUntilTheRelaxTime )
 
     vector<MatchFormed> listMatch;
     vector<MatchTicket> listTimedOut;
-    maker.process( 5000, listMatch, listTimedOut );
+    maker.process( UnixMilliseconds{ 5000 }, listMatch, listTimedOut );
     SW_EXPECT_TRUE( listMatch.empty() );
-    maker.process( 10000, listMatch, listTimedOut );
+    maker.process( UnixMilliseconds{ 10000 }, listMatch, listTimedOut );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
     SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region ); // 가장 오래 기다린 티켓이 앵커다
 }
@@ -100,7 +100,7 @@ SW_TEST_CASE( MatchMakerTest, TicketsPastTheMaxWaitAreReturned )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
     vector<MatchFormed> listMatch;
     vector<MatchTicket> listTimedOut;
-    maker.process( 60001, listMatch, listTimedOut );
+    maker.process( UnixMilliseconds{ 60001 }, listMatch, listTimedOut );
     SW_EXPECT_TRUE( listMatch.empty() );
     SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
     SW_EXPECT_EQUAL( uint64( 1 ), listTimedOut[0]._ticketID );
@@ -130,7 +130,7 @@ SW_TEST_CASE( MatchMakerTest, PartiesStayTogetherAndTeamsBalance )
 
     vector<MatchFormed> listMatch;
     vector<MatchTicket> listTimedOut;
-    maker.process( 0, listMatch, listTimedOut );
+    maker.process( UnixMilliseconds{ 0 }, listMatch, listTimedOut );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
     const MatchFormed& match = listMatch[0];
     SW_REQUIRE_EQUAL( size_t( 2 ), match._listTeam.size() );
@@ -163,7 +163,7 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1510, "eu", 0 ) ) == MatchmakingResult::Ok );
 
     vector<MatchBackfilled> listBackfilled;
-    maker.processBackfills( 0, listBackfilled );
+    maker.processBackfills( UnixMilliseconds{ 0 }, listBackfilled );
     SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() );
     SW_EXPECT_EQUAL( uint64( 2 ), listBackfilled[0]._ticket._ticketID );
     SW_EXPECT_EQUAL( 0, listBackfilled[0]._team );

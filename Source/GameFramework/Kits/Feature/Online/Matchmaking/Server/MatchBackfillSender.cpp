@@ -30,7 +30,7 @@ namespace sw
         request._modeID        = slots._modeID;
         request._matchID       = slots._matchID;
         request._averageRating = slots._averageRating;
-        request._requestedMs   = nowMs.count();
+        request._requested     = nowMs;
         request._serverID      = _pDescriptor->_serverID;
         request._region        = _pDescriptor->_region;
         request._address       = _pDescriptor->_address;

@@ -187,8 +187,8 @@ namespace sw
     private:
         struct UnplacedMatch
         {
-            MatchFormed _match{};
-            int64       _formedMs{ 0 };
+            MatchFormed      _match{};
+            UnixMilliseconds _formed{};
         };
 
         struct ModeState
@@ -196,7 +196,7 @@ namespace sw
             MatchMaker                        _maker{};
             unique_ptr<ServerDirectoryReader> _reader{};
             vector<UnplacedMatch>             _listUnplaced{}; ///< 배정할 서버가 없어 기다리는 경기이다
-            int64                             _leaseAttemptMs{ 0 };
+            UnixMilliseconds                  _leaseAttempt{};
             uint8                             _bAuthority{ SW_FALSE };
             uint8                             _bLeaseAttempted{ SW_FALSE };
             uint8                             _bLeasePending{ SW_FALSE }; ///< 임대 요청의 답을 기다린다
@@ -208,8 +208,8 @@ namespace sw
             string            _modeID{};
             uint64            _ticketID{ 0 };
             uint64            _partyID{ 0 };
-            int64             _deadlineMs{ 0 };
-            int64             _cancelDeadlineMs{ 0 }; ///< 빠지기를 보낸 뒤 권한 서버의 답을 기다리는 시한(0 이면 빠지는 중이 아니다)
+            UnixMilliseconds  _deadline{};
+            UnixMilliseconds  _cancelDeadline{};      ///< 빠지기를 보낸 뒤 권한 서버의 답을 기다리는 시한(0 이면 빠지는 중이 아니다)
             vector<uint64>    _listLeaveRequestTag{}; ///< 이 티켓을 뺀 `leaveQueue` 요청들이다(파티원마다 낼 수 있다). 끝날 때(Cancelled · Found · Timeout) 모두 답한다
         };
 
@@ -226,7 +226,7 @@ namespace sw
             string           _region{};
             AccountID        _accountID{ kInvalidAccountID };
             uint64           _requestTag{ 0 };
-            UnixMilliseconds _nowMs{ 0 };
+            UnixMilliseconds _now{};
         };
 
         /** @brief 파티 찾기를 기다리는 빠지기입니다. 이 서버에 티켓이 없는 계정의 파티 기록 티켓을 풀려고 읽습니다. */
@@ -276,7 +276,7 @@ namespace sw
             string                  _recordName{};  ///< 경기 id 16진이다. 백필은 뒤에 `.<티켓 id 16진>` 이 붙는다
             uint64                  _serverID{ 0 }; ///< 배정한 게임 서버이다
             uint64                  _lobbyID{ 0 };  ///< 로비 경기이면 쓰기가 질 때 로비를 다시 연다. 0 이면 로비가 아니다
-            int64                   _expiresMs{ 0 };
+            UnixMilliseconds        _expires{};
         };
 
         /** @brief 티켓과 경기(모드 · 로비 모두)의 새 id 입니다. 위 32 비트가 이 서버, 아래가 순번 하나라 모드 · 로비끼리, 재시작 앞뒤로 겹치지 않는다(명단 기록의 이름이 경기 id 다). */
@@ -342,7 +342,7 @@ namespace sw
         MatchQueueDependencies                   _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                      _lookupTagAllocator;
-        int64                                    _nowMs;    ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
+        UnixMilliseconds                         _now;      ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
         uint32                                   _sequence; ///< `allocateID` 의 순번이다
     };
 } // namespace sw

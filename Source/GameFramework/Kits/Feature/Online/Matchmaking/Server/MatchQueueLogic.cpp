@@ -43,7 +43,7 @@ namespace sw
         , _topicBuffer{}
         , _dependencies{}
         , _lookupTagAllocator{}
-        , _nowMs{ 0 }
+        , _now{}
         , _sequence{ 0 }
     {
     }
@@ -115,7 +115,7 @@ namespace sw
             return;
         }
         const int64 ttlMs        = pMode->_matchTimeLimitMs;
-        placement._expiresMs     = placement._match._placedMs + ttlMs;
+        placement._expires       = placement._match._placed + ttlMs;
         const CacheRequest write = CacheRequest::makeSet( makeMatchRecordKey( placement._serverID, placement._recordName ), std::move( value ), ttlMs );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply ) mutable
         {
@@ -129,7 +129,7 @@ namespace sw
     void MatchQueueLogic::listMatchRecord( PendingPlacement placement )
     {
         // 목록에 올라야 게임 서버가 기록을 찾는다. 목록 쓰기의 답까지 본 뒤에 Found 를 낸다
-        const CacheRequest write = CacheRequest::makeScoreSet( makeMatchListKey( placement._serverID ), placement._recordName, placement._expiresMs );
+        const CacheRequest write = CacheRequest::makeScoreSet( makeMatchListKey( placement._serverID ), placement._recordName, placement._expires.count() );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply )
         {
             if ( reply._result == CacheResult::Ok )
@@ -310,14 +310,14 @@ namespace sw
                 placeMatches( state, nowMs );
         }
         updateRatingWaits( nowMs );
-        _nowMs = nowMs.count();
+        _now = nowMs;
         // 이 서버가 낸 티켓의 시한이다. 권한이 넘어가서 티켓을 잃었으면 결과가 오지 않는다. 빠지기의 확인 답이 시한 안에 오지 않으면(권한 서버가 없다) 빠진 것으로 끝낸다
         vector<pair<uint64, MatchQueueResult>> listExpired;
         for ( const auto& [ticketID, ticket] : _mapLocalTicket )
         {
-            if ( nowMs.count() > ticket._deadlineMs )
+            if ( nowMs > ticket._deadline )
                 listExpired.push_back( make_pair( ticketID, MatchQueueResult::Timeout ) );
-            else if ( ticket._cancelDeadlineMs != 0 && nowMs.count() > ticket._cancelDeadlineMs )
+            else if ( ticket._cancelDeadline != UnixMilliseconds{} && nowMs > ticket._cancelDeadline )
                 listExpired.push_back( make_pair( ticketID, MatchQueueResult::Cancelled ) );
         }
         for ( const auto& [ticketID, result] : listExpired )
@@ -334,13 +334,13 @@ namespace sw
     {
         if ( state._bLeasePending != SW_FALSE )
             return; // 응답을 기다린다
-        if ( state._bLeaseAttempted != SW_FALSE && nowMs.count() - state._leaseAttemptMs < _dependencies._policy._leaseRenewMs )
+        if ( state._bLeaseAttempted != SW_FALSE && nowMs - state._leaseAttempt < _dependencies._policy._leaseRenewMs )
             return;
         const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );
         const CacheRequest request   = state._bAuthority != SW_FALSE
                                          ? CacheRequest::makeCompareAndSet( makeLeaseKey( modeID ), selfValue, selfValue, _dependencies._policy._leaseTTLMs )
                                          : CacheRequest::makeSet( makeLeaseKey( modeID ), selfValue, _dependencies._policy._leaseTTLMs, CacheCondition::IfAbsent );
-        state._leaseAttemptMs        = nowMs.count();
+        state._leaseAttempt          = nowMs;
         state._bLeaseAttempted       = SW_TRUE;
         state._bLeasePending         = SW_TRUE;
         _dependencies._pRouter->submit( request, _replyOwner, [this, modeID]( const CacheReply& reply )
@@ -393,7 +393,7 @@ namespace sw
         join._modeID     = string( modeID );
         join._region     = string( region );
         join._requestTag = requestTag;
-        join._nowMs      = nowMs;
+        join._now        = nowMs;
         if ( _dependencies._pPartyLobby == nullptr )
         {
             prepareTicket( join, vector<AccountID>{ accountID }, 0 );
@@ -518,7 +518,7 @@ namespace sw
             {
                 bLoaded = bLoaded && ( pMode == nullptr || isRatingLoaded( *pMode, accountID ) ); // 모르는 모드는 기다리지 않고 `submitTicket` 이 거절한다
             }
-            if ( bLoaded == false && nowMs.count() - wait._join._nowMs.count() < _dependencies._policy._ratingWaitMs )
+            if ( bLoaded == false && nowMs - wait._join._now < _dependencies._policy._ratingWaitMs )
             {
                 ++index;
                 continue;
@@ -544,7 +544,7 @@ namespace sw
         ticket._region         = join._region;
         ticket._partyID        = partyID;
         ticket._originServerID = _dependencies._serverID;
-        ticket._enqueuedMs     = join._nowMs.count();
+        ticket._enqueued       = join._now;
         for ( const AccountID accountID : listAccount )
         {
             int32 rating = 0;
@@ -601,7 +601,7 @@ namespace sw
         local._modeID      = join._modeID;
         local._ticketID    = ticket._ticketID;
         local._partyID     = ticket._partyID;
-        local._deadlineMs  = join._nowMs.count() + mode._maxWaitMs + _dependencies._policy._noServerGiveUpMs + _dependencies._policy._resultGraceMs;
+        local._deadline    = join._now + mode._maxWaitMs + _dependencies._policy._noServerGiveUpMs + _dependencies._policy._resultGraceMs;
         for ( const MatchMember& member : ticket._listMember )
         {
             local._listAccount.push_back( member._accountID );
@@ -623,14 +623,14 @@ namespace sw
     void MatchQueueLogic::placeMatches( ModeState& state, UnixMilliseconds nowMs )
     {
         vector<MatchBackfilled> listBackfilled;
-        state._maker.processBackfills( nowMs.count(), listBackfilled ); // 경기 중 빈 슬롯을 새 경기보다 먼저 채운다
+        state._maker.processBackfills( nowMs, listBackfilled ); // 경기 중 빈 슬롯을 새 경기보다 먼저 채운다
         for ( const MatchBackfilled& backfilled : listBackfilled )
         {
             deliverBackfill( backfilled, nowMs );
         }
         vector<MatchFormed> listFormed;
         vector<MatchTicket> listTimedOut;
-        state._maker.process( nowMs.count(), listFormed, listTimedOut );
+        state._maker.process( nowMs, listFormed, listTimedOut );
         for ( const MatchTicket& ticket : listTimedOut )
         {
             MatchAssignment assignment;
@@ -642,12 +642,12 @@ namespace sw
         for ( MatchFormed& match : listFormed )
         {
             match._matchID = allocateID();
-            state._listUnplaced.push_back( UnplacedMatch{ std::move( match ), nowMs.count() } );
+            state._listUnplaced.push_back( UnplacedMatch{ std::move( match ), nowMs } );
         }
         for ( size_t index = 0; index < state._listUnplaced.size(); )
         {
             const UnplacedMatch& unplaced = state._listUnplaced[index];
-            const bool           bGiveUp  = nowMs.count() - unplaced._formedMs >= _dependencies._policy._noServerGiveUpMs;
+            const bool           bGiveUp  = nowMs - unplaced._formed >= _dependencies._policy._noServerGiveUpMs;
             // 배정할 서버가 없으면 다음 틱에 다시 시도한다. 서버 목록이 바뀌기를 기다리는 것이며, 오래 기다렸으면 NoServer 로 끝낸다
             if ( placeMatch( state, unplaced._match, bGiveUp ? MatchQueueResult::NoServer : MatchQueueResult::Count, nowMs ) == false && bGiveUp == false )
             {
@@ -688,9 +688,9 @@ namespace sw
         placement._match = std::move( joined );              // 게임 서버의 배정 주제로 가면 같은 경기 id 에 더해진다
         StringBuilder<constant::buffer::kMax128> recordName; // 경기의 첫 명단 기록은 그대로 두고 더한 사람만 따로 남긴다
         recordName.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( request._matchID ), ServiceKeyUtil::makeHex64( backfilled._ticket._ticketID ) );
-        placement._recordName      = string( recordName.view() );
-        placement._serverID        = request._serverID;
-        placement._match._placedMs = nowMs.count();
+        placement._recordName    = string( recordName.view() );
+        placement._serverID      = request._serverID;
+        placement._match._placed = nowMs;
         placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), backfilled._ticket._originServerID, kInvalidAccountID } );
         storeMatchRecord( std::move( placement ) );
     }
@@ -778,10 +778,10 @@ namespace sw
             SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerMatch", "MatchQueue: no '%#' server for match %# in region '%#' — gave up", mode._serverKind, match._matchID, match._region );
             return false;
         }
-        placement._match           = match;
-        placement._recordName      = ServiceKeyUtil::makeHex64( match._matchID );
-        placement._serverID        = picked._descriptor._serverID;
-        placement._match._placedMs = nowMs.count();
+        placement._match         = match;
+        placement._recordName    = ServiceKeyUtil::makeHex64( match._matchID );
+        placement._serverID      = picked._descriptor._serverID;
+        placement._match._placed = nowMs;
         storeMatchRecord( std::move( placement ) ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
         return true;
     }
@@ -837,11 +837,11 @@ namespace sw
                 _dependencies._pPartyLobby->reopenLobby( lobby._lobbyID ); // 다시 시작할 수 있게 한다
             return;
         }
-        placement._match           = std::move( match );
-        placement._recordName      = ServiceKeyUtil::makeHex64( placement._match._matchID );
-        placement._serverID        = picked._descriptor._serverID;
-        placement._lobbyID         = lobby._lobbyID;
-        placement._match._placedMs = nowMs.count();
+        placement._match         = std::move( match );
+        placement._recordName    = ServiceKeyUtil::makeHex64( placement._match._matchID );
+        placement._serverID      = picked._descriptor._serverID;
+        placement._lobbyID       = lobby._lobbyID;
+        placement._match._placed = nowMs;
         storeMatchRecord( std::move( placement ) ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
     }
 
@@ -894,10 +894,10 @@ namespace sw
         LocalTicket& ticket = _mapLocalTicket[ticketID];
         if ( leaveRequestTag != 0 )
             ticket._listLeaveRequestTag.push_back( leaveRequestTag );
-        if ( ticket._cancelDeadlineMs != 0 )
+        if ( ticket._cancelDeadline != UnixMilliseconds{} )
             return; // 이미 빼는 중이다 — 같은 답을 기다린다
-        ticket._cancelDeadlineMs = _nowMs + _dependencies._cancelConfirmWaitMs;
-        const string modeID      = ticket._modeID;
+        ticket._cancelDeadline = _now + _dependencies._cancelConfirmWaitMs;
+        const string modeID    = ticket._modeID;
         removeFromQueue( modeID, ticketID ); // 권한이 이 서버면 여기서 바로 답이 온다(notifyLocalTicket)
     }
 
