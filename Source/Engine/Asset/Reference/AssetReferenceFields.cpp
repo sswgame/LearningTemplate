@@ -17,6 +17,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Reflection/ReflectionValidation.h"
@@ -136,7 +137,21 @@ namespace sw
                 }
                 return string_view::npos;
             }
+
+            /** @brief 이 프로젝트의 칸 목록을 읽습니다(기동이 한 번 부른다). 못 읽으면 nullptr 입니다(까닭은 읽기가 남겼다). */
+            static shared_ptr<const AssetReferenceFields> loadProjectRules()
+            {
+                shared_ptr<AssetReferenceFields> pLoaded = make_shared<AssetReferenceFields>();
+                if ( pLoaded->load( ProcessRoots::get()._project ) == false )
+                    return nullptr;
+                return pLoaded;
+            }
+
+            /** @brief 칸 목록은 개발 정책(`Config/Dev`)이라 소스 트리에만 있다. */
+            static bool isSourceTree() { return ProcessRoots::get()._bSourceTree != 0; }
         };
+
+        using AssetReferenceProjectRules = EngineStartupSettings<AssetReferenceFields, &AssetReferenceFieldsInternal::loadProjectRules, &AssetReferenceFieldsInternal::isSourceTree>;
     } // namespace
 } // namespace sw
 
@@ -205,15 +220,7 @@ namespace sw
 
     const AssetReferenceFields& AssetReferenceFields::getProjectRules()
     {
-        const auto loadOrStop = []()
-        {
-            AssetReferenceFields loaded;
-            if ( loaded.load( ProcessRoots::get()._project ) == false )
-                reportFatalError( "Asset reference fields %# could not be loaded (see the log)", kConfigFile );
-            return loaded;
-        };
-        static const AssetReferenceFields s_loaded = loadOrStop(); // 스레드 안전 초기화
-        return s_loaded;
+        return AssetReferenceProjectRules::get();
     }
 
     bool AssetReferenceFields::loadGeneratedProperties( const AbsolutePath& projectRoot )

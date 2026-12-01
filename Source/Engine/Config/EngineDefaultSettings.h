@@ -1,0 +1,126 @@
+/**
+ * @file Engine/Config/EngineDefaultSettings.h
+ * @brief 기동이 한 번 읽어 칸에 거는 설정의 등록자와 창구입니다 — 엔진 기본 에셋 칸의 파일(`EngineDefaultSettings`)과 고정 자리의 파일(`EngineStartupSettings`).
+ * @details 읽는 쪽은 기동 단계 `EngineDefaultAssetsSubsystem`(에셋 층)이다. 창구는 설정 층에 두어 그보다 아래 층(에셋 정체성 규칙)도 자기 값을 등록한다.
+ */
+#pragma once
+#include "Core/Foundation/Macros.h"
+#include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationChain.h"
+#include "Core/Registry/RegistrationSlot.h"
+
+#include "Engine/Content/AssetID.h"
+#include "Engine/Serialization/Reference/DataPath.h"
+
+namespace sw
+{
+    struct EngineDefaultAssets;
+
+    /**
+     * @struct EngineDefaultSettingsRegistrar
+     * @brief 기동이 읽는 설정 형식 하나의 정적 등록자입니다(`EngineDefaultSettings<T, kPath>` · `EngineStartupSettings<T, kLoad>` 가 형식마다 하나 만든다).
+     * @details 값을 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지) · 워커일 수 있어 지연 로드를 두지 않는다. 호스트 이미지의 등록자는 `EngineDefaultAssetsSubsystem::initializeSubsystem`
+     *          (게임 스레드)이 사슬에서 걷어 읽고 칸에 건다. 기동 뒤 올리는 모듈의 등록자는 모듈을 올릴 때 다른 등록자 머리와 함께 걷혀(`engine::ModuleRegistrarHeads::_pDefaultSettings`)
+     *          같은 길로 읽히고, 모듈을 내리기 전에 떨어진다. 엔진을 링크하는 실행(App · Server · 부하 봇)은 모두 이 기동을 지나고, 단위 테스트 · 쿠킹 · 임포트도 그 안의 헤드리스 작업이다.
+     *          값은 서브시스템이 소유하고 칸은 가리키기만 한다.
+     */
+    struct SW_API EngineDefaultSettingsRegistrar
+    {
+        /** @brief 값을 읽어 그 소유를 돌려줍니다. 못 읽으면(까닭은 읽기가 남긴다) nullptr 입니다. */
+        using LoadFunction = shared_ptr<const void> ( * )( const EngineDefaultAssets& defaultAssets );
+        /** @brief 이 프로세스가 그 값을 쓰면 true 입니다. 쓰지 않는 프로세스는 읽지 않고 칸을 비워 두므로, 거기서 값을 부르면 멈춘다. */
+        using NeededFunction = bool ( * )();
+
+        RegistrationSlot<const void>&         _slot; ///< 형식의 칸(`get` 이 읽는다)
+        LoadFunction                          _pLoad;
+        NeededFunction                        _pIsNeeded; ///< nullptr 이면 모든 프로세스가 읽는다
+        const EngineDefaultSettingsRegistrar* _pNext;
+
+        EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded );
+        EngineDefaultSettingsRegistrar( const EngineDefaultSettingsRegistrar& )            = delete;
+        EngineDefaultSettingsRegistrar& operator=( const EngineDefaultSettingsRegistrar& ) = delete;
+
+        /** @brief @p defaultAssets 의 경로 칸 @p pPath 입니다. 헤더의 템플릿이 `EngineDefaultAssets` 의 정의 없이 칸을 읽는 자리다. */
+        static const DataPath& resolvePath( const EngineDefaultAssets& defaultAssets, DataPath EngineDefaultAssets::* pPath );
+
+        /** @brief 아직 아무도 걷지 않은 등록자 사슬입니다(Engine 이미지가 가진다). 걷은 쪽이 비운다. */
+        static RegistrationChain<const EngineDefaultSettingsRegistrar>& getChain();
+    };
+
+    /**
+     * @class EngineDefaultSettings
+     * @brief 엔진 기본 설정 형식 @p T 의 기본값 창구입니다. 값은 `EngineDefaultAssets` 의 칸 @p kPath 가 가리키는 파일이다.
+     * @details 형식의 .cpp 가 `const T& T::getDefault() { return EngineDefaultSettings<T, &EngineDefaultAssets::_x>::get(); }` 로 쓴다. `get` 이 등록자를 쓰므로
+     *          기본값을 얻는 형식은 등록도 함께 생긴다(등록 없이 기본값을 얻는 길이 없다). `T` 는 `[[nodiscard]] bool loadFromAsset( const AssetID& )` 를 둔다.
+     *          언리얼 `UDeveloperSettings` 가 기동 때 설정 파일로 CDO 를 채우고 런타임은 CDO 만 읽는 자리와 같다. 형식이 이미 `ReflectedXMLAsset` 을 물려받아(다중 상속 금지) CRTP 바탕 대신 정적 창구로 둔다.
+     */
+    template <typename T, DataPath EngineDefaultAssets::* kPath>
+    class EngineDefaultSettings final
+    {
+    public:
+        EngineDefaultSettings() = delete;
+
+        /** @brief 기동이 읽어 둔 값입니다. 어느 스레드에서도 부른다. 읽기 전이면 폴백 없이 단언한다. */
+        static const T& get()
+        {
+            // 등록자를 런타임에 읽는다. 템플릿 정적 멤버는 쓰는 곳이 없으면 생기지 않고, 링커가 쓰지 않는 것을 버린다.
+            const void* const pLoaded = s_registrar._slot.get();
+            SW_LOG_ASSERT( pLoaded != nullptr, "Engine default settings are read before EngineDefaultAssets loaded them at startup (%#)", SW_FUNCTION_SIGNATURE );
+            return *static_cast<const T*>( pLoaded );
+        }
+
+    private:
+        static SW_DEFINE_REGISTRATION_SLOT( getSlot, const void, "EngineDefaultSettings" )
+
+            static shared_ptr<const void> load( const EngineDefaultAssets& defaultAssets )
+        {
+            shared_ptr<T> pLoaded = make_shared<T>();
+            if ( pLoaded->loadFromAsset( AssetID{ EngineDefaultSettingsRegistrar::resolvePath( defaultAssets, kPath ).get() } ) == false )
+                return nullptr;
+            return pLoaded;
+        }
+
+        static const EngineDefaultSettingsRegistrar s_registrar;
+    };
+
+    template <typename T, DataPath EngineDefaultAssets::* kPath>
+    const EngineDefaultSettingsRegistrar EngineDefaultSettings<T, kPath>::s_registrar{ getSlot(), &load, nullptr };
+
+    /**
+     * @class EngineStartupSettings
+     * @brief 기동이 한 번 읽어 두는 프로세스 설정 형식 @p T 의 창구입니다. 값은 @p kLoad 가 읽는다(엔진 기본 에셋의 칸이 아닌 고정 자리 — 프로젝트 `Config/Dev` · 엔진 에셋 상수 경로).
+     * @details 형식의 .cpp 가 `EngineStartupSettings<T, &XInternal::load>::get()` 을 자기 정적 함수 안에서 부른다. 템플릿 인자가 그 .cpp 안의 함수라 다른 TU 가 부르면 다른 칸이 생기므로,
+     *          `get` 은 그 .cpp 한 곳에서만 부른다. @p kIsNeeded 가 false 인 프로세스(패키지 · 클라이언트)는 읽지 않고, 거기서 `get` 을 부르면 멈춘다(빈 표로 대신하지 않는다).
+     *          예전의 함수 안 정적 지연 로드는 처음 부르는 워커 · 렌더 스레드가 디스크를 읽었다. 언리얼이 `FEngineLoop::PreInit` 에서 설정 파일을 읽어 두고 런타임은 메모리만 보는 자리다.
+     */
+    template <typename T, shared_ptr<const T> ( *kLoad )(), bool ( *kIsNeeded )() = nullptr>
+    class EngineStartupSettings final
+    {
+    public:
+        EngineStartupSettings() = delete;
+
+        /** @brief 기동이 읽어 둔 값입니다. 어느 스레드에서도 부른다. 읽지 않았으면 폴백 없이 멈춘다. */
+        static const T& get()
+        {
+            const void* const pLoaded = s_registrar._slot.get();
+            if ( pLoaded == nullptr )
+                reportFatalError( "Engine startup settings are read before EngineDefaultAssets loaded them, or in a process that does not load them (%#)", SW_FUNCTION_SIGNATURE );
+            return *static_cast<const T*>( pLoaded );
+        }
+
+    private:
+        static SW_DEFINE_REGISTRATION_SLOT( getSlot, const void, "EngineStartupSettings" )
+
+            static shared_ptr<const void> load( const EngineDefaultAssets& defaultAssets )
+        {
+            (void)defaultAssets;
+            return kLoad();
+        }
+
+        static const EngineDefaultSettingsRegistrar s_registrar;
+    };
+
+    template <typename T, shared_ptr<const T> ( *kLoad )(), bool ( *kIsNeeded )()>
+    const EngineDefaultSettingsRegistrar EngineStartupSettings<T, kLoad, kIsNeeded>::s_registrar{ getSlot(), &load, kIsNeeded };
+} // namespace sw

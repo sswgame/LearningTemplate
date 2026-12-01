@@ -2,10 +2,13 @@
 #include "pch.h"
 
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 
 using namespace sw;
@@ -31,5 +34,30 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
     }
     SW_EXPECT_TRUE( hostCount >= 3u );                                                 // MeshLODSettings · CharacterLODSettings · NavMeshSettings
     SW_EXPECT_TRUE( EngineDefaultSettingsRegistrar::getChain().getHead() == nullptr ); // 걷은 뒤라 다음 모듈 라이브러리가 제 것만 단다
+    SW_EXPECT_EQUAL( 0u, capture.getCount() );
+}
+
+/**
+ * @brief [EngineDefaultSettingsTest] 고정 자리의 기동 설정(`EngineStartupSettings`)도 같은 기동이 읽어 칸에 걸었고, 디스크 IO 를 막은 구간에서 처음 불러도 단언이 없다
+ * @details 단위 테스트는 소스 트리에서 돌아 개발 정책 표(정체성 규칙 · 참조 칸)도 읽혀 있다. 블렌드 프리셋 표(층 4, `TestMaterialRenderState` 가 부른다) · 셰이더 DDC · 경고 목록은 모든 프로세스가 읽는다.
+ *          변이: 등록자의 `_pIsNeeded` 를 거꾸로 보거나, 기동이 사슬을 읽지 않거나, 표를 처음 부르는 쪽이 디스크를 읽으면 진다.
+ */
+SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
+{
+    SW_REQUIRE_TRUE( ProcessRoots::get()._bSourceTree != 0 );
+    const test::ScopedAssertCapture     capture;
+    const EngineDefaultAssetsSubsystem* pDefaultAssets = engine::findSubsystem<EngineDefaultAssetsSubsystem>();
+    SW_REQUIRE_NOT_NULL( pDefaultAssets );
+    uint32 hostCount = 0;
+    for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : pDefaultAssets->getLoadedSettings() )
+    {
+        hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
+    }
+    SW_EXPECT_TRUE( hostCount >= 8u ); // 기본 설정 셋 + 정체성 규칙 · 참조 칸 · 블렌드 프리셋 · 셰이더 DDC · 경고 목록
+    {
+        const DiskIOForbiddenScope forbidden;
+        SW_EXPECT_FALSE( AssetIdentityRules::getProjectRules()._listImportedFolder.empty() );
+        SW_EXPECT_FALSE( AssetReferenceFields::getProjectRules().getDomains().empty() );
+    }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
