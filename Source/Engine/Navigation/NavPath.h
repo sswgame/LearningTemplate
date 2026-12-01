@@ -12,6 +12,7 @@
 #include "Core/Foundation/TypedID.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Navigation/INavMover.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -193,19 +194,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 군중 에이전트의 이동 요청 상태입니다. */
-    enum class NavCrowdMoveState : uint8
-    {
-        Idle = 0, ///< 목적지가 없다.
-        Pending,  ///< 경로를 구하는 중이다.
-        Moving,   ///< 경로를 따라간다
-        Arrived,  ///< 목적지 안에 들었다
-        Failed,   ///< 목적지를 내비메시에서 찾지 못했다
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 에이전트가 건너는 중인 오프 메시 링크입니다. 애니메이션 신호입니다 — 게임은 `_linkID` 로 링크 종류(사다리 · 점프 · 문)를 찾아 동작을 고르고,
      *        `_progress` 로 동작을 맞춥니다. 언리얼 Smart Link 의 도착 알림 · 유니티 `NavMeshAgent.currentOffMeshLinkData` 에 해당합니다.
@@ -224,15 +212,15 @@ namespace sw
     /** @brief 군중 에이전트의 지금 상태입니다(군중 `update` 뒤). */
     struct NavCrowdAgentState
     {
-        float3            _position{};
-        float3            _velocity{};        ///< 이번 갱신의 실제 속도다(링크를 건너는 중이면 링크를 따라 옮긴 속도).
-        float3            _desiredVelocity{}; ///< 회피 전 경로가 원한 속도다.
-        float3            _target{};
-        float3            _nextCorner{}; ///< 다음 모퉁이(경로가 있으면)
-        NavLinkTraversal  _link{};       ///< `_bOnOffMeshLink` 일 때만 뜻이 있다
-        NavCrowdMoveState _moveState{ NavCrowdMoveState::Idle };
-        bool              _bOnNavMesh{ false };
-        bool              _bOnOffMeshLink{ false }; ///< 오프 메시 링크를 건너는 중이다(군중이 링크를 따라 옮긴다)
+        float3           _position{};
+        float3           _velocity{};        ///< 이번 갱신의 실제 속도다(링크를 건너는 중이면 링크를 따라 옮긴 속도).
+        float3           _desiredVelocity{}; ///< 회피 전 경로가 원한 속도다.
+        float3           _target{};
+        float3           _nextCorner{};                     ///< 다음 모퉁이(경로가 있으면)
+        NavLinkTraversal _link{};                           ///< `_bOnOffMeshLink` 일 때만 뜻이 있다
+        NavMoveStatus    _moveState{ NavMoveStatus::Idle }; ///< 경로를 구하는 중도 `Moving` 이다(받는 쪽이 둘을 가르지 않는다)
+        bool             _bOnNavMesh{ false };
+        bool             _bOnOffMeshLink{ false }; ///< 오프 메시 링크를 건너는 중이다(군중이 링크를 따라 옮긴다)
     };
 } // namespace sw
 

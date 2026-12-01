@@ -51,7 +51,7 @@ namespace sw
 
     bool CacheValue::readID( const CacheReply& reply, uint64& outID )
     {
-        if ( reply._result != CacheResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok )
             return false;
         BitReader    reader( reply._value.data(), static_cast<int32>( reply._value.size() ) );
         const uint64 id = reader.readVarUint();
@@ -68,7 +68,7 @@ namespace sw
 
     bool CacheValue::readCounter( const CacheReply& reply, int64& outValue )
     {
-        if ( reply._result != CacheResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok )
             return false;
         return StringUtil::parseInt64( reply._value.view(), outValue );
     }

@@ -32,13 +32,6 @@ namespace sw
         using OwnedPointerCreateFn = void* (*)( void* pOuter, hashed_string typeName );
         using RuntimeTypeInfoFn    = const TypeInfo* (*)( const void* pInstance );
 
-        /** @brief 맡겨 둔 원소의 원문 형식입니다(`OpaqueElementView`). */
-        enum class OpaqueFormat : uint8
-        {
-            XML,
-            JSON,
-            Binary
-        };
         /**
          * @brief 등록되지 않은 타입의 다형 원소 하나의 원문입니다(모듈이 안 뜬 컴포넌트 · 지운 타입).
          * @details 읽을 때 맡기고(`keepOpaqueElement`), 쓸 때 같은 형식이면 원문 그대로 다시 쓴다(`queryOpaqueElement`) — 건너뛰면 다음 저장에서
@@ -46,11 +39,11 @@ namespace sw
          */
         struct OpaqueElementView
         {
-            string_view  _typeName;
-            OpaqueFormat _format{ OpaqueFormat::XML };
-            string_view  _text;              ///< XML 원소 · JSON 원소(`{ "타입": { … } }`) 원문
-            const uint8* _pBytes{ nullptr }; ///< 바이너리 본문(이름 · 크기 머리 뒤)
-            size_t       _byteCount{ 0 };
+            string_view     _typeName;
+            SerializeFormat _format{ SerializeFormat::XML };
+            string_view     _text;              ///< XML 원소 · JSON 원소(`{ "타입": { … } }`) 원문
+            const uint8*    _pBytes{ nullptr }; ///< 바이너리 본문(이름 · 크기 머리 뒤)
+            size_t          _byteCount{ 0 };
         };
         /** @brief 모르는 원소를 맡습니다. 맡았으면 true 입니다. */
         using OpaqueElementKeepFn = bool ( * )( void* pOuter, const OpaqueElementView& element );

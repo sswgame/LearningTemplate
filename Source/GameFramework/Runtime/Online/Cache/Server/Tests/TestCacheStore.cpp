@@ -50,7 +50,7 @@ namespace
             return std::move( listReply.back() );
         }
 
-        sw::CacheResult result( const sw::CacheRequest& request ) { return run( request )._result; }
+        sw::ServiceStoreResult result( const sw::CacheRequest& request ) { return run( request )._result; }
     };
 } // namespace
 
@@ -67,22 +67,22 @@ SW_TEST_CASE( CacheStoreTest, MalformedRequestsAreInvalidAndNotExecuted )
     SW_EXPECT_FALSE( sw::CacheRequest::isValidKey( "has space" ) );
 
     CacheFixture rig;
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "Bad Key", makeValue( "v" ), sw::Duration::zero() ) ) == sw::CacheResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "Bad Key", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
     sw::vector<uint8> listHuge( static_cast<size_t>( sw::ICacheStore::kMaxValueSize ) + 1, 'x' );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "big", sw::CacheStoreTestAccess::makeValue( listHuge ), sw::Duration::zero() ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "neg", makeValue( "v" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "neg", 1, sw::Duration::fromMilliseconds( -5 ) ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "", 1 ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", -1, 5 ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", 0, -1 ) ) == sw::CacheResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "big", sw::CacheStoreTestAccess::makeValue( listHuge ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "neg", makeValue( "v" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "neg", 1, sw::Duration::fromMilliseconds( -5 ) ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "", 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", -1, 5 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", 0, -1 ) ) == sw::ServiceStoreResult::Invalid );
 
     // 실행하지 않았다 — 아무 키도 생기지 않았다
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "big" ) ) == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "neg" ) ) == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "m" ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "big" ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "neg" ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "m" ) ) == sw::ServiceStoreResult::NotFound );
     // 경계 값은 된다
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore ) ) == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore ) ) == sw::ServiceStoreResult::Ok );
 }
 
 /**
@@ -100,9 +100,9 @@ SW_TEST_CASE( CacheStoreTest, RepliesKeepSubmitOrderAndIDsStartAtOne )
     SW_REQUIRE_EQUAL( 3, rig._store.pollReplies( listReply ) );
     SW_EXPECT_EQUAL( 0, rig._store.getPendingCount() );
     SW_EXPECT_TRUE( listReply[0]._operation == sw::CacheOperation::Set );
-    SW_EXPECT_TRUE( listReply[1]._result == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( listReply[1]._result == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( listReply[1] ) == makeBytes( "1" ) );
-    SW_EXPECT_TRUE( listReply[2]._result == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( listReply[2]._result == sw::ServiceStoreResult::NotFound );
     SW_EXPECT_EQUAL( uint64( 3 ), listReply[2]._requestID );
 }
 
@@ -112,16 +112,16 @@ SW_TEST_CASE( CacheStoreTest, RepliesKeepSubmitOrderAndIDsStartAtOne )
 SW_TEST_CASE( CacheStoreTest, ConditionalSetAndErase )
 {
     CacheFixture rig;
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "x" ), sw::Duration::zero(), sw::CacheCondition::IfPresent ) ) == sw::CacheResult::Conflict );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "first" ), sw::Duration::zero(), sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "second" ), sw::Duration::zero(), sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Conflict );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "x" ), sw::Duration::zero(), sw::CacheCondition::IfPresent ) ) == sw::ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "first" ), sw::Duration::zero(), sw::CacheCondition::IfAbsent ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "second" ), sw::Duration::zero(), sw::CacheCondition::IfAbsent ) ) == sw::ServiceStoreResult::Conflict );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "k" ) ) ) == makeBytes( "first" ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "third" ), sw::Duration::zero(), sw::CacheCondition::IfPresent ) ) == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "third" ), sw::Duration::zero(), sw::CacheCondition::IfPresent ) ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "k" ) ) ) == makeBytes( "third" ) );
 
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "k" ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "k" ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "k" ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "k" ) ) == sw::ServiceStoreResult::NotFound );
 }
 
 /**
@@ -130,18 +130,18 @@ SW_TEST_CASE( CacheStoreTest, ConditionalSetAndErase )
 SW_TEST_CASE( CacheStoreTest, ValuesExpireAtDeadlineAndCanBeReacquired )
 {
     CacheFixture rig;
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner1" ), sw::Duration::fromMilliseconds( 100 ), sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner1" ), sw::Duration::fromMilliseconds( 100 ), sw::CacheCondition::IfAbsent ) ) == sw::ServiceStoreResult::Ok );
     rig._clock.advance( sw::Duration::fromMilliseconds( 99 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner2" ), sw::Duration::fromMilliseconds( 100 ), sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Conflict );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner2" ), sw::Duration::fromMilliseconds( 100 ), sw::CacheCondition::IfAbsent ) ) == sw::ServiceStoreResult::Conflict );
     rig._clock.advance( sw::Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner2" ), sw::Duration::fromMilliseconds( 100 ), sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner2" ), sw::Duration::fromMilliseconds( 100 ), sw::CacheCondition::IfAbsent ) ) == sw::ServiceStoreResult::Ok );
 
     // 만료 0 은 영원하다
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "forever", makeValue( "v" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "forever", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
     rig._clock.advance( sw::Duration::fromMilliseconds( 1000000 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "forever" ) ) == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "forever" ) ) == sw::ServiceStoreResult::Ok );
 }
 
 /**
@@ -150,24 +150,24 @@ SW_TEST_CASE( CacheStoreTest, ValuesExpireAtDeadlineAndCanBeReacquired )
 SW_TEST_CASE( CacheStoreTest, ExpireResetsOrErasesValuesAndScoreSets )
 {
     CacheFixture rig;
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "none", sw::Duration::fromMilliseconds( 100 ) ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "none", sw::Duration::fromMilliseconds( 100 ) ) ) == sw::ServiceStoreResult::NotFound );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::fromMilliseconds( 50 ) ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::fromMilliseconds( 50 ) ) ) == sw::ServiceStoreResult::Ok );
     rig._clock.advance( sw::Duration::fromMilliseconds( 40 ) );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeExpire( "k", sw::Duration::fromMilliseconds( 50 ) ) ) == sw::CacheResult::Ok ); // 이제 만료는 1090
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeExpire( "k", sw::Duration::fromMilliseconds( 50 ) ) ) == sw::ServiceStoreResult::Ok ); // 이제 만료는 1090
     rig._clock.advance( sw::Duration::fromMilliseconds( 40 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::CacheResult::Ok ); // 처음 만료(1050)는 지났다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::ServiceStoreResult::Ok ); // 처음 만료(1050)는 지났다
     rig._clock.advance( sw::Duration::fromMilliseconds( 10 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::ServiceStoreResult::NotFound );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k2", makeValue( "v" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "k2", sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k2" ) ) == sw::CacheResult::NotFound );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k2", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "k2", sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k2" ) ) == sw::ServiceStoreResult::NotFound );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "a", 1 ) ) == sw::CacheResult::Ok );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeExpire( "board", sw::Duration::fromMilliseconds( 10 ) ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "a", 1 ) ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeExpire( "board", sw::Duration::fromMilliseconds( 10 ) ) ) == sw::ServiceStoreResult::Ok );
     rig._clock.advance( sw::Duration::fromMilliseconds( 10 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "a" ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "a" ) ) == sw::ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( rig.run( sw::CacheRequest::makeScoreRange( "board", 0, 10 ) )._listMember.empty() );
 }
 
@@ -177,21 +177,21 @@ SW_TEST_CASE( CacheStoreTest, ExpireResetsOrErasesValuesAndScoreSets )
 SW_TEST_CASE( CacheStoreTest, CompareAndSetAndEraseGuardOwnership )
 {
     CacheFixture rig;
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "me" ), makeValue( "me" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::CacheResult::Conflict );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "me" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "me" ), makeValue( "me" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::ServiceStoreResult::Conflict );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "me" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::ServiceStoreResult::Ok );
 
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "other" ) ) ) == sw::CacheResult::Conflict );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "other" ) ) ) == sw::ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::ServiceStoreResult::Ok );
 
     rig._clock.advance( sw::Duration::fromMilliseconds( 90 ) );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "me" ), makeValue( "me" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::CacheResult::Ok ); // 연장: 1190 까지
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "me" ), makeValue( "me" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::ServiceStoreResult::Ok ); // 연장: 1190 까지
     rig._clock.advance( sw::Duration::fromMilliseconds( 90 ) );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "lease" ) ) ) == makeBytes( "me" ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "other" ), makeValue( "other" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::CacheResult::Conflict );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "other" ), makeValue( "other" ), sw::Duration::fromMilliseconds( 100 ) ) ) == sw::ServiceStoreResult::Conflict );
 
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "me" ) ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "me" ) ) ) == sw::CacheResult::Conflict );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "me" ) ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "me" ) ) ) == sw::ServiceStoreResult::Conflict );
 }
 
 /**
@@ -205,23 +205,23 @@ SW_TEST_CASE( CacheStoreTest, IncrementStartsWindowAndRejectsNonIntegerOrOverflo
     SW_EXPECT_EQUAL( int64( -2 ), rig.run( sw::CacheRequest::makeIncrement( "rate", -5, sw::Duration::fromMilliseconds( 100 ) ) )._integer ); // 창을 다시 열지 않는다
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "rate" ) ) ) == makeBytes( "-2" ) );              // 값은 10 진 글이다
     rig._clock.advance( sw::Duration::fromMilliseconds( 40 ) );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "rate" ) ) == sw::CacheResult::NotFound ); // 처음 창(1100)에 끝난다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "rate" ) ) == sw::ServiceStoreResult::NotFound ); // 처음 창(1100)에 끝난다
     SW_EXPECT_EQUAL( int64( 1 ), rig.run( sw::CacheRequest::makeIncrement( "rate", 1, sw::Duration::fromMilliseconds( 100 ) ) )._integer );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "text", makeValue( "12a" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "text", 1, sw::Duration::zero() ) ) == sw::CacheResult::Invalid );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "plus", makeValue( "+1" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "plus", 1, sw::Duration::zero() ) ) == sw::CacheResult::Invalid ); // RESP 처럼 `+` 는 아니다
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "dash", makeValue( "-" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "dash", 1, sw::Duration::zero() ) ) == sw::CacheResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "text", makeValue( "12a" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "text", 1, sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "plus", makeValue( "+1" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "plus", 1, sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid ); // RESP 처럼 `+` 는 아니다
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "dash", makeValue( "-" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "dash", 1, sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "max", makeValue( "9223372036854775807" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "max", 1, sw::Duration::zero() ) ) == sw::CacheResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "max", makeValue( "9223372036854775807" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "max", 1, sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "max" ) ) ) == makeBytes( "9223372036854775807" ) );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "min", makeValue( "-9223372036854775808" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "min", makeValue( "-9223372036854775808" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( -9223372036854775807ll ), rig.run( sw::CacheRequest::makeIncrement( "min", 1, sw::Duration::zero() ) )._integer );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "over", makeValue( "9223372036854775808" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "over", 0, sw::Duration::zero() ) ) == sw::CacheResult::Invalid ); // int64 에 들지 않는 글
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "over", makeValue( "9223372036854775808" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "over", 0, sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid ); // int64 에 들지 않는 글
 }
 
 /**
@@ -230,10 +230,10 @@ SW_TEST_CASE( CacheStoreTest, IncrementStartsWindowAndRejectsNonIntegerOrOverflo
 SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
 {
     CacheFixture rig;
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "alice", 10 ) ) == sw::CacheResult::Ok );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "bob", 30 ) ) == sw::CacheResult::Ok );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "carol", 10 ) ) == sw::CacheResult::Ok );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "dave", -5 ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "alice", 10 ) ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "bob", 30 ) ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "carol", 10 ) ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "dave", -5 ) ) == sw::ServiceStoreResult::Ok );
 
     const sw::CacheReply range = rig.run( sw::CacheRequest::makeScoreRange( "board", 0, 10 ) );
     SW_REQUIRE_EQUAL( size_t( 4 ), range._listMember.size() );
@@ -244,10 +244,10 @@ SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
     SW_EXPECT_EQUAL( int64( -5 ), range._listMember[3]._score );
 
     const sw::CacheReply rank = rig.run( sw::CacheRequest::makeScoreRank( "board", "alice" ) );
-    SW_EXPECT_TRUE( rank._result == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( rank._result == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( 2 ), rank._integer );
     SW_EXPECT_EQUAL( int64( 10 ), rank._score );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "zed" ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "zed" ) ) == sw::ServiceStoreResult::NotFound );
 
     const sw::CacheReply page = rig.run( sw::CacheRequest::makeScoreRange( "board", 3, 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), page._listMember.size() );
@@ -261,9 +261,9 @@ SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
     SW_EXPECT_EQUAL( int64( 0 ), rig.run( sw::CacheRequest::makeScoreRank( "board", "alice" ) )._integer );
     SW_EXPECT_EQUAL( int64( 7 ), rig.run( sw::CacheRequest::makeScoreAdd( "board", "erin", 7 ) )._integer ); // 없는 멤버는 0 에서 더한다
 
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "bob" ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "bob" ) ) == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "nothing", "bob" ) ) == sw::CacheResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "bob" ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "bob" ) ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "nothing", "bob" ) ) == sw::ServiceStoreResult::NotFound );
 }
 
 /**
@@ -272,16 +272,16 @@ SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
 SW_TEST_CASE( CacheStoreTest, ScoreAddRefusesOutOfRangeAndEmptySetVanishes )
 {
     CacheFixture rig;
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "a", sw::ICacheStore::kMaxAbsScore ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "a", 1 ) ) == sw::CacheResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "a", sw::ICacheStore::kMaxAbsScore ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "a", 1 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_EQUAL( sw::ICacheStore::kMaxAbsScore, rig.run( sw::CacheRequest::makeScoreRank( "board", "a" ) )._score );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "b", -sw::ICacheStore::kMaxAbsScore ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "b", -1 ) ) == sw::CacheResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "b", -sw::ICacheStore::kMaxAbsScore ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "b", -1 ) ) == sw::ServiceStoreResult::Invalid );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "a" ) ) == sw::CacheResult::Ok );
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "b" ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "board" ) ) == sw::CacheResult::NotFound ); // 빈 집합은 없는 키다
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "board", sw::Duration::fromMilliseconds( 10 ) ) ) == sw::CacheResult::NotFound );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "a" ) ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "b" ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "board" ) ) == sw::ServiceStoreResult::NotFound ); // 빈 집합은 없는 키다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "board", sw::Duration::fromMilliseconds( 10 ) ) ) == sw::ServiceStoreResult::NotFound );
 }
 
 /**
@@ -290,24 +290,24 @@ SW_TEST_CASE( CacheStoreTest, ScoreAddRefusesOutOfRangeAndEmptySetVanishes )
 SW_TEST_CASE( CacheStoreTest, ValueAndScoreSetKindsDoNotMix )
 {
     CacheFixture rig;
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "k", "m", 1 ) ) == sw::CacheResult::Invalid );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "k", 0, 5 ) ) == sw::CacheResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "k", "m", 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "k", 0, 5 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "k" ) ) ) == makeBytes( "v" ) );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", 1 ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "board" ) ) == sw::CacheResult::NotFound ); // RESP 앞과 같다
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "board", makeValue( "plain" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "m" ) ) == sw::CacheResult::Invalid ); // 이제 값 키다
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", 1 ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "board" ) ) == sw::ServiceStoreResult::NotFound ); // RESP 앞과 같다
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "board", makeValue( "plain" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "m" ) ) == sw::ServiceStoreResult::Invalid ); // 이제 값 키다
 
     // 정렬 집합 키의 증감은 Invalid 이고 집합은 그대로다(RESP `INCRBY` 의 WRONGTYPE 과 같다)
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board3", "m", 4 ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "board3", 1, sw::Duration::zero() ) ) == sw::CacheResult::Invalid );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board3", "m", 4 ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "board3", 1, sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_EQUAL( int64( 4 ), rig.run( sw::CacheRequest::makeScoreRank( "board3", "m" ) )._score );
 
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board2", "m", 1 ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "board2" ) ) == sw::CacheResult::Ok );
-    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board2", "m" ) ) == sw::CacheResult::NotFound );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board2", "m", 1 ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeErase( "board2" ) ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board2", "m" ) ) == sw::ServiceStoreResult::NotFound );
 }
 
 /**
@@ -322,7 +322,7 @@ SW_TEST_CASE( CacheStoreTest, RepliesAndMessagesMoveButDoNotCopy )
     static_assert( std::is_nothrow_move_constructible_v<sw::CacheMessage>, "messages move through vectors" );
 
     CacheFixture rig;
-    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "session:1", makeValue( "token-bytes" ), sw::Duration::zero() ) ) == sw::CacheResult::Ok );
+    SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "session:1", makeValue( "token-bytes" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );
     sw::CacheReply       found = rig.run( sw::CacheRequest::makeGet( "session:1" ) );
     const sw::CacheReply moved{ std::move( found ) };
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getText( found ).empty() );
@@ -383,15 +383,15 @@ SW_TEST_CASE( CacheStoreTest, ShutdownAnswersUnavailableAndDropsSubscriptions )
     (void)storeB.submit( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ) );
     sw::vector<sw::CacheReply> listReply;
     SW_REQUIRE_EQUAL( 1, storeB.pollReplies( listReply ) );
-    SW_EXPECT_TRUE( listReply[0]._result == sw::CacheResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::Unavailable );
     SW_EXPECT_TRUE( listReply[0]._operation == sw::CacheOperation::Set );
 
     (void)storeA.submit( sw::CacheRequest::makeGet( "k" ) );
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "x" ) ) );
     listReply.clear();
     SW_REQUIRE_EQUAL( 2, storeA.pollReplies( listReply ) );
-    SW_EXPECT_TRUE( listReply[0]._result == sw::CacheResult::NotFound ); // 내린 앞의 Set 은 실행되지 않았다
-    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                // B 의 받은편지함은 지워졌다
+    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound ); // 내린 앞의 Set 은 실행되지 않았다
+    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                       // B 의 받은편지함은 지워졌다
     sw::vector<sw::CacheMessage> listMessage;
     SW_EXPECT_EQUAL( 0, storeB.pollMessages( listMessage ) );
 }
@@ -411,7 +411,7 @@ SW_TEST_CASE( CacheStoreTest, RouterDispatchesRepliesToLiveOwnersOnly )
     router.submit( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ), owner, [&callCount]( const sw::CacheReply& reply )
     {
         ++callCount;
-        SW_EXPECT_TRUE( reply._result == sw::CacheResult::Ok );
+        SW_EXPECT_TRUE( reply._result == sw::ServiceStoreResult::Ok );
     } );
     router.submit( sw::CacheRequest::makeErase( "nobody.waits" ) ); // 답을 보지 않는 쓰기
     router.submit( sw::CacheRequest::makeGet( "k" ), owner, [&callCount, &listGotValue]( const sw::CacheReply& reply )
@@ -457,7 +457,7 @@ SW_TEST_CASE( CacheStoreTest, RouterRefusesDeadOwnerEmptyDelegateAndEarlySubscri
     for ( const sw::Subscription* pOwner : { static_cast<const sw::Subscription*>( &deadOwner ), &foreignOwner } )
     {
         router.submit( sw::CacheRequest::makeGet( "k" ), *pOwner, [&unavailableCount]( const sw::CacheReply& reply )
-        { unavailableCount += reply._result == sw::CacheResult::Unavailable ? 1 : 0; } );
+        { unavailableCount += reply._result == sw::ServiceStoreResult::Unavailable ? 1 : 0; } );
     }
     SW_EXPECT_EQUAL( 2, unavailableCount );
     SW_EXPECT_FALSE( router.subscribe( "chan", sw::CacheStoreRouter::MessageDelegate{} ).isActive() );
@@ -524,7 +524,7 @@ SW_TEST_CASE( CacheStoreTest, RouterShutdownAnswersPendingExactlyOnce )
     {
         router.submit( sw::CacheRequest::makeGet( "k" ), owner, [&unavailableCount, &otherCount]( const sw::CacheReply& reply )
         {
-            if ( reply._result == sw::CacheResult::Unavailable )
+            if ( reply._result == sw::ServiceStoreResult::Unavailable )
                 ++unavailableCount;
             else
                 ++otherCount;

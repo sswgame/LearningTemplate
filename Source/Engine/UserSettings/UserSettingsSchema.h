@@ -341,12 +341,19 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 값을 정규화한 결과입니다. */
-    enum class UserSettingValueResult : uint8
+    /**
+     * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.
+     * @details 정규화(`UserSettingsSchema::normalizeValue`)는 값만 보므로 `Accepted` · `Clamped` · `Rejected` 만 낸다. 나머지는 보류 값을 넣는 쪽(`UserSettingsSubsystem`)이 설정 상태를 보고 낸다.
+     */
+    enum class UserSettingSetResult : uint8
     {
-        Accepted, ///< 그대로 받았습니다.
-        Clamped,  ///< 범위나 눈금으로 보정해 받았습니다.
-        Rejected, ///< 형식이 틀리거나 선택지에 없습니다.
+        Accepted,  ///< 그대로 받았습니다.
+        Clamped,   ///< 범위나 눈금으로 보정해 받았습니다.
+        Unchanged, ///< 이미 그 값입니다.
+        Rejected,  ///< 형식이 틀리거나 선택지에 없습니다.
+        Unknown,   ///< 그런 설정이 없습니다.
+        Disabled,  ///< 의존 조건이나 플랫폼 때문에 지금 바꿀 수 없습니다.
+        Conflict,  ///< 키 바인딩이 다른 액션과 겹침(맞바꾸기를 고르지 않았거나 맞바꿀 수 없음)
     };
 
     /**
@@ -381,7 +388,7 @@ namespace sw
          * @details 선택지를 공급자에서 받는 열거형은 여기서 선택지를 보지 않는다(`UserSettingsSubsystem` 가 공급자로 확인한다). 키 바인딩의 빈 텍스트는
          *          "기본 바인딩" 으로 받는다.
          */
-        static UserSettingValueResult normalizeValue( const UserSettingDef& def, string_view text, string& outValue );
+        static UserSettingSetResult normalizeValue( const UserSettingDef& def, string_view text, string& outValue );
 
         /** @brief @p type 의 성질 표 한 줄입니다. */
         static const UserSettingKindTraits& getTypeTraits( UserSettingKind type );

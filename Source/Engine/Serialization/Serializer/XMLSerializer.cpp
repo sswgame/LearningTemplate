@@ -116,7 +116,7 @@ namespace sw
                         return;
                     // 맡아 둔 원소(모르는 타입)는 읽은 원문 그대로 다시 쓴다.
                     SerializeContext::OpaqueElementView opaque{};
-                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeContext::OpaqueFormat::XML )
+                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::XML )
                     {
                         _backend.writeRawElement( opaque._text );
                         return;
@@ -219,7 +219,7 @@ namespace sw
                         {
                             SerializeContext::OpaqueElementView opaque{};
                             opaque._typeName = _currentTagName;
-                            opaque._format   = SerializeContext::OpaqueFormat::XML;
+                            opaque._format   = SerializeFormat::XML;
                             opaque._text     = rawXML;
                             (void)_context.keepOpaqueElement( opaque ); // 맡지 못하면 건너뛴다
                         }

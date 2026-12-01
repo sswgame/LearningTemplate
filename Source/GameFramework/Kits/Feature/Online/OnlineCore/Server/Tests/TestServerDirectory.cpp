@@ -412,8 +412,8 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
     sw::vector<sw::CacheReply> listReply;
     (void)rig._store.pollReplies( listReply );
     SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._result == sw::CacheResult::NotFound );
-    SW_EXPECT_TRUE( listReply[1]._result == sw::CacheResult::Ok );
+    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( listReply[1]._result == sw::ServiceStoreResult::Ok );
 }
 
 /**

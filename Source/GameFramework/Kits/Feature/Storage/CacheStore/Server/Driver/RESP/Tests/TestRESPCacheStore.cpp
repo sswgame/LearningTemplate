@@ -204,37 +204,37 @@ SW_TEST_CASE_F( RESPStoreTest, GetMapsReplies )
     start();
     _server.pushAll( { "$1\r\nv\r\n", "$-1\r\n", "-WRONGTYPE x\r\n", ":1\r\n" } );
     const CacheReply found = run( CacheRequest::makeGet( "k" ) );
-    SW_EXPECT_TRUE( found._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( found._result == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( found ) == bytes( "v" ) );
     SW_EXPECT_EQUAL( takeCommands(), string( "GET g:k" ) ); // 접두어가 붙는다
 
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == CacheResult::NotFound );
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == CacheResult::NotFound ); // 정렬 집합 키는 값으로는 없는 것
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == ServiceStoreResult::NotFound ); // 정렬 집합 키는 값으로는 없는 것
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == ServiceStoreResult::Invalid );
 }
 
 SW_TEST_CASE_F( RESPStoreTest, SetCarriesOptionsAndMapsReplies )
 {
     start();
     _server.pushAll( { "+OK\r\n", "$-1\r\n", "+OK\r\n", "-ERR\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::fromMilliseconds( 500 ), CacheCondition::IfAbsent ) )._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::fromMilliseconds( 500 ), CacheCondition::IfAbsent ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( takeCommands(), string( "SET g:k v PX 500 NX" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero(), CacheCondition::IfPresent ) )._result == CacheResult::Conflict );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero(), CacheCondition::IfPresent ) )._result == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( takeCommands(), string( "SET g:k v XX" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero() ) )._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( takeCommands(), string( "SET g:k v" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero() ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeSet( "k", value( "v" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
 }
 
 SW_TEST_CASE_F( RESPStoreTest, EraseAndExpire )
 {
     start();
     _server.pushAll( { ":1\r\n", ":0\r\n", ":1\r\n", ":1\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeErase( "k" ) )._result == CacheResult::Ok );
-    SW_EXPECT_TRUE( run( CacheRequest::makeErase( "k" ) )._result == CacheResult::NotFound );
+    SW_EXPECT_TRUE( run( CacheRequest::makeErase( "k" ) )._result == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeErase( "k" ) )._result == ServiceStoreResult::NotFound );
     SW_EXPECT_EQUAL( takeCommands(), string( "DEL g:k | DEL g:k" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeExpire( "k", sw::Duration::fromMilliseconds( 300 ) ) )._result == CacheResult::Ok );
-    SW_EXPECT_TRUE( run( CacheRequest::makeExpire( "k", sw::Duration::zero() ) )._result == CacheResult::Ok ); // 시간 0 은 지우기다
+    SW_EXPECT_TRUE( run( CacheRequest::makeExpire( "k", sw::Duration::fromMilliseconds( 300 ) ) )._result == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeExpire( "k", sw::Duration::zero() ) )._result == ServiceStoreResult::Ok ); // 시간 0 은 지우기다
     SW_EXPECT_EQUAL( takeCommands(), string( "PEXPIRE g:k 300 | DEL g:k" ) );
 }
 
@@ -243,19 +243,19 @@ SW_TEST_CASE_F( RESPStoreTest, CompareAndSetUsesWatchAndExec )
 {
     start();
     _server.pushAll( { "+OK\r\n", "$1\r\na\r\n", "+OK\r\n", "+QUEUED\r\n", "*1\r\n+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::fromMilliseconds( 200 ) ) )._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::fromMilliseconds( 200 ) ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | MULTI | SET g:k b PX 200 | EXEC" ) );
 
     _server.pushAll( { "+OK\r\n", "$1\r\nz\r\n", "+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == CacheResult::Conflict );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
 
     _server.pushAll( { "+OK\r\n", "$1\r\na\r\n", "+OK\r\n", "+QUEUED\r\n", "*-1\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", value( "a" ) ) )._result == CacheResult::Conflict );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", value( "a" ) ) )._result == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | MULTI | DEL g:k | EXEC" ) );
 
     _server.pushAll( { "+OK\r\n", "$-1\r\n", "+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", value( "a" ) ) )._result == CacheResult::Conflict ); // 없는 키
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", value( "a" ) ) )._result == ServiceStoreResult::Conflict ); // 없는 키
 }
 
 // 결함: WATCH 가 거절돼도(권한 · 프록시) 비교 후 쓰기를 이어 가, 지켜보지 않은 채 쓴 값을 Ok 로 답했다. EXEC 안의 쓰기 오류도 Ok 였다.
@@ -263,14 +263,14 @@ SW_TEST_CASE_F( RESPStoreTest, CompareWithoutWatchDoesNotWrite )
 {
     start();
     _server.pushAll( { "-NOPERM no WATCH\r\n", "$1\r\na\r\n", "+OK\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
     SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
 
     _server.pushAll( { "+OK\r\n", "$1\r\na\r\n", "+OK\r\n", "+QUEUED\r\n", "*1\r\n-ERR write failed\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", value( "a" ), value( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
 
     _server.pushAll( { "$1\r\nv\r\n" } ); // 뒤 요청은 막히지 않는다
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "later" ) )._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "later" ) )._result == ServiceStoreResult::Ok );
 }
 
 // WATCH 사이에는 다른 명령이 끼지 않는다 - 뒤 요청은 GET 답을 본 뒤에 나가고, 답은 맡긴 순서다.
@@ -301,17 +301,17 @@ SW_TEST_CASE_F( RESPStoreTest, IncrementWithAndWithoutExpiry )
     CacheReply reply = run( CacheRequest::makeIncrement( "k", 2, sw::Duration::zero() ) );
     SW_EXPECT_EQUAL( reply._integer, int64{ 5 } );
     SW_EXPECT_EQUAL( takeCommands(), string( "INCRBY g:k 2" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeIncrement( "k", 2, sw::Duration::zero() ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeIncrement( "k", 2, sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
     (void)takeCommands();
 
     _server.pushAll( { "+OK\r\n", "+QUEUED\r\n", "+QUEUED\r\n", "*2\r\n$-1\r\n:9\r\n" } );
     reply = run( CacheRequest::makeIncrement( "k", 3, sw::Duration::fromMilliseconds( 700 ) ) );
-    SW_EXPECT_TRUE( reply._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( reply._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( reply._integer, int64{ 9 } );
     SW_EXPECT_EQUAL( takeCommands(), string( "MULTI | SET g:k 0 PX 700 NX | INCRBY g:k 3 | EXEC" ) );
 
     _server.pushAll( { "+OK\r\n", "+QUEUED\r\n", "+QUEUED\r\n", "*2\r\n+OK\r\n-ERR range\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeIncrement( "k", 3, sw::Duration::fromMilliseconds( 700 ) ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeIncrement( "k", 3, sw::Duration::fromMilliseconds( 700 ) ) )._result == ServiceStoreResult::Invalid );
 }
 
 // 점수: 설정 · 더하기(실수 글로 온 점수) · 순위 · 범위 · 지우기.
@@ -319,19 +319,19 @@ SW_TEST_CASE_F( RESPStoreTest, ScoreOperations )
 {
     start();
     _server.pushAll( { ":1\r\n", "-WRONGTYPE\r\n", "$4\r\n12.0\r\n", "$3\r\n2.5\r\n", ":0\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreSet( "z", "m", 10 ) )._result == CacheResult::Ok );
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreSet( "z", "m", 10 ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreSet( "z", "m", 10 ) )._result == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreSet( "z", "m", 10 ) )._result == ServiceStoreResult::Invalid );
     const CacheReply added = run( CacheRequest::makeScoreAdd( "z", "m", 2 ) );
     SW_EXPECT_EQUAL( added._score, int64{ 12 } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreAdd( "z", "m", 2 ) )._result == CacheResult::Invalid ); // 소수 점수
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRemove( "z", "m" ) )._result == CacheResult::NotFound );
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreAdd( "z", "m", 2 ) )._result == ServiceStoreResult::Invalid ); // 소수 점수
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRemove( "z", "m" ) )._result == ServiceStoreResult::NotFound );
     SW_EXPECT_EQUAL( takeCommands(), string( "ZADD g:z 10 m | ZADD g:z 10 m | ZINCRBY g:z 2 m | ZINCRBY g:z 2 m | ZREM g:z m" ) );
 
     _server.pushAll( { ":3\r\n", "$2\r\n20\r\n", "$-1\r\n", "$-1\r\n" } );
     const CacheReply rank = run( CacheRequest::makeScoreRank( "z", "m" ) );
     SW_EXPECT_EQUAL( rank._integer, int64{ 3 } );
     SW_EXPECT_EQUAL( rank._score, int64{ 20 } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRank( "z", "m" ) )._result == CacheResult::NotFound );
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRank( "z", "m" ) )._result == ServiceStoreResult::NotFound );
     SW_EXPECT_EQUAL( takeCommands(), string( "ZREVRANK g:z m | ZSCORE g:z m | ZREVRANK g:z m | ZSCORE g:z m" ) );
 
     _server.pushAll( { "*4\r\n$1\r\na\r\n$1\r\n9\r\n$1\r\nb\r\n$1\r\n8\r\n", "*1\r\n$1\r\na\r\n" } );
@@ -340,10 +340,10 @@ SW_TEST_CASE_F( RESPStoreTest, ScoreOperations )
     SW_EXPECT_EQUAL( range._listMember[1]._member, string( "b" ) );
     SW_EXPECT_EQUAL( range._listMember[1]._score, int64{ 8 } );
     SW_EXPECT_EQUAL( takeCommands(), string( "ZREVRANGE g:z 2 3 WITHSCORES" ) );
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRange( "z", 0, 1 ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRange( "z", 0, 1 ) )._result == ServiceStoreResult::Invalid );
     (void)takeCommands();
 
-    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRange( "z", 0, 0 ) )._result == CacheResult::Ok ); // 0 개는 묻지 않는다
+    SW_EXPECT_TRUE( run( CacheRequest::makeScoreRange( "z", 0, 0 ) )._result == ServiceStoreResult::Ok ); // 0 개는 묻지 않는다
     SW_EXPECT_EQUAL( takeCommands(), string() );
 }
 
@@ -353,14 +353,14 @@ SW_TEST_CASE_F( RESPStoreTest, InvalidRangeReturnsNoMembers )
     start();
     _server.pushAll( { "*4\r\n$1\r\na\r\n$1\r\n9\r\n$1\r\nb\r\n$3\r\n2.5\r\n" } );
     const CacheReply range = run( CacheRequest::makeScoreRange( "z", 0, 2 ) );
-    SW_EXPECT_TRUE( range._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( range._result == ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( range._listMember.empty() );
 }
 
 SW_TEST_CASE_F( RESPStoreTest, MalformedRequestIsNotSent )
 {
     start();
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "Bad Key" ) )._result == CacheResult::Invalid );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "Bad Key" ) )._result == ServiceStoreResult::Invalid );
     SW_EXPECT_EQUAL( takeCommands(), string() );
 }
 
@@ -375,13 +375,13 @@ SW_TEST_CASE_F( RESPStoreTest, TimeoutFailsWaitingRequestsAndReconnects )
     _clock.advance( sw::Duration::fromMilliseconds( 2001 ) );
     const vector<CacheReply> listReply = poll();
     SW_REQUIRE_EQUAL( listReply.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( listReply[0]._result == CacheResult::Unavailable );
-    SW_EXPECT_TRUE( listReply[1]._result == CacheResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[1]._result == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( _server._openedCount, 1 );
 
     _clock.advance( sw::Duration::fromMilliseconds( 6000 ) );
     _server.pushAll( { "$1\r\nv\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "c" ) )._result == CacheResult::Ok );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "c" ) )._result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( _server._openedCount, 2 );
 }
 
@@ -395,7 +395,7 @@ SW_TEST_CASE_F( RESPStoreTest, ServerCloseFailsWaitingRequests )
     _server._transport->close( _server._lastHandle, StreamCloseMode::Abort );
     const vector<CacheReply> listReply = poll();
     SW_REQUIRE_EQUAL( listReply.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( listReply[0]._result == CacheResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
 }
 
 // 비밀번호가 있으면 첫 명령이 AUTH 다(사용자 이름은 있을 때만).
@@ -406,7 +406,7 @@ SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
     config._password = "pw";
     start( config );
     _server.pushAll( { "+OK\r\n", "$-1\r\n" } );
-    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == CacheResult::NotFound );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == ServiceStoreResult::NotFound );
     SW_EXPECT_EQUAL( takeCommands(), string( "AUTH user pw | GET g:k" ) );
 }
 
@@ -660,8 +660,8 @@ SW_TEST_CASE_F( RESPStoreTest, ShutdownFailsEverything )
     (void)_store.submit( CacheRequest::makeGet( "b" ) );
     vector<CacheReply> listReply;
     SW_EXPECT_EQUAL( _store.pollReplies( listReply ), 2 );
-    SW_EXPECT_TRUE( listReply[0]._result == CacheResult::Unavailable );
-    SW_EXPECT_TRUE( listReply[1]._result == CacheResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[1]._result == ServiceStoreResult::Unavailable );
     _store.subscribe( "chan" );
     _store.unsubscribe( "chan" );
 }
@@ -672,7 +672,7 @@ SW_TEST_CASE_F( RESPStoreTest, InitializeNeedsTransportAndAddress )
     (void)_store.submit( CacheRequest::makeGet( "a" ) );
     vector<CacheReply> listReply;
     SW_EXPECT_EQUAL( _store.pollReplies( listReply ), 1 );
-    SW_EXPECT_TRUE( listReply[0]._result == CacheResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
 
     string          error;
     RESPStoreConfig config;

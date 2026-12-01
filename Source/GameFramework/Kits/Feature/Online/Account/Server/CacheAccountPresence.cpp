@@ -247,7 +247,7 @@ namespace sw
     void CacheAccountPresence::finishFindName( uint64 lookupID, const string& nameKey, const CacheReply& reply )
     {
         AccountPresenceResult found{ AccountIdentity{}, lookupID, 0 };
-        if ( reply._result == CacheResult::Ok )
+        if ( reply._result == ServiceStoreResult::Ok )
         {
             CacheAccountPresenceNameRecord record;
             // 해시는 같지만 다른 이름이면 없는 것으로 본다.
@@ -303,7 +303,7 @@ namespace sw
 
     const AccountIdentity* CacheAccountPresence::findLostEntry( AccountID accountID, const CacheReply& reply ) const
     {
-        const bool bMissingOrMoved = reply._result == CacheResult::NotFound || reply._result == CacheResult::Conflict;
+        const bool bMissingOrMoved = reply._result == ServiceStoreResult::NotFound || reply._result == ServiceStoreResult::Conflict;
         if ( bMissingOrMoved == false || _pHost == nullptr )
             return nullptr; // Ok 이므로 시한을 늘린 것이다
         const auto identityIt = _mapAccountToIdentity.find( accountID );

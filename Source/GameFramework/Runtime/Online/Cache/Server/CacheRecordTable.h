@@ -34,7 +34,7 @@ namespace sw
         /** @brief 답의 값을 읽습니다. 없거나 다른 판 · 깨진 값이면 false 이고 @p outRecord 는 그대로입니다(캐시 — 다시 만든다). */
         [[nodiscard]] bool decode( const CacheReply& reply, TRecord& outRecord ) const
         {
-            return reply._result == CacheResult::Ok && ServiceRecordUtil::readCache( reply._value.data(), reply._value.size(), outRecord );
+            return reply._result == ServiceStoreResult::Ok && ServiceRecordUtil::readCache( reply._value.data(), reply._value.size(), outRecord );
         }
         /** @brief 앞서 읽은 값(`CacheValue::of`)을 읽습니다 — 읽고 고쳐 쓰는 갱신(`CacheRecordUpdater`)이 쓴다. */
         [[nodiscard]] bool decode( const CacheValue& value, TRecord& outRecord ) const

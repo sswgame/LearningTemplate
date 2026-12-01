@@ -782,7 +782,7 @@ namespace sw
             return;
         PresenceQuery& query = queryIt->second;
         SocialPresence presence{ string{}, friendID, SocialPresenceStatus::Offline };
-        if ( reply._result == CacheResult::Ok )
+        if ( reply._result == ServiceStoreResult::Ok )
         {
             if ( CacheRecordTable<SocialPresence>{}.decode( reply, presence ) == false || presence._accountID != friendID )
                 presence = SocialPresence{ string{}, friendID, SocialPresenceStatus::Offline };

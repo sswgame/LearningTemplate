@@ -229,7 +229,7 @@ namespace sw
 
                 // 기본값을 정규화해 둔다(`0.50` → `0.5`). 범위 밖이나 형식 오류는 그대로 두어 검사(`validate`)가 알린다.
                 string normalized;
-                if ( UserSettingsSchema::normalizeValue( outDef, outDef._defaultValue, normalized ) == UserSettingValueResult::Accepted )
+                if ( UserSettingsSchema::normalizeValue( outDef, outDef._defaultValue, normalized ) == UserSettingSetResult::Accepted )
                     outDef._defaultValue = normalized;
                 return bOk;
             }
@@ -375,7 +375,7 @@ namespace sw
                         bOk = false;
                         continue;
                     }
-                    if ( UserSettingsSchema::normalizeValue( *pOther, condition._value, normalized ) != UserSettingValueResult::Accepted )
+                    if ( UserSettingsSchema::normalizeValue( *pOther, condition._value, normalized ) != UserSettingSetResult::Accepted )
                     {
                         SW_LOG_ERROR_ID( "UserSettingsSchema.SettingDependsWhichNot", "setting '%#' depends on '%#' = '%#', which is not a valid value of it", def._id.c_str(), condition._settingID.c_str(), condition._value );
                         bOk = false;
@@ -413,7 +413,7 @@ namespace sw
                 }
 
                 string normalized;
-                if ( UserSettingsSchema::normalizeValue( def, def._defaultValue, normalized ) != UserSettingValueResult::Accepted )
+                if ( UserSettingsSchema::normalizeValue( def, def._defaultValue, normalized ) != UserSettingSetResult::Accepted )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingDefaultNotValid", "setting '%#' has a default '%#' that is not a valid value", pID, def._defaultValue );
                     bOk = false;
@@ -450,7 +450,7 @@ namespace sw
                 }
                 bool   bOk = true;
                 string normalized;
-                if ( UserSettingsSchema::normalizeValue( *pGroupSetting, group._customValue, normalized ) != UserSettingValueResult::Accepted )
+                if ( UserSettingsSchema::normalizeValue( *pGroupSetting, group._customValue, normalized ) != UserSettingSetResult::Accepted )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilityCustomValueNot", "<Scalability> '%#': custom value '%#' is not an option", group._settingID.c_str(), group._customValue );
                     bOk = false;
@@ -473,7 +473,7 @@ namespace sw
                 }
                 for ( const ScalabilityPresetDef& preset : group._listPreset )
                 {
-                    if ( UserSettingsSchema::normalizeValue( *pGroupSetting, preset._name.c_str(), normalized ) != UserSettingValueResult::Accepted )
+                    if ( UserSettingsSchema::normalizeValue( *pGroupSetting, preset._name.c_str(), normalized ) != UserSettingSetResult::Accepted )
                     {
                         SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilityPresetNotOption", "<Scalability> '%#': preset '%#' is not an option", group._settingID.c_str(), preset._name.c_str() );
                         bOk = false;
@@ -487,7 +487,7 @@ namespace sw
                             bOk = false;
                             continue;
                         }
-                        if ( UserSettingsSchema::normalizeValue( *pMember, value._value, normalized ) != UserSettingValueResult::Accepted )
+                        if ( UserSettingsSchema::normalizeValue( *pMember, value._value, normalized ) != UserSettingSetResult::Accepted )
                         {
                             SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilityPresetSetsInvalid", "<Scalability> preset '%#' sets '%#' to an invalid value '%#'", preset._name.c_str(), value._settingID.c_str(), value._value );
                             bOk = false;
@@ -496,14 +496,14 @@ namespace sw
                 }
                 for ( const ScalabilityAutoDetectRule& rule : group._listAutoDetectRule )
                 {
-                    if ( UserSettingsSchema::normalizeValue( *pGroupSetting, rule._preset.c_str(), normalized ) != UserSettingValueResult::Accepted )
+                    if ( UserSettingsSchema::normalizeValue( *pGroupSetting, rule._preset.c_str(), normalized ) != UserSettingSetResult::Accepted )
                     {
                         SW_LOG_ERROR_ID( "UserSettingsSchema.AutoDetectNamesUnknownPreset", "<AutoDetect> names an unknown preset '%#'", rule._preset.c_str() );
                         bOk = false;
                     }
                 }
                 if ( group._autoDetectFallback.empty() == false &&
-                     UserSettingsSchema::normalizeValue( *pGroupSetting, group._autoDetectFallback.c_str(), normalized ) != UserSettingValueResult::Accepted )
+                     UserSettingsSchema::normalizeValue( *pGroupSetting, group._autoDetectFallback.c_str(), normalized ) != UserSettingSetResult::Accepted )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilityAutoDetectFallbackNotOption", "<Scalability> '%#': autoDetectFallback '%#' is not an option", group._settingID.c_str(), group._autoDetectFallback.c_str() );
                     bOk = false;
@@ -737,7 +737,7 @@ namespace sw
         return UserSettingsSchemaInternal::kArrTypeTraits[static_cast<size_t>( type )];
     }
 
-    UserSettingValueResult UserSettingsSchema::normalizeValue( const UserSettingDef& def, string_view text, string& outValue )
+    UserSettingSetResult UserSettingsSchema::normalizeValue( const UserSettingDef& def, string_view text, string& outValue )
     {
         using Internal          = UserSettingsSchemaInternal;
         const string_view value = StringUtil::trim( text );
@@ -747,29 +747,29 @@ namespace sw
             {
                 bool bValue{ false };
                 if ( StringUtil::tryParseBool( value, bValue ) == false )
-                    return UserSettingValueResult::Rejected;
+                    return UserSettingSetResult::Rejected;
                 outValue = bValue ? "true" : "false";
-                return UserSettingValueResult::Accepted;
+                return UserSettingSetResult::Accepted;
             }
             case UserSettingKind::Int:
             {
                 float64 number{ 0.0 };
                 if ( StringUtil::parseDouble( value, number ) == false )
-                    return UserSettingValueResult::Rejected;
+                    return UserSettingSetResult::Rejected;
                 const float64 rounded  = MathUtil::round( number );
                 float64       fitted   = rounded;
                 const bool    bClamped = Internal::fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > 1.0e-9;
                 outValue               = Internal::formatInt( static_cast<int64>( MathUtil::round( fitted ) ) );
-                return bClamped ? UserSettingValueResult::Clamped : UserSettingValueResult::Accepted;
+                return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }
             case UserSettingKind::Float:
             {
                 float64 number{ 0.0 };
                 if ( StringUtil::parseDouble( value, number ) == false )
-                    return UserSettingValueResult::Rejected;
+                    return UserSettingSetResult::Rejected;
                 const bool bClamped = Internal::fitNumber( def, number );
                 outValue            = Internal::formatFloat( number );
-                return bClamped ? UserSettingValueResult::Clamped : UserSettingValueResult::Accepted;
+                return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }
             case UserSettingKind::Enum:
             {
@@ -778,38 +778,38 @@ namespace sw
                     // 선택지를 공급자에서 받는 열거형은 여기서 형식만 본다(빈 텍스트는 "자동"). 공급자와 고정 선택지를 함께 적은 설정의 고정 선택지는
                     // 공급자가 비었을 때의 대체 목록이라, 공급자가 주는 값(모니터 해상도)을 막지 않는다.
                     outValue = string( value );
-                    return UserSettingValueResult::Accepted;
+                    return UserSettingSetResult::Accepted;
                 }
                 for ( const UserSettingOption& option : def._listOption )
                 {
                     if ( StringUtil::equals( value, option._value ) )
                     {
                         outValue = option._value;
-                        return UserSettingValueResult::Accepted;
+                        return UserSettingSetResult::Accepted;
                     }
                 }
-                return UserSettingValueResult::Rejected;
+                return UserSettingSetResult::Rejected;
             }
             case UserSettingKind::KeyBinding:
             {
                 if ( value.empty() )
                 {
                     outValue.clear();
-                    return UserSettingValueResult::Accepted;
+                    return UserSettingSetResult::Accepted;
                 }
                 InputSlot slot;
                 if ( InputSlot::tryParse( value, slot ) == false )
-                    return UserSettingValueResult::Rejected;
+                    return UserSettingSetResult::Rejected;
                 outValue = InputSlot::toText( slot );
-                return UserSettingValueResult::Accepted;
+                return UserSettingSetResult::Accepted;
             }
             case UserSettingKind::String:
             {
                 outValue = string( value );
-                return UserSettingValueResult::Accepted;
+                return UserSettingSetResult::Accepted;
             }
         }
-        return UserSettingValueResult::Rejected;
+        return UserSettingSetResult::Rejected;
     }
 
     bool UserSettingsSchema::validate( const UserSettingsHandlerRegistry& registry, GlobalVariableManager* pGlobalVariableManager ) const

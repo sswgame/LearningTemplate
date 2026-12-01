@@ -229,9 +229,9 @@ namespace sw::editor
         {
             const PairedAnimationRoleDef&    role    = listRole[roleIndex];
             const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewDriver.editSlots()[roleIndex]._clipSeconds );
-            const utf8*                      pStage  = preview._stage == PairedAnimationPreviewStage::Waiting ? "waiting"
-                                                     : preview._stage == PairedAnimationPreviewStage::Playing ? "playing"
-                                                                                                              : "exited";
+            const utf8*                      pStage  = preview._stage == PairedAnimationRoleStage::Waiting ? "waiting"
+                                                     : preview._stage == PairedAnimationRoleStage::Playing ? "playing"
+                                                                                                           : "exited";
             const EditorIDScope              idScope( static_cast<int32>( roleIndex ) );
             ImGui::SeparatorText( role._name.c_str() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipSeconds ), 3 ).addText( "clipLength", _previewDriver.editSlots()[roleIndex]._clipSeconds > 0.0f ? "known" : "unknown" ) ).c_str() );

@@ -34,18 +34,6 @@ namespace sw
     struct HardwareDetectionResult;
     struct InputSlot;
 
-    /** @brief 보류 값을 넣은 결과입니다. */
-    enum class UserSettingSetResult : uint8
-    {
-        Accepted,  ///< 그대로 받았습니다.
-        Clamped,   ///< 범위나 눈금으로 보정해 받았습니다.
-        Unchanged, ///< 이미 그 값입니다.
-        Rejected,  ///< 형식이 틀리거나 선택지에 없습니다.
-        Unknown,   ///< 그런 설정이 없습니다.
-        Disabled,  ///< 의존 조건이나 플랫폼 때문에 지금 바꿀 수 없습니다.
-        Conflict,  ///< 키 바인딩이 다른 액션과 겹침(맞바꾸기를 고르지 않았거나 맞바꿀 수 없음)
-    };
-
     /** @brief 키 바인딩이 겹칠 때의 처리입니다. */
     enum class UserSettingBindingPolicy : uint8
     {
@@ -385,7 +373,7 @@ namespace sw
         bool                 isEnabledAt( uint32 settingIndex ) const;
         bool                 isAvailableAt( uint32 settingIndex ) const;
         [[nodiscard]] bool   applyToTarget( uint32 settingIndex, const string& value, bool bStartup );
-        UserSettingSetResult setPendingAt( uint32 settingIndex, const string& normalized, UserSettingValueResult normalizeResult );
+        UserSettingSetResult setPendingAt( uint32 settingIndex, const string& normalized, UserSettingSetResult normalizeResult );
         /** @brief @p value 를 설정 @p settingIndex 의 값으로 정규화하고 선택지 · 키 겹침을 봅니다. 결과는 `Accepted` · `Clamped` · `Rejected` · `Conflict` 중 하나입니다. */
         UserSettingSetResult normalizeForSetting( uint32 settingIndex, string_view value, string& outNormalized ) const;
         void                 refreshScalabilityGroup( const ScalabilityGroupDef& group, bool bCommitted );

@@ -3601,7 +3601,7 @@
     "EphemeralRepliesReachOnlyTheSubmittingService": "CacheRepliesReachOnlyTheSubmittingService — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
     "EphemeralReply": "CacheReply — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
     "EphemeralRequest": "CacheRequest — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
-    "EphemeralResult": "CacheResult — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
+    "EphemeralResult": "ServiceStoreResult — 휘발 키-값 결과는 영속 저장소 결과와 하나로(2026-12-02)",
     "EphemeralScoredMember": "CacheScoredMember — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
     "EphemeralServerBus": "CacheServerBus — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
     "EphemeralServerBusInternal": "CacheServerBusInternal — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)(2026-11-27)",
@@ -5467,6 +5467,13 @@
     "_listBaseRegistryLayer": "_listBaseIndexLayer — AssetRegistry -> AssetIndex(2026-12-02)",
     "_bSourceRegistryBaseReady": "_bSourceIndexBaseReady — AssetRegistry -> AssetIndex(2026-12-02)",
     "IdentityRedirectRowsJoinTheRegistryLayer": "IdentityRedirectRowsJoinTheIndexLayer — AssetRegistry -> AssetIndex(2026-12-02)",
+    "LiveEventControlResult": "ServiceControlCompletion 의 OnlineError 코드 — 운영 제어 결과는 공통 범주 하나로(2026-12-02)",
+    "ServerDirectoryControlResult": "ServiceControlCompletion 의 OnlineError 코드 — 운영 제어 결과는 공통 범주 하나로(2026-12-02)",
+    "OpaqueFormat": "SerializeFormat — 맡겨 둔 원소의 원문 형식은 직렬화 형식 열거 하나로(2026-12-02)",
+    "UserSettingValueResult": "UserSettingSetResult — 정규화 결과는 넣기 결과의 부분집합(Accepted · Clamped · Rejected)이다(2026-12-02)",
+    "CacheResult": "ServiceStoreResult — 휘발 저장 결과는 영속 저장소 결과와 같은 값이다(2026-12-02)",
+    "NavCrowdMoveState": "NavMoveStatus — 군중 상태도 이동 상태 하나로, 경로를 구하는 중은 Moving(2026-12-02)",
+    "PairedAnimationPreviewStage": "PairedAnimationRoleStage — 미리보기 단계는 세션 역할 단계와 같다(2026-12-02)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

@@ -119,7 +119,7 @@ namespace sw
         const CacheRequest write = CacheRequest::makeSet( makeMatchRecordKey( placement._serverID, placement._recordName ), std::move( value ), ttl );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply ) mutable
         {
-            if ( reply._result == CacheResult::Ok )
+            if ( reply._result == ServiceStoreResult::Ok )
                 listMatchRecord( std::move( placement ) );
             else
                 failPlacement( placement );
@@ -132,7 +132,7 @@ namespace sw
         const CacheRequest write = CacheRequest::makeScoreSet( makeMatchListKey( placement._serverID ), placement._recordName, placement._expires.count() );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply )
         {
-            if ( reply._result == CacheResult::Ok )
+            if ( reply._result == ServiceStoreResult::Ok )
                 completePlacement( placement );
             else
                 failPlacement( placement ); // 남은 기록은 게임 서버가 찾지 못한 채 수명으로 사라진다
@@ -354,9 +354,9 @@ namespace sw
         if ( pState == nullptr )
             return;
         pState->_bLeasePending = SW_FALSE;
-        if ( reply._result == CacheResult::Unavailable || reply._result == CacheResult::Invalid )
+        if ( reply._result == ServiceStoreResult::Unavailable || reply._result == ServiceStoreResult::Invalid )
             return; // 캐시에 문제가 있으므로 지금 상태로 두고 다음 주기에 다시 시도한다
-        const bool bHold = reply._result == CacheResult::Ok;
+        const bool bHold = reply._result == ServiceStoreResult::Ok;
         if ( bHold == ( pState->_bAuthority != SW_FALSE ) )
             return;
         pState->_bAuthority = bHold ? SW_TRUE : SW_FALSE;

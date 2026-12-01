@@ -256,7 +256,7 @@ namespace sw::editor
         const PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor )
         {
-            preview._stage       = PairedAnimationPreviewStage::Playing;
+            preview._stage       = PairedAnimationRoleStage::Playing;
             preview._clipSeconds = clipSeconds > 0.0f ? MathUtil::min( _scrubTime, clipSeconds ) : _scrubTime;
             return preview;
         }
@@ -264,7 +264,7 @@ namespace sw::editor
             return preview; // Waiting
         const float32 clipTime  = _scrubTime - role._startSeconds;
         const bool    bFinished = clipSeconds > 0.0f && clipTime > clipSeconds;
-        preview._stage          = bFinished ? PairedAnimationPreviewStage::Exited : PairedAnimationPreviewStage::Playing;
+        preview._stage          = bFinished ? PairedAnimationRoleStage::Exited : PairedAnimationRoleStage::Playing;
         preview._clipSeconds    = bFinished ? clipSeconds : clipTime;
         return preview;
     }

@@ -133,7 +133,7 @@ namespace sw
         void handleIncrementReply( Operation& operation, uint32 step, const RESPValue& value );
         /** @brief ZREVRANK(첫 단계)와 ZSCORE(둘째 단계)의 답입니다. 앞 단계가 실패했으면 뒤 답은 보지 않습니다. */
         void handleScoreRankReply( Operation& operation, uint32 step, const RESPValue& value );
-        void finishOperation( Operation& operation, CacheResult result );
+        void finishOperation( Operation& operation, ServiceStoreResult result );
         void failOperation( Operation& operation );
         /** @brief 명령 연결이 열려 있거나 연결 중이면 true 입니다. 아니면 백오프가 지났을 때 다시 연결합니다. */
         [[nodiscard]] bool ensureCommandConnection() SW_REQUIRES_LOCK( _mutex );

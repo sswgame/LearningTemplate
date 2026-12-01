@@ -80,7 +80,7 @@ namespace sw
     void ServerDirectoryReader::onIndexReply( const CacheReply& reply )
     {
         --_outstandingCount;
-        if ( reply._result != CacheResult::Ok || _pRouter == nullptr )
+        if ( reply._result != ServiceStoreResult::Ok || _pRouter == nullptr )
         {
             // 색인을 못 읽었다(캐시가 아프다) — 옛 스냅숏을 그대로 두고 다음 주기에 다시.
             _listBuilding.clear();
@@ -110,8 +110,8 @@ namespace sw
     void ServerDirectoryReader::onRecordReply( uint64 serverID, const CacheReply& reply )
     {
         --_outstandingCount;
-        const bool bServerRecordExpired = reply._result == CacheResult::NotFound && serverID != 0 && _pRouter != nullptr;
-        if ( reply._result == CacheResult::Ok )
+        const bool bServerRecordExpired = reply._result == ServiceStoreResult::NotFound && serverID != 0 && _pRouter != nullptr;
+        if ( reply._result == ServiceStoreResult::Ok )
         {
             ServerStatus status;
             if ( ServerRecord::decode( reply, status ) && status._descriptor._serverID == serverID )
