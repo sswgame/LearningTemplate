@@ -190,13 +190,12 @@ namespace sw
              */
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
-                string                       replyText;
                 DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( listArgument.size() > 1 || pHost == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
-                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), replyText ) == false )
-                    return DevCommandFailure::make( replyText );
+                if ( DevCommandResult moved = BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str() ); moved.has_value() == false )
+                    return moved;
                 BugReport recorded;
                 if ( BugReport::readInfo( folder, recorded ) == false )
                     return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
@@ -218,16 +217,11 @@ namespace sw
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */
             static DevCommandResult runBugReportGoto( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() > 1 )
                     return DevCommandFailure::invalidArguments();
                 if ( engine::areEngineSubsystemsBound() == false )
-                {
                     return DevCommandFailure::make( "bugreport.goto: engine services are not bound" );
-                }
-                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), reply ) == false )
-                    return DevCommandFailure::make( reply );
-                return reply;
+                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ) );
             }
         };
     } // namespace
@@ -462,11 +456,9 @@ namespace sw
         if ( inputs._pFrameProfiler != nullptr )
         {
             // 타임라인 기록이 켜져 있었으면 최근 프레임의 시간축을 같이 담는다(꺼져 있으면 조용히 건너뛴다).
-            AbsolutePath tracePath;
-            string       traceReply;
-            if ( ProfilerTraceExport::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1,
-                                                        directory.join( kTraceFileName ), "Game", tracePath, traceReply ) )
-                SW_LOG_INFO_ID( "BugReport.BugreportTimelineTraceSaved", "bugreport: timeline trace saved (%#)", traceReply );
+            const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), "Game" );
+            if ( saved.has_value() )
+                SW_LOG_INFO_ID( "BugReport.BugreportTimelineTraceSaved", "bugreport: timeline trace saved (%#)", *saved );
         }
 #endif
         if ( inputs._pInputRecording != nullptr && inputs._pInputRecording->getFrameCount() > 0 )
@@ -503,7 +495,7 @@ namespace sw
         return ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( kFolderName );
     }
 
-    bool BugReport::goTo( SceneSubsystem& sceneManager, string_view directory, string& outReply )
+    DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view directory )
     {
         const AbsolutePath folder = directory.empty() ? findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
         BugReport          report;
@@ -511,8 +503,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax1024> reply;
             reply.appendFormat( "bugreport.goto: no BugReport folder at '%#'", folder.str() );
-            outReply = string( reply.view() );
-            return false;
+            return DevCommandFailure::make( reply.view() );
         }
         Scene*     pScene      = sceneManager.getActiveScene();
         const bool bOtherScene = report._scenePath.empty() == false && ( pScene == nullptr || pScene->getSourcePath() != report._scenePath );
@@ -524,25 +515,20 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
-                outReply = string( reply.view() );
-                return false;
+                return DevCommandFailure::make( reply.view() );
             }
             sceneManager.updateTransitions();
             pScene = sceneManager.getActiveScene();
         }
         CameraComponent* pCamera = pScene != nullptr ? BugReportInternal::findViewCamera( *pScene ) : nullptr;
         if ( pCamera == nullptr )
-        {
-            outReply = "bugreport.goto: no camera to move in the active scene";
-            return false;
-        }
+            return DevCommandFailure::make( "bugreport.goto: no camera to move in the active scene" );
         pCamera->setWorldPosition( report._cameraPosition );
         pCamera->lookAt( report._cameraPosition + computeForward( report._cameraRotationDegrees ) );
         SW_LOG_INFO_ID( "BugReport.GotoMoved", "bugreport.goto moved the view camera to %# from %#", BugReportInternal::formatFloat3( report._cameraPosition ), folder.str() );
         StringBuilder<constant::buffer::kMax1024> reply;
         reply.appendFormat( "bugreport.goto -> %# (camera %#)", folder.str(), BugReportInternal::formatFloat3( report._cameraPosition ) );
-        outReply = string( reply.view() );
-        return true;
+        return string( reply.view() );
     }
 
     SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under Saved/BugReports/<time>",

@@ -23,6 +23,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -264,9 +265,9 @@ namespace sw
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
             {
-                string reply;
-                if ( ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), "Game", 0, reply ) == false )
-                    SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", reply );
+                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), "Game", 0 );
+                if ( started.has_value() == false )
+                    SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
             }
             // 할당 횟수도 같은 측정 구간에서 센다. 시간 표에는 보이지 않는 비용이다. 프로파일러가 없는 구성도 있다.
             if ( MemoryProfiler* pMemory = MemoryProfiler::getActive(); pMemory != nullptr )

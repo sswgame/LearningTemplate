@@ -282,9 +282,9 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeKeepsSameHostTimestamps )
         {makeProcessTrace( "Server", "PC1", 100, 1700000000000, 987654321 ),        ""},
         {makeProcessTrace( "Client", "PC1", 200, 1700000000999, 987654321 ), "Client1"},
     };
-    sw::string json;
-    sw::string report;
-    SW_REQUIRE_TRUE( sw::ProfilerTraceExport::mergeTraceJSON( listInput, json, report ) );
+    const sw::expected<sw::ProfilerTraceMerged> merged = sw::ProfilerTraceExport::mergeTraceJSON( listInput );
+    SW_REQUIRE_TRUE( merged.has_value() );
+    const sw::string& json = merged->_json;
 
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( json ) );
@@ -330,12 +330,11 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeShiftsOtherHostsByWallClock )
         { makeProcessTrace( "Server", "PC1", 100, 1700000000000, 987654321 ), "" },
         { clientJSON, "" },
     };
-    sw::string json;
-    sw::string report;
-    SW_REQUIRE_TRUE( sw::ProfilerTraceExport::mergeTraceJSON( listInput, json, report ) );
+    const sw::expected<sw::ProfilerTraceMerged> merged = sw::ProfilerTraceExport::mergeTraceJSON( listInput );
+    SW_REQUIRE_TRUE( merged.has_value() );
 
     sw::JSONDocument document;
-    SW_REQUIRE_TRUE( document.parse( json ) );
+    SW_REQUIRE_TRUE( document.parse( merged->_json ) );
     const sw::JSONValue events = document.getRoot().get( "traceEvents" );
     SW_EXPECT_EQUAL( 1.0, findFrameTimestamp( events, 100 ) );
     SW_EXPECT_EQUAL( 500001.0, findFrameTimestamp( events, 101 ) ); // pid 100 이 겹쳐 101
@@ -363,16 +362,15 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeShiftsOtherHostsByWallClock )
 SW_TEST_CASE( ProfilerTraceExportTest, MergeRejectsBadInput )
 {
     SW_EXPECT_LOG( "JSON.ParseError" ); // 깨진 입력을 읽는 JSON 문서가 알린다
-    sw::string                              json;
-    sw::string                              report;
     sw::vector<sw::ProfilerTraceMergeInput> listInput;
     listInput.push_back( { makeProcessTrace( "A", "PC1", 1, 0, 0 ), "" } );
-    SW_EXPECT_FALSE( sw::ProfilerTraceExport::mergeTraceJSON( listInput, json, report ) );
-    SW_EXPECT_FALSE( report.empty() );
-    report.clear();
+    const sw::expected<sw::ProfilerTraceMerged> single = sw::ProfilerTraceExport::mergeTraceJSON( listInput );
+    SW_REQUIRE_FALSE( single.has_value() );
+    SW_EXPECT_FALSE( single.error().message().empty() );
     listInput.push_back( { "not json", "" } );
-    SW_EXPECT_FALSE( sw::ProfilerTraceExport::mergeTraceJSON( listInput, json, report ) );
-    SW_EXPECT_FALSE( report.empty() );
+    const sw::expected<sw::ProfilerTraceMerged> broken = sw::ProfilerTraceExport::mergeTraceJSON( listInput );
+    SW_REQUIRE_FALSE( broken.has_value() );
+    SW_EXPECT_TRUE( broken.error().detail().find( "input 1" ) == 0 ); // 어느 입력이 깨졌는지 까닭 앞에 붙는다
 }
 
 /**
