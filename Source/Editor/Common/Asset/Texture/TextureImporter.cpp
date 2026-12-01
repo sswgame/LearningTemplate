@@ -433,9 +433,8 @@ namespace sw::editor
         /** @brief 원본 한 장의 밉 체인(중간본)을 만듭니다. @p bBlockCompressed 면 맨 위 크기를 4 의 배수로 다시 표본합니다. BC 임포트와 쿠킹 변형이 함께 씁니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool buildMipChainInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, bool bBlockCompressed, const AbsolutePath& sourceFile, DirectX::ScratchImage& outMipChain )
         {
-            const string_view                   sourcePath    = sourceFile.str();
-            constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags  = kMipFilterFlags;
-            const bool                          bGenerateMips = rule._bGenerateMips == SW_TRUE;
+            const string_view sourcePath    = sourceFile.str();
+            const bool        bGenerateMips = rule._bGenerateMips == SW_TRUE;
 
             // BC 압축은 맨 위 크기가 4 의 배수여야 한다 — D3D11 은 아니면 텍스처를 만들지 못한다(1008x981 의 꽃 아틀라스가 DX11 에서만 체크무늬였다. D3D12 · Vulkan · GL 은 받아 준다).
             // 덧대면 UV 가 어긋나므로 4 의 배수로 다시 표본한다(언리얼도 BC 원본은 4 배수를 요구한다). 밉은 그 크기에서 만든다.
@@ -445,7 +444,7 @@ namespace sw::editor
             const size_t          alignedHeight = ( baseImage.height + 3 ) & ~static_cast<size_t>( 3 );
             if ( bBlockCompressed && ( alignedWidth != baseImage.width || alignedHeight != baseImage.height ) )
             {
-                const HRESULT hrResize = DirectX::Resize( baseImage, alignedWidth, alignedHeight, kFilterFlags, alignedImage );
+                const HRESULT hrResize = DirectX::Resize( baseImage, alignedWidth, alignedHeight, kMipFilterFlags, alignedImage );
                 if ( FAILED( hrResize ) )
                 {
                     SW_LOG_ERROR_ID( "TextureImporter.BlockAlignResizeFailed", "DirectX::Resize to %#x%# failed (hr=0x%#) for %#", static_cast<uint32>( alignedWidth ), static_cast<uint32>( alignedHeight ),
@@ -457,7 +456,7 @@ namespace sw::editor
                 pBaseImage = alignedImage.GetImage( 0, 0, 0 );
             }
 
-            const HRESULT hr = bGenerateMips ? DirectX::GenerateMipMaps( *pBaseImage, kFilterFlags, 0, outMipChain ) : outMipChain.InitializeFromImage( *pBaseImage );
+            const HRESULT hr = bGenerateMips ? DirectX::GenerateMipMaps( *pBaseImage, kMipFilterFlags, 0, outMipChain ) : outMipChain.InitializeFromImage( *pBaseImage );
             if ( FAILED( hr ) )
             {
                 SW_LOG_ERROR_ID( "TextureImporter.FailedHrX", "%# failed (hr=0x%#) for %#", bGenerateMips ? "DirectX::GenerateMipMaps" : "DirectX::InitializeFromImage",
@@ -479,10 +478,9 @@ namespace sw::editor
         [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, const AbsolutePath& sourceFile, TaskSubsystem* pTaskManager,
                                                       DirectX::ScratchImage& outFinalImage )
         {
-            constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags  = kMipFilterFlags;
-            const DirectX::TEX_COMPRESS_FLAGS   compressFlags = compressFlagsInternal( rule );
-            const string_view                   sourcePath    = sourceFile.str();
-            DirectX::ScratchImage               mipChain;
+            const DirectX::TEX_COMPRESS_FLAGS compressFlags = compressFlagsInternal( rule );
+            const string_view                 sourcePath    = sourceFile.str();
+            DirectX::ScratchImage             mipChain;
             if ( buildMipChainInternal( baseImage, rule, DirectX::IsCompressed( targetFormat ), sourceFile, mipChain ) == false )
                 return false;
 
@@ -504,7 +502,7 @@ namespace sw::editor
                 return true;
             }
             // 1 채널(R8)은 R 채널을 그대로 옮긴다 — DirectXTex 는 따로 말하지 않으면 RGB 를 휘도로 섞는다(마스크 텍스처의 값이 바뀐다).
-            const DirectX::TEX_FILTER_FLAGS convertFlags = targetFormat == DXGI_FORMAT_R8_UNORM ? kFilterFlags | DirectX::TEX_FILTER_RGB_COPY_RED : kFilterFlags;
+            const DirectX::TEX_FILTER_FLAGS convertFlags = targetFormat == DXGI_FORMAT_R8_UNORM ? kMipFilterFlags | DirectX::TEX_FILTER_RGB_COPY_RED : kMipFilterFlags;
             hr                                           = DirectX::Convert( mipChain.GetImages(), mipChain.GetImageCount(), mipChain.GetMetadata(), targetFormat, convertFlags, DirectX::TEX_THRESHOLD_DEFAULT,
                                                                              outFinalImage );
             if ( FAILED( hr ) )

@@ -24,7 +24,7 @@ namespace sw
     bool LayerWeightsAsset::isValid() const
     {
         const bool bSizeInRange = _width >= 1 && _width <= kMaxResolution && _height >= 1 && _height <= kMaxResolution;
-        return bSizeInRange && _bytes.size() == static_cast<size_t>( _width ) * _height * kLayerCount;
+        return bSizeInRange && _bytes.size() == static_cast<size_t>( _width ) * _height * SurfaceLayerWeights::kLayerCount;
     }
 
     bool LayerWeightsAsset::loadFromMemory( const vector<uint8>& bytes, string_view sourceName )
@@ -38,12 +38,12 @@ namespace sw
         const uint32 height     = reader.readUint32();
         const uint32 layerCount = reader.readUint32();
         const bool   bSizeOk    = width >= 1 && width <= kMaxResolution && height >= 1 && height <= kMaxResolution;
-        if ( bSizeOk == false || layerCount != kLayerCount )
+        if ( bSizeOk == false || layerCount != SurfaceLayerWeights::kLayerCount )
         {
-            SW_LOG_ERROR_ID( "LayerWeightsAsset.XLayersExpectedPer", "'%#' is %#x%# with %# layers - expected 1..%# per side and %# layers", sourceName, width, height, layerCount, kMaxResolution, kLayerCount );
+            SW_LOG_ERROR_ID( "LayerWeightsAsset.XLayersExpectedPer", "'%#' is %#x%# with %# layers - expected 1..%# per side and %# layers", sourceName, width, height, layerCount, kMaxResolution, SurfaceLayerWeights::kLayerCount );
             return false;
         }
-        const size_t  weightBytes = static_cast<size_t>( width ) * height * kLayerCount;
+        const size_t  weightBytes = static_cast<size_t>( width ) * height * SurfaceLayerWeights::kLayerCount;
         vector<uint8> listByte;
         if ( reader.readPodList( listByte, weightBytes ) == false || reader.isFullyRead() == false )
         {
@@ -77,7 +77,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint32( outBytes, _width );
         ByteOrderCodec::appendUint32( outBytes, _height );
-        ByteOrderCodec::appendUint32( outBytes, kLayerCount );
+        ByteOrderCodec::appendUint32( outBytes, SurfaceLayerWeights::kLayerCount );
         outBytes.insert( outBytes.end(), _bytes.begin(), _bytes.end() );
     }
 

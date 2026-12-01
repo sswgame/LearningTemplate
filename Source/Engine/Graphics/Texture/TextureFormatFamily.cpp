@@ -200,11 +200,10 @@ namespace sw
 
     string TextureFormatFamily::makeVariantPath( string_view ddsPath, string_view suffix )
     {
-        constexpr string_view kExtension = TextureFormatSelectionInternal::kDDSExtension;
-        if ( StringUtil::endsWith( ddsPath, kExtension ) == false )
+        if ( StringUtil::endsWith( ddsPath, TextureFormatSelectionInternal::kDDSExtension ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> path;
-        path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - kExtension.size() ), suffix, kExtension );
+        path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - TextureFormatSelectionInternal::kDDSExtension.size() ), suffix, TextureFormatSelectionInternal::kDDSExtension );
         return string( path.view() );
     }
 } // namespace sw

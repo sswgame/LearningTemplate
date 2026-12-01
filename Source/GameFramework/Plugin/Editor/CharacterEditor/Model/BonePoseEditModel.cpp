@@ -19,12 +19,11 @@ namespace sw::editor
     {
         struct BonePoseEditModelInternal
         {
-            static constexpr float32 kSameRotationTolerance = 1.0e-6f;
 
             static bool isSameRotation( const quaternion& lhs, const quaternion& rhs )
             {
-                const bool bSameXY = MathUtil::abs( lhs._x - rhs._x ) <= kSameRotationTolerance && MathUtil::abs( lhs._y - rhs._y ) <= kSameRotationTolerance;
-                const bool bSameZW = MathUtil::abs( lhs._z - rhs._z ) <= kSameRotationTolerance && MathUtil::abs( lhs._w - rhs._w ) <= kSameRotationTolerance;
+                const bool bSameXY = MathUtil::abs( lhs._x - rhs._x ) <= MathUtil::kEpsilon && MathUtil::abs( lhs._y - rhs._y ) <= MathUtil::kEpsilon;
+                const bool bSameZW = MathUtil::abs( lhs._z - rhs._z ) <= MathUtil::kEpsilon && MathUtil::abs( lhs._w - rhs._w ) <= MathUtil::kEpsilon;
                 return bSameXY && bSameZW;
             }
         };

@@ -19,9 +19,7 @@ namespace sw
     {
         struct HousingLayoutInternal
         {
-            static constexpr int32   kLayerCount  = 3;       ///< `HousingPartLayer` 의 수
-            static constexpr float32 kCellEpsilon = 1.0e-3f; ///< 칸 경계에 닿은 상자는 그 칸을 덮지 않는다(칸 단위)
-            static constexpr float32 kRayEpsilon  = 1.0e-6f;
+            static constexpr int32 kLayerCount = 3; ///< `HousingPartLayer` 의 수
 
             /** @brief 요를 [0, 2π) 로 접습니다. 같은 각이 같은 바이트로 저장되게 한다. */
             static float32 wrapYaw( float32 yaw )
@@ -135,7 +133,7 @@ namespace sw
 
     bool HousingLayout::projectRay( const float3& localOrigin, const float3& direction, int32 level, float2& outPosition ) const
     {
-        if ( _pCatalog == nullptr || MathUtil::abs( direction._y ) < HousingLayoutInternal::kRayEpsilon )
+        if ( _pCatalog == nullptr || MathUtil::abs( direction._y ) < MathUtil::kEpsilon )
             return false;
         const float32 planeY   = static_cast<float32>( level ) * _pCatalog->getRoot()._levelHeight;
         const float32 distance = ( planeY - localOrigin._y ) / direction._y;
@@ -235,10 +233,10 @@ namespace sw
         const float32 extentX  = c * halfX + s * halfZ;
         const float32 extentZ  = s * halfX + c * halfZ;
         const float2& center   = transform._position;
-        outMin                 = int2{ static_cast<int32>( MathUtil::floor( ( center._x - extentX ) / cellSize + Internal::kCellEpsilon ) ),
-                       static_cast<int32>( MathUtil::floor( ( center._y - extentZ ) / cellSize + Internal::kCellEpsilon ) ) };
-        outMax                 = int2{ static_cast<int32>( MathUtil::floor( ( center._x + extentX ) / cellSize - Internal::kCellEpsilon ) ),
-                       static_cast<int32>( MathUtil::floor( ( center._y + extentZ ) / cellSize - Internal::kCellEpsilon ) ) };
+        outMin                 = int2{ static_cast<int32>( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ) ),
+                       static_cast<int32>( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ) ) };
+        outMax                 = int2{ static_cast<int32>( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ) ),
+                       static_cast<int32>( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ) ) };
     }
 
     size_t HousingLayout::computeCellIndex( HousingPartLayer layer, int32 level, int32 x, int32 z ) const

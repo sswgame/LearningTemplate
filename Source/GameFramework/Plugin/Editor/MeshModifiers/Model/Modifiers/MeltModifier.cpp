@@ -22,7 +22,7 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, 0.0f, 1.0f, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Melt", "How far the mesh has melted (0 = solid, 1 = flat)" ) )
         },
-            _spreadParam{ addParam( MeshModifierParamDef{ "Spread", MeshModifierParamKind::Float, 0.0f, 10.0f, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Melt", "How far melted vertices spread outward" ) ) }
+            _spreadParam{ addParam( MeshModifierParamDef{ "Spread", MeshModifierParamKind::Float, kFactorRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Melt", "How far melted vertices spread outward" ) ) }
         {
         }
 

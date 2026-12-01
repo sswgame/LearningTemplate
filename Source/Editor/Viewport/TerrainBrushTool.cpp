@@ -33,7 +33,6 @@ namespace sw::editor
             static constexpr utf8 kClaimOwner = 0;
             /** @brief 안쪽 원(감쇠 시작)의 알파입니다. */
             static constexpr float32 kInnerCircleAlpha = 0.5f;
-            static constexpr uint32  kLayerCount       = SurfaceLayerWeights::kLayerCount; ///< 레이어 수의 정본(지형 `kMaxLayerCount` 도 이 값이다)
 
             /** @brief 원 꺾은선 점(Model 이 지형 높이를 따라 낸 것)을 잇습니다. */
             static void drawCircle( EditorProjectedLineRenderer& renderer, const vector<float3>& listPoint, const float4& color )
@@ -130,7 +129,7 @@ namespace sw::editor
                         drawFoliageCombo( options );
                         int32 layer = static_cast<int32>( options._layerIndex );
                         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Layer" ) );
-                        if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##Layer" ), &layer, 0, static_cast<int32>( kLayerCount ) - 1 ) )
+                        if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##Layer" ), &layer, 0, static_cast<int32>( SurfaceLayerWeights::kLayerCount ) - 1 ) )
                             options._layerIndex = static_cast<uint32>( layer );
                     }
                     drawResizeControls( state, outListCommand );

@@ -13,7 +13,7 @@
 namespace sw
 {
     FarmVillagerComponent::FarmVillagerComponent()
-        : _npcIndex{ -1 }
+        : _npcIndex{ constant::invalid_index::kInt32 }
         , _heightOffset{ 0.5f }
         , _agent{}
         , _listGoal{ float3{} }

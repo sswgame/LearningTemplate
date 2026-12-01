@@ -53,7 +53,7 @@ namespace sw
             return true;
         }
 
-        int32   bestIndex    = -1;
+        int32   bestIndex    = constant::invalid_index::kInt32;
         bool    bBestInArea  = false;
         float32 bestDistance = 0.0f;
         for ( int32 spotIndex = 0; spotIndex < static_cast<int32>( listSpot.size() ); ++spotIndex )
@@ -128,7 +128,7 @@ namespace sw
         const vector<ScheduleSpotDef>& listSpot = _pCatalog->getSpots();
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
-            int32 spotIndex = -1;
+            int32 spotIndex = constant::invalid_index::kInt32;
             for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listSpot.size() ) && spotIndex < 0; ++candidateIndex )
             {
                 if ( listSpot[static_cast<size_t>( candidateIndex )]._id == state._spot )

@@ -480,7 +480,7 @@ namespace sw::editor
                     _panel._statusText = "Select the parent node first";
                     return;
                 }
-                _panel.attachPastedSubtree( _panel._model.pasteSubtree( parentID, fragment._text, -1 ) );
+                _panel.attachPastedSubtree( _panel._model.pasteSubtree( parentID, fragment._text, constant::invalid_index::kInt32 ) );
             }
         };
         ClipboardPolicy policy{ *this };

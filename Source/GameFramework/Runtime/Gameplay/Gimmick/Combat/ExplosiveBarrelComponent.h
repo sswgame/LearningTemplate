@@ -30,8 +30,6 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ExplosiveBarrelComponent );
 
-        static constexpr Duration kTickInterval = kFixedStepTickInterval;
-
         ExplosiveBarrelComponent();
         ~ExplosiveBarrelComponent() override = default;
 

@@ -66,11 +66,10 @@ namespace sw
                                                                  normalMapPath.empty() ? hashed_string{} : hashed_string( normalMapPath ) );
 
         // 스프라이트 사각형은 공유 프리미티브다 — 같은 메시라야 스프라이트 컴포넌트와 한 배치로 묶인다.
-        _batch                                  = sw::make_unique<MeshInstanceBatch>( PrimitiveMeshBuilder::acquirePrimitive( "Sprite" ), pMaterial, std::move( instance ), count, ProcessorKind::CPU );
-        constexpr float32 kUnitQuadHalfDiagonal = MathUtil::kInvSqrt2;
+        _batch = sw::make_unique<MeshInstanceBatch>( PrimitiveMeshBuilder::acquirePrimitive( "Sprite" ), pMaterial, std::move( instance ), count, ProcessorKind::CPU );
         for ( uint32 index = 0; index < count; ++index )
         {
-            _batch->setBoundsRadius( index, kUnitQuadHalfDiagonal );
+            _batch->setBoundsRadius( index, MathUtil::kInvSqrt2 );
             _batch->setEntryVisible( index, false );
         }
         _batch->setSortKey( _sortKey );

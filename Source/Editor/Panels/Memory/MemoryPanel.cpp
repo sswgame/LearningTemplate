@@ -232,15 +232,14 @@ namespace sw::editor
             return;
         }
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoSavedSettings;
-        constexpr float32         kValue = MemoryPanelInternal::kValueWeight;
         const EditorTableScope    table  = EditorWidgets::beginHeaderTable( "##memoryHeaps",
                                                                             {
                                                                             {              "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight},
-                                                                            {         "Allocated", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                                            {          "Reserved", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                                            {            "Budget", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                                            {"Largest free range", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                                            {     "Fragmentation", ImGuiTableColumnFlags_WidthStretch,                                 kValue}
+                                                                            {         "Allocated", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
+                                                                            {          "Reserved", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
+                                                                            {            "Budget", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
+                                                                            {"Largest free range", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
+                                                                            {     "Fragmentation", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight}
         },
                                                                             kFlags );
         if ( table.isOpen() == false )

@@ -68,13 +68,13 @@ namespace sw::editor
                 return problemCount;
             }
 
-            /** @brief 검사 전체입니다. 반환은 문제 수이고, 칸 목록 · 트리를 읽지 못하면 음수입니다. */
-            static int32 validateAssetReferences()
+            /** @brief 검사 전체입니다. 반환은 문제 수이고, 칸 목록 · 트리를 읽지 못하면 비어 있습니다. */
+            [[nodiscard]] static optional<uint32> validateAssetReferences()
             {
                 const AbsolutePath   projectRoot = ProcessRoots::get()._project;
                 AssetReferenceFields params;
                 if ( params.load( projectRoot ) == false )
-                    return -1;
+                    return nullopt;
                 uint32 problemCount = validateReflectedProperties( params );
 
                 // 트리의 파일이 있는 것이다(임포트 산출물 포함 — ctest 는 임포트 단계 뒤에 돈다). 참조자는 그 가운데 글 에셋이다.
@@ -83,7 +83,7 @@ namespace sw::editor
                 if ( EditorContentScan::collectFiles( contentRoot, "", listFile, ScanDepth::Recursive ) == false ) // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan)
                 {
                     SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", contentRoot.str() );
-                    return -1;
+                    return nullopt;
                 }
                 AssetSourceLocator::collectStoredSources( contentRoot, listFile ); // 저장소 밖 원본의 산출물도 있는 것이다
                 AssetIDSet                         assets;
@@ -104,7 +104,7 @@ namespace sw::editor
                 {
                     string text;
                     if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
-                        return -1; // 이유는 FileUtil 이 남겼다
+                        return nullopt; // 이유는 FileUtil 이 남겼다
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
                     labelBuilder.appendFormat( "Content/%#", assetID );
                     problemCount += validateFile( params, assets, labelBuilder.view(), text, AssetReferenceFields::getSyntaxOf( assetID ) );
@@ -114,12 +114,12 @@ namespace sw::editor
                 {
                     string text;
                     if ( FileUtil::readTextFile( projectRoot.join( cmakeFile ), text ).has_value() == false )
-                        return -1; // 칸 목록이 적은 파일이 없으면 목록이 틀린 것이다
+                        return nullopt; // 칸 목록이 적은 파일이 없으면 목록이 틀린 것이다
                     problemCount += validateFile( params, assets, cmakeFile, text, AssetReferenceSyntax::CMake );
                     ++scannedCount;
                 }
                 SW_LOG_INFO_ID( "AssetReferenceCheck.Summary", "Asset reference check: %# files, %# problems (fields: %#)", scannedCount, problemCount, AssetReferenceFields::kGeneratedFile );
-                return static_cast<int32>( problemCount );
+                return problemCount;
             }
         };
     } // namespace
@@ -132,9 +132,10 @@ namespace sw::editor
         // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(`importAssets` 와 같은 길).
         if ( pService != nullptr )
             bindEditorSubsystems( *pService );
-        const int32 result = AssetReferenceCheckEntryInternal::validateAssetReferences();
+        const optional<uint32> problemCount = AssetReferenceCheckEntryInternal::validateAssetReferences();
         if ( pService != nullptr )
             unbindEditorSubsystems();
-        return result;
+        // 모듈 표는 C 꼴 함수 포인터라 "읽지 못함" 을 음수 하나로 나른다(`EditorAPI::validateAssetReferences`).
+        return problemCount.has_value() ? static_cast<int32>( *problemCount ) : -1;
     }
 } // namespace sw::editor

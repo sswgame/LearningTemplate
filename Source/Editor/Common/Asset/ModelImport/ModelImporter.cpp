@@ -263,7 +263,7 @@ namespace sw::editor
                     const cgltf_skin&             skin    = data.skins[skinIndex];
                     ModelImportUtil::SkinBinding& binding = listBinding[skinIndex];
                     binding._pSkin                        = &skin;
-                    binding._listJointToBone.resize( skin.joints_count, -1 );
+                    binding._listJointToBone.resize( skin.joints_count, constant::invalid_index::kInt32 );
                     for ( cgltf_size jointIndex = 0; jointIndex < skin.joints_count; ++jointIndex )
                     {
                         binding._listJointToBone[jointIndex] = inoutMapJointBone[skin.joints[jointIndex]];

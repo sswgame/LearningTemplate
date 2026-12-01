@@ -4,6 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
@@ -94,7 +95,7 @@ namespace sw::editor
         , _loadError{}
         , _selectedModule{}
         , _pendingModule{}
-        , _kindFilter{ -1 }
+        , _kindFilter{ constant::invalid_index::kInt32 }
         , _stateFilter{ ModuleStateFilter::All }
         , _listNewlyInactive{}
         , _listNewlyActive{}

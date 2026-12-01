@@ -32,8 +32,6 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr Duration kTickInterval = kFixedStepTickInterval;
-
         GatheringNodeComponent();
         ~GatheringNodeComponent() override = default;
 

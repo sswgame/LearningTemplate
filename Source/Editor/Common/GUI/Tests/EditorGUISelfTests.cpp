@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -41,15 +42,13 @@ namespace sw::editor
         {
             static bool isSameColor( const Color& left, const Color& right )
             {
-                constexpr float32 kTolerance = 0.0001f;
-                return EditorSelfTestProbe::isNear( left._r, right._r, kTolerance ) && EditorSelfTestProbe::isNear( left._g, right._g, kTolerance ) && EditorSelfTestProbe::isNear( left._b, right._b, kTolerance ) &&
-                       EditorSelfTestProbe::isNear( left._a, right._a, kTolerance );
+                return EditorSelfTestProbe::isNear( left._r, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left._g, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left._b, right._b, MathUtil::kLooseEpsilon ) &&
+                       EditorSelfTestProbe::isNear( left._a, right._a, MathUtil::kLooseEpsilon );
             }
 
             static bool isSameRGB( const ImVec4& left, const Color& right )
             {
-                constexpr float32 kTolerance = 0.0001f;
-                return EditorSelfTestProbe::isNear( left.x, right._r, kTolerance ) && EditorSelfTestProbe::isNear( left.y, right._g, kTolerance ) && EditorSelfTestProbe::isNear( left.z, right._b, kTolerance );
+                return EditorSelfTestProbe::isNear( left.x, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left.y, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left.z, right._b, MathUtil::kLooseEpsilon );
             }
 
             // ------------------------------------------------------------------------------

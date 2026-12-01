@@ -363,9 +363,9 @@ namespace sw::editor
     int32 MeshModifiersPanel::drawStackRows( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex )
     {
         int32 selected    = selectedIndex;
-        int32 removeIndex = -1;
-        int32 upIndex     = -1;
-        int32 downIndex   = -1;
+        int32 removeIndex = constant::invalid_index::kInt32;
+        int32 upIndex     = constant::invalid_index::kInt32;
+        int32 downIndex   = constant::invalid_index::kInt32;
         // 묶음(Deformable) 줄은 ">" 단추로 그 하위 스택에 들어간다 - 단추 칸만큼 이름 칸을 줄인다
         const float32 buttonWidth = pOutEnterIndex != nullptr ? 115.0f : 90.0f;
         for ( int32 index = 0; index < stack.getModifierCount(); ++index )
@@ -450,7 +450,7 @@ namespace sw::editor
             const optional<int32> added = drawAddMenu( session, shown, "meshmodifiers.nested" );
             if ( added.has_value() )
                 _model.setNestedSelectedIndex( *added );
-            int32 enterIndex = -1;
+            int32 enterIndex = constant::invalid_index::kInt32;
             _model.setNestedSelectedIndex( drawStackRows( session, shown, _model.getNestedSelectedIndex(), "meshmodifiers.nested.row", &enterIndex ) );
             if ( enterIndex >= 0 )
                 _model.requestEnterNested( enterIndex );
@@ -660,7 +660,7 @@ namespace sw::editor
                 float32      value  = modifier.getFloat( paramIndex );
                 const string format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._max - def._min ) * 0.001f, 0.0001f ), def._min, def._max,
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._range._max - def._range._min ) * 0.001f, 0.0001f ), def._range._min, def._range._max,
                                                format.c_str() ) )
                 {
                     recordEdit( session );
@@ -676,7 +676,7 @@ namespace sw::editor
                 int32        value  = modifier.getInt( paramIndex );
                 const string format = MeshModifiersPanelInternal::makeFormat( "%d", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, 0.1f, static_cast<int32>( def._min ), static_cast<int32>( def._max ), format.c_str() ) )
+                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, 0.1f, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ), format.c_str() ) )
                 {
                     recordEdit( session );
                     modifier.setScalar( paramIndex, static_cast<float32>( value ) );
@@ -720,7 +720,7 @@ namespace sw::editor
                 float3       value  = modifier.getVector3( paramIndex );
                 const string format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), &value._x, 0.01f, def._min, def._max, format.c_str() ) )
+                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), &value._x, 0.01f, def._range._min, def._range._max, format.c_str() ) )
                 {
                     recordEdit( session );
                     modifier.setVector3( paramIndex, value );
@@ -779,7 +779,7 @@ namespace sw::editor
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::TextUnformatted( def._pName );
         MeshModifiersPanelInternal::drawItemTooltip( def._pTooltip );
-        drawCurveField( session, modifier, paramIndex, -1, modifier.getParamValue( paramIndex )._curve );
+        drawCurveField( session, modifier, paramIndex, constant::invalid_index::kInt32, modifier.getParamValue( paramIndex )._curve );
     }
 
     void MeshModifiersPanel::drawCurveField( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve )
@@ -891,7 +891,7 @@ namespace sw::editor
         {
             case MeshModifierListColumnKind::Float:
             {
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._min, def._max, "%.3f" ) )
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._range._min, def._range._max, "%.3f" ) )
                 {
                     recordEdit( session );
                     bChanged = true;
@@ -902,7 +902,7 @@ namespace sw::editor
             case MeshModifierListColumnKind::Int:
             {
                 int32 value = MathUtil::roundToInt<int32>( *pValue );
-                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##Value" ), &value, 0.1f, static_cast<int32>( def._min ), static_cast<int32>( def._max ) ) )
+                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##Value" ), &value, 0.1f, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ) ) )
                 {
                     recordEdit( session );
                     *pValue  = static_cast<float32>( value );
@@ -925,7 +925,7 @@ namespace sw::editor
             }
             case MeshModifierListColumnKind::Vector3:
             {
-                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._min, def._max, "%.3f" ) )
+                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._range._min, def._range._max, "%.3f" ) )
                 {
                     recordEdit( session );
                     bChanged = true;

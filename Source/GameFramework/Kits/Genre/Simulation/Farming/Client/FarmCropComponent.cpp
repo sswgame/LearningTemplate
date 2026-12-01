@@ -15,7 +15,7 @@
 namespace sw
 {
     FarmCropComponent::FarmCropComponent()
-        : _tileIndex{ -1 }
+        : _tileIndex{ constant::invalid_index::kInt32 }
         , _modelScale{ 1.6f }
         , _modelFloor{ 0.05f }
         , _soilTop{ 0.08f }

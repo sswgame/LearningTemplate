@@ -21,8 +21,7 @@ namespace sw
     {
         struct PolygonFractureInternal
         {
-            static constexpr int32   kOuterTag    = -1;
-            static constexpr float32 kLineEpsilon = 1.0e-6f;
+            static constexpr int32 kOuterTag = -1;
 
             /** @brief 다각형 꼭짓점 하나와, 그 꼭짓점에서 다음 꼭짓점으로 가는 변을 만든 이웃 시드(바깥 변은 -1)입니다. */
             struct Corner
@@ -56,8 +55,8 @@ namespace sw
                     const Corner& next     = listInput[( index + 1 ) % count];
                     float32       curDist  = normal._x * cur._point._x + normal._y * cur._point._y - offset;
                     float32       nextDist = normal._x * next._point._x + normal._y * next._point._y - offset;
-                    curDist                = MathUtil::abs( curDist ) <= kLineEpsilon ? 0.0f : curDist;
-                    nextDist               = MathUtil::abs( nextDist ) <= kLineEpsilon ? 0.0f : nextDist;
+                    curDist                = MathUtil::abs( curDist ) <= MathUtil::kEpsilon ? 0.0f : curDist;
+                    nextDist               = MathUtil::abs( nextDist ) <= MathUtil::kEpsilon ? 0.0f : nextDist;
                     const bool bCurKept    = curDist <= 0.0f;
                     const bool bNextKept   = nextDist <= 0.0f;
                     if ( bCurKept )
@@ -74,14 +73,14 @@ namespace sw
                 vector<Corner> listClean;
                 for ( const Corner& corner : outListOutput )
                 {
-                    if ( listClean.empty() == false && float2::getDistanceSquared( listClean.back()._point, corner._point ) <= kLineEpsilon * kLineEpsilon )
+                    if ( listClean.empty() == false && float2::getDistanceSquared( listClean.back()._point, corner._point ) <= MathUtil::kEpsilon * MathUtil::kEpsilon )
                     {
                         listClean.back()._tag = corner._tag;
                         continue;
                     }
                     listClean.push_back( corner );
                 }
-                while ( listClean.size() > 1 && float2::getDistanceSquared( listClean.back()._point, listClean.front()._point ) <= kLineEpsilon * kLineEpsilon )
+                while ( listClean.size() > 1 && float2::getDistanceSquared( listClean.back()._point, listClean.front()._point ) <= MathUtil::kEpsilon * MathUtil::kEpsilon )
                 {
                     listClean.pop_back();
                 }

@@ -1911,7 +1911,7 @@ namespace sw
     shared_ptr<const Skeleton> StressTestScene::createSingleBoneSkeleton()
     {
         shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
-        (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+        (void)skeleton->addBone( hashed_string( "root" ), constant::invalid_index::kInt32, BoneTransform{} );
         return skeleton;
     }
 

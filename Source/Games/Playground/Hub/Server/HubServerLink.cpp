@@ -208,7 +208,7 @@ namespace sw
             return;
         }
         // 같은 계정이 이미 들어와 있거나 읽는 중이면 앞 연결을 저장하고 끊는다 — 저장이 읽기보다 먼저 맡겨지므로 새 연결은 그 진행을 읽는다.
-        int32 previousConnectionID = -1;
+        int32 previousConnectionID = constant::invalid_index::kInt32;
         for ( const auto& entry : _mapAgent )
         {
             const HubAvatar* pAvatar = _world.findAvatar( entry.second->_avatarID );
@@ -271,7 +271,7 @@ namespace sw
 
     void HubServerLink::completeAdmission( const HubProfileLoad& load )
     {
-        int32 connectionID = -1;
+        int32 connectionID = constant::invalid_index::kInt32;
         for ( const auto& entry : _mapPendingAccount )
         {
             if ( entry.second == load._accountID )

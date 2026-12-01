@@ -81,13 +81,13 @@ namespace sw::editor
         CollisionDeformModifier()
             : MeshModifier()
             , _collidersParam{
-                  addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, -1000.0f, 1000.0f, float3{ 0.0f, 0.0f, 0.0f },
+                  addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
                                                  CollisionDeformModifierInternal::kStride,
                                                  "type(0 sphere 1 box 2 plane) cx cy cz sx sy sz" }
                                 .withColumns( kArrColumn )
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
         },
-            _marginParam{ addParam( MeshModifierParamDef{ "Margin", MeshModifierParamKind::Float, 0.0f, 10.0f, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Extra distance kept outside each collider surface", "m" ) ) },
+            _marginParam{ addParam( MeshModifierParamDef{ "Margin", MeshModifierParamKind::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Extra distance kept outside each collider surface", "m" ) ) },
             _softnessParam{ addParam( MeshModifierParamDef{ "Softness", MeshModifierParamKind::Float, 0.0f, 1.0f, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Reduces the push-out (0 = to the surface, 1 = almost none)" ) ) }
         {
         }

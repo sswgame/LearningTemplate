@@ -241,10 +241,9 @@ namespace sw::editor
         const SocketDef* pSocket = _sockets.findSocket( name );
         if ( pSocket == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
-        constexpr float32 kScaleTolerance = 1.0e-4f; // 끌기의 부동소수 오차로 크기 칸을 적지 않는다
-        const float3      scaleDelta      = scale - pSocket->_scale;
-        const bool        bScaleChanged   = MathUtil::abs( scaleDelta._x ) > kScaleTolerance || MathUtil::abs( scaleDelta._y ) > kScaleTolerance ||
-                                   MathUtil::abs( scaleDelta._z ) > kScaleTolerance;
+        const float3 scaleDelta    = scale - pSocket->_scale;
+        const bool   bScaleChanged = MathUtil::abs( scaleDelta._x ) > MathUtil::kLooseEpsilon || MathUtil::abs( scaleDelta._y ) > MathUtil::kLooseEpsilon ||
+                                   MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
         const uint16 fieldBits = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
         SocketDef    socket    = *pSocket;
         socket._translation    = translation;

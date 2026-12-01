@@ -8,13 +8,14 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 namespace sw
 {
     /** @brief Windows 서비스 진입점입니다. */
     struct WindowsServiceHost
     {
-        /** @brief 인자에 `--service` 가 있으면 서비스로 돌고 종료 코드를 돌려줍니다. 없으면 -1(콘솔로 계속)입니다. */
-        static int32 runIfRequested( int32 argc, utf8* pArgv[] );
+        /** @brief 인자에 `--service` 가 있으면 서비스로 돌고 종료 코드를 돌려줍니다. 없으면 비어 있습니다(콘솔로 계속). */
+        [[nodiscard]] static optional<int32> runIfRequested( int32 argc, utf8* pArgv[] );
     };
 } // namespace sw

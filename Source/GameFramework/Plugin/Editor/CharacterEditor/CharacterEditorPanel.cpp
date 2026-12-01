@@ -505,7 +505,7 @@ namespace sw::editor
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kBoneTreeLines ) ), ImGuiChildFlags_Borders ) )
         {
             vector<uint32> listRoot;
-            pose.collectChildren( -1, listRoot );
+            pose.collectChildren( constant::invalid_index::kInt32, listRoot );
             for ( const uint32 rootIndex : listRoot )
             {
                 drawBoneNode( rootIndex );

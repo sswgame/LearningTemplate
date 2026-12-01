@@ -26,14 +26,12 @@ namespace sw
             static constexpr float32 kMinIntermediateReach = 1.0f;
             /** @brief 새 중간 목표가 이전 것과 이보다 가까우면 군중 요청을 다시 넣지 않는다(미터). */
             static constexpr float32 kSameTargetDistance = 0.05f;
-            /** @brief 타일 크기 · 방향 성분을 0 으로 보는 문턱(미터)입니다. */
-            static constexpr float32 kLengthEpsilon = 1.0e-4f;
             /** @brief 가장자리 점을 내비메시에 붙일 때 종류의 찾기 범위에 곱하는 배율입니다(타일 가장자리는 걷는 면이 깎여 있다). */
             static constexpr float32 kSnapExtentScale = 2.0f;
 
             static int2 computeTile( const NavTileGrid& grid, const float3& position )
             {
-                const float32 size = MathUtil::max( grid._tileWorldSize, kLengthEpsilon );
+                const float32 size = MathUtil::max( grid._tileWorldSize, MathUtil::kLooseEpsilon );
                 return int2{ static_cast<int32>( MathUtil::floor( ( position._x - grid._origin._x ) / size ) ), static_cast<int32>( MathUtil::floor( ( position._z - grid._origin._z ) / size ) ) };
             }
 
@@ -131,13 +129,13 @@ namespace sw
         const AABB         bounds = grid.computeTileBounds( frontier._tileX, frontier._tileZ, 0.0f, 0.0f );
         const float3       delta  = next._center - frontier._center;
         float32            exit   = 1.0f;
-        if ( delta._x > Internal::kLengthEpsilon )
+        if ( delta._x > MathUtil::kLooseEpsilon )
             exit = MathUtil::min( exit, ( bounds._max._x - Internal::kFrontierInset - frontier._center._x ) / delta._x );
-        else if ( delta._x < -Internal::kLengthEpsilon )
+        else if ( delta._x < -MathUtil::kLooseEpsilon )
             exit = MathUtil::min( exit, ( bounds._min._x + Internal::kFrontierInset - frontier._center._x ) / delta._x );
-        if ( delta._z > Internal::kLengthEpsilon )
+        if ( delta._z > MathUtil::kLooseEpsilon )
             exit = MathUtil::min( exit, ( bounds._max._z - Internal::kFrontierInset - frontier._center._z ) / delta._z );
-        else if ( delta._z < -Internal::kLengthEpsilon )
+        else if ( delta._z < -MathUtil::kLooseEpsilon )
             exit = MathUtil::min( exit, ( bounds._min._z + Internal::kFrontierInset - frontier._center._z ) / delta._z );
         const float3 wanted = frontier._center + delta * MathUtil::clamp( exit, 0.0f, 1.0f );
         NavLocation  location{};

@@ -163,7 +163,7 @@ namespace sw
         using Internal                    = KillcamShotInternal;
         const vector<KillcamHit>& listHit = shot.getHits();
         if ( listHit.empty() )
-            return Internal::makeFollowPose( shot, settings, MathUtil::min( seconds * settings._bulletSpeed, Internal::computeEndDistance( shot ) ), -1 );
+            return Internal::makeFollowPose( shot, settings, MathUtil::min( seconds * settings._bulletSpeed, Internal::computeEndDistance( shot ) ), constant::invalid_index::kInt32 );
         float32 left      = seconds;
         float32 travelled = 0.0f;
         for ( int32 hitIndex = 0; hitIndex < static_cast<int32>( listHit.size() ); ++hitIndex )

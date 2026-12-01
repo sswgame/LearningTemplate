@@ -648,7 +648,7 @@ namespace sw
         if ( _listPhysicsModel.size() != boneCount )
             return false;
         // 골반(부모 바디가 없는 바디의 뼈)과 위 몸(부분 래그돌 루트 뼈)으로 누운 방향을 측정한다.
-        int32 pelvisBone = -1;
+        int32 pelvisBone = constant::invalid_index::kInt32;
         for ( size_t body = 0; body < _ragdoll._listParentBody.size() && pelvisBone < 0; ++body )
         {
             if ( _ragdoll._listParentBody[body].has_value() == false )

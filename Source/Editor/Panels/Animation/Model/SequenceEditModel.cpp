@@ -105,7 +105,7 @@ namespace sw::editor
     SequenceEditModel::SequenceEditModel()
         : _asset{}
         , _itemEdit{}
-        , _curveTrack{ -1 }
+        , _curveTrack{ constant::invalid_index::kInt32 }
         , _curveChannel{ 0 }
         , _note{ "Cinematic notes (not a clip track)." }
         , _itemSelection{}
@@ -128,7 +128,7 @@ namespace sw::editor
         _itemSelection.clamp( _asset._listItem.size() );
         _trackSelection.clamp( _asset._listTrack.size() );
         if ( _curveTrack >= static_cast<int32>( _asset._listTrack.size() ) )
-            _curveTrack = -1;
+            _curveTrack = constant::invalid_index::kInt32;
         if ( _asset.findBinding( _selectedBinding ) == nullptr )
             _selectedBinding = _asset._listBinding.empty() ? kSequenceNoBinding : _asset._listBinding[0]._id;
         // 고른 키는 지금 문서의 프레임을 가리킨다 — 되돌린 문서에는 없을 수 있다.
@@ -139,7 +139,7 @@ namespace sw::editor
     {
         _itemSelection.clear();
         _trackSelection.select( _asset._listTrack.empty() ? ListSelection::kNone : 0 );
-        _curveTrack      = -1;
+        _curveTrack      = constant::invalid_index::kInt32;
         _selectedBinding = _asset._listBinding.empty() ? kSequenceNoBinding : _asset._listBinding[0]._id;
         _bItemDraft      = SW_FALSE;
         _listSelectedKey.clear();
@@ -399,7 +399,7 @@ namespace sw::editor
                 return false;
             _asset._listTrack.erase( _asset._listTrack.begin() + _trackSelection.get() );
             _trackSelection.clear();
-            _curveTrack = -1;
+            _curveTrack = constant::invalid_index::kInt32;
             _listSelectedKey.clear(); // 트랙 번호가 당겨졌다
             return true;
         } );

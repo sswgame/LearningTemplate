@@ -77,10 +77,10 @@ namespace sw::editor
                 // 하위 트리 복제는 바로 뒤 형제로 들어가고, 붙여 넣기는 고른 부모의 맨 뒤 자식이다. 루트 복제 · 잎 아래 붙이기는 모델을 그대로 둔다.
                 const expected<uint32> copy = model.duplicateSubtree( *wait );
                 context.expect( copy.has_value() && model.find( *root )->_listChild.size() == 2 && model.find( *root )->_listChild[1] == *copy, "duplicating a Wait did not add it right after the original" );
-                const expected<uint32> pasted = model.pasteSubtree( *root, model.writeSubtree( *wait ), -1 );
+                const expected<uint32> pasted = model.pasteSubtree( *root, model.writeSubtree( *wait ), constant::invalid_index::kInt32 );
                 context.expect( pasted.has_value() && model.find( *root )->_listChild.back() == *pasted, "pasting a subtree did not append it under the parent" );
                 const uint32 nodeCount = model.getNodeCount();
-                context.expect( model.duplicateSubtree( *root ).has_value() == false && model.pasteSubtree( *wait, model.writeSubtree( *wait ), -1 ).has_value() == false && model.getNodeCount() == nodeCount,
+                context.expect( model.duplicateSubtree( *root ).has_value() == false && model.pasteSubtree( *wait, model.writeSubtree( *wait ), constant::invalid_index::kInt32 ).has_value() == false && model.getNodeCount() == nodeCount,
                                 "duplicating the root or pasting under a leaf changed the tree" );
                 return test::TestStep::Done;
             }

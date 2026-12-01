@@ -243,20 +243,18 @@ namespace sw
              */
             [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc3D& desc )
             {
-                constexpr float32 kPi            = MathUtil::kPi;
-                constexpr float32 kUnitTolerance = 1.0e-3f;
-                const bool        bFiniteLimits  = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
+                const bool bFiniteLimits = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
                 if ( desc._type == PhysicsJointType::Cone )
                 {
-                    const bool bUnitAxes = MathUtil::abs( desc._axis.getLength() - 1.0f ) <= kUnitTolerance && MathUtil::abs( desc._normalAxis.getLength() - 1.0f ) <= kUnitTolerance;
-                    if ( bUnitAxes == false || MathUtil::abs( desc._axis.dot( desc._normalAxis ) ) > kUnitTolerance )
+                    const bool bUnitAxes = MathUtil::abs( desc._axis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon && MathUtil::abs( desc._normalAxis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon;
+                    if ( bUnitAxes == false || MathUtil::abs( desc._axis.dot( desc._normalAxis ) ) > MathUtil::kCoarseEpsilon )
                     {
                         SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeAxesInvalid", "createJoint: cone twist axis (%#, %#, %#) and reference axis (%#, %#, %#) must be perpendicular unit axes", desc._axis._x,
                                          desc._axis._y, desc._axis._z, desc._normalAxis._x, desc._normalAxis._y, desc._normalAxis._z );
                         return false;
                     }
-                    const bool bTwistValid = bFiniteLimits && desc._minLimit >= -kPi && desc._minLimit <= desc._maxLimit && desc._maxLimit <= kPi;
-                    const bool bSwingValid = desc._swingLimitNormal >= 0.0f && desc._swingLimitNormal <= kPi && desc._swingLimitPlane >= 0.0f && desc._swingLimitPlane <= kPi;
+                    const bool bTwistValid = bFiniteLimits && desc._minLimit >= -MathUtil::kPi && desc._minLimit <= desc._maxLimit && desc._maxLimit <= MathUtil::kPi;
+                    const bool bSwingValid = desc._swingLimitNormal >= 0.0f && desc._swingLimitNormal <= MathUtil::kPi && desc._swingLimitPlane >= 0.0f && desc._swingLimitPlane <= MathUtil::kPi;
                     if ( bTwistValid == false || bSwingValid == false )
                     {
                         SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeLimitsInvalid", "createJoint: cone twist [%#, %#] or swing (%#, %#) limits are not usable - twist in [-pi, pi] with lower <= upper, swing in [0, pi]",

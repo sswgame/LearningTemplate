@@ -174,7 +174,7 @@ namespace sw::editor
         void togglePreview();
         /** @brief 재생 중이면 시간을 @p deltaSeconds 흘립니다. 반복 구간은 돌고, 반복이 아니면 끝에서 멈춥니다. */
         void advancePreview( float32 deltaSeconds );
-        /** @brief 지금 미리보기에 보일 프레임 번호입니다. 프레임이 없으면 -1 입니다. */
+        /** @brief 지금 미리보기에 보일 프레임 번호입니다. 프레임이 없으면 `constant::invalid_index::kInt32` 입니다. */
         int32 getPreviewFrame() const;
 
     private:

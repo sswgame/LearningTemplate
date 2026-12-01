@@ -317,7 +317,7 @@ namespace sw::editor
         , _cpuPreviewMesh{}
         , _originalMesh{}
         , _listGPUProgram{}
-        , _gpuBlockingIndex{ -1 }
+        , _gpuBlockingIndex{ constant::invalid_index::kInt32 }
         , _previewMesh{}
         , _stagePreviewMesh{}
         , _prefixMesh{}
@@ -340,7 +340,7 @@ namespace sw::editor
         , _previewTime{ 0.0f }
         , _selectedIndex{}
         , _inputBounds{}
-        , _stagePreviewIndex{ -1 }
+        , _stagePreviewIndex{ constant::invalid_index::kInt32 }
         , _selectedControlPoint{}
         , _mirrorAxis{ 0 }
     {
@@ -466,7 +466,7 @@ namespace sw::editor
     {
         restoreOriginalMesh(); // 옛 대상이 살아 있으면 원래 메시로 - 대상이 바뀌면 미리보기 메시도 새로 만든다
         _gpuPreviewMesh   = nullptr;
-        _gpuBlockingIndex = -1;
+        _gpuBlockingIndex = constant::invalid_index::kInt32;
         _stack.clear();
         _previewMesh      = MeshModifierMesh{};
         _stagePreviewMesh = MeshModifierMesh{};
@@ -481,7 +481,7 @@ namespace sw::editor
         _sourceBounds = MeshModifierBounds{};
         _target       = GameObjectHandle{};
         _selectedIndex.clear();
-        _stagePreviewIndex = -1;
+        _stagePreviewIndex = constant::invalid_index::kInt32;
         _inputBounds       = MeshModifierBounds{};
         _selectedControlPoint.clear();
         _history.clear();

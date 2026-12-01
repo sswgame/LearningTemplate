@@ -13,18 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct HousingPartInternal
-        {
-            /** @brief 소켓이 점유 상자 경계에 놓일 때 받는 여유(m)입니다. 경계 위의 소켓(벽 끝)은 안이다. */
-            static constexpr float32 kBoundsEpsilon = 1.0e-3f;
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     HousingPartCatalog::HousingPartCatalog()
         : _catalog{}
         , _root{}
@@ -46,7 +34,6 @@ namespace sw
 
     bool HousingPartCatalog::validatePart( const HousingPartDef& part, vector<string>& outListProblem ) const
     {
-        using Internal          = HousingPartInternal;
         const size_t firstCount = outListProblem.size();
         if ( part._minLoadVersion > part._version )
         {
@@ -55,13 +42,13 @@ namespace sw
             outListProblem.push_back( string( textBuilder3.view() ) );
         }
         // 소켓은 점유 상자(회전 0) 안이다 — 밖의 소켓에 붙은 부품은 자기 칸 밖에 놓여 겹침 검사와 어긋난다.
-        const float32 halfX = static_cast<float32>( part._sizeX ) * _root._cellSize * 0.5f + Internal::kBoundsEpsilon;
-        const float32 halfZ = static_cast<float32>( part._sizeZ ) * _root._cellSize * 0.5f + Internal::kBoundsEpsilon;
+        const float32 halfX = static_cast<float32>( part._sizeX ) * _root._cellSize * 0.5f + MathUtil::kCoarseEpsilon;
+        const float32 halfZ = static_cast<float32>( part._sizeZ ) * _root._cellSize * 0.5f + MathUtil::kCoarseEpsilon;
         for ( const HousingSocketDef& socket : part._listSocket )
         {
             const float3& position = socket._position;
-            const bool    bInside  = MathUtil::abs( position._x ) <= halfX && MathUtil::abs( position._z ) <= halfZ && position._y >= -Internal::kBoundsEpsilon &&
-                                 position._y <= part._height + Internal::kBoundsEpsilon;
+            const bool    bInside  = MathUtil::abs( position._x ) <= halfX && MathUtil::abs( position._z ) <= halfZ && position._y >= -MathUtil::kCoarseEpsilon &&
+                                 position._y <= part._height + MathUtil::kCoarseEpsilon;
             if ( bInside == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

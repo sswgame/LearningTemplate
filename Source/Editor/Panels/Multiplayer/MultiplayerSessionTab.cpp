@@ -78,7 +78,7 @@ namespace sw::editor
         , _presetName{}
         , _clientArguments{}
         , _stepTickCount{ 1 }
-        , _logSource{ -1 }
+        , _logSource{ constant::invalid_index::kInt32 }
         , _bFollowLog{ true }
     {
     }
@@ -302,12 +302,12 @@ namespace sw::editor
     {
         const int32 processCount = static_cast<int32>( state._listProcess.size() );
         if ( _logSource >= processCount )
-            _logSource = -1;
+            _logSource = constant::invalid_index::kInt32;
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
-                _logSource = -1;
+                _logSource = constant::invalid_index::kInt32;
             for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
             {
                 if ( EditorWidgets::drawSelectable( { state._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )

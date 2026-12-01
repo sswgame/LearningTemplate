@@ -6,6 +6,8 @@
  */
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/HasStaticType.h"
@@ -19,13 +21,12 @@ namespace sw
         {
             static void validatePlacement( const void* pInstance, ValidationContext& context )
             {
-                const float4x4    world        = static_cast<const TerrainComponent*>( pInstance )->getWorldMatrix();
-                const float3      axisX        = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
-                const float3      axisY        = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world );
-                const float3      axisZ        = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-                constexpr float32 kTolerance   = 1.0e-3f;
-                const bool        bAxisAligned = ( axisX - float3{ 1.0f, 0.0f, 0.0f } ).getLength() <= kTolerance && ( axisY - float3{ 0.0f, 1.0f, 0.0f } ).getLength() <= kTolerance &&
-                                          ( axisZ - float3{ 0.0f, 0.0f, 1.0f } ).getLength() <= kTolerance;
+                const float4x4 world        = static_cast<const TerrainComponent*>( pInstance )->getWorldMatrix();
+                const float3   axisX        = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
+                const float3   axisY        = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world );
+                const float3   axisZ        = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
+                const bool     bAxisAligned = ( axisX - float3{ 1.0f, 0.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon && ( axisY - float3{ 0.0f, 1.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon &&
+                                          ( axisZ - float3{ 0.0f, 0.0f, 1.0f } ).getLength() <= MathUtil::kCoarseEpsilon;
                 if ( bAxisAligned == false )
                     context.addWarning( "The terrain uses only its world position - rotation and scale on it or its parents are not applied (drawing, collision, layer and surface queries stay axis aligned)" );
             }

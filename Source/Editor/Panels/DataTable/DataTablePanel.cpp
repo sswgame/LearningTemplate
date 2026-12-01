@@ -424,7 +424,7 @@ namespace sw::editor
         {
 
             // 수천 줄의 입력칸을 프레임마다 그리지 않는다. 줄 높이가 같아 보이는 줄만 그린다.
-            int32             deleteIndex = -1;
+            int32             deleteIndex = constant::invalid_index::kInt32;
             EditorVirtualList virtualList( static_cast<int32>( listVisibleIndex.size() ) );
             while ( virtualList.step() )
             {

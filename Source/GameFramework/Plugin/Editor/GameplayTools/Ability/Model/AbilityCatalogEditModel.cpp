@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
@@ -56,8 +57,8 @@ namespace sw::editor
         : _attribute{}
         , _label{}
         , _targetID{}
-        , _from{ -1 }
-        , _element{ -1 }
+        , _from{ constant::invalid_index::kInt32 }
+        , _element{ constant::invalid_index::kInt32 }
         , _target{}
         , _targetKind{ AbilityEntryKind::Effect }
         , _bRequired{ SW_FALSE }
@@ -365,13 +366,13 @@ namespace sw::editor
         return unexpected( Error{ ErrorKind::NotFound, "the new row is not in the rebuilt entry list" } );
     }
 
-    int32 AbilityCatalogEditModel::duplicateEntry( int32 entry )
+    optional<int32> AbilityCatalogEditModel::duplicateEntry( int32 entry )
     {
         if ( entry < 0 || entry >= static_cast<int32>( _listEntry.size() ) )
-            return -1;
+            return nullopt;
         const AbilityCatalogEntry source = _listEntry[static_cast<size_t>( entry )];
         if ( _document.duplicateRow( source._element ) == false )
-            return -1;
+            return nullopt;
         rebuild();
         // 복사본은 바로 다음 형제다(`CatalogXMLText::duplicateElement`).
         for ( int32 entryIndex = 0; entryIndex + 1 < static_cast<int32>( _listEntry.size() ); ++entryIndex )
@@ -379,7 +380,7 @@ namespace sw::editor
             if ( _listEntry[static_cast<size_t>( entryIndex )]._element == source._element )
                 return entryIndex + 1;
         }
-        return -1;
+        return nullopt;
     }
 
     bool AbilityCatalogEditModel::removeEntry( int32 entry )

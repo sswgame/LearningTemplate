@@ -106,7 +106,7 @@ namespace sw
                 const bool bFinite = reader.hasOverflowed() == false;
                 if ( bFinite == false )
                     break;
-                if ( pose._rotation.isNormalized( kRotationNormTolerance ) == false )
+                if ( pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ) == false )
                 {
                     outListPose.clear();
                     return ReadResult::Invalid;

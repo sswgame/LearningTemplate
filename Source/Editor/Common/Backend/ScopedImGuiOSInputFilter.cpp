@@ -8,7 +8,7 @@
 namespace sw::editor
 {
     ScopedImGuiOSInputFilter::ScopedImGuiOSInputFilter( bool bActive )
-        : _firstIndex{ -1 }
+        : _firstIndex{ constant::invalid_index::kInt32 }
     {
         const ImGuiContext* pContext = ImGui::GetCurrentContext();
         if ( bActive && pContext != nullptr )

@@ -3,6 +3,7 @@
 #include "Engine/Physics/Jolt/JoltJobManager.h"
 
 #include "Core/Concurrency/thread.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -22,7 +23,7 @@ namespace sw
             /** @brief 이 스레드가 지금 태스크로 잡을 실행 중이면 그 실행 칸 번호, 아니면 -1 입니다(잡 안에서 스텝을 기다릴 때 자기 칸을 건너뛴다). */
             static thread_local int32 t_executingSlot;
         };
-        thread_local int32 JoltJobManagerInternal::t_executingSlot{ -1 };
+        thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::invalid_index::kInt32 };
     } // namespace
 } // namespace sw
 
