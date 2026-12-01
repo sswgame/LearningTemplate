@@ -25,7 +25,7 @@ namespace sw::test
      * @class ScopedScratchDomain
      * @brief 케이스 폴더 `<scratch>/<domain>` 을 도메인 `<domain>` 으로 붙이고, 사라질 때 뗍니다.
      */
-    class ScopedScratchDomain
+    class SW_API ScopedScratchDomain
     {
     public:
         /** @brief 이 픽스처가 쓰는 도메인 이름입니다(콘텐츠 트리의 도메인과 겹치지 않는 이름). */

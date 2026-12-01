@@ -3,6 +3,7 @@
  * @brief 비트 하나 · 바이트를 만들고 합치고 꺼내는 비트 도우미입니다 — 시프트와 마스크를 손으로 적지 않습니다.
  */
 #pragma once
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include <limits>
@@ -15,7 +16,7 @@ namespace sw
      * @brief 비트 하나를 켠 값을 만들고, 32 비트 값 하나와 바이트 네 개 사이를 오가는 static 도우미입니다. 바이트 순서는 값의 높은 바이트부터 인자 순서입니다(엔디언과 무관한 산술 값).
      * @details 메모리 바이트 순서(파일 · 네트워크)는 이 도우미의 일이 아닙니다 — `0x11223344` 는 `packBytes( 0x11, 0x22, 0x33, 0x44 )` 이고, 리틀 엔디언 메모리에는 `44 33 22 11` 로 놓입니다.
      */
-    struct BitUtil
+    struct SW_API BitUtil
     {
         /**
          * @brief @p index 번째 비트 하나만 켠 @p T 값입니다(비트마스크 열거자 · 플래그 상수).

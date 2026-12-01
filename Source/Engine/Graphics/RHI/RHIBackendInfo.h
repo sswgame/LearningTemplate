@@ -297,7 +297,7 @@ namespace sw
 namespace sw
 {
     /** @brief 이 OS와 빌드의 백엔드 가용성과 정적 능력 테이블 조회입니다. 둘 다 `RHIBackendInfoTable` 을 읽습니다. */
-    struct RHIAvailability
+    struct SW_API RHIAvailability
     {
         /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서, 맨 앞이 기본). 원본은 `Config/Engine/CookContract.json` 의 `platform_rhi_backends` 입니다. */
         static span<const RHIBackend> getPlatformBackendOrder() noexcept

@@ -12,6 +12,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequestClient.h"
 
+#include "GameFramework/GameFrameworkExports.h"
+
 #include <type_traits>
 #include <utility>
 
@@ -21,7 +23,7 @@ namespace sw
      * @struct OnlineMethodRange
      * @brief 온라인 기능 키트마다의 요청 메서드 번호 첫 값입니다(키트마다 256 개).
      */
-    struct OnlineMethodRange
+    struct SW_GF_API OnlineMethodRange
     {
         static constexpr uint16 kSize            = 0x0100;
         static constexpr uint16 kMethodCount     = 0x0080; ///< 영역 + 0x00..0x7F 가 메서드, 나머지는 알림 종류

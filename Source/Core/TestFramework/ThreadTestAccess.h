@@ -15,7 +15,7 @@
 namespace sw
 {
     /** @struct ThreadTestAccess @brief 테스트용 스레드 열쇠를 냅니다. */
-    struct ThreadTestAccess : private KeyIssuer<ThreadCreationKey>
+    struct SW_API ThreadTestAccess : private KeyIssuer<ThreadCreationKey>
     {
         static ThreadCreationKey getKey() { return issueKey(); }
     };

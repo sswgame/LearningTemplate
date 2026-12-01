@@ -22,7 +22,7 @@ namespace sw
      * @struct Radians
      * @brief 라디안 각 하나입니다. 크기 · 정렬은 `float32` 와 같습니다(이진 직렬화가 비트를 그대로 옮긴다).
      */
-    struct Radians final
+    struct SW_API Radians final
     {
         /** @brief 1 도의 라디안입니다(float64 — 변환을 float64 로 해 데이터 글 왕복과 같은 값이 된다). */
         static constexpr float64 kRadiansPerDegree = MathUtil::kPi64 / 180.0;

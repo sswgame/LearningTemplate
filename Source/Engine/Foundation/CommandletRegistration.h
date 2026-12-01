@@ -19,7 +19,7 @@
 namespace sw
 {
     /** @brief 헤드리스 작업의 결과입니다(호스트 소유). */
-    struct CommandletState
+    struct SW_API CommandletState
     {
         /** @brief 작업이 종료 코드를 정하지 않았다는 값입니다. */
         static constexpr int32 kNoExitCode = -1;

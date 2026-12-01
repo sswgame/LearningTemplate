@@ -108,7 +108,7 @@ namespace sw
 namespace sw
 {
     /** @brief 오디오 스레드가 가진 적응형 음악의 재생 위치입니다. 구간 전환 예약을 함께 담습니다. */
-    struct AudioMusicPlayback
+    struct SW_API AudioMusicPlayback
     {
         shared_ptr<const AudioMusicDef> _pDesc{};           ///< 지금 음악이다.
         AudioPlayingID                  _playingID{ 0 };    ///< 음악의 재생 id 다.
@@ -125,7 +125,7 @@ namespace sw
 namespace sw
 {
     /** @brief 오디오 스레드가 블록마다 게시하고 게임 스레드가 읽는 사본입니다. 자기 잠금으로 지킵니다. */
-    class AudioPublishedState
+    class SW_API AudioPublishedState
     {
     public:
         /** @brief 게임 스레드가 가져가지 않은 자막 신호를 쌓아 두는 상한입니다. 넘으면 가장 오래된 것을 버리고 `_droppedSubtitleCueCount` 에 셉니다(자막을 보이는 UI 가 없는 헤드리스 구성). */

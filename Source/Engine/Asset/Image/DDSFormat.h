@@ -39,7 +39,7 @@ namespace sw
      * @struct DDSFormat
      * @brief DDS 명세의 머리 상수입니다(Microsoft DDS_HEADER · DDS_PIXELFORMAT).
      */
-    struct DDSFormat
+    struct SW_API DDSFormat
     {
         /** @brief 파일 앞 네 바이트 "DDS " 입니다. */
         static constexpr uint32 kMagic = ByteOrderCodec::makeFourCC( "DDS " );

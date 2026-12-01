@@ -9,7 +9,7 @@
 namespace sw
 {
     /** @struct DevSceneIterationAccess @brief 개발 도구의 순회 열쇠를 냅니다. */
-    struct DevSceneIterationAccess : private KeyIssuer<SceneIterationKey>
+    struct DevSceneIterationAccess : private KeyIssuer<SceneIterationKey> // 인라인 함수 하나라 내보내지 않는다 — DevTools 를 링크하지 않는 에디터 플러그인도 이 열쇠를 받는다
     {
         static SceneIterationKey getKey() { return issueKey(); }
     };

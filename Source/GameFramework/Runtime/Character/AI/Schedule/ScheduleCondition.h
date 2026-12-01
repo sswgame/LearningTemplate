@@ -51,7 +51,7 @@ namespace sw
 namespace sw
 {
     /** @brief 조건을 판정할 때의 세계 상태입니다. 빈 필드(널 포인터나 빈 이름)는 "모름" 이고, 그 절을 요구하는 조건은 거짓입니다. */
-    struct ScheduleConditionContext
+    struct SW_GF_API ScheduleConditionContext
     {
         const GameFlags*             _pFlags{ nullptr };
         const TagContainer*          _pNPCTags{ nullptr };   ///< NPC 자신의 태그(관계, 퀘스트 진행)

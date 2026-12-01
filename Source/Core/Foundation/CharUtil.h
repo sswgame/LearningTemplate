@@ -5,6 +5,7 @@
  *          언리얼 `TChar`, Godot `char_utils.h` 자리다.
  */
 #pragma once
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -28,7 +29,7 @@ namespace sw
      * @brief 글자 하나를 다루는 static 도우미입니다. 대소문자는 ASCII('A'~'Z')만 바꾸고 그 밖의 글자는 그대로 둔다(`utf8` · `utf16` 모두).
      *        16진을 읽는 쪽은 대소문자를 가리지 않고, 실패하면 출력을 건드리지 않는다.
      */
-    struct CharUtil
+    struct SW_API CharUtil
     {
         /** @brief 16진수 한 자리가 담는 비트 수입니다. */
         static constexpr uint32 kBitsPerHexDigit = 4;

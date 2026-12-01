@@ -36,7 +36,7 @@ namespace sw
      * @struct VectorUtil
      * @brief 연속 배열의 순서 없는 삭제 · 멤버 기준 찾기 같은, 표준 vector 에 없는 연산을 모은 도우미입니다.
      */
-    struct VectorUtil
+    struct SW_API VectorUtil
     {
         // `findBy` 의 뒤따르는 반환 타입이 이것을 쓰므로 공개 함수보다 먼저 선언한다. 반환 타입에서는 뒤에 선언한 멤버가 보이지 않는다.
     private:

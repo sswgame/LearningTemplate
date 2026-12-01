@@ -16,7 +16,7 @@ namespace sw
      * @struct TimeRolloverUtil
      * @brief 주기로 접은 시간입니다. 주기는 부르는 쪽이 설정에서 읽는다(`EngineConfig::_shaderTimeRolloverSeconds`).
      */
-    struct TimeRolloverUtil
+    struct SW_API TimeRolloverUtil
     {
         /**
          * @brief @p seconds 를 [0, @p rolloverSeconds) 로 접은 float32 초입니다.

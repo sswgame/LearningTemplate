@@ -34,7 +34,7 @@ namespace sw
      *          그래서 둘 중 하나만 쓸 수 있게 한다 — 센다(`counted`, 종류 이름의 칸을 올린다) 또는 세지 않는 사유를 적는다(`uncounted`, 조회가 없는 어댑터).
      *          칸은 종류 이름이 키이고 프로세스 끝까지 살아, 엔진을 다시 세워 캐시를 다시 지어도 같은 칸을 이어 센다.
      */
-    class CacheTracking final
+    class SW_API CacheTracking final
     {
     public:
         /** @brief 종류 이름 @p kindName 의 칸을 올리거나 이어 받습니다. 캐시는 조회 자리에서 `AssetCacheBase::getCacheStats` 로 센다. */

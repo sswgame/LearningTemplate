@@ -19,7 +19,7 @@ namespace sw
      * @details 경로는 인스턴스 루트에서 부품까지 노드 키(`PrefabNestedPart::_partKey` — 저작본 노드는 목록 인덱스)를 `/` 로 이은 것이다(`2/0`).
      *          쿠킹으로 펼친 프리팹도 노드에 펼치기 전 경로(`PrefabInstanceNode::_partPath`)를 실어 같은 경로가 나온다.
      */
-    struct PrefabPartOverride
+    struct SW_API PrefabPartOverride
     {
         string _partPath;    ///< 인스턴스 루트에서 부품까지의 경로
         string _overrideXML; ///< 그 부품의 `<PrefabOverrides>`(부품의 스폰 상태에 얹는다)

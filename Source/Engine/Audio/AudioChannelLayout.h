@@ -41,7 +41,7 @@ namespace sw
      * @brief 레이아웃 하나의 채널 수(LFE 포함)와 WAV 채널 마스크(장치 형식과 덤프 파일)입니다.
      * @details 레이아웃 값으로 묻는 채널 수 · 마스크 · LFE 도 이 형식의 정적 함수다. 표가 이 형식 뒤에 있어 몸통은 표 뒤에 둔다.
      */
-    struct AudioChannelLayoutInfo
+    struct SW_API AudioChannelLayoutInfo
     {
         /** @brief 지원하는 가장 많은 출력 채널 수입니다(7.1). */
         static constexpr uint32 kMaxChannelCount = 8;

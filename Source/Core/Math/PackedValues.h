@@ -470,7 +470,7 @@ namespace sw
      * @struct RGB10A2
      * @brief R · G · B 각 10 비트와 A 2 비트의 unorm 묶음입니다.
      */
-    struct RGB10A2 final
+    struct SW_API RGB10A2 final
     {
         /** @brief 색 채널 하나의 1.0 정수(1023)입니다. */
         static constexpr uint32 kColorMaxRaw = 1023u;

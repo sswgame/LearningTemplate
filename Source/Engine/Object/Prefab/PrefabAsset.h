@@ -48,7 +48,7 @@ namespace sw
      * @details 유니티 Nested Prefab 과 같은 모델이다. 원본 경로와 원본과 다른 점(`PrefabOverrides` 형식)만 적으므로 원본을 고치면 다음 스폰부터
      *          모든 상위 프리팹에 퍼진다. 쿠킹본은 오버라이드를 얹은 최종 상태(`_resolvedStateXML`)를 싣고 원본을 읽지 않는다(`PrefabCache::flattenNestedInstances`).
      */
-    struct PrefabInstanceNode
+    struct SW_API PrefabInstanceNode
     {
         string _name;             ///< 스폰한 오브젝트의 이름. 비면 원본 프리팹의 이름
         string _prefabPath;       ///< 원본 프리팹 경로

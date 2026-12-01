@@ -4,6 +4,7 @@
  * @details GPU 정점 배치(속성 스트림 · 형식)는 `RHIMeshVertexLayout.h` 다(언리얼 `FStaticMeshBuildVertex` 와 정점 버퍼 선언이 나뉜 자리).
  */
 #pragma once
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "binding_slots.hlsli"
@@ -16,7 +17,7 @@ namespace sw
      * @details GPU 에는 이 모양 그대로 올리지 않는다 — 올릴 때 위치 스트림과 속성 스트림으로 나누고 메시의 정점 형식(`MeshVertexFormat`)으로
      *          바꾼다(`RHIMeshVertexStreams`). 언리얼의 빌드 정점(`FStaticMeshBuildVertex`)과 GPU 정점 버퍼의 관계와 같다.
      */
-    struct MeshVertex
+    struct SW_API MeshVertex
     {
         /** @brief 이음매 변 묶음의 비트 수와 모두 켠 값입니다(`getSeamEdgeMask`). */
         static constexpr uint32 kSeamEdgeGroupCount = 6;

@@ -17,7 +17,7 @@ namespace sw
      * @class ExponentialBackoff
      * @brief 실패마다 `takeDelay` 가 이번에 기다릴 시간을 돌려주고 다음 실패의 시간으로 늘린다. 스레드 안전하지 않다(소유자의 잠금 아래에서 쓴다).
      */
-    class ExponentialBackoff
+    class SW_API ExponentialBackoff
     {
     public:
         /**

@@ -21,7 +21,7 @@ namespace sw
      * @brief 결정적 난수입니다. 장르를 가리지 않아서 슈터의 탄 퍼짐, 테마파크의 손님 성향, 농장의 날씨가 같은 것을 씁니다.
      * @details 수열(`nextUint` · `nextFloat` · `nextRange` · `nextInt` · `nextChance`) · 가중치 고르기(`pickWeightedIndex`) · 섞기(`shuffle`)는 모두 `DeterministicRandom32` 이다.
      */
-    class GameRandom : public DeterministicRandom32
+    class SW_GF_API GameRandom : public DeterministicRandom32
     {
     public:
         using DeterministicRandom32::DeterministicRandom32;

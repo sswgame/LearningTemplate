@@ -79,7 +79,7 @@ namespace sw::test
      *          Core · Engine 단위 테스트는 OpenSSL(GameFramework)을 링크하지 못해 이 가짜 하나를 함께 쓴다. 서명 · 사슬을 보는 테스트는
      *          GameFramework 에서 실제 제공자와 `createSigningKeyPair` · `createTestCertificateChain` 의 진짜 키 · 사슬을 쓴다(꾸민 성공은 검증 코드를 시험하지 못한다).
      */
-    class FakeNetSecurityProvider final : public INetSecurityProvider
+    class SW_API FakeNetSecurityProvider final : public INetSecurityProvider
     {
     public:
         uint8 _bRandomOk{ SW_FALSE };

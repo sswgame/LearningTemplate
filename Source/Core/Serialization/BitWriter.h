@@ -22,7 +22,7 @@ namespace sw
      * @struct BitMath
      * @brief 비트 수 계산입니다.
      */
-    struct BitMath
+    struct SW_API BitMath
     {
         /** @brief `writeBits` · `readBits` 한 번에 다루는 비트 수의 상한입니다. 더 긴 값은 부르는 쪽이 나눠 씁니다(`LayoutFieldCodec::writeRawBits`). */
         static constexpr int32 kMaxBitsPerCall = 32;

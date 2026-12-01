@@ -14,6 +14,8 @@
 #include "ModuleAPI/ABI/EditorAPI.h"
 #include "ModuleAPI/ABI/ModuleABIMacros.h"
 
+#include "ModuleManager/ModuleManagerAPI.h"
+
 #include "sw/config/ConfigConstants.h"
 
 namespace sw
@@ -41,7 +43,7 @@ namespace sw
      * @struct ModuleInstanceUtil
      * @brief 모듈 라이브러리 → API 표 → 인스턴스의 공통 절차입니다. 내리는 순서(타입 등록 해제 뒤 서비스 떼기)가 에디터 · 게임에서 갈라지지 않게 한 곳에 둡니다.
      */
-    struct ModuleInstanceUtil
+    struct SW_MODULEMANAGER_API ModuleInstanceUtil
     {
         /** @brief API 표 @p TAPI 가 만드는 인스턴스 핸들 형식입니다(`create` 의 반환 — `GameHandle` · `EditorHandle`). 라이브러리 핸들(`DynamicLibraryView`)과 다른 형식이다. */
         template <typename TAPI>

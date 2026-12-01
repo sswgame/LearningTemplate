@@ -29,7 +29,7 @@ namespace sw
      *          읽기는 비공개이고 `ByteReader` 만 부른다(friend). 바깥이 포인터 · 오프셋으로 제 커서를 굴리면 남은 바이트 검사를 빠뜨려 버퍼 밖을 읽는다 —
      *          읽는 쪽은 모두 범위를 보는 `ByteReader` 를 지난다(언리얼 `FMemoryReader` 가 `FArchive` 로만 읽게 하는 자리). 쓰기 · 덧붙이기는 버퍼를 쥔 쪽이 크기를 정하므로 공개다.
      */
-    struct ByteOrderCodec
+    struct SW_API ByteOrderCodec
     {
     public:
         /**

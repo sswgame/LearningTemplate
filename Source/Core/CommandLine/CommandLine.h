@@ -54,7 +54,7 @@ namespace sw
      * @brief 이 빌드가 어느 쓰는 구성(`CommandLineArgumentUsage`)의 인자를 받는지 정하는 빌드 사실입니다.
      * @details 값은 `current`(빌드 상수 `build::kShipping` · `kWithServerCode` · `kPlatformName`)가 정한다. 단위 테스트가 배포 정책을 개발 빌드에서 재현하려고 값으로 둔다.
      */
-    struct CommandLineBuildPolicy
+    struct SW_API CommandLineBuildPolicy
     {
         uint8                  _bShipping       : 1;
         uint8                  _bWithServerCode : 1;

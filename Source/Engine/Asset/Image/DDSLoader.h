@@ -89,7 +89,7 @@ namespace sw
      * @struct DDSHeaderInfo
      * @brief DDS 머리(매직 · 머리 · DX10 머리)를 푼 결과입니다 — 픽셀을 읽지 않고 크기 · 형식 · 밉 · 층과 픽셀이 시작하는 자리를 안다(`DDSLoader::parseHeader`).
      */
-    struct DDSHeaderInfo
+    struct SW_API DDSHeaderInfo
     {
         uint32        _width{ 0 };
         uint32        _height{ 0 };

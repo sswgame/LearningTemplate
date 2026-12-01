@@ -34,7 +34,7 @@ namespace sw
      *          구간이 둘인 것은 반복이 되감았거나(끝 구간 + 처음 구간) 왕복이 꺾였을 때(끝까지 + 돌아온 구간)다. 한 갱신에 여러 바퀴를 넘으면
      *          첫 바퀴의 끝 구간과 마지막 바퀴의 앞 구간만 본다 — 언리얼 Sequencer 도 통째로 지난 바퀴는 평가하지 않는다.
      */
-    struct SequencePlaybackStep
+    struct SW_API SequencePlaybackStep
     {
         static constexpr uint32 kMaxSegmentCount = 2;
 

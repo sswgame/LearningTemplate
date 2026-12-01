@@ -11,6 +11,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
+#include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
 #include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 
@@ -21,7 +22,7 @@ namespace sw::test
      * @details `OnlineTestFixture` 는 서비스를 손으로 올리는 호스트 묶음이고, 이것은 조립(키트 의존 정렬 · 기동 · 종료)까지 지납니다. 로그인 없이 계정을 붙이려면 설정에 `testLogin` 키트를 적습니다.
      *          선언 순서가 수명이다(전송이 조립보다, 조립이 클라이언트보다 오래 산다).
      */
-    struct OnlineRuntimeFixture
+    struct SW_GF_API OnlineRuntimeFixture
     {
         static constexpr uint16 kPort = 7600;
 

@@ -5,6 +5,9 @@
  *          언리얼 재가져오기(reimport)가 실패하면 옛 에셋을 그대로 두는 것과 같은 꼴이다. 형식을 지운 칸(`void*`)에 읽는 층에는 대상 객체 대신 이 함수가 만든 새 값을 넘긴다.
  */
 #pragma once
+
+#include "Core/Foundation/Macros.h"
+
 #include <type_traits>
 #include <utility>
 
@@ -14,7 +17,7 @@ namespace sw
      * @struct StagedRead
      * @brief 읽을 형식마다 주인이 달라 멤버로 붙일 곳이 없는 템플릿 하나라 정적 함수로 둔다.
      */
-    struct StagedRead
+    struct SW_API StagedRead
     {
         /**
          * @brief @p fnRead 로 `T{}` 에 읽고, 참이면 @p outTarget 으로 옮깁니다. 거짓이면 @p outTarget 은 부르기 전 값 그대로입니다.
