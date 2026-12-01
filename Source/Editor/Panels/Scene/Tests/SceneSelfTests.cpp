@@ -5,10 +5,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Tests/EditorSelfTestProbe.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"

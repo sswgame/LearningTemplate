@@ -83,7 +83,7 @@ namespace sw::editor
 namespace sw::editor
 {
     CatalogPanel::CatalogPanel()
-        : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", CatalogPanelInternal::kFileListWidth } )
+        : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", EditorWidth::columns( CatalogPanelInternal::kFileListColumns ) } )
         , _filter{}
         , _fileList{}
         , _listFileGroup{}

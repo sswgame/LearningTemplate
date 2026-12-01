@@ -21,6 +21,8 @@ namespace
     template <typename T>
     struct StateProbe
     {
+        using InteractionDelegate = typename EditorDocumentState<T, T>::InteractionDelegate; // 매크로 인자 안의 쉼표를 피한다
+
         T                         _current;
         EditInteraction           _interaction; ///< 창의 `EditorWidgets::getEditInteraction` 자리 — 테스트가 끌기를 정한다
         EditorDocumentState<T, T> _state;
@@ -34,7 +36,7 @@ namespace
             { return _current; } ),
                          SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [this]( const T& snapshot )
             { _current = snapshot; } ),
-                         SW_DELEGATE_LAMBDA( typename EditorDocumentState<T, T>::InteractionDelegate, [this]()
+                         SW_DELEGATE_LAMBDA( InteractionDelegate, [this]()
             { return _interaction; } ) );
         }
         /** @brief 모델의 편집 함수 꼴입니다 — 창구가 mutate 앞에서 전 값을 잡고, 같은 값이면 단계를 남기지 않는다. */

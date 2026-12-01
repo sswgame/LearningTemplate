@@ -686,7 +686,7 @@ namespace sw::editor
             ruler._pValueFormat = "%.2f";
             ruler._pMark        = "uipreview.animationtime";
             EditorChrome::setNextItemWidthColumns( 29.0f );
-            ruler._width                      = ImGui::CalcItemWidth();
+            ruler._width                      = EditorWidth::measured( ImGui::CalcItemWidth() );
             const EditorTimelineResult result = ruler.drawRuler( _animationTimeline );
             if ( result._bTimeChanged != SW_FALSE )
             {

@@ -207,7 +207,7 @@ namespace sw::editor
             const SequenceTrackItem&                item     = document._asset._listItem[static_cast<size_t>( row )];
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label.data(), label.capacity(), "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, width } ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, EditorWidth::measured( width ) } ) )
                 document.selectItem( row );
         }
 

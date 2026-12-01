@@ -279,6 +279,11 @@ namespace sw::editor
         [[nodiscard]] static bool readClipboard( string_view kind, string& outText );
         /** @brief 복사 버퍼의 종류 @p kind 조각을 읽지 못했음을 알립니다. 이 편집기가 쓴 글이라 읽지 못하면 결함이다. */
         static void reportUnreadableClipboard( string_view kind );
+        /** @brief 감시 값 기록입니다. 상태 저장소를 만지는 반쪽(`Widgets/Model/EditorNodeGraphState.cpp`)에 두어 View 는 저장소 헤더를 보지 않는다. */
+        static void recordMinimapShown( bool bShown );
+        static void recordAlignedNodeCount( uint32 alignedCount );
+        static void recordCommentCount( uint32 commentCount );
+        static void addAutoLinkCount();
 
         /** @brief 노드 편집기의 색을 지금 테마 토큰으로 칠합니다(`beginCanvas` 가 프레임마다). */
         void applyThemeStyle();
