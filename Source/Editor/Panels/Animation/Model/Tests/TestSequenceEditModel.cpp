@@ -62,8 +62,6 @@ namespace
                 item._spawnPrefab = "a.prefab.xml";
             if ( pInfo->requiresField( SequenceItemField::Preset ) )
                 item._preset = "wet";
-            if ( pInfo->requiresField( SequenceItemField::Scenario ) )
-                item._scenario = "a.scenario.xml";
             if ( pInfo->requiresField( SequenceItemField::Clip ) )
                 item._clip = "a.animclip";
             if ( pInfo->requiresField( SequenceItemField::Sound ) )
@@ -136,7 +134,7 @@ SW_TEST_CASE( SequenceEditModelTest, ResetSelectionPicksTheFirstTrack )
     SW_EXPECT_EQUAL( -1, document._curveTrack );
 }
 
-// 스폰 · 외형 · 시나리오는 필수 칸이 빈 채 문서에 들어가면 저장한 파일과 되돌리기 스냅숏이 읽기 오류가 됐다 - 칸을 채운 뒤에만 항목이 된다.
+// 스폰 · 외형 · 소리는 필수 칸이 빈 채 문서에 들어가면 저장한 파일과 되돌리기 스냅숏이 읽기 오류가 됐다 - 칸을 채운 뒤에만 항목이 된다.
 SW_TEST_CASE( SequenceEditModelTest, EveryKindCanBeCreatedAndSurvivesSaveAndLoad )
 {
     SequenceEditModel document     = SequenceEditModelTestUtil::makeDocument();
@@ -157,13 +155,13 @@ SW_TEST_CASE( SequenceEditModelTest, EveryKindCanBeCreatedAndSurvivesSaveAndLoad
     SW_EXPECT_TRUE( spawn._kind == SequenceItemKind::Spawn );
     SW_EXPECT_TRUE( spawn._spawnPrefab == "a.prefab.xml" );
     SW_EXPECT_TRUE( readBack._listItem[static_cast<size_t>( SequenceItemKind::Appearance )]._preset == "wet" );
-    SW_EXPECT_TRUE( readBack._listItem[static_cast<size_t>( SequenceItemKind::Scenario )]._scenario == "a.scenario.xml" );
+    SW_EXPECT_TRUE( readBack._listItem[static_cast<size_t>( SequenceItemKind::Audio )]._sound == "Cinematic.Hit" );
 }
 
 SW_TEST_CASE( SequenceEditModelTest, KindsThatNeedPropertiesOpenADraftInsteadOfAnItem )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
-    for ( const SequenceItemKind kind : { SequenceItemKind::Spawn, SequenceItemKind::Appearance, SequenceItemKind::Scenario } )
+    for ( const SequenceItemKind kind : { SequenceItemKind::Spawn, SequenceItemKind::Appearance, SequenceItemKind::Audio } )
     {
         SW_EXPECT_FALSE( document.addItem( kind, "Kind" ).has_value() );
         SW_EXPECT_TRUE( document.isDraftingItem() );
@@ -211,16 +209,16 @@ SW_TEST_CASE( SequenceEditModelTest, DraftWithEmptyPropertiesNeverEntersTheDocum
 SW_TEST_CASE( SequenceEditModelTest, DraftClosesOnCancelPlainAddAndNewDocument )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
-    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Scenario, "Scenario" ).has_value() );
+    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Audio, "Audio" ).has_value() );
     document.cancelItemDraft();
     SW_EXPECT_FALSE( document.isDraftingItem() );
     SW_EXPECT_TRUE( document._asset._listItem.empty() );
 
-    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Scenario, "Scenario" ).has_value() );
+    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Audio, "Audio" ).has_value() );
     SW_EXPECT_TRUE( document.addItem( SequenceItemKind::Clip, "Clip" ) == 0 );
     SW_EXPECT_FALSE( document.isDraftingItem() );
 
-    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Scenario, "Scenario" ).has_value() );
+    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Audio, "Audio" ).has_value() );
     document.resetSelection();
     SW_EXPECT_FALSE( document.isDraftingItem() );
 }
@@ -231,16 +229,16 @@ SW_TEST_CASE( SequenceEditModelTest, UndoKeepsTheOpenDraft )
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     (void)document.addItem( SequenceItemKind::Clip, "Clip" );
     document.selectItem( 0 );
-    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Scenario, "Scenario" ).has_value() );
-    document._itemEdit._scenario = "a.scenario.xml";
+    SW_EXPECT_FALSE( document.addItem( SequenceItemKind::Audio, "Audio" ).has_value() );
+    document._itemEdit._sound = "Cinematic.Hit";
 
     document.restoreAsset( document._asset );
     document.syncItemEdit();
     SW_EXPECT_TRUE( document.isDraftingItem() );
-    SW_EXPECT_TRUE( document._itemEdit._kind == SequenceItemKind::Scenario );
-    SW_EXPECT_TRUE( document._itemEdit._scenario == "a.scenario.xml" );
+    SW_EXPECT_TRUE( document._itemEdit._kind == SequenceItemKind::Audio );
+    SW_EXPECT_TRUE( document._itemEdit._sound == "Cinematic.Hit" );
     SW_EXPECT_FALSE( document.commitItemEdit() ); // 초안은 고른 항목에 적용되지 않는다
-    SW_EXPECT_TRUE( document._asset._listItem[0]._scenario.empty() );
+    SW_EXPECT_TRUE( document._asset._listItem[0]._sound.empty() );
 }
 
 // 결함: 파일에서 온 스폰 항목의 대상 칸을 패널에서 비우면 문서가 그대로 비어 저장 · 되돌리기 스냅숏이 읽기 오류가 됐다.

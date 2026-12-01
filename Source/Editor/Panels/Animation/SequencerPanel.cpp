@@ -123,12 +123,11 @@ namespace sw::editor
         };
 
         constexpr SequenceItemFieldView kArrItemFieldView[] = {
-            {  SequenceItemField::Prefab,   "Prefab",   ".prefab.xml",   "sequencer.item.prefab"},
-            {  SequenceItemField::Preset,   "Preset",         nullptr,   "sequencer.item.preset"},
-            {SequenceItemField::Scenario, "Scenario", ".scenario.xml", "sequencer.item.scenario"},
-            {    SequenceItemField::Clip,     "Clip",         nullptr,     "sequencer.item.clip"},
-            {   SequenceItemField::Sound,    "Sound",         nullptr,    "sequencer.item.sound"},
-            {    SequenceItemField::Text,     "Text",         nullptr,     "sequencer.item.text"},
+            {SequenceItemField::Prefab, "Prefab", ".prefab.xml", "sequencer.item.prefab"},
+            {SequenceItemField::Preset, "Preset",       nullptr, "sequencer.item.preset"},
+            {  SequenceItemField::Clip,   "Clip",       nullptr,   "sequencer.item.clip"},
+            { SequenceItemField::Sound,  "Sound",       nullptr,  "sequencer.item.sound"},
+            {  SequenceItemField::Text,   "Text",       nullptr,   "sequencer.item.text"},
         };
 
         struct SequencerPanelInternal
