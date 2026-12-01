@@ -36,7 +36,6 @@
 
 ## 4. 리플레이
 
-- P9 결정성 남은 몫: 하위 레벨 오브젝트의 바디는 문서를 비동기로 읽어 복원 자리에서 세우지 못해 물리 상태에 짝이 없다(셀 · 레이어 묶음은 `ScenePartInternal::buildHeld` 가 세운다). 시뮬레이션 층(물리 · AI)이 벽시계(`MonotonicClock`)를 읽지 못하게 막는다. 게임 틱 층(gameframework · kit · game 가드)은 이미 `Core/Time/MonotonicClock.h` 를 막고, 그 층의 `WallClock` 은 세이브 시각 · 매치메이킹 · 순위표의 서비스 시각뿐이다. 물리 · AI 는 렌더러 · 오디오 · IO 와 같은 Engine 타깃이라 타깃 단위 층 가드(`TargetLayers.toml`)로 가르지 못하니, 소스 폴더 단위 가드를 두거나 물리 · AI 를 따로 짓는 타깃으로 떼는 길을 고른다(지금 시뮬레이션 결과에 닿는 읽기는 없다).
 - 테스트: Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원, Jolt 씬 단독 300 스텝(다른 차례 · 다른 오브젝트 id, 접촉 이벤트 포함)은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`, 관절 · 캐릭터는 `SimulationStateWithJointsAndCharacterReplaysExactly`, id 표는 `GameStateSnapshotTest.ReadReportsObjectIDMap`), 시나리오 `shooter3d_replay_roundtrip` · `_crossbackend` · `_freecamera` · `_killcam`(감시 값 `Replay.Recording` · `Replay.Playing` · `Replay.Seeking`)을 통합에서 처음 돌린다. 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.
 
 ## 5. 컨테이너 · 문자열 최적화
