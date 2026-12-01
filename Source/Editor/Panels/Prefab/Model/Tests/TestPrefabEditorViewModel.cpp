@@ -20,9 +20,9 @@ SW_TEST_CASE( PrefabEditorViewModelTest, RebuildWaitsForAScene )
     EditorSelectionSubsystem selection;
     PrefabEditorViewModel    model;
     SW_EXPECT_FALSE( PrefabEditorViewModel::getDocumentType().isUnknown() );
-    SW_EXPECT_TRUE( model.needsRebuild( "game/a/a.prefab.xml" ) );
+    SW_EXPECT_TRUE( model.needsRebuild() );
     SW_EXPECT_FALSE( model.rebuildRoot( nullptr, selection, "game/a/a.prefab.xml" ) );
-    SW_EXPECT_TRUE( model.needsRebuild( "game/a/a.prefab.xml" ) );
+    SW_EXPECT_TRUE( model.needsRebuild() );
     SW_EXPECT_FALSE( model.isIsolating() );
     SW_EXPECT_TRUE( model.getPrefabPath().empty() );
     model.resetForNewScene();

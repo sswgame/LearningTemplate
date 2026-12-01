@@ -52,8 +52,10 @@ namespace sw::editor
 
         /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 실패하면 현재 내용을 그대로 두고 false 입니다. 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
-        /** @brief 파일을 읽습니다. 파일이 없거나 읽지 못하면 false 입니다. */
-        [[nodiscard]] bool loadFromFile( const DiskPath& absolutePath );
+        /** @brief 파일을 이 모델의 종류 표로 @p outSockets 에 읽습니다. 열린 표는 그대로이고, 파일이 없거나 읽지 못하면 false 입니다. */
+        [[nodiscard]] bool readFile( const DiskPath& absolutePath, SocketSet& outSockets ) const;
+        /** @brief 읽은 표 @p sockets 로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다. */
+        void applyLoaded( SocketSet&& sockets );
         /** @brief 새 문서로 비웁니다. 기록을 지우고 "저장된 상태" 로 맞춥니다. */
         void clear();
         /** @brief 현재 내용을 XML 텍스트로 씁니다. */

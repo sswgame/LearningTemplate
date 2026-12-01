@@ -18,6 +18,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
@@ -118,6 +119,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief 캐릭터 편집 창의 문서(소켓 파일)를 읽은 새 값입니다(`CharacterEditorViewModel::readDocument`). */
+    struct CharacterSocketDocument
+    {
+        SocketSet          _sockets{};
+        optional<DiskPath> _readPath{}; ///< 읽은 디스크 파일. 새 문서(`Missing`)면 비었다
+    };
+
     /**
      * @brief 미리보기 기즈모가 잡는 것입니다. 마지막에 고른 쪽이다 — 언리얼 스켈레톤 에디터도 트리에서 마지막에 고른 본 · 소켓에 기즈모를 둔다.
      * @details 고른 본과 고른 소켓은 따로 남아(탭마다 상세가 그것을 보인다) 둘 다 있을 수 있으므로, 기즈모의 주인은 고른 순서로 정한다.
@@ -133,7 +141,7 @@ namespace sw::editor
      * @class CharacterEditorViewModel
      * @brief 캐릭터 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class CharacterEditorViewModel
+    class CharacterEditorViewModel : public EditorDocumentModel<CharacterSocketDocument>
     {
     public:
         /** @brief 활성 게임 팩의 캐릭터 편집 데이터 상태입니다. */
@@ -174,8 +182,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 문서(소켓 · 레퍼런스 포즈 파일)
         // ------------------------------------------------------------------------------
-        /** @brief 소켓 파일을 경로 칸에서 읽습니다. 성공하면 true 이고 고른 소켓 · 외부 변경 표시를 비웁니다. */
-        [[nodiscard]] bool loadSocketFile();
+        // 문서(소켓 파일) 열기는 기반의 `loadDocument( path )` 다. 새 표에 읽어 다 읽었을 때만 소켓 표 · 경로 칸 · 고름을 바꾸므로, 읽지 못하면 열린 문서가 그대로다.
+        /** @brief 연 소켓 파일을 디스크에서 다시 읽습니다(외부 변경 반영). 파일이 없거나 읽지 못하면 false 이고 열린 표는 그대로입니다. */
+        [[nodiscard]] bool reloadSocketFile();
+        /** @brief 소켓 파일 @p assetPath 를 작업 공간 포커스로 넘깁니다. 창의 다음 그리기가 문서 바꾸기 길(미저장 확인 · 열린 경로는 패널 기반)로 연다. */
+        static void focusSocketFile( string_view assetPath );
         /**
          * @brief 소켓 파일이 디스크에서 바뀌었는지 봅니다 — 공유 캐시가 소켓을 다시 읽었고 그 파일이 읽은(쓴) 때의 내용과 다를 때다(우리 저장은 같은 내용이다). 고치지 않은 모델은 바로 다시 읽습니다.
          * @details 고친 것이 있으면 버릴지 사람이 정한다(`hasExternalChange` 를 보고 화면이 단추를 낸다) — 말없이 덮지 않는다.
@@ -283,10 +294,9 @@ namespace sw::editor
         const hashed_string& getSelectedClip() const { return _selectedClip; }
         void                 selectClip( const hashed_string& name ) { _selectedClip = name; }
 
-        /** @brief 상태 줄입니다. 비면 보일 것이 없습니다. */
-        const string& getStatus() const { return _status; }
-        void          setStatus( string_view status ) { _status = string{ status }; }
-        void          clearStatus() { _status.clear(); }
+        // 상태 줄은 기반의 `getStatus` 입니다. 비면 보일 것이 없습니다.
+        void setStatus( string_view status ) { _status = string{ status }; }
+        void clearStatus() { _status.clear(); }
         /** @brief 모델 편집 결과를 상태 줄에 보입니다. 실패하면 이유를 적고, 성공하면(값이 같아 그대로여도) 줄을 비웁니다. */
         void reportEdit( const expected<void>& result );
         void reportEdit( const expected<bool>& result );
@@ -317,6 +327,10 @@ namespace sw::editor
         bool               isBodyDataDirty() const { return _bodyShapes.isDirty() || _bodyProfiles.isDirty() || _visuals.isDirty(); }
 
     private:
+        /** @brief @p path 의 소켓 파일을 새 표에 읽습니다. 빈 경로 · 디스크에 없는 파일은 새 문서(`Missing`)이고, 읽지 못하면 `Malformed` 입니다. */
+        ToolAssetLoadResult readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 표를 넘겨받고 경로 칸 · 연 파일을 @p path 로 맞추며 고른 소켓 · 외부 변경 표시를 비웁니다. */
+        void applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. */
         void openBodyDataFile( BodyDataEditModel& model, string_view assetPath );
         /** @brief 클립 폴더를 훑어 클립 이름을 모읍니다. */
@@ -354,7 +368,6 @@ namespace sw::editor
         CharacterEditorPaths                    _paths;
         string                                  _socketFile;  ///< 소켓 모델이 읽은(쓴) 파일의 에셋 id. 저장이 덮는 것은 이 파일뿐이고, 경로 칸이 다른 자리면 새로 만들기만 한다(비면 새 문서)
         string                                  _refPoseFile; ///< 포즈 모델이 읽은(쓴) 파일의 에셋 id(`_socketFile` 과 같은 규칙)
-        string                                  _status;
         hashed_string                           _selectedSocket;
         hashed_string                           _selectedBone;
         vector<hashed_string>                   _listClipName;     ///< 클립 폴더의 클립 이름들(콤보 목록, 이름순)

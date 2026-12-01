@@ -66,10 +66,7 @@ namespace sw::editor
 
     ToolAssetLoadResult PrefabEditorPanel::loadDocument( string_view path )
     {
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
-        _viewModel.requestRebuild(); // 다시 읽으면 루트도 다시 스폰한다(`syncDocumentRoot`)
-        return ToolAssetLoadResult::Loaded;
+        return _viewModel.loadDocument( path ); // 읽으면 다음 그리기가 루트를 다시 스폰한다(`syncDocumentRoot`)
     }
 
     bool PrefabEditorPanel::rebuildDocumentRoot()
@@ -87,7 +84,7 @@ namespace sw::editor
     void PrefabEditorPanel::syncDocumentRoot()
     {
         const bool bDocumentReady = getLoadedAssetPath().empty() == false && isDocumentLoadFailed() == false && isDocumentLoaded();
-        if ( bDocumentReady == false || _viewModel.needsRebuild( getLoadedAssetPath() ) == false )
+        if ( bDocumentReady == false || _viewModel.needsRebuild() == false )
             return;
         (void)rebuildDocumentRoot(); // 실패는 상태 줄에 남는다 — 같은 경로로 프레임마다 다시 스폰하지 않게 모델이 스폰한 경로를 이미 채웠다
     }
