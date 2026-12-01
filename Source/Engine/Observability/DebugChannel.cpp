@@ -104,9 +104,8 @@ namespace sw
         }
         for ( const Request& request : listRequest )
         {
-            string     reply;
-            const bool bOk = _execute.get()( request._command, reply );
-            sendReply( request._packedHandle, bOk, reply );
+            const DebugChannelReply reply = _execute.get()( request._command );
+            sendReply( request._packedHandle, reply.has_value(), reply.has_value() ? *reply : reply.error() );
         }
         return static_cast<uint32>( listRequest.size() );
     }

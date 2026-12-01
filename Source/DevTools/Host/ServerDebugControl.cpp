@@ -151,26 +151,25 @@ namespace sw
         StreamTransportConfig transportSettings;
         transportSettings._idleTimeoutSeconds = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
         const bool bStarted                   = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
-                                                                             SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line, string& outReply )
+                                                                             SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
                           {
             // 일시정지 · 한 틱 진행은 개발 명령이 아니라 서버 루프의 명령이다 - 같은 길로 받는다. 답은 서버가 지금 어디인지다.
             if ( executePauseCommand( line ) )
             {
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
-            const bool bOk = _pDev->_console.execute( line, outReply ) == DevConsoleResult::Ok;
+            string consoleReply;
+            if ( _pDev->_console.execute( line, consoleReply ) != DevConsoleResult::Ok )
+                return unexpected<string>( std::move( consoleReply ) );
             // 채널 `help` 는 채널이 받는 줄 전부를 알린다 — 개발 콘솔의 목록(변수 · 개발 명령, 에디터 자동완성의 원천) 앞에 서버 루프 명령 한 줄.
             const string_view trimmed = StringUtil::trim( line );
-            if ( bOk && StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", TextCase::IgnoreCase ) )
-            {
-                string reply{ "server loop: " };
-                reply.append( ServerDebugControlInternal::kLoopCommandHelp ).append( "\n" ).append( outReply );
-                outReply = std::move( reply );
-            }
-            return bOk;
+            if ( StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", TextCase::IgnoreCase ) == false )
+                return consoleReply;
+            string reply{ "server loop: " };
+            reply.append( ServerDebugControlInternal::kLoopCommandHelp ).append( "\n" ).append( consoleReply );
+            return reply;
         } ) );
         if ( bStarted == false )
         {

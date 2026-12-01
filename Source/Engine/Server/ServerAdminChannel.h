@@ -9,6 +9,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -52,8 +53,8 @@ namespace sw
         void poll();
 
     private:
-        /** @brief 관리 채널의 한 줄을 실행합니다(허용 목록: `help` · `status` · `maintenance on|off|state` · `shutdown`). */
-        [[nodiscard]] bool executeCommand( string_view line, string& outReply );
+        /** @brief 관리 채널의 한 줄을 실행합니다(허용 목록: `help` · `status` · `maintenance on|off|state` · `shutdown`). 형식은 `DebugChannelReply` 와 같다(헤더가 채널을 앞 선언만 한다). */
+        [[nodiscard]] expected<string, string> executeCommand( string_view line );
 
     private:
         unique_ptr<IStreamTransport> _transport; ///< 관리 채널의 스트림 전송(채널을 종료한 뒤 지운다)

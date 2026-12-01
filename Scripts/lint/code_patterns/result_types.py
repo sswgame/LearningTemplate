@@ -37,7 +37,8 @@ PATTERN = {
 # out-text-on-failure: 이름이 이유를 말하지 않는 `string& outX` 정의(이유 이름은 위 out-error 가 센다)
 OUT_TEXT_PARAM = re.compile(r"\b(?:sw\s*::\s*)?string\s*&\s*(out\w+)\s*(?=[,)])")
 REASON_NAME = re.compile(r"Error|Reason|Message")
-FAILURE_RETURN = re.compile(r"\s*return\s+(?:false\b|nullptr\b|(?:std\s*::\s*|sw\s*::\s*)?nullopt\b|(?:sw\s*::\s*)?unexpected\b)")
+REPLY_NAME = re.compile(r"Reply")  # 성공 답과 실패 까닭을 한 칸에 싣는 이름(값 출력 `outText` · `outName` 은 아래 (2) · (3) 에서 세지 않는다)
+FAILURE_RETURN = re.compile(r"(?:\s*\})*\s*return\s+(?:false\b|nullptr\b|(?:std\s*::\s*|sw\s*::\s*)?nullopt\b|(?:sw\s*::\s*)?unexpected\b)")
 ADVICE = {
     "std-optional": "`sw::optional<T>`(없음이 정상) 이나 `sw::expected<T, E>`(이유가 둘 이상)로 — docs/agents/CppStyle.md Errors",
     "out-error": "`bool f( …, string& outError )` 대신 `sw::expected<T>` · `sw::expected<void>` 를 돌려준다 — docs/agents/CppStyle.md Errors",
@@ -47,13 +48,35 @@ ADVICE = {
 
 
 def is_failure_only_write(body: str, write: re.Match[str]) -> bool:
-    """쓰기 문장 바로 다음 문장이 실패 반환인지 봅니다."""
+    """쓰기 문장 바로 다음 문장이 실패 반환인지 봅니다(사이의 `}` 는 건너뛴다)."""
     semicolon = body.find(";", write.end())
     return semicolon >= 0 and FAILURE_RETURN.match(body, semicolon + 1) is not None
 
 
+def find_return_head(code: str, param_index: int) -> str:
+    """인자 @p param_index 가 든 인자 목록 `(` 앞의 선언 머리(반환 형식 · 이름)입니다."""
+    depth = 0
+    position = param_index - 1
+    while position >= 0:
+        if code[position] == ")":
+            depth += 1
+        elif code[position] == "(":
+            if depth == 0:
+                break
+            depth -= 1
+        position -= 1
+    start = max(code.rfind(";", 0, position), code.rfind("{", 0, position), code.rfind("}", 0, position)) + 1
+    return code[start:max(position, 0)]
+
+
 def count_failure_only_text(code: str) -> int:
-    """`string& outX` 인자를 실패 갈래에서만 쓰는 함수 정의 수입니다(선언 · 쓰지 않는 정의 · 다른 함수에 넘기는 정의는 세지 않는다)."""
+    """실패를 글 출력 인자 `string& outX` 로 알리는 함수 정의 수입니다(선언은 세지 않는다).
+
+    셋 중 하나면 센다. (1) 그 인자를 실패 반환 바로 앞에서만 쓰고 다른 함수에 넘기지 않는다. (2) 이름에 `Reply` 가 든 인자이고 `bool` 을 돌려주며
+    실패 반환 바로 앞에서도 그 인자를 쓰거나 넘긴다(성공 · 실패 답을 한 칸에 싣는 `bool f( …, string& outReply )` — 2026-12-02 이 꼴이 (1) 을
+    빠져나갔다). (3) 이름에 `Reply` 가 든 인자이고 포인터를 돌려주며 그 인자를 쓰거나 넘긴다(nullptr 과 까닭을 따로 돌려주는 찾기 도우미 — 쓰기
+    뒤가 `return pFound;` 라 (1) 이 못 봤다). (2) · (3) 을 이름으로 좁힌 까닭: `bool readTextFile( …, string& outText )` 같은 값 출력도 같은 모양이다.
+    """
     count = 0
     for match in OUT_TEXT_PARAM.finditer(code):
         name = match.group(1)
@@ -64,9 +87,14 @@ def count_failure_only_text(code: str) -> int:
             continue
         body = code[opening.end() - 1:match_brace(code, opening.end() - 1)]
         list_write = list(re.finditer(r"(?<![\w.>])" + name + r"\s*(?:=(?!=)|\+=|\.\s*(?:append|assign|push_back)\s*\()", body))
-        if not list_write or re.search(r"[(,]\s*" + name + r"\s*[,)]", body):
-            continue
-        if all(is_failure_only_write(body, write) for write in list_write):
+        list_pass = list(re.finditer(r"[(,]\s*" + name + r"\s*[,)]", body))
+        head = find_return_head(code, match.start())
+        is_reply = REPLY_NAME.search(name) is not None
+        if is_reply and re.search(r"\*\s*(?:[\w:]+\s*::\s*)?\w+\s*$", head) and (list_write or list_pass):
+            count += 1
+        elif is_reply and re.search(r"\bbool\s+(?:[\w:]+\s*::\s*)?\w+\s*$", head) and any(is_failure_only_write(body, use) for use in list_write + list_pass):
+            count += 1
+        elif list_write and not list_pass and all(is_failure_only_write(body, write) for write in list_write):
             count += 1
     return count
 
@@ -117,8 +145,13 @@ class ResultTypesPart(RulePart):
         assert count_text(failure_only) == {"out-text-on-failure": 1}, "a text output written only before `return false` is counted"
         assert count_text("Item* pick( string& outUnknown ) { if ( a ) { outUnknown = name; return nullptr; } return p; }") == {"out-text-on-failure": 1}, "`return nullptr` is a failure return"
         both_sides = "bool run( string& outReply )\n{\n    if ( a )\n    {\n        outReply = \"no\";\n        return false;\n    }\n    outReply = \"done\";\n    return true;\n}\n"
-        assert count_text(both_sides) == {}, "a text output also written on success is not counted"
-        assert count_text("bool run( string& outReply ) { if ( a ) { outReply = \"no\"; return false; } return inner( outReply ); }") == {}, "a text output passed on is not counted"
+        assert count_text(both_sides) == {"out-text-on-failure": 1}, "a bool function that also writes the reply before `return false` is counted"
+        assert count_text("bool run( string& outReply ) { if ( a ) { outReply = \"no\"; return false; } return inner( outReply ); }") == {"out-text-on-failure": 1}, "a bool failure write is counted even when the text is passed on"
+        assert count_text("bool run( string& outText ) { outText = \"done\"; return true; }") == {}, "a bool function writing only on success is not counted"
+        assert count_text("void f( string& outText ) { if ( a ) { outText = \"no\"; return; } outText = \"x\"; }") == {}, "a void function is not counted"
+        assert count_text("Grabber* find( string& outReply ) { Grabber* p = get(); if ( p == nullptr ) outReply = \"none\"; return p; }") == {"out-text-on-failure": 1}, "a pointer finder with a text output is counted"
+        assert count_text("static T* find( const string& name, string& outReply ) { if ( ok ) return p; say( outReply, name ); return nullptr; }") == {"out-text-on-failure": 1}, "a pointer finder passing its text output on is counted"
+        assert count_text("int32 f( string& outText ) { if ( a ) { outText = \"no\"; } return n; }") == {}, "a write not followed by a failure return in a non-bool function is not counted"
         assert count_text("bool run( string& outReply );") == {}, "a declaration is not counted"
         exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Foundation/expected.h|std-optional": "bridge"})
         assert find_problems({"Source/Engine/A.cpp": {}}, exemptions) == [], "zero passes"

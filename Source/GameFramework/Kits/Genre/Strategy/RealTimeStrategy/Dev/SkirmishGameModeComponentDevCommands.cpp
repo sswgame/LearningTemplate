@@ -83,29 +83,29 @@ namespace sw
 
         struct SkirmishGameModeComponentDevCommandsInternal
         {
-            [[nodiscard]] static SkirmishGameModeComponent* findDirector( string& outReply )
+            [[nodiscard]] static expected<SkirmishGameModeComponent*, DevCommandFailure> findDirector()
             {
                 const SceneSubsystem* const pScenes   = game::findSubsystem<SceneSubsystem>();
                 const Scene* const          pScene    = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
                 GameObjectManager* const    pManager  = pScene != nullptr ? pScene->getObjectManager() : nullptr;
                 SkirmishGameModeComponent*  pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
                 if ( pDirector == nullptr )
-                    outReply = "skirmish: no skirmish director in the active scene";
+                    return DevCommandFailure::make( "skirmish: no skirmish director in the active scene" );
                 return pDirector;
             }
 
             static DevCommandResult runOrder( const vector<string>& listArgument )
             {
-                string  reply;
                 float32 x = 0.0f;
                 float32 z = 0.0f;
                 if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[0], x ) == false || StringUtil::parseFloat( listArgument[1], z ) == false )
                     return DevCommandFailure::invalidArguments();
-                SkirmishGameModeComponent* const pDirector = findDirector( reply );
-                if ( pDirector == nullptr )
-                    return reply;
-                const int32 player = pDirector->getLocalPlayer();
-                RTSCommand  command;
+                const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findDirector();
+                if ( director.has_value() == false )
+                    return unexpected<DevCommandFailure>( director.error() );
+                SkirmishGameModeComponent* const pDirector = *director;
+                const int32                      player    = pDirector->getLocalPlayer();
+                RTSCommand                       command;
                 command._kind        = RTSCommandKind::GroupMove;
                 command._target      = float3{ x, 0.0f, z };
                 command._bAttackMove = SW_TRUE;

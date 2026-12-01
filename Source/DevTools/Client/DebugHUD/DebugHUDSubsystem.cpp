@@ -162,17 +162,20 @@ namespace sw
                 return string( text.c_str() );
             }
 
-            static void appendSectionList( string& outReply )
+            /** @brief 사용자가 켜고 끄는 섹션과 그 상태를 `fps on, memory off` 꼴로 늘어놓습니다. */
+            static string makeSectionList()
             {
+                string list;
                 for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pRegistration->isUserSection() == false )
                         continue; // 실행이 켜는 섹션 — 사용자가 켜고 끄지 않는다
-                    if ( outReply.empty() == false )
-                        outReply += ", ";
-                    outReply += pRegistration->_pName;
-                    outReply += DebugHUDSubsystem::isSectionShown( *pRegistration ) ? " on" : " off";
+                    if ( list.empty() == false )
+                        list += ", ";
+                    list += pRegistration->_pName;
+                    list += DebugHUDSubsystem::isSectionShown( *pRegistration ) ? " on" : " off";
                 }
+                return list;
             }
 
             static DevCommandResult runSectionCommand( DebugHUDSubsystem& hud, const vector<string>& listArgument )
@@ -183,7 +186,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "unknown section '%#' - sections: ", listArgument[0] );
                     string reason( reply.view() );
-                    appendSectionList( reason );
+                    reason += makeSectionList();
                     return DevCommandFailure::make( reason );
                 }
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
@@ -212,11 +215,7 @@ namespace sw
                 }
                 const string& word = listArgument[0];
                 if ( StringUtil::equals( word, "list", TextCase::IgnoreCase ) )
-                {
-                    string reply;
-                    appendSectionList( reply );
-                    return reply;
-                }
+                    return makeSectionList();
                 if ( StringUtil::equals( word, "window", TextCase::IgnoreCase ) )
                 {
                     if ( pHUD->openWindow() == false )
