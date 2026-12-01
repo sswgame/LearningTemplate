@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -38,8 +39,8 @@ namespace sw
         float32 _moveDeadZone{ 0.0f }; ///< 이보다 작게 기운 이동 축은 걸음으로 보지 않는다
         PROPERTY( Required, Min = 0.0, Max = 1.0, Tooltip = "Encounter chance of one step on an encounter tile; 0 means no encounters" )
         float32 _encounterRate{ 0.0f }; ///< 조우 칸 걸음의 조우율이다. 결정적 주기(`StepEncounterMode::Period`, `1/rate` 걸음마다)로 읽는다. 0 은 끈다
-        PROPERTY( Required, Min = 0.0, Max = 2.0, Units = s, Tooltip = "Time to walk one tile" )
-        float32 _stepSeconds{ 0.0f }; ///< 한 칸을 밟는 시간이다. 걷는 연출과 다음 입력 잠금이 같은 값을 쓴다
+        PROPERTY( Required, Min = 0.0, Max = 2.0, Tooltip = "Time to walk one tile" )
+        Duration _stepSeconds{}; ///< 한 칸을 밟는 시간이다. 걷는 연출과 다음 입력 잠금이 같은 값을 쓴다
     };
 } // namespace sw
 

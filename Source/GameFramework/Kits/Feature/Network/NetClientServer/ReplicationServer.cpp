@@ -166,7 +166,7 @@ namespace sw
             // 이번 틱의 예산은 설정값과 그 연결의 지금 송신 속도(`NetSendThrottle` 이 조절한다)에서 나온 할당량 중 작은 값이다. 호스트 락은 나눠 돌기 전에 여기서만 잡는다.
             NetConnectionStats stats;
             const int32        bytesPerSecond = _pHost->getConnectionStats( connectionID, stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
-            client._snapshotBudgetBytes       = NetSendBudget::computeTickBudget( _settings._snapshotBudgetBytes, bytesPerSecond, static_cast<float64>( _settings._tickInterval ) );
+            client._snapshotBudgetBytes       = NetSendBudget::computeTickBudget( _settings._snapshotBudgetBytes, bytesPerSecond, _settings._tickIntervalSeconds.toSeconds() );
             _listClientScratch[index]         = &client;
         }
         _pPolicy->prepareSnapshots( _world._listEntity ); // 연결이 함께 쓰는 정책 표 — 나눠 돌기 전에 게임 스레드에서 한 번
@@ -419,7 +419,7 @@ namespace sw
     {
         if ( elapsedSeconds <= 0.0f )
             return;
-        const float32 gained  = elapsedSeconds / _settings._tickInterval * ( 1.0f + _settings._inputRateTolerance );
+        const float32 gained  = elapsedSeconds / static_cast<float32>( _settings._tickIntervalSeconds.toSeconds() ) * ( 1.0f + _settings._inputRateTolerance );
         const float32 ceiling = static_cast<float32>( _settings._maxInputCatchUpTicks );
         for ( ClientState& client : _clientTable.getSlots() )
         {

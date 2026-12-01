@@ -40,7 +40,7 @@ namespace sw
         , _chunkCountZ{ 0 }
         , _residentChunkRadius{ 0 }
         , _chunkLoadsPerFrame{ 0 }
-        , _statusLogInterval{ 5.0f }
+        , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
         , _pCatalog{}
         , _world{}
         , _autoPlayController{}
@@ -199,7 +199,7 @@ namespace sw
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _world.getChunkCountX() * _world.getChunkCountZ() );
         SW_LOG_INFO_ID( "VoxelGameMode.TerrainXXHeights", "[Voxel] terrain %# x %# x %# - %# chunks resident within %# of chunk (%#, %#)", _world.getSizeX(), _world.getSizeY(),
                         _world.getSizeZ(), _world.getResidentChunkCount(), _residentChunkRadius, _centerChunkX, _centerChunkZ );
-        startStatusLog( _statusLogInterval );
+        startStatusLog( static_cast<float32>( _statusLogIntervalSeconds.toSeconds() ) );
         return true;
     }
 

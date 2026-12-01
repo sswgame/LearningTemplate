@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -36,15 +37,15 @@ namespace sw
         /** @brief 같은 오브젝트의 `PairedAnimationComponent` 로 세션을 시작합니다(틱 뒤에 불립니다). */
         void startSession();
 
-        PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Units = s, Tooltip = "Seconds the session may stay ended before the next one starts" )
-        float32 _restartDelay;
+        PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts" )
+        Duration _restartDelaySeconds;
 
         SW_TRANSIENT float32 _endedSeconds; ///< 세션이 재생 중이 아니었던 시간
         SW_TRANSIENT uint8   _bStarts;      ///< 이 프로세스가 시작한다(클라이언트가 아니고 데이터 결함으로 멈추지 않았다)
     };
 
     PairedAnimationNetStarterComponent::PairedAnimationNetStarterComponent()
-        : _restartDelay{ 0.0f }
+        : _restartDelaySeconds{ Duration::zero() }
         , _endedSeconds{ 0.0f }
         , _bStarts{ SW_FALSE }
     {
@@ -86,7 +87,7 @@ namespace sw
             return;
         }
         _endedSeconds += context.getDeltaTime().count();
-        if ( _endedSeconds < _restartDelay )
+        if ( _endedSeconds < static_cast<float32>( _restartDelaySeconds.toSeconds() ) )
             return;
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
         context.deferPostTickOnComponent( *this, []( PairedAnimationNetStarterComponent& component, GameObjectManager& manager )

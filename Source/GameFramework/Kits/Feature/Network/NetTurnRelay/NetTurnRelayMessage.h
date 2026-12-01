@@ -371,9 +371,9 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxActionsPerRoom{ 65536 }; ///< 방 하나의 행동 기록 상한. 기록은 돌아오는 클라이언트에 다시 보내려고 모두 보관한다
         PROPERTY( Min = 0.0 )
-        float32 _finishedRoomSeconds{ 60.0f }; ///< 끝난 판에 누가 남아 있어도 이 시간이 지나면 방을 되돌린다(다 떠났으면 바로)
+        Duration _finishedRoomSeconds{ Duration::fromSeconds( 60 ) }; ///< 끝난 판에 누가 남아 있어도 이 시간이 지나면 방을 되돌린다(다 떠났으면 바로)
         PROPERTY( Min = 0.0 )
-        float32 _abandonedRoomSeconds{ 180.0f }; ///< 두던 판에 아무도 잇지 않은 채 이 시간이 지나면 방을 되돌린다. 끊긴 사람이 돌아올 시간이다
+        Duration _abandonedRoomSeconds{ Duration::fromSeconds( 180 ) }; ///< 두던 판에 아무도 잇지 않은 채 이 시간이 지나면 방을 되돌린다. 끊긴 사람이 돌아올 시간이다
     };
 } // namespace sw
 

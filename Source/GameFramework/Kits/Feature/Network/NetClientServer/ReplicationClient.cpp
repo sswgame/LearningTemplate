@@ -37,10 +37,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientRefusedStartSettings", "ReplicationClient: refused to start - settings '%#'", rangeError.c_str() );
             return false;
         }
-        const optional<uint32> stride = NetClock::computeStride( settings._tickInterval );
+        const float32          tickIntervalSeconds = static_cast<float32>( settings._tickIntervalSeconds.toSeconds() );
+        const optional<uint32> stride              = NetClock::computeStride( tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", settings._tickInterval, NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickSeconds );
             return false;
         }
         _pHost       = pHost;
@@ -49,8 +50,8 @@ namespace sw
         _stride      = *stride;
         NetRenderClockConfig clockSettings;
         clockSettings._stride             = _stride;
-        clockSettings._interpolationDelay = settings._interpolationDelay;
-        clockSettings._sampleInterval     = settings._tickInterval; // 스냅샷은 그 틱마다 온다
+        clockSettings._interpolationDelay = static_cast<float32>( settings._interpolationDelaySeconds.toSeconds() );
+        clockSettings._sampleInterval     = tickIntervalSeconds; // 스냅샷은 그 틱마다 온다
         _renderClock.initialize( clockSettings );
 
         _listSnapshot.initialize( settings._historySize ); // 범위(4 이상)는 위에서 봤다

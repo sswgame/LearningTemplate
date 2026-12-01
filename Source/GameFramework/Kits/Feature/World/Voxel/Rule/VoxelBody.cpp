@@ -54,7 +54,7 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return;
         const float32 clampedTime = MathUtil::min( deltaTime, 0.25f );
-        const int32   stepCount   = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( clampedTime / _settings._maxStep ) ) );
+        const int32   stepCount   = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( clampedTime / static_cast<float32>( _settings._maxStepSeconds.toSeconds() ) ) ) );
         const float32 stepTime    = clampedTime / static_cast<float32>( stepCount );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

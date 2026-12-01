@@ -3,6 +3,7 @@
  * @brief 블록 월드를 걷는 몸입니다. 축 정렬 상자(AABB) 충돌, 중력, 점프, 물속 헤엄을 처리합니다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
@@ -43,8 +44,8 @@ namespace sw
         float32 _airAcceleration{ 0.0f };
         PROPERTY( Required, Min = 0.0 )
         float32 _swimSpeed{ 0.0f };
-        PROPERTY( Required, Min = 0.001, Units = s )
-        float32 _maxStep{ 0.0f }; ///< 한 걸음의 최대 시간이다. 빠르게 떨어져도 블록을 뚫지 않게 한다
+        PROPERTY( Required, Min = 0.001 )
+        Duration _maxStepSeconds{}; ///< 한 걸음의 최대 시간이다. 빠르게 떨어져도 블록을 뚫지 않게 한다
     };
 } // namespace sw
 
@@ -54,7 +55,7 @@ namespace sw
      * @class VoxelBody
      * @brief 발 가운데 위치(`_position`)를 가진 상자 몸입니다. 축마다 따로(Y, X, Z 순서로) 움직이고, 단단한 블록에 닿으면 그 축의 속도를 0으로 둡니다.
      * @details 축을 나눠 움직이면 벽에 비스듬히 부딪혀도 벽을 따라 미끄러집니다.
-     *          한 걸음이 `_maxStep` 보다 길면 잘게 나눕니다. 그러면 몸이 한 걸음에 반 블록 넘게 움직이지 않으므로 얇은 블록을 뚫지 않습니다.
+     *          한 걸음이 `_maxStepSeconds` 보다 길면 잘게 나눕니다. 그러면 몸이 한 걸음에 반 블록 넘게 움직이지 않으므로 얇은 블록을 뚫지 않습니다.
      *          물(단단하지 않은 블록 중 `water`)에서는 중력이 약해지고 점프가 헤엄이 됩니다.
      */
     class SW_KIT_API VoxelBody

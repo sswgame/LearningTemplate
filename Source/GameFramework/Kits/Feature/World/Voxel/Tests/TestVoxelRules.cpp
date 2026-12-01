@@ -164,7 +164,7 @@ namespace
             settings._groundAcceleration = 40.0f;
             settings._airAcceleration    = 10.0f;
             settings._swimSpeed          = 3.0f;
-            settings._maxStep            = 1.0f / 120.0f;
+            settings._maxStepSeconds     = Duration::fromSeconds( 1.0 / 120.0 );
             VoxelBody body;
             body.setSettings( settings );
             return body;

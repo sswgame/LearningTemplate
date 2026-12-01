@@ -105,8 +105,8 @@ namespace sw
         _tokenCount        = 0;
         _lastGeneration    = 0;
 
-        _finishedRoom  = Duration::fromSeconds( static_cast<float64>( settings._finishedRoomSeconds ) );
-        _abandonedRoom = Duration::fromSeconds( static_cast<float64>( settings._abandonedRoomSeconds ) );
+        _finishedRoom  = settings._finishedRoomSeconds;
+        _abandonedRoom = settings._abandonedRoomSeconds;
         _listRoom.clear();
         _listPending.clear();
         _eventBuffer.clear();

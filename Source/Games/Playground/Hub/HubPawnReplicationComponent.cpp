@@ -193,14 +193,14 @@ namespace sw
         if ( bServer )
         {
             ReplicationServerConfig settings;
-            settings._tickInterval = _tickInterval;
+            settings._tickIntervalSeconds = Duration::fromSeconds( _tickInterval );
             if ( _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) && _server.initialize( link._pPeers, settings, &_interest ) )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
         }
         else
         {
             ReplicationClientConfig settings;
-            settings._tickInterval = _tickInterval;
+            settings._tickIntervalSeconds = Duration::fromSeconds( _tickInterval );
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );
         }

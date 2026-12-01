@@ -36,7 +36,7 @@ namespace
             _mover.setTileMap( &_map );
             OverworldTileMoverSettings settings;
             settings._moveDeadZone  = 0.5f;
-            settings._stepSeconds   = kStepSeconds;
+            settings._stepSeconds   = Duration::fromSeconds( kStepSeconds );
             settings._encounterRate = 0.5f;
             _mover.setSettings( settings );
             _mover.setPosition( 2, 2 );
@@ -176,7 +176,7 @@ SW_TEST_CASE( OverworldTileMoverTest, ZeroStepTimeDoesNotLockTheWalker )
 {
     OverworldFixture           rig;
     OverworldTileMoverSettings settings = rig._mover.getSettings();
-    settings._stepSeconds               = 0.0f;
+    settings._stepSeconds               = Duration::zero();
     rig._mover.setSettings( settings );
     rig.push( 1.0f, 0.0f );
     rig.push( 1.0f, 0.0f );
