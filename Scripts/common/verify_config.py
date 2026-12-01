@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Callable, TypeVar
 
-from .config_file import ConfigError, require_config, require_value
+from .config_file import ConfigError, require_table, require_value
 from .host_platform import read_available_commit_bytes
 from .paths import get_project_root
 
@@ -32,7 +32,7 @@ def count_memory_jobs(kind: str, cpu_limit: int, project_root: Path | None = Non
     시작 때 한 번 잰다. 자식을 스스로 띄우는 도구(ctest -j)에 넘길 값이라서다. 일을 직접 띄우는 쪽(tidy · syntax)은 `MemoryAdmission` 으로 일마다 다시 잰다.
     """
     path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
-    data = require_config(path)
+    data = require_table(path)
     per_job = require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path)
     reserve = require_value(data, "_memoryReserveMegabytes", (int, float), path)
     return max(1, min(cpu_limit, int((read_available_commit_bytes() / MEGABYTE - reserve) // per_job)))
@@ -47,7 +47,7 @@ class MemoryAdmission:
 
     def __init__(self, kind: str, cpu_limit: int, project_root: Path | None = None, *, clock: Callable[[], float] = time.monotonic) -> None:
         path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
-        data = require_config(path)
+        data = require_table(path)
         self._per_job = float(require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path))
         self._reserve = float(require_value(data, "_memoryReserveMegabytes", (int, float), path))
         self._warmup = float(require_value(data, "_jobWarmupSeconds", (int, float), path))
@@ -85,12 +85,12 @@ class MemoryAdmission:
 
 def read_verify_number(key: str, project_root: Path | None = None) -> float:
     path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
-    return float(require_value(require_config(path), key, (int, float), path))
+    return float(require_value(require_table(path), key, (int, float), path))
 
 
 def read_verify_list(key: str, project_root: Path | None = None) -> list[str]:
     path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
-    value = require_value(require_config(path), key, list, path)
+    value = require_value(require_table(path), key, list, path)
     if not all(isinstance(item, str) for item in value):
         raise ConfigError(path, f"`{key}` 가 글 목록이 아니다")
     return value

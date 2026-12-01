@@ -2,7 +2,7 @@
 Stop 훅 — 턴을 끝내는 마지막 답이 한국어가 아니거나 금지한 자체 조어를 쓰면 막고 다시 쓰게 한다.
 
 사용자가 "한글로좀" · "왜 자꾸 영어로 하니" · "본트리가 뭔데" 를 되풀이해 말했다(2026-11-12 ~ 13). 기억 파일은 세션마다 다시 읽히지 않아
-잊으므로 훅이 강제한다. 표는 `HookRules.json` 의 `reply`.
+잊으므로 훅이 강제한다. 표는 `HookRules.json` 의 `_reply`.
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def main() -> int:
     payload = json.load(sys.stdin)
     if payload.get("stop_hook_active"):
         return 0  # 이미 한 번 막아 다시 쓰는 중이다 — 같은 턴에 두 번 막지 않는다(끝없는 되풀이 방지)
-    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))["reply"]
+    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))["_reply"]
     problems = find_problems(read_last_reply_text(payload.get("transcript_path", "")), rules)
     if problems:
         print(json.dumps({"decision": "block", "reason": "마지막 답을 다시 쓴다: " + " / ".join(problems)}, ensure_ascii=False))

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report
-from common.config_file import require_config, require_value
+from common.config_file import require_table, require_value
 from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
@@ -300,7 +300,7 @@ def read_quarantine(project_root: Path, today: datetime.date) -> tuple[list[Quar
     path = project_root / QUARANTINE_PATH
     list_entry: list[QuarantineEntry] = []
     list_problem: list[str] = []
-    for item in require_value(require_config(path), "_quarantined", list, path):
+    for item in require_value(require_table(path), "_quarantined", list, path):
         test, reason, expires = (require_value(item, key, str, path) for key in ("test", "reason", "expires"))
         try:
             expiry = datetime.date.fromisoformat(expires)

@@ -4,6 +4,8 @@ Scripts/common/config_file.py
 설정 파일(`Config/` 의 정책 값 · 규칙 표 JSON · 층 표 TOML, 게임 프리셋, 모듈 매니페스트) 읽기 한 곳. 필수 설정이 없거나 깨졌거나 객체가 아니면 `ConfigError` 로 멈춘다(폴백 없음).
 오류 글은 `[Config] <경로>: <까닭>` 한 꼴이다.
 
+표 JSON(린트 규칙 표 · 검증 정책 · 훅 규칙)은 머리 꼴이 하나다: `_comment`(무엇을 담고 누가 읽는가)가 있고 칸 키가 모두 `_` 접두 camelCase 다. `require_table` 이 읽으면서 확인한다.
+
 필수인지 선택인지는 함수 이름이 말한다(`require_config` · `read_optional_config`). "없으면 빈 사전" 을 돌려주는 읽기가 있으면 필수 설정이 빠져도
 호출부의 `.get(키, 기본값)` 이 조용히 기본값으로 돌아 아무도 모른다.
 """
@@ -11,11 +13,15 @@ Scripts/common/config_file.py
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from pathlib import Path
 from typing import Any, Mapping
 
 from .paths import get_project_root
+
+
+TABLE_KEY_SHAPE = re.compile(r"_[a-z][A-Za-z0-9]*")
 
 
 class ConfigError(SystemExit):
@@ -33,6 +39,8 @@ class ConfigError(SystemExit):
 
 def describe_path(path: Path) -> str:
     """저장소 안이면 저장소 기준 경로, 밖이면 그대로."""
+    if not path.is_absolute():
+        return path.as_posix()
     try:
         return path.resolve().relative_to(get_project_root()).as_posix()
     except ValueError:
@@ -65,6 +73,26 @@ def require_config(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise ConfigError(path, "필수 설정이 없다")
     return _parse_object(path)
+
+
+def require_table_head(path: Path | str, data: object) -> None:
+    """표 머리 — 객체이고, `_comment` 가 비지 않았고, 칸 키가 모두 `_` 접두 camelCase 다. 어기면 `ConfigError` 로 멈춘다(폴백 없음)."""
+    path = Path(path)
+    if not isinstance(data, dict):
+        raise ConfigError(path, "표는 JSON 객체여야 한다")
+    comment = data.get("_comment")
+    if not isinstance(comment, str) or not comment.strip():
+        raise ConfigError(path, "머리 칸 `_comment` 가 없거나 비었다 — 무엇을 담고 누가 읽는지 적는다")
+    list_bad = [key for key in data if TABLE_KEY_SHAPE.fullmatch(key) is None]
+    if list_bad:
+        raise ConfigError(path, f"칸 키 {', '.join(list_bad)} 는 `_` 접두 camelCase 가 아니다")
+
+
+def require_table(path: Path) -> dict[str, Any]:
+    """필수 표(`.json`). `require_config` 에 머리 확인(`require_table_head`)을 더한 것 — 린트 규칙 표 · 검증 정책 · 훅 규칙이 이것으로 읽는다."""
+    data = require_config(path)
+    require_table_head(path, data)
+    return data
 
 
 def read_optional_config(path: Path) -> dict[str, Any] | None:

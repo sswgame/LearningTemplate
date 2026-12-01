@@ -344,7 +344,7 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 	)
 endfunction()
 
-# sw_link_engine_dev — 키트 · 게임 모듈 TARGET_NAME 이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · `Tests/` 소스만 본다(TargetLayers `[devallow]`).
+# sw_link_engine_dev — 키트 · 게임 모듈 TARGET_NAME 이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · `Tests/` 소스만 본다(TargetLayers `[devAllow]`).
 #   배포 구성은 EngineDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않으므로 링크할 것이 없다.
 function(sw_link_engine_dev TARGET_NAME)
 	if(TARGET EngineDev AND TARGET ${TARGET_NAME})

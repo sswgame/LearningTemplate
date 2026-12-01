@@ -7953,7 +7953,7 @@
       "exceptPaths": [
         "Source/Editor"
       ],
-      "hint": "에디터 사용자 환경은 Preferences(언리얼 Editor Preferences) — 에디터에서는 ProjectSettings · UserSettings 만(_keepTerms)",
+      "hint": "에디터 사용자 환경은 Preferences(언리얼 Editor Preferences) — 에디터에서는 ProjectSettings · UserSettings 만(keepCompounds)",
       "keepCompounds": [
         "ProjectSettings",
         "UserSettings",
@@ -7985,7 +7985,7 @@
       "exceptPaths": [
         "Source/Editor"
       ],
-      "hint": "에디터 사용자 환경은 Preferences(언리얼 Editor Preferences) — 에디터에서는 ProjectSettings · UserSettings 만(_keepTerms)",
+      "hint": "에디터 사용자 환경은 Preferences(언리얼 Editor Preferences) — 에디터에서는 ProjectSettings · UserSettings 만(keepCompounds)",
       "keepCompounds": [
         "ProjectSettings",
         "UserSettings",

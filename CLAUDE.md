@@ -28,7 +28,7 @@
 | --- | --- |
 | 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다) |
 | 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
-| 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `agentPrompt.kinds`)에서 고른다 |
+| 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `_agentPrompt.kinds`)에서 고른다 |
 | 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. graphify 는 워크트리에서 `--graph "$(git rev-parse --path-format=absolute --git-common-dir)/../graphify-out/graph.json"` 을 붙이고, 그래프 갱신은 Stop 훅이 한다. 작업자 보고에 찾은 범위를 한 줄 적는다 |
 | 에디터 UI | `taste-skill` 의 `references/app-screens.md`. 확인은 `editor/uicapture.scenario.xml` 스크린샷 |
 | 묶음 끝 검증 · push / Linux / 시나리오 실패 | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |

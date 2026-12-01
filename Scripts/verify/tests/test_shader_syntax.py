@@ -138,7 +138,7 @@ class ResultCacheTest(unittest.TestCase):
                 "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}}, "formats": {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
         with tempfile.TemporaryDirectory() as temporary:
             content = Path(temporary).resolve() / "Content"
-            write(Path(temporary) / "Config/Dev/DevConfig.json", '{ "_shaderWarning": { "_listAllowed": [] } }\n')
+            write(Path(temporary) / "Config/Dev/DevConfig.json", '{ "_comment": "시험 표", "_shaderWarning": { "_listAllowed": [] } }\n')
             header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
             write(content / "shaders/unused.hlsli", "\n")
             source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')

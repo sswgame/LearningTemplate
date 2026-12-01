@@ -8,11 +8,11 @@ Scripts/generate/target_guards.py
 파일을 `<빌드>/guards/<가드>/` 에 놓고, CMake(`sw_apply_target_layer_guard`)가 그 폴더를 타깃의 include 자리 맨 앞에 둔다.
 위반하면(헤더를 거쳐 닿는 전이 include 도) 컴파일이 멈춘다 — `module_layer_guards.py` · `editor_layer_guards.py` 와 같은 틀이고, 그쪽이 폴더 층을 보면 이쪽은 타깃 경계를 본다.
 
-`[guardfolder]` 는 경로 접두어 대신 폴더 이름으로 막는다 — 서버 구성이 짓지 않는 `Client/`, 클라이언트 구성이 짓지 않는 `Server/` 가 모듈 · 게임마다 있어서다.
+`[guardFolder]` 는 경로 접두어 대신 폴더 이름으로 막는다 — 서버 구성이 짓지 않는 `Client/`, 클라이언트 구성이 짓지 않는 `Server/` 가 모듈 · 게임마다 있어서다.
 `serverbuild` 가 막는 엔진 폴더는 층 표에 적지 않는다. 서버가 짓지 않는 엔진 폴더(`Config/Rules/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`, CMake 도 같은 칸을 읽는다)를 `read_guard_rules` 가 더한다.
 
-`[devallow]` 는 가드가 막는 접두어를 그 타깃의 개발 전용 `Dev/` · `Tests/` 소스에만 연다 — 진짜 헤더를 잇는 파일을 `<빌드>/guards/devallow/<가드>/` 에 놓고 CMake(`sw_allow_dev_headers`)가 그 소스의
-include 자리 맨 앞에 둔다. `[guardfolder]` 에 `Dev` 를 둔 가드(런타임 타깃)는 막은 `Dev/` 헤더도 같은 폴더로 연다.
+`[devAllow]` 는 가드가 막는 접두어를 그 타깃의 개발 전용 `Dev/` · `Tests/` 소스에만 연다 — 진짜 헤더를 잇는 파일을 `<빌드>/guards/devallow/<가드>/` 에 놓고 CMake(`sw_allow_dev_headers`)가 그 소스의
+include 자리 맨 앞에 둔다. `[guardFolder]` 에 `Dev` 를 둔 가드(런타임 타깃)는 막은 `Dev/` 헤더도 같은 폴더로 연다.
 
 파일 수가 많아(키트 60 여 개 × 헤더 수백) CMake 대신 여기서 쓴다. 가드마다 목록 스탬프가 같으면 파일을 건드리지 않아 configure 가 파일 하나만 읽는다.
 
@@ -25,7 +25,7 @@ import shutil
 from pathlib import Path
 
 from common.compile_database import QUOTED_INCLUDE
-from common.config_file import require_config, require_value
+from common.config_file import require_config, require_table, require_value
 from common.paths import list_files_under
 from common.host_platform import is_windows_host
 from common.module_manifest import ModuleManifest, read_module_manifests, collect_dependency_closure
@@ -42,8 +42,8 @@ GUARD_FOLDER_NAME = "guards"   # 빌드 루트 바로 밑 — 가드 파일 경�
 WINDOWS_MAX_PATH = 260   # LongPathsEnabled 가 꺼진 Windows 의 컴파일러는 이보다 긴 include 후보를 못 열어 가드 파일을 건너뛴다(가드가 조용히 풀린다)
 SERVER_GUARD_NAME = "serverbuild"
 CLIENT_GUARD_NAME = "clientbuild"
-DEV_ALLOW_FOLDER_NAME = "devallow"   # `[devallow]` 의 잇는 파일이 사는 가드 하위 폴더
-DEV_FOLDER_NAME = "Dev"   # 개발 전용 폴더 이름(`Config/Rules/Build/DevFolders.json`) — `[guardfolder]` 에 있으면 그 가드의 `Dev/` 소스에 다시 연다
+DEV_ALLOW_FOLDER_NAME = "devallow"   # `[devAllow]` 의 잇는 파일이 사는 가드 하위 폴더
+DEV_FOLDER_NAME = "Dev"   # 개발 전용 폴더 이름(`Config/Rules/Build/DevFolders.json`) — `[guardFolder]` 에 있으면 그 가드의 `Dev/` 소스에 다시 연다
 HEADER_TOKEN = "@HEADER@"   # 가드 파일 내용 안에서 헤더 경로가 들어갈 자리
 MONOTONIC_CLOCK_HEADER = "Core/Time/MonotonicClock.h"   # 게임 층 가드가 막는 OS 시계 — 오류 문구에 IClock 길을 더한다
 
@@ -53,7 +53,7 @@ def read_guard_rules(table: dict) -> dict[str, list[str]]:
     map_rule: dict[str, list[str]] = dict(require_value(table, "guard", dict, RULE_FILE))
     list_server_prefix = require_value(map_rule, SERVER_GUARD_NAME, list, RULE_FILE)
     require_value(map_rule, CLIENT_GUARD_NAME, list, RULE_FILE)   # CMake(`sw_apply_target_layer_guard`)가 Client 구성에 거는 가드
-    map_engine_folder = require_value(require_config(TARGET_FOLDER_FILE), "_serverExcludedEngineFolders", dict, TARGET_FOLDER_FILE)
+    map_engine_folder = require_value(require_table(TARGET_FOLDER_FILE), "_serverExcludedEngineFolders", dict, TARGET_FOLDER_FILE)
     if not map_engine_folder or not all(prefix.startswith(SOURCE_PREFIX + "Engine/") and prefix.endswith("/") for prefix in map_engine_folder):
         raise GeneratorError(TARGET_FOLDER_FILE, "_serverExcludedEngineFolders 는 비지 않은 `Source/Engine/<폴더>/` 목록이어야 한다")
     map_rule[SERVER_GUARD_NAME] = [*list_server_prefix, *(prefix[len(SOURCE_PREFIX):-1] for prefix in map_engine_folder)]
@@ -184,11 +184,11 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
         raise GeneratorError(RULE_FILE, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — 표를 고치세요")
     list_unknown_folder_guard = [guard_name for guard_name in map_folder if guard_name not in map_rule]
     if list_unknown_folder_guard:
-        raise GeneratorError(RULE_FILE, f"[guardfolder] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_folder_guard))}")
+        raise GeneratorError(RULE_FILE, f"[guardFolder] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_folder_guard))}")
     set_present_folder = {segment for header in list_header for segment in header.split("/")[:-1]}
     list_stale_folder = [name for list_name in map_folder.values() for name in list_name if name not in set_present_folder]
     if list_stale_folder:
-        raise GeneratorError(RULE_FILE, f"[guardfolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — 표에서 지우세요")
+        raise GeneratorError(RULE_FILE, f"[guardFolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — 표에서 지우세요")
     map_guard: dict[str, tuple[list[str], str]] = {}
     for guard_name, list_prefix in map_rule.items():
         set_allowed = set(map_allow.get(guard_name, []))
@@ -227,10 +227,10 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
 
 def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
                               map_guard: dict[str, tuple[list[str], str]]) -> dict[str, list[str]]:
-    """가드 이름 → `Dev/` · `Tests/` 소스에 여는 헤더. `[devallow]` 접두어와, `[guardfolder]` 에 `Dev` 를 둔 가드가 막은 `Dev/` 헤더다. 가드가 막지 않는 접두어는 낡은 줄이라 멈춘다."""
+    """가드 이름 → `Dev/` · `Tests/` 소스에 여는 헤더. `[devAllow]` 접두어와, `[guardFolder]` 에 `Dev` 를 둔 가드가 막은 `Dev/` 헤더다. 가드가 막지 않는 접두어는 낡은 줄이라 멈춘다."""
     list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix if prefix not in map_rule.get(guard_name, [])]
     if list_stale:
-        raise GeneratorError(RULE_FILE, f"[devallow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
+        raise GeneratorError(RULE_FILE, f"[devAllow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
     set_dev_folder_guard = {guard_name for guard_name, list_name in map_folder.items() if DEV_FOLDER_NAME in list_name}
     return {guard_name: [header for header in map_guard[guard_name][0]
                          if any(is_under_prefix(header, prefix) for prefix in map_dev_allow.get(guard_name, []))
@@ -243,8 +243,8 @@ def write_target_guard_folders(guard_dir: Path) -> tuple[dict[str, tuple[list[st
     table = require_config(RULE_FILE)
     map_rule = read_guard_rules(table)
     map_allow: dict[str, list[str]] = require_value(table, "allow", dict, RULE_FILE)
-    map_folder: dict[str, list[str]] = require_value(table, "guardfolder", dict, RULE_FILE)
-    map_dev_allow: dict[str, list[str]] = require_value(table, "devallow", dict, RULE_FILE)
+    map_folder: dict[str, list[str]] = require_value(table, "guardFolder", dict, RULE_FILE)
+    map_dev_allow: dict[str, list[str]] = require_value(table, "devAllow", dict, RULE_FILE)
     source_dir = get_project_root() / "Source"
     map_guard = collect_guards(source_dir, map_rule, map_allow, map_folder)
     map_file = {guard_name: (list_denied, f"#error \"{message}\"\n") for guard_name, (list_denied, message) in map_guard.items()}

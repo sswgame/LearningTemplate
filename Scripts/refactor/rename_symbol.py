@@ -41,7 +41,7 @@ import tokenize
 from pathlib import Path
 from typing import Sequence
 
-from common.config_file import read_json, require_config
+from common.config_file import read_json, require_table
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
@@ -357,7 +357,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         if pair.get("ban", not pair.get("paths")) is False or options.no_ban:   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
             continue
         try:
-            table = json.loads(map_text[naming_path]) if naming_path in map_text else require_config(naming_path)
+            table = json.loads(map_text[naming_path]) if naming_path in map_text else require_table(naming_path)
             table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}"   # 날짜 · 이력은 git 에 둔다. 끝에 붙은 새 키는 dump_naming_table 이 표지 위로 옮긴다
             map_text[naming_path] = dump_naming_table(table)
         except (KeyError, TypeError, ValueError) as error:
@@ -432,7 +432,7 @@ def read_banned_pairs(root: Path, list_file: Sequence[Path]) -> list[dict]:
     금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)를 쌍으로 — 추적 파일에 옛 이름이 아직 남은 것만(옛 바탕 갈래를 합친 자리). 안내가 식별자로 시작하지 않거나
     `reapply 하지 않는다` 를 적은 줄(새 끝점이 옛 철자를 다시 쓴다)은 건너뛴다. 이미 금지 표에 있으니 다시 올리지 않는다(`ban: false`).
     """
-    banned: dict[str, str] = require_config(root / BANNED_NAMES_PATH)["_bannedNames"]
+    banned: dict[str, str] = require_table(root / BANNED_NAMES_PATH)["_bannedNames"]
     set_word: set[str] = set()
     for path in list_file:
         if path.relative_to(root).as_posix() != BANNED_NAMES_PATH:

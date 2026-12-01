@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 from common.project_constants import CPP_TEXT_SUFFIXES
-from common.config_file import require_config
+from common.config_file import require_table
 from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, read_scenario_name_text
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
@@ -343,7 +343,7 @@ def make_retry_batches(batch: ScenarioBatch) -> list[ScenarioBatch]:
 
 def read_manual_scenarios(project_root: Path) -> dict[str, str]:
     """ctest 가 띄울 수 없는 시나리오 → 까닭과 명령(`Config/Rules/TestSelection/ManualScenarios.json`)."""
-    table = require_config(project_root / "Config" / "Rules" / "TestSelection" / "ManualScenarios.json")
+    table = require_table(project_root / "Config" / "Rules" / "TestSelection" / "ManualScenarios.json")
     return {entry["path"]: f"손으로 돈다: {entry['reason']} — `{entry['command']}`" for entry in table["_scenarios"]}
 
 

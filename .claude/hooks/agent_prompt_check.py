@@ -1,5 +1,5 @@
 """
-PreToolUse(Agent) 훅. 작업자에게 일을 맡기는 호출을 표(`HookRules.json` 의 `agentPrompt`)로 검사하고, 어긋나면 거절한다.
+PreToolUse(Agent) 훅. 작업자에게 일을 맡기는 호출을 표(`HookRules.json` 의 `_agentPrompt`)로 검사하고, 어긋나면 거절한다.
 
 - 지시문의 `작업 종류: <키>` 가 `kinds` 의 한 줄을 고른다. 호출의 subagent_type · model · effort 가 그 줄 밖이면 거절한다.
   일의 무게에 맞는 모델 · effort 를 고르게 해 토큰을 아낀다(사용자 요청 2026-11-26).
@@ -55,20 +55,20 @@ def check(tool_input: dict, rules: dict) -> str | None:
     if tool_input.get("effort") not in kind["efforts"]:
         wrong.append(f"effort {tool_input.get('effort')} → {' | '.join(kind['efforts'])}")
     if wrong:
-        return f"작업 종류 {name} 에 맞지 않는 호출: " + ", ".join(wrong) + " (.claude/hooks/HookRules.json agentPrompt.kinds)."
+        return f"작업 종류 {name} 에 맞지 않는 호출: " + ", ".join(wrong) + " (.claude/hooks/HookRules.json _agentPrompt.kinds)."
     if kind["edits"]:
         missing = find_missing(prompt, rules, kind)
         if missing:
-            return "작업자 지시문에 빠진 것: " + " · ".join(missing) + " — 지시문에 적고 다시 맡긴다(.claude/hooks/HookRules.json agentPrompt)."
+            return "작업자 지시문에 빠진 것: " + " · ".join(missing) + " — 지시문에 적고 다시 맡긴다(.claude/hooks/HookRules.json _agentPrompt)."
         forbidden = find_forbidden(prompt, rules)
         if forbidden:
-            return "작업자 지시문에 넣으면 안 되는 것: " + " · ".join(forbidden) + " (.claude/hooks/HookRules.json agentPrompt.forbidden)."
+            return "작업자 지시문에 넣으면 안 되는 것: " + " · ".join(forbidden) + " (.claude/hooks/HookRules.json _agentPrompt.forbidden)."
     return None
 
 
 def main() -> int:
     payload = json.load(sys.stdin)
-    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))["agentPrompt"]
+    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))["_agentPrompt"]
     reason = check(payload.get("tool_input", {}), rules)
     if reason:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}, ensure_ascii=False))

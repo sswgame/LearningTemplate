@@ -128,7 +128,7 @@ class RenameSymbolTest(unittest.TestCase):
         self._folder = tempfile.TemporaryDirectory()
         self._pairs_folder = tempfile.TemporaryDirectory()   # 쌍 표는 저장소 밖에만 둔다
         self.root = Path(self._folder.name)
-        self.write(BANNED_NAMES_PATH, json.dumps({"_bannedNames": {}}, indent=2) + "\n")
+        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "시험 표", "_bannedNames": {}}, indent=2) + "\n")
         self.write("Source/Engine/OldWidgetPanel.h", 'struct OldWidgetPanel {};\nconst char* kName = "OldWidgetPanel";\n')
         self.write("Source/Engine/Tests/TestOldWidgetPanel.cpp", '#include "Engine/OldWidgetPanel.h"\nOldWidgetPanel g_panel;\n')
         self.write("docs/Note.md", "`OldWidgetPanel` 를 쓴다.\n옛 이름 `OldWidgetPanel` <!-- keep-old-name -->\n")
@@ -213,7 +213,7 @@ class RenameSymbolTest(unittest.TestCase):
 
     def test_banned_names_go_above_end_marker(self) -> None:
         """새 줄은 끝 표지 위에 들어가고, 두 번 더해도 표지가 맨 끝 줄이며 JSON 으로 읽힌다(2026-11-29 개명 도구가 표지 뒤에 두 번 붙였다)."""
-        self.write(BANNED_NAMES_PATH, json.dumps({"_bannedNames": {"Gone": "Here — x", "~": "끝"}}, ensure_ascii=False, indent=2) + "\n")
+        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "시험 표", "_bannedNames": {"Gone": "Here — x", "~": "끝"}}, ensure_ascii=False, indent=2) + "\n")
         self.write("Source/Engine/OldWidgetThing.h", "struct OldWidgetThing {};\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
         self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
