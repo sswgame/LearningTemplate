@@ -1014,14 +1014,14 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     }
     SW_REQUIRE_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
 
-    SW_REQUIRE_TRUE( rig._service.eraseAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
     for ( const utf8* pTable : { "lb_score", "lb_score_expiry", "lb_season_result", "lb_season_result_expiry", "lb_stat", "lb_achievement" } )
     {
         SW_EXPECT_EQUAL( 0, countAccountKeys( world._database, pTable, 1 ) );
     }
     SW_EXPECT_EQUAL( 4, countAccountKeys( world._database, "lb_score", 2 ) ); // 다른 계정은 그대로다(일간 둘 · 초기화 없음 · 시즌)
     SW_EXPECT_EQUAL( 1, countAccountKeys( world._database, "lb_season_result", 2 ) );
-    SW_EXPECT_TRUE( rig._service.eraseAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok ); // 멱등
 }
 
 /**

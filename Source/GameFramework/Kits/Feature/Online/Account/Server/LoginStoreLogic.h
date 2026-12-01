@@ -182,7 +182,7 @@ namespace sw
          *          그 뒤 지운 계정마다 키트 훅 @p listAfterDeleteAccount 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
          */
-        int32 purgeDueDeletions( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
+        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
@@ -191,7 +191,7 @@ namespace sw
         /** @brief 세션 표의 TTL 규칙입니다(TTL 색인 `login_session_expiry` + 색인 없는 옛 세션의 백필). 만료가 지난 세션 · 묘비를 지운다 — 지운 세션의 토큰은 이미 쓸 수 없다. */
         static ServiceTTLRule makeSessionTTLRule( Duration expireAfter );
         /** @brief 철회가 끝난 항목을 지웁니다. */
-        [[nodiscard]] static ServiceStoreResult eraseRevocation( IServiceStoreConnection& connection, string_view key );
+        [[nodiscard]] static ServiceStoreResult removeRevocation( IServiceStoreConnection& connection, string_view key );
         /** @brief 계정 id 의 공개 신원을 반환합니다. 이름 인덱스 `AccountNameIndex` 가 다른 키트의 저장소 작업 안에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult readIdentity( IServiceStoreConnection& connection, uint64 accountID, AccountIdentity& outIdentity );
         /** @brief 계정이 그 제공자의 그 주체에 연동돼 있는지 읽습니다. `AccountExternalLinks` 가 다른 키트의 저장소 작업 안에서 부릅니다. 연동이 없으면 Ok 와 false 입니다. */
@@ -210,7 +210,7 @@ namespace sw
         void recordSessionOpened( uint64 accountID, const LoginSessionToken& token, uint64 replacedSessionID );
         /** @brief 계정의 현재 세션을 @p reason 이유의 묘비로 바꾸고 연결을 지우는 쓰기를 붙입니다. 세션이 없으면 아무것도 붙이지 않고 @p outSessionID 는 0입니다. */
         LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID );
-        LoginServiceResult purgeAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
+        LoginServiceResult deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
         /** @brief 대기열 `account_after_delete` 의 계정을 @p maxCount 개까지 골라 키트 훅을 모두 부르고, 모두 Ok 인 계정을 대기열에서 뺍니다. */
         void runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
 

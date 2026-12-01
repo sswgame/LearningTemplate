@@ -236,7 +236,7 @@ namespace sw
         if ( now >= _nextPurge )
         {
             _nextPurge = now + _settings._purgeIntervalMs;
-            _pLoginLogic->purgeDueDeletions( now, _settings._purgeCount );
+            _pLoginLogic->deleteDueAccounts( now, _settings._purgeCount );
         }
         if ( now >= _nextRefresh )
         {

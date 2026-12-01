@@ -132,7 +132,7 @@ namespace sw
                 _listSeedAccount.clear();
             }
 
-            /** @brief 계정 키트의 표는 탈퇴 정리(`LoginStoreLogic::purgeAccount`)가 계정과 한 트랜잭션에 지운다 — 따로 훅이 없다. */
+            /** @brief 계정 키트의 표는 탈퇴 정리(`LoginStoreLogic::deleteAccount`)가 계정과 한 트랜잭션에 지운다 — 따로 훅이 없다. */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 맡긴 로그인 · 가입 · 티켓 요청(외부 확인 대기 포함). */

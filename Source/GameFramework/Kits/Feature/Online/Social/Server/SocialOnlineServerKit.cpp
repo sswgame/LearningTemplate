@@ -40,7 +40,7 @@ namespace sw
             const SocialLogic* _pService;
         };
 
-        /** @brief 친구 키트의 탈퇴 정리입니다 — 관계(`SocialLogic::eraseAccount`) 뒤 길드(`GuildLogic::eraseAccount`)를 지웁니다. */
+        /** @brief 친구 키트의 탈퇴 정리입니다 — 관계(`SocialLogic::deleteAccount`) 뒤 길드(`GuildLogic::deleteAccount`)를 지웁니다. */
         class SocialAfterDeleteAccount final : public IAfterDeleteAccount
         {
         public:
@@ -48,8 +48,8 @@ namespace sw
 
             [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
             {
-                const ServiceStoreResult links = SocialLogic::eraseAccount( connection, accountID, now );
-                return links == ServiceStoreResult::Ok ? GuildLogic::eraseAccount( connection, accountID, now ) : links;
+                const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now );
+                return links == ServiceStoreResult::Ok ? GuildLogic::deleteAccount( connection, accountID, now ) : links;
             }
         };
 

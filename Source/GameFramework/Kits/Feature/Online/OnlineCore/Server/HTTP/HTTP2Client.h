@@ -133,7 +133,7 @@ namespace sw
         void               collectLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 연결의 모든 요청을 실패로 끝내고 더는 새 요청을 받지 않게 합니다(전송을 닫는 일은 부르는 쪽이 한다). */
         void     failSessionLocked( Session& session, const utf8* pFailure ) SW_REQUIRES_LOCK( _mutex );
-        void     eraseSessionLocked( uint64 sessionID ) SW_REQUIRES_LOCK( _mutex );
+        void     removeSessionLocked( uint64 sessionID ) SW_REQUIRES_LOCK( _mutex );
         void     failImmediately( uint64 requestID, const utf8* pFailure ) SW_REQUIRES_LOCK( _mutex );
         Session* findByHandleLocked( StreamConnectionHandle handle ) SW_REQUIRES_LOCK( _mutex );
 

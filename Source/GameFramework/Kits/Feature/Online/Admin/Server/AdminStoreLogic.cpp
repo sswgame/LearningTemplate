@@ -468,7 +468,7 @@ namespace sw
 
 namespace sw
 {
-    ServiceStoreResult AdminStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    ServiceStoreResult AdminStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         ServiceTransaction transaction;
         transaction.erase( getRoleTable(), ServiceKeyUtil::makeHex64( accountID ) );

@@ -239,7 +239,7 @@ namespace sw
                 if ( input._listOnline.empty() == false )
                     logic.refreshSessions( input._listOnline, input._now );
                 if ( input._purgeCount > 0 )
-                    (void)logic.purgeDueDeletions( input._now, input._purgeCount, input._listAfterDeleteAccount );
+                    (void)logic.deleteDueAccounts( input._now, input._purgeCount, input._listAfterDeleteAccount );
                 return serviceResult;
             }
 
@@ -471,7 +471,7 @@ namespace sw
                 if ( revocation._bUnavailable == SW_FALSE && _store.hasStore() )
                 {
                     _store.submit( [key]( IServiceStoreConnection& connection )
-                    { (void)LoginStoreLogic::eraseRevocation( connection, key ); },
+                    { (void)LoginStoreLogic::removeRevocation( connection, key ); },
                                    []() {} );
                 }
             } );
@@ -748,7 +748,7 @@ namespace sw
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::purgeDueDeletions( UnixMilliseconds now, int32 maxCount )
+    void LoginLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount )
     {
         if ( maxCount <= 0 )
             return;

@@ -248,7 +248,7 @@ namespace sw
         /** @brief 검증하고 @p charge 를 낸 뒤 넣습니다(놓기 · 치우기의 역). */
         HousingPlaceResult tryInsert( const HousingPlacement& placement, int64 charge );
         /** @brief 받침을 보고 뺀 뒤 @p refund 를 돌려줍니다(치우기 · 놓기의 역). */
-        HousingPlaceResult tryErase( uint32 placementID, int64 refund );
+        HousingPlaceResult tryRemove( uint32 placementID, int64 refund );
         /** @brief 받침과 새 칸을 보고 옮깁니다. */
         HousingPlaceResult tryRelocate( uint32 placementID, const HousingTransform& transform );
         void               recordEdit( const Edit& edit );

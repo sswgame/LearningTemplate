@@ -171,7 +171,7 @@ namespace sw
         void requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         void cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 예약 시각이 지난 탈퇴 계정을 @p maxCount 개까지 지웁니다. 예약 작업이 분마다 부르며 완료는 없습니다. */
-        void purgeDueDeletions( UnixMilliseconds now, int32 maxCount );
+        void deleteDueAccounts( UnixMilliseconds now, int32 maxCount );
         /** @brief 세션의 연결이 끊겼을 때 부릅니다. 재접속 유예를 시작하며 완료는 없고 `Disconnected` 이벤트만 발생합니다. */
         void markDisconnected( uint64 sessionID, UnixMilliseconds now );
         /**

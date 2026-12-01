@@ -1115,7 +1115,7 @@ namespace sw
         } );
     }
 
-    int32 LoginStoreLogic::purgeDueDeletions( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
@@ -1138,7 +1138,7 @@ namespace sw
             }
             if ( static_cast<int64>( dueMs ) > now.count() )
                 break; // 키 순서가 예약 시각 순서이므로 뒤의 항목은 모두 아직 지울 때가 아니다
-            const LoginServiceResult purged = purgeAccount( accountID, due._key, now );
+            const LoginServiceResult purged = deleteAccount( accountID, due._key, now );
             if ( purged.hasError( OnlineError::kUnavailable ) )
                 break;
             purgedCount += purged == LoginResult::Ok ? 1 : 0;
@@ -1181,7 +1181,7 @@ namespace sw
         }
     }
 
-    LoginServiceResult LoginStoreLogic::purgeAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now )
+    LoginServiceResult LoginStoreLogic::deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         Internal::ProfileRecord  profile;
@@ -1298,7 +1298,7 @@ namespace sw
         return rule;
     }
 
-    ServiceStoreResult LoginStoreLogic::eraseRevocation( IServiceStoreConnection& connection, string_view key )
+    ServiceStoreResult LoginStoreLogic::removeRevocation( IServiceStoreConnection& connection, string_view key )
     {
         ServiceTransaction transaction;
         transaction.erase( LoginStoreLogicInternal::getRevokeTable(), key );

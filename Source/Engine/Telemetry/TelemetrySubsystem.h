@@ -254,7 +254,7 @@ namespace sw
         AbsolutePath makeFilePathSpoolLocked( uint32 fileIndex ) const SW_REQUIRES_LOCK( _spoolMutex );
         void         closeCurrentFileSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
         void         enforceLimitsSpoolLocked( const TelemetryPipelineConfig& settings ) SW_REQUIRES_LOCK( _spoolMutex );
-        void         purgeSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
+        void         removeSpoolFilesLocked() SW_REQUIRES_LOCK( _spoolMutex );
         /** @brief 닫힌 파일을 오래된 것부터 올립니다. 파일 읽기 · 보내기 동안은 스풀 잠금을 놓는다. */
         void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _spoolMutex );
         void onSettingEvent( const UserSettingEvent& event );

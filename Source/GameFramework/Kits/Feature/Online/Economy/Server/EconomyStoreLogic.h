@@ -106,7 +106,7 @@ namespace sw
         /** @brief 남은 지급 알림을 @p maxCount 까지 읽어 @p outListTask 뒤에 붙입니다. 읽을 수 없는 레코드는 오류 로그를 남기고 건너뜁니다. */
         [[nodiscard]] static ServiceStoreResult listDeliveries( IServiceStoreConnection& connection, int32 maxCount, vector<ReceiptDeliveryTask>& outListTask );
         /** @brief 끝난 지급 알림의 레코드를 지웁니다. */
-        [[nodiscard]] static ServiceStoreResult eraseDelivery( IServiceStoreConnection& connection, string_view recordKey );
+        [[nodiscard]] static ServiceStoreResult removeDelivery( IServiceStoreConnection& connection, string_view recordKey );
 
         /** @brief 스토어의 환불 조회 기준 시각을 읽습니다. 레코드가 없으면 `Ok` 와 유닉스 시각 0 입니다. 값을 읽을 수 없으면 오류 로그와 `Invalid` 입니다. */
         [[nodiscard]] static ServiceStoreResult readRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds& outLastRead );
@@ -141,7 +141,7 @@ namespace sw
          * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAfterDeleteAccount`). 구매 수(`econ_purchase`)를 지운다.
          * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`Ledger::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.
          */
-        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         static EconomyServiceResult             readHistory( IServiceStoreConnection& connection, uint64 accountID, const EconomyHistoryRequest& request, EconomyHistoryReply& outReply );
         /** @brief 이동 결과에서 @p accountID 의 잔액만 골라냅니다. */
         static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outListBalance );

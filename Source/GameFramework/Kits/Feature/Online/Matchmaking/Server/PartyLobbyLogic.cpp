@@ -70,7 +70,7 @@ namespace sw
         {
         }
 
-        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbErase ) override
+        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbRemove ) override
         {
             PartySnapshot party;
             _removedID      = kInvalidAccountID;
@@ -138,7 +138,7 @@ namespace sw
                     _brokenTicketID       = party._queuedTicketID; // 멤버가 바뀌면 대기열에서 빠진다
                     party._queuedTicketID = 0;
                     _removedID            = leaving;
-                    outbErase             = party._listMemberID.empty();
+                    outbRemove            = party._listMemberID.empty();
                     break;
                 }
                 case PartyLobbyOperation::PartySetTicket:
@@ -192,7 +192,7 @@ namespace sw
         {
         }
 
-        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbErase ) override
+        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbRemove ) override
         {
             LobbySnapshot lobby;
             _removedID = kInvalidAccountID;
@@ -247,8 +247,8 @@ namespace sw
                     if ( bRemoved == false )
                         return MatchmakingResult::NotInLobby;
                     _removedID = _request._instigatorID;
-                    outbErase  = lobby._listMember.empty();
-                    _bErased   = outbErase ? SW_TRUE : SW_FALSE;
+                    outbRemove = lobby._listMember.empty();
+                    _bErased   = outbRemove ? SW_TRUE : SW_FALSE;
                     break;
                 }
                 case PartyLobbyOperation::LobbyReady:

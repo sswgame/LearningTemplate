@@ -14,7 +14,8 @@
     "obtain": "get · find · acquire",
     "lookup": "get · find(낱말 lookup 은 명사로만 — 표 이름 _lookupTable)",
     "locate": "find(없을 수 있음) · get(있음)",
-    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)"
+    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)",
+    "purge": "지우기는 remove(하나 빼기) · clear(모두 비우기) · delete(계정 · 에셋 등 사용자 삭제) · evict(캐시 축출)"
   },
   "_bannedTerms": {
     "Verdict": "Result",
@@ -8080,6 +8081,21 @@
         ".claude"
       ],
       "hint": "위 층 헤더 자리의 #error 껍데기는 guard(2026-11-27 N8b) — 테스트 대역은 Fake · Mock, 델리게이트 썽크는 Source 에서 쓴다"
+    },
+    "erase": {
+      "paths": [
+        "Source/Core",
+        "Source/Engine",
+        "Source/Editor",
+        "Source/Programs",
+        "Source/DevTools",
+        "Source/GameFramework/Plugin/Editor",
+        "Source/GameFramework/Runtime/Online/Cache",
+        "Source/GameFramework/Runtime/Online/Store",
+        "Source/GameFramework/Runtime/Foundation/Save",
+        "Source/GameFramework/Kits/Feature/Storage"
+      ],
+      "hint": "컨테이너 · 저장소 연산 API(std erase, ServiceTransaction::erase, 캐시 Erase)와 에디터 지우개 도구만 — 업무 이름의 지우기는 remove · clear · delete(NamingCpp 용어 표)"
     }
   },
   "_externalPatterns": [
@@ -8489,6 +8505,13 @@
         "obtain",
         "lookup",
         "locate"
+      ]
+    },
+    "지우기(가진 것에서 빼기 · 비우기 · 영구 삭제)": {
+      "word": "remove · clear · delete",
+      "synonyms": [
+        "erase",
+        "purge"
       ]
     }
   }

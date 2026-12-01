@@ -169,7 +169,7 @@ namespace sw
             item._count -= taken;
             remaining -= taken;
             if ( item._count <= 0 )
-                eraseItemAt( itemIndex - 1 );
+                removeItemAt( itemIndex - 1 );
         }
         ++_revision;
         return true;
@@ -185,7 +185,7 @@ namespace sw
         const int32 taken     = MathUtil::min( count, item._count );
         item._count -= taken;
         if ( item._count <= 0 )
-            eraseItemAt( static_cast<size_t>( itemIndex ) );
+            removeItemAt( static_cast<size_t>( itemIndex ) );
         ++_revision;
         return taken;
     }
@@ -289,7 +289,7 @@ namespace sw
         }
     }
 
-    void GridInventory::eraseItemAt( size_t itemIndex )
+    void GridInventory::removeItemAt( size_t itemIndex )
     {
         fillItemCells( _listItem[itemIndex], kNoInstance );
         _listItem.erase( _listItem.begin() + static_cast<ptrdiff_t>( itemIndex ) );

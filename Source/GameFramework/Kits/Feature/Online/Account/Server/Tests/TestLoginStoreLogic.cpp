@@ -329,9 +329,9 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         SW_REQUIRE_TRUE( logic.cancelDeletion( ivanGrant._token, kNow + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
-        SW_EXPECT_EQUAL( 1, logic.purgeDueDeletions( due + Duration::fromMilliseconds( 1 ), 8, listHook ) ); // Judy 만
-        SW_EXPECT_EQUAL( 0, logic.purgeDueDeletions( due + Duration::fromMilliseconds( 2 ), 8, listHook ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
-        SW_EXPECT_EQUAL( 0, logic.purgeDueDeletions( due + Duration::fromMilliseconds( 3 ), 8, listHook ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
+        SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 8, listHook ) ); // Judy 만
+        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 2 ), 8, listHook ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
+        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 3 ), 8, listHook ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
     }
     SW_REQUIRE_EQUAL( size_t{ 2 }, hook._listAccountID.size() );
     SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[0] );

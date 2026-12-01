@@ -33,9 +33,9 @@ namespace sw
         /**
          * @brief 이전 값으로 새 값을 정합니다. Ok 가 아니면 쓰지 않고 끝냅니다.
          * @param bExists 기록이 있었는지 나타냅니다.
-         * @param outbErase 참이면 기록을 지웁니다. 비교 후 지우기로 처리합니다.
+         * @param outbRemove 참이면 기록을 지웁니다. 비교 후 지우기로 처리합니다.
          */
-        virtual MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbErase ) = 0;
+        virtual MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbRemove ) = 0;
         /** @brief 끝났을 때 불립니다. 결과와 마지막에 쓴 값을 받으며, 지웠으면 빈 값이고 규칙이 실패했으면 읽은 값입니다. */
         virtual void onFinished( MatchmakingServiceResult result, const CacheValue& finalValue ) = 0;
     };

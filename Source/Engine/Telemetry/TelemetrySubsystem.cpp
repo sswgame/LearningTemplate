@@ -736,7 +736,7 @@ namespace sw
             ScopedLock<mutex>       spoolLock{ _spoolMutex };
             if ( job._kind == TelemetrySpoolJobKind::Purge )
             {
-                purgeSpoolLocked();
+                removeSpoolFilesLocked();
             }
             else
             {
@@ -922,7 +922,7 @@ namespace sw
         }
     }
 
-    void TelemetrySubsystem::purgeSpoolLocked()
+    void TelemetrySubsystem::removeSpoolFilesLocked()
     {
         vector<AbsolutePath> listFile = _listClosedFile;
         if ( _currentFile.empty() == false )

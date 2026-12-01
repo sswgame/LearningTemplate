@@ -387,7 +387,7 @@ namespace sw
         return HousingPlaceResult::Ok;
     }
 
-    HousingPlaceResult HousingLayout::tryErase( uint32 placementID, int64 refund )
+    HousingPlaceResult HousingLayout::tryRemove( uint32 placementID, int64 refund )
     {
         const HousingPlacement* pPlacement = findPlacement( placementID );
         if ( pPlacement == nullptr )
@@ -469,7 +469,7 @@ namespace sw
             return HousingPlaceResult::UnknownPart;
         const HousingPlacement   removed = *pPlacement; // 지우면 포인터가 무효다
         const int64              refund  = static_cast<int64>( MathUtil::floor( static_cast<float32>( pPart->_cost ) * pPart->_refundRatio ) );
-        const HousingPlaceResult result  = tryErase( placementID, refund );
+        const HousingPlaceResult result  = tryRemove( placementID, refund );
         if ( result != HousingPlaceResult::Ok )
             return result;
         Edit edit;
@@ -517,7 +517,7 @@ namespace sw
         switch ( edit._kind )
         {
             case EditKind::Place:
-                result = tryErase( edit._after._placementID, edit._amount );
+                result = tryRemove( edit._after._placementID, edit._amount );
                 break;
             case EditKind::Remove:
                 result = tryInsert( edit._before, edit._amount );
@@ -543,7 +543,7 @@ namespace sw
                 result = tryInsert( edit._after, edit._amount );
                 break;
             case EditKind::Remove:
-                result = tryErase( edit._before._placementID, edit._amount );
+                result = tryRemove( edit._before._placementID, edit._amount );
                 break;
             case EditKind::Move:
                 result = tryRelocate( edit._after._placementID, edit._after._transform );
