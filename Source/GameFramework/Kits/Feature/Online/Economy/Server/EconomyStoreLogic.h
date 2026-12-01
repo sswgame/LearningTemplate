@@ -108,10 +108,10 @@ namespace sw
         /** @brief 끝난 지급 알림의 레코드를 지웁니다. */
         [[nodiscard]] static ServiceStoreResult eraseDelivery( IServiceStoreConnection& connection, string_view recordKey );
 
-        /** @brief 스토어의 환불 조회 기준 시각을 읽습니다. 레코드가 없으면 `Ok` 와 0 입니다. 값을 읽을 수 없으면 오류 로그와 `Invalid` 입니다. */
-        [[nodiscard]] static ServiceStoreResult readRefundCursor( IServiceStoreConnection& connection, string_view storeName, int64& outLastReadMs );
+        /** @brief 스토어의 환불 조회 기준 시각을 읽습니다. 레코드가 없으면 `Ok` 와 유닉스 시각 0 입니다. 값을 읽을 수 없으면 오류 로그와 `Invalid` 입니다. */
+        [[nodiscard]] static ServiceStoreResult readRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds& outLastRead );
         /** @brief 스토어의 환불 조회 기준 시각을 씁니다. 서버 여럿이 조건 없이 쓴다 — 뒤처진 값이 이겨도 겹쳐 읽을 뿐이다. */
-        [[nodiscard]] static ServiceStoreResult writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, int64 lastReadMs );
+        [[nodiscard]] static ServiceStoreResult writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds lastRead );
 
         /** @brief 구매를 처리합니다. @p outReply 의 `_listBalance` 는 이 계정의 바뀐 잔액입니다. */
         static EconomyServiceResult purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyPurchaseInput& input,

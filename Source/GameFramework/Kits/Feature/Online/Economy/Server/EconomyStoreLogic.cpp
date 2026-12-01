@@ -670,23 +670,23 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult EconomyStoreLogic::readRefundCursor( IServiceStoreConnection& connection, string_view storeName, int64& outLastReadMs )
+    ServiceStoreResult EconomyStoreLogic::readRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds& outLastRead )
     {
-        outLastReadMs = 0;
+        outLastRead = UnixMilliseconds{};
         EconomyRefundCursorRecord record;
         const ServiceStoreResult  read = getRefundCursorTable().read( connection, storeName, record );
         if ( read == ServiceStoreResult::NotFound )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
             return read == ServiceStoreResult::Corrupt ? ServiceStoreResult::Invalid : read; // 깨졌으면 그 스토어의 환불 조회는 고칠 때까지 기다린다
-        outLastReadMs = record._lastReadMs;
+        outLastRead = UnixMilliseconds{ record._lastReadMs };
         return ServiceStoreResult::Ok;
     }
 
-    ServiceStoreResult EconomyStoreLogic::writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, int64 lastReadMs )
+    ServiceStoreResult EconomyStoreLogic::writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds lastRead )
     {
         EconomyRefundCursorRecord record;
-        record._lastReadMs = lastReadMs;
+        record._lastReadMs = lastRead.count();
         ServiceTransaction transaction;
         transaction.put( getRefundCursorTable(), storeName, record );
         return ServiceCommitRunner::commitOnce( connection, transaction );

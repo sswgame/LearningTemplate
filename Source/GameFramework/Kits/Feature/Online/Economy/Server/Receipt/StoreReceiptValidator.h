@@ -73,10 +73,10 @@ namespace sw
     /** @brief 환불 조회 응답 한 쪽에서 읽은 것입니다. 알림 자체는 `addRefund` 로 넘깁니다. */
     struct ReceiptRefundPage
     {
-        string _nextPageToken{};         ///< 다음 쪽의 토큰(없으면 이 쪽이 끝이다)
-        int64  _cursorMs{ 0 };           ///< 시각으로 잇는 스토어의 다음 시작 시각(`_bTruncated` 일 때)
-        uint8  _bIncomplete{ SW_FALSE }; ///< 읽지 못한 것이 있다 — 구간을 옮기지 않는다
-        uint8  _bTruncated{ SW_FALSE };  ///< 한 번에 읽는 상한까지 왔는데 다음 쪽 토큰이 없다
+        string           _nextPageToken{};         ///< 다음 쪽의 토큰(없으면 이 쪽이 끝이다)
+        UnixMilliseconds _cursor{};                ///< 시각으로 잇는 스토어의 다음 시작 시각(`_bTruncated` 일 때)
+        uint8            _bIncomplete{ SW_FALSE }; ///< 읽지 못한 것이 있다 — 구간을 옮기지 않는다
+        uint8            _bTruncated{ SW_FALSE };  ///< 한 번에 읽는 상한까지 왔는데 다음 쪽 토큰이 없다
     };
 
     /** @brief 틀이 보내는 요청 하나입니다. */
@@ -111,36 +111,36 @@ namespace sw
     public:
         ReceiptPollWindow( int64 intervalMs, int64 lookbackMs, int64 maxAgeMs );
 
-        /** @brief 저장소에 남은 기준 시각을 넣습니다. 0 이면 기준이 없는 것입니다. */
-        void restore( int64 lastReadMs ) { _lastMs = lastReadMs; }
+        /** @brief 저장소에 남은 기준 시각을 넣습니다. 유닉스 시각 0 이면 기준이 없는 것입니다. */
+        void restore( UnixMilliseconds lastRead ) { _last = lastRead; }
         /** @brief 지금 기준 시각입니다. 끝까지 읽은 조회가 옮깁니다. */
-        int64 getLastReadMs() const { return _lastMs; }
+        UnixMilliseconds getLastRead() const { return _last; }
         /** @brief 이번 조회의 시작점이 스토어 한계에 잘려 묻지 못하는 구간의 길이입니다. 잘리지 않았거나 잘린 조회를 잇는 중이면 0 입니다. */
         int64 getLostMs() const;
         /** @brief 주기가 됐고 진행 중인 조회가 없으면 새 조회를 시작하고 true 입니다. */
         [[nodiscard]] bool tryBegin( UnixMilliseconds now );
         /** @brief 이번 조회의 시작 시각입니다. */
-        int64 getFromMs() const;
+        UnixMilliseconds getFrom() const;
         /** @brief 이번 조회의 끝 시각입니다. */
-        int64 getToMs() const { return _startMs; }
-        bool  isInFlight() const { return _bInFlight == SW_TRUE; }
+        UnixMilliseconds getTo() const { return _start; }
+        bool             isInFlight() const { return _bInFlight == SW_TRUE; }
         /** @brief 끝까지 읽었습니다. 다음 조회의 기준을 이번 조회로 옮깁니다. */
         void finishRead();
         /** @brief 읽지 못했습니다. 다음 조회가 같은 시작점에서 다시 읽습니다. */
         void finishFailed();
         /** @brief 끝까지 갔지만 읽지 못한 항목이 있었습니다. 다음 조회가 구간의 처음(잘린 조회를 잇는 중이었어도)부터 다시 읽습니다. */
         void finishIncomplete();
-        /** @brief 상한에서 잘렸습니다. 다음 `tryBegin` 을 바로 받아 @p cursorMs 부터 잇습니다. 이번 조회의 끝 시각은 그대로입니다. */
-        void continueFrom( int64 cursorMs );
+        /** @brief 상한에서 잘렸습니다. 다음 `tryBegin` 을 바로 받아 @p cursor 부터 잇습니다. 이번 조회의 끝 시각은 그대로입니다. */
+        void continueFrom( UnixMilliseconds cursor );
 
     private:
         int64            _intervalMs;
         int64            _lookbackMs;
         int64            _maxAgeMs;
-        UnixMilliseconds _next;     ///< 다음 조회 시각
-        int64            _lastMs;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
-        int64            _startMs;  ///< 지금 조회의 시작 시각
-        int64            _cursorMs; ///< 잘린 조회를 잇는 시각(0 이면 잇는 중이 아니다)
+        UnixMilliseconds _next;   ///< 다음 조회 시각
+        UnixMilliseconds _last;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
+        UnixMilliseconds _start;  ///< 지금 조회의 시작 시각
+        UnixMilliseconds _cursor; ///< 잘린 조회를 잇는 시각(유닉스 시각 0 이면 잇는 중이 아니다)
         uint8            _bInFlight : 1;
     };
 } // namespace sw
@@ -169,8 +169,8 @@ namespace sw
         void               pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) final;
         void               removeRefund( const ReceiptRefundNotification& notification ) final;
         bool               usesRefundCursor() const final { return true; }
-        void               restoreRefundCursor( int64 lastReadMs ) final;
-        [[nodiscard]] bool takeRefundCursor( int64& outLastReadMs ) final;
+        void               restoreRefundCursor( UnixMilliseconds lastRead ) final;
+        [[nodiscard]] bool takeRefundCursor( UnixMilliseconds& outLastRead ) final;
         void               confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) final;
         void               pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult ) final;
         void               shutdown() final;

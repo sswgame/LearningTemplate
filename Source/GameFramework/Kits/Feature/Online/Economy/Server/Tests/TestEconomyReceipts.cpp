@@ -275,9 +275,9 @@ namespace
     class CursorRecordingValidator final : public IReceiptValidator
     {
     public:
-        vector<int64>    _listRestored{};
-        ReceiptBuyerRule _buyerRule{};
-        int64            _movedMs{ 0 }; ///< 0 이 아니면 다음 `takeRefundCursor` 가 내준다
+        vector<UnixMilliseconds> _listRestored{};
+        ReceiptBuyerRule         _buyerRule{};
+        UnixMilliseconds         _moved{}; ///< 유닉스 시각 0 이 아니면 다음 `takeRefundCursor` 가 내준다
 
         const utf8*             getStoreName() const override { return "cursor"; }
         const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
@@ -290,13 +290,13 @@ namespace
         void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override { (void)outListResult; }
         void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override { (void)outListNotification; }
         bool usesRefundCursor() const override { return true; }
-        void restoreRefundCursor( int64 lastReadMs ) override { _listRestored.push_back( lastReadMs ); }
-        bool takeRefundCursor( int64& outLastReadMs ) override
+        void restoreRefundCursor( UnixMilliseconds lastRead ) override { _listRestored.push_back( lastRead ); }
+        bool takeRefundCursor( UnixMilliseconds& outLastRead ) override
         {
-            if ( _movedMs == 0 )
+            if ( _moved == UnixMilliseconds{} )
                 return false;
-            outLastReadMs = _movedMs;
-            _movedMs      = 0;
+            outLastRead = _moved;
+            _moved      = UnixMilliseconds{};
             return true;
         }
     };
@@ -1329,8 +1329,8 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
         poll( service, kNowMs );
         SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() );
-        SW_EXPECT_EQUAL( int64( 0 ), validator._listRestored[0] ); // 첫 기동이라 기준이 없다
-        validator._movedMs = kNowMs + 5;
+        SW_EXPECT_EQUAL( int64( 0 ), validator._listRestored[0].count() ); // 첫 기동이라 기준이 없다
+        validator._moved = UnixMilliseconds{ kNowMs + 5 };
         poll( service, kNowMs );
         service.shutdown();
     }
@@ -1341,7 +1341,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
     poll( service, kNowMs + 100 );
     SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() ); // 한 번만 넘긴다
-    SW_EXPECT_EQUAL( kNowMs + 5, validator._listRestored[0] );
+    SW_EXPECT_EQUAL( kNowMs + 5, validator._listRestored[0].count() );
     service.shutdown();
 }
 
@@ -1387,18 +1387,18 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
 SW_TEST_CASE( EconomyReceiptsTest, RefundCursorRecord )
 {
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
-    ReceiptFixture rig;
-    int64          lastReadMs = 7;
-    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastReadMs ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), lastReadMs );
-    SW_EXPECT_TRUE( EconomyStoreLogic::writeRefundCursor( rig._database, "google", kNowMs ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastReadMs ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( kNowMs, lastReadMs );
+    ReceiptFixture   rig;
+    UnixMilliseconds lastRead{ 7 };
+    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastRead ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), lastRead.count() );
+    SW_EXPECT_TRUE( EconomyStoreLogic::writeRefundCursor( rig._database, "google", UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastRead ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( kNowMs, lastRead.count() );
 
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getRefundCursorTable(), "apple", vector<uint8>{} );
     SW_EXPECT_TRUE( rig._database.commit( broken ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "apple", lastReadMs ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "apple", lastRead ) == ServiceStoreResult::Invalid );
 }
 
 /** @brief [EconomyReceiptsTest] 시작: 카탈로그가 없거나 환불 회수 정책을 정하지 않으면 서지 않는다 */

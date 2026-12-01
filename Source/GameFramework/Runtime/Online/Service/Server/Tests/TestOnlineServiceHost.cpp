@@ -791,9 +791,9 @@ SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 
 SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
 {
-    OnlineServiceHostConfig settings   = HostFixture::makeSettings();
-    settings._requestBurstPerRemote    = 3;
-    settings._requestRefillMsPerRemote = 10000;
+    OnlineServiceHostConfig settings         = HostFixture::makeSettings();
+    settings._requestBurstPerRemote          = 3;
+    settings._requestRefillIntervalPerRemote = Duration::fromSeconds( 10 );
     HostFixture rig( settings );
     ClientSide  client( rig._network, rig.getPort() );
     rig._listClient.push_back( &client );
