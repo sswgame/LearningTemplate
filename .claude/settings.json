@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && o=graphify-out && t=$(git rev-parse HEAD:Source) && if { [ \"$t\" != \"$(cat $o/.built_tree 2>/dev/null)\" ] || [ -n \"$(git status --porcelain -- Source)\" ]; } && { find $o/.lock -maxdepth 0 -mmin +120 -delete 2>/dev/null; mkdir $o/.lock 2>/dev/null; }; then GRAPHIFY_OUT=\"$PWD/graphify-out\" graphify update Source >$o/update.log 2>&1 && echo \"$t\" > $o/.built_tree; rmdir $o/.lock; fi; true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && o=graphify-out && t=$(git rev-parse HEAD:Source) && if { [ \"$t\" != \"$(cat $o/.built_tree 2>/dev/null)\" ] || [ -n \"$(git status --porcelain -- Source)\" ]; } && { p=$(cat $o/.lock/pid 2>/dev/null); if [ -d $o/.lock ] && { [ -z \"$p\" ] || ! kill -0 \"$p\" 2>/dev/null; }; then rm -rf $o/.lock $o/.rebuild.lock; fi; mkdir $o/.lock 2>/dev/null && echo $$ > $o/.lock/pid; }; then GRAPHIFY_OUT=\"$PWD/graphify-out\" graphify update Source >$o/update.log 2>&1 && echo \"$t\" > $o/.built_tree; rm -rf $o/.lock; fi; true",
             "async": true
           },
           {
