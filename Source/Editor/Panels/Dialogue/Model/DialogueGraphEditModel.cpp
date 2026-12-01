@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/GUI/Panel/Model/EditorGraphEditSession.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Dialogue/DialogueCursor.h"
@@ -130,29 +129,29 @@ namespace sw::editor
         inoutNode._listChoice.erase( inoutNode._listChoice.begin() + static_cast<std::ptrdiff_t>( choiceIndex ) );
     }
 
-    void DialogueGraphEditModel::commitNodeAdded( const EditorGraphEditSession& session )
+    void DialogueGraphEditModel::commitNodeAdded( const DocumentEditRecorder& recorder )
     {
-        session.getEditRecorder().notifyEdited( "Add Dialogue Node" );
+        recorder.notifyEdited( "Add Dialogue Node" );
     }
 
-    void DialogueGraphEditModel::commitGraphReset( const EditorGraphEditSession& session )
+    void DialogueGraphEditModel::commitGraphReset( const DocumentEditRecorder& recorder )
     {
-        session.getEditRecorder().notifyEdited( "Reset Dialogue Graph" );
+        recorder.notifyEdited( "Reset Dialogue Graph" );
     }
 
-    void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, uint32 linkID, uint32 fromPin, uint32 toPin )
+    void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 linkID, uint32 fromPin, uint32 toPin )
     {
         decltype( inoutGraph._listLink )::value_type newLink{};
         newLink._id      = linkID;
         newLink._fromPin = fromPin;
         newLink._toPin   = toPin;
         inoutGraph._listLink.push_back( newLink );
-        session.getEditRecorder().notifyEdited( "Link Dialogue Nodes" );
+        recorder.notifyEdited( "Link Dialogue Nodes" );
     }
 
-    bool DialogueGraphEditModel::renameSpeaker( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, uint32 speakerID, string_view name )
+    bool DialogueGraphEditModel::renameSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 speakerID, string_view name )
     {
-        return session.getEditRecorder().edit( "Rename Dialogue Speaker", [&]
+        return recorder.edit( "Rename Dialogue Speaker", [&]
         {
             for ( DialogueSpeaker& speaker : inoutGraph._listSpeaker )
             {
@@ -165,34 +164,34 @@ namespace sw::editor
         } );
     }
 
-    uint32 DialogueGraphEditModel::addSpeaker( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, string_view name )
+    uint32 DialogueGraphEditModel::addSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view name )
     {
         const uint32 speakerID = addSpeaker( inoutGraph, name );
-        session.getEditRecorder().notifyEdited( "Add Dialogue Speaker" );
+        recorder.notifyEdited( "Add Dialogue Speaker" );
         return speakerID;
     }
 
-    void DialogueGraphEditModel::removeSpeaker( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, uint32 speakerID )
+    void DialogueGraphEditModel::removeSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 speakerID )
     {
         removeSpeaker( inoutGraph, speakerID );
-        session.getEditRecorder().notifyEdited( "Remove Dialogue Speaker" );
+        recorder.notifyEdited( "Remove Dialogue Speaker" );
     }
 
-    void DialogueGraphEditModel::setNodeText( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, string_view text )
+    void DialogueGraphEditModel::setNodeText( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, string_view text )
     {
         inoutNode._text = string{ text };
-        session.getEditRecorder().notifyEdited( "Edit Dialogue Node" );
+        recorder.notifyEdited( "Edit Dialogue Node" );
     }
 
-    void DialogueGraphEditModel::setNodeCondition( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, string_view condition )
+    void DialogueGraphEditModel::setNodeCondition( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, string_view condition )
     {
         inoutNode._condition = string{ condition };
-        session.getEditRecorder().notifyEdited( "Edit Dialogue Node" );
+        recorder.notifyEdited( "Edit Dialogue Node" );
     }
 
-    bool DialogueGraphEditModel::setChoiceText( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, size_t choiceIndex, string_view text )
+    bool DialogueGraphEditModel::setChoiceText( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, size_t choiceIndex, string_view text )
     {
-        return session.getEditRecorder().edit( "Edit Dialogue Node", [&]
+        return recorder.edit( "Edit Dialogue Node", [&]
         {
             if ( choiceIndex >= inoutNode._listChoice.size() )
                 return false;
@@ -201,27 +200,27 @@ namespace sw::editor
         } );
     }
 
-    void DialogueGraphEditModel::setNodeSpeaker( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, uint32 speakerID )
+    void DialogueGraphEditModel::setNodeSpeaker( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, uint32 speakerID )
     {
         inoutNode._speaker = speakerID;
-        session.getEditRecorder().notifyEdited( "Edit Dialogue Node" );
+        recorder.notifyEdited( "Edit Dialogue Node" );
     }
 
-    void DialogueGraphEditModel::setNodeActionCommand( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, string_view command )
+    void DialogueGraphEditModel::setNodeActionCommand( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, string_view command )
     {
         inoutNode._actionCommand = string{ command };
-        session.getEditRecorder().notifyEdited( "Edit Dialogue Node" );
+        recorder.notifyEdited( "Edit Dialogue Node" );
     }
 
-    void DialogueGraphEditModel::removeChoice( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, DialogueAssetNode& inoutNode, size_t choiceIndex )
+    void DialogueGraphEditModel::removeChoice( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, DialogueAssetNode& inoutNode, size_t choiceIndex )
     {
         removeChoice( inoutGraph, inoutNode, choiceIndex );
-        session.getEditRecorder().notifyEdited( "Edit Dialogue Node" );
+        recorder.notifyEdited( "Edit Dialogue Node" );
     }
 
-    void DialogueGraphEditModel::addChoice( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, string_view text )
+    void DialogueGraphEditModel::addChoice( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, string_view text )
     {
         inoutNode._listChoice.push_back( string{ text } );
-        session.getEditRecorder().notifyEdited( "Edit Dialogue Node" );
+        recorder.notifyEdited( "Edit Dialogue Node" );
     }
 } // namespace sw::editor

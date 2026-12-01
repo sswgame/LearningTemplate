@@ -26,7 +26,8 @@ namespace sw::editor
     EditorStateTextHistory& EditorStateDocumentPanel::getStateHistory()
     {
         if ( _pStateHistory == nullptr )
-            _pStateHistory = make_unique<EditorStateTextHistory>( getDocumentCommandStack() );
+            _pStateHistory = make_unique<EditorStateTextHistory>( getDocumentCommandStack(), SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
+            { return EditorWidgets::getEditInteraction(); } ) );
         return *_pStateHistory;
     }
 
@@ -62,7 +63,7 @@ namespace sw::editor
     void EditorStateDocumentPanel::flushDocumentInteraction()
     {
         if ( _pStateHistory != nullptr )
-            _pStateHistory->flush( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
+            _pStateHistory->flush(); // 놓은 편집을 한 단계로 올린다
         string_view documentPath;
         string_view text;
         if ( EditorAutosaveCommands::peekPendingDocumentRestore( documentPath, text ) )

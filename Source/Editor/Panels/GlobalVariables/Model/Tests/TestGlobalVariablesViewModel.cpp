@@ -16,11 +16,19 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @brief 기록이 읽을 위젯 상호작용입니다. 패널의 `EditorWidgets::getEditInteraction` 자리를 테스트가 @p interaction 으로 정한다. */
+    EditorStateTextHistory::InteractionDelegate readInteraction( const EditInteraction& interaction )
+    {
+        return SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, [&interaction]()
+        { return interaction; } );
+    }
+
     /** @brief 자기만의 매니저에 변수 넷(테스트용 하나 포함)을 둡니다 — 모듈 · 이름 순은 gv_beta, gv_zeta(ModA), gv_alpha(ModB)입니다. */
     struct GlobalVariablesViewModelTest
     {
         GlobalVariableManager    _manager;
         CommandStack             _stack;
+        EditInteraction          _interaction;
         EditorStateTextHistory   _history;
         GlobalVariablesViewModel _model;
         int32                    _value;
@@ -28,7 +36,8 @@ namespace
         GlobalVariablesViewModelTest()
             : _manager{}
             , _stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) }
-            , _history{ _stack }
+            , _interaction{ EditInteraction::Commit }
+            , _history{ _stack, readInteraction( _interaction ) }
             , _model{ _history }
             , _value{ 0 }
         {
@@ -111,7 +120,8 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffi
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 {
     CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
-    EditorStateTextHistory   history{ stack };
+    const EditInteraction    interaction = EditInteraction::Commit;
+    EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
     SW_EXPECT_FALSE( model.savePreset( "" ) );
 }
@@ -121,7 +131,8 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejecte
 {
     SW_EXPECT_LOG( "GlobalVariablesPanel.PresetNameHasPathCharacter" );
     CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
-    EditorStateTextHistory   history{ stack };
+    const EditInteraction    interaction = EditInteraction::Commit;
+    EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
     SW_EXPECT_FALSE( model.savePreset( "../outside" ) );
     SW_EXPECT_FALSE( model.savePreset( "sub\\inside" ) );
@@ -178,7 +189,8 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
 SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneStepEach )
 {
     CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
-    EditorStateTextHistory   history{ stack };
+    EditInteraction          interaction = EditInteraction::Commit;
+    EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
     GlobalVariableInfo*      pCulling = GlobalVariablesViewModel::findVariable( "gv_shadowCascadeCulling" );
     GlobalVariableInfo*      pOther   = GlobalVariablesViewModel::findVariable( "gv_motionBlur" );
@@ -188,9 +200,12 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
 
     model.beginEdit( pCulling->_name );
     pCulling->setValue<bool>( !bCulling );
-    model.recordEdited( EditInteraction::Continuous );
+    interaction = EditInteraction::Continuous; // 값 칸을 끄는 중이다
+    model.recordEdited();
+    model.flushEdit();
     SW_EXPECT_FALSE( model.getCommandStack().undo() ); // 끄는 동안은 거절한다
-    model.flushEdit( EditInteraction::Commit );
+    interaction = EditInteraction::Commit;             // 놓았다
+    model.flushEdit();
     pOther->setValue<bool>( !bOther ); // 창 밖(콘솔)에서 고쳤다
     SW_EXPECT_TRUE( model.getCommandStack().undo() );
     SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
