@@ -26,7 +26,7 @@ import re
 from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
-from lint.cpp_code import strip_code
+from common.cpp_text import get_line_of, strip_code
 from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 
@@ -143,7 +143,7 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
         flat = " ".join(statement.split())
         body = LEADING_MACRO.sub("", flat)
         body = re.sub(r"^(?:(?:static|inline)\s+)+", "", body)
-        found.append((code.count("\n", 0, offset) + 1, where, declared_name(body), flat[:160]))
+        found.append((get_line_of(code, offset),where, declared_name(body), flat[:160]))
 
     for m in re.finditer(r"[{};]", code):
         ch = m.group(0)

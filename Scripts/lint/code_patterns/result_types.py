@@ -23,7 +23,7 @@ import re
 from typing import Mapping
 
 from common.project_constants import ENGINE_CPP_SUFFIXES
-from lint.cpp_code import BODY_OPEN, find_param_list_end, match_brace, strip_code
+from common.cpp_text import BODY_OPEN, find_param_list_end, match_brace, strip_code
 from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable

@@ -54,8 +54,8 @@ import re
 from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
-from lint.cpp_code import is_our_cpp, strip_code
-from lint.function_spans import find_closing_brace, find_function_spans
+from common.cpp_text import get_line_of, is_our_cpp, match_brace, strip_code
+from lint.function_spans import find_function_spans
 from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
@@ -103,7 +103,7 @@ def find_same_spelling_switches(code: str) -> list[str]:
     """모든 case 가 열거자 철자를 돌려주는 switch 의 열거 이름을 돌려준다. `default: return nullptr`(거르기)는 이름 표가 아니라 보지 않는다."""
     list_enum: list[str] = []
     for match in SWITCH_PATTERN.finditer(code):
-        body = code[match.end() - 1:find_closing_brace(code, match.end() - 1)]
+        body = code[match.end() - 1:match_brace(code, match.end() - 1)]
         list_case = CASE_PATTERN.findall(body)
         if len(list_case) < 2 or len(list_case) != len(ANY_CASE_PATTERN.findall(body)) or DEFAULT_NULL_PATTERN.search(body):
             continue
@@ -134,7 +134,7 @@ def find_state_pairs(code: str) -> list[tuple[int, str, str]]:
     """손으로 짝지은 `writeState` · `readState( Archive& )` 의 (줄, 함수, 설명) — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글이다."""
     list_found: list[tuple[int, str, str]] = []
     for match in STATE_SIGNATURE.finditer(code):
-        line = code.count("\n", 0, match.start()) + 1
+        line = get_line_of(code, match.start())
         owner, name, end = match.group(1), match.group(2), match.group(3)
         if owner is not None or end == ";":
             list_found.append((line, name, f"손으로 짝지은 `{name}( Archive& )` — `SW_DECLARE_STATE_IO()` 와 `serializeState( StateIO& io )` 하나로 적는다"))

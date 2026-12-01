@@ -60,7 +60,7 @@ from typing import Mapping
 
 from common.git import search_tracked_files
 from common.paths import is_test_path
-from lint.cpp_code import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
+from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import get_table_path

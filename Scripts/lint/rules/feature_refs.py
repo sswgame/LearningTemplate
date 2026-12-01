@@ -30,8 +30,8 @@ from typing import Iterable, Mapping
 
 from common import project_constants
 from common.paths import is_test_path
-from lint import cpp_code
-from lint.cpp_code import is_reflection_input
+from common import cpp_text
+from common.cpp_text import is_reflection_input
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
@@ -202,7 +202,7 @@ def make_table(**sections: dict[str, str]) -> ExceptionTable:
 def read_summary(project_root: Path) -> list[str]:
     """저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다."""
     list_path = [path for path in list_repo_files(project_root) if classify_path(path) is not None]
-    return list(open_facts(project_root, "feature-refs", [__file__, cpp_code.__file__, project_constants.__file__], list_path, lambda path, text: extract_facts(classify_path(path), path, text), errors="ignore",
+    return list(open_facts(project_root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path, lambda path, text: extract_facts(classify_path(path), path, text), errors="ignore",
                           contribute=fold_tokens).summary)
 
 

@@ -2,7 +2,7 @@
 # @file cmake/Modules/Build/ReflectionMacroScan.cmake
 # @brief 파일이 리플렉션 입력인지 — 구성 때 훑기와 빌드 때 후보 검사(`cmake -P`)가 같은 판정을 쓴다
 # @details 확장자(`SW_REFLECTION_INPUT_EXTENSIONS`)와 줄 머리 매크로(`SW_REFLECTION_MACRO_LINE_PATTERN`)는 `Scripts/common/project_constants.py` 한 곳에 있고,
-#          파이썬 도구(`lint.cpp_code.is_reflection_input`)도 같은 값을 쓴다. `cmake -P` 로 돌 때는 부르는 쪽이 `-DSW_GENERATED_CMAKE_VARS=<ConfigVars.cmake>` 를 준다.
+#          파이썬 도구(`common.cpp_text.is_reflection_input`)도 같은 값을 쓴다. `cmake -P` 로 돌 때는 부르는 쪽이 `-DSW_GENERATED_CMAKE_VARS=<ConfigVars.cmake>` 를 준다.
 # ==============================================================================
 
 if(NOT DEFINED SW_REFLECTION_MACRO_LINE_PATTERN)

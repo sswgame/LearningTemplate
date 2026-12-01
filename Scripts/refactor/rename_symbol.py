@@ -51,7 +51,7 @@ from refactor.rename_files import (
     write_naming_table, write_text,
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
-from lint.cpp_code import is_reflection_input
+from common.cpp_text import is_reflection_input
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.

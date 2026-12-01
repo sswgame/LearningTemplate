@@ -60,8 +60,7 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 from common.paths import is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
-from common.cpp_text import strip_comments_and_strings
-from lint.cpp_code import match_brace
+from common.cpp_text import match_brace, strip_comments_and_strings
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, is_under, list_files_with_text, read_parent_texts, read_staged_renames, read_text
 from lint.name_collection import (

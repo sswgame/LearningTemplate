@@ -26,9 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from common.cpp_text import strip_comments_and_strings
+from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.paths import is_test_path
-from lint.cpp_code import blank_preprocessor
 from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from lint.parallel import flat_map_in_processes
