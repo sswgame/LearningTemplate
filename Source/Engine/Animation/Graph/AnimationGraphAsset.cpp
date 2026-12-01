@@ -411,13 +411,14 @@ namespace sw
                 continue;
             }
             AnimationGraphLink link{};
-            link._id              = params._id;
-            link._fromNode        = params._from;
-            link._toNode          = params._to;
-            link._blendSeconds    = static_cast<float32>( params._blendSeconds.toSeconds() );
+            link._id       = params._id;
+            link._fromNode = params._from;
+            link._toNode   = params._to;
+            if ( XMLFields::findFieldAttribute( linkXML, params, params._blendSeconds ) != nullptr )
+                link._blendSeconds = params._blendSeconds;
             link._blendMode       = params._blendMode;
-            link._halfLifeSeconds = static_cast<float32>( params._halfLifeSeconds.toSeconds() );
-            if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLifeSeconds <= 0.0f )
+            link._halfLifeSeconds = params._halfLifeSeconds;
+            if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLifeSeconds <= Duration::zero() )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLifeSeconds'", link._id );
                 bValid = false;
@@ -577,7 +578,7 @@ namespace sw
             layer._maskName        = params._mask;
             layer._weightParameter = params._weightParam;
             layer._weight          = params._weight;
-            layer._halfLifeSeconds = static_cast<float32>( params._halfLifeSeconds.toSeconds() );
+            layer._halfLifeSeconds = params._halfLifeSeconds;
             layer._maxLODGrade     = params._maxLod;
             layer._blend           = params._blend;
             layer._loopMode        = params._loopMode;
@@ -614,7 +615,7 @@ namespace sw
             params._mask            = layer._maskName;
             params._weightParam     = layer._weightParameter;
             params._weight          = layer._weight;
-            params._halfLifeSeconds = Duration::fromSeconds( layer._halfLifeSeconds );
+            params._halfLifeSeconds = layer._halfLifeSeconds;
             params._maxLod          = layer._maxLODGrade;
             params._blend           = layer._blend;
             params._loopMode        = layer._loopMode;
@@ -705,11 +706,14 @@ namespace sw
         params._id              = link._id;
         params._from            = link._fromNode;
         params._to              = link._toNode;
-        params._blendSeconds    = Duration::fromSeconds( link._blendSeconds );
+        params._blendSeconds    = link._blendSeconds.value_or( Duration::zero() );
         params._blendMode       = link._blendMode;
-        params._halfLifeSeconds = Duration::fromSeconds( link._halfLifeSeconds );
+        params._halfLifeSeconds = link._halfLifeSeconds;
         const XMLNode linkXML   = linksXML.appendChild( "link" );
         XMLFields::writeProperties( linkXML, params );
+        // 0 은 칸의 기본값이라 위가 생략한다. 적은 0(바로 바꾼다)은 적지 않음(플레이어 기본값)과 뜻이 달라 따로 쓴다.
+        if ( link._blendSeconds == Duration::zero() )
+            linkXML.appendAttribute( XMLFields::getFieldAttributeName( params, params._blendSeconds ).c_str(), "0" );
         if ( link._condition == AnimationConditionKind::Trigger )
         {
             AnimationGraphTriggerParams trigger;

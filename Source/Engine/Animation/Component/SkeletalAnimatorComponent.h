@@ -53,8 +53,8 @@ namespace sw
         float32             _weight{ 1.0f };
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
         LoopMode            _loopMode{ LoopMode::Loop }; ///< `PingPong` 은 `addLayer` 가 거절한다
-        /** @brief 다시 시작(`restartLayer`)할 때 끊긴 레이어 포즈에서 이어 갈 inertialization 반감기(초)입니다. 0 이면 즉시 새 포즈입니다(뒤에 두어 기존 집합 초기화가 그대로 맞습니다). */
-        float32 _halfLifeSeconds{ 0.0f };
+        /** @brief 다시 시작(`restartLayer`)할 때 끊긴 레이어 포즈에서 이어 갈 inertialization 반감기입니다. 0 이면 즉시 새 포즈입니다(뒤에 두어 기존 집합 초기화가 그대로 맞습니다). */
+        Duration _halfLifeSeconds{};
     };
 } // namespace sw
 

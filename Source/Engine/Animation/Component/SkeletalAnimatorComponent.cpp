@@ -1007,7 +1007,7 @@ namespace sw
         LayerState& layer = _listLayer[layerIndex];
         (void)layer._player.play( layer._clip.get(), layer._desc._loopMode );
         // 반감기가 있으면 다음 평가가 끊긴 레이어 포즈에서 새 포즈로 이어 간다(얹은 적이 없으면 이어 갈 포즈가 없다).
-        layer._bRestartPending = ( layer._desc._halfLifeSeconds > 0.0f && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
+        layer._bRestartPending = ( layer._desc._halfLifeSeconds > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
         if ( _pSkeletalMesh != nullptr )
             _pSkeletalMesh->markPoseDirty();
     }
@@ -1570,7 +1570,7 @@ namespace sw
             sampleLinkedGraphIntoPose( *layer._pLinkedGraph, skeleton, _scratchLayerPose, pBoneMask );
         else
             sampleClipIntoPose( *layer._clip, layer._player.getCurrentTime(), skeleton, _scratchLayerPose, pBoneMask );
-        if ( layer._desc._halfLifeSeconds > 0.0f )
+        if ( layer._desc._halfLifeSeconds > Duration::zero() )
         {
             if ( layer._bRestartPending == SW_TRUE )
             {
@@ -1581,7 +1581,7 @@ namespace sw
                     layer._inertializer.reset();
                 else
                     (void)layer._inertializer.begin( *pSource, layer._history.findPrevious(), _scratchLayerPose, nullptr, layer._history.getIntervalSeconds(),
-                                                     Duration::fromSeconds( layer._desc._halfLifeSeconds ) );
+                                                     layer._desc._halfLifeSeconds );
                 layer._bRestartPending = SW_FALSE;
             }
             layer._inertializer.apply( _scratchLayerPose );
