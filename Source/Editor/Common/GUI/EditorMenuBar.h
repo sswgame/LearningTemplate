@@ -3,7 +3,6 @@
  * @brief 에디터 메인 메뉴바 · File/Panel 요청 처리 (단축키는 EditorCommandGUI)
  */
 #pragma once
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {
@@ -15,7 +14,7 @@ namespace sw::editor
     class EditorDockLayout;
 
     /** @brief 에디터 메인 메뉴바 · File/Panel 요청 처리 (단축키는 EditorCommandGUI) */
-    class SW_EDITOR_API EditorMenuBar
+    class EditorMenuBar
     {
     public:
         /** @brief 테마 설정 대화 상자를 그립니다. 메뉴바와 도크스페이스보다 먼저 그려야 스타일 변경이 한 프레임 늦지 않고 바로 반영됩니다. */

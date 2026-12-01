@@ -8,7 +8,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"
 
 namespace sw::editor
@@ -19,7 +18,7 @@ namespace sw::editor
      * @details 기본 폴더는 `Saved/Editor/Layouts/`(앱이 쓰는 상태라 git 이 무시합니다). 이름은 영숫자 · 공백 · `_` · `-` 만 받습니다 —
      *          파일 이름이 되므로 경로 문자(`/` · `..`)가 섞이면 안 됩니다. 도킹 배치를 읽고 쓰는 일(ImGui)은 `EditorDockLayout` 이 합니다.
      */
-    class SW_EDITOR_API EditorLayoutStore
+    class EditorLayoutStore
     {
     public:
         /** @brief 에디터 설정 폴더 아래 레이아웃 폴더 이름입니다. */

@@ -33,8 +33,10 @@ Viewport = 5
 # 구체 패널 · 에셋 종류별 동작(열기 · 썸네일 · 뷰포트에 놓기).
 Panels = 6
 AssetTypeActions = 6
-# 셸(ImGuiEditor) — 모듈 진입점. 자체 테스트 · 감시 값은 따로 짓는 개발 모듈 EditorDev(`Developer/`, 자기 매니페스트가 있어 층이 아니다)다.
-"<root>" = 7
+# 자체 테스트 · 시나리오 단계 — 모든 것을 내려다본다.
+SelfTest = 7
+# 셸(ImGuiEditor) — 모듈 진입점.
+"<root>" = 8
 
 # 어느 층에서 include 해도 되는 잎 헤더(위 층을 include 하지 않는다) → 이유. 위 층 가드도, Model → View 가드도 놓지 않는다([modelViewAllowed] 에 또 적지 않는다).
 [prelude]
@@ -77,6 +79,7 @@ defaultGuard = [
 [panelViewExempt]
 Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작업 공간 · 엔진 서브시스템을 쥔다"
 "Common/Backend" = "ImGui 플랫폼 · 렌더 백엔드와 UI 캡처라 엔진 창 · RHI 장치를 쥔다"
+SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내려다본다"
 "Common/GUI/EditorAutomationStageReset.cpp" = "자동화 단계 사이에 작업 공간을 되돌리는 등록 줄"
 "Common/GUI/EditorChrome.cpp" = "패널 틀 그리기. 알림 · 작업 공간 상태를 아직 직접 읽는다"
 "Common/GUI/EditorThumbnailCache.cpp" = "썸네일 캐시라 에셋 · 텍스처 서비스를 쥔다"
@@ -88,6 +91,7 @@ Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작�
 "Common/GUI/Panel/EditorPanelRegistrySubsystem.cpp" = "패널 등록 표 서브시스템(언리얼 FGlobalTabmanager)이고 명령 등록 줄이 있다"
 "Common/GUI/Panel/EditorPanelSubsystem.cpp" = "패널 수명 서브시스템이라 작업 공간을 쥔다"
 "Common/GUI/Panel/EditorPanelTitles.cpp" = "패널 제목 표. 아직 ViewModel 로 나누지 않았다"
+"Common/GUI/Panel/EditorPanelWatches.cpp" = "패널 감시 값 등록 줄"
 "Common/GUI/Panel/EditorViewSurface.cpp" = "뷰 렌더 타깃 표면이라 RHI 장치를 쥔다"
 "Common/GUI/Panel/Tests" = "패널 틀 단위 테스트라 문서 상태를 만든다"
 "Common/GUI/Popup/EditorPopupSubsystem.cpp" = "팝업 수명 서브시스템이라 작업 공간을 쥔다"
@@ -107,6 +111,7 @@ Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작�
 "Common/Widgets/EditorNodeGraphID.cpp" = "노드 그래프 id 값. 아직 Model 폴더로 옮기지 않았다"
 "Common/Widgets/EditorVirtualList.cpp" = "가상 목록 위젯. 아직 ViewModel 로 나누지 않았다"
 "Common/Widgets/EditorWidgets.cpp" = "기즈모 조작 단추(drawGizmoOperationControls)가 작업 공간 값을 직접 읽고 쓴다. 값을 인자로 받게 나누는 갈래 w-gizmotoolbar"
+"Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 "Common/Widgets/Tests" = "위젯 단위 테스트"
 "Viewport/Tests" = "뷰포트 단위 테스트"
 
@@ -120,7 +125,7 @@ Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작�
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminLoginSubsystem.cpp" = "관리자 로그인 서브시스템이라 연결 상태를 쥔다"
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.cpp" = "서버 연결이라 네트워크 서비스를 쥔다"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
+"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "자체 테스트 단계"
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp" = "관리 도구 서브시스템이라 연결 · 명령 제공자를 쥔다"
 "GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.cpp" = "명령 제공자 확장 인터페이스"
 "GameFramework/Kits/Feature/Online/Admin/Editor/Tests" = "단위 테스트"
@@ -128,12 +133,12 @@ Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작�
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp" = "맥락 메뉴 명령 등록 줄"
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.cpp" = "배치 미리보기 서브시스템이라 씬을 쥔다"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
+"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "자체 테스트 단계"
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp" = "뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
+"GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "자체 테스트 단계"
 "GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
+"GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "자체 테스트 단계"
 "GameFramework/Plugin/Editor/GameplayTools/World" = "스플라인 시각화와 그 테스트라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/GameplayTools/Zone" = "구역 인스펙터와 그 테스트라 컴포넌트를 쥔다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"

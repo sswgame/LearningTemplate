@@ -5,8 +5,6 @@
 #pragma once
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw
 {
     class CameraComponent;
@@ -19,7 +17,7 @@ namespace sw::editor
      * @class EditorCamera
      * @brief 활성 씬에서 Editor 역할 카메라를 찾거나 없으면 만듭니다.
      */
-    class SW_EDITOR_API EditorCamera
+    class EditorCamera
     {
     public:
         /** @brief CameraRole::Viewport 중 우선순위가 가장 높은 활성 카메라를 반환합니다. */

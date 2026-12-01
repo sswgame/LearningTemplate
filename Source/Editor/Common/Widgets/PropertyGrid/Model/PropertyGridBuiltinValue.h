@@ -13,8 +13,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Editor/Common/EditorExports.h"
-
 #include "Engine/Reflection/ReflectedValue.h"
 
 namespace sw
@@ -89,7 +87,7 @@ namespace sw::editor
     struct PropertyGridMethodArgSlot;
 
     /** @brief 내장 값 타입 하나의 테이블 항목입니다. 항목 순서는 `ReflectBuiltins.xxx` 의 순서입니다. */
-    struct SW_EDITOR_API PropertyGridBuiltinValue
+    struct PropertyGridBuiltinValue
     {
         const utf8* _pTypeName; ///< 정규 이름(`ReflectBuiltins.xxx` 의 첫 항목). 리플렉션이 기록하는 인자와 반환 타입 이름과 같다
         /** @brief 그 C++ 타입의 기본값입니다. CallInEditor 인자 입력란의 첫 값이며, 생성된 호출기가 `args.get<T>` 로 그대로 꺼냅니다. */
