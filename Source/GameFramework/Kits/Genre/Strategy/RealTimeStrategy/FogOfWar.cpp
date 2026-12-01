@@ -24,12 +24,12 @@ namespace sw
         }
     }
 
-    bool FogOfWar::updateRepaintTimer( GameSeconds frameTime, float32 interval )
+    bool FogOfWar::updateRepaintTimer( GameSeconds frameTime, Duration interval )
     {
         _repaintTimer.update( frameTime );
         if ( _repaintTimer.isActive() )
             return false;
-        _repaintTimer.start( Duration::fromSeconds( interval ) );
+        _repaintTimer.start( interval );
         return true;
     }
 

@@ -159,7 +159,7 @@ namespace
 
         const MechPilot& pilot( int32 index ) const { return *_world.findPilot( index ); }
 
-        void kill( int32 attacker, int32 victim ) { _world.applyDamage( attacker, victim, 1.0e6f, 0.0f, 0.0f ); }
+        void kill( int32 attacker, int32 victim ) { _world.applyDamage( attacker, victim, 1.0e6f, 0.0f, sw::Duration::zero() ); }
 
         int32 countEvents( MechArenaEvent::Kind kind )
         {
@@ -413,11 +413,11 @@ SW_TEST_CASE_F( MechArenaRulesTest, MeleeComboAdvancesAndKnocksDown )
 SW_TEST_CASE_F( MechArenaRulesTest, DownThenWakeWithInvulnerability )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
-    _world.applyDamage( 0, 1, 1.0f, 100.0f, 0.0f );
+    _world.applyDamage( 0, 1, 1.0f, 100.0f, sw::Duration::zero() );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Down );
     SW_EXPECT_FALSE( pilot( 1 ).canAct() );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Downed ) );
-    _world.applyDamage( 0, 1, 1.0f, 100.0f, 0.0f ); // 누운 채 맞아도 다시 쓰러지지 않는다
+    _world.applyDamage( 0, 1, 1.0f, 100.0f, sw::Duration::zero() ); // 누운 채 맞아도 다시 쓰러지지 않는다
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Downed ) );
     SW_EXPECT_NEAR( 98.0f, pilot( 1 )._healthMachine.getHealth(), kMechTolerance );
 
@@ -426,12 +426,12 @@ SW_TEST_CASE_F( MechArenaRulesTest, DownThenWakeWithInvulnerability )
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::WokeUp ) );
     SW_EXPECT_TRUE( pilot( 1 )._healthMachine.isInvulnerable() );
     SW_EXPECT_NEAR( 100.0f, pilot( 1 )._healthMachine.getPoise(), kMechTolerance );
-    _world.applyDamage( 0, 1, 10.0f, 0.0f, 0.0f );
+    _world.applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 98.0f, pilot( 1 )._healthMachine.getHealth(), kMechTolerance );
     SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Kind::Hit ) );
 
     SW_REQUIRE_TRUE( openDuel( "gunner", "sniper" ) );
-    _world.applyDamage( 0, 1, 0.0f, 30.0f, 0.0f );
+    _world.applyDamage( 0, 1, 0.0f, 30.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 40.0f, pilot( 1 )._healthMachine.getPoise(), kMechTolerance ); // 원거리 보정 x2
 }
 
@@ -562,7 +562,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, ManualSkillAppliesThenEndsAndCoolsDown )
     step( 1 );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillStarted ) );
     SW_EXPECT_NEAR( 2.0f, _world.computeModifier( 0, defense ), kMechTolerance );
-    _world.applyDamage( 1, 0, 10.0f, 0.0f, 0.0f );
+    _world.applyDamage( 1, 0, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 95.0f, pilot( 0 )._healthMachine.getHealth(), kMechTolerance );
 
     _world.setInput( 0, MechInput{} );
@@ -587,20 +587,20 @@ SW_TEST_CASE_F( MechArenaRulesTest, TriggeredSkillsAndSlotLimit )
     SW_REQUIRE_TRUE( addPilot( 1, float3{ 0.0f, 0.0f, 100.0f }, { hashed_string( "flyer" ) }, { hashed_string( "iron" ), hashed_string( "rage" ) } ) == 2 );
     _world.start();
 
-    _world.applyDamage( 1, 0, 40.0f, 0.0f, 0.0f );
+    _world.applyDamage( 1, 0, 40.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::SkillStarted ) ); // 아직 문턱 위(0.6)
-    _world.applyDamage( 1, 0, 20.0f, 0.0f, 0.0f );
+    _world.applyDamage( 1, 0, 20.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillStarted ) );
     SW_EXPECT_NEAR( 2.0f, _world.computeModifier( 0, hashed_string( "attack" ) ), kMechTolerance );
-    _world.applyDamage( 0, 1, 10.0f, 0.0f, 0.0f );
+    _world.applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 80.0f, pilot( 1 )._healthMachine.getHealth(), kMechTolerance ); // 10 x 2
 
-    _world.applyDamage( 1, 0, 1.0f, 100.0f, 0.0f );
+    _world.applyDamage( 1, 0, 1.0f, 100.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Kind::SkillStarted ) ); // 다운 스킬
     SW_EXPECT_NEAR( 2.0f, _world.computeModifier( 0, hashed_string( "speed" ) ), kMechTolerance );
 
     // 비행기는 슬롯이 하나라 둘째 스킬은 없는 것과 같다.
-    _world.applyDamage( 0, 2, 40.0f, 0.0f, 0.0f );
+    _world.applyDamage( 0, 2, 40.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 1.0f, _world.computeModifier( 2, hashed_string( "attack" ) ), kMechTolerance );
 }
 
@@ -622,7 +622,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
     SW_EXPECT_EQUAL( 1, pilot( 0 )._kills );
     SW_EXPECT_EQUAL( 1, pilot( 1 )._deaths );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Destroyed ) );
-    _world.applyDamage( 0, 1, 10.0f, 0.0f, 0.0f ); // 격추된 쪽은 맞지 않는다
+    _world.applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() ); // 격추된 쪽은 맞지 않는다
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Hit ) );
 
     step( 12 );
@@ -693,7 +693,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, EliminatedTeamRetiresWhileTheMatchGoesOn )
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Active );
     SW_EXPECT_TRUE( pilot( 2 )._state == MechPilotState::Retired );
     SW_EXPECT_TRUE( pilot( 3 )._state == MechPilotState::Retired );
-    _world.applyDamage( 0, 3, 10.0f, 0.0f, 0.0f );
+    _world.applyDamage( 0, 3, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 100.0f, pilot( 3 )._healthMachine.getHealth(), kMechTolerance );
 }
 
@@ -768,7 +768,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, NothingRunsBeforeStartAndUnknownPilotsAreIgn
     SW_EXPECT_NULL( _world.findPilot( -1 ) );
     _world.setInput( 99, MechInput{} );
     _world.teleport( 99, float3{} );
-    _world.applyDamage( 0, 99, 10.0f, 0.0f, 0.0f );
+    _world.applyDamage( 0, 99, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 0, _world.getTeamGauge( 99 ) );
     SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );
 }

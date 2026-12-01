@@ -146,7 +146,7 @@ SW_TEST_CASE( CheckpointStateTest, StateRoundTripAndRejectsInconsistentBytes )
 SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
 {
     sw::XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="2" invulnerableTimeSeconds="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
+    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delaySeconds="2" invulnerableTimeSeconds="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
   <Policy kind="PlayerChoice" choiceTimeoutSeconds="10"/>
   <Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
   <Policy kind="LastCheckpoint"/>
@@ -155,7 +155,7 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
     sw::ValidationContext context( "RespawnRulesTest" );
     SW_REQUIRE_TRUE( sw::RespawnRules::readXML( document.getRoot(), context, rules ) );
     (void)context.report();
-    SW_EXPECT_NEAR( 2.0f, rules._delay, kRespawnTolerance );
+    SW_EXPECT_NEAR( 2.0f, static_cast<float32>( rules._delaySeconds.toSeconds() ), kRespawnTolerance );
     SW_EXPECT_NEAR( 1.5f, static_cast<float32>( rules._invulnerableTimeSeconds.toSeconds() ), kRespawnTolerance );
     SW_EXPECT_EQUAL( kGold, rules._penaltyCurrency );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listPolicy.size() );
@@ -181,7 +181,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
     SW_EXPECT_LOG( "RespawnFlow.RefusedRules" );
 
     sw::XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="1"/>)" ) );
+    SW_REQUIRE_TRUE( document.parse( R"(<Respawn delaySeconds="1"/>)" ) );
     sw::RespawnRules      fromXML;
     sw::ValidationContext context( "noPolicy" );
     SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), context, fromXML ) );
@@ -212,7 +212,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 
     sw::RespawnRules negativeDelay;
     negativeDelay._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
-    negativeDelay._delay = -1.0f;
+    negativeDelay._delaySeconds = sw::Duration::fromSeconds( -1 );
     SW_EXPECT_FALSE( flow.initialize( negativeDelay ) );
     SW_EXPECT_FALSE( flow.notifyDied( sw::float3{}, 0.0f ) ); // 규칙 없는 흐름은 죽음을 받지 않는다
 }
@@ -223,7 +223,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
 {
     sw::RespawnRules rules;
-    rules._delay = 1.0f;
+    rules._delaySeconds = sw::Duration::fromSeconds( 1 );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
@@ -551,7 +551,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
 SW_TEST_CASE( RespawnFlowTest, StateRoundTripContinuesTheFlow )
 {
     sw::RespawnRules rules;
-    rules._delay = 3.0f;
+    rules._delaySeconds = sw::Duration::fromSeconds( 3 );
     rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     rules._listPolicy[0]._maxUses = 5;
     sw::RespawnFlow original;

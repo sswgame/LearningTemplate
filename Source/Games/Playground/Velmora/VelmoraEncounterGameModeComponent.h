@@ -5,6 +5,7 @@
  *          (도시 · RTS 를 섞는 `FrontierSkirmishGameModeComponent` 와 같은 자리).
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -80,8 +81,8 @@ namespace sw
         void closeEncounter();
 
     private:
-        PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1, Units = s )
-        float32 _bossDelaySeconds;
+        PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1 )
+        Duration _bossDelaySeconds;
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomSettings _roomSettings;
 

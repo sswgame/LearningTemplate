@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -70,7 +71,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _range{ 0.3f }; ///< 몸 가장자리 사이의 거리
         PROPERTY( Min = 0.05 )
-        float32 _cooldown{ 1.0f };
+        Duration _cooldownSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1 )
         float32 _gatherTime{ 2.8f };
         PROPERTY( Min = 0 )
@@ -124,9 +125,9 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _minimumDamage{}; ///< 방어가 높아도 최소한 이만큼은 피해가 들어간다
         PROPERTY( Required, Min = 0.0 )
-        float32 _repathInterval{}; ///< 움직이는 목표를 쫓을 때 경로를 다시 구하는 간격
+        Duration _repathIntervalSeconds{}; ///< 움직이는 목표를 쫓을 때 경로를 다시 구하는 간격
         PROPERTY( Required, Min = 0.0 )
-        float32 _visionInterval{}; ///< 안개를 다시 칠하는 간격
+        Duration _visionIntervalSeconds{}; ///< 안개를 다시 칠하는 간격
         PROPERTY( Required, Min = 0.0 )
         float32 _interactSlack{}; ///< 채취, 건설, 반납에서 닿았다고 보는 가장자리 거리
         PROPERTY( Required, Min = 0.0 )

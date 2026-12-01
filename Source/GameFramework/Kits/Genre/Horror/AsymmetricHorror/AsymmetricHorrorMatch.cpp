@@ -146,13 +146,13 @@ namespace sw
         healthMachine._bDamageInterruptsRevive        = SW_FALSE;
 
         InteractionConfig heal;
-        heal._duration             = rules._heal._time;
-        heal._listParticipantScale = rules._heal._listScale;
-        heal._gradeBonus           = rules._skillCheck._bonus;
-        heal._skillCheckInterval   = static_cast<float32>( rules._heal._skillCheckIntervalSeconds.toSeconds() );
-        heal._skillCheckLeadTime   = static_cast<float32>( rules._skillCheck._leadTimeSeconds.toSeconds() );
-        heal._skillCheckPenalty    = rules._skillCheck._failPenalty;
-        heal._maxParticipants      = rules._heal._maxHealers;
+        heal._duration                  = rules._heal._time;
+        heal._listParticipantScale      = rules._heal._listScale;
+        heal._gradeBonus                = rules._skillCheck._bonus;
+        heal._skillCheckIntervalSeconds = rules._heal._skillCheckIntervalSeconds;
+        heal._skillCheckLeadTime        = static_cast<float32>( rules._skillCheck._leadTimeSeconds.toSeconds() );
+        heal._skillCheckPenalty         = rules._skillCheck._failPenalty;
+        heal._maxParticipants           = rules._heal._maxHealers;
 
         AsymmetricHorrorSurvivor survivor;
         if ( survivor._healthMachine.initialize( healthMachine ) == false )
@@ -537,8 +537,8 @@ namespace sw
         {
             // 판자에 맞은 살인마는 기절하고, 들고 있던 생존자를 떨어뜨린다.
             if ( _killer._carrying >= 0 )
-                dropCarried( false, 0.0f );
-            stunKiller( static_cast<float32>( rules._pallet._stunTimeSeconds.toSeconds() ) );
+                dropCarried( false, Duration::zero() );
+            stunKiller( rules._pallet._stunTimeSeconds );
             awardScore( target._score, "PalletStun", 1.0f );
         }
         return true;
@@ -1034,7 +1034,7 @@ namespace sw
         survivor._activityTarget = constant::invalid_index::kInt32;
     }
 
-    void AsymmetricHorrorMatch::dropCarried( bool bStunKiller, float32 stunTime )
+    void AsymmetricHorrorMatch::dropCarried( bool bStunKiller, Duration stunTime )
     {
         const int32 survivorIndex = _killer._carrying;
         if ( isValidSurvivor( survivorIndex ) == false )
@@ -1047,9 +1047,9 @@ namespace sw
             stunKiller( stunTime );
     }
 
-    void AsymmetricHorrorMatch::stunKiller( float32 seconds )
+    void AsymmetricHorrorMatch::stunKiller( Duration stun )
     {
-        _killer._stunRemaining.extendTo( Duration::fromSeconds( seconds ) );
+        _killer._stunRemaining.extendTo( stun );
         _killer._busyRemaining.clear();
         _killer._breakingPallet = constant::invalid_index::kInt32;
         if ( _killer._bVaulting == SW_TRUE )
@@ -1057,7 +1057,7 @@ namespace sw
             _killer._position  = _killer._busyExit;
             _killer._bVaulting = SW_FALSE;
         }
-        pushEvent( AsymmetricHorrorEvent::Kind::KillerStunned, nullopt, nullopt, seconds, _killer._position );
+        pushEvent( AsymmetricHorrorEvent::Kind::KillerStunned, nullopt, nullopt, static_cast<float32>( stun.toSeconds() ), _killer._position );
     }
 
     void AsymmetricHorrorMatch::startCollapse()
@@ -1117,14 +1117,14 @@ namespace sw
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionConfig            config;
-        config._duration             = rules._generator._time;
-        config._listParticipantScale = rules._generator._listScale;
-        config._gradeBonus           = rules._skillCheck._bonus;
-        config._regressionRate       = bRegressing ? rules._generator._kickRegression : 0.0f;
-        config._skillCheckInterval   = static_cast<float32>( rules._generator._skillCheckIntervalSeconds.toSeconds() );
-        config._skillCheckLeadTime   = static_cast<float32>( rules._skillCheck._leadTimeSeconds.toSeconds() );
-        config._skillCheckPenalty    = rules._skillCheck._failPenalty;
-        config._maxParticipants      = rules._generator._maxRepairers;
+        config._duration                  = rules._generator._time;
+        config._listParticipantScale      = rules._generator._listScale;
+        config._gradeBonus                = rules._skillCheck._bonus;
+        config._regressionRate            = bRegressing ? rules._generator._kickRegression : 0.0f;
+        config._skillCheckIntervalSeconds = rules._generator._skillCheckIntervalSeconds;
+        config._skillCheckLeadTime        = static_cast<float32>( rules._skillCheck._leadTimeSeconds.toSeconds() );
+        config._skillCheckPenalty         = rules._skillCheck._failPenalty;
+        config._maxParticipants           = rules._generator._maxRepairers;
 
         // 다시 설정해도 진행량은 남긴다(걷어차기 퇴행을 켜고 끄는 데 쓴다).
         AsymmetricHorrorGenerator& target   = _listGenerator[static_cast<size_t>( generator )];
@@ -1668,7 +1668,7 @@ namespace sw
                 if ( survivor._wiggleProgress >= 1.0f )
                 {
                     pushEvent( AsymmetricHorrorEvent::Kind::WiggledFree, survivorIndex, nullopt, 0.0f, survivor._position );
-                    dropCarried( true, static_cast<float32>( rules._hook._wiggleStunTimeSeconds.toSeconds() ) );
+                    dropCarried( true, rules._hook._wiggleStunTimeSeconds );
                 }
                 break;
             }

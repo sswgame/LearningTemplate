@@ -462,7 +462,7 @@ namespace sw
         return MechSwapResult::Ok;
     }
 
-    void MechArenaSimulation::applyDamage( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 staggerTime )
+    void MechArenaSimulation::applyDamage( int32 attacker, int32 victim, float32 damage, float32 downValue, Duration staggerTime )
     {
         resolveHit( attacker, victim, damage, downValue, 0.0f, staggerTime, false, MechWeaponKind::Shot, hashed_string{} );
     }
@@ -858,7 +858,7 @@ namespace sw
                 }
             }
             if ( hitPilot >= 0 )
-                resolveHit( pilotIndex, hitPilot, projectile._damage, slot._downValue, slot._knockback, static_cast<float32>( slot._staggerTimeSeconds.toSeconds() ), false, slot._kind, hashed_string{} );
+                resolveHit( pilotIndex, hitPilot, projectile._damage, slot._downValue, slot._knockback, slot._staggerTimeSeconds, false, slot._kind, hashed_string{} );
             return;
         }
         // 맞은 뒤의 반응(다운치 · 경직 · 넉백 · 종류)은 탄에 베끼지 않고 슬롯을 가리킨다(`findProjectileSlot`).
@@ -878,7 +878,7 @@ namespace sw
         return pSlot != nullptr && pSlot->_kind != MechWeaponKind::Melee ? pSlot : nullptr;
     }
 
-    void MechArenaSimulation::resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, float32 staggerTime, bool bKnockdown,
+    void MechArenaSimulation::resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, Duration staggerTime, bool bKnockdown,
                                           MechWeaponKind kind, const hashed_string& moveID )
     {
         using Internal = MechArenaSimulationInternal;
@@ -935,10 +935,10 @@ namespace sw
 
         if ( target._state == MechPilotState::Active )
         {
-            if ( staggerTime > 0.0f )
+            if ( staggerTime > Duration::zero() )
             {
                 // 경직: 하던 근접과 대시가 끊긴다.
-                target._staggerRemaining.extendTo( Duration::fromSeconds( staggerTime ) );
+                target._staggerRemaining.extendTo( staggerTime );
                 target._dashRemaining.clear();
                 target.cancelMelee();
             }
@@ -1464,7 +1464,7 @@ namespace sw
         const MoveFrameData& move = pilot._melee.getMove();
         pilot._melee.registerContact( false );
         pilot._bMeleeHit = SW_TRUE;
-        resolveHit( pilotIndex, target, move._damage, slot._downValue, slot._knockback, static_cast<float32>( move._hitstun ) * _settings._fixedStep,
+        resolveHit( pilotIndex, target, move._damage, slot._downValue, slot._knockback, Duration::fromSeconds( static_cast<float32>( move._hitstun ) * _settings._fixedStep ),
                     move._bKnockdown == SW_TRUE, MechWeaponKind::Melee, move._id );
     }
 
@@ -1497,7 +1497,7 @@ namespace sw
             const MechWeaponSlotDef* pSlot = findProjectileSlot( event._projectile._payload );
             if ( pSlot == nullptr )
                 continue; // 쏠 때와 상태 읽기가 번호를 봤으므로 닿지 않는다
-            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, static_cast<float32>( pSlot->_staggerTimeSeconds.toSeconds() ), false, pSlot->_kind, hashed_string{} );
+            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, pSlot->_staggerTimeSeconds, false, pSlot->_kind, hashed_string{} );
         }
     }
 } // namespace sw

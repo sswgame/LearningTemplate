@@ -105,7 +105,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawn`)가 정합니다. */
+    /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawnSeconds`)가 정합니다. */
     struct ConquestCommander
     {
         float32     _x{ 0.0f };

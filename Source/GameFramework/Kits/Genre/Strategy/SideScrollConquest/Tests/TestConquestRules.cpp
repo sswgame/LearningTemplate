@@ -24,12 +24,12 @@
 namespace
 {
     constexpr const utf8* kConquestXML = R"(<ConquestCatalog>
-  <Rules fixedStep="0.5" incomeInterval="2" captureTime="1" commanderRespawn="1" waveInterval="0" basePopulation="5"/>
+  <Rules fixedStep="0.5" incomeInterval="2" captureTime="1" commanderRespawnSeconds="1" waveInterval="0" basePopulation="5"/>
   <Start gold="100" wood="10"/>
-  <Unit id="spear" hp="40" damage="10" range="1" attackInterval="1" speed="2" pop="1" train="1" structureScale="0.5"><Cost gold="10"/></Unit>
-  <Unit id="ram" hp="100" damage="20" range="1" attackInterval="1" speed="2" structureScale="5" siege="Ram"/>
+  <Unit id="spear" hp="40" damage="10" range="1" attackIntervalSeconds="1" speed="2" pop="1" train="1" structureScale="0.5"><Cost gold="10"/></Unit>
+  <Unit id="ram" hp="100" damage="20" range="1" attackIntervalSeconds="1" speed="2" structureScale="5" siege="Ram"/>
   <Unit id="ladder" hp="20" damage="0" speed="4" siege="Ladder"/>
-  <Unit id="giant" hp="5000" damage="1000" range="1" attackInterval="100" speed="0" pop="100"><Cost gold="1"/></Unit>
+  <Unit id="giant" hp="5000" damage="1000" range="1" attackIntervalSeconds="100" speed="0" pop="100"><Cost gold="1"/></Unit>
   <Unit id="rich" hp="10"><Cost gold="9999"/></Unit>
   <Building id="mill" produces="wood" workerSlots="3" cycleTime="1" amount="2"><Cost gold="10"/></Building>
   <Building id="barracks" trains="spear,giant,rich" housing="2"><Cost gold="20"/></Building>
