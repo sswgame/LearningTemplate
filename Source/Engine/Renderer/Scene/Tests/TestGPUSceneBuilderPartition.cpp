@@ -74,6 +74,30 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, TiesFollowFirstSlotNotAddress )
 }
 
 /**
+ * @brief [GPUSceneBuilderPartitionTest] 같은 칸 배치를 주소 순서가 반대인 메시로 두 번 나눠도 그리기 순서가 같다
+ * @details 프로세스마다 힙 주소가 다른 것을 한 프로세스 안에서 흉내 낸다. 첫 번째는 칸 0 의 메시 주소가 크고, 두 번째는 작다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, SameSlotsGiveSameOrderWhateverTheAddresses )
+{
+    shared_ptr<Mesh> meshHigh = Mesh::create( MeshCPUAccess::Keep );
+    shared_ptr<Mesh> meshLow  = Mesh::create( MeshCPUAccess::Keep );
+    if ( std::less<const Mesh*>{}( meshHigh.get(), meshLow.get() ) )
+        std::swap( meshHigh, meshLow );
+    GPUSceneBuilder      builderHighFirst;
+    GPUSceneBuilder      builderLowFirst;
+    const vector<uint32> listHighFirst = GPUSceneBuilderTestAccess::partitionOpaque( builderHighFirst, vector<shared_ptr<Mesh>>{ meshHigh, meshLow, meshLow, meshHigh } );
+    const vector<uint32> listLowFirst  = GPUSceneBuilderTestAccess::partitionOpaque( builderLowFirst, vector<shared_ptr<Mesh>>{ meshLow, meshHigh, meshHigh, meshLow } );
+    const vector<uint32> listExpected{ 0u, 3u, 1u, 2u };
+    SW_REQUIRE_EQUAL( listExpected.size(), listHighFirst.size() );
+    SW_REQUIRE_EQUAL( listExpected.size(), listLowFirst.size() );
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( listExpected[index], listHighFirst[index] );
+        SW_EXPECT_EQUAL( listExpected[index], listLowFirst[index] );
+    }
+}
+
+/**
  * @brief [GPUSceneBuilderPartitionTest] 그림자 · 레이어를 바꾼 후보는 배치 키가 같아 배치를 다시 나누지 않고, 바뀐 플래그가 인스턴스 칸에 실린다
  * @details 변이: 플래그를 배치 키(`hasSameBatchKeyExceptMesh`)에 넣으면 그림자 토글마다 다시 나누고, `operator==` 에서 빼면 칸을 올리지 않아 GPU 가 옛 플래그로 거른다.
  */

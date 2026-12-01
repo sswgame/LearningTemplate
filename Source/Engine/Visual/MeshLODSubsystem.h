@@ -107,6 +107,8 @@ namespace sw
             float32     _allowedError{ 0.0f }; ///< 허용 오차(`computeAllowedError`, 메시 공간 단위)
             uint32      _currentLOD{ 0 };      ///< 지난 프레임 단계(고운 쪽 여유의 기준)
             uint32      _lodIndex{ 0 };        ///< 들어올 때는 화면 오차로 고른 단계(`selectNextLOD`), 나갈 때는 예산에 맞춘 단계
+            /// 배율이 같은 후보끼리 먼저 내릴 차례(`PrimitiveComponent::getPrimitiveIndex`). 후보 목록 순서는 메시가 도착한 차례라 실행마다 달라 그것으로 가르면 같은 장면이 다른 단계를 고른다
+            uint32 _primitiveIndex{ 0 };
         };
         /**
          * @brief 후보들의 스킨 결과 정점 합(`GPUMeshMorphPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.

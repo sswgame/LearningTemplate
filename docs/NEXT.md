@@ -21,7 +21,7 @@
   - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)은 HDR 선형 `float4` 칸인데 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 가 `SRGBColor` 로 감싸 머티리얼 Color 패킹이 sRGB 로 한 번 더 푼다. `SRGBColor` 는 코드에서 만든 값의 범위를 보지 않아 깨지지는 않는다. 같은 HDR 틴트 매개변수로 두 곳을 함께 옮긴다.
   - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. `FractureSettings::_interiorColor` 처럼 정점 색에 넘길 때 `toLinear` 로 푼다.
   - 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 머리의 `decodeSRGB` 경계 문단을 지운다.
-- 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
+- 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 렌더 정렬(불투명 · 반투명 · 입자)은 전순서이고 해시 컨테이너는 넣은 순서로 돈다. 남은 후보: GPU 컬링 압축이 원자 증가로 적는 인스턴스 차례(배치 안 그리기 순서), 비동기 에셋 도착 차례를 그대로 쓰는 목록.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
