@@ -115,11 +115,11 @@ namespace
         settings._maxFailedCount              = 5;
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
-        settings._loginNonceLifetimeMs        = 60000; // 키트 설정의 필수 칸(`_loginNonceLifetimeSeconds`) — 0 이면 nonce 를 내지 못한다
+        settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetimeSeconds`) — 0 이면 nonce 를 내지 못한다
         return settings;
     }
 
-    constexpr int64 kHashWaitMs = 10000; ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
+    constexpr Duration kHashWait = Duration::fromSeconds( 10 ); ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
 
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 데이터를 같이 쓰면 "서버 둘" 입니다. 휘발 저장소도 @p pSharedCache 로 나눌 수 있습니다. */
     struct LoginFixture
@@ -166,8 +166,8 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                (void)_router.poll();                                // 시도 창 답이 해시 줄에 맡긴다
-                (void)_service.waitForPasswordHashes( kHashWaitMs ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
+                (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
+                (void)_service.waitForPasswordHashes( kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
                 _service.update( UnixMilliseconds{ kNowMs } );
                 while ( _store.pollCompletions() > 0 )
                 {
@@ -634,10 +634,10 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
 SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
 {
     MemoryServiceDatabase database;
-    LoginLogicConfig      settings  = makeLoginLogicSettings();
-    settings._attemptBurst          = 100; // 서버마다의 버킷은 걸리지 않는다
-    settings._sharedAttemptLimit    = 2;
-    settings._sharedAttemptWindowMs = 60000;
+    LoginLogicConfig      settings = makeLoginLogicSettings();
+    settings._attemptBurst         = 100; // 서버마다의 버킷은 걸리지 않는다
+    settings._sharedAttemptLimit   = 2;
+    settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
     LoginFixture serverA( database, settings );
     LoginFixture serverB( database, settings, &serverA._ownCacheData );
 

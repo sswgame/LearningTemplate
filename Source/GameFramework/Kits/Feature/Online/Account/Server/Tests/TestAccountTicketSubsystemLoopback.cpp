@@ -102,16 +102,16 @@ namespace
             _bServerUp = SW_FALSE;
         }
 
-        expected<void> begin( int64 timeoutMs )
+        expected<void> begin( Duration timeout )
         {
             AccountTicketRequest request;
-            request._loginAddress        = NetAddress::makeLoopback( _rig._server._port ).toString();
-            request._loginName           = "alice";
-            request._password            = "password123";
-            request._serverID            = "game-1";
-            request._gameBuild           = "1.0.0";
-            request._platform            = "windows";
-            request._timeoutMilliseconds = timeoutMs;
+            request._loginAddress = NetAddress::makeLoopback( _rig._server._port ).toString();
+            request._loginName    = "alice";
+            request._password     = "password123";
+            request._serverID     = "game-1";
+            request._gameBuild    = "1.0.0";
+            request._platform     = "windows";
+            request._timeout      = timeout;
             return _connector.begin( std::move( request ), *_transport, OnlineClientSecurity::plaintextLoopback(), _now );
         }
 
@@ -125,10 +125,10 @@ namespace
             return result;
         }
 
-        /** @brief 받음 · 실패까지, 길어야 @p maxMs 만큼 돌립니다. 그때까지 기다리는 중이면 `Pending` 입니다. */
-        expected<AccountTicketStep> runUntilSettled( int64 maxMs )
+        /** @brief 받음 · 실패까지, 길어야 @p limit 만큼 돌립니다. 그때까지 기다리는 중이면 `Pending` 입니다. */
+        expected<AccountTicketStep> runUntilSettled( Duration limit )
         {
-            const MonotonicMilliseconds until = _now + maxMs;
+            const MonotonicMilliseconds until = _now + limit;
             while ( _now < until )
             {
                 expected<AccountTicketStep> result = step();
@@ -155,8 +155,8 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, TicketArrivesFromLoopbackServe
     // 틀리면: 로그인 뒤 티켓을 보내지 않거나 자격을 채우지 않으면 Received · 표지 바이트 단언이 진다.
     TicketConnectRig rig;
     rig.startServer();
-    SW_REQUIRE_TRUE( rig.begin( 5000 ).has_value() );
-    const expected<AccountTicketStep> result = rig.runUntilSettled( 5000 );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_TRUE( *result == AccountTicketStep::Received );
     SW_EXPECT_EQUAL( 1, rig._service._loginCount );
@@ -173,8 +173,8 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LoginSurvivesTheEndOfTheGame )
 {
     TicketConnectRig rig;
     rig.startServer();
-    SW_REQUIRE_TRUE( rig.begin( 5000 ).has_value() );
-    const expected<AccountTicketStep> result = rig.runUntilSettled( 5000 );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
     SW_REQUIRE_TRUE( result.has_value() && *result == AccountTicketStep::Received );
     SW_REQUIRE_EQUAL( 1, rig._rig._server._host.getConnectionCount() );
 
@@ -192,8 +192,8 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, ExpiredSessionTicketIsRefusedA
     TicketConnectRig rig;
     rig._service._ticketResult = LoginResult::Expired;
     rig.startServer();
-    SW_REQUIRE_TRUE( rig.begin( 5000 ).has_value() );
-    const expected<AccountTicketStep> result = rig.runUntilSettled( 5000 );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "game ticket refused" ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "result 7" ) );
     SW_EXPECT_EQUAL( 0, rig._credentials._tokenSize );
@@ -207,9 +207,9 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, NoServerTimesOutConnectingAtTh
 {
     // 틀리면: 연결 실패 한 번에 포기하면 경과 하한이, 시한을 보지 않으면 실패 단언이, 이유를 잘못 고르면 문장 단언이 진다.
     TicketConnectRig rig;
-    SW_REQUIRE_TRUE( rig.begin( 2000 ).has_value() );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     const MonotonicMilliseconds       started = rig._now;
-    const expected<AccountTicketStep> result  = rig.runUntilSettled( 10000 );
+    const expected<AccountTicketStep> result  = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out connecting to the login server" ) );
     const int64 elapsedMs = ( rig._now - started ).toMilliseconds();
     SW_EXPECT_TRUE( elapsedMs >= 2000 );
@@ -224,8 +224,8 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldLoginTimesOutWaitingForThe
     TicketConnectRig rig;
     rig._service._holdMethod = AccountMethod::Login::kID;
     rig.startServer();
-    SW_REQUIRE_TRUE( rig.begin( 2000 ).has_value() );
-    const expected<AccountTicketStep> result = rig.runUntilSettled( 10000 );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out waiting for the login reply" ) );
     SW_EXPECT_EQUAL( 1, rig._service._loginCount );
     SW_EXPECT_EQUAL( 0, rig._service._ticketCount );
@@ -238,8 +238,8 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTh
     TicketConnectRig rig;
     rig._service._holdMethod = AccountMethod::IssueGameTicket::kID;
     rig.startServer();
-    SW_REQUIRE_TRUE( rig.begin( 2000 ).has_value() );
-    const expected<AccountTicketStep> result = rig.runUntilSettled( 10000 );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out waiting for the game ticket" ) );
     SW_EXPECT_EQUAL( 1, rig._service._loginCount );
     SW_EXPECT_EQUAL( 1, rig._service._ticketCount );
@@ -254,12 +254,12 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LateServerIsReachedWithinTheBa
     // 틀리면: 서버가 없는 동안 시한 전에 포기하면 첫 Pending 단언이, 재접속 간격에 상한이 없으면 두 번째 Received 단언이 진다.
     const int64      maxBackoffMs = OnlineServiceClientConfig{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() }._maxBackoffMs;
     TicketConnectRig rig;
-    SW_REQUIRE_TRUE( rig.begin( 60000 ).has_value() );
-    const expected<AccountTicketStep> waiting = rig.runUntilSettled( 20000 );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
+    const expected<AccountTicketStep> waiting = rig.runUntilSettled( Duration::fromMilliseconds( 20000 ) );
     SW_REQUIRE_TRUE( waiting.has_value() );
     SW_EXPECT_TRUE( *waiting == AccountTicketStep::Pending );
     rig.startServer();
-    const expected<AccountTicketStep> result = rig.runUntilSettled( maxBackoffMs + 1000 );
+    const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( maxBackoffMs + 1000 ) );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_TRUE( *result == AccountTicketStep::Received );
     SW_EXPECT_EQUAL( 1, rig._service._ticketCount );
@@ -272,7 +272,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
     TicketConnectRig rig;
     rig._service._holdMethod = AccountMethod::IssueGameTicket::kID;
     rig.startServer();
-    SW_REQUIRE_TRUE( rig.begin( 60000 ).has_value() );
+    SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
     const MonotonicMilliseconds started = rig._now;
     while ( rig._service._ticketCount == 0 && rig._now - started < Duration::fromMilliseconds( 5000 ) )
     {
@@ -282,7 +282,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
     SW_REQUIRE_TRUE( rig._service._ticketCount == 1 );
     rig.dropServer();
     const MonotonicMilliseconds       droppedAt = rig._now;
-    const expected<AccountTicketStep> result    = rig.runUntilSettled( 5000 );
+    const expected<AccountTicketStep> result    = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "game ticket refused" ) );
     SW_EXPECT_TRUE( rig._now - droppedAt < Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( 0, rig._credentials._tokenSize );

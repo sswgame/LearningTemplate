@@ -24,7 +24,7 @@ namespace sw
         struct AccountTicketSubsystemInternal
         {
             /** @brief 전송을 한 번 돌리고 쉬는 간격입니다(전송 스레드 없이 `update` 가 돌린다). */
-            static constexpr int64 kPollIntervalMilliseconds = 5;
+            static constexpr Duration kPollInterval = Duration::fromMilliseconds( 5 );
 
             static string describeFailure( const AccountClientReply& reply )
             {
@@ -79,7 +79,7 @@ namespace sw
     expected<NetAddress> AccountTicketSubsystem::validateRequest( const AccountTicketRequest& request )
     {
         const bool bComplete = request._loginAddress.empty() == false && request._loginName.empty() == false && request._password.empty() == false &&
-                               request._serverID.empty() == false && request._timeoutMilliseconds > 0;
+                               request._serverID.empty() == false && request._timeout > Duration::zero();
         if ( bComplete == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a ticket request needs the login address, account name, password, server id and a positive timeout" } );
         NetAddress loginAddress;
@@ -113,7 +113,7 @@ namespace sw
                 return unexpected( step.error() );
             if ( *step == AccountTicketStep::Received )
                 return {}; // 연결은 열어 둔다 — 티켓은 이 계정 세션에 묶여 있다
-            SystemMonotonicClock::sleep( Duration::fromMilliseconds( AccountTicketSubsystemInternal::kPollIntervalMilliseconds ) );
+            SystemMonotonicClock::sleep( AccountTicketSubsystemInternal::kPollInterval );
         }
     }
 
@@ -143,7 +143,7 @@ namespace sw
         _loginName   = std::move( request._loginName );
         _password    = std::move( request._password );
         _serverID    = std::move( request._serverID );
-        _deadline    = nowMs + request._timeoutMilliseconds;
+        _deadline    = nowMs + request._timeout;
         _bPending    = SW_TRUE;
         _bLoginSent  = SW_FALSE;
         _bTicketSent = SW_FALSE;

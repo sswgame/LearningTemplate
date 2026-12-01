@@ -16,13 +16,13 @@ namespace
         static AccountTicketRequest makeRequest()
         {
             AccountTicketRequest request;
-            request._loginAddress        = "127.0.0.1:7000";
-            request._loginName           = "alice";
-            request._password            = "secret";
-            request._serverID            = "game-1";
-            request._gameBuild           = "1.0.0";
-            request._platform            = "windows";
-            request._timeoutMilliseconds = 1000;
+            request._loginAddress = "127.0.0.1:7000";
+            request._loginName    = "alice";
+            request._password     = "secret";
+            request._serverID     = "game-1";
+            request._gameBuild    = "1.0.0";
+            request._platform     = "windows";
+            request._timeout      = Duration::fromMilliseconds( 1000 );
             return request;
         }
 
@@ -68,7 +68,7 @@ SW_TEST_CASE( AccountTicketSubsystemTest, IncompleteRequestIsRefused )
     }
     {
         AccountTicketRequest request = Util::makeRequest();
-        request._timeoutMilliseconds = 0;
+        request._timeout             = Duration::zero();
         Util::expectRefused( std::move( request ), kNeeds );
     }
 }

@@ -1,7 +1,7 @@
 /**
  * @file OidcLoginProvider.h
  * @brief OIDC ID 토큰 제공자입니다. JWT 서명(RS256, ES256, JWKS 캐시)과 `iss`, `aud`, `exp`, `iat`, `nonce` 를 확인해 주체(`sub`)를 돌려줍니다. 구글, 애플, 카카오는 설정만으로 쓸 수 있습니다.
- * @details - JWKS 는 처음 확인할 때, `_jwksRefreshMs` 마다, 모르는 kid 가 올 때 다시 받는다. 모르는 kid 는 키 회전일 수 있으며 `_minRefetchMs` 이상 간격을 두고 받는다. 받는 동안 도착한 티켓은 기다린다.
+ * @details - JWKS 는 처음 확인할 때, `_jwksRefreshInterval` 마다, 모르는 kid 가 올 때 다시 받는다. 모르는 kid 는 키 회전일 수 있으며 `_minRefetchInterval` 이상 간격을 두고 받는다. 받는 동안 도착한 티켓은 기다린다.
  *          - JWKS 서버에 닿지 못해도 캐시된 키로 확인할 수 있는 티켓은 계속 확인한다. 캐시에 없는 kid 는 받기가 실패했으면 `_bUnavailable`, 받았는데도 없으면 `_bRejected` 이다.
  *          - 티켓 문자열은 ID 토큰이거나 `ID 토큰|nonce` 이다. nonce 는 클라이언트가 인증 요청에 실은 값 그대로이며 토큰의 `nonce` 와 같아야 한다.
  */
