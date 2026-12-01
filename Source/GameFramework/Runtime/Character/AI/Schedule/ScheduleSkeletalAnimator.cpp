@@ -12,7 +12,7 @@ namespace sw
         : _pManager{ nullptr }
         , _idleState{ "Idle" }
         , _listActivityState{}
-        , _blendSeconds{ -1.0f }
+        , _blendSeconds{}
         , _playCount{ 0 }
         , _failedPlayCount{}
     {
@@ -54,7 +54,7 @@ namespace sw
     {
         GameObject*                pObject   = _pManager != nullptr ? _pManager->findGameObjectByName( npc ) : nullptr;
         SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        if ( pAnimator == nullptr || pAnimator->play( stateName, LoopMode::Loop, _blendSeconds ) == false )
+        if ( pAnimator == nullptr || ( _blendSeconds.has_value() ? pAnimator->crossfade( stateName, LoopMode::Loop, *_blendSeconds ) : pAnimator->play( stateName, LoopMode::Loop ) ) == false )
         {
             _failedPlayCount.add();
             return false;

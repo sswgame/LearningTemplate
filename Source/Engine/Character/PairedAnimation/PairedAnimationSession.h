@@ -13,6 +13,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -181,7 +182,7 @@ namespace sw
         /** @brief 늦은 역할 진입, 워프 목표 · 창, 클립이 끝난 역할 나감을 처리합니다. 세션이 끝났으면 true 입니다. */
         [[nodiscard]] bool advanceRoles( GameObjectManager& manager, float32 anchorTime );
         /** @brief 역할의 재생을 시작합니다 — 보폭 보정 쥠, 속도 1, 클립 `play`. 진입(`enterRole`)과 복원이 함께 씁니다. */
-        void startRolePlayback( SkeletalAnimatorComponent& animator, uint32 roleIndex, float32 blendSeconds );
+        void startRolePlayback( SkeletalAnimatorComponent& animator, uint32 roleIndex, Duration blendSeconds );
         /** @brief 역할을 들여보냅니다 — 속도 1, `play`, 정렬. */
         void enterRole( GameObjectManager& manager, uint32 roleIndex, float32 anchorTime );
         /** @brief 역할을 내보냅니다 — 아직 세션 클립을 재생 중이면 종료 상태로 블렌드, 속도 되돌림, 워프 창 닫기. */

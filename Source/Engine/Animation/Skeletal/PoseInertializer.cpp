@@ -66,13 +66,13 @@ namespace sw
     }
 
     bool PoseInertializer::begin( const Pose& sourcePose, const Pose* pSourcePreviousPose, const Pose& targetPose, const Pose* pTargetPreviousPose, float32 deltaSeconds,
-                                  float32 halfLifeSeconds )
+                                  Duration halfLifeSeconds )
     {
         reset();
         const uint32 boneCount = targetPose.getBoneCount();
-        if ( halfLifeSeconds <= 0.0f )
+        if ( halfLifeSeconds <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "PoseInertializer.InertializationHalfLifeMust", "Inertialization half life must be positive (got %#)", halfLifeSeconds );
+            SW_LOG_ERROR_ID( "PoseInertializer.InertializationHalfLifeMust", "Inertialization half life must be positive (got %#)", halfLifeSeconds.toSeconds() );
             return false;
         }
         const bool bSourcePreviousMismatch = pSourcePreviousPose != nullptr && pSourcePreviousPose->getBoneCount() != boneCount;
@@ -116,7 +116,7 @@ namespace sw
             _listTranslationVelocity[boneIndex] = velocity;
             _listRotationVelocity[boneIndex]    = angularVelocity;
         }
-        _halfLifeSeconds = halfLifeSeconds;
+        _halfLifeSeconds = static_cast<float32>( halfLifeSeconds.toSeconds() );
         _elapsedSeconds  = 0.0f;
         _bActive         = SW_TRUE;
         return true;

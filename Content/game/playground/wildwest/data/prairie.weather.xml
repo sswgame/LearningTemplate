@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="a22d406ba44b947011325e356b55aa55"?>
 <!-- 평원의 날씨 — temperature 값은 지역 기온(디렉터 _regionBaseTemperature)에 더해져 플레이어 코어를 깎는다(WesternSurvival::computeAirTemperature). 렌더러는 아직 이 값을 읽지 않는다. -->
-<WeatherCatalog transition="60">
+<WeatherCatalog transitionSeconds="60">
 	<Weather id="clear" weight="3" minDurationSeconds="1800" maxDurationSeconds="3600">
 		<Values temperature="0"/>
 	</Weather>

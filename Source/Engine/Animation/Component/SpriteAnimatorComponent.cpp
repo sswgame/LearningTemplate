@@ -111,7 +111,7 @@ namespace sw
     {
         setCanEverTick( true );
         _graphPlayer.setPlayableSource( &_clipSource );
-        _graphPlayer.setDefaultBlendSeconds( 0.0f );
+        _graphPlayer.setDefaultBlendSeconds( Duration::zero() );
     }
 
     void SpriteAnimatorComponent::onBeginPlay()

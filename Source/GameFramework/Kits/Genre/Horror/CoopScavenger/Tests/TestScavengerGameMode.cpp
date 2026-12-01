@@ -41,7 +41,7 @@ namespace
     constexpr const utf8* kScavengerGameModeThreats = R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" tags="Indoor"/></SpawnTable>)";
     constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/></ItemCatalog>)";
     constexpr const utf8* kScavengerGameModeShops   = R"(<ShopCatalog><Shop id="terminal" currency="Credits" buybackLimit="0"><Stock item="lockpick" price="15" count="1"/><Stock item="boots" price="100"/></Shop></ShopCatalog>)";
-    constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transition="1"><Weather id="clear" minDurationSeconds="86400" maxDurationSeconds="86400"><Values scrapValue="1" threat="1"/></Weather>
+    constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transitionSeconds="1"><Weather id="clear" minDurationSeconds="86400" maxDurationSeconds="86400"><Values scrapValue="1" threat="1"/></Weather>
   <Weather id="eclipse" seasons="rust:100000000" minDurationSeconds="86400" maxDurationSeconds="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
     constexpr float32     kScavengerGameModeStep    = 1.0f / 30.0f;
 

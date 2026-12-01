@@ -9,8 +9,10 @@
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -35,8 +37,8 @@ namespace sw
         void setActivityState( const hashed_string& activity, const hashed_string& stateName );
         /** @brief 활동이 끝났을 때 돌아가는 상태입니다(기본 `Idle`). 비우면 돌아가지 않고 마지막 상태를 둡니다. */
         void setIdleState( const hashed_string& stateName ) { _idleState = stateName; }
-        /** @brief 상태 사이를 섞는 시간(초)입니다. 음수면 애니메이터의 기본입니다. */
-        void setBlendSeconds( float32 seconds ) { _blendSeconds = seconds; }
+        /** @brief 상태 사이를 섞는 길이입니다. 비우면 애니메이터의 기본(`SkeletalAnimatorComponent::play`)입니다. */
+        void setBlendSeconds( optional<Duration> seconds ) { _blendSeconds = seconds; }
 
         void onActivityStarted( const ScheduleActivityCue& cue ) override;
         void onActivityEnded( const ScheduleActivityCue& cue ) override;
@@ -63,7 +65,7 @@ namespace sw
         GameObjectManager*    _pManager;
         hashed_string         _idleState;
         vector<ActivityState> _listActivityState;
-        float32               _blendSeconds;
+        optional<Duration>    _blendSeconds;
         uint32                _playCount;
         DevCounter            _failedPlayCount;
     };

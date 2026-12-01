@@ -28,6 +28,8 @@ namespace sw
         struct RagdollComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "RAGD" };
+            /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
+            static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
 
             static void decompose( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
             {
@@ -517,7 +519,7 @@ namespace sw
         {
             _bGettingUp = false;
             if ( _getUpExitState.empty() == false )
-                (void)pAnimator->play( _getUpExitState, LoopMode::Loop, 0.2f );
+                (void)pAnimator->crossfade( _getUpExitState, LoopMode::Loop, RagdollComponentInternal::kGetUpExitBlendSeconds );
         }
 
         const size_t bodyCount = _ragdoll._listBody.size();
@@ -703,7 +705,7 @@ namespace sw
         _blendBackElapsed = 0.0f;
         _state            = RagdollState::BlendingBack;
         _bGettingUp       = true;
-        (void)pAnimator->play( clipName, LoopMode::Once, 0.0f );
+        (void)pAnimator->crossfade( clipName, LoopMode::Once, Duration::zero() );
         _controllerSuspension.reset();
         _pUnit->markPoseDirty();
         return true;

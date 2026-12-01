@@ -26,7 +26,7 @@ namespace
         /** @brief 맑음은 어느 계절에나, 비는 여름에만 옵니다. 전환 10 초, 길이는 고정입니다. */
         static void loadTwoWeathers( WeatherCatalog& outCatalog )
         {
-            SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
+            SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="10">
                 <Weather id="Clear" minDurationSeconds="100" maxDurationSeconds="100"><Values wetness="0"/></Weather>
                 <Weather id="Rain" seasons="Summer:1" minDurationSeconds="50" maxDurationSeconds="50"><Values wetness="1"/></Weather>
             </WeatherCatalog>)",
@@ -36,7 +36,7 @@ namespace
         /** @brief 셋이 고르게 나오는 표입니다. 순서가 시드에 따라 달라집니다. */
         static void loadThreeWeathers( WeatherCatalog& outCatalog )
         {
-            SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="1">
+            SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="1">
                 <Weather id="A" minDurationSeconds="10" maxDurationSeconds="20"/>
                 <Weather id="B" minDurationSeconds="10" maxDurationSeconds="20"/>
                 <Weather id="C" minDurationSeconds="10" maxDurationSeconds="20"/>
@@ -271,7 +271,7 @@ SW_TEST_CASE( WeatherStateTest, RefusedStateLeavesTheSystemAlone )
 SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/weather.matparams.xml">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="10" materialCollection="engine/materials/weather.matparams.xml">
         <MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>
         <Weather id="Rain" minDurationSeconds="50" maxDurationSeconds="50"><Values wetness="1" puddle="0.5"/></Weather>
     </WeatherCatalog>)",
@@ -299,7 +299,7 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 SW_TEST_CASE( WeatherStateTest, SceneBindingsScaleSceneValues )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="10">
         <SceneBinding target="SunIntensity" value="skyLight" atZero="0.2" atOne="1"/>
         <SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="4"/>
         <SceneBinding target="WindSpeed" value="gale" atZero="1" atOne="2"/>
@@ -320,7 +320,7 @@ SW_TEST_CASE( WeatherStateTest, SceneBindingsScaleSceneValues )
 SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="10">
         <SceneBinding target="SunIntensity" value="skyLight" atZero="0.25" atOne="1"/>
         <SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="3"/>
         <SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain"/>

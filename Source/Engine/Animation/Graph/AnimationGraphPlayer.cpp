@@ -12,7 +12,7 @@ namespace sw
         , _pGraph{ nullptr }
         , _pSource{ nullptr }
         , _currentNodeID{ 0 }
-        , _defaultBlendSeconds{ 0.15f }
+        , _defaultBlendSeconds{ Duration::fromMilliseconds( 150 ) }
     {
     }
 
@@ -22,7 +22,7 @@ namespace sw
         _pGraph = pGraph;
     }
 
-    bool AnimationGraphPlayer::play( const hashed_string& stateName, LoopMode loopMode, float32 blendSeconds )
+    bool AnimationGraphPlayer::play( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds )
     {
         if ( _pGraph != nullptr )
         {
@@ -90,7 +90,7 @@ namespace sw
         if ( _pGraph == nullptr )
             return false;
         if ( _currentNodeID == 0 )
-            return play( hashed_string{}, LoopMode::Once, 0.0f );
+            return play( hashed_string{}, LoopMode::Once, Duration::zero() );
         const AnimationGraphLink* pFinish = _pGraph->findFinishLink( _currentNodeID );
         const AnimationGraphNode* pNext   = pFinish != nullptr ? _pGraph->findNode( pFinish->_toNode ) : nullptr;
         if ( pNext == nullptr )
@@ -101,11 +101,13 @@ namespace sw
 
     bool AnimationGraphPlayer::enterNodeThroughLink( const AnimationGraphNode& node, const AnimationGraphLink& link, optional<LoopMode> loopWhenUnspecified )
     {
+        // 링크 칸은 에디터 슬라이더가 고치는 float 초다. 크로스페이드 길이가 음수면 링크가 적지 않은 것이라 기본값을 쓴다.
         const float32 seconds = link._blendMode == AnimationBlendMode::Inertialization ? link._halfLifeSeconds : link._blendSeconds;
-        return enterNode( node, loopWhenUnspecified, link._blendMode, seconds );
+        const bool    bUnset  = link._blendMode == AnimationBlendMode::Crossfade && seconds < 0.0f;
+        return enterNode( node, loopWhenUnspecified, link._blendMode, bUnset ? optional<Duration>{} : optional<Duration>{ Duration::fromSeconds( seconds ) } );
     }
 
-    bool AnimationGraphPlayer::enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, float32 blendSeconds )
+    bool AnimationGraphPlayer::enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, optional<Duration> blendSeconds )
     {
         _currentNodeID          = node._id;
         _currentStateName       = hashed_string( node._name );
@@ -115,12 +117,11 @@ namespace sw
             const IAnimationPlayable* pPlayable = ( _pSource != nullptr ) ? _pSource->findPlayable( _currentStateName ) : nullptr;
             loop                                = pPlayable != nullptr ? pPlayable->getDefaultLoopMode() : LoopMode::Once;
         }
-        // 음수 길이는 "링크가 블렌드를 적지 않았다"는 크로스페이드의 뜻이다. inertialization 의 반감기는 로드에서 0 보다 큼을 확인했다.
-        const bool bUseDefaultBlend = blendMode == AnimationBlendMode::Crossfade && blendSeconds < 0.0f;
-        return startPlayable( _currentStateName, *loop, blendMode, bUseDefaultBlend ? _defaultBlendSeconds : blendSeconds );
+        // inertialization 의 반감기는 로드에서 0 보다 큼을 확인했다.
+        return startPlayable( _currentStateName, *loop, blendMode, blendSeconds.value_or( _defaultBlendSeconds ) );
     }
 
-    bool AnimationGraphPlayer::startPlayable( const hashed_string& name, LoopMode loopMode, AnimationBlendMode blendMode, float32 blendSeconds )
+    bool AnimationGraphPlayer::startPlayable( const hashed_string& name, LoopMode loopMode, AnimationBlendMode blendMode, Duration blendSeconds )
     {
         const IAnimationPlayable* pPlayable = ( _pSource != nullptr && name.empty() == false ) ? _pSource->findPlayable( name ) : nullptr;
         if ( pPlayable == nullptr )
@@ -130,7 +131,7 @@ namespace sw
         }
         if ( blendMode == AnimationBlendMode::Inertialization )
             return _player.inertialize( pPlayable, blendSeconds, loopMode );
-        if ( blendSeconds > 0.0f )
+        if ( blendSeconds > Duration::zero() )
             return _player.crossfade( pPlayable, blendSeconds, loopMode );
         return _player.play( pPlayable, loopMode );
     }

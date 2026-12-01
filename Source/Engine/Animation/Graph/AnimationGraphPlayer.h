@@ -56,15 +56,15 @@ namespace sw
         void setGraph( const AnimationGraphAsset* pGraph );
         /** @brief 상태 이름 → 재생할 것 풀이를 겁니다(빌립니다). */
         void setPlayableSource( const IAnimationPlayableSource* pSource ) { _pSource = pSource; }
-        /** @brief 넘어갈 때 쓰는 기본 크로스페이드 길이(초)입니다. */
-        void setDefaultBlendSeconds( float32 seconds ) { _defaultBlendSeconds = seconds > 0.0f ? seconds : 0.0f; }
+        /** @brief 넘어갈 때 쓰는 기본 크로스페이드 길이입니다. 음수는 0 으로 막습니다. */
+        void setDefaultBlendSeconds( Duration seconds ) { _defaultBlendSeconds = seconds > Duration::zero() ? seconds : Duration::zero(); }
 
         /**
          * @brief 상태로 넘어가 재생합니다. 이름이 비었으면 진입 노드, 그래프에 없는(또는 그래프가 없는) 이름이면 그 이름을 전이 없이 바로 재생합니다.
          * @param blendSeconds 0 이면 즉시, 아니면 그만큼 크로스페이드합니다.
          * @return 재생할 것을 찾았으면 true 입니다(못 찾아도 상태 이름은 옮깁니다).
          */
-        bool play( const hashed_string& stateName, LoopMode loopMode, float32 blendSeconds );
+        bool play( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds );
         /**
          * @brief 재생할 것을 직접 주어 상태로 들어갑니다(해석을 거치지 않고 크로스페이드 없이). 이름이 그래프 노드면 그 노드의 전이를 따릅니다.
          * @details 이름 하나가 곧 클립 하나가 아닌 쪽(스프라이트의 "클립 전체" 구간, 시퀀서)이 쓴다.
@@ -87,10 +87,10 @@ namespace sw
     private:
         /** @brief 링크가 정한 방식(크로스페이드 길이 또는 inertialization 반감기)으로 노드로 넘어갑니다. @p loopWhenUnspecified 는 노드에 "loopMode" 가 없을 때의 반복 방식이고, 비면 재생할 것의 기본값입니다. */
         bool enterNodeThroughLink( const AnimationGraphNode& node, const AnimationGraphLink& link, optional<LoopMode> loopWhenUnspecified );
-        /** @brief 노드로 넘어갑니다. 크로스페이드에서 @p blendSeconds 가 음수면 기본값입니다. inertialization 이면 @p blendSeconds 는 반감기입니다. */
-        bool enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, float32 blendSeconds );
+        /** @brief 노드로 넘어갑니다. 크로스페이드에서 @p blendSeconds 가 비면 기본값입니다. inertialization 이면 @p blendSeconds 는 반감기입니다. */
+        bool enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, optional<Duration> blendSeconds );
         /** @brief 이름으로 재생할 것을 찾아 재생(크로스페이드 또는 inertialization)합니다. */
-        bool startPlayable( const hashed_string& name, LoopMode loopMode, AnimationBlendMode blendMode, float32 blendSeconds );
+        bool startPlayable( const hashed_string& name, LoopMode loopMode, AnimationBlendMode blendMode, Duration blendSeconds );
 
     private:
         AnimationPlayer                 _player;
@@ -98,6 +98,6 @@ namespace sw
         const AnimationGraphAsset*      _pGraph;
         const IAnimationPlayableSource* _pSource;
         uint32                          _currentNodeID;
-        float32                         _defaultBlendSeconds;
+        Duration                        _defaultBlendSeconds;
     };
 } // namespace sw

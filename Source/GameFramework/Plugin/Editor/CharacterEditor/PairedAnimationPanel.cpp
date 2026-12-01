@@ -253,7 +253,7 @@ namespace sw::editor
                     _model.endContinuousEdit();
                 ImGui::SameLine();
             }
-            float32 arrBlend[2] = { role._enterBlendSeconds, role._exitBlendSeconds };
+            float32 arrBlend[2] = { static_cast<float32>( role._enterBlendSeconds.toSeconds() ), static_cast<float32>( role._exitBlendSeconds.toSeconds() ) };
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "EnterExitBlendS" ) );
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, 0.01f, 0.0f, 5.0f, "%.3f" ) )

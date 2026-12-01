@@ -43,6 +43,6 @@ SW_TEST_CASE( ExecFunctionCommandTest, FalseReturnFailsTheCommand )
     SW_REQUIRE_NOT_NULL( pObject->addComponent<SkeletalAnimatorComponent>() );
     SW_EXPECT_LOG( "SkeletalAnimator.AnimationClipNotFound" );
     string reply;
-    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "play", { "NoSuchClip" }, reply ) ); // loop · blendSeconds 는 기본 인자다
+    SW_EXPECT_FALSE( ExecFunctionCommand::run( *pObject, "play", { "NoSuchClip" }, reply ) ); // loop 는 기본 인자다
     SW_EXPECT_TRUE( reply.find( "SkeletalAnimatorComponent.play" ) != string::npos );
 }

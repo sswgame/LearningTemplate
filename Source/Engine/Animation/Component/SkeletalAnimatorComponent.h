@@ -196,11 +196,15 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
         /**
-         * @brief 상태(또는 그래프 밖 클립)를 재생합니다. @p blendSeconds 가 음수면 `_blendSeconds` 입니다. 클립을 찾았으면 true 입니다.
-         * @details 시작 때 요청한 클립을 아직 읽는 중이면(`isWaitingForAnimationAssets`) 재생을 미루고 true 를 반환한다 — 다 읽히면 그때 재생하고, 클립이 없으면 그때 오류를 남긴다.
+         * @brief 상태(또는 그래프 밖 클립)를 기본 섞기 길이(`_blendSeconds`)로 재생합니다. 클립을 찾았으면 true 입니다(`crossfade` 와 같다).
          */
         FUNCTION( Category = "Playback", Exec )
-        bool play( const hashed_string& stateName, LoopMode loopMode = LoopMode::Loop, float32 blendSeconds = -1.0f );
+        bool play( const hashed_string& stateName, LoopMode loopMode = LoopMode::Loop );
+        /**
+         * @brief 상태(또는 그래프 밖 클립)로 @p blendSeconds 동안 섞으며 넘어갑니다. 0 이면 바로 바꿉니다. 클립을 찾았으면 true 입니다(유니티 `Animator.CrossFade` 자리).
+         * @details 시작 때 요청한 클립을 아직 읽는 중이면(`isWaitingForAnimationAssets`) 재생을 미루고 true 를 반환한다 — 다 읽히면 그때 재생하고, 클립이 없으면 그때 오류를 남긴다.
+         */
+        bool crossfade( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds );
         FUNCTION( Category = "Playback", DisplayName = "Stop", CallInEditor )
         void stop();
         /** @brief 애니메이션 셋(교체표)을 바꿉니다. 재생 중이던 상태 · 위상과 코드 레이어는 새 셋의 같은 이름 클립으로 잇습니다. 새 셋에 그 이름이 없으면 오류를 남깁니다. */
@@ -607,10 +611,10 @@ namespace sw
         };
 
         SW_TRANSIENT unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
-        SW_TRANSIENT vector<ClipLoad> _listClipLoad;         ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
-        SW_TRANSIENT hashed_string    _deferredPlayState;    ///< 클립을 기다리는 동안 미룬 `play` 의 상태
-        SW_TRANSIENT float32          _deferredPlayBlend;    ///< 미룬 `play` 의 섞기 시간
-        SW_TRANSIENT LoopMode         _deferredPlayLoopMode; ///< 미룬 `play` 의 반복 방식
+        SW_TRANSIENT vector<ClipLoad> _listClipLoad;             ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
+        SW_TRANSIENT hashed_string    _deferredPlayState;        ///< 클립을 기다리는 동안 미룬 `play` 의 상태
+        SW_TRANSIENT Duration         _deferredPlayBlendSeconds; ///< 미룬 `play` 의 섞기 길이
+        SW_TRANSIENT LoopMode         _deferredPlayLoopMode;     ///< 미룬 `play` 의 반복 방식
         SW_TRANSIENT unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
         SW_TRANSIENT AssetReloadWatch<AnimationClip> _clipReload; ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
         const Skeleton*                              _pTrackMapSkeleton;
