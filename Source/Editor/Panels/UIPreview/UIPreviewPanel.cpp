@@ -105,8 +105,10 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 문서를 읽었고(기반) 미리보기 트리가 문서 값 그대로일 때만(모델) 저장합니다. */
         [[nodiscard]] bool canSaveDocument() const override;
-        /** @brief 받아들인 문서(없으면 처음 문서)를 미리볼 문서로 정하고 미리보기를 닫습니다 — 다음 그리기의 `syncPreview` 가 디스크에서 다시 짓는다. 고친 값은 버린다. */
+        /** @brief 미리보기를 닫습니다. 다음 그리기의 `syncPreview` 가 열린 경로(이 읽기 뒤의 @p path)를 디스크에서 다시 짓는다. 고친 값은 버린다. */
         ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 처음 여는 문서입니다(`UIPreviewViewModel::getDefaultDocument`). */
+        string getDefaultDocumentPath() const override;
         /** @brief 문서 기반의 구간에 더해, 활성 위젯이 풀렸으면 모델이 쥔 프로퍼티 편집 구간을 되돌리기 항목 하나로 맺습니다(감사 P0-1). */
         void flushDocumentInteraction() override;
 
@@ -398,8 +400,8 @@ namespace sw::editor
                          &UIPreviewPanelInternal::readLanguageIndex, Simulation );
 
     UIPreviewPanel::UIPreviewPanel()
-        : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, true )   // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
-        , _model{ UIPreviewViewModel::getDefaultDocument(), getDocumentCommandStack() } // 기반이 먼저 섰다 — 문서의 스택이 있다
+        : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, true ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
+        , _model{ getDocumentCommandStack() }                                         // 기반이 먼저 섰다 — 문서의 스택이 있다
         , _grid{}
         , _paletteFilter{}
         , _listTreeRow{}
@@ -466,11 +468,16 @@ namespace sw::editor
         return _model.saveDocument( writer );
     }
 
-    ToolAssetLoadResult UIPreviewPanel::loadDocument( string_view path )
+    ToolAssetLoadResult UIPreviewPanel::loadDocument( string_view /*path*/ )
     {
         // 짓기는 다음 그리기의 `syncPreview` 가 한다 — 짓지 못하면 미리보기가 오류를 보이고 저장은 모델이 막는다(`UIPreviewViewModel::canSaveDocument`).
-        _model.openDocument( path );
+        _model.openDocument();
         return ToolAssetLoadResult::Loaded;
+    }
+
+    string UIPreviewPanel::getDefaultDocumentPath() const
+    {
+        return UIPreviewViewModel::getDefaultDocument().get();
     }
 
     void UIPreviewPanel::onPropertyEdited( const PropertyInfo& prop )
@@ -510,17 +517,8 @@ namespace sw::editor
 
     void UIPreviewPanel::drawToolbar( const UIThemeSubsystem& themes )
     {
-        EditableAssetPath& documentPath = _model.getDocumentPath();
-        const string       openPath     = documentPath.get();
-        if ( EditorWidgets::drawEditableAssetPath( "##uipreviewdoc", documentPath, 320.0f * EditorThemeUtil::getDPIScale() ) )
-        {
-            // 칸의 경로는 문서 열기(포커스)로 넘기고, 받아들여 읽을 때(`loadDocument`) 미리볼 문서가 된다 — 미저장 확인에서 취소하면 칸이 열린 문서로 남는다.
-            const string chosenPath = documentPath.get();
-            (void)documentPath.commit( openPath );
-            requestOpenDocument( chosenPath );
-        }
-        EditorSelfTestMarks::record( "uipreview.path" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "DocumentPathTip" ) );
+        // 문서 고르기는 문서 패널의 열기 줄이다. 고른 문서는 포커스로 넘어가 미저장 확인을 거친 뒤 읽히고, 열린 경로는 기반 하나가 든다.
+        drawDocumentOpenBar( "uipreview" );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "uipreview", SW_LOCKEY( "EditorUIPreview", "ReloadTip" ) );
         const bool bCanSave = canSaveDocument() && isDocumentDirty();
         {
@@ -1228,7 +1226,7 @@ namespace sw::editor
         }
         drawToolbar( UIPreviewViewModel::getThemeController() );
         UIOffscreenScreensSubsystem& offscreen = UIPreviewViewModel::getOffscreenScreens();
-        _model.syncPreview( offscreen ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
+        _model.syncPreview( offscreen, getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
         _model.syncLanguage( offscreen );
         syncTexture();
         UIScreen* pScreen = _model.findPreviewScreen();

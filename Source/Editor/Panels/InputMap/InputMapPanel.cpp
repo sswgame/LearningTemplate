@@ -117,17 +117,8 @@ namespace sw::editor
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "InputMap" ) );
         ImGui::SameLine();
-        EditableAssetPath& mapPath  = _document.editInputMapPath();
-        const string       openPath = mapPath.get();
-        if ( EditorWidgets::drawEditableAssetPath( "##InputMapPath", mapPath, 260.0f ) )
-        {
-            // 확정 경로는 열린 문서를 따른다 — 칸의 경로는 문서 열기(포커스)로 넘기고, 받아들여 읽을 때(`loadDocument`) 확정 경로가 된다.
-            // 칸에서 바로 확정하면 미저장 확인에서 취소했을 때 옛 문서가 새 경로로 저장된다.
-            const string chosenPath = mapPath.get();
-            (void)mapPath.commit( openPath );
-            requestOpenDocument( chosenPath );
-        }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "MapPathTip" ) );
+        // 맵 고르기는 문서 패널의 열기 줄이다. 고른 맵은 포커스로 넘어가 미저장 확인을 거친 뒤 읽히고, 열린 경로는 기반 하나가 든다.
+        drawDocumentOpenBar( "inputMap" );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "inputMap", SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "inputMap", SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) );
@@ -167,7 +158,7 @@ namespace sw::editor
     void InputMapPanel::drawBundleFiles()
     {
         const InputMap& inputMap = _document.getInputMap();
-        if ( _document.isBundlePath() == false || inputMap.getSourceCount() == 0 )
+        if ( InputMapViewModel::isBundlePath( getLoadedAssetPath() ) == false || inputMap.getSourceCount() == 0 )
             return;
         const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
         const bool                bOpen      = openHeader.isOpen();
@@ -231,7 +222,7 @@ namespace sw::editor
         const hashed_string action( selectedAction.c_str() );
         ImGui::SeparatorText( selectedAction.c_str() );
         // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 파일을 고치면 다른 게임도 바뀐다.
-        if ( _document.isBundlePath() )
+        if ( InputMapViewModel::isBundlePath( getLoadedAssetPath() ) )
         {
             const string sourceText = _document.describeActionSource( action );
             ImGui::TextDisabled( "%s", sourceText.c_str() );
@@ -977,29 +968,26 @@ namespace sw::editor
 
     ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
     {
-        const string assetPath{ path };
-        const string previousPath{ _document.editInputMapPath().c_str() };
-        if ( assetPath.empty() == false )
-            (void)_document.editInputMapPath().commit( assetPath ); // 같은 경로면 false — 확정 경로는 이미 그것이다
-        if ( _document.reload() )
-            return ToolAssetLoadResult::Loaded;
-        // 실패는 문서가 알리고 편집 중인 바인딩은 그대로다. 경로도 앞 문서로 돌려 바인딩과 맞춘다 — 저장은 기반이 막는다.
-        (void)_document.editInputMapPath().commit( previousPath );
-        return ToolAssetLoadResult::Malformed;
+        return _document.loadDocument( path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
+    }
+
+    string InputMapPanel::getDefaultDocumentPath() const
+    {
+        return InputMapViewModel::getDefaultDocument();
     }
 
     string InputMapPanel::captureDocumentText() const
     {
-        return _document.captureText();
+        return _document.captureText( getLoadedAssetPath() );
     }
 
     void InputMapPanel::applyDocumentText( string_view text )
     {
-        (void)_document.applyText( text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
+        (void)_document.applyText( getLoadedAssetPath(), text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
     }
 
     bool InputMapPanel::saveDocument( AssetWriter& writer )
     {
-        return _document.saveDocument( writer );
+        return _document.saveDocument( writer, getLoadedAssetPath() );
     }
 } // namespace sw::editor

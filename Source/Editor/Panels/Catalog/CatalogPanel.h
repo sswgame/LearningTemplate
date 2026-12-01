@@ -55,7 +55,7 @@ namespace sw::editor
     protected:
         /** @brief 카탈로그 종류 하나에 맞는 파일만 받습니다(목록에 서는 파일과 같은 규칙 — 종류가 겹치는 파일은 스키마 테스트가 잡는다). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 받아들인 문서 경로의 글을 읽어 세션을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
+        /** @brief 기반이 고른 경로 @p path 의 글을 세션에 읽습니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 라 저장이 막히고 앞 파일이 그대로다. */
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
         void onPanelOpened() override;
@@ -63,6 +63,8 @@ namespace sw::editor
         void syncDocumentDirty() override;
 
     private:
+        /** @brief 파일을 열었으면 true 입니다(문서 패널의 열린 경로가 있다). */
+        bool               hasFile() const;
         void               pollIndexJob();
         void               rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );
         void               drawFileList();

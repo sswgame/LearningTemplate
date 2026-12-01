@@ -41,10 +41,10 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheBundle )
 {
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
-    SW_EXPECT_FALSE( document.isBundlePath() );
-    SW_REQUIRE_TRUE( document.editInputMapPath().commit( "game/playground/input/bundletest/data/gamesettings.xml" ) );
-    SW_EXPECT_TRUE( document.isBundlePath() );
-    SW_REQUIRE_TRUE( document.reload() );
+    const string_view             bundlePath = "game/playground/input/bundletest/data/gamesettings.xml";
+    SW_EXPECT_FALSE( InputMapViewModel::isBundlePath( "engine/input/default.input.xml" ) );
+    SW_EXPECT_TRUE( InputMapViewModel::isBundlePath( bundlePath ) );
+    SW_REQUIRE_TRUE( document.loadDocument( bundlePath ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( uint32{ 3 }, document.getInputMap().getSourceCount() );
     SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
@@ -385,19 +385,17 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 {
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    (void)document.editInputMapPath().commit( "engine/input/default.input.xml" ); // 기본 맵이 이미 그 경로면 false(바뀐 것이 없다) — 확정 경로를 본다
-    SW_REQUIRE_EQUAL( string( "engine/input/default.input.xml" ), document.editInputMapPath().get() );
-    SW_REQUIRE_TRUE( document.reload() );
-    const string before = document.captureText();
+    const string_view             path = "engine/input/default.input.xml";
+    SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
+    const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
 
     SW_REQUIRE_TRUE( document.createAction( "UndoProbe", InputActionValueType::Boolean ) );
     SW_EXPECT_EQUAL( recorder._count, 1u );
 
-    SW_REQUIRE_TRUE( document.applyText( before ) );
+    SW_REQUIRE_TRUE( document.applyText( path, before ) );
     SW_EXPECT_FALSE( document.getInputMap().hasAction( hashed_string( "UndoProbe" ) ) );
-    SW_EXPECT_TRUE( document.captureText() == before ); // 저장한 글로 돌아왔다(미저장 판정은 문서 패널이 글로 한다)
-    SW_EXPECT_TRUE( document.captureText() == before );
+    SW_EXPECT_TRUE( document.captureText( path ) == before ); // 저장한 글로 돌아왔다(미저장 판정은 문서 패널이 글로 한다)
 }
 
 /** @brief [InputMapViewModelTest] 묶음도 되돌리기 글이 파일마다 몫을 담아 돌아온다 — 되돌린 뒤 액션은 원래 파일로 간다 */
@@ -405,16 +403,16 @@ SW_TEST_CASE( InputMapViewModelTest, BundleUndoTextRoundTrips )
 {
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    SW_REQUIRE_TRUE( document.editInputMapPath().commit( "game/playground/input/bundletest/data/gamesettings.xml" ) );
-    SW_REQUIRE_TRUE( document.reload() );
-    const string before = document.captureText();
+    const string_view             path = "game/playground/input/bundletest/data/gamesettings.xml";
+    SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
+    const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
 
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
-    SW_REQUIRE_TRUE( document.applyText( before ) );
+    SW_REQUIRE_TRUE( document.applyText( path, before ) );
     SW_EXPECT_EQUAL( uint32{ 3 }, document.getInputMap().getSourceCount() );
     SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
-    SW_EXPECT_TRUE( document.captureText() == before );
+    SW_EXPECT_TRUE( document.captureText( path ) == before );
 }
 
 /** @brief [InputMapViewModelTest] 깨진 묶음 글(바이트 수가 글보다 길다 · 빈 글)은 나누지 않는다 */

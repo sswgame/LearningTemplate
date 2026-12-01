@@ -39,12 +39,11 @@ namespace sw::editor
 
     InputMapViewModel::InputMapViewModel( const DocumentEditRecorder& recorder )
         : _pRecorder{ &recorder }
-        , _inputMap{}
+        , _pInputMap{ std::make_unique<InputMap>() }
         , _pReplay{ std::make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _listConflict{}
-        , _inputMapPath{ getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap } // 처음 여는 맵은 디버그 키 맵이다 — 경로의 원본은 enginedefaultassets.xml
-        , _replayFilePath{ getEditorToolDefaults()._inputReplayFile }                  // 처음 가리키는 파일 — 원본은 editortooldefaults.json
+        , _replayFilePath{ getEditorToolDefaults()._inputReplayFile } // 처음 가리키는 파일 — 원본은 editortooldefaults.json
         , _selectedAction{ "" }
         , _plot{}
         , _recordedBeginFrameCount{ 0 }
@@ -84,9 +83,9 @@ namespace sw::editor
     void InputMapViewModel::update( float32 deltaTime )
     {
         InputSubsystem& input = getInputManager();
-        if ( _inputMap.getInputManager() != &input )
-            _inputMap.setInputManager( &input );
-        _inputMap.update( deltaTime );
+        if ( _pInputMap->getInputManager() != &input )
+            _pInputMap->setInputManager( &input );
+        _pInputMap->update( deltaTime );
 
         if ( _bPlotPaused == SW_FALSE )
             sampleInput( input );
@@ -143,82 +142,89 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, kMapSuffix, TextCase::IgnoreCase ) || InputMapBundle::isSettingsFile( assetPath );
     }
 
-    bool InputMapViewModel::reload()
+    string InputMapViewModel::getDefaultDocument()
     {
-        // 읽지 못하면 편집 중인 바인딩을 그대로 둔다("다시 읽었다" 고 표시하지 않는다 — 미저장은 문서 패널이 든다).
-        // 묶음은 읽기 실패가 맵을 비우므로(`InputMap::loadBundle`) 맵에 넣기 전에 묶음만 먼저 검사한다.
-        const AssetID assetID{ _inputMapPath.c_str() };
-        const bool    bBundle = isBundlePath();
-        if ( bBundle && InputMapBundle::validateSettings( assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotReloadInputMap", "Could not reload InputMap from %# - keeping the edited bindings", _inputMapPath.c_str() );
-            return false;
-        }
-        const bool bLoaded = bBundle ? InputMapBundle::loadFromSettings( _inputMap, assetID ) : _inputMap.loadFromAsset( assetID );
-        if ( bLoaded == false )
-        {
-            SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotReloadInputMap", "Could not reload InputMap from %# - keeping the edited bindings", _inputMapPath.c_str() );
-            return false;
-        }
-        SW_LOG_INFO_ID( "InputMapViewModel.ReloadedInputMap", "Reloaded InputMap from %#", _inputMapPath.c_str() );
-        cancelKeyCapture();
-        // 새 맵에 없는 액션을 든 채면 오른쪽 칸이 없는 액션의 "바인딩 없음" 을 보여 준다.
-        if ( _inputMap.hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
-            _selectedAction.clear();
-        return true;
+        return getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 enginedefaultassets.xml
     }
 
-    bool InputMapViewModel::saveDocument( AssetWriter& writer )
+    ToolAssetLoadResult InputMapViewModel::readDocument( string_view path, std::unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
     {
-        // 패널은 에셋의 기본 바인딩(`<InputMap>`)을 편집한다. 다시 읽기(`reload`)와 같은 형식, 같은 위치에 쓴다.
-        // 플레이어 리매핑은 UserSettings 의 `keyBinding` 설정이 사용자 파일에 보관한다.
-        if ( isBundlePath() )
+        const string  pathText{ path };
+        const AssetID assetID{ pathText };
+        outStaged          = std::make_unique<InputMap>();
+        const bool bLoaded = isBundlePath( path ) ? InputMapBundle::validateSettings( assetID ) && InputMapBundle::loadFromSettings( *outStaged, assetID )
+                                                  : outStaged->loadFromAsset( assetID );
+        if ( bLoaded == false )
         {
-            if ( saveBundle( writer ) == false )
+            SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotReloadInputMap", "Could not reload InputMap from %# - keeping the edited bindings", pathText.c_str() );
+            return ToolAssetLoadResult::Malformed;
+        }
+        SW_LOG_INFO_ID( "InputMapViewModel.ReloadedInputMap", "Reloaded InputMap from %#", pathText.c_str() );
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void InputMapViewModel::applyDocument( string_view /*path*/, std::unique_ptr<InputMap>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _pInputMap = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
+        cancelKeyCapture();
+        // 새 맵에 없는 액션을 든 채면 오른쪽 칸이 없는 액션의 "바인딩 없음" 을 보여 준다.
+        if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
+            _selectedAction.clear();
+    }
+
+    bool InputMapViewModel::saveDocument( AssetWriter& writer, string_view path )
+    {
+        // 패널은 에셋의 기본 바인딩(`<InputMap>`)을 편집한다. 읽기(`loadDocument`)와 같은 형식, 같은 위치에 쓴다.
+        // 플레이어 리매핑은 UserSettings 의 `keyBinding` 설정이 사용자 파일에 보관한다.
+        const string pathText{ path };
+        if ( isBundlePath( path ) )
+        {
+            if ( saveBundle( writer, path ) == false )
             {
-                SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", _inputMapPath.c_str() );
+                SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
                 return false;
             }
             return true;
         }
-        const optional<DiskPath> inputMapFile = editor::getSubsystem<AssetPaths>().toDiskPath( _inputMapPath.get() );
+        const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
         const AssetWriteResult   saved        = inputMapFile.has_value() ? writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
-                 { return _inputMap.saveToAsset( writable ); } )
+                 { return _pInputMap->saveToAsset( writable ); } )
                                                                          : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
         if ( saved == AssetWriteResult::Failed )
         {
-            SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", _inputMapPath.c_str() );
+            SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
             return false;
         }
-        SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", _inputMapPath.c_str() );
+        SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", pathText.c_str() );
         return true;
     }
 
-    bool InputMapViewModel::isBundlePath() const
+    bool InputMapViewModel::isBundlePath( string_view path )
     {
-        return InputMapBundle::isSettingsFile( string_view{ _inputMapPath.c_str() } );
+        return InputMapBundle::isSettingsFile( path );
     }
 
-    bool InputMapViewModel::saveBundle( AssetWriter& writer ) const
+    bool InputMapViewModel::saveBundle( AssetWriter& writer, string_view path ) const
     {
         // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 다른 게임과 함께 쓰는 공통 파일의 주석과 차례를 지키고, 함께 쓰는 파일을 말없이 바꾸지 않는다.
         vector<AssetID> listAsset;
         InputMap        onDisk;
-        const bool      bHasDisk = InputMapBundle::collectAssets( AssetID{ _inputMapPath.get() }, listAsset ) && onDisk.loadBundle( listAsset ) && onDisk.getSourceCount() == _inputMap.getSourceCount();
-        for ( uint32 sourceIndex = 0; sourceIndex < _inputMap.getSourceCount(); ++sourceIndex )
+        const InputMap& inputMap = *_pInputMap;
+        const bool      bHasDisk = InputMapBundle::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadBundle( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string editedText;
             string diskText;
-            if ( _inputMap.writeSourceText( sourceIndex, editedText ) == false )
+            if ( _pInputMap->writeSourceText( sourceIndex, editedText ) == false )
                 return false;
             if ( bHasDisk && onDisk.writeSourceText( sourceIndex, diskText ) && editedText == diskText )
                 continue;
-            const string&            assetPath = _inputMap.getSourceAssetPath( sourceIndex );
+            const string&            assetPath = _pInputMap->getSourceAssetPath( sourceIndex );
             const optional<DiskPath> filePath  = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
             const bool               bSaved    = filePath.has_value() && writer.save( *filePath, [this, sourceIndex]( const AbsolutePath& writable )
-                             { return _inputMap.saveSourceToAsset( sourceIndex, writable ); } ) == AssetWriteResult::Written;
+                             { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } ) == AssetWriteResult::Written;
             if ( bSaved == false )
                 return false;
             SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", assetPath.c_str() );
@@ -228,10 +234,10 @@ namespace sw::editor
 
     string InputMapViewModel::describeActionSource( const hashed_string& action ) const
     {
-        const optional<uint32> sourceIndex = _inputMap.findActionSourceIndex( action );
-        if ( sourceIndex.has_value() == false || _inputMap.getSourceCount() == 0 )
+        const optional<uint32> sourceIndex = _pInputMap->findActionSourceIndex( action );
+        if ( sourceIndex.has_value() == false || _pInputMap->getSourceCount() == 0 )
             return {};
-        return _inputMap.getSourceAssetPath( *sourceIndex );
+        return _pInputMap->getSourceAssetPath( *sourceIndex );
     }
 
     bool InputMapViewModel::recordEdit( bool bChanged )
@@ -244,22 +250,22 @@ namespace sw::editor
 
     void InputMapViewModel::resetAllBindingsToDefault()
     {
-        _inputMap.resetAllBindingsToDefault();
+        _pInputMap->resetAllBindingsToDefault();
         (void)recordEdit( true );
     }
 
-    string InputMapViewModel::captureText() const
+    string InputMapViewModel::captureText( string_view path ) const
     {
         string text;
-        if ( isBundlePath() == false )
-            return _inputMap.saveToXMLText( text ) ? text : string{};
+        if ( isBundlePath( path ) == false )
+            return _pInputMap->saveToXMLText( text ) ? text : string{};
         // 묶음은 파일마다 몫을 이어 쓴다 — 파일마다 "에셋 id \n 바이트 수 \n 글". 저장(`saveBundle`)과 같은 글이라 되돌린 뒤 저장도 같은 파일로 간다.
-        for ( uint32 sourceIndex = 0; sourceIndex < _inputMap.getSourceCount(); ++sourceIndex )
+        for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string sourceText;
-            if ( _inputMap.writeSourceText( sourceIndex, sourceText ) == false )
+            if ( _pInputMap->writeSourceText( sourceIndex, sourceText ) == false )
                 return {};
-            text += _inputMap.getSourceAssetPath( sourceIndex );
+            text += _pInputMap->getSourceAssetPath( sourceIndex );
             text += '\n';
             StringUtil::appendNumber( text, static_cast<uint64>( sourceText.size() ) );
             text += '\n';
@@ -285,40 +291,40 @@ namespace sw::editor
         return outListSource.empty() == false;
     }
 
-    bool InputMapViewModel::applyText( string_view text )
+    bool InputMapViewModel::applyText( string_view path, string_view text )
     {
         bool bLoaded = false;
-        if ( isBundlePath() )
+        if ( isBundlePath( path ) )
         {
             vector<InputMapSourceText> listSource;
-            bLoaded = parseBundleText( text, listSource ) && _inputMap.loadBundleTexts( listSource );
+            bLoaded = parseBundleText( text, listSource ) && _pInputMap->loadBundleTexts( listSource );
         }
         else
         {
-            bLoaded = _inputMap.loadFromDetachedText( text, _inputMapPath.c_str() );
+            bLoaded = _pInputMap->loadFromDetachedText( text, string{ path }.c_str() );
         }
         if ( bLoaded == false )
         {
             // 스스로 만든 글이라 드물다 — 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다(편집은 잃는다, 이유는 읽기가 남겼다).
-            (void)reload();
+            (void)loadDocument( path );
             return false;
         }
         cancelKeyCapture();
-        if ( _inputMap.hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
+        if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
             _selectedAction.clear();
         return true;
     }
 
     bool InputMapViewModel::resetActionToDefault( const hashed_string& action )
     {
-        return recordEdit( _inputMap.resetActionToDefault( action ) );
+        return recordEdit( _pInputMap->resetActionToDefault( action ) );
     }
 
     bool InputMapViewModel::setLayerEnabled( const hashed_string& layer, bool bEnabled )
     {
-        if ( _inputMap.hasLayer( layer ) == false || _inputMap.isLayerEnabled( layer ) == bEnabled )
+        if ( _pInputMap->hasLayer( layer ) == false || _pInputMap->isLayerEnabled( layer ) == bEnabled )
             return false;
-        _inputMap.setLayerEnabled( layer, bEnabled );
+        _pInputMap->setLayerEnabled( layer, bEnabled );
         return recordEdit( true );
     }
 
@@ -329,43 +335,43 @@ namespace sw::editor
 
     bool InputMapViewModel::canEditTriggerProperties( const hashed_string& action, uint32 bindIndex ) const
     {
-        const ActionBinding* pBinding = _inputMap.getBinding( action, bindIndex );
+        const ActionBinding* pBinding = _pInputMap->getBinding( action, bindIndex );
         return pBinding != nullptr && canSaveTriggerProperties( pBinding->_kind );
     }
 
     bool InputMapViewModel::setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger )
     {
-        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _inputMap.setBindingTrigger( action, bindIndex, trigger ) );
+        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTrigger( action, bindIndex, trigger ) );
     }
 
     bool InputMapViewModel::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds )
     {
-        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _inputMap.setBindingTriggerTime( action, bindIndex, seconds ) );
+        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTriggerTime( action, bindIndex, seconds ) );
     }
 
     bool InputMapViewModel::setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate )
     {
-        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _inputMap.setBindingNegate( action, bindIndex, bNegate ) );
+        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingNegate( action, bindIndex, bNegate ) );
     }
 
     bool InputMapViewModel::setBindingTapCount( const hashed_string& action, uint32 bindIndex, uint8 tapCount )
     {
-        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _inputMap.setBindingTapCount( action, bindIndex, tapCount ) );
+        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTapCount( action, bindIndex, tapCount ) );
     }
 
     bool InputMapViewModel::setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer )
     {
-        return recordEdit( _inputMap.setBindingLayer( action, bindIndex, layer ) );
+        return recordEdit( _pInputMap->setBindingLayer( action, bindIndex, layer ) );
     }
 
     bool InputMapViewModel::removeBinding( const hashed_string& action, uint32 bindIndex )
     {
-        return recordEdit( _inputMap.removeBinding( action, bindIndex ) );
+        return recordEdit( _pInputMap->removeBinding( action, bindIndex ) );
     }
 
     bool InputMapViewModel::canCreateAction( string_view name ) const
     {
-        return name.empty() == false && _inputMap.hasAction( hashed_string( string( name ).c_str() ) ) == false;
+        return name.empty() == false && _pInputMap->hasAction( hashed_string( string( name ).c_str() ) ) == false;
     }
 
     bool InputMapViewModel::createAction( string_view name, InputActionValueType valueType )
@@ -373,14 +379,14 @@ namespace sw::editor
         // 있는 이름을 다시 만들면 엔진은 그 액션을 돌려준다. 그대로 두면 아무것도 만들지 않고 "만들었다" 고 입력칸을 비운다.
         if ( canCreateAction( name ) == false )
             return false;
-        _inputMap.createAction( sw::hashed_string( string( name ).c_str() ), valueType );
+        _pInputMap->createAction( sw::hashed_string( string( name ).c_str() ), valueType );
         _selectedAction = name; // 만들자마자 바인딩을 더할 수 있게 고른다
         return recordEdit( true );
     }
 
     bool InputMapViewModel::deleteAction( const hashed_string& action )
     {
-        if ( _inputMap.removeAction( action ) == false )
+        if ( _pInputMap->removeAction( action ) == false )
             return false;
         if ( _selectedAction == action.view() )
             _selectedAction.clear();
@@ -389,14 +395,14 @@ namespace sw::editor
 
     bool InputMapViewModel::canCreateLayer( string_view name ) const
     {
-        return name.empty() == false && _inputMap.hasLayer( hashed_string( string( name ).c_str() ) ) == false;
+        return name.empty() == false && _pInputMap->hasLayer( hashed_string( string( name ).c_str() ) ) == false;
     }
 
     bool InputMapViewModel::createLayer( string_view name, int32 priority )
     {
         if ( canCreateLayer( name ) == false )
             return false;
-        _inputMap.registerLayer( hashed_string( string( name ).c_str() ), priority );
+        _pInputMap->registerLayer( hashed_string( string( name ).c_str() ), priority );
         return recordEdit( true );
     }
 
@@ -404,25 +410,25 @@ namespace sw::editor
     {
         // 호출한 쪽이 멤버 버퍼를 다시 쓴다. 키 표기로도 찾는다 — "Space 에 뭐가 묶였나" 를 묻는 일이 많다(Godot 입력 맵의 이벤트 검색).
         outListVisibleAction.clear();
-        for ( const hashed_string& action : _inputMap.getActionNames() )
+        for ( const hashed_string& action : _pInputMap->getActionNames() )
         {
-            if ( filter.isActive() == false || filter.matchesAny( { action.view(), string_view{ InputGlyphResolver::findActionGlyph( _inputMap, action ) } } ) )
+            if ( filter.isActive() == false || filter.matchesAny( { action.view(), string_view{ InputGlyphResolver::findActionGlyph( *_pInputMap, action ) } } ) )
                 outListVisibleAction.push_back( action );
         }
     }
 
     const utf8* InputMapViewModel::describeActionState( const hashed_string& action ) const
     {
-        if ( _inputMap.wasActionTriggered( action ) )
+        if ( _pInputMap->wasActionTriggered( action ) )
             return "triggered";
-        if ( _inputMap.isActionDown( action ) )
+        if ( _pInputMap->isActionDown( action ) )
             return "down";
-        return _inputMap.getActionPhase( action ) != ActionPhase::None ? "ongoing" : "idle";
+        return _pInputMap->getActionPhase( action ) != ActionPhase::None ? "ongoing" : "idle";
     }
 
     string InputMapViewModel::describeBinding( const hashed_string& action, uint32 bindIndex ) const
     {
-        const ActionBinding* pBinding = _inputMap.getBinding( action, bindIndex );
+        const ActionBinding* pBinding = _pInputMap->getBinding( action, bindIndex );
         if ( pBinding == nullptr )
             return string{};
         // 슬롯 하나만 보이면 Ctrl+S 가 S 로 읽혀, 다른 액션의 S 와 부딪히는 것처럼 보인다.
@@ -454,7 +460,7 @@ namespace sw::editor
 
     void InputMapViewModel::beginNewBindingCapture()
     {
-        if ( _inputMap.hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
+        if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
             return;
         beginKeyCapture( 0 );
         _bCaptureNewBinding = SW_TRUE;
@@ -491,35 +497,35 @@ namespace sw::editor
 
     bool InputMapViewModel::bindCapturedKey( const hashed_string& action, Key key, uint8 modifierMask, uint32& outBindIndex )
     {
-        const uint32        countBefore = _inputMap.getBindingCount( action );
+        const uint32        countBefore = _pInputMap->getBindingCount( action );
         const hashed_string layer       = findNewBindingLayer( action );
         if ( modifierMask == ModifierKey::None )
-            _inputMap.bind( action, key, ActionTrigger::Pressed, layer );
+            _pInputMap->bind( action, key, ActionTrigger::Pressed, layer );
         else
-            _inputMap.bindShortcut( action, key, modifierMask, ActionTrigger::Pressed, layer );
+            _pInputMap->bindShortcut( action, key, modifierMask, ActionTrigger::Pressed, layer );
         outBindIndex = countBefore;
-        return _inputMap.getBindingCount( action ) > countBefore; // 키가 없으면 엔진이 묶지 않는다
+        return _pInputMap->getBindingCount( action ) > countBefore; // 키가 없으면 엔진이 묶지 않는다
     }
 
     bool InputMapViewModel::rebindCapturedKey( const hashed_string& action, uint32 bindIndex, Key key, uint8 modifierMask )
     {
-        const ActionBinding* pBinding = _inputMap.getBinding( action, bindIndex );
+        const ActionBinding* pBinding = _pInputMap->getBinding( action, bindIndex );
         if ( pBinding == nullptr )
             return false;
         const bool bKeyOrShortcut = pBinding->_kind == BindingKind::SingleSlot || pBinding->_kind == BindingKind::Shortcut;
         const bool bKeyboardSlot  = pBinding->_arrSlot[0]._deviceKind == InputDeviceKind::Keyboard;
         if ( bKeyOrShortcut && bKeyboardSlot )
-            return _inputMap.rebindKeyShortcut( action, bindIndex, key, modifierMask );
+            return _pInputMap->rebindKeyShortcut( action, bindIndex, key, modifierMask );
         // 패드 · 마우스 단일 바인딩은 먼저 키보드 슬롯으로 바꾼 뒤 수식 키를 얹는다. Chord 의 방아쇠와 키 하나로 못 바꾸는 종류는 엔진의 규칙(`rebindKey`)을 따른다.
-        if ( _inputMap.rebindKey( action, key, bindIndex ) == false )
+        if ( _pInputMap->rebindKey( action, key, bindIndex ) == false )
             return false;
-        return modifierMask == ModifierKey::None || bKeyOrShortcut == false || _inputMap.rebindKeyShortcut( action, bindIndex, key, modifierMask );
+        return modifierMask == ModifierKey::None || bKeyOrShortcut == false || _pInputMap->rebindKeyShortcut( action, bindIndex, key, modifierMask );
     }
 
     hashed_string InputMapViewModel::findNewBindingLayer( const hashed_string& action ) const
     {
-        const uint32 bindingCount = _inputMap.getBindingCount( action );
-        return bindingCount > 0 ? _inputMap.findBindingLayer( action, bindingCount - 1 ) : _inputMap.getDefaultLayerName();
+        const uint32 bindingCount = _pInputMap->getBindingCount( action );
+        return bindingCount > 0 ? _pInputMap->findBindingLayer( action, bindingCount - 1 ) : _pInputMap->getDefaultLayerName();
     }
 
     bool InputMapViewModel::recordCapturedBinding( const hashed_string& action, uint32 bindIndex )
@@ -551,7 +557,7 @@ namespace sw::editor
         if ( _bCaptureNewBinding == SW_TRUE )
             return true;
         // Shortcut · Chord 는 키보드 조합이다. 패드 버튼을 넣으면 파일이 이름 붙이지 못한다.
-        const ActionBinding* pBinding = _inputMap.getBinding( hashed_string( _selectedAction.c_str() ), _capturingBindIndex );
+        const ActionBinding* pBinding = _pInputMap->getBinding( hashed_string( _selectedAction.c_str() ), _capturingBindIndex );
         return pBinding != nullptr && pBinding->_kind == BindingKind::SingleSlot;
     }
 
@@ -565,16 +571,16 @@ namespace sw::editor
         cancelKeyCapture();
         if ( bNewBinding )
         {
-            bindIndex = _inputMap.getBindingCount( action );
-            _inputMap.bind( action, slot, ActionTrigger::Pressed, findNewBindingLayer( action ) );
+            bindIndex = _pInputMap->getBindingCount( action );
+            _pInputMap->bind( action, slot, ActionTrigger::Pressed, findNewBindingLayer( action ) );
             // 다시 묶기가 맵 읽기와 같은 검사(가상 커서가 마우스로 바꾸는 버튼)를 한다. 묶지 못할 버튼이면 파일이 다음 읽기에서 거절되므로 지운다.
-            if ( _inputMap.rebindSlot( action, slot, bindIndex ) == false )
+            if ( _pInputMap->rebindSlot( action, slot, bindIndex ) == false )
             {
-                (void)_inputMap.removeBinding( action, bindIndex );
+                (void)_pInputMap->removeBinding( action, bindIndex );
                 return false;
             }
         }
-        else if ( _inputMap.rebindSlot( action, slot, bindIndex ) == false )
+        else if ( _pInputMap->rebindSlot( action, slot, bindIndex ) == false )
             return false;
         return recordCapturedBinding( action, bindIndex );
     }
@@ -597,22 +603,22 @@ namespace sw::editor
 
     void InputMapViewModel::refreshConflicts()
     {
-        InputMapConflict::collect( _inputMap, _listConflict );
+        InputMapConflict::collect( *_pInputMap, _listConflict );
     }
 
     bool InputMapViewModel::readSelectedBindingCount( uint32& outCount ) const
     {
         if ( _selectedAction.empty() )
             return false;
-        outCount = _inputMap.getBindingCount( hashed_string( _selectedAction.c_str() ) );
+        outCount = _pInputMap->getBindingCount( hashed_string( _selectedAction.c_str() ) );
         return true;
     }
 
     bool InputMapViewModel::readSelectedTrigger( uint32& outTrigger ) const
     {
-        if ( _selectedAction.empty() || _inputMap.getBindingCount( hashed_string( _selectedAction.c_str() ) ) == 0 )
+        if ( _selectedAction.empty() || _pInputMap->getBindingCount( hashed_string( _selectedAction.c_str() ) ) == 0 )
             return false;
-        outTrigger = static_cast<uint32>( _inputMap.getBindingTrigger( hashed_string( _selectedAction.c_str() ), 0 ) );
+        outTrigger = static_cast<uint32>( _pInputMap->getBindingTrigger( hashed_string( _selectedAction.c_str() ), 0 ) );
         return true;
     }
 

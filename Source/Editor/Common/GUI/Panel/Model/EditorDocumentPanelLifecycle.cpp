@@ -286,8 +286,10 @@ namespace sw::editor
         // 첫 읽기(`bLoadOnOpen`) · 그리기 전 Reload 도 포커스 문서를 연다(작업 공간 없는 패널 테스트는 포커스도 없다).
         if ( _loadedAssetPath.empty() && _acceptedAssetPath.empty() && editor::findSubsystem<EditorWorkspaceSubsystem>() != nullptr )
             acceptFocusedDocument();
-        const string path = _acceptedAssetPath.empty() ? _loadedAssetPath : std::move( _acceptedAssetPath );
+        string path = _acceptedAssetPath.empty() ? _loadedAssetPath : std::move( _acceptedAssetPath );
         _acceptedAssetPath.clear();
+        if ( path.empty() )
+            path = getDefaultDocumentPath();
         const ToolAssetLoadResult result = loadDocument( path );
         if ( result == ToolAssetLoadResult::Malformed )
         {
