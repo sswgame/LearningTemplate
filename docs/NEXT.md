@@ -30,7 +30,6 @@
 
 ## 3. 단일화
 
-- 텍스처 · 머티리얼 캐시가 따로 짠 참조 횟수 표를 정책 템플릿 하나로 합치고, UI 글 캐시(`UITextAssetCache`)를 `AssetLoadTable` 의 `AssetRetention::Strong` 에 올린다. 합친 뒤 `AssetLoadTable::request` 적중 경로 ns(스레드 1 · 8)를 재어 5 % 넘게 느려진 정책 칸만 따로 둔다.
 - `GPUMeshVertexPool` · `GPUMeshMorphPool` · `GPUVertexAnimationPool` 을 `GPUSpanPool` 하나로 모으고(구간 종류 · 올리기 함수는 정책 인자), 같은 입력열에서 올린 바이트 · repack 횟수가 같은지 본다.
 - 에디터 편집 기록 남은 입구 `EditorDocumentState::record`(편집 전 스냅숏 — Appearance · BodyData · BonePose · Socket · PairedAnimation · CatalogDocument · ProjectSettingsJSONDocument)를 `DocumentEditRecorder` 의 `edit` 로 옮긴다. `edit` 이 mutate 앞에서 전 값을 잡고 바뀐 때만 올린다. 합치기 키는 끄는 구간으로 바꾸되, 캐릭터 편집기의 기즈모 끌기는 상호작용 읽기 함수가 기즈모 상태도 봐야 한다. `EditorDocumentState.h` 는 View 가 include 하는 허용 헤더라 창구를 값으로 들지 못한다(앞 선언 · 바깥 .cpp). 옮기기 전에 BodyData 편집 한 번의 직렬화 시간을 잰다. 그래프 편집기 틀(복사 · 붙여넣기 4 벌), 시간축 5, 컴포넌트 인스펙터 4, 카탈로그 패널 둘, `[panelViewExempt]` 의 Common/Widgets 미분리 파일을 하나씩으로 합친다.
 - 에디터 자체 테스트 케이스를 `Panels/<X>/Tests/` · `Common/GUI/Tests/` 로 옮긴다. 등록 매크로 `SW_EDITOR_SELF_TEST` 가 7 층 `SelfTest/EditorSelfTest.h` 에 있어 아래 층 케이스가 보지 못하니 먼저 이 헤더를 `Common` 층으로 내린다. `Engine/Automation` 의 `Scenario/` · `Watch/` 는 Engine · 게임 프레임워크 본체가 include 하는 작은 형식(`AutomationComponentWatch.h` · `AutomationReadiness.h` · `AutomationStepRegistry.h` · `ScenarioPlayback.h`)만 Engine 에 남기고 나머지를 EngineDev 로 옮긴다.
