@@ -111,7 +111,7 @@ namespace sw
         bool _bUsesDesktop{ false };
         /**
          * @brief 이 단계 하나가 시나리오의 벽시계 상한에 더하는 시간입니다(`AutomationStepOptions::withWallBudget`). 0 이면 더하지 않는다.
-         * @details 단계 하나가 몇 초씩 드는 종류(백엔드 교체)가 쓴다. 상한이 그 수에 맞게 는다(`AutomationRunner::computeWallLimitSeconds`).
+         * @details 단계 하나가 몇 초씩 드는 종류(백엔드 교체)가 쓴다. 상한이 그 수에 맞게 는다(`AutomationRunner::computeWallLimit`).
          */
         Duration _wallBudget{};
         /**

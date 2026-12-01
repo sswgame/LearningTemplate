@@ -14,6 +14,7 @@
 
 namespace sw
 {
+    class Duration;
     enum class AutomationStepHold : uint8;
     enum class AutomationFailureKind : uint8;
 
@@ -100,8 +101,8 @@ namespace sw
         virtual AbsolutePath resolveOutputPath( string_view file ) const = 0;
         /** @brief 지금 시나리오 프레임(시작 전이면 0)입니다. */
         virtual uint32 getFrameIndex() const = 0;
-        /** @brief 초를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). */
-        virtual uint32 convertSecondsToFrames( float32 seconds ) const = 0;
+        /** @brief 게임 시간 길이를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). */
+        virtual uint32 convertToFrames( Duration gameTime ) const = 0;
 
         /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). */
         virtual GameObjectManager* findActiveObjectManager() const = 0;

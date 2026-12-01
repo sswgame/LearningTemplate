@@ -43,5 +43,5 @@
 	<ExpectCursorClip state="Locked"/>
 	<!-- 창의 X 와 같은 WM_CLOSE → 10 초 안에 종료 코드 0 -->
 	<PostWindowMessage message="Close"/>
-	<ExpectExitWithin seconds="10"/>
+	<ExpectExitWithin withinSeconds="10"/>
 </Scenario>

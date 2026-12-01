@@ -98,10 +98,10 @@ SW_TEST_CASE( ScenarioFilesTest, RenderStableScreenshotRaisesTheWallLimit )
         AutomationScenario scenario;
         const bool         bParsed = scenario.parse( text.view(), "test.scenario.xml" ).has_value();
         SW_EXPECT_TRUE( bParsed );
-        return bParsed ? AutomationRunner::computeWallLimitSeconds( scenario ) : 0.0f;
+        return bParsed ? AutomationRunner::computeWallLimit( scenario ) : Duration::zero();
     };
-    const float32 defaultLimit = computeLimit( "" );
-    SW_EXPECT_EQUAL( defaultLimit, computeLimit( " stability=\"Render\"" ) );
+    const Duration defaultLimit = computeLimit( "" );
+    SW_EXPECT_TRUE( defaultLimit == computeLimit( " stability=\"Render\"" ) );
     SW_EXPECT_TRUE( computeLimit( " stability=\"None\"" ) < defaultLimit );
 }
 

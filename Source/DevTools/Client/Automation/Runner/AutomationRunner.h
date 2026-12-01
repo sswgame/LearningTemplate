@@ -236,19 +236,19 @@ namespace sw
          */
         AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) override;
         /**
-         * @brief `holdUntilReady` 의 벽시계판입니다 — 붙잡기를 시작한 뒤 @p wallSeconds 가 지나면 놓습니다(`<WaitUntil timeoutWallSeconds>`).
+         * @brief `holdUntilReady` 의 벽시계판입니다. 붙잡기를 시작한 뒤 @p wallTimeout(`scaleWall` 배)이 지나면 놓습니다(`<WaitUntil timeoutWallSeconds>`).
          * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeoutSeconds`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
          *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.netsyncobjects).
          */
-        AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, float32 wallSeconds, string_view waitingFor );
-        /** @brief @p scenario 의 `wallTimeoutSeconds` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallSeconds`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
-        [[nodiscard]] static float32 computeWallLimitSeconds( const AutomationScenario& scenario );
+        AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor );
+        /** @brief @p scenario 의 `wallTimeoutSeconds` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
+        [[nodiscard]] static Duration computeWallLimit( const AutomationScenario& scenario );
         /**
-         * @brief 시나리오에 적은 벽시계 초를 이 기계의 배율(`gv_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWallSeconds` · 종료 시한)은 모두 이 값을 쓴다.
+         * @brief 시나리오에 적은 벽시계 시간 @p wallTime 을 이 기계의 배율(`gv_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWallSeconds` · 종료 시한)은 모두 이 값을 쓴다.
          * @details 벽시계 시한은 멈춘 실행을 잡는 안전 그물이고 통과는 조건이 정한다. 전체 그물만 늘리고 단계 시한을 그대로 두면 느린 기계(소프트웨어 렌더러)에서 옳게 늦은 실행이
          *          단계 시한에서 졌다 — 시간이 정답을 가른 자리다.
          */
-        [[nodiscard]] static float64 scaleWallSeconds( float32 seconds );
+        [[nodiscard]] static Duration scaleWall( Duration wallTime );
         /** @brief 붙잡은 단계 @p step 이 맡긴 상태입니다(다른 단계의 것이면 nullptr). */
         IAutomationStepState* findHeldStepState( const AutomationStep& step ) const override;
         /** @brief 붙잡은 단계 @p step 의 상태를 맡깁니다 — `holdUntilReady` 가 Run 을 돌려줄 때 · `endRun` 이 지운다. */
@@ -274,8 +274,8 @@ namespace sw
         AbsolutePath resolveOutputPath( string_view file ) const override;
         /** @brief 지금 시나리오 프레임(시작 전이면 0)입니다. */
         uint32 getFrameIndex() const override { return _run._frameIndex; }
-        /** @brief 초를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). 단계의 `seconds` · `timeoutSeconds` 속성이 씁니다. */
-        uint32 convertSecondsToFrames( float32 seconds ) const override;
+        /** @brief 게임 시간 길이를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). 단계의 `seconds` · `timeoutSeconds` 속성이 씁니다. */
+        uint32 convertToFrames( Duration gameTime ) const override;
         /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). `setObjectManager` 로 정했으면 그것입니다. */
         GameObjectManager*    findActiveObjectManager() const override;
         AutomationFrameStats& getFrameStats() override { return _frameStats; }
@@ -362,7 +362,7 @@ namespace sw
         [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;
         /**
          * @brief 시계 잡기 조건(`SW_AUTOMATION_CLOCK_HOLDER`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다.
-         * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeoutSeconds` 를 넘기면 시간 초과로 끝낸다.
+         * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeout` 을 넘기면 시간 초과로 끝낸다.
          */
         [[nodiscard]] bool holdClockForBackgroundJobs( InputSubsystem& input );
         /**
@@ -375,7 +375,7 @@ namespace sw
         [[nodiscard]] bool holdForStartScene();
         /** @brief 끝 정리를 합니다. 가상 입력과 로그 수집을 떼고 요약 줄과 보고를 씁니다. 한 번만 돕니다. */
         void endRun();
-        /** @brief 부하 시나리오(`<Load>`)면 시작 프레임에 측정 창(`gv_profileSeconds`)을 엽니다(창 길이는 벽시계 상한 `computeWallLimitSeconds` 에 든다). 아니면 아무것도 하지 않습니다. */
+        /** @brief 부하 시나리오(`<Load>`)면 시작 프레임에 측정 창(`gv_profileSeconds`)을 엽니다(창 길이는 벽시계 상한 `computeWallLimit` 에 든다). 아니면 아무것도 하지 않습니다. */
         void startLoadWindow();
         /** @brief 벽시계 감시를 시작합니다(시나리오를 읽기 시작할 때 한 번). 시작 시각(단조 시계 · 유닉스 · 지역 달력 글)을 잡습니다. */
         void markWallStart();
@@ -392,7 +392,7 @@ namespace sw
          *          맡기지 못하면(줄이 거절) 시나리오 실패다. 실행기는 그대로 그 프레임 수를 흘린다.
          */
         void advanceSimulation( uint32 frameCount );
-        /** @brief 단계 · 시계 잡기 조건이 오래 붙잡고 있으면 무엇을 기다리는지 기다리는 동안 찍습니다(`AutomationTimeLimits::kWaitReportFirstSeconds`). */
+        /** @brief 단계 · 시계 잡기 조건이 오래 붙잡고 있으면 무엇을 기다리는지 기다리는 동안 찍습니다(`AutomationTimeLimits::kWaitReportFirst`). */
         void reportOngoingWait();
         /**
          * @brief 시작부터 `wallTimeoutSeconds` 가 지났으면 시간 초과(12)로 끝냅니다. 부하 시나리오도 본다(측정 창 길이는 상한에 든다).
@@ -412,7 +412,7 @@ namespace sw
         string makeReproduceCommand() const;
         /**
          * @brief 행 감시 스레드를 띄웁니다. 감시가 켜져 있고(`armHangWatchdog`) 시나리오를 읽었을 때만 띄웁니다.
-         * @details 부하 시나리오도 본다 — 측정 창 길이는 상한(`computeWallLimitSeconds`)에 든다. 스레드는 `endRun` 이 내린다.
+         * @details 부하 시나리오도 본다 — 측정 창 길이는 상한(`computeWallLimit`)에 든다. 스레드는 `endRun` 이 내린다.
          */
         void startHangWatchdog();
         /** @brief 쓰기 입구 게이트를 쥡니다(이미 쥐었으면 아무것도 하지 않습니다). 시나리오가 `scratch/` 밖의 에셋 원본에 쓰면 거절된다. */
@@ -459,7 +459,7 @@ namespace sw
         GameObjectManager*                _pObjectManagerOverride; ///< `setObjectManager` 로 정한 매니저입니다(nullptr 이면 활성 씬).
         InputSubsystem*                   _pInputManager;          ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
         int64                             _startedUnixMs;          ///< 시작 시각의 유닉스 밀리초(보고용)
-        float32                           _wallLimitSeconds;       ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeoutSeconds` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimitSeconds`)
+        Duration                          _wallLimit;              ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeoutSeconds` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
         string                            _startScenePath;         ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다
         TaskFuture<SceneHandle>           _startSceneLoad;         ///< 시작 씬의 로드 요청(요청 전이면 무효)
         optional<AutomationRunResult>     _runResult;              ///< 끝난 판정(도는 중이면 없다 — `isActive`). 결과 · 종류 · 까닭이 한 값이라 따로 놀지 않는다

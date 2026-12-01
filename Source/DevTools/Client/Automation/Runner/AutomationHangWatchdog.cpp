@@ -150,9 +150,9 @@ namespace sw
 
 namespace sw
 {
-    bool AutomationHangPayload::isDeadlineExceeded( float64 elapsedSeconds, float32 limitSeconds, float32 graceSeconds )
+    bool AutomationHangPayload::isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace )
     {
-        return elapsedSeconds > static_cast<float64>( limitSeconds ) + static_cast<float64>( graceSeconds );
+        return elapsed > limit + grace;
     }
 
     uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, uint32 elapsedMilliseconds, utf8* pOutText, uint32 capacity )
@@ -241,14 +241,14 @@ namespace sw
         ThreadName::setCurrentThreadName( "AutomationHangWatch" );
         while ( _state.load() == static_cast<uint32>( State::Running ) )
         {
-            float64 elapsedSeconds = MonotonicClock::nowSeconds() - _settings._startSeconds;
+            Duration elapsed = Duration::fromSeconds( MonotonicClock::nowSeconds() - _settings._startSeconds );
             if ( _settings._pExcludedBusy != nullptr ) // 시계는 스스로 잠근다 — 컴파일 워커가 쥔 다른 잠금과 얽히지 않는다
-                elapsedSeconds -= ( _settings._pExcludedBusy->getBusy( SystemMonotonicClock::get().now() ) - _settings._excludedBusyAtStart ).toSeconds();
-            if ( AutomationHangPayload::isDeadlineExceeded( elapsedSeconds, _settings._limitSeconds, _settings._graceSeconds ) )
+                elapsed -= _settings._pExcludedBusy->getBusy( SystemMonotonicClock::get().now() ) - _settings._excludedBusyAtStart;
+            if ( AutomationHangPayload::isDeadlineExceeded( elapsed, _settings._limit, _settings._grace ) )
             {
                 uint32 expected = static_cast<uint32>( State::Running );
                 if ( _state.compare_exchange_strong( expected, static_cast<uint32>( State::Fired ) ) )
-                    handleHang( static_cast<uint32>( elapsedSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
+                    handleHang( static_cast<uint32>( elapsed.toMilliseconds() ) );
                 return;
             }
             SystemMonotonicClock::sleep( Internal::kPoll );

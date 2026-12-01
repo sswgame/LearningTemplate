@@ -192,7 +192,7 @@ namespace sw
         , _pObjectManagerOverride{ nullptr }
         , _pInputManager{ nullptr }
         , _startedUnixMs{ 0 }
-        , _wallLimitSeconds{ AutomationScenario::kDefaultWallTimeoutSeconds }
+        , _wallLimit{ AutomationTimeLimits::kDefaultWallTimeout }
         , _startScenePath{}
         , _startSceneLoad{}
         , _runResult{}
@@ -257,8 +257,8 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
             return;
         }
-        _outputDirectory  = AutomationRunnerInternal::makeOutputDirectory( _scenario.getName() );
-        _wallLimitSeconds = computeWallLimitSeconds( _scenario );
+        _outputDirectory = AutomationRunnerInternal::makeOutputDirectory( _scenario.getName() );
+        _wallLimit       = computeWallLimit( _scenario );
         if ( skipIfThisBuildCannotRun() || prepareScratchFolders() == false )
             return;
         SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), string( scenarioPath ).c_str(),
@@ -328,7 +328,7 @@ namespace sw
             return false;
         }
         _outputDirectory  = AutomationRunnerInternal::makeOutputDirectory( _scenario.getName() );
-        _wallLimitSeconds = computeWallLimitSeconds( _scenario );
+        _wallLimit        = computeWallLimit( _scenario );
         const bool bReady = skipIfThisBuildCannotRun() == false && prepareScratchFolders();
         if ( bReady )
         {
@@ -473,10 +473,10 @@ namespace sw
             _startPause.reset(); // 시작 프레임부터 게임 시간이 흐른다
             // 상한을 다시 구한다 — 에디터 단계(CaptureEditorUI …)는 에디터 모듈이 실리며 등록돼, 시나리오를 읽던 때의 계산에는 그 단계 예산이 빠져 150 초로 남았다.
             // 행 감시도 같은 상한을 본다 — 바꿨으면 새 상한으로 다시 건다(옛 상한의 감시가 실행기보다 먼저 프로세스를 끝냈다).
-            const float32 limitAtStart = computeWallLimitSeconds( _scenario );
-            if ( limitAtStart != _wallLimitSeconds )
+            const Duration limitAtStart = computeWallLimit( _scenario );
+            if ( limitAtStart != _wallLimit )
             {
-                _wallLimitSeconds = limitAtStart;
+                _wallLimit = limitAtStart;
                 if ( _hangWatchdog.isRunning() )
                 {
                     (void)_hangWatchdog.stop(); // 행 처리가 이미 시작됐으면 stop 이 그것을 기다린다(프로세스가 끝난다)
@@ -608,7 +608,7 @@ namespace sw
             if ( bFrameTimeoutReached )
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
-            // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimitSeconds`).
+            // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
             const FrameProfileSessionSubsystem* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSessionSubsystem>() : nullptr;
             const bool                                bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
             if ( isActive() && bLoadMeasured && _run._nextStepIndex >= listStep.size() )
@@ -734,9 +734,9 @@ namespace sw
         }
         const float64 nowSeconds   = readNowSecondsWithoutCompile();
         const float64 startSeconds = bClockHeld ? _run._clockHoldStartSeconds : _run._holdStartSeconds;
-        const float64 dueSeconds   = _run._waitReportedSeconds == 0.0 ? startSeconds + AutomationTimeLimits::kWaitReportFirstSeconds
-                                                                      : _run._waitReportedSeconds + AutomationTimeLimits::kWaitReportIntervalSeconds;
-        if ( nowSeconds < dueSeconds )
+        const bool    bFirst       = _run._waitReportedSeconds == 0.0;
+        const float64 sinceSeconds = nowSeconds - ( bFirst ? startSeconds : _run._waitReportedSeconds );
+        if ( Duration::fromSeconds( sinceSeconds ) < ( bFirst ? AutomationTimeLimits::kWaitReportFirst : AutomationTimeLimits::kWaitReportInterval ) )
             return;
         _run._waitReportedSeconds  = nowSeconds;
         const uint32 waitedSeconds = static_cast<uint32>( nowSeconds - startSeconds );
@@ -748,22 +748,22 @@ namespace sw
                             _run._currentStepKind.c_str(), waitedSeconds, _run._holdFrameCount, _run._waitingFor.c_str(), AutomationBlocker::describeActiveBlockers().c_str() );
     }
 
-    float32 AutomationRunner::computeWallLimitSeconds( const AutomationScenario& scenario )
+    Duration AutomationRunner::computeWallLimit( const AutomationScenario& scenario )
     {
         // 단계 하나가 몇 초씩 드는 종류(백엔드 교체 — 디바이스 · 모듈 · 씬을 다시 세운다)는 그 수만큼 상한을 늘린다. 고정 상한이면 교체가 많은 시나리오만
         // 부하가 걸린 기계에서 넘었고, 숫자를 올리면 교체가 없는 시나리오의 행 감지까지 늦어진다(언리얼 Gauntlet 도 테스트마다 MaxDuration 을 따로 둔다).
         // 조건 대기(`timeoutFrames` · `timeoutSeconds`)는 제 시한이 판정한다 — 그 시한만큼(시뮬레이션 초, 실시간 이상으로 도는 기준)을 더해 바깥 그물이 먼저 끝내지 않게 한다.
         // 더하지 않으면 정당하게 긴 대기(게임 상태를 기다리는 시나리오)가 부하 걸린 기계에서 "wall-clock limit" 으로만 졌다(프레임 시한의 "바깥 < 안쪽 대기 합" 과 같은 모양).
-        float32 limitSeconds = scenario.getWallTimeoutSeconds();
+        Duration limit = scenario.getWallTimeout();
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
         const AutomationLoad& load = scenario.getTestOptions()._load;
         if ( load._bDeclared )
-            limitSeconds += static_cast<float32>( 2.0 * static_cast<float64>( MathUtil::ceil( load._durationSeconds ) ) + AutomationTimeLimits::kLoadDeadlineSlackSeconds );
+            limit += Duration::fromSeconds( MathUtil::ceil( load._durationSeconds ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration != nullptr )
-                limitSeconds += static_cast<float32>( pRegistration->_wallBudget.toSeconds() );
+                limit += pRegistration->_wallBudget;
             // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWallSeconds="30">`)가 더하던 몫이다.
             // 종류 이름을 보는 자리는 여기 하나다(등록의 고정 몫 `withWallBudget` 이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다).
             // 속성 글은 열거로 읽어 견준다(글로 견주면 철자가 `Render` 와 다른 비교 하나가 정착 몫을 빠뜨렸다). 기본값은 인자 구조체의 것 하나다.
@@ -772,22 +772,22 @@ namespace sw
             const optional<AutomationScreenshotStability> stability =
                 pStability != nullptr ? tryParseEnum<AutomationScreenshotStability>( *pStability ) : optional<AutomationScreenshotStability>{ AutomationScreenshotParams{}._stability };
             if ( string_view{ step._kind } == "Screenshot" && stability == AutomationScreenshotStability::Render )
-                limitSeconds += AutomationTimeLimits::kMaxRenderStableWallSeconds;
+                limit += AutomationTimeLimits::kMaxRenderStableWall;
             const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeoutSeconds" ) != nullptr ||
                                        step.findAttribute( "timeoutWallSeconds" ) != nullptr;
             const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout =
                 bDeclaresWait ? AutomationStepArgsUtil::parseWaitTimeout( step ) : expected<AutomationStepArgsUtil::WaitTimeoutArgs>( unexpected( Error{ ErrorKind::NotFound, "declares no wait" } ) );
             if ( timeout.has_value() ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
-                limitSeconds += timeout->_bWallSeconds ? static_cast<float32>( timeout->_wallTimeout.toSeconds() )
-                              : timeout->_bSeconds     ? static_cast<float32>( timeout->_gameTimeout.toSeconds() )
-                                                       : static_cast<float32>( timeout->_timeoutFrames ) * scenario.getFixedDelta();
+                limit += timeout->_bWallSeconds ? timeout->_wallTimeout
+                       : timeout->_bSeconds     ? timeout->_gameTimeout
+                                                : Duration::fromSeconds( scenario.getFixedDelta() ) * static_cast<int64>( timeout->_timeoutFrames );
         }
-        return static_cast<float32>( scaleWallSeconds( limitSeconds ) ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
+        return scaleWall( limit ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
     }
 
-    float64 AutomationRunner::scaleWallSeconds( float32 seconds )
+    Duration AutomationRunner::scaleWall( Duration wallTime )
     {
-        return static_cast<float64>( seconds ) * static_cast<float64>( gv_scenarioWallScale );
+        return wallTime.scaledBy( static_cast<float64>( gv_scenarioWallScale ) );
     }
 
     float64 AutomationRunner::readNowSecondsWithoutCompile() const
@@ -811,11 +811,10 @@ namespace sw
         const bool bWatches = isActive();
         if ( bWatches == false )
             return;
-        const float64 elapsedSeconds = readElapsedSecondsWithoutCompile();
-        if ( elapsedSeconds <= static_cast<float64>( _wallLimitSeconds ) )
+        if ( Duration::fromSeconds( readElapsedSecondsWithoutCompile() ) <= _wallLimit )
             return;
         StringBuilder<constant::buffer::kMax512> reason;
-        reason.appendFormat( "the wall-clock limit of %# s (wallTimeoutSeconds %# + step budgets) was exceeded at %#", _wallLimitSeconds, _scenario.getWallTimeoutSeconds(), describeRunPosition() );
+        reason.appendFormat( "the wall-clock limit of %# s (wallTimeoutSeconds %# + step budgets) was exceeded at %#", _wallLimit.toSeconds(), _scenario.getWallTimeout().toSeconds(), describeRunPosition() );
         if ( _bStarted == SW_FALSE )
             reason.appendFormat( ", the scenario never started (%# frame(s) spent waiting for the start condition)", _run._waitFrameCount );
         if ( _run._holdFrameCount > 0 )
@@ -893,7 +892,7 @@ namespace sw
         AutomationHangPayload::assign( _hangPayload._result, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
         AutomationHangPayload::assign( _hangPayload._failureKind, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
         _hangPayload._startedUnixMs         = _startedUnixMs;
-        _hangPayload._wallLimitMilliseconds = static_cast<uint32>( static_cast<float64>( _wallLimitSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        _hangPayload._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         // 행에서는 보고 폴더를 만들 수 없다(할당 · 잠금 없이 쓴다) — 미리 만들어 둔다.
         const AbsolutePath reportDirectory = _reportWriter.getReportPath().getParent();
         if ( reportDirectory.empty() == false )
@@ -903,8 +902,8 @@ namespace sw
         settings._startSeconds        = _run._wallStartSeconds;
         settings._pExcludedBusy       = _run._pCompileBusy;
         settings._excludedBusyAtStart = _run._compileBusyAtStart;
-        settings._limitSeconds        = _wallLimitSeconds;
-        settings._graceSeconds        = AutomationTimeLimits::kHangGraceSeconds;
+        settings._limit               = _wallLimit;
+        settings._grace               = AutomationTimeLimits::kHangGrace;
         settings._exitCode            = getAutomationExitStatus( AutomationResult::TimedOut );
         settings._pCrashHandler       = &engine::getSubsystem<CrashHandler>();
         _hangWatchdog.start( settings );
@@ -1061,12 +1060,12 @@ namespace sw
         return AutomationStepHold::Hold;
     }
 
-    AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, float32 wallSeconds, string_view waitingFor )
+    AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor )
     {
         const float64 nowSeconds = readNowSecondsWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
         if ( _run._holdFrameCount == 0 )
             _run._holdStartSeconds = nowSeconds;
-        const bool bExpired = _run._holdFrameCount > 0 && nowSeconds - _run._holdStartSeconds >= scaleWallSeconds( wallSeconds );
+        const bool bExpired = _run._holdFrameCount > 0 && Duration::fromSeconds( nowSeconds - _run._holdStartSeconds ) >= scaleWall( wallTimeout );
         // 프레임 판(`holdUntilReady`)이 붙잡기 · 놓기 · 입력 밀기를 한 곳에서 한다 — 시한만 벽시계로 정해 넘긴다.
         return holdUntilReady( step, input, bReady, bExpired ? _run._holdFrameCount : UINT32_MAX, waitingFor );
     }
@@ -1121,10 +1120,10 @@ namespace sw
         if ( _bStarted == SW_TRUE )
             _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         // 시한은 `AutomationTimeLimits` 한 곳에 있다(저장 검증은 쉬는 기계에서 몇 초, 빌드가 겹치면 30 초를 넘긴다).
-        if ( nowSeconds - _run._clockHoldStartSeconds > AutomationTimeLimits::kClockHoldTimeoutSeconds )
+        if ( Duration::fromSeconds( nowSeconds - _run._clockHoldStartSeconds ) > AutomationTimeLimits::kClockHoldTimeout )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeoutSeconds ) );
+            textBuilder.appendFormat( "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) );
             finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, textBuilder.view(), {} ) );
         }
         return true;
@@ -1145,7 +1144,7 @@ namespace sw
         }
         const AutomationStepArgsUtil::WaitTimeoutArgs& timeout        = *parsedTimeout;
         const uint32                                   heldFrameCount = _run._holdFrameCount;
-        const uint32                                   timeoutFrames  = timeout._bSeconds ? convertSecondsToFrames( static_cast<float32>( timeout._gameTimeout.toSeconds() ) ) : timeout._timeoutFrames;
+        const uint32                                   timeoutFrames  = timeout._bSeconds ? convertToFrames( timeout._gameTimeout ) : timeout._timeoutFrames;
         StringBuilder<constant::buffer::kMax256>       waitingForText;
         waitingForText.appendFormat( "%# (%#)", step.describe(), message );
         const string_view waitingFor = waitingForText.view();
@@ -1173,7 +1172,7 @@ namespace sw
             return false;
         }
         const bool               bWasSimulationOnly = _run._bSimulationOnlyWait;
-        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, static_cast<float32>( timeout._wallTimeout.toSeconds() ), waitingFor )
+        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._wallTimeout, waitingFor )
                                                                             : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
         if ( hold == AutomationStepHold::Run && bReady == false && bWasSimulationOnly )
         {
@@ -1225,7 +1224,7 @@ namespace sw
             return false;
         const uint64  activity         = pRegistration->_pActivityFunction( findActiveObjectManager() );
         const float64 unchangedSeconds = _run._wallStallClock.advance( pRegistration->_pName, activity, readNowSecondsWithoutCompile() ); // 시한(`holdUntilReadyWithin`)과 같은 시계
-        if ( unchangedSeconds < scaleWallSeconds( static_cast<float32>( pPolicy->_stallWallSeconds ) ) )
+        if ( Duration::fromSeconds( unchangedSeconds ) < scaleWall( pPolicy->_stallWallSeconds ) )
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchangedSeconds ) );
@@ -1299,9 +1298,9 @@ namespace sw
         finish( AutomationRunResult::failed( kind, reason, step.describe() ).withRepeatKey( repeatKey ) );
     }
 
-    uint32 AutomationRunner::convertSecondsToFrames( float32 seconds ) const
+    uint32 AutomationRunner::convertToFrames( Duration gameTime ) const
     {
-        return static_cast<uint32>( seconds / _scenario.getFixedDelta() + 0.5f );
+        return static_cast<uint32>( gameTime.toSeconds() / static_cast<float64>( _scenario.getFixedDelta() ) + 0.5 );
     }
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const
@@ -1396,7 +1395,7 @@ namespace sw
         report._startedAt             = _startedAt;
         report._startedUnixMs         = _startedUnixMs;
         report._wallMilliseconds      = static_cast<uint32>( wallSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
-        report._wallLimitMilliseconds = static_cast<uint32>( static_cast<float64>( _wallLimitSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        report._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         report._lastStep              = lastStep;
         report._reproduce             = reproduce;
         report._pTimeline             = &_wallProfile;

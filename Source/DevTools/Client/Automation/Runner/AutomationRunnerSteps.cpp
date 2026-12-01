@@ -534,10 +534,10 @@ namespace sw
         /** @brief 종료 시한을 겁니다. @p bClose 면 창 닫기도 요청합니다(`CloseWindow`). 시한을 읽지 못하면(핫 리로드로 바뀐 단계) 오류로 끝나도록 false 입니다. */
         [[nodiscard]] static bool startExitDeadline( AutomationRunner& runner, const AutomationStep& step, bool bClose )
         {
-            string        error;
-            const float32 seconds = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._withinSeconds : step.readValidatedProperties<AutomationExpectExitWithinParams>()._seconds;
+            string         error;
+            const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._withinSeconds : step.readValidatedProperties<AutomationExpectExitWithinParams>()._withinSeconds;
             // 종료 시한도 멈춘 루프를 잡는 그물이다(통과는 창이 닫힌 사건) — 다른 벽시계 시한처럼 기계 배율로 늘린다.
-            runner._run._exitDeadlineSeconds = MonotonicClock::nowSeconds() + AutomationRunner::scaleWallSeconds( seconds );
+            runner._run._exitDeadlineSeconds = MonotonicClock::nowSeconds() + AutomationRunner::scaleWall( within ).toSeconds();
             if ( bClose == false )
             {
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;
@@ -659,7 +659,7 @@ namespace sw
          *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
-         *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWallSeconds`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
+         *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWall`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
          *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 기다리는 동안 게임 시간을 멈추므로(`AutomationRunner::holdGameTimeUntilRenderStable`)
          *          게임이 옮기는 카메라 · 물체는 서 있고, TAA 는 같은 장면을 지터만 바꿔 쌓는다. 게임 시간 밖에서 움직이는 것이 있으면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 진다.
          *          움직임 자체(모션 벡터 · 잔상)를 찍는 사진은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
@@ -720,7 +720,7 @@ namespace sw
             else
                 waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName.c_str(), condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
             const string             waitingFor = string( waitingForBuilder.view() );
-            const AutomationStepHold hold       = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWallSeconds, waitingFor );
+            const AutomationStepHold hold       = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, waitingFor );
             if ( hold == AutomationStepHold::Hold )
                 return hold;
             StringBuilder<constant::buffer::kMax256> reason;
@@ -834,7 +834,7 @@ namespace sw
     SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runExpectLog, &AutomationRunnerStepsInternal::validateExpectLog, AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, &AutomationStep::validateProperties<AutomationScreenshotParams>, AutomationStepOptions{}.withHold( &AutomationRunnerEngineSteps::holdScreenshot ), Render );
     SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, &AutomationStep::validateProperties<AutomationNoParams>,
-                        AutomationStepOptions{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withWallBudget( Duration::fromSeconds( AutomationTimeLimits::kMaxRenderStableWallSeconds ) ), Render );
+                        AutomationStepOptions{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withWallBudget( AutomationTimeLimits::kMaxRenderStableWall ), Render );
     SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runExpectImage, &AutomationRunnerStepsInternal::validateExpectImage, AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, &AutomationRunnerStepsInternal::validateExpectImagesDiffer, AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, &AutomationStep::validateProperties<AutomationCloseWindowParams>, AutomationStepOptions{}, Simulation );

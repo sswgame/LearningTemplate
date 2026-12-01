@@ -70,13 +70,13 @@ namespace sw
                 AutomationHangPayload::assign( payload._lastStep, AutomationHangPayload::kLastStepBytes, "process shutdown after the scenario run (engine / module teardown)" );
                 AutomationHangPayload::assign( payload._result, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
                 AutomationHangPayload::assign( payload._failureKind, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
-                const float64 limitSeconds     = AutomationRunner::scaleWallSeconds( AutomationTimeLimits::kShutdownWallSeconds );
-                payload._wallLimitMilliseconds = static_cast<uint32>( limitSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+                const Duration limit           = AutomationRunner::scaleWall( AutomationTimeLimits::kShutdownWall );
+                payload._wallLimitMilliseconds = static_cast<uint32>( limit.toMilliseconds() );
                 _watchdog.publish( payload );
                 AutomationHangWatchdog::Settings settings;
                 settings._startSeconds = MonotonicClock::nowSeconds();
-                settings._limitSeconds = static_cast<float32>( limitSeconds );
-                settings._graceSeconds = AutomationTimeLimits::kHangGraceSeconds;
+                settings._limit        = limit;
+                settings._grace        = AutomationTimeLimits::kHangGrace;
                 settings._exitCode     = getAutomationExitStatus( AutomationResult::TimedOut );
                 _watchdog.start( settings );
             }

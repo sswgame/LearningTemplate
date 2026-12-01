@@ -54,8 +54,8 @@ namespace sw
         static void assign( utf8* pDestination, uint32 capacity, string_view text );
 
         // 행 보고 글을 만드는 순수 함수 묶음입니다(스레드 · 파일 없이 글자만 다룬다). */
-        /** @brief 시작부터 @p elapsedSeconds 가 지났을 때 행으로 볼지입니다 — 상한 @p limitSeconds 와 유예 @p graceSeconds 를 모두 넘겨야 합니다. */
-        [[nodiscard]] static bool isDeadlineExceeded( float64 elapsedSeconds, float32 limitSeconds, float32 graceSeconds );
+        /** @brief 시작부터 @p elapsed 가 지났을 때 행으로 볼지입니다. 상한 @p limit 와 유예 @p grace 를 모두 넘겨야 합니다. */
+        [[nodiscard]] static bool isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace );
         /**
          * @brief 행 보고 JSON 을 @p pOutText(@p capacity 바이트)에 씁니다. 할당하지 않습니다. 쓴 길이를 돌려주고 늘 0 으로 끝납니다.
          * @details 필드는 실행기의 보고(`AutomationReportWriter`)와 같은 이름이고 `hang` 만 더 있다. `records` 는 끝에 둔다.
@@ -115,8 +115,8 @@ namespace sw
             float64                    _startSeconds{ 0.0 };      ///< 단조 시계 초 — 실행기가 시작한 때
             const BusyTimeAccumulator* _pExcludedBusy{ nullptr }; ///< 이 시계가 바빴던 시간은 세지 않는다(셰이더 컴파일 — 실행기의 벽시계 감시와 같은 규칙). nullptr 이면 빼지 않는다
             Duration                   _excludedBusyAtStart{};    ///< 시작 때 `_pExcludedBusy` 의 값
-            float32                    _limitSeconds{ 0.0f };     ///< 시나리오의 벽시계 상한
-            float32                    _graceSeconds{ 0.0f };     ///< 상한 뒤 더 기다리는 유예
+            Duration                   _limit{};                  ///< 시나리오의 벽시계 상한
+            Duration                   _grace{};                  ///< 상한 뒤 더 기다리는 유예
             int32                      _exitCode{ 0 };            ///< 행으로 끝낼 때의 종료 코드
             TerminateFunction          _pTerminate{ nullptr };    ///< nullptr 이면 `Process::exitImmediately`
             CrashHandler*              _pCrashHandler{ nullptr }; ///< 행을 문맥 · 빵부스러기 · 덤프로 남길 처리기(감시를 띄울 때 받아 둔다 — 행에서는 서비스 표를 찾지 않는다). nullptr 이면 남기지 않는다
