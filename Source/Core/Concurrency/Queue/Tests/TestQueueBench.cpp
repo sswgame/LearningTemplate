@@ -95,7 +95,7 @@ using namespace sw;
 /**
  * @brief [QueueBenchTest] 단일 생산자 · 단일 소비자 링, 다중 생산자 · 다중 소비자 링(생산자 1 · 2 · 4), 넘침 목록이 받는 링(생산자 1 · 2 · 4)의 항목 하나 비용(ns)입니다.
  */
-SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = QueueBenchInternal;
     {

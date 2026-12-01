@@ -121,7 +121,7 @@ namespace
 } // namespace
 
 /** @brief [SequenceNetSimTest] 서버가 튼 전원 재생은 모든 클라이언트가 틀고, 클라이언트 월드의 트리거는 판정하지 않으며, 늦게 들어온 클라이언트는 서버의 지금 프레임부터 튼다 */
-SW_TEST_CASE( SequenceNetSimTest, EveryonePlaysForAllAndLateJoinFollowsTheServerFrame, ._timeoutSeconds = 120 )
+SW_TEST_CASE( SequenceNetSimTest, EveryonePlaysForAllAndLateJoinFollowsTheServerFrame, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
     NetSimHarness&         harness = fixture._harness;
@@ -156,7 +156,7 @@ SW_TEST_CASE( SequenceNetSimTest, EveryonePlaysForAllAndLateJoinFollowsTheServer
 }
 
 /** @brief [SequenceNetSimTest] 지연이 다른 두 클라이언트도 서버와 같은 프레임을 본다 — 시작이 오는 동안 흐른 만큼 따라잡는다(받은 때부터 틀면 지연만큼 늦다) */
-SW_TEST_CASE( SequenceNetSimTest, StartsCatchUpWithTheServerClock, ._timeoutSeconds = 120 )
+SW_TEST_CASE( SequenceNetSimTest, StartsCatchUpWithTheServerClock, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
     NetSimHarness&         harness = fixture._harness;
@@ -182,7 +182,7 @@ SW_TEST_CASE( SequenceNetSimTest, StartsCatchUpWithTheServerClock, ._timeoutSeco
 }
 
 /** @brief [SequenceNetSimTest] 그 플레이어만 재생은 활성자 폰을 가진 클라이언트만 틀고, 진행은 그 플레이어의 상태에 적혀 다른 플레이어는 따로 한 번 튼다 */
-SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysOnlyForThatPlayerAndRecordsPerPlayer, ._timeoutSeconds = 120 )
+SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysOnlyForThatPlayerAndRecordsPerPlayer, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
     NetSimHarness&         harness = fixture._harness;
@@ -208,7 +208,7 @@ SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysOnlyForThatPlayerAndRecordsPerPl
 }
 
 /** @brief [SequenceNetSimTest] 다른 플레이어만의 재생이 도는 동안 들어온 플레이어도 자기 컷씬을 튼다 — 한쪽의 건너뛰기는 그 재생만 끝낸다(예전에는 디렉터 하나를 나눠 둘째 진입이 막혔다) */
-SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysRunSideBySide, ._timeoutSeconds = 120 )
+SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysRunSideBySide, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
     NetSimHarness&         harness = fixture._harness;
@@ -237,7 +237,7 @@ SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysRunSideBySide, ._timeoutSeconds 
 }
 
 /** @brief [SequenceNetSimTest] 건너뛰기 요청은 그 재생의 폰을 가진 연결에서 온 것만 서버 재생을 끝내고, 다른 연결이 보낸 같은 요청은 버린다 */
-SW_TEST_CASE( SequenceNetSimTest, SkipRequestIsCheckedAgainstTheOwningConnection, ._timeoutSeconds = 120 )
+SW_TEST_CASE( SequenceNetSimTest, SkipRequestIsCheckedAgainstTheOwningConnection, ._timeout = Duration::fromSeconds( 120 ) )
 {
     SequenceHarnessFixture fixture;
     NetSimHarness&         harness = fixture._harness;

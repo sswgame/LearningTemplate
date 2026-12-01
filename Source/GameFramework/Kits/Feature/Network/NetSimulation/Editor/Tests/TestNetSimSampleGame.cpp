@@ -71,7 +71,7 @@ namespace
     };
 } // namespace
 
-SW_TEST_CASE( NetSimSampleGameTest, EveryConnectionGetsAnAvatarInEveryWorld, ._timeoutSeconds = 60 )
+SW_TEST_CASE( NetSimSampleGameTest, EveryConnectionGetsAnAvatarInEveryWorld, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SampleHarnessFixture fixture;
     vector<NetSimWorld*> listClient;
@@ -90,7 +90,7 @@ SW_TEST_CASE( NetSimSampleGameTest, EveryConnectionGetsAnAvatarInEveryWorld, ._t
 }
 
 /** @brief 초점 없는 월드의 입력은 읽지 않는다. 초점을 받은 클라이언트의 아바타 하나만 움직이고 벽에서 멈춘다. 초점을 놓으면 선다. */
-SW_TEST_CASE( NetSimSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTheWall, ._timeoutSeconds = 60 )
+SW_TEST_CASE( NetSimSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTheWall, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SampleHarnessFixture fixture;
     NetSimWorld&         server      = fixture._harness.getServer();
@@ -135,7 +135,7 @@ SW_TEST_CASE( NetSimSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTheWall, 
 }
 
 /** @brief 떠난 클라이언트의 아바타는 서버와 남은 클라이언트에서 사라진다. */
-SW_TEST_CASE( NetSimSampleGameTest, LeavingClientsAvatarIsRemoved, ._timeoutSeconds = 60 )
+SW_TEST_CASE( NetSimSampleGameTest, LeavingClientsAvatarIsRemoved, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SampleHarnessFixture fixture;
     NetSimWorld&         server      = fixture._harness.getServer();

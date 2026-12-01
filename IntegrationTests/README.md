@@ -39,7 +39,7 @@ SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 선언은 셋이고, 모두 끝에 옵션을 붙일 수 있다.
 
 ```cpp
-SW_TEST_CASE( PoolTest, Grows, ._tags = "slow", ._timeoutSeconds = 60 ) { … }       // 함수 하나
+SW_TEST_CASE( PoolTest, Grows, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) ) { … }       // 함수 하나
 SW_TEST_CASE( NetTest, Reconnects, ._disabledReason = "서버 픽스처를 고칠 때까지" ) { … } // 지우지 않고 끈다(보고에 까닭이 남는다)
 
 struct TempSceneFixture { TempSceneFixture() { /* 준비 */ } ~TempSceneFixture() { /* 정리 */ } Scene _scene; };
@@ -51,13 +51,13 @@ SW_TEST_CASE_EACH( PoolTest, KeepsCapacity, kArrSize ) { SW_EXPECT_TRUE( Pool( p
 
 - 원소 형식에 `const utf8* _pTestName` 칸을 두면 매개변수 케이스 이름이 번호 대신 그 글이 된다(`PoolTest.KeepsCapacity/small`).
 - `._bIsolated = true` 인 케이스는 실행기가 이 실행 파일을 자식으로 다시 띄워(`--test-isolated-case=<이름>`) 그 하나만 돌린다. 크래시 · 교착이 그 케이스의 실패로 남고 나머지는 이어진다. 기동 비용이 붙으니 프로세스를 죽일 수 있는 케이스만 쓴다. App 에 등록된 케이스만 된다(에디터 케이스는 안 된다).
-- 케이스 시한은 기본 30 초(`._timeoutSeconds`)다. 넘기면 `[ TIMEOUT ]` 에 이름을 남기고 실행을 끝낸다(종료 코드 12). 디버거가 붙어 있으면 시한을 보지 않는다.
+- 케이스 시한은 기본 30 초(`._timeout`)다. 넘기면 `[ TIMEOUT ]` 에 이름을 남기고 실행을 끝낸다(종료 코드 12). 디버거가 붙어 있으면 시한을 보지 않는다.
 
 프로세스를 죽이거나 멈출 수 있는 일 · 표준 출력 · 표준 에러 · 프로세스 전역 상태(전역 백엔드 떼기)는 자식 역할로 쓴다. 자식 역할은 평소 실행 · 목록 · 케이스 수에서 빠지고, 부모 케이스가 자식으로 띄워 그 하나만 돌린다.
 
 ```cpp
 SW_TEST_CHILD_ROLE( LogTest, ConsoleChild ) { const string mode = test::getChildRoleArgument(); … }  // 인자는 환경 변수 대신 명령줄로
-SW_TEST_CASE( LogTest, ConsoleReachesStdout, ._timeoutSeconds = 90 )                                  // 자식 App 기동만 Debug 에서 몇 초
+SW_TEST_CASE( LogTest, ConsoleReachesStdout, ._timeout = Duration::fromSeconds( 90 ) )                                  // 자식 App 기동만 Debug 에서 몇 초
 {
     const test::ChildRunResult child = test::runChildRole( "LogTest.ConsoleChild", "probe", 45.0f ); // 시한을 넘기면 죽이고 _bTimedOut
     SW_EXPECT_EQUAL( 0, child._exitCode );

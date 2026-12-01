@@ -111,7 +111,7 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
 }
 
 /** @brief [GameNetSessionTicketLinkTest] 클라이언트는 붙어 있던 서버를 잃은 까닭과 종료 통지를 남기고, 붙지 못한 시도는 잃은 것이 아니다 — 게임이 다시 붙을지 정한다 */
-SW_TEST_CASE( GameNetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeoutSeconds = 60 )
+SW_TEST_CASE( GameNetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SW_EXPECT_LOG( SW_LOG_ID_NET_SESSION_LOST_SERVER );
     GameNetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
@@ -245,7 +245,7 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthent
 }
 
 /** @brief [GameNetSessionTicketLinkTest] 받기 전에 온 클라이언트는 거절되지 않고 기다렸다가, 서버가 받기 시작하면 붙는다 */
-SW_TEST_CASE( GameNetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening, ._timeoutSeconds = 60 )
+SW_TEST_CASE( GameNetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening, ._timeout = Duration::fromSeconds( 60 ) )
 {
     GameNetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
     server.setRunWireContent( GameNetWireContent{} );

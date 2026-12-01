@@ -74,7 +74,7 @@ namespace
             (void)connection;
             _bEntered.store( true );
             (void)test::waitUntil( [this]()
-            { return _bRelease.load(); }, 20.0 ); // 못 풀려도 돌아온다 — 케이스가 단언한다
+            { return _bRelease.load(); }, Duration::fromSeconds( 20 ) ); // 못 풀려도 돌아온다 — 케이스가 단언한다
         }
         void complete() override {}
 
@@ -285,7 +285,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, FailedReconnectBacksOffAndRecovers )
     driver.setAllowedOpenCount( -1 );
     // 다시 붙는 것은 풀의 백오프(실제 시계, 재시도 간격이라 판정이 아니다)가 정한다. 붙을 때까지 일을 맡겨 본다. 상한(5 초)을 넘겨 기다린다.
     const bool bRecovered = test::waitUntil( [&pool]()
-    { return SQLConnectionPoolTestUtil::runOne( pool )._result == SQLResult::Ok; }, 15.0 );
+    { return SQLConnectionPoolTestUtil::runOne( pool )._result == SQLResult::Ok; }, Duration::fromSeconds( 15 ) );
     SW_EXPECT_TRUE( bRecovered );
 }
 

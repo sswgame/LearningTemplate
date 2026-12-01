@@ -55,7 +55,7 @@ SW_TEST_CASE( TestFrameworkTest, AssertCaptureCountsInsteadOfBreaking )
 /**
  * @brief 자식 역할: 인자를 표식으로 찍고 끝나거나(`hang` 이면) 아무것도 찍지 않고 서 있다(크래시 처리기가 멈춘 자식을 흉내 낸다).
  */
-SW_TEST_CHILD_ROLE( TestFrameworkTest, ChildEchoesOrHangs, ._timeoutSeconds = 600.0f )
+SW_TEST_CHILD_ROLE( TestFrameworkTest, ChildEchoesOrHangs, ._timeout = Duration::fromSeconds( 600 ) )
 {
     const string argument = test::getChildRoleArgument();
     SW_REQUIRE_FALSE( argument.empty() );
@@ -79,7 +79,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRolesStayOutOfTheCaseList )
 /**
  * @brief 자식은 인자를 받고 그 출력이 돌아오며 통과하면 0 으로 끝난다
  */
-SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._tags = "slow", ._timeoutSeconds = 180.0f )
+SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "marker42", Duration::fromSeconds( 120 ) );
     SW_EXPECT_FALSE( child._bTimedOut );
@@ -91,7 +91,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._
 /**
  * @brief 멈춘 자식은 시한에 죽고 그 사실이 남는다 — 시한이 없으면 이 케이스는 자식의 600 초를 기다린다(실행 전체가 케이스 시한에 진다).
  */
-SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._tags = "slow", ._timeoutSeconds = 60.0f )
+SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) )
 {
     const Stopwatch            stopwatch;
     const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "hang", Duration::fromSeconds( 3 ) );
@@ -132,7 +132,7 @@ SW_TEST_CASE( TestFrameworkTest, NamedParamsRegisterByName )
 }
 
 /** @brief 격리 케이스는 자식 프로세스에서 돈다(부모 실행기가 `--test-isolated-case` 로 띄운다). 자식의 판정이 부모 실행의 이 케이스 결과다 */
-SW_TEST_CASE( TestFrameworkTest, IsolatedCaseRunsInAChild, ._timeoutSeconds = 60.0f, ._bIsolated = true )
+SW_TEST_CASE( TestFrameworkTest, IsolatedCaseRunsInAChild, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
     SW_EXPECT_TRUE( test::isRunningIsolated() );
 }

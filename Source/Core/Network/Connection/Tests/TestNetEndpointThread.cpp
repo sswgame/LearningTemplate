@@ -203,7 +203,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
         thread.join();
     }
     const bool bAllReceived = test::waitUntil( [&receivedTotal]()
-    { return receivedTotal.load() >= kSenderCount * kMessagePerSender; }, 10.0 );
+    { return receivedTotal.load() >= kSenderCount * kMessagePerSender; }, Duration::fromSeconds( 10 ) );
     // 겹쳐 나올 것이 있으면 세어지게 — 서버 네트워크 스레드가 몇 번 더 돌 때까지(고정 시간이 아니라 돈 횟수로) 받는 스레드를 둔다.
     const uint64 serverUpdateCount = cluster.getThread( 0 ).getUpdateCount();
     SW_EXPECT_TRUE( test::waitUntil( [&cluster, serverUpdateCount]()
@@ -429,7 +429,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
     // 끊김 알림은 바로 나간다 — 서버가 타임아웃 전에 안다.
     client.disconnect( 0, NetLinger::none() );
     SW_EXPECT_TRUE( test::waitUntil( [&server]()
-    { return server.getConnectedCount() == 0; }, 1.0 ) );
+    { return server.getConnectedCount() == 0; }, Duration::fromSeconds( 1 ) ) );
     clientThread.stop();
     serverThread.stop();
 }
@@ -471,7 +471,7 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
             listReceived.push_back( buffer );
         }
         return listReceived.size() >= listSent.size();
-    }, 10.0 );
+    }, Duration::fromSeconds( 10 ) );
     SW_EXPECT_TRUE( bAllReceived );
     SW_REQUIRE_EQUAL( listSent.size(), listReceived.size() );
     for ( size_t index = 0; index < listSent.size(); ++index )
@@ -501,7 +501,7 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     NetChannelKind channel      = NetChannelKind::Unreliable;
     vector<uint8>  buffer;
     SW_REQUIRE_TRUE( test::waitUntil( [&]()
-    { return cluster.getServer().receiveMessage( connectionID, channel, buffer ); }, 5.0 ) );
+    { return cluster.getServer().receiveMessage( connectionID, channel, buffer ); }, Duration::fromSeconds( 5 ) ) );
     const int64 milliseconds = stopwatch.getElapsed().toMilliseconds();
     SW_EXPECT_TRUE( buffer == message );
     SW_EXPECT_TRUE_MSG( milliseconds >= 200, "the host thread does not send faster than the cap" );

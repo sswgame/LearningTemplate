@@ -399,7 +399,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
  * @brief [IntentRewindTest] 실제 장면 키 하나의 바이트 수와 찍기 · 복원 시간(ms)입니다. 오브젝트 수마다 로그로만 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=IntentRewindTest.SceneKeyCost` 5 번, 줄마다 중앙값. 판정은 두지 않는다(리플레이 P0 측정).
  */
-SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 600 )
+SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     constexpr uint32 kRounds          = 20;
     const uint32     arrObjectCount[] = { 100, 1000, 10000 };

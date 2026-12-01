@@ -214,7 +214,7 @@ SW_TEST_CHILD_ROLE( RegistrationListTest, FatalPolicyDuplicateChild )
 }
 
 /** @brief [RegistrationListTest] `Fatal` 목록에서 겹친 이름은 오류 줄을 남긴 뒤 프로세스를 멈춘다(0 이 아닌 종료 코드와 멈춘 까닭 글) */
-SW_TEST_CASE( RegistrationListTest, FatalPolicyStopsTheProcessOnDuplicateName, ._tags = "slow", ._timeoutSeconds = 180.0f )
+SW_TEST_CASE( RegistrationListTest, FatalPolicyStopsTheProcessOnDuplicateName, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "RegistrationListTest.FatalPolicyDuplicateChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );

@@ -304,7 +304,7 @@ namespace
 // 메모리 구현과 같은 결과
 // ---------------------------------------------------------------------------------------------------------------------
 
-SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeoutSeconds = 60 )
+SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )
 {
     MemoryServiceDatabase database;
     MemoryServiceStore    memory{ &database };
@@ -325,7 +325,7 @@ SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeoutSeconds 
 }
 
 /** @brief 워커 둘이 같은 키의 "없어야 한다" 를 다투면 정확히 하나만 이긴다 — 멱등 기록이 기대는 약속이다. 지는 쪽은 Unavailable 이 아니라 Conflict 다. */
-SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeoutSeconds = 60 )
+SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SQLiteStoreFixture         fixture;
     constexpr int32            kJobCount = 16;
@@ -346,7 +346,7 @@ SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeoutS
     {
         (void)fixture._store.pollCompletions();
         return completeCount >= kJobCount;
-    }, 45.0 );
+    }, Duration::fromSeconds( 45 ) );
     SW_REQUIRE_EQUAL( kJobCount, completeCount );
     int32 okCount       = 0;
     int32 conflictCount = 0;
@@ -442,7 +442,7 @@ namespace
 } // namespace
 
 /** @brief 범위 조건: 목록을 읽은 뒤 범위에 끼어든 삽입 · 바뀐 레코드 · 지운 레코드는 커밋을 Conflict 로, 범위 밖 · 본 쪽 밖 · 이 트랜잭션의 쓰기는 통과시킨다 — 메모리와 SQLite 가 같다(감사 [5] 팬텀) */
-SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeoutSeconds = 60 )
+SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )
 {
     MemoryServiceDatabase database;
     MemoryServiceStore    memory{ &database };

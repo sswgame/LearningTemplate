@@ -12,8 +12,8 @@
  *          - 실행 순서는 매번 섞인다(씨앗을 찍는다 — `--test-seed` 로 같은 순서를 다시 돈다). 앞 케이스에 기대는 케이스는 드러난다.
  *          - 쓰기는 `makeScratchPath` 의 케이스별 폴더에만 한다(프로세스 · 케이스 · 회차마다 다르다).
  *          - 손으로 옮겨 적는 기대값 대신 스냅숏(`SW_EXPECT_SNAPSHOT`, `--update-snapshots` 로 갱신)을 쓴다.
- *          - 멈춘 케이스는 시한(`TestCaseOptions::_timeoutSeconds`, 기본 `kDefaultCaseTimeoutSeconds`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
- *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._tags = "slow"` · `._disabledReason = "…"` · `._timeoutSeconds = 60` · `._bIsolated = true`):
+ *          - 멈춘 케이스는 시한(`TestCaseOptions::_timeout`, 기본 `kDefaultCaseTimeout`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
+ *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._tags = "slow"` · `._disabledReason = "…"` · `._timeout = Duration::fromSeconds( 60 )` · `._bIsolated = true`):
  *          - `SW_TEST_CASE( Suite, Name )` — 함수 하나.
  *          - `SW_TEST_CASE_F( Fixture, Name )` — 케이스마다 `Fixture` 를 새로 만들고(생성자 = 준비, 소멸자 = 정리) 본문은 그 멤버 함수다(GoogleTest TEST_F).
  *          - `SW_TEST_CASE_EACH( Suite, Name, 배열 )` — 배열 원소마다 케이스 `Name/<번호>` 하나, 본문은 `param` 을 받는다(GoogleTest TEST_P · Catch2 GENERATE).
@@ -48,8 +48,8 @@ namespace sw::test
     /** @brief 매개변수 케이스(`SW_TEST_CASE_EACH`)의 본문 함수입니다 — 배열의 몇 번째 원소인지 받는다. */
     using TestIndexedFunction = void ( * )( size_t index );
 
-    /** @brief 케이스가 옵션으로 시한을 주지 않았을 때의 시한(초)입니다. 넘기면 실행 전체를 끝낸다(멈춘 케이스는 되살릴 수 없다). */
-    inline constexpr float32 kDefaultCaseTimeoutSeconds = 30.0f;
+    /** @brief 케이스가 옵션으로 시한을 주지 않았을 때의 시한입니다. 넘기면 실행 전체를 끝낸다(멈춘 케이스는 되살릴 수 없다). */
+    inline constexpr Duration kDefaultCaseTimeout = Duration::fromSeconds( 30 );
     /**
      * @brief 단계형 케이스(`SW_TEST_CASE_STEPPED`)가 쓸 수 있는 최대 단계 수입니다. 넘기면 실패로 적고 다음 케이스로 간다.
      * @details 단계형 케이스의 상한은 벽시계 시한 대신 이 단계 수다. 호스트가 멈추기를 기다린 프레임(`TestStep::WaitStable`)은 세지 않는다.
@@ -64,7 +64,7 @@ namespace sw::test
     {
         const utf8* _tags{ "" };                ///< 공백으로 가른 태그 — 거르개의 `[태그]` 가 고른다(`--test-filter=[slow]`, 빼기는 `-[slow]`)
         const utf8* _disabledReason{ nullptr }; ///< 주면 돌리지 않는다. 까닭은 보고에 남는다(`--test-run-disabled` 면 돈다) — 지우지 않고 끄는 자리
-        float32     _timeoutSeconds{ 0.0f };    ///< 0 이면 `kDefaultCaseTimeoutSeconds`
+        Duration    _timeout{};                 ///< 0 이면 `kDefaultCaseTimeout`
         bool        _bIsolated{ false };        ///< 자식 프로세스에서 돈다 — 크래시 · 교착 · 강제 종료가 이 케이스의 실패로 남고 나머지 케이스와 보고는 이어진다(엔진 기동 비용이 붙어 필요한 케이스만)
     };
 
@@ -282,7 +282,7 @@ namespace sw::test
      * @details 프로세스를 죽이거나(크래시 보고) 멈출 수 있는 일(교착) · 표준 출력 · 표준 에러 · 프로세스 전역 상태(전역 백엔드를 뗀다)를 보는 케이스가 쓴다.
      *          @p argument 는 자식이 `getChildRoleArgument` 로 받는다(환경 변수 대신 — 부모 환경을 건드리지 않고, 명령줄로 자식 하나를 손으로 다시 돌릴 수 있다).
      *          시한을 넘기면 감시 스레드가 자식을 죽이고 `_bTimedOut` 이 선다(실패로 적지는 않는다 — 죽은 자식의 종료 코드는 0 이 아니므로 종료 코드를 보면 걸린다).
-     *          자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다(`Saved/Logs` 에 쌓지 않는다). 자식 App 기동만 Debug 에서 몇 초다 — 부르는 케이스의 `._timeoutSeconds` 를
+     *          자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다(`Saved/Logs` 에 쌓지 않는다). 자식 App 기동만 Debug 에서 몇 초다 — 부르는 케이스의 `._timeout` 을
      *          자식 시한보다 넉넉히 준다. 등록되지 않은 역할 이름 · 띄우지 못한 자식은 실패로 적는다.
      */
     SW_API ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout );
@@ -303,7 +303,7 @@ namespace sw::test
 #if !defined( SW_SHIPPING )
     /**
      * @brief 케이스 하나를 정의합니다 — `SW_TEST_CASE( Base64UtilTest, RoundTrips ) { … }`(기능 폴더의 `Tests/` 파일, 파일 범위). 이름은 `<스위트>.<케이스>` 입니다.
-     * @details 끝에 옵션을 붙일 수 있다: `SW_TEST_CASE( A, B, ._tags = "slow", ._timeoutSeconds = 60 )`.
+     * @details 끝에 옵션을 붙일 수 있다: `SW_TEST_CASE( A, B, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) )`.
      */
     #define SW_TEST_CASE( suite, name, ... )                                                                                                   \
         static void                                   sw_testBody_##suite##_##name();                                                          \

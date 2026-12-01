@@ -129,7 +129,7 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=AssetCacheTest.*` 5 번, 줄마다 중앙값. 판정: 캐시 적중이 기준보다 5 % 넘게 느리면
  *          그 차이를 내는 정책 칸(계측 · 분기)을 템플릿 밖으로 뺀다(NEXT 0.3 Engine 줄의 캐시 기준). 시간 문턱은 두지 않는다(부하와 무관한 판정은 로그 비교로 한다).
  */
-SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeoutSeconds = 120 )
+SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 120 ) )
 {
     static constexpr int32  kKeyCount   = 1024;
     static constexpr uint32 kIterations = 2'000'000;
