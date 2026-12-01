@@ -57,8 +57,8 @@ SW_TEST_CASE( AnimationNodeLODTest, GradeFollowsRateLevelAndBudget )
     // 기본 상태(LOD 판정이 없는 호스트)는 등급 0 — `max_lod` 가 무엇이든 켜진다.
     const AnimationLODState fullState{};
     SW_EXPECT_TRUE( fullState.isNodeOn( 0 ) );
-    SW_EXPECT_TRUE( fullState.isNodeOn( -1 ) );
-    SW_EXPECT_TRUE( farState.isNodeOn( -1 ) );
+    SW_EXPECT_TRUE( fullState.isNodeOn( sw::nullopt ) );
+    SW_EXPECT_TRUE( farState.isNodeOn( sw::nullopt ) );
     SW_EXPECT_TRUE( farState.isNodeOn( 2 ) );
     SW_EXPECT_FALSE( farState.isNodeOn( 1 ) );
 }

@@ -763,7 +763,7 @@ namespace sw
                 // 블록 없는 시간의 활동(`idle`)은 카탈로그가 집 활동만 받는다(`ScheduleCatalog::readNPC`) — 돌아다니기는 늘 블록의 것이다.
                 SW_ASSERT( pBlock != nullptr );
                 const int32   stepMinutes = MathUtil::max( 1, pBlock->_wanderMinutes );
-                const float32 radius      = pBlock->_radius >= 0.0f ? pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
+                const float32 radius      = pBlock->_radius.has_value() ? *pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
                 const uint32  npcKey      = ScheduleHash::computeNameKey( def._id );
                 for ( int32 hopStart = startMinute; hopStart < endMinute; hopStart += stepMinutes )
                 {

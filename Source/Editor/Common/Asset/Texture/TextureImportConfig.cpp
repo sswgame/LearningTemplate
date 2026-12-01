@@ -129,7 +129,7 @@ namespace sw::editor
                 rule._name = name; // 상속이 부모 이름을 덮어썼을 수 있다. 이 프리셋의 이름이 원본이다.
                 fixed_string<constant::buffer::kMax256> presetLabel;
                 formatstring( presetLabel.data(), presetLabel.capacity(), "TextureImportConfig preset '%#'", name );
-                if ( JSONFields::readProperties( presetObj, rule, presetLabel ) == false )
+                if ( JSONFields::overlayProperties( presetObj, rule, presetLabel ) == false ) // 부모 프리셋 값 위에 읽는다
                     return false;
                 _mapPreset[name] = rule;
             }
@@ -147,7 +147,7 @@ namespace sw::editor
                 TextureImportRule                      rule;
                 fixed_string<constant::buffer::kMax64> sourceName;
                 formatstring( sourceName.data(), sourceName.capacity(), "TextureImportConfig rule %#", index );
-                if ( applyInheritance( ruleObj, rule ) == false || JSONFields::readProperties( ruleObj, rule, sourceName.view() ) == false )
+                if ( applyInheritance( ruleObj, rule ) == false || JSONFields::overlayProperties( ruleObj, rule, sourceName.view() ) == false )
                     return false;
                 if ( isSRGBWithoutPairInternal( rule ) )
                 {
@@ -290,7 +290,7 @@ namespace sw::editor
             match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
             return match;
         }
-        if ( JSONFields::readProperties( doc.getRoot(), match._rule, label ) == false )
+        if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: an import override in the .meta is not a texture rule setting or its value cannot be read (see the error above).", label );

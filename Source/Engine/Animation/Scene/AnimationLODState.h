@@ -12,6 +12,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -88,8 +89,8 @@ namespace sw
          * @details 언리얼 Animation Budget Allocator 는 주기만 늘리지만, 여기서는 같은 축(등급)으로 노드 LOD 까지 내린다 — 한 유닛의 비용을 주기와 노드 수 둘로 줄인다.
          */
         void applyBudgetDivisor( uint32 budgetedDivisor );
-        /** @brief `max_lod` 가 @p maxLODGrade 인 노드가 이 등급에서 켜지는지입니다. 음수는 모든 등급에서 켠다(언리얼 LOD Threshold 의 -1). */
-        bool isNodeOn( int32 maxLODGrade ) const { return maxLODGrade < 0 || static_cast<int32>( _lodGrade ) <= maxLODGrade; }
+        /** @brief `max_lod` 가 @p maxLODGrade 인 노드가 이 등급에서 켜지는지입니다. 비면 모든 등급에서 켠다(언리얼 LOD Threshold 의 -1). */
+        bool isNodeOn( const optional<int32>& maxLODGrade ) const { return maxLODGrade.has_value() == false || static_cast<int32>( _lodGrade ) <= *maxLODGrade; }
     };
 } // namespace sw
 

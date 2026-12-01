@@ -478,20 +478,20 @@ namespace sw
             targetBuilder.appendFormat( "' containing '%#", params._contains );
         const string target     = string( targetBuilder.view() );
         const uint32 matchCount = _logCapture.countLinesWithID( params._id, params._contains, params._since );
-        if ( params._count != kAutomationNoCount )
+        if ( params._count.has_value() )
         {
-            if ( matchCount != params._count )
+            if ( matchCount != *params._count )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "ExpectLog id '%#' count == %#, got %#", target, params._count, matchCount );
+                textBuilder.appendFormat( "ExpectLog id '%#' count == %#, got %#", target, *params._count, matchCount );
                 context.recordFailure( step, textBuilder.view() );
             }
             return;
         }
-        if ( matchCount < params._atLeast )
+        if ( matchCount < *params._atLeast )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "ExpectLog id '%#' count >= %#, got %#", target, params._atLeast, matchCount );
+            textBuilder.appendFormat( "ExpectLog id '%#' count >= %#, got %#", target, *params._atLeast, matchCount );
             context.recordFailure( step, textBuilder.view() );
         }
     }

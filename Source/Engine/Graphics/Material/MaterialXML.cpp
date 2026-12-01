@@ -15,6 +15,7 @@
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -282,7 +283,12 @@ namespace sw
         const TypeInfo&  stateType = *FixedRenderState::StaticType();
         FixedRenderState overZeros = RenderStateOverride::makeFilledState( 0x00 );
         FixedRenderState overOnes  = RenderStateOverride::makeFilledState( 0xFF );
-        if ( XMLFields::readPropertiesAndReport( root, &overZeros, stateType, sourceName, {}, isOtherAttribute ) == false || XMLFields::readPropertiesAndReport( root, &overOnes, stateType, sourceName, {}, isOtherAttribute ) == false )
+        // 적지 않은 칸이 채운 값으로 남아야 둘을 견줄 수 있다 — 덮어쓰기 읽기다.
+        ValidationContext stateIssues( sourceName );
+        const bool        bStateRead = XMLFields::overlayProperties( root, &overZeros, stateType, stateIssues, {}, isOtherAttribute ) &&
+                                XMLFields::overlayProperties( root, &overOnes, stateType, stateIssues, {}, isOtherAttribute );
+        (void)stateIssues.report();
+        if ( bStateRead == false )
             return false;
         RenderStateOverride stateOverride = RenderStateOverride::makeFromReads( overZeros, overOnes );
 

@@ -369,7 +369,7 @@ namespace sw
                 bValid = false;
             }
             // 등급이 접는 것은 섞는 표본이다 — 클립 하나인 상태에는 접을 것이 없다(조용히 무시하지 않는다).
-            if ( node._maxLODGrade >= 0 && node.hasBlendSpace() == false )
+            if ( node._maxLODGrade.has_value() && node.hasBlendSpace() == false )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphNodeMaxLOD", "node '%#' sets 'max_lod' but is not a blend space state", node._name.c_str() );
                 bValid = false;
