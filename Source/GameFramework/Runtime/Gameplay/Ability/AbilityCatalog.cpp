@@ -383,7 +383,7 @@ namespace sw
 
         // 주기를 적었으면 0 보다 커야 한다 — 0 은 "주기 없음" 과 구별되지 않아 적은 사람의 뜻(도트 · 리젠)이 조용히 사라지거나 매 프레임 돈다(감사 G-8).
         // 주기는 지속 이펙트에만 뜻이 있다(GAS `Period` 도 Instant 에는 쓰이지 않는다).
-        const bool bPeriodWritten = node.findAttribute( "periodSeconds" ) != nullptr;
+        const bool bPeriodWritten = XMLFields::findFieldAttribute( node, params, params._periodSeconds ) != nullptr;
         if ( bPeriodWritten && ( params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
         {
             context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds.toSeconds() );
@@ -506,13 +506,13 @@ namespace sw
                 bValid = false; // 이름 없는 · 깨진 매개변수를 조용히 건너뛰지 않는다
                 continue;
             }
-            if ( paramNode.findAttribute( "text" ) != nullptr )
+            if ( XMLFields::findFieldAttribute( paramNode, param, param._text ) != nullptr )
             {
                 config._mapNameParameter.insert_or_assign( param._name, param._text );
                 continue;
             }
             // 글이 아닌 매개변수는 값을 반드시 적는다 — 빠진 값을 0 으로 두지 않는다.
-            if ( paramNode.findAttribute( "value" ) != nullptr )
+            if ( XMLFields::findFieldAttribute( paramNode, param, param._value ) != nullptr )
             {
                 config._mapParameter.insert_or_assign( param._name, param._value );
                 continue;
@@ -557,7 +557,8 @@ namespace sw
                     context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
                     return false;
                 }
-                const bool bHasRange      = attributeNode.findAttribute( "min" ) != nullptr || attributeNode.findAttribute( "max" ) != nullptr;
+                const bool bHasRange = XMLFields::findFieldAttribute( attributeNode, attributeEntry, attributeEntry._minValue ) != nullptr ||
+                                       XMLFields::findFieldAttribute( attributeNode, attributeEntry, attributeEntry._maxValue ) != nullptr;
                 attributeEntry._bHasRange = bHasRange ? SW_TRUE : SW_FALSE;
                 setEntry._listAttribute.push_back( attributeEntry );
             }

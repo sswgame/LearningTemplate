@@ -16,6 +16,7 @@
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
@@ -269,7 +270,7 @@ namespace sw
                     context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' does not deform - it cannot have 'rig', 'fit', 'fitTables' or 'bodyShapes'", sourceName, inoutVisual._id.c_str(),
                                       part._name.c_str() );
                 // 그리기 순서는 스프라이트만 가진다(3D 메시는 깊이 · 정렬 레이어로 정한다).
-                if ( node.findAttribute( "layer" ) != nullptr && part._kind != AppearancePartKind::Sprite )
+                if ( XMLFields::findFieldAttribute( node, part, part._layer ) != nullptr && part._kind != AppearancePartKind::Sprite )
                     context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'layer' (only Sprite parts have a draw order)", sourceName,
                                       inoutVisual._id.c_str(), part._name.c_str(), getEnumName( part._kind ) );
                 AppearanceXMLUtil::readAttribute( node, "impulse", Requirement::Optional, part._breakImpulse, context, sourceName );

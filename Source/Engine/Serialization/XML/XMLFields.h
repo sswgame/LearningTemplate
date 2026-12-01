@@ -33,6 +33,18 @@ namespace sw
         /** @brief 칸 @p prop 의 속성 이름입니다(`readProperties` 의 이름 규칙 — 직접 적은 `Name` 은 그대로, C++ 이름은 앞의 `_` · 불리언 `b` 를 뗀다). */
         static string getAttributeName( const PropertyInfo& prop );
         /**
+         * @brief 리플렉션 칸 @p field(@p def 의 멤버)를 적은 속성 글입니다. 적지 않았으면 nullptr 입니다.
+         * @details 그 칸을 적었는지 물을 때 칸 이름을 글자로 다시 적지 않으려고 멤버로 받는다. 칸을 개명해도 속성 이름이 따라온다.
+         *          @p field 가 @p def 의 PROPERTY 가 아니면 단언이 멈춘다(배포 구성은 nullptr).
+         */
+        template <typename TDef, typename TField>
+        [[nodiscard]] static const utf8* findFieldAttribute( const XMLNode& node, const TDef& def, const TField& field )
+        {
+            return findFieldAttribute( node, &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `findFieldAttribute` 의 몸통입니다(@p pField 는 @p pInstance 안 칸 하나의 주소). */
+        [[nodiscard]] static const utf8* findFieldAttribute( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /**
          * @brief 원소 @p node 의 속성을 리플렉션 Def(@p pInstance, @p typeInfo) 하나로 엄격하게 읽습니다 — 스키마(필드 표)가 기본값과 필수를 선언하고 이 함수가 로드 시점에 검증합니다.
          * @details 속성 이름은 PROPERTY 이름에서 앞의 `_` 를 뗀 것이고, 불리언은 `b` 도 떼고 첫 글자를 소문자로 쓴다(`_bShootOnSight` → `shootOnSight`, `_runningCost` → `runningCost`).
          *          적지 않은 칸은 Def 의 초기값(스키마 기본값)이고, `PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.

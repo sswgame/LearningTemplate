@@ -27,7 +27,7 @@ namespace sw
             LootEntryRowDef row;
             if ( XMLFields::readProperties( node, row, context ) == false )
                 return false;
-            const bool bHasMax = node.findAttribute( "max" ) != nullptr;
+            const bool bHasMax = XMLFields::findFieldAttribute( node, row, row._max ) != nullptr;
             if ( bHasMax && row._max < row._min )
             {
                 context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", node.getName(), row._max, row._min );
@@ -89,7 +89,7 @@ namespace sw
         LootTableRowDef row;
         if ( XMLFields::readProperties( node, row, context, { "id" } ) == false )
             return false;
-        const bool bHasRollsMax = node.findAttribute( "rollsMax" ) != nullptr;
+        const bool bHasRollsMax = XMLFields::findFieldAttribute( node, row, row._rollsMax ) != nullptr;
         if ( bHasRollsMax && row._rollsMax < row._rolls )
         {
             context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, row._rollsMax, row._rolls );

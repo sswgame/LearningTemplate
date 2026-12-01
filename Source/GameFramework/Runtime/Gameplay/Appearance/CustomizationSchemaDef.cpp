@@ -12,6 +12,7 @@
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -146,8 +147,8 @@ namespace sw
                 if ( pTarget->_kind == CustomizationKind::Slider )
                 {
                     // 적지 않은 구간 끝은 대상 슬라이더의 범위다.
-                    condition._min = node.findAttribute( "min" ) != nullptr ? params._min : pTarget->_min;
-                    condition._max = node.findAttribute( "max" ) != nullptr ? params._max : pTarget->_max;
+                    condition._min = XMLFields::findFieldAttribute( node, params, params._min ) != nullptr ? params._min : pTarget->_min;
+                    condition._max = XMLFields::findFieldAttribute( node, params, params._max ) != nullptr ? params._max : pTarget->_max;
                 }
                 else if ( pTarget->_kind == CustomizationKind::Color || condition._listOption.empty() )
                 {

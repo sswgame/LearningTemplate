@@ -1394,7 +1394,7 @@ namespace sw
             }
 
             // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
-            if ( root.findAttribute( "alphaCutoff" ) != nullptr )
+            if ( XMLFields::findFieldAttribute( root, rootParams, rootParams._alphaCutoff ) != nullptr )
             {
                 bool bApplied = false;
                 for ( MaterialProperty& prop : listProperty )
