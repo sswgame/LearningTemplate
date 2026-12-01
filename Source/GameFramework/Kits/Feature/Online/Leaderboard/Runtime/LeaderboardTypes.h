@@ -232,7 +232,7 @@ namespace sw
         PROPERTY()
         int64 _threshold{ 0 };
         PROPERTY()
-        int64 _unlockedMs{ 0 }; ///< 0 이면 아직 달성하지 않았다
+        UnixMilliseconds _unlockedMs{}; ///< 기준점(틱 0)이면 아직 달성하지 않았다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHidden{ SW_FALSE };
     };
@@ -249,6 +249,6 @@ namespace sw
         PROPERTY( MaxCount = LeaderboardLimit::kMaxIDSize )
         string _achievementID{};
         PROPERTY()
-        int64 _unlockedMs{ 0 };
+        UnixMilliseconds _unlockedMs{};
     };
 } // namespace sw

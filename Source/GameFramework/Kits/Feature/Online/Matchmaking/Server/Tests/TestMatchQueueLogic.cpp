@@ -25,8 +25,8 @@ using namespace sw;
 namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr int64            kMaxWait        = 60000;
-    constexpr int64            kMatchTimeLimit = 600000;
+    constexpr Duration         kMaxWait        = Duration::fromSeconds( 60 );
+    constexpr Duration         kMatchTimeLimit = Duration::fromSeconds( 600 );
     constexpr uint64           kGameID         = 500;
     constexpr AccountID        kAlice          = 11;
     constexpr AccountID        kBob            = 12;
@@ -44,8 +44,8 @@ namespace
             mode._modeID           = string( modeID );
             mode._teamCount        = 2;
             mode._teamSize         = teamSize;
-            mode._maxWaitMs        = Duration::fromMilliseconds( kMaxWait );
-            mode._matchTimeLimitMs = Duration::fromMilliseconds( kMatchTimeLimit );
+            mode._maxWaitMs        = kMaxWait;
+            mode._matchTimeLimitMs = kMatchTimeLimit;
             mode._ratingStat       = string( ratingStat );
             return mode;
         }
@@ -430,7 +430,7 @@ SW_TEST_CASE( MatchQueueLogicTest, TicketTimesOutAtModeDeadline )
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
-    world._server.update( kNow + Duration::fromMilliseconds( kMaxWait + 1 ) );
+    world._server.update( kNow + kMaxWait + Duration::fromMilliseconds( 1 ) );
     const vector<MatchQueueNotification> listTimedOut = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
     SW_EXPECT_TRUE( listTimedOut[0]._assignment._result == MatchQueueResult::Timeout );
@@ -592,7 +592,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     SW_EXPECT_EQUAL( 0, world._serverA._queue.getQueuedTicketCount( "duel" ) );
 
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() );
-    const UnixMilliseconds deadline = kNow + Duration::fromMilliseconds( kMaxWait ) + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUpMs + test::MatchmakingTestPolicy::makeQueue()._resultGraceMs );
+    const UnixMilliseconds deadline = kNow + kMaxWait + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUpMs + test::MatchmakingTestPolicy::makeQueue()._resultGraceMs );
     world._serverB.update( deadline );
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() ); // 시한과 같은 시각은 아직 안 끝났다
     world._serverB.update( deadline + Duration::fromMilliseconds( 1 ) );
@@ -629,7 +629,7 @@ SW_TEST_CASE( MatchQueueLogicTest, GameServerAcceptsFromMatchRecordWithoutBus )
     world._server.poll( reconnect );
     SW_EXPECT_TRUE( agent.isAccepted( kAlice ) );
 
-    agent.update( kNow + Duration::fromMilliseconds( 1 + kMatchTimeLimit ) );
+    agent.update( kNow + kMatchTimeLimit + Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_FALSE( agent.isAccepted( kAlice ) );
     agent.shutdown();
 }

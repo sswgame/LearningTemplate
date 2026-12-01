@@ -27,10 +27,10 @@ namespace
     constexpr AccountID        kViewer   = 8;
     constexpr AccountID        kPlayer   = 99;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr int64            kDayMs = 86400000ll;
+    constexpr Duration         kDay = Duration::fromSeconds( constant::time::kSecondsPerDay );
 
-    constexpr int64 kSupportMaxSanctionMs  = kDayMs; ///< 등급별 제재 최대 길이(키트 설정 값)
-    constexpr int64 kOperatorMaxSanctionMs = 30 * kDayMs;
+    constexpr Duration kSupportMaxSanction  = kDay; ///< 등급별 제재 최대 길이(키트 설정 값)
+    constexpr Duration kOperatorMaxSanction = 30 * kDay;
 
     /** @brief 세션 끊기 호출을 셉니다. */
     class FakeSessionControl final : public IAccountSessionControl
@@ -206,8 +206,8 @@ namespace
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
             AdminServiceConfig settings;
-            settings._sanctionLimit._supportMaxMs  = kSupportMaxSanctionMs;
-            settings._sanctionLimit._operatorMaxMs = kOperatorMaxSanctionMs;
+            settings._sanctionLimit._supportMax  = kSupportMaxSanction;
+            settings._sanctionLimit._operatorMax = kOperatorMaxSanction;
             if ( bPorts )
             {
                 settings._pDirectory           = &_directory;
@@ -538,17 +538,17 @@ SW_TEST_CASE( AdminServiceTest, RetryableReplyReachesTheServiceAgain )
 SW_TEST_CASE( AdminServiceTest, SanctionLengthIsCappedByRole )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( kOperatorMaxSanctionMs + kDayMs ) ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( kOperatorMaxSanctionMs ) ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 3650 * kDayMs ) ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanction ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 3650 * kDay ) )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 없는 계정을 대상으로 한 정지는 UnknownAccount 다 — 오타 계정이 Ok 로 끝나지 않는다 */
 SW_TEST_CASE( AdminServiceTest, SanctionOnUnknownAccountIsRefused )
 {
     AdminFixture rig;
-    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( kDayMs ) );
+    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNow + kDay );
     request._accountID   = kPlayer + 1;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
 }

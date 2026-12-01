@@ -81,9 +81,9 @@ namespace sw
                     if ( seed._role == AdminRole::None || seed._role == AdminRole::Count )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
                 }
-                _listSeed                     = std::move( kitConfig._listSeedAdmin );
-                _sanctionLimit._supportMaxMs  = static_cast<int64>( kitConfig._supportMaxSanctionDays ) * ( constant::time::kSecondsPerDay * constant::time::kMillisecondsPerSecond );
-                _sanctionLimit._operatorMaxMs = static_cast<int64>( kitConfig._operatorMaxSanctionDays ) * ( constant::time::kSecondsPerDay * constant::time::kMillisecondsPerSecond );
+                _listSeed                   = std::move( kitConfig._listSeedAdmin );
+                _sanctionLimit._supportMax  = Duration::fromSeconds( static_cast<int64>( kitConfig._supportMaxSanctionDays ) * constant::time::kSecondsPerDay );
+                _sanctionLimit._operatorMax = Duration::fromSeconds( static_cast<int64>( kitConfig._operatorMaxSanctionDays ) * constant::time::kSecondsPerDay );
                 if ( expected<void> result = registerServerService( context, entry, &_service ); result.has_value() == false )
                     return result;
                 return {};

@@ -21,7 +21,7 @@ using namespace sw;
 namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr int64            kStepMs       = 10; ///< 한 틱에 흐르는 수동 시각
+    constexpr Duration         kStep         = Duration::fromMilliseconds( 10 ); ///< 한 틱에 흐르는 수동 시각
     constexpr uint8            kTicketMarker = 0xA5;
 
     /** @brief 가짜 계정 서버 — 로그인은 토큰과 Ok, 티켓은 `_ticketResult` 로 답합니다. `_holdMethod` 의 요청은 세기만 하고 답하지 않습니다(시한 길). */
@@ -118,7 +118,7 @@ namespace
         /** @brief 시각을 한 틱 넘기고 도우미 → 서버 순으로 돌립니다. */
         expected<AccountTicketStep> step()
         {
-            _clock.advance( Duration::fromMilliseconds( kStepMs ) );
+            _clock.advance( kStep );
             expected<AccountTicketStep> result = _connector.poll( _clock._clientTime, _credentials );
             if ( _bServerUp == SW_TRUE )
                 _rig._server.update( _clock._serverTime );
@@ -211,9 +211,9 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, NoServerTimesOutConnectingAtTh
     const MonotonicMilliseconds       started = rig._clock._clientTime;
     const expected<AccountTicketStep> result  = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
     SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out connecting to the login server" ) );
-    const int64 elapsedMs = ( rig._clock._clientTime - started ).toMilliseconds();
-    SW_EXPECT_TRUE( elapsedMs >= 2000 );
-    SW_EXPECT_TRUE( elapsedMs <= 2000 + kStepMs );
+    const Duration elapsed = rig._clock._clientTime - started;
+    SW_EXPECT_TRUE( elapsed >= Duration::fromMilliseconds( 2000 ) );
+    SW_EXPECT_TRUE( elapsed <= Duration::fromMilliseconds( 2000 ) + kStep );
     SW_EXPECT_EQUAL( 0, rig._service._loginCount );
 }
 

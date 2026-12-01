@@ -147,7 +147,7 @@ SW_TEST_CASE( LedgerTest, CapAndInvalidRequests )
  */
 SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
 {
-    constexpr int64           kRetentionMs = 1000;
+    constexpr sw::Duration    kRetention = sw::Duration::fromMilliseconds( 1000 );
     sw::MemoryServiceDatabase database;
     sw::LedgerTransferResult  result;
     sw::LedgerTransferRequest grant = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 100, "test/grant.old" );
@@ -155,9 +155,9 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeAccount( kAlice ), sw::LedgerHolder::makeSink(), 30, "test/burn.old" ), result ) ==
                      sw::LedgerResult::Ok );
 
-    sw::ServiceTTLRule        rule = sw::Ledger::makeJournalTTLRule( sw::Duration::fromMilliseconds( kRetentionMs ) );
+    sw::ServiceTTLRule        rule = sw::Ledger::makeJournalTTLRule( kRetention );
     sw::ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time + sw::Duration::fromMilliseconds( kRetentionMs ), 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time + kRetention, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
     sw::vector<sw::ServiceRecord> listJournal;
     SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getJournalTable(), { "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
@@ -175,10 +175,10 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
 
     // 남은 분개 + 이월이 함께 맞고, 다음 쓸기는 이월에 더한다
     sw::LedgerTransferRequest later = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kBob ), 5, "test/grant.later" );
-    later._time                     = grant._time + sw::Duration::fromMilliseconds( kRetentionMs * 2 );
+    later._time                     = grant._time + kRetention * 2;
     SW_REQUIRE_TRUE( move( database, later, result ) == sw::LedgerResult::Ok );
     expectAuditBalanced( database );
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, later._time + sw::Duration::fromMilliseconds( kRetentionMs ), 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, later._time + kRetention, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, sweepReport._deletedCount );
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );

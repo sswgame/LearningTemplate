@@ -167,7 +167,7 @@ namespace sw
         PROPERTY( MaxCount = PushLimit::kMaxLocaleSize )
         string _locale{}; ///< 언어 코드이다(예: "ko-KR")
         PROPERTY()
-        int64 _registeredMs{ 0 }; ///< 서버가 등록 시각으로 덮어쓴다
+        UnixMilliseconds _registeredMs{}; ///< 서버가 등록 시각으로 덮어쓴다
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };

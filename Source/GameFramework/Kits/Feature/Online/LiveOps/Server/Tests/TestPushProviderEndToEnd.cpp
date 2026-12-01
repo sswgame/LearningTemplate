@@ -362,7 +362,7 @@ namespace
             registration._providerID   = string( providerID );
             registration._token        = string( token );
             registration._locale       = "ko-KR";
-            registration._registeredMs = getNow().count();
+            registration._registeredMs = getNow();
             _dispatcher.registerDevice( kAccount, registration, 0 );
             SW_EXPECT_TRUE( test::pollUntil( [this]()
             { poll(); }, [this]()

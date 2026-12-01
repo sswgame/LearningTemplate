@@ -606,9 +606,9 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_EXPECT_TRUE( claims->findInteger( "iat", issuedAt ) && issuedAt == kNow.toSeconds() );
     SW_EXPECT_TRUE( claims->findInteger( "exp", expiresAt ) && expiresAt == kNow.toSeconds() + 24 * 3600 );
 
-    const int64 kHourMs = 3600 * 1000;
-    SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + Duration::fromMilliseconds( 22 * kHourMs ) ) ); // 아직 23 시간 전이다
-    SW_EXPECT_NOT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + Duration::fromMilliseconds( 23 * kHourMs ) ) );
+    constexpr Duration kHour = Duration::fromSeconds( constant::time::kSecondsPerHour );
+    SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + 22 * kHour ) ); // 아직 23 시간 전이다
+    SW_EXPECT_NOT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + 23 * kHour ) );
 
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     SW_EXPECT_LOG( "AppleLoginProvider.CouldNotSignClient" );
