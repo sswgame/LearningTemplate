@@ -522,6 +522,10 @@
 // 조명 채널의 기본값(채널 0)과 모든 채널이다(SW_LIGHTING_CHANNEL_COUNT 비트). 빛의 조명 채널과 받는 쪽 채널이 이 비트를 쓴다(lighting.hlsli LightExtension · LightCursor).
 #define SW_LIGHTING_CHANNEL_DEFAULT_MASK 0x1u
 #define SW_LIGHTING_CHANNEL_ALL_MASK     0xFu
+// 카메라 가림(instance_data.hlsli InstanceData::_cameraFade · C++ GPUSceneBuilder 가 MeshComponent::getCameraFade 를 담는다). 아래 16 비트가 버리는 픽셀 비율(unorm16, 0 이면 처리 없음)이고,
+// 이 비트가 서면 그 비율을 뷰의 구멍 원(PassCB g_CameraOcclusionHole) 안에서만 쓴다.
+#define SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK 0xFFFFu
+#define SW_INSTANCE_CAMERA_FADE_HOLE        0x10000u
 // 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u

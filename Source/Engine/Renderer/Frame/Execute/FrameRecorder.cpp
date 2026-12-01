@@ -511,6 +511,8 @@ namespace sw
         const bool    bScreenOutput   = view._pOutputTexture == nullptr;
         const float32 colorVisionMode = bScreenOutput ? static_cast<float32>( _state._canvasFrame._colorVisionMode ) : 0.0f;
         context._passValues.setFloat4( passConstantNames().get( PassConstant::CameraFrame ), float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
+        // 카메라 가림 구멍(binding.hlsli Appearance::computeHoleMask) — 뷰마다다. 구멍을 걸지 않은 카메라는 반지름 0 이라 구멍 방식 메시를 버리지 않는다.
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::CameraOcclusionHole ), view._settings._occlusionHole );
         // 톤 곡선 어깨는 SDR 이 1 이다. HDR 출력의 장면 출력 RT 에 그리는 뷰(화면 출력이고 주 출력이 호스트 RT 가 아닌 뷰)만 늘린다(display_encode.hlsli).
         const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == nullptr && _displayEncode.isActive();
         const float32 toneShoulder  = bHDRSceneView ? _displayEncode.getToneShoulder() : 1.0f;

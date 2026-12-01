@@ -78,7 +78,7 @@ PSInput VSMain( VertexInput input, SW_INSTANCE_SLOT_INPUT( instanceSlot ), uint 
     const uint   style    = instance.getHighlightStyle();
     output._color         = float4( instance.getHighlightColor(), instance.getHighlightOpacity() );
     output._style         = style;
-    SW_APPEARANCE_WRITE( output, instance )
+    SW_APPEARANCE_WRITE( output, Appearance::makeVarying( instance._appearance, instance._cameraFade ) )
     // 이 패스의 방식이 아닌 인스턴스(강조 없음 포함)는 그리지 않는다 — 드로우는 그대로 나가지만 래스터가 없다.
     if ( isPassStyle( style ) == false )
     {

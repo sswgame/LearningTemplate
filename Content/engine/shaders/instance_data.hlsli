@@ -45,7 +45,7 @@ struct InstanceData
     float _boundsRadius         SW_SHADER_SHARED_DEFAULT( 1.0f );
     uint _meshBatchIndex        SW_SHADER_SHARED_VALUE_INIT;
     uint _materialIndex         SW_SHADER_SHARED_VALUE_INIT;
-    uint _blendMode             SW_SHADER_SHARED_VALUE_INIT;      // C++ BlendMode
+    uint _cameraFade            SW_SHADER_SHARED_VALUE_INIT;      // 카메라 가림 — 아래 16 비트 버리는 비율(unorm16), SW_INSTANCE_CAMERA_FADE_HOLE 비트면 화면 원 안에서만. C++ MeshComponent::setCameraFade, binding.hlsli 8-1 절
     uint _spinSeed              SW_SHADER_SHARED_VALUE_INIT;      // GPU 회전 시드 — 0 이면 instance_animation.hlsl 이 건드리지 않는다
     SpriteInstanceData _sprite  SW_SHADER_SHARED_VALUE_INIT;      // 스프라이트 프레임 · 색 · 픽셀 스냅(위)
     float _vertexAnimationPhase SW_SHADER_SHARED_VALUE_INIT;      // 정점 애니메이션(VAT) 시각 오프셋(초) — VAT 시계에 더해 인스턴스마다 다른 프레임을 고른다(binding.hlsli)

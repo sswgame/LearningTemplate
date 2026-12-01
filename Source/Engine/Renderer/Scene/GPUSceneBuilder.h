@@ -306,9 +306,14 @@ namespace sw
             float32 _vertexAnimationPhase{ 0.0f };
             /// @brief 패스 · 레이어 · 조명 채널 플래그입니다(`GPUInstance::makeFlags`, PrimitiveRenderFlags 의 그림자 · 메인 패스 · 캡처 · 렌더 레이어 · 조명 채널). GPUInstance::_instanceFlags 로 전달됩니다(배치 키가 아니라 내용).
             uint32 _instanceFlags{ GPUInstance::kDefaultFlags };
+            /// @brief 카메라 가림(`MeshComponent::getCameraFade` 를 담은 값)입니다. MeshComponent 가 주고 GPUInstance::_cameraFade 로 전달됩니다(내용). 0 이 아니면 디더 변형이다. 끝의 정렬 빈 자리에 둔다.
+            uint32 _cameraFade{ 0 };
 
-            /** @brief 등장 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만)이고 불투명일 때입니다. 투명은 정렬 · 블렌드가 있어 디더하지 않는다. */
-            bool usesAppearanceDither() const { return ( _appearance < 1.0f || _bLODDither != SW_FALSE ) && _blendMode != static_cast<uint32>( BlendMode::Transparent ); }
+            /** @brief 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만) · LOD 크로스페이드 · 카메라 가림이고 불투명일 때입니다. 투명은 정렬 · 블렌드가 있어 디더하지 않는다. */
+            bool usesAppearanceDither() const
+            {
+                return ( _appearance < 1.0f || _bLODDither != SW_FALSE || _cameraFade != 0u ) && _blendMode != static_cast<uint32>( BlendMode::Transparent );
+            }
 
             /**
              * @brief 재구축이 필요한지 판단하기 위한 필드 단위 비교입니다.
@@ -328,7 +333,7 @@ namespace sw
                 return _mesh == other._mesh && _material == other._material && _instance == other._instance &&
                        _sectionFirstIndex == other._sectionFirstIndex && _sectionIndexCount == other._sectionIndexCount &&
                        _blendMode == other._blendMode && _spinSeed == other._spinSeed && _sprite == other._sprite && _customData == other._customData && _highlight == other._highlight && _skinSlot == other._skinSlot &&
-                       _motionKey == other._motionKey && _instanceFlags == other._instanceFlags &&
+                       _motionKey == other._motionKey && _instanceFlags == other._instanceFlags && _cameraFade == other._cameraFade &&
                        Memory::compare( &_vertexAnimationPhase, &other._vertexAnimationPhase, sizeof( _vertexAnimationPhase ) ) == 0 &&
                        Memory::compare( &_appearance, &other._appearance, sizeof( _appearance ) ) == 0 &&
                        _permutationHash == other._permutationHash && _lodContentID == other._lodContentID && _bLODDither == other._bLODDither && _sortKey == other._sortKey &&
@@ -360,7 +365,7 @@ namespace sw
             }
         };
         /// @brief 후보는 프리미티브마다 하나라 패딩이 곧 메모리 대역폭입니다. 필드 크기의 합을 정렬 단위로 올린 값을 넘으면(필드 사이에 구멍이 생기면) 빌드를 멈춥니다.
-        static_assert( sizeof( DrawCandidate ) <= ( sizeof( float4x4 ) + sizeof( float3 ) * 2 + sizeof( float32 ) * 2 + sizeof( uint32 ) * 8 +
+        static_assert( sizeof( DrawCandidate ) <= ( sizeof( float4x4 ) + sizeof( float3 ) * 2 + sizeof( float32 ) * 2 + sizeof( uint32 ) * 9 +
                                                     sizeof( shared_ptr<Mesh> ) * 3 + sizeof( GPUSpriteInstanceData ) + sizeof( InstanceCustomData ) + sizeof( uint64 ) * 2 + sizeof( IdentityToken ) +
                                                     sizeof( uint8 ) * 3 + sizeof( float32 ) * 2 + alignof( DrawCandidate ) - 1 ) /
                                                       alignof( DrawCandidate ) * alignof( DrawCandidate ),
@@ -818,9 +823,10 @@ namespace sw
         /**
          * @brief 청크 하나의 칸 구간을 갱신합니다(워커에서 돌며 포인터만 만집니다).
          * @details 이전 값은 `pPrevious`(마지막 발행본)에서 읽고 결과는 `pInstance`(이번 쓰기 슬롯)에 쓴다. 두 배열은 다른 메모리다(`GPUInstanceRing`).
-         *          칸 순이라 원소 번호가 후보 번호다(raw 도 같은 번호). @p bSkipTransparent 면 투명 칸은 건드리지 않는다(꼬리 재방출이 같은 병렬 구간에서 쓴다).
+         *          칸 순이라 원소 번호가 후보 번호다(raw 도 같은 번호). 배치 번호가 @p skipBatchFrom 이상인 칸(투명 배치 — 불투명 배치 수부터)은 건드리지 않는다
+         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
          */
-        static void refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, bool bSkipTransparent,
+        static void refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                           InstanceRefreshChunk& chunk );
 
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::acquireWrite`). */

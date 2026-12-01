@@ -512,4 +512,32 @@ namespace sw
         ray._direction          = direction;
         return ray;
     }
+
+    bool CameraPose::computeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized )
+    {
+        const float3  right   = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, pose._rotation );
+        const float3  up      = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, pose._rotation );
+        const float3  forward = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, pose._rotation );
+        const float32 aspect  = MathUtil::max( CameraModeInternal::kMinAspectRatio, aspectRatio );
+        const float3  offset  = point - pose._position;
+        const float32 depth   = offset.dot( forward );
+        float32       screenX = 0.0f;
+        float32       screenY = 0.0f;
+        if ( pose._bOrthographic == SW_TRUE )
+        {
+            const float32 halfHeight = MathUtil::max( MathUtil::kEpsilon, pose._orthoHeight * 0.5f );
+            screenX                  = offset.dot( right ) / ( halfHeight * aspect );
+            screenY                  = offset.dot( up ) / halfHeight;
+        }
+        else
+        {
+            if ( depth <= MathUtil::kEpsilon )
+                return false;
+            const float32 tanHalfY = MathUtil::max( MathUtil::kEpsilon, MathUtil::tan( pose._fieldOfViewY * 0.5f ) );
+            screenX                = offset.dot( right ) / ( depth * tanHalfY * aspect );
+            screenY                = offset.dot( up ) / ( depth * tanHalfY );
+        }
+        outNormalized = float2{ ( screenX + 1.0f ) * 0.5f, ( 1.0f - screenY ) * 0.5f };
+        return true;
+    }
 } // namespace sw
