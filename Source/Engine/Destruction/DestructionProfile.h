@@ -7,7 +7,7 @@
  *       <Strain thresholds="60 90 40"/>              <!-- 깊이 0(루트), 1, 2 순서이고, 더 깊으면 마지막 값을 쓴다 -->
  *       <Links strength="400" supportStrength="30000"/>
  *       <Impact impulseToStrain="0.4" minImpulse="40" radius="0.35"/>
- *       <Debris lifetime="10" maxBodies="96" smallVolume="0.002" fadeTime="0.5" sleepRemoveTime="1.5" keepCollisionVolume="0.05" hullShrink="0.01"/>
+ *       <Debris lifetimeSeconds="10" maxBodies="96" smallVolume="0.002" fadeTimeSeconds="0.5" sleepRemoveTimeSeconds="1.5" keepCollisionVolume="0.05" hullShrink="0.01"/>
  *       <Network poseRate="10"/>                      <!-- 선택. 덩어리(keepCollisionVolume 이상)의 자세를 서버가 보내는 빈도(Hz) -->
  *     </DestructionProfile>
  * @endcode
@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -73,16 +74,16 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0001, Units = s )
-        float32 _lifetime{ 0.0f };
+        PROPERTY( Min = 0.0001 )
+        Duration _lifetimeSeconds{};
         PROPERTY()
         uint32 _maxBodies{ 0 };
         PROPERTY( Min = 0.0 )
         float32 _smallVolume{ 0.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _fadeTime{ 0.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _sleepRemoveTime{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _fadeTimeSeconds{};
+        PROPERTY( Min = 0.0 )
+        Duration _sleepRemoveTimeSeconds{};
         PROPERTY( Min = 0.0 )
         float32 _keepCollisionVolume{ 0.0f };
         PROPERTY( Min = 0.0, Units = m )
@@ -113,10 +114,10 @@ namespace sw
         float32         _impulseToStrain;     ///< 충돌 충격량(뉴턴초) 1 당 변형이다.
         float32         _minImpulse;          ///< 이보다 작은 충격량은 피해로 보지 않는다.
         float32         _impactRadius;        ///< 충돌 피해가 퍼지는 반경이다(미터).
-        float32         _debrisLifetime;      ///< 작은 파편이 사라지기 시작하는 시간(초)
+        Duration        _debrisLifetime;      ///< 작은 파편이 사라지기 시작하는 시간
         float32         _smallDebrisVolume;   ///< 이보다 작은 떨어진 덩어리는 작은 파편으로 본다(수명과 페이드를 적용한다).
-        float32         _fadeTime;            ///< 사라질 때 줄어드는 시간이다(초).
-        float32         _sleepRemoveTime;     ///< 잠든 덩어리가 이만큼 쉬면 바디를 제거하고 정적 렌더링에 합친다(초).
+        Duration        _fadeTime;            ///< 사라질 때 줄어드는 시간이다.
+        Duration        _sleepRemoveTime;     ///< 잠든 덩어리가 이만큼 쉬면 바디를 제거하고 정적 렌더링에 합친다.
         float32         _keepCollisionVolume; ///< 이보다 큰 덩어리는 쉬어도 바디(충돌)를 남긴다. 네트워크에서도 이 값이 덩어리(서버가 자세를 복제하고 플레이어와 충돌한다)와 파편(클라이언트의 꾸밈이며 Debris 레이어)을 가른다.
         float32         _hullShrink;          ///< 조각 껍질을 무게 중심 쪽으로 줄이는 거리다(미터). 이웃 조각과 겹쳐 튀지 않게 한다.
         uint32          _maxDebrisBody;       ///< 한 오브젝트가 동시에 가질 수 있는 떨어진 덩어리 바디의 상한이다. 넘으면 오래된 작은 것부터 사라진다.

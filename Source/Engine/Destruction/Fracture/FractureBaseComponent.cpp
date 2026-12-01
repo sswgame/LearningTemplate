@@ -1259,7 +1259,7 @@ namespace sw
                 }
                 runtime._sleepTime = _physics->isSleeping( runtime._body ) ? runtime._sleepTime + deltaTime : 0.0f;
                 // 잠들어 쉰 덩어리다. 작은 것은 바디를 제거하고(자세 고정, 정적 렌더링에 합쳐진다), 큰 것은 잠든 바디로 충돌을 유지한다.
-                const bool bRemoveOnSleep = runtime._sleepTime >= getProfile()._sleepRemoveTime && runtime._volume < getProfile()._keepCollisionVolume;
+                const bool bRemoveOnSleep = runtime._sleepTime >= static_cast<float32>( getProfile()._sleepRemoveTime.toSeconds() ) && runtime._volume < getProfile()._keepCollisionVolume;
                 if ( bRemoveOnSleep )
                 {
                     outListDestroy.push_back( runtime._body );
@@ -1269,13 +1269,14 @@ namespace sw
                 }
             }
             const bool bSmall              = runtime._volume < getProfile()._smallDebrisVolume;
-            const bool bSmallDebrisExpired = bSmall && runtime._bFading == SW_FALSE && runtime._age >= getProfile()._debrisLifetime;
+            const bool bSmallDebrisExpired = bSmall && runtime._bFading == SW_FALSE && runtime._age >= static_cast<float32>( getProfile()._debrisLifetime.toSeconds() );
             if ( bSmallDebrisExpired )
                 runtime._bFading = SW_TRUE;
             if ( runtime._bFading == SW_TRUE )
             {
-                runtime._fade = getProfile()._fadeTime > 0.0f ? runtime._fade - deltaTime / getProfile()._fadeTime : 0.0f;
-                bMoved        = true;
+                const float32 fadeSeconds = static_cast<float32>( getProfile()._fadeTime.toSeconds() );
+                runtime._fade             = fadeSeconds > 0.0f ? runtime._fade - deltaTime / fadeSeconds : 0.0f;
+                bMoved                    = true;
                 if ( runtime._fade <= 0.0f )
                 {
                     runtime._fade  = 0.0f;

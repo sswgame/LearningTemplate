@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -390,22 +391,22 @@ namespace sw
         VFXSpriteDef _sprite{};
         PROPERTY( Tooltip = "Mesh and material of each particle (Mesh render mode only)" )
         VFXMeshRenderDef _mesh{};
-        PROPERTY( Tooltip = "Once stops after _duration, Loop restarts the emitter (PingPong is rejected: emission cannot run backwards)" )
+        PROPERTY( Tooltip = "Once stops after _durationSeconds, Loop restarts the emitter (PingPong is rejected: emission cannot run backwards)" )
         LoopMode _loopMode{}; // 0 = Once
 
         PROPERTY( Min = 1, Tooltip = "Fixed pool size; no new particles are made while the pool is full (required)" )
         uint32 _maxParticles{ 0 };
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Emission length in seconds (required)" )
-        float32 _duration{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Emission length in seconds (required)" )
+        Duration _durationSeconds{};
         PROPERTY( Min = 0.0, Tooltip = "Particles per second while emitting" )
         float32 _spawnRate{ 0.0f };
         PROPERTY( Tooltip = "Particle bursts at fixed emitter times" )
         vector<VFXBurstDef> _listBurst{};
 
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Shortest particle life (required)" )
-        float32 _lifetimeMin{ 0.0f };
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Longest particle life (required)" )
-        float32 _lifetimeMax{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Shortest particle life (required)" )
+        Duration _lifetimeMinSeconds{};
+        PROPERTY( Min = 0.0, Tooltip = "Longest particle life (required)" )
+        Duration _lifetimeMaxSeconds{};
         PROPERTY( Tooltip = "Where particles are born around the emitter and the outward speed they get" )
         VFXSpawnShapeDef _shape{};
         PROPERTY( Tooltip = "Space the particles live in: Local follows the emitter, World stays where each particle was born (gravity is along the world axes)" )
@@ -454,7 +455,7 @@ namespace sw
         /** @brief @p target 을 지원하지 않는 첫 모듈 칸의 이름입니다(로그용). 모두 지원하면 nullptr 입니다. */
         [[nodiscard]] const utf8* findModuleExcluding( ProcessorKind target ) const;
         /**
-         * @brief 모든 모듈이 입자의 수명을 `_lifetimeMax` 보다 늘리지 않으면 true 입니다(충돌의 없애기처럼 줄이는 것은 된다).
+         * @brief 모든 모듈이 입자의 수명을 `_lifetimeMaxSeconds` 보다 늘리지 않으면 true 입니다(충돌의 없애기처럼 줄이는 것은 된다).
          * @details GPU 방출기가 입자 수를 모른 채 "끝났다" 를 일정에서 구하는 근거다(`VFXGPUEmitter::isFinished`). 모듈 표의 줄이 선언한다.
          */
         [[nodiscard]] bool isLifetimeBoundedByMax() const;
@@ -475,8 +476,8 @@ namespace sw
      * @code
      *     <VFXEffectDef>
      *       <_listEmitter>
-     *         <VFXEmitterDef _name="Sparks" _texturePath="game/vfx/spark.dds" _blendMode="Additive" _maxParticles="64" _duration="1"
-     *                        _spawnRate="40" _lifetimeMin="0.4" _lifetimeMax="0.8" _velocityMin="-1, 2, -1" _velocityMax="1, 4, 1" _gravity="0, -9.8, 0">
+     *         <VFXEmitterDef _name="Sparks" _texturePath="game/vfx/spark.dds" _blendMode="Additive" _maxParticles="64" _durationSeconds="1"
+     *                        _spawnRate="40" _lifetimeMinSeconds="0.4" _lifetimeMaxSeconds="0.8" _velocityMin="-1, 2, -1" _velocityMax="1, 4, 1" _gravity="0, -9.8, 0">
      *           <_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.1"/><FloatCurveKey _time="1" _value="0"/></_listKey></_sizeOverLife>
      *           ...
      *         </VFXEmitterDef>

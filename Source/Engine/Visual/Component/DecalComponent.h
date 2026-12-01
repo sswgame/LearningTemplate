@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -85,7 +86,7 @@ namespace sw
          */
         static GameObject* spawnOnSurface( GameObjectManager& manager, const string& prefabPath, const float4x4& world );
         /** @brief 시간 수명을 정합니다(런타임에 뿌리는 피 · 흙 · 탄흔). @p lifetimeSeconds 0 은 남는다. 끝 @p fadeOutSeconds 동안 흐려진다. 틱을 그에 맞춰 켜고 끈다. */
-        void setLifetime( float32 lifetimeSeconds, float32 fadeOutSeconds );
+        void setLifetime( Duration lifetimeSeconds, Duration fadeOutSeconds );
         /** @brief 비가 씻는 빠르기를 정합니다(0 이면 비가 씻지 않는다). */
         void setRainWashPerSecond( float32 washPerSecond ) { _rainWashPerSecond = washPerSecond > 0.0f ? washPerSecond : 0.0f; }
         /** @brief 비가 씻는 빠르기(완전한 비에서 초당 잃는 불투명도 비율)입니다. 0 이면 비가 씻지 않는다. */
@@ -117,10 +118,10 @@ namespace sw
         /** @brief 데칼의 렌더 레이어입니다(메시와 같은 비트). 받는 면은 가리지 않는다 — 언리얼 bReceivesDecals 자리는 아직 없다. */
         PROPERTY( Tooltip = "Render layers (bit n = layer n); drawn only in views whose camera sees one of them" )
         uint32 _renderLayerMask;
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Seconds the decal lives before it is removed; 0 keeps it" )
-        float32 _lifetimeSeconds;
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Seconds at the end of the lifetime over which the decal fades out" )
-        float32 _fadeOutSeconds;
+        PROPERTY( Min = 0.0, Tooltip = "Seconds the decal lives before it is removed; 0 keeps it" )
+        Duration _lifetimeSeconds;
+        PROPERTY( Min = 0.0, Tooltip = "Seconds at the end of the lifetime over which the decal fades out" )
+        Duration _fadeOutSeconds;
         PROPERTY( Min = 0.0, Tooltip = "Opacity fraction rain washes away per second at full rain (blood, mud); 0 = rain leaves it (paint, scorch)" )
         float32 _rainWashPerSecond;
 

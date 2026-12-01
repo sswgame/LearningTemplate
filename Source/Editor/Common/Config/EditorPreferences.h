@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
@@ -102,8 +103,8 @@ namespace sw::editor
         PROPERTY( Tooltip = "Write a copy of the scene you are editing every interval while it has unsaved changes (the original file is never overwritten)" )
         bool _bEnabled{ true };
 
-        PROPERTY( Min = 30.0, Max = 3600.0, Units = s, Tooltip = "Seconds between autosave copies" )
-        float32 _intervalSeconds{ 300.0f };
+        PROPERTY( Min = 30.0, Max = 3600.0, Tooltip = "Seconds between autosave copies" )
+        Duration _intervalSeconds{ Duration::fromSeconds( 300 ) };
 
         PROPERTY( Min = 1, Max = 20, Tooltip = "Copies kept per scene - the oldest is removed when a new one is written" )
         uint32 _keepGenerations{ 3 };

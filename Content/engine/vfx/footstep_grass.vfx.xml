@@ -5,7 +5,7 @@
 <VFXEffectDef>
 	<_listEmitter>
 		<VFXEmitterDef _name="Blades" _texturePath="guid:9d6790535755c5cc665b36378db9c994" _blendMode="Alpha" _loopMode="Once"
-		               _maxParticles="5" _duration="0.1" _spawnRate="0" _lifetimeMin="0.4" _lifetimeMax="0.6"
+		               _maxParticles="5" _durationSeconds="0.1" _spawnRate="0" _lifetimeMinSeconds="0.4" _lifetimeMaxSeconds="0.6"
 		               _velocityMin="-0.5, 0.6, -0.5" _velocityMax="0.5, 1.1, 0.5" _gravity="0, -6, 0">
 			<_listBurst><VFXBurstDef _time="0" _count="5"/></_listBurst>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.05" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.04" _interpolation="Linear"/></_listKey></_sizeOverLife>
@@ -17,7 +17,7 @@
 			</_colorOverLife>
 		</VFXEmitterDef>
 		<VFXEmitterDef _name="Dust" _texturePath="guid:f1f661a2be3289ef6a164ea5b4b39571" _blendMode="Alpha" _loopMode="Once"
-		               _maxParticles="2" _duration="0.1" _spawnRate="0" _lifetimeMin="0.4" _lifetimeMax="0.6"
+		               _maxParticles="2" _durationSeconds="0.1" _spawnRate="0" _lifetimeMinSeconds="0.4" _lifetimeMaxSeconds="0.6"
 		               _velocityMin="-0.3, 0.1, -0.3" _velocityMax="0.3, 0.3, 0.3" _gravity="0, 0, 0">
 			<_listBurst><VFXBurstDef _time="0" _count="2"/></_listBurst>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.3" _interpolation="Linear"/></_listKey></_sizeOverLife>

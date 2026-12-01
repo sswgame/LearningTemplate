@@ -47,10 +47,10 @@ namespace sw
         , _impulseToStrain{ 0.4f }
         , _minImpulse{ 40.0f }
         , _impactRadius{ 0.35f }
-        , _debrisLifetime{ 10.0f }
+        , _debrisLifetime{ Duration::fromSeconds( 10 ) }
         , _smallDebrisVolume{ 0.002f }
-        , _fadeTime{ 0.5f }
-        , _sleepRemoveTime{ 1.5f }
+        , _fadeTime{ Duration::fromMilliseconds( 500 ) }
+        , _sleepRemoveTime{ Duration::fromMilliseconds( 1500 ) }
         , _keepCollisionVolume{ 0.05f }
         , _hullShrink{ 0.01f }
         , _maxDebrisBody{ 96 }
@@ -163,19 +163,19 @@ namespace sw
                 if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
                 DestructionDebrisParams params;
-                params._lifetime            = _debrisLifetime;
-                params._maxBodies           = _maxDebrisBody;
-                params._smallVolume         = _smallDebrisVolume;
-                params._fadeTime            = _fadeTime;
-                params._sleepRemoveTime     = _sleepRemoveTime;
-                params._keepCollisionVolume = _keepCollisionVolume;
-                params._hullShrink          = _hullShrink;
+                params._lifetimeSeconds        = _debrisLifetime;
+                params._maxBodies              = _maxDebrisBody;
+                params._smallVolume            = _smallDebrisVolume;
+                params._fadeTimeSeconds        = _fadeTime;
+                params._sleepRemoveTimeSeconds = _sleepRemoveTime;
+                params._keepCollisionVolume    = _keepCollisionVolume;
+                params._hullShrink             = _hullShrink;
                 (void)reader.readProperties( child, params );
-                _debrisLifetime      = params._lifetime;
+                _debrisLifetime      = params._lifetimeSeconds;
                 _maxDebrisBody       = params._maxBodies;
                 _smallDebrisVolume   = params._smallVolume;
-                _fadeTime            = params._fadeTime;
-                _sleepRemoveTime     = params._sleepRemoveTime;
+                _fadeTime            = params._fadeTimeSeconds;
+                _sleepRemoveTime     = params._sleepRemoveTimeSeconds;
                 _keepCollisionVolume = params._keepCollisionVolume;
                 _hullShrink          = params._hullShrink;
             }

@@ -9,7 +9,7 @@
 	</_listUserParameter>
 	<_listEmitter>
 		<VFXEmitterDef _name="Streaks" _texturePath="guid:d3300a43c023ac49283faa4656fd756b" _blendMode="Alpha" _loopMode="Loop"
-		               _maxParticles="1000" _duration="1" _spawnRate="800" _lifetimeMin="1.1" _lifetimeMax="1.1"
+		               _maxParticles="1000" _durationSeconds="1" _spawnRate="800" _lifetimeMinSeconds="1.1" _lifetimeMaxSeconds="1.1"
 		               _space="World" _velocityMin="-0.4, -16, -0.4" _velocityMax="0.4, -13, 0.4" _gravity="0, 0, 0" _tintParameter="Intensity">
 			<_shape _halfExtents="10, 1, 10"/>
 			<_collision _mode="Kill" _method="PhysicsRaycast" _openSkyDistance="60"/>

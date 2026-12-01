@@ -6,7 +6,7 @@
 <VFXEffectDef>
 	<_listEmitter>
 		<VFXEmitterDef _name="GPUDebris" _renderMode="Mesh" _loopMode="Loop"
-		               _maxParticles="64" _duration="1" _spawnRate="0" _lifetimeMin="1.5" _lifetimeMax="2"
+		               _maxParticles="64" _durationSeconds="1" _spawnRate="0" _lifetimeMinSeconds="1.5" _lifetimeMaxSeconds="2"
 		               _velocityMin="-1.5, 3, -1.5" _velocityMax="1.5, 5, 1.5" _gravity="0, -9.8, 0">
 			<_mesh _meshID="Cube" _materialPath=""/>
 			<_listBurst><VFXBurstDef _time="0" _count="24"/></_listBurst>

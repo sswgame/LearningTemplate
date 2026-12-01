@@ -55,13 +55,13 @@ namespace sw
             return spawn;
 
         const VFXEmitterDef& def             = *_pDef;
-        const float64        duration        = static_cast<float64>( def._duration );
+        const float64        duration        = def._durationSeconds.toSeconds();
         const float64        previousSeconds = _emitterSeconds;
         _emitterSeconds += static_cast<float64>( stepSeconds );
 
         // 버스트와 생성률은 생성 배율(이펙트 품질)을 곱해 같은 나머지에 쌓는다 — 배율이 1 이 아니어도 작은 버스트가 반올림으로 사라지지 않고 다음 몫에 이어진다.
         accumulateDueBurst();
-        // 생성률은 방출 시간(0.._duration) 안에서만 쌓는다.
+        // 생성률은 방출 시간(0.._durationSeconds) 안에서만 쌓는다.
         accumulateEmission( MathUtil::min( _emitterSeconds, duration ) - MathUtil::min( previousSeconds, duration ) );
 
         if ( _emitterSeconds >= duration )
@@ -120,7 +120,7 @@ namespace sw
     {
         SW_ASSERT( stepSeconds > 0.0f );
         // 올림에 한 단계를 더 둔다 — 실수 나눗셈이 경계에서 한 단계 모자라도 산 입자를 건너뛰지 않게.
-        return static_cast<uint64>( MathUtil::ceil( def._lifetimeMax / stepSeconds ) ) + 1u;
+        return static_cast<uint64>( MathUtil::ceil( static_cast<float32>( def._lifetimeMaxSeconds.toSeconds() ) / stepSeconds ) ) + 1u;
     }
 
     uint64 VFXEmitterClock::skipExpiredSteps( uint64 doneStepCount, uint64 targetStepCount, float32 stepSeconds )

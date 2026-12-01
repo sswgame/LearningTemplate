@@ -21,10 +21,10 @@ namespace
         static constexpr const utf8* kEffect = "<VFXEffectDef>\n"
                                                "\t<!-- 불꽃 -->\n"
                                                "\t<_listEmitter>\n"
-                                               "\t\t<VFXEmitterDef _name=\"Fire\" _maxParticles=\"8\" _duration=\"1\" _lifetimeMin=\"1\" _lifetimeMax=\"1\" _velocityMin=\"0, -0.04, 0.01\">\n"
+                                               "\t\t<VFXEmitterDef _name=\"Fire\" _maxParticles=\"8\" _durationSeconds=\"1\" _lifetimeMinSeconds=\"1\" _lifetimeMaxSeconds=\"1\" _velocityMin=\"0, -0.04, 0.01\">\n"
                                                "\t\t\t<_light _maxLights=\"1\" _radius=\"2\" _intensity=\"3\" />\n"
                                                "\t\t</VFXEmitterDef>\n"
-                                               "\t\t<VFXEmitterDef _name=\"Smoke\" _maxParticles=\"4\" _duration=\"1\" _lifetimeMin=\"1\" _lifetimeMax=\"1\" />\n"
+                                               "\t\t<VFXEmitterDef _name=\"Smoke\" _maxParticles=\"4\" _durationSeconds=\"1\" _lifetimeMinSeconds=\"1\" _lifetimeMaxSeconds=\"1\" />\n"
                                                "\t</_listEmitter>\n"
                                                "</VFXEffectDef>\n";
         static constexpr const utf8* kList   = "_listEmitter";
@@ -145,7 +145,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
     Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount + 8;
     SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_name=\"Sparks\"", TextCase::IgnoreCase ) );
-    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_duration", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 물려받는다
+    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_durationSeconds", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 물려받는다
     const VFXEffectDef     read      = Internal::readInherited( document );
     const optional<uint32> readIndex = Internal::findEmitter( read, "Sparks" );
     SW_REQUIRE_TRUE( readIndex.has_value() );

@@ -27,7 +27,7 @@ namespace sw
      * @brief 프레임 시간을 고정 단계로 나누고, 단계마다 버스트와 생성률로 만들 입자 수와 첫 번호를 냅니다.
      * @details 일정은 방출기 데이터와 단계 수로만 정해진다(입자 상태와 무관하다). 그래서 GPU 방출기는 게임 스레드(끝났는지)와 렌더 스레드(디스패치마다의 일정)가
      *          같은 시계를 따로 돌려도 같은 일정을 얻는다 — 렌더 스레드가 프레임을 건너뛰어도 단계 수만 맞추면 된다(`VFXGPUSimulation`).
-     *          생성률은 방출 시간(0.._duration) 안에서만 쌓고, 반복 방출기는 시간을 되감아 버스트를 다시 켠다. 끝을 넘은 단계의 남는 몫은 다음 바퀴의 시간이다 —
+     *          생성률은 방출 시간(0.._durationSeconds) 안에서만 쌓고, 반복 방출기는 시간을 되감아 버스트를 다시 켠다. 끝을 넘은 단계의 남는 몫은 다음 바퀴의 시간이다 —
      *          그 몫에 든 버스트(0 초 버스트 포함)와 생성률을 같은 단계에 센다(예전에는 몫을 버려 바퀴마다 생성이 모자라고 0 초 버스트가 한 단계 늦었다).
      */
     class SW_API VFXEmitterClock
@@ -52,7 +52,7 @@ namespace sw
         /** @brief 단계 하나(@p stepSeconds)만큼 방출기 시간을 옮기고 그 단계에 만들 입자를 돌려줍니다. 방출이 끝났으면 0 개입니다. */
         [[nodiscard]] VFXSpawnStep spawnStep( float32 stepSeconds );
         /**
-         * @brief 입자 수명 창(단계 수)입니다 — 지금부터 이만큼 앞선 단계에 태어난 입자는 모두 죽었다(모듈은 수명을 `_lifetimeMax` 보다 늘리지 않는다).
+         * @brief 입자 수명 창(단계 수)입니다 — 지금부터 이만큼 앞선 단계에 태어난 입자는 모두 죽었다(모듈은 수명을 `_lifetimeMaxSeconds` 보다 늘리지 않는다).
          */
         [[nodiscard]] static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds );
         /**

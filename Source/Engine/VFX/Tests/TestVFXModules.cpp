@@ -38,12 +38,12 @@ namespace
         static VFXEmitterDef makeBurstEmitter( uint32 count )
         {
             VFXEmitterDef emitter;
-            emitter._name         = "Burst";
-            emitter._texturePath  = "game/spark.dds";
-            emitter._maxParticles = count;
-            emitter._duration     = 1.0f;
-            emitter._lifetimeMin  = 100.0f;
-            emitter._lifetimeMax  = 100.0f;
+            emitter._name               = "Burst";
+            emitter._texturePath        = "game/spark.dds";
+            emitter._maxParticles       = count;
+            emitter._durationSeconds    = Duration::fromSeconds( 1.0 );
+            emitter._lifetimeMinSeconds = Duration::fromSeconds( 100.0 );
+            emitter._lifetimeMaxSeconds = Duration::fromSeconds( 100.0 );
             VFXBurstDef burst;
             burst._count = count;
             emitter._listBurst.push_back( burst );

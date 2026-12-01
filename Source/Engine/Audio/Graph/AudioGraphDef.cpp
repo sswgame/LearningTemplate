@@ -114,7 +114,7 @@ namespace sw
         {
             context.addError( "AudioGraphDef.GraphOutputNotNode", "graph output '%#' is not a node of the graph", _output.c_str() );
         }
-        const bool bDurationInRange = 0.0f < _durationSeconds && _durationSeconds <= kMaxDurationSeconds;
+        const bool bDurationInRange = Duration::zero() < _durationSeconds && static_cast<float32>( _durationSeconds.toSeconds() ) <= kMaxDurationSeconds;
         if ( bDurationInRange == false )
         {
             context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_durationSeconds) must be above 0 and at most %# s", kMaxDurationSeconds );
