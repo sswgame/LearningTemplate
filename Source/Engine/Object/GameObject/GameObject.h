@@ -517,7 +517,7 @@ namespace sw
          * @param tickGroup 타입이 선언한 주 틱의 그룹(`T::kTickGroup`)입니다.
          * @param tickInterval 타입이 선언한 주 틱의 주기(`T::kTickInterval`)입니다.
          */
-        void attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, float32 tickInterval );
+        void attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval );
         /**
          * @brief `addComponent` 의 본체입니다. @p bFreshLocalID 면 붙인 뒤 오브젝트 안에서 겹치지 않는 새 지역 id 를 준다(게임 코드가 붙인 컴포넌트 — 세이브가 그 id 로 가리킨다).
          * @details 이름으로 만드는 길(`addComponentTo`: 직렬화 · 에디터)은 주지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 형제 id 를 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
@@ -625,7 +625,7 @@ namespace sw
         // 그 인스턴스의 vtable 은 언로드된 이미지를 가리킨 채 씬에 남는다(언리얼도 모든 UObject 클래스는 리플렉션을 갖는다).
         static_assert( HasOwnReflectBody_v<T>, "T must declare its own REFLECT_BODY()." );
         static_assert( isValidTickGroup( T::kTickGroup ), "T::kTickGroup is not a tick group" );
-        static_assert( T::kTickInterval >= 0.0f, "T::kTickInterval is 0 (every frame) or longer" );
+        static_assert( T::kTickInterval >= Duration::zero(), "T::kTickInterval is 0 (every frame) or longer" );
 
         if ( _pOwnerManager == nullptr )
         {

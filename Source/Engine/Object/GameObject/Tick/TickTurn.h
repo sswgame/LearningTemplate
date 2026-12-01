@@ -7,6 +7,7 @@
  *          꺼져 있거나 멈춘 동안 찬 주기는 세지 않는다(다시 켜진 뒤 몰아 돌지 않는다).
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
@@ -57,10 +58,12 @@ namespace sw
             return TickTurn{ interval * static_cast<float32>( filledCount ), filledCount };
         }
 
-        /** @brief 초를 주기 @p interval 의 횟수로 바꿉니다. 반올림하며 최소 @p minCount 입니다(주기로 세는 지연 · 간격). */
-        [[nodiscard]] static int32 secondsToIntervalCount( float32 interval, float32 seconds, int32 minCount )
+        /** @brief 길이 @p length 를 주기 @p interval 의 횟수로 바꿉니다. 반올림하며 최소 @p minCount 입니다(주기로 세는 지연 · 간격). 주기는 0 보다 길어야 한다. */
+        [[nodiscard]] static int32 countIntervals( Duration interval, Duration length, int32 minCount )
         {
-            return MathUtil::max( minCount, static_cast<int32>( MathUtil::round( seconds / interval ) ) );
+            const int64 period = interval.toNanoseconds();
+            const int64 count  = ( length.toNanoseconds() + period / 2 ) / period; // 정수 나노초라 반올림이 기계마다 같다
+            return MathUtil::max( minCount, static_cast<int32>( count ) );
         }
     };
 

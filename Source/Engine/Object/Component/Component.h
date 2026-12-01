@@ -371,12 +371,14 @@ namespace sw
          */
         static constexpr TickGroup kTickGroup = TickGroup::DuringPhysics;
         /**
-         * @brief 주 틱(`onTick`)의 주기(초)입니다 — 파생 형식이 같은 이름으로 가립니다(`static constexpr float32 kTickInterval = 0.2f;`). 0 이면 매 프레임입니다.
+         * @brief 주 틱(`onTick`)의 주기입니다. 파생 형식이 같은 이름으로 가립니다(`static constexpr Duration kTickInterval = Duration::fromMilliseconds( 200 );`). 0 이면 매 프레임입니다.
          * @details 붙일 때 형식에서 한 번 읽고 바뀌지 않는다(`kTickGroup` 과 같은 길). 틱 시간은 찬 주기 수 × 주기이고 `TickContext::getIntervalCount` 가 그 수다.
          *          차례 · 위상의 셈은 `TickInterval.h` 한 곳이다 — 컴포넌트가 남은 시간을 손으로 세지 않는다. 언리얼 `PrimaryComponentTick.TickInterval` 자리다
          *          (유니티 `Update` · Godot `_process` 는 주기가 없어 손 타이머를 든다). 주기가 인스턴스마다 다르면 서브틱(`registerSubTick`)의 주기를 쓴다.
          */
-        static constexpr float32 kTickInterval = 0.0f;
+        static constexpr Duration kTickInterval = Duration::zero();
+        /** @brief 고정 걸음(60 Hz)마다 한 번 도는 주기입니다. 지연 · 간격을 걸음 수로 세는 기믹이 `kTickInterval` 에 적는다(프레임 시간과 무관하게 같은 걸음). */
+        static constexpr Duration kFixedStepTickInterval = Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds );
 
         /** @brief 기본 컴포넌트를 만듭니다. */
         Component();

@@ -127,7 +127,7 @@ namespace sw
     {
     }
 
-    bool TrampolineArena::initialize( const TrampolineSettings& settings, int32 playerCount, float32 roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
+    bool TrampolineArena::initialize( const TrampolineSettings& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
     {
         using Internal = TrampolineArenaInternal;
         if ( playerCount < Internal::kMinPlayers || playerCount > Internal::kMaxPlayers )
@@ -141,9 +141,9 @@ namespace sw
             SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedSettings", "TrampolineArena: refused settings - %#", rangeError.c_str() );
             return false;
         }
-        if ( roundTime < 0.0f || scoreLimit < 0 )
+        if ( roundTime < Duration::zero() || scoreLimit < 0 )
         {
-            SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedRoundTimeScoreLimit", "TrampolineArena: refused roundTime %# or scoreLimit %# (0 means no limit, negative is not a limit)", roundTime, scoreLimit );
+            SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedRoundTimeScoreLimit", "TrampolineArena: refused roundTime %# or scoreLimit %# (0 means no limit, negative is not a limit)", roundTime.toSeconds(), scoreLimit );
             return false;
         }
         // 넓은 창이 좁은 창보다 좁으면 Good 이 나올 자리가 없다 — 맞추지 않고 거절한다.
@@ -177,10 +177,10 @@ namespace sw
         _judge.setWindows( listWindow );
 
         MatchSettings match;
-        match._timeLimitSeconds    = Duration::fromSeconds( roundTime );
+        match._timeLimitSeconds    = roundTime;
         match._scoreLimit          = scoreLimit;
         match._respawnDelaySeconds = _settings._respawnDelaySeconds;
-        match._assistWindow        = _settings._creditWindow;
+        match._assistWindowSeconds = _settings._creditWindowSeconds;
         match._scorePerKill        = _settings._ringOutScore;
         _match.initialize( match );
         _listPlayer.clear();
@@ -627,7 +627,7 @@ namespace sw
     void TrampolineArena::ringOut( int32 player )
     {
         TrampolinePlayer&     body    = _listPlayer[static_cast<size_t>( player )];
-        const bool            bCredit = body._lastHitter >= 0 && _time - body._lastHitTime <= _settings._creditWindow;
+        const bool            bCredit = body._lastHitter >= 0 && _time - body._lastHitTime <= static_cast<float32>( _settings._creditWindowSeconds.toSeconds() );
         const optional<int32> credit  = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
         _match.reportKill( player, credit );
         if ( credit.has_value() == false && _settings._selfOutPenalty > 0 )
@@ -645,7 +645,7 @@ namespace sw
         body                        = TrampolinePlayer{};
         body._input                 = input;
         body._position              = makeSpawnPosition( player );
-        body._invulnerableTimer.start( Duration::fromSeconds( _settings._spawnInvulnerable ) );
+        body._invulnerableTimer.start( _settings._spawnInvulnerableSeconds );
         body._state = TrampolinePlayerState::Air;
         pushEvent( TrampolineEvent::Kind::Respawned, player, nullopt, 0 );
     }

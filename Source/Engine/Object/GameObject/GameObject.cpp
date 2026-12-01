@@ -646,7 +646,7 @@ namespace sw
         ComponentStableKey::assignFreshLocalID( pComp );
     }
 
-    void GameObject::attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, float32 tickInterval )
+    void GameObject::attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval )
     {
         // id 는 매니저의 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진의 씬들이 나눠 쓴다)이 준다. 상태를 되돌리는 로드 중이면 원래 ID 를 복원하고 공간을 그 뒤로 민다.
         // 다른 일(이름 · 기본값 · 등록)보다 먼저여야 그 안에서 잡는 핸들(서브틱 등)도 이 ID 로 잡힌다.
@@ -659,7 +659,7 @@ namespace sw
         if ( bOverridesTick == false )
             pComp->_bCanEverTick = SW_FALSE;
         pComp->_tickGroup    = tickGroup;
-        pComp->_tickInterval = tickInterval;
+        pComp->_tickInterval = static_cast<float32>( tickInterval.toSeconds() ); // 틱 차례 계산(`TickTurn`)이 씬 시간 float 초로 센다(서브틱 주기와 같은 길)
         pComp->setOwner( this );
         pComp->_pPoolEntry = pPoolEntry;
         pComp->_pTypeInfo  = pTypeInfo; // 타입은 여기서 한 번 정해진다. 이름(아래)은 타입과 무관하다

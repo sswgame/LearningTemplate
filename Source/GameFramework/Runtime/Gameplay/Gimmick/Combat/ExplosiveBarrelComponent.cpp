@@ -52,7 +52,7 @@ namespace sw
         if ( _fuseTimeSeconds > Duration::zero() )
         {
             if ( _fuseStepsLeft < 0 )
-                _fuseStepsLeft = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _fuseTimeSeconds.toSeconds() ), 1 );
+                _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTimeSeconds, 1 );
             if ( --_fuseStepsLeft <= 0 )
             {
                 explode( *pOwner );

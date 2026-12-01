@@ -220,7 +220,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32  kTickInterval     = 0.125f; ///< 이진수로 딱 맞는 값 — 테스트 프레임(1/64 초) 여덟
+        static constexpr Duration kTickInterval     = Duration::fromMilliseconds( 125 ); ///< 이진수로 딱 맞는 값 — 테스트 프레임(1/64 초) 여덟
         static constexpr uint32   kSlowSubTick      = 1;
         static constexpr Duration kSlowTickInterval = Duration::fromMilliseconds( 500 );
 

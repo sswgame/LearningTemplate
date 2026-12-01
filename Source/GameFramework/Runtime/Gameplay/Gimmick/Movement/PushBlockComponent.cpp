@@ -33,7 +33,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kTickInterval = constant::time::kDefaultFixedStepSeconds; ///< 고정 걸음마다 한 번 — 지연 · 간격을 걸음 수로 센다(프레임 시간과 무관하게 같은 걸음)
+        static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
         PushBlockComponent();
         ~PushBlockComponent() override = default;
@@ -106,7 +106,7 @@ namespace sw
             return false;
         _from      = pManager->getWorldOrigin().toAbsolute( from ); // 저장하는 자리라 절대다 — 되돌릴 때의 원점이 다를 수 있다
         _to        = pManager->getWorldOrigin().toAbsolute( from + cellStep );
-        _moveSteps = TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _moveTimeSeconds.toSeconds() ), 1 );
+        _moveSteps = TickTurn::countIntervals( kTickInterval, _moveTimeSeconds, 1 );
         _stepsLeft = _moveSteps;
         return true;
     }

@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kTickInterval = constant::time::kDefaultFixedStepSeconds; ///< 고정 걸음마다 한 번 — 지연 · 간격을 걸음 수로 센다(프레임 시간과 무관하게 같은 걸음)
+        static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
         CrumblePlatformComponent();
         ~CrumblePlatformComponent() override = default;
@@ -100,7 +100,7 @@ namespace sw
             case CrumbleState::Shaking:
             {
                 // 흔들리기 시작하면 내려와도 무너진다. 되돌리지 않는다.
-                if ( _stepsInState >= TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _crumbleDelaySeconds.toSeconds() ), 1 ) )
+                if ( _stepsInState >= TickTurn::countIntervals( kTickInterval, _crumbleDelaySeconds, 1 ) )
                 {
                     _state        = CrumbleState::Fallen;
                     _stepsInState = 0;
@@ -110,7 +110,7 @@ namespace sw
             }
             case CrumbleState::Fallen:
             {
-                if ( _respawnDelaySeconds > Duration::zero() && _stepsInState >= TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _respawnDelaySeconds.toSeconds() ), 1 ) )
+                if ( _respawnDelaySeconds > Duration::zero() && _stepsInState >= TickTurn::countIntervals( kTickInterval, _respawnDelaySeconds, 1 ) )
                 {
                     _state        = CrumbleState::Solid;
                     _stepsInState = 0;
