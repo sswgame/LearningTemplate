@@ -390,7 +390,7 @@ namespace sw
                 ride._listRider.push_back( guestID );
             }
             if ( ride._listRider.empty() == false )
-                ride._cycleTimer.start( ride._cycleTime );
+                ride._cycleTimer.start( Duration::fromSeconds( ride._cycleTime ) );
         }
     }
 

@@ -205,10 +205,10 @@ namespace sw
 
         if ( input._bDashPressed == SW_TRUE && _dashCooldown.isActive() == false )
         {
-            _dashCooldown.start( static_cast<float32>( _settings._dashCooldownSeconds.toSeconds() ) );
+            _dashCooldown.start( _settings._dashCooldownSeconds );
             // 줄이지 않는다. 그냥 대입하면 맞아서 얻은 0.7초짜리 무적이 대시 한 번에
             // 0.22초로 깎인다. 대시가 피해를 덜 받게 해야 하는데 오히려 더 받게 된다.
-            _invulnerable.extendTo( static_cast<float32>( _settings._dashInvulnerableSeconds.toSeconds() ) );
+            _invulnerable.extendTo( _settings._dashInvulnerableSeconds );
             result._bDashStarted = SW_TRUE;
         }
 
@@ -243,7 +243,7 @@ namespace sw
         actor._defIndex = static_cast<uint16>( defIndex );
         // 쏘는 종만 시간을 측정한다. 첫 발은 나타난 뒤 `_firstAttackDelaySeconds` 가 지나야 나간다.
         if ( def._listShot.empty() == false )
-            actor._attackTimer.start( static_cast<float32>( def._ai._firstAttackDelaySeconds.toSeconds() ) );
+            actor._attackTimer.start( def._ai._firstAttackDelaySeconds );
         _listActor.push_back( actor );
     }
 
@@ -283,7 +283,7 @@ namespace sw
         if ( input._bAttackPressed == SW_FALSE )
             return;
 
-        _attackCooldown.start( static_cast<float32>( _settings._attackCooldownSeconds.toSeconds() ) );
+        _attackCooldown.start( _settings._attackCooldownSeconds );
         const AABB atk = playerAttackBox( input._playerPos._x, input._playerPos._y, input._facing );
         for ( Actor& actor : _listActor )
         {
@@ -317,7 +317,7 @@ namespace sw
             if ( actor._attackTimer.isActive() )
                 continue;
             // 늦은 시간을 이어서 발사 빈도가 fps 에 묶이지 않게 한다(최대 한 간격까지만 이어 가므로, 멈춘 프레임 뒤에 몰아 쏘지 않는다).
-            actor._attackTimer.restart( static_cast<float32>( def._ai._attackCoolTimeSeconds.toSeconds() ) );
+            actor._attackTimer.restart( def._ai._attackCoolTimeSeconds );
             ++outResult._enemyVolleyCount;
 
             // 탄은 정의의 줄마다 한 발이다. 겨냥 방향을 `_angle` 만큼 돌린 쪽으로 난다(0은 겨냥 방향, π/2 는 (−y, x) 방향). 수치는 그 줄의 탄 정의다.
@@ -356,7 +356,7 @@ namespace sw
             if ( queryOverlaps( hurt, kLayerPlayer, computeActorBounds( actor ), kLayerEnemy, _layers ) == false )
                 continue;
             outResult._damageToPlayer += _listMonsterDef[actor._defIndex]._stats._atk;
-            _invulnerable.start( static_cast<float32>( _settings._hitInvulnerableSeconds.toSeconds() ) );
+            _invulnerable.start( _settings._hitInvulnerableSeconds );
             return;
         }
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
@@ -366,7 +366,7 @@ namespace sw
             outResult._damageToPlayer += static_cast<int32>( projectile._damage ); // 쏠 때 탄 정의의 피해다. 룸의 피해는 정수라 소수는 버린다
             projectile._bAlive = SW_FALSE;
             _projectiles.removeDead();
-            _invulnerable.start( static_cast<float32>( _settings._hitInvulnerableSeconds.toSeconds() ) );
+            _invulnerable.start( _settings._hitInvulnerableSeconds );
             return;
         }
     }

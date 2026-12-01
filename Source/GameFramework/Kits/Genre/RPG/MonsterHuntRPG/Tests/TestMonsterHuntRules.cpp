@@ -141,7 +141,7 @@ namespace
             _alchemy.getCrafter().writeState( written );
             written << static_cast<uint32>( 1 );
             sw::StateIO::writeName( written, "decoct" );
-            sw::StateIO::writeCountdown( written, sw::Countdown( 5.0f ) );
+            sw::StateIO::writeCountdown( written, sw::Countdown( sw::Duration::fromSeconds( 5 ) ) );
             written << lockedToxicity;
             sw::Archive reading( written.getData(), written.getSize() );
             return _alchemy.readState( reading );

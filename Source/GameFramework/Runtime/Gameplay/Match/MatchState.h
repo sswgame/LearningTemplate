@@ -29,7 +29,7 @@ namespace sw
     struct MatchSettings
     {
         float32  _warmupTime{ 0.0f };
-        float32  _timeLimit{ 0.0f };
+        Duration _timeLimitSeconds{};
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 5 ) };
         float32  _assistWindow{ 10.0f }; ///< 죽기 전 이 초 안에 피해를 준 다른 사람이 도움을 준 것으로 본다
         int32    _scoreLimit{ 0 };

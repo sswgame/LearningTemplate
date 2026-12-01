@@ -12,11 +12,12 @@ using namespace sw;
 // 결함 이력 모양 1(쿨다운 · 지속 시간에 실제 시간 · 맨 float 가 흘렀다 — a67dcef0 · 308250fe): 게임 시간만 받고, 한 걸음은 게임 시간으로 넓어진다.
 static_assert( std::is_invocable_v<decltype( &Countdown::update ), Countdown&, GameSeconds> && std::is_invocable_v<decltype( &Countdown::update ), Countdown&, StepSeconds>, "game time and one fixed step flow a countdown" );
 static_assert( std::is_invocable_v<decltype( &Countdown::update ), Countdown&, RealSeconds> == false && std::is_invocable_v<decltype( &Countdown::update ), Countdown&, float32> == false, "wall clock time or a bare float does not" );
+static_assert( std::is_invocable_v<decltype( &Countdown::start ), Countdown&, float32> == false && std::is_constructible_v<Countdown, float32> == false, "a deadline length is a Duration, not bare float seconds" );
 
 namespace
 {
     /** @brief 고정 dt 로 @p seconds 동안 끝날 때마다 다시 걸어 낸 횟수입니다(게임 루프 순서 — 흘리고, 끝났으면 내고 다시 건다). */
-    int32 countRepeatsFor( float32 interval, float32 framesPerSecond, float32 seconds )
+    int32 countRepeatsFor( Duration interval, float32 framesPerSecond, float32 seconds )
     {
         Countdown     cooldown;
         const float32 deltaTime  = 1.0f / framesPerSecond;
@@ -43,7 +44,7 @@ SW_TEST_CASE( CountdownTest, CountdownEndsOnceAndRestartCarriesOneIntervalOfLate
     Countdown countdown;
     SW_EXPECT_FALSE( countdown.isActive() );
     SW_EXPECT_FALSE( countdown.update( GameSeconds{ 0.1f } ) ); // 꺼진 채 흘려도 끝나지 않는다
-    countdown.start( 1.0f );
+    countdown.start( Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( countdown.update( GameSeconds{ 0.6f } ) );
     SW_EXPECT_TRUE( countdown.isActive() );
     SW_EXPECT_NEAR( 0.4f, countdown.getRemaining(), 1.0e-5f );
@@ -51,29 +52,29 @@ SW_TEST_CASE( CountdownTest, CountdownEndsOnceAndRestartCarriesOneIntervalOfLate
     SW_EXPECT_TRUE( countdown.update( GameSeconds{ 0.6f } ) );  // 이번 걸음에 끝났다 — 0.2 지나쳤다
     SW_EXPECT_FALSE( countdown.isActive() );
     SW_EXPECT_NEAR( 0.0f, countdown.getRemaining(), 1.0e-6f );
-    countdown.restart( 1.0f );
+    countdown.restart( Duration::fromSeconds( 1 ) );
     SW_EXPECT_NEAR( 0.8f, countdown.getRemaining(), 1.0e-5f ); // 늦은 0.2 를 뺐다
     SW_EXPECT_FALSE( countdown.update( GameSeconds{ 0.7f } ) );
     SW_EXPECT_TRUE( countdown.update( GameSeconds{ 0.7f } ) );
     SW_EXPECT_FALSE( countdown.update( GameSeconds{ 0.1f } ) ); // 다시 걸지 않았다 — 늦음이 지워지고 다시 알리지 않는다
-    countdown.restart( 1.0f );
+    countdown.restart( Duration::fromSeconds( 1 ) );
     SW_EXPECT_NEAR( 1.0f, countdown.getRemaining(), 1.0e-6f ); // 쉰 시간은 잇지 않는다
 
     // 걸음이 간격보다 길면 잇는 몫은 한 간격까지 — 결과가 0 이어도 걸음마다 한 번이지 몰아 내지 않는다.
-    countdown.start( 0.1f );
+    countdown.start( Duration::fromMilliseconds( 100 ) );
     SW_EXPECT_TRUE( countdown.update( GameSeconds{ 0.5f } ) );
-    countdown.restart( 0.25f );
+    countdown.restart( Duration::fromMilliseconds( 250 ) );
     SW_EXPECT_FALSE( countdown.isActive() );
     SW_EXPECT_FALSE( countdown.update( GameSeconds{ 0.5f } ) );
     SW_EXPECT_FALSE( countdown.isActive() );
 
     // 아직 남아 있을 때 다시 걸면 새로 거는 것과 같다.
-    countdown.start( 0.5f );
-    countdown.restart( 2.0f );
+    countdown.start( Duration::fromMilliseconds( 500 ) );
+    countdown.restart( Duration::fromSeconds( 2 ) );
     SW_EXPECT_NEAR( 2.0f, countdown.getRemaining(), 1.0e-6f );
-    countdown.extendTo( 1.0f );
+    countdown.extendTo( Duration::fromSeconds( 1 ) );
     SW_EXPECT_NEAR( 2.0f, countdown.getRemaining(), 1.0e-6f );
-    countdown.extendTo( 3.0f );
+    countdown.extendTo( Duration::fromSeconds( 3 ) );
     SW_EXPECT_NEAR( 3.0f, countdown.getRemaining(), 1.0e-6f );
     countdown.clear();
     SW_EXPECT_FALSE( countdown.isActive() );
@@ -86,11 +87,11 @@ SW_TEST_CASE( CountdownTest, CountdownEndsOnceAndRestartCarriesOneIntervalOfLate
  */
 SW_TEST_CASE( CountdownTest, CountdownRepeatRateDoesNotDependOnFrameRate )
 {
-    const float32 interval = 0.095f;
-    const float32 seconds  = 10.0f;
+    const Duration interval = Duration::fromMilliseconds( 95 );
+    const float32  seconds  = 10.0f;
     for ( const float32 framesPerSecond : { 30.0f, 60.0f, 144.0f } )
     {
-        SW_EXPECT_NEAR( seconds / interval, static_cast<float32>( countRepeatsFor( interval, framesPerSecond, seconds ) ), 1.0f );
+        SW_EXPECT_NEAR( seconds / static_cast<float32>( interval.toSeconds() ), static_cast<float32>( countRepeatsFor( interval, framesPerSecond, seconds ) ), 1.0f );
     }
     SW_EXPECT_EQUAL( 50, countRepeatsFor( interval, 5.0f, seconds ) );
 }
@@ -111,7 +112,7 @@ SW_TEST_CASE( CountdownTest, CountdownTickRepeatKeepsTheHeldRate )
             int32       placeCount = 0;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
-                placeCount += placeCooldown.updateRepeat( GameSeconds{ deltaTime }, 0.25f, true ) ? 1 : 0;
+                placeCount += placeCooldown.updateRepeat( GameSeconds{ deltaTime }, Duration::fromMilliseconds( 250 ), true ) ? 1 : 0;
             }
             SW_EXPECT_NEAR( 41.0f, static_cast<float32>( placeCount ), 1.0f );
         }
@@ -119,15 +120,15 @@ SW_TEST_CASE( CountdownTest, CountdownTickRepeatKeepsTheHeldRate )
     BLOCK( "사격장 적 휘두르기 — 사정거리 밖에서 쉰 시간은 잇지 않는다(들어오면 한 번, 몰아 휘두르지 않는다)" )
     {
         Countdown swingCooldown;
-        swingCooldown.start( 0.75f );
+        swingCooldown.start( Duration::fromMilliseconds( 750 ) );
         int32 swingCount = 0;
         for ( int32 stepIndex = 0; stepIndex < 50; ++stepIndex ) // 5 초 사정거리 밖
         {
-            swingCount += swingCooldown.updateRepeat( GameSeconds{ 0.1f }, 1.5f, false ) ? 1 : 0;
+            swingCount += swingCooldown.updateRepeat( GameSeconds{ 0.1f }, Duration::fromMilliseconds( 1500 ), false ) ? 1 : 0;
         }
         SW_EXPECT_EQUAL( 0, swingCount );
-        SW_EXPECT_TRUE( swingCooldown.updateRepeat( GameSeconds{ 0.1f }, 1.5f, true ) ); // 들어온 걸음에 한 번
-        SW_EXPECT_FALSE( swingCooldown.updateRepeat( GameSeconds{ 0.1f }, 1.5f, true ) );
+        SW_EXPECT_TRUE( swingCooldown.updateRepeat( GameSeconds{ 0.1f }, Duration::fromMilliseconds( 1500 ), true ) ); // 들어온 걸음에 한 번
+        SW_EXPECT_FALSE( swingCooldown.updateRepeat( GameSeconds{ 0.1f }, Duration::fromMilliseconds( 1500 ), true ) );
         SW_EXPECT_NEAR( 1.4f, swingCooldown.getRemaining(), 1.0e-4f );
     }
 }

@@ -35,7 +35,7 @@ namespace sw
     void TileStepLocomotion::notifyStepStarted( float32 stepSeconds )
     {
         // 시간이 0 이하면 타이머가 서지 않아 Walk 에 갇힌다 - 그 자리에서 끝난 걸음이다.
-        _stateTimer.start( stepSeconds );
+        _stateTimer.start( Duration::fromSeconds( stepSeconds ) );
         _state = _stateTimer.isActive() ? LocomotionState::Walk : LocomotionState::Idle;
     }
 
@@ -48,7 +48,7 @@ namespace sw
 
     void TileStepLocomotion::beginInteract( float32 duration )
     {
-        _stateTimer.start( duration );
+        _stateTimer.start( Duration::fromSeconds( duration ) );
         _state = _stateTimer.isActive() ? LocomotionState::Interact : LocomotionState::Idle;
     }
 

@@ -119,7 +119,7 @@ namespace sw
     void ActionCombatRoomHUDComponent::showNotification( Notification notification, float32 shakeAmplitude )
     {
         _notification = notification;
-        _notificationLeft.start( static_cast<float32>( _notificationSeconds.toSeconds() ) );
+        _notificationLeft.start( _notificationSeconds );
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr || shakeAmplitude <= 0.0f )

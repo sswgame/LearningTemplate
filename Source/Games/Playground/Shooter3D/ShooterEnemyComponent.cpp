@@ -91,7 +91,7 @@ namespace sw
         _position = position._value;
         _yaw      = yaw;
         _speed    = speed;
-        _attackCooldown.start( static_cast<float32>( _attackIntervalSeconds.toSeconds() ) * 0.5f );
+        _attackCooldown.start( _attackIntervalSeconds / 2 );
         _bLaunched = SW_TRUE;
         enterPhase( ShooterEnemyPhase::Rising );
         GameObject*     pOwner = getOwner();
@@ -314,7 +314,7 @@ namespace sw
         const float32            distance    = toTarget.getLength();
         // 휘두르기 간격 — 쫓는 동안 Attack 이 눌려 있으면 간격마다 한 번, 지나친 몫을 잇는다(`Countdown::updateRepeat`). 쿨다운은 어느 단계에서도 흐른다.
         const bool bWantSwing = _phase == ShooterEnemyPhase::Chasing && bAttackHeld;
-        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, static_cast<float32>( _attackIntervalSeconds.toSeconds() ), bWantSwing );
+        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, _attackIntervalSeconds, bWantSwing );
         switch ( _phase )
         {
             case ShooterEnemyPhase::Rising:

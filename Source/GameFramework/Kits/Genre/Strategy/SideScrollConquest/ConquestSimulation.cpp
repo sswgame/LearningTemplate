@@ -572,7 +572,7 @@ namespace sw
             return;
         float32 dealt = 0.0f;
         applyAttack( kConquestPlayerTeam, rules._commanderDamage, rules._commanderStructureRate, target, dealt );
-        _commander._attackCooldown.restart( rules._commanderAttackInterval ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
+        _commander._attackCooldown.restart( Duration::fromSeconds( rules._commanderAttackInterval ) ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
     }
 
     void ConquestSimulation::stepUnit( int32 unitIndex, StepSeconds step )
@@ -668,7 +668,7 @@ namespace sw
             return;
         const float32 damage = def._damage * computeMoraleScale( unit._team, unit._x );
         applyAttack( unit._team, damage, def._structureScale, target, unit._damageDealt );
-        unit._attackCooldown.restart( def._attackInterval ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
+        unit._attackCooldown.restart( Duration::fromSeconds( def._attackInterval ) ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
     }
 
     void ConquestSimulation::stepCapture( float32 deltaTime )

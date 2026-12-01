@@ -217,7 +217,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, DisabledModulesDoNothing )
     KinematicVehicleMotor motor;
     motor.setSettings( Util::makeSled() );
     motor.reset( float3{}, 0.0f );
-    motor.startBoost( 2.0f );
+    motor.startBoost( Duration::fromSeconds( 2 ) );
     SW_EXPECT_FALSE( motor.isBoosting() );
     KinematicVehicleInput jump;
     jump._bJumpPressed = SW_TRUE;

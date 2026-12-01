@@ -356,7 +356,7 @@ namespace sw
         if ( entry._routeHold.isActive() == false )
         {
             _terrain.findRoute( position, goal, entry._listRoute );
-            entry._routeHold.start( static_cast<float32>( _botRouteIntervalSeconds.toSeconds() ) );
+            entry._routeHold.start( _botRouteIntervalSeconds );
         }
         while ( entry._listRoute.size() > 1 && float2::getDistance( position, entry._listRoute.front() ) <= Internal::kRouteReach )
         {

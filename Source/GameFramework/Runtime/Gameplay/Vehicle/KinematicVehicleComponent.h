@@ -120,7 +120,7 @@ namespace sw
         /** @brief 부스트 계약을 주인의 모터(`KinematicVehicleMotor::startBoost`)로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
         struct BoostReceiverPort final : IBoostReceiver
         {
-            [[nodiscard]] bool receiveBoost( float32 durationSeconds ) override;
+            [[nodiscard]] bool receiveBoost( Duration duration ) override;
         };
         BoostReceiverPort _boostReceiverPort;
     };

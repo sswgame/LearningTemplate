@@ -82,7 +82,7 @@ namespace sw
         spendCharge( itemID );
         MonsterHuntActiveEffect effect;
         effect._itemID = itemID;
-        effect._remaining.start( pDef->_duration );
+        effect._remaining.start( Duration::fromSeconds( pDef->_duration ) );
         if ( pDef->_kind == MonsterHuntAlchemyKind::Decoction )
             effect._lockedToxicity = pDef->_toxicity;
         else
@@ -92,7 +92,7 @@ namespace sw
         {
             if ( active._itemID == itemID )
             {
-                active._remaining.extendTo( effect._remaining.getRemaining() );
+                active._remaining.extendTo( Duration::fromSeconds( effect._remaining.getRemaining() ) );
                 return MonsterHuntUseResult::Ok;
             }
         }

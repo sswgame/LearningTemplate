@@ -2,9 +2,11 @@
  * @file Countdown.h
  * @brief 게임 시간 값 타입을 정의합니다.
  * @details 끝나면 알리는 남은 시간(`Countdown`)과, 초당 비율을 정수 발생으로 바꾸는 누적기(`RateAccumulator`)가 있다.
- *          남은 시간은 `Duration` 이 아니라 게임 시간 float 초다(`TimeSeconds` 와 같은 까닭: 배율이 곱해지고 상태 바이트가 음수 늦음까지 그대로 적는다).
+ *          남은 시간 누적은 게임 시간 float 초다(`TimeSeconds` 와 같은 까닭: 배율이 곱해지고 상태 바이트가 음수 늦음까지 그대로 적는다).
+ *          거는 시한 길이(`start` · `restart` · `extendTo` · `updateRepeat` 의 간격)는 `Duration` 으로 받는다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -36,29 +38,26 @@ namespace sw
         float32 _remaining{ 0.0f }; /**< 남은 시간(s). 음수는 이번 걸음에 끝난 뒤 지난 시간(늦음) — 다음 `tick` 이 0 으로 지운다 */
 
         constexpr Countdown() = default;
-        constexpr explicit Countdown( float32 duration )
-            : _remaining{ duration }
+        constexpr explicit Countdown( Duration duration )
+            : _remaining{ toRemaining( duration ) }
         {
         }
 
         /** @brief 새로 겁니다. 늦음을 잇지 않으며, 맞은 뒤의 무적, 기절, 첫 발에 씁니다. */
-        constexpr void start( float32 duration ) { _remaining = duration; }
+        constexpr void start( Duration duration ) { _remaining = toRemaining( duration ); }
 
         /**
          * @brief 반복 간격으로 다시 시작합니다. 이번 스텝에 끝나며 지나친 시간을 @p interval 에서 빼며, 한 간격까지만 뺍니다. 아직 남아 있거나 쉬던 중이면 `start` 와 같습니다.
          * @details 결과는 늘 0 이상이라 한 번 걸면 한 번만 끝난다. 스텝이 간격보다 길어도 몰아서 내지 않는다.
          */
-        constexpr void restart( float32 interval )
-        {
-            const float32 lateness = _remaining < 0.0f ? ( _remaining > -interval ? _remaining : -interval ) : 0.0f;
-            _remaining             = interval + lateness;
-        }
+        constexpr void restart( Duration interval ) { restartSeconds( toRemaining( interval ) ); }
 
         /** @brief 남은 시간을 @p duration 까지 늘립니다. 이미 더 길게 남았으면 그대로이며, 무적이나 부스트가 겹칠 때 씁니다. */
-        constexpr void extendTo( float32 duration )
+        constexpr void extendTo( Duration duration )
         {
-            if ( _remaining < duration )
-                _remaining = duration;
+            const float32 seconds = toRemaining( duration );
+            if ( _remaining < seconds )
+                _remaining = seconds;
         }
 
         /** @brief 끕니다. 남은 시간과 늦음이 모두 0 이 됩니다. */
@@ -76,7 +75,7 @@ namespace sw
          *          손으로 `x -= dt; if ( want && x <= 0 ) x = interval;` 을 쓰면 지나친 시간을 버려서 빈도가 스텝 크기에 매인다.
          *          0.1 초 스텝에 0.25 초 간격이면 0.3 초마다 발생한다.
          */
-        constexpr bool updateRepeat( GameSeconds deltaTime, float32 interval, bool bWant ) { return repeatSeconds( deltaTime.count(), interval, bWant ); }
+        constexpr bool updateRepeat( GameSeconds deltaTime, Duration interval, bool bWant ) { return repeatSeconds( deltaTime.count(), toRemaining( interval ), bWant ); }
 
         /** @brief 아직 남아 있으면(쿨다운 중이거나 지속 중이면) true 입니다. */
         constexpr bool isActive() const { return _remaining > 0.0f; }
@@ -84,6 +83,16 @@ namespace sw
         constexpr float32 getRemaining() const { return _remaining > 0.0f ? _remaining : 0.0f; }
 
     private:
+        /** @brief 시한 길이를 남은 시간 칸의 float 초로 바꿉니다. */
+        static constexpr float32 toRemaining( Duration duration ) { return static_cast<float32>( duration.toSeconds() ); }
+
+        /** @brief `restart` 의 몸통입니다. */
+        constexpr void restartSeconds( float32 interval )
+        {
+            const float32 lateness = _remaining < 0.0f ? ( _remaining > -interval ? _remaining : -interval ) : 0.0f;
+            _remaining             = interval + lateness;
+        }
+
         /** @brief `update` 의 몸통 — 시계를 가린 뒤의 초입니다. */
         constexpr bool tickSeconds( float32 deltaTime )
         {
@@ -103,7 +112,7 @@ namespace sw
             (void)tickSeconds( deltaTime ); // 끝난 걸음인지는 아래 isActive 로 본다. 원하지 않는 걸음에도 시간은 흐른다.
             if ( bWant == false || isActive() )
                 return false;
-            restart( interval );
+            restartSeconds( interval );
             return true;
         }
     };

@@ -650,7 +650,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
  */
 SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
 {
-    _settings._timeLimit = 0.2f;
+    _settings._timeLimitSeconds = Duration::fromMilliseconds( 200 );
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     kill( 0, 1 );
     step( 6 );

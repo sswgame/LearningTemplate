@@ -29,15 +29,15 @@ namespace sw
         /** @brief 주인에게 넘기는 포트입니다. */
         struct BoostReceiverPort final : IBoostReceiver
         {
-            [[nodiscard]] bool receiveBoost( float32 durationSeconds ) override
+            [[nodiscard]] bool receiveBoost( Duration duration ) override
             {
                 BoostReceiverTestComponent& owner = getPortOwner<BoostReceiverTestComponent>( *this, offsetof( BoostReceiverTestComponent, _boostReceiverPort ) );
-                owner._lastDuration               = durationSeconds;
+                owner._lastDuration               = duration;
                 return owner._bAccept == SW_TRUE;
             }
         };
 
-        float32           _lastDuration{ 0.0f };
+        Duration          _lastDuration{};
         uint8             _bAccept{ SW_TRUE };
         BoostReceiverPort _boostReceiverPort;
     };
@@ -148,7 +148,7 @@ SW_TEST_CASE( MovementPadTest, BoostPadUsesTheBoostContract )
 
     SW_EXPECT_TRUE( pPad->activate( pSled ) );
     SW_EXPECT_EQUAL( 1, pPad->getFireCount() );
-    SW_EXPECT_NEAR( 1.0f, pReceiver->_lastDuration, 1e-5f );
+    SW_EXPECT_TRUE( pReceiver->_lastDuration == Duration::fromSeconds( 1 ) );
 
     pReceiver->_bAccept = SW_FALSE;
     SW_EXPECT_FALSE( pPad->activate( pSled ) );

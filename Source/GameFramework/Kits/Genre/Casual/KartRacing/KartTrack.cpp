@@ -224,7 +224,7 @@ namespace sw
             inoutLastPad = pad.value_or( constant::invalid_index::kInt32 ); // 저장 상태 칸(`KartRacer::_lastBoostPad`)의 "패드 밖"
         if ( bNew == false )
             return false;
-        motor.startBoost( _listBoostPad[static_cast<size_t>( *pad )]._def._duration, -1 );
+        motor.startBoost( Duration::fromSeconds( _listBoostPad[static_cast<size_t>( *pad )]._def._duration ), -1 );
         return true;
     }
 

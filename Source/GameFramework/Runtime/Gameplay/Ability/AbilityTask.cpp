@@ -42,9 +42,9 @@ namespace sw
         onDestroy( bAbilityEnded );
     }
 
-    AbilityTaskWaitDelay::AbilityTaskWaitDelay( float32 seconds, const Delegate<void()>& onFinished )
+    AbilityTaskWaitDelay::AbilityTaskWaitDelay( Duration delay, const Delegate<void()>& onFinished )
         : _onFinished{ onFinished }
-        , _delay{ seconds }
+        , _delay{ delay }
     {
     }
 

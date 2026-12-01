@@ -64,9 +64,10 @@ namespace sw
             updateMatch( frameTime );
             return;
         }
-        Countdown  resultHold( _resultHoldLeft );
-        const bool bHeld = resultHold.update( frameTime ); // 다 된 걸음에 한 번만 true 다
-        _resultHoldLeft  = resultHold._remaining;
+        Countdown resultHold;
+        resultHold._remaining = _resultHoldLeft;                // 남은 시간 누적을 이어 받는다(늦음까지)
+        const bool bHeld      = resultHold.update( frameTime ); // 다 된 걸음에 한 번만 true 다
+        _resultHoldLeft       = resultHold._remaining;
         if ( bHeld )
             finishMinigame();
     }

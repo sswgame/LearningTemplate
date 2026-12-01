@@ -79,9 +79,9 @@ namespace sw
 
     float32 MatchState::getRemaining() const
     {
-        if ( _settings._timeLimit <= 0.0f )
+        if ( _settings._timeLimitSeconds <= Duration::zero() )
             return 0.0f;
-        return MathUtil::max( 0.0f, _settings._timeLimit - ( _phase == MatchPhase::InProgress ? _phaseTime : 0.0f ) );
+        return MathUtil::max( 0.0f, static_cast<float32>( _settings._timeLimitSeconds.toSeconds() ) - ( _phase == MatchPhase::InProgress ? _phaseTime : 0.0f ) );
     }
 
     void MatchState::update( GameSeconds frameTime )
@@ -110,7 +110,7 @@ namespace sw
                 pushEvent( MatchEvent::Kind::Respawned, static_cast<int32>( index ), nullopt, participant._team, 0 );
             }
         }
-        if ( _settings._timeLimit > 0.0f && _phaseTime >= _settings._timeLimit )
+        if ( _settings._timeLimitSeconds > Duration::zero() && _phaseTime >= static_cast<float32>( _settings._timeLimitSeconds.toSeconds() ) )
             finishByScore();
     }
 
@@ -173,7 +173,7 @@ namespace sw
         }
         else
         {
-            dead._respawnTimer.start( static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() ) );
+            dead._respawnTimer.start( _settings._respawnDelaySeconds );
             if ( team._bIgnoreCost == SW_FALSE && team._costPool <= 0 )
                 eliminateTeam( dead._team ); // 전력 게이지가 바닥났다
         }

@@ -306,11 +306,11 @@ SW_TEST_CASE( StateIOReflectedTest, BitFieldFlagsArePackedIntoBytes )
 SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
 {
     sw::StateIOReflectedTestValues state;
-    state._cooldown = sw::Countdown{ -0.25f };
+    state._cooldown = sw::Countdown{ sw::Duration::fromMilliseconds( -250 ) };
     state._arrival.add( 0.5f );
     state._random.setSeed( 77u );
     state._ticket._value = 8;
-    state._listCooldown  = { sw::Countdown{ 1.0f }, sw::Countdown{ 2.0f } };
+    state._listCooldown  = { sw::Countdown{ sw::Duration::fromSeconds( 1 ) }, sw::Countdown{ sw::Duration::fromSeconds( 2 ) } };
     sw::Archive written;
     state.writeState( written );
 
@@ -361,10 +361,10 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     SW_REQUIRE_TRUE( pType != nullptr );
 
     sw::StateIOReflectedTestValues state;
-    state._cooldown = sw::Countdown{ 1.25f };
+    state._cooldown = sw::Countdown{ sw::Duration::fromMilliseconds( 1250 ) };
     state._random.setSeed( 91u );
     state._ticket._value = 6;
-    state._listCooldown  = { sw::Countdown{ 3.0f } };
+    state._listCooldown  = { sw::Countdown{ sw::Duration::fromSeconds( 3 ) } };
 
     sw::vector<uint8> bytes;
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &state, *pType, bytes, {}, context ) );

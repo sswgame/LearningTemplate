@@ -168,7 +168,7 @@ namespace sw
             _poise                = MathUtil::max( 0.0f, _poise - poiseDamage );
             if ( _poise <= 0.0f )
             {
-                _poiseBreak.start( MathUtil::max( static_cast<float32>( _settings._poiseBreakDurationSeconds.toSeconds() ), MathUtil::kEpsilon ) );
+                _poiseBreak.start( MathUtil::max( _settings._poiseBreakDurationSeconds, Duration::fromMicroseconds( 1 ) ) );
                 result._bPoiseBroken = SW_TRUE;
                 pushEvent( HealthEventKind::PoiseBroken, poiseDamage, instigatorID );
             }
@@ -287,7 +287,7 @@ namespace sw
 
     void HealthStateMachine::setInvulnerable( Duration duration )
     {
-        _invulnerable.extendTo( static_cast<float32>( duration.toSeconds() ) );
+        _invulnerable.extendTo( duration );
     }
 
     void HealthStateMachine::kill( optional<int32> instigatorID )
@@ -354,7 +354,7 @@ namespace sw
         _reviveSpeedScale     = 1.0f;
         _reviverID            = constant::invalid_index::kInt32;
         _bReviving            = SW_FALSE;
-        _invulnerable.extendTo( static_cast<float32>( _settings._invulnerableAfterReviveSeconds.toSeconds() ) );
+        _invulnerable.extendTo( _settings._invulnerableAfterReviveSeconds );
         pushEvent( HealthEventKind::Revived, _health, reviverID );
     }
 

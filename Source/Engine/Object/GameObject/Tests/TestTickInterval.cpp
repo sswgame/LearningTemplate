@@ -182,11 +182,10 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
     SW_EXPECT_EQUAL( 1, TickTurn::secondsToIntervalCount( kStep, 0.0f, 1 ) );
 }
 
-/** @brief [TickIntervalTest] 음수 · NaN 주기의 서브틱은 등록하지 않는다 */
+/** @brief [TickIntervalTest] 음수 주기의 서브틱은 등록하지 않는다(주기는 Duration 이라 NaN 이 없다) */
 SW_TEST_CASE( TickIntervalTest, InvalidSubTickIntervalIsRefused )
 {
     SW_EXPECT_LOG( "Component.SubTickInterval" );
     TickIntervalRig rig{ true, false };
-    SW_EXPECT_FALSE( rig._listComponent[0]->registerSubTick( TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, -1.0f ).isValid() );
-    SW_EXPECT_FALSE( rig._listComponent[0]->registerSubTick( TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, std::numeric_limits<float32>::quiet_NaN() ).isValid() );
+    SW_EXPECT_FALSE( rig._listComponent[0]->registerSubTick( TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
 }

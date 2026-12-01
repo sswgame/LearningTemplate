@@ -177,7 +177,7 @@ namespace sw
         _judge.setWindows( listWindow );
 
         MatchSettings match;
-        match._timeLimit           = roundTime;
+        match._timeLimitSeconds    = Duration::fromSeconds( roundTime );
         match._scoreLimit          = scoreLimit;
         match._respawnDelaySeconds = _settings._respawnDelaySeconds;
         match._assistWindow        = _settings._creditWindow;
@@ -433,8 +433,8 @@ namespace sw
             const float32 length = Internal::computeFlatLength( direction );
             direction            = length > Internal::kTiny ? direction / length : body._facing;
             body._facing         = direction;
-            body._attackTimer.start( static_cast<float32>( _settings._attackDurationSeconds.toSeconds() ) );
-            body._attackCooldown.start( static_cast<float32>( _settings._attackCooldownSeconds.toSeconds() ) );
+            body._attackTimer.start( _settings._attackDurationSeconds );
+            body._attackCooldown.start( _settings._attackCooldownSeconds );
             body._bHitThisDash = SW_FALSE;
             body._velocity._x  = direction._x * _settings._attackDashSpeed;
             body._velocity._z  = direction._z * _settings._attackDashSpeed;
@@ -509,7 +509,7 @@ namespace sw
         body._state            = TrampolinePlayerState::Contact;
         body._attackTimer.clear(); // 남겨 두면 튀어 오른 뒤 돌진이 이어져 중력 없이 떠올랐다
         body._landTime = _time;
-        body._contactTimer.start( static_cast<float32>( _settings._contactTimeSeconds.toSeconds() ) );
+        body._contactTimer.start( _settings._contactTimeSeconds );
         if ( body._bPounding == SW_FALSE )
             return;
 
@@ -613,7 +613,7 @@ namespace sw
         target._velocity._x = direction._x * power;
         target._velocity._z = direction._z * power;
         target._velocity._y = MathUtil::max( target._velocity._y, power * 0.3f );
-        target._stunTimer.start( static_cast<float32>( _settings._stunTimeSeconds.toSeconds() ) );
+        target._stunTimer.start( _settings._stunTimeSeconds );
         target._attackTimer.clear();
         target._bPounding   = SW_FALSE;
         target._lastHitter  = attacker;
@@ -645,7 +645,7 @@ namespace sw
         body                        = TrampolinePlayer{};
         body._input                 = input;
         body._position              = makeSpawnPosition( player );
-        body._invulnerableTimer.start( _settings._spawnInvulnerable );
+        body._invulnerableTimer.start( Duration::fromSeconds( _settings._spawnInvulnerable ) );
         body._state = TrampolinePlayerState::Air;
         pushEvent( TrampolineEvent::Kind::Respawned, player, nullopt, 0 );
     }
@@ -691,7 +691,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "TrampolineArena.ItemHeavyNeedsDuration", "item '%#' (Heavy) needs a positive duration and knockbackTaken and knockbackDealt of 0 or more - not applied", def._id.c_str() );
                 return;
             }
-            body._heavyTimer.start( *duration );
+            body._heavyTimer.start( Duration::fromSeconds( *duration ) );
             body._knockbackTaken = *knockbackTaken;
             body._knockbackDealt = *knockbackDealt;
         }

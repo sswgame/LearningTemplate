@@ -264,7 +264,7 @@ namespace sw
             _lastHitReaction = pose._hitReactionCount;
             if ( bAlive )
             {
-                _hitTimer.start( static_cast<float32>( _hitPauseSeconds.toSeconds() ) );
+                _hitTimer.start( _hitPauseSeconds );
                 pAnimator->getParameters().setTrigger( hashed_string( ShooterAnimationParameter::kHit ) );
             }
         }

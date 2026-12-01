@@ -66,7 +66,7 @@ namespace sw
             report._regionID   = regionID;
             report._witnessID  = witness._id;
             report._incidentID = incidentID;
-            report._remaining.start( witness._bLawman != SW_FALSE ? 0.0f : pCrime->_reportTime );
+            report._remaining.start( Duration::fromSeconds( witness._bLawman != SW_FALSE ? 0.0f : pCrime->_reportTime ) );
             report._bMasked = bMasked ? SW_TRUE : SW_FALSE;
             if ( witness._bLawman != SW_FALSE )
             {

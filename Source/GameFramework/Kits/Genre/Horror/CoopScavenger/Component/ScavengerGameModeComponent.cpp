@@ -329,7 +329,7 @@ namespace sw
             return;
         const bool bStep = command._moveTo.empty() == false && step.isActive() == false;
         if ( bStep && _expedition.movePlayer( player, command._moveTo ) == ScavengerActionResult::Ok )
-            step.start( static_cast<float32>( _stepSeconds.toSeconds() ) / pMember->_carry.computeSpeedScale() * ( _storage.hasItem( _speedItem.key() ) ? _speedItemStepScale : 1.0f ) );
+            step.start( _stepSeconds.scaledBy( ( _storage.hasItem( _speedItem.key() ) ? _speedItemStepScale : 1.0f ) / pMember->_carry.computeSpeedScale() ) );
         if ( command._buyItemID.empty() == false && _expedition.getPhase() == ScavengerPhase::InOrbit )
         {
             const ShopResult bought = _expedition.buyFromTerminal( command._buyItemID, 1 );

@@ -109,9 +109,9 @@ namespace sw
             endDrift( false );
     }
 
-    void KinematicVehicleMotor::startBoost( float32 duration, int32 source )
+    void KinematicVehicleMotor::startBoost( Duration duration, int32 source )
     {
-        if ( duration <= 0.0f || _settings._boost._bEnabled == false )
+        if ( duration <= Duration::zero() || _settings._boost._bEnabled == false )
             return;
         if ( _boost.isActive() == false )
         {
@@ -146,7 +146,7 @@ namespace sw
         if ( input._bBoostPressed != SW_FALSE && _nitroCount > 0 && _settings._boost._bEnabled )
         {
             --_nitroCount;
-            startBoost( static_cast<float32>( _settings._boost._nitroBoostTimeSeconds.toSeconds() ), 0 );
+            startBoost( _settings._boost._nitroBoostTimeSeconds, 0 );
             forwardSpeed = getForwardSpeed();
         }
 
@@ -414,7 +414,7 @@ namespace sw
         if ( tier > 0 )
         {
             pushEvent( KinematicVehicleEvent::Kind::MiniTurbo, tier );
-            startBoost( _settings._drift._arrMiniTurboBoost[tier - 1], tier );
+            startBoost( Duration::fromSeconds( _settings._drift._arrMiniTurboBoost[tier - 1] ), tier );
         }
     }
 

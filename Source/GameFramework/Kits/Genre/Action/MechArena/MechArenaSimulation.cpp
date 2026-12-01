@@ -817,7 +817,7 @@ namespace sw
         Countdown& cooldown = pilot._listSpecialCooldown[static_cast<size_t>( slotIndex )];
         if ( cooldown.isActive() )
             return;
-        cooldown.start( static_cast<float32>( slot._cooldownSeconds.toSeconds() ) );
+        cooldown.start( slot._cooldownSeconds );
         const optional<int32> lockTarget = findLockTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
@@ -938,7 +938,7 @@ namespace sw
             if ( staggerTime > 0.0f )
             {
                 // 경직: 하던 근접과 대시가 끊긴다.
-                target._staggerRemaining.extendTo( staggerTime );
+                target._staggerRemaining.extendTo( Duration::fromSeconds( staggerTime ) );
                 target._dashRemaining.clear();
                 target.cancelMelee();
             }
@@ -972,8 +972,8 @@ namespace sw
         const bool          bSkillUnavailable = pilot._listSkillRemaining[index].isActive() || pilot._listSkillCooldown[index].isActive() || pSkill->_durationSeconds <= Duration::zero();
         if ( bSkillUnavailable )
             return;
-        pilot._listSkillRemaining[index].start( static_cast<float32>( pSkill->_durationSeconds.toSeconds() ) );
-        pilot._listSkillCooldown[index].start( static_cast<float32>( pSkill->_cooldownSeconds.toSeconds() ) );
+        pilot._listSkillRemaining[index].start( pSkill->_durationSeconds );
+        pilot._listSkillCooldown[index].start( pSkill->_cooldownSeconds );
         pilot._listSkillSpent[index] = SW_TRUE;
         pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, static_cast<float32>( pSkill->_durationSeconds.toSeconds() ), pSkill->_id );
     }
@@ -1115,7 +1115,7 @@ namespace sw
     {
         MatchSettings matchSettings;
         matchSettings._respawnDelaySeconds = _settings._respawnDelaySeconds;
-        matchSettings._timeLimit           = _settings._timeLimit;
+        matchSettings._timeLimitSeconds    = _settings._timeLimitSeconds;
         matchSettings._scorePerKill        = 1;
         return matchSettings;
     }
@@ -1255,7 +1255,7 @@ namespace sw
                 if ( bCanTransform )
                 {
                     pilot._mode = ( pilot._mode + 1 ) % static_cast<int32>( pMech->_listMode.size() );
-                    pilot._transformCooldown.start( static_cast<float32>( pMech->_transformTimeSeconds.toSeconds() ) );
+                    pilot._transformCooldown.start( pMech->_transformTimeSeconds );
                     pilot._dashRemaining.clear();
                     pushEvent( MechArenaEvent::Kind::Transformed, pilotIndex, nullopt, static_cast<float32>( pilot._mode ), pilot.getMode()->_id );
                 }
@@ -1295,7 +1295,7 @@ namespace sw
                 move = move / moveLength;
             if ( bPressedDash && pilot._boost.trySpend( pMech->_dashCost * costScale ) )
             {
-                pilot._dashRemaining.start( static_cast<float32>( pMech->_dashTimeSeconds.toSeconds() ) );
+                pilot._dashRemaining.start( pMech->_dashTimeSeconds );
                 pilot._dashDirection = Internal::flattenDirection( move, pilot._forward );
             }
             const bool bCanJump = bPressedJump && pilot._bGrounded == SW_TRUE && pilot._boost.trySpend( pMech->_jumpCost * costScale );

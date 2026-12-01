@@ -70,7 +70,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         Duration _respawnInvulnerableSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
-        float32 _timeLimit{ 0.0f }; ///< 0이면 제한 없음. 시간이 끝나면 남은 게이지가 많은 팀이 이긴다
+        Duration _timeLimitSeconds{}; ///< 0이면 제한 없음. 시간이 끝나면 남은 게이지가 많은 팀이 이긴다
         PROPERTY( Min = 0.0 )
         float32 _gaugeScale{ 2.0f }; ///< `_teamGauge` 가 0이면 팀 게이지는 팀원 첫 기체의 코스트 합에 이 값을 곱한 값이다
         PROPERTY( Min = 0 )

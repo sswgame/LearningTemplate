@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -23,8 +24,8 @@ namespace sw
     public:
         virtual ~IPlayerNotificationSink() = default;
 
-        /** @brief @p text(현지화 키 · 메시지 `LocalizedMessage` · 글 그대로 — 그릴 때 풀린다)를 @p durationSeconds 동안 @p kind 모양으로 알립니다. 같은 글이 떠 있으면 센다. */
-        virtual void postNotification( const string& text, float32 durationSeconds, PlayerNotificationKind kind ) = 0;
+        /** @brief @p text(현지화 키 · 메시지 `LocalizedMessage` · 글 그대로 — 그릴 때 풀린다)를 @p duration 동안 @p kind 모양으로 알립니다. 같은 글이 떠 있으면 센다. */
+        virtual void postNotification( const string& text, Duration duration, PlayerNotificationKind kind ) = 0;
 
         SW_SUBSYSTEM_SLOT( IPlayerNotificationSink, Optional );
     };

@@ -71,7 +71,7 @@ namespace sw
         _match.start();
         _bot.initialize( _botSettings );
         _listCommand.assign( _stage._listSurvivorStart.size(), AsymmetricHorrorCommand{} );
-        _killerRelease.start( static_cast<float32>( _killerReleaseSeconds.toSeconds() ) );
+        _killerRelease.start( _killerReleaseSeconds );
         return true;
     }
 

@@ -110,7 +110,7 @@ namespace sw
     void VelmoraEncounterGameModeComponent::beginBossWait( AdventureGameModeComponent& director )
     {
         _phase = VelmoraPhase::BossWait;
-        _bossDelay.start( _bossDelaySeconds );
+        _bossDelay.start( Duration::fromSeconds( _bossDelaySeconds ) );
         director.announceBoss();
     }
 

@@ -203,7 +203,7 @@ namespace sw
         pStill->_timer.update( frameTime );
         if ( pStill->_timer.isActive() == false )
         {
-            pStill->_timer.restart( static_cast<float32>( pStill->_pDef->_fleeIntervalSeconds.toSeconds() ) );
+            pStill->_timer.restart( pStill->_pDef->_fleeIntervalSeconds );
             chooseFleeDirection( *pStill );
         }
         return result;
@@ -314,29 +314,29 @@ namespace sw
         {
             case GhostState::Hidden:
             {
-                ghost._timer.start( static_cast<float32>( def._hideTimeSeconds.toSeconds() ) );
+                ghost._timer.start( def._hideTimeSeconds );
                 break;
             }
             case GhostState::Visible:
             {
-                ghost._timer.start( static_cast<float32>( def._appearTimeSeconds.toSeconds() ) );
+                ghost._timer.start( def._appearTimeSeconds );
                 pushEvent( GhostEventKind::Appeared, ghost._id );
                 break;
             }
             case GhostState::Attacking:
             {
-                ghost._timer.start( static_cast<float32>( def._attackTimeSeconds.toSeconds() ) );
+                ghost._timer.start( def._attackTimeSeconds );
                 break;
             }
             case GhostState::Stunned:
             {
-                ghost._timer.start( static_cast<float32>( def._stunTimeSeconds.toSeconds() ) );
+                ghost._timer.start( def._stunTimeSeconds );
                 pushEvent( GhostEventKind::Stunned, ghost._id );
                 break;
             }
             case GhostState::Sucking:
             {
-                ghost._timer.start( static_cast<float32>( def._fleeIntervalSeconds.toSeconds() ) );
+                ghost._timer.start( def._fleeIntervalSeconds );
                 break;
             }
             case GhostState::Caught:
