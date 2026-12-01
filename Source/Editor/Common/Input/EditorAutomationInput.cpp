@@ -22,7 +22,7 @@ namespace sw::editor
         {
             enum class EventKind : uint8
             {
-                MousePos,
+                MousePosition,
                 MouseButton,
                 Text,
                 Key,
@@ -35,7 +35,7 @@ namespace sw::editor
                 string    _text;
                 float2    _position{};
                 int32     _code{ 0 }; ///< 버튼 번호 · ImGuiKey, 마우스 위치면 뷰포트 id(0 = 알리지 않음)
-                EventKind _kind{ EventKind::MousePos };
+                EventKind _kind{ EventKind::MousePosition };
                 uint8     _bDown{ SW_FALSE };
                 uint8     _bFreshClick{ SW_FALSE }; ///< 누름이 앞 클릭과 잇지 않는다 — 지난 클릭 시각을 지운다(끌기의 누름)
             };
@@ -56,7 +56,7 @@ namespace sw::editor
             /** @brief 키 · 글 입력을 받을 곳입니다(`EditorAutomationInput::isKeyboardTargetStable`). */
             struct KeyboardTarget
             {
-                float2 _pos{};
+                float2 _position{};
                 float2 _size{};
                 uint32 _windowID{ 0 };
                 uint32 _activeID{ 0 };
@@ -65,7 +65,7 @@ namespace sw::editor
 
                 bool operator==( const KeyboardTarget& other ) const
                 {
-                    return _pos == other._pos && _size == other._size && _windowID == other._windowID && _activeID == other._activeID && _navID == other._navID &&
+                    return _position == other._position && _size == other._size && _windowID == other._windowID && _activeID == other._activeID && _navID == other._navID &&
                            _popupCount == other._popupCount;
                 }
             };
@@ -221,7 +221,7 @@ namespace sw::editor
                 if ( context.NavWindow != nullptr )
                 {
                     target._windowID = context.NavWindow->ID;
-                    target._pos      = float2{ context.NavWindow->Pos.x, context.NavWindow->Pos.y };
+                    target._position = float2{ context.NavWindow->Pos.x, context.NavWindow->Pos.y };
                     target._size     = float2{ context.NavWindow->Size.x, context.NavWindow->Size.y };
                 }
                 target._activeID   = context.ActiveId;
@@ -433,7 +433,7 @@ namespace sw::editor
     void EditorAutomationInput::moveMouse( const float2& position, uint32 viewportID )
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind     = EditorAutomationInputInternal::EventKind::MousePos;
+        event._kind     = EditorAutomationInputInternal::EventKind::MousePosition;
         event._position = position;
         event._code     = static_cast<int32>( viewportID );
         EditorAutomationInputInternal::push( std::move( event ) );
@@ -708,7 +708,7 @@ namespace sw::editor
                 break;
             switch ( event._kind )
             {
-                case EditorAutomationInputInternal::EventKind::MousePos:
+                case EditorAutomationInputInternal::EventKind::MousePosition:
                 {
                     io.AddMousePosEvent( event._position._x, event._position._y );
                     // 떠 있는 창(자기 플랫폼 창)은 플랫폼이 실제 커서로 고른 뷰포트로 호버가 갈린다 — 위젯의 뷰포트를 뒤에 넣어 이긴다.

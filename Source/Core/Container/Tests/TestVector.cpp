@@ -172,9 +172,9 @@ SW_TEST_CASE( VectorTest, VectorConstructorsAndRangeOperations )
     // 2) 채우기(fill) 생성자
     sw::vector<int32> listFill( 4, 100 );
     SW_EXPECT_EQUAL( 4u, listFill.size() );
-    for ( const int32 val : listFill )
+    for ( const int32 filled : listFill )
     {
-        SW_EXPECT_EQUAL( 100, val );
+        SW_EXPECT_EQUAL( 100, filled );
     }
 
     // 3) reserve 및 capacity

@@ -221,12 +221,12 @@ namespace sw
         {
             if ( _bIsBitField == SW_TRUE )
             {
-                const uint8* pByte = reinterpret_cast<const uint8*>( pInstance ) + _offset;
-                const bool   bVal  = ( ( *pByte & _bitMask ) != 0 );
+                const uint8* pByte   = reinterpret_cast<const uint8*>( pInstance ) + _offset;
+                const bool   bBitSet = ( ( *pByte & _bitMask ) != 0 );
                 if constexpr ( std::is_same_v<T, bool> )
-                    return bVal;
+                    return bBitSet;
                 else
-                    return static_cast<T>( bVal ? 1 : 0 );
+                    return static_cast<T>( bBitSet ? 1 : 0 );
             }
 
             const T* pPointer = static_cast<const T*>( getRawPointer( static_cast<const void*>( pInstance ) ) );
@@ -239,22 +239,22 @@ namespace sw
         {
             if ( _bIsBitField == SW_TRUE )
             {
-                uint8* pByte = reinterpret_cast<uint8*>( pInstance ) + _offset;
-                bool   bVal  = false;
+                uint8* pByte   = reinterpret_cast<uint8*>( pInstance ) + _offset;
+                bool   bBitSet = false;
                 // 비트필드는 1비트 불리언 플래그뿐이다. 구조체 타입(float3 등)으로 부르면 이 분기에 닿지 않지만 컴파일은 되어야 한다.
                 // `static_cast<T>( 0 )` 은 구조체에서 컴파일되지 않으므로 bool 일 때만 쓴다.
                 if constexpr ( std::is_same_v<T, bool> )
-                    bVal = newValue;
+                    bBitSet = newValue;
                 else if constexpr ( std::is_same_v<T, float32> )
-                    bVal = ( MathUtil::nearEqual( newValue, 0.0f ) == false );
+                    bBitSet = ( MathUtil::nearEqual( newValue, 0.0f ) == false );
                 else if constexpr ( std::is_same_v<T, float64> )
-                    bVal = ( MathUtil::nearEqual( newValue, 0.0 ) == false );
+                    bBitSet = ( MathUtil::nearEqual( newValue, 0.0 ) == false );
                 else if constexpr ( std::is_arithmetic_v<T> || std::is_enum_v<T> )
-                    bVal = ( newValue != static_cast<T>( 0 ) );
+                    bBitSet = ( newValue != static_cast<T>( 0 ) );
                 else
                     return;
 
-                if ( bVal )
+                if ( bBitSet )
                     *pByte |= _bitMask;
                 else
                     *pByte &= static_cast<uint8>( ~_bitMask );

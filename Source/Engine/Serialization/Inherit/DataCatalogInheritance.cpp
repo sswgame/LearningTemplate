@@ -30,15 +30,15 @@ namespace sw
             static constexpr const utf8* kFieldElement    = "Field";    ///< 규칙 표: 칸(`key` 가 있으면 목록 원소의 열쇠). 카탈로그 줄 바로 아래면 항목이 아닌 칸이다(`_base` 를 받지 않는다)
 
             /** @brief 속성과 글을 옮깁니다. @p pRenameFrom 이름의 속성은 @p pRenameTo 로 적습니다(둘 다 nullptr 이면 그대로). */
-            static void copyOwnValues( const XMLNode& src, const XMLNode& out, const utf8* pRenameFrom, const utf8* pRenameTo )
+            static void copyOwnValues( const XMLNode& sourceNode, const XMLNode& out, const utf8* pRenameFrom, const utf8* pRenameTo )
             {
-                for ( XMLAttribute attribute = src.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const bool bRename = pRenameFrom != nullptr && attribute.isNamed( pRenameFrom );
                     out.setAttribute( bRename ? pRenameTo : attribute.getName(), attribute.getValue() );
                 }
-                if ( StringUtil::isNullOrEmpty( src.getText() ) == false )
-                    out.setValue( src.getText() );
+                if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
+                    out.setValue( sourceNode.getText() );
             }
 
             /**
@@ -46,11 +46,11 @@ namespace sw
              * @param bOwnBaseIsEntry 이 원소가 파일 상속 단계의 항목이면 true 입니다(`_base` 를 `kEntryBaseTransit` 로 옮긴다).
              * @param bItemsAreEntries 이 원소가 파일의 루트이면 true 입니다. 자식 목록의 원소가 항목입니다.
              */
-            [[nodiscard]] static bool wrapElement( const XMLNode& src, const DataInheritanceSchema& schema, const XMLNode& out, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
+            [[nodiscard]] static bool wrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& out, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
             {
-                copyOwnValues( src, out, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
+                copyOwnValues( sourceNode, out, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
                 vector<string> listSeen;
-                for ( XMLNode child = src.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -63,7 +63,7 @@ namespace sw
                     {
                         if ( child.findNextSibling( name.c_str() ).isValid() )
                         {
-                            SW_LOG_ERROR_ID( "DataCatalogInheritance.FieldRepeated", "'%#': <%#> is written twice in <%#> - the inheritance rule says it is a single field", sourceName, name, src.getName() );
+                            SW_LOG_ERROR_ID( "DataCatalogInheritance.FieldRepeated", "'%#': <%#> is written twice in <%#> - the inheritance rule says it is a single field", sourceName, name, sourceNode.getName() );
                             return false;
                         }
                         if ( wrapElement( child, *pField, out.appendChild( name.c_str() ), false, false, sourceName ) == false )
@@ -88,10 +88,10 @@ namespace sw
             }
 
             /** @brief `wrapElement` 를 되돌립니다. 합친 원소 아래의 작업 칸은 합치기가 이미 지웠습니다. */
-            static void unwrapElement( const XMLNode& src, const DataInheritanceSchema& schema, const XMLNode& out )
+            static void unwrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& out )
             {
-                copyOwnValues( src, out, kEntryBaseTransit, DataInheritance::kBaseAttribute );
-                for ( XMLNode child = src.findChild(); child.isValid(); child = child.findNextSibling() )
+                copyOwnValues( sourceNode, out, kEntryBaseTransit, DataInheritance::kBaseAttribute );
+                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
                     if ( child.isElement() == false )
                         continue;

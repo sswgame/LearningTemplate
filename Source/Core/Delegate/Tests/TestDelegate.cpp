@@ -15,9 +15,9 @@ static int32 s_TestValue{ 0 };
 namespace
 {
     /** @brief 자유 함수 델리게이트가 누적할 값을 더합니다. */
-    void freeFunctionTest( int32 val )
+    void freeFunctionTest( int32 amount )
     {
-        s_TestValue += val;
+        s_TestValue += amount;
     }
 
     /** @brief 살아 있는 개수를 세는 캡처입니다. 이동 생성자가 없어 "옮기기" 가 복사다(참조 카운트 핸들이 흔히 그렇다). */
@@ -121,9 +121,9 @@ struct DummyListener
 {
     int32 _value{ 0 };
     /** @brief 멤버 함수 델리게이트가 누적할 값을 더합니다. */
-    void memberFunc( int32 val )
+    void memberFunc( int32 amount )
     {
-        _value += val;
+        _value += amount;
     }
 };
 
@@ -230,10 +230,10 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateLambda )
     int32 capturedB{ 0 };
 
     sw::MulticastDelegate<void( int32 )> multiDel;
-    const sw::Subscription               subscriptionA = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 val )
-                  { capturedA += val; } ) );
-    const sw::Subscription               subscriptionB = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 val )
-                  { capturedB += val * 2; } ) );
+    const sw::Subscription               subscriptionA = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 amount )
+                  { capturedA += amount; } ) );
+    const sw::Subscription               subscriptionB = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 amount )
+                  { capturedB += amount * 2; } ) );
     SW_EXPECT_TRUE( multiDel.isBound() );
 
     multiDel.broadcast( 3 );
@@ -263,20 +263,20 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateMultipleBroadcasts )
  */
 SW_TEST_CASE( DelegateTest, SubscriberDestroyedFirstRemovesTheEntry )
 {
-    int32                                val{ 0 };
+    int32                                amount{ 0 };
     sw::MulticastDelegate<void( int32 )> multiDel;
 
     {
         const sw::Subscription subscription = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 delta )
-        { val += delta; } ) );
+        { amount += delta; } ) );
         SW_EXPECT_TRUE( subscription.isActive() );
 
         multiDel.broadcast( 100 );
-        SW_EXPECT_EQUAL( 100, val );
+        SW_EXPECT_EQUAL( 100, amount );
     }
     SW_EXPECT_FALSE( multiDel.isBound() );
     multiDel.broadcast( 50 );
-    SW_EXPECT_EQUAL( 100, val );
+    SW_EXPECT_EQUAL( 100, amount );
 }
 
 /**
@@ -417,17 +417,17 @@ SW_TEST_CASE( DelegateTest, DelegateFullCoverage )
     SW_EXPECT_TRUE( del == delSame );
 
     sw::MulticastDelegate<void( int32 )> multiDel;
-    int32                                val{ 0 };
+    int32                                amount{ 0 };
     sw::Delegate<void( int32 )>          delLambda = SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 delta )
-             { val += delta; } );
+             { amount += delta; } );
 
     sw::Subscription subscription = multiDel.add( delLambda );
     multiDel.broadcast( 20 );
-    SW_EXPECT_EQUAL( 20, val );
+    SW_EXPECT_EQUAL( 20, amount );
 
     subscription.reset();
     multiDel.broadcast( 30 );
-    SW_EXPECT_EQUAL( 20, val );
+    SW_EXPECT_EQUAL( 20, amount );
 }
 
 /**

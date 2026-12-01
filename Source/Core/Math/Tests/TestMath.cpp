@@ -271,11 +271,11 @@ SW_TEST_CASE( MathTest, Float4x4FullTest )
     SW_EXPECT_NEAR( 0.0f, identity._12, 1e-4f );
     SW_EXPECT_NEAR( 1.0f, identity.determinant(), 1e-4f );
 
-    sw::float4x4 transM = sw::float4x4::makeTranslation( 10.0f, 20.0f, 30.0f );
-    sw::float3   pos    = transM.getTranslation();
-    SW_EXPECT_NEAR( 10.0f, pos._x, 1e-4f );
-    SW_EXPECT_NEAR( 20.0f, pos._y, 1e-4f );
-    SW_EXPECT_NEAR( 30.0f, pos._z, 1e-4f );
+    sw::float4x4 transM               = sw::float4x4::makeTranslation( 10.0f, 20.0f, 30.0f );
+    sw::float3   extractedTranslation = transM.getTranslation();
+    SW_EXPECT_NEAR( 10.0f, extractedTranslation._x, 1e-4f );
+    SW_EXPECT_NEAR( 20.0f, extractedTranslation._y, 1e-4f );
+    SW_EXPECT_NEAR( 30.0f, extractedTranslation._z, 1e-4f );
 
     sw::float4x4 scaleM = sw::float4x4::makeScale( 2.0f, 3.0f, 4.0f );
     sw::float3   scale  = scaleM.getScale();

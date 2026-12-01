@@ -1072,7 +1072,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
                 formatstring( label.data(), label.capacity(), "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
-            PropertyDrawerSubsystem::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice );
+            PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice );
             if ( EditorAutomationMarks::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어

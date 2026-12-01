@@ -168,17 +168,17 @@ namespace sw
 
     string_view Archive::readStringView()
     {
-        uint32 len{ 0 };
-        ( *this ) >> len;
-        if ( _bError == SW_TRUE || len == 0 )
+        uint32 byteCount{ 0 };
+        ( *this ) >> byteCount;
+        if ( _bError == SW_TRUE || byteCount == 0 )
             return {};
-        if ( _pData == nullptr || len > _dataSize - _offset )
+        if ( _pData == nullptr || byteCount > _dataSize - _offset )
         {
             _bError = SW_TRUE;
             return {};
         }
-        const string_view view{ reinterpret_cast<const utf8*>( _pData + _offset ), len };
-        _offset += len;
+        const string_view view{ reinterpret_cast<const utf8*>( _pData + _offset ), byteCount };
+        _offset += byteCount;
         return view;
     }
 
@@ -335,19 +335,19 @@ namespace sw
 
     Archive& Archive::operator<<( string_view data )
     {
-        const uint32 len = static_cast<uint32>( data.length() );
-        ( *this ) << len;
-        if ( len > 0 )
-            writeBytes( data.data(), len );
+        const uint32 byteCount = static_cast<uint32>( data.length() );
+        ( *this ) << byteCount;
+        if ( byteCount > 0 )
+            writeBytes( data.data(), byteCount );
         return *this;
     }
 
     Archive& Archive::operator<<( const vector<uint8>& bytes )
     {
-        const uint32 len = static_cast<uint32>( bytes.size() );
-        ( *this ) << len;
-        if ( len > 0 )
-            writeBytes( bytes.data(), len );
+        const uint32 byteCount = static_cast<uint32>( bytes.size() );
+        ( *this ) << byteCount;
+        if ( byteCount > 0 )
+            writeBytes( bytes.data(), byteCount );
         return *this;
     }
 
@@ -471,24 +471,24 @@ namespace sw
 
     Archive& Archive::operator>>( string& outData )
     {
-        uint32 len{ 0 };
-        ( *this ) >> len;
+        uint32 byteCount{ 0 };
+        ( *this ) >> byteCount;
         if ( _bError == SW_TRUE )
         {
             outData.clear();
             return *this;
         }
 
-        if ( len > 0 )
+        if ( byteCount > 0 )
         {
-            if ( _pData == nullptr || len > _dataSize - _offset )
+            if ( _pData == nullptr || byteCount > _dataSize - _offset )
             {
                 _bError = SW_TRUE;
                 outData.clear();
                 return *this;
             }
-            outData.resize( len );
-            readLatched( outData.data(), len ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
+            outData.resize( byteCount );
+            readLatched( outData.data(), byteCount ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
         }
         else
         {
@@ -499,24 +499,24 @@ namespace sw
 
     Archive& Archive::operator>>( vector<uint8>& outBytes )
     {
-        uint32 len{ 0 };
-        ( *this ) >> len;
+        uint32 byteCount{ 0 };
+        ( *this ) >> byteCount;
         if ( _bError == SW_TRUE )
         {
             outBytes.clear();
             return *this;
         }
 
-        if ( len > 0 )
+        if ( byteCount > 0 )
         {
-            if ( _pData == nullptr || len > _dataSize - _offset )
+            if ( _pData == nullptr || byteCount > _dataSize - _offset )
             {
                 _bError = SW_TRUE;
                 outBytes.clear();
                 return *this;
             }
-            outBytes.resize( len );
-            readLatched( outBytes.data(), len ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
+            outBytes.resize( byteCount );
+            readLatched( outBytes.data(), byteCount ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
         }
         else
         {

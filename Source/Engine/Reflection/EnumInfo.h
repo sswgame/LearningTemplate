@@ -98,7 +98,7 @@ namespace sw
         }
 
         /** @brief int64 값을 실제 enum 크기만큼만 메모리에 안전하게 씁니다. */
-        void writeValueToMemory( void* pPointer, int64 val ) const noexcept
+        void writeValueToMemory( void* pPointer, int64 rawValue ) const noexcept
         {
             if ( pPointer == nullptr )
                 return;
@@ -106,27 +106,27 @@ namespace sw
             {
                 case 1:
                 {
-                    *static_cast<uint8*>( pPointer ) = static_cast<uint8>( val );
+                    *static_cast<uint8*>( pPointer ) = static_cast<uint8>( rawValue );
                     break;
                 }
                 case 2:
                 {
-                    *static_cast<uint16*>( pPointer ) = static_cast<uint16>( val );
+                    *static_cast<uint16*>( pPointer ) = static_cast<uint16>( rawValue );
                     break;
                 }
                 case 4:
                 {
-                    *static_cast<int32*>( pPointer ) = static_cast<int32>( val );
+                    *static_cast<int32*>( pPointer ) = static_cast<int32>( rawValue );
                     break;
                 }
                 case 8:
                 {
-                    *static_cast<int64*>( pPointer ) = val;
+                    *static_cast<int64*>( pPointer ) = rawValue;
                     break;
                 }
                 default:
                 {
-                    *static_cast<int32*>( pPointer ) = static_cast<int32>( val );
+                    *static_cast<int32*>( pPointer ) = static_cast<int32>( rawValue );
                     break;
                 }
             }
@@ -161,26 +161,26 @@ namespace sw
         }
 
         /** @brief 값의 이름입니다(해시 · 맵 키용, 언리얼 `UEnum::GetNameByValue`). 열거자 `None` 은 빈 이름이다 — 글로 쓸 때는 `toString` 을 쓴다. */
-        hashed_string getNameByValue( int64 val ) const
+        hashed_string getNameByValue( int64 rawValue ) const
         {
-            auto iter = _mapValueToName.find( val );
+            auto iter = _mapValueToName.find( rawValue );
             return iter != _mapValueToName.end() ? iter->second : hashed_string();
         }
 
         /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `toStringFlags` 를 쓴다. */
-        hashed_string getFlagsNameByValue( int64 val ) const
+        hashed_string getFlagsNameByValue( int64 rawValue ) const
         {
             if ( _bIsBitFlag == SW_FALSE )
-                return getNameByValue( val );
+                return getNameByValue( rawValue );
 
-            if ( val == 0 )
+            if ( rawValue == 0 )
             {
                 auto iter = _mapValueToName.find( 0 );
                 return iter != _mapValueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
             }
 
             vector<hashed_string> listName;
-            (void)collectFlagNames( val, listName ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
+            (void)collectFlagNames( rawValue, listName ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
             string result;
             result.reserve( 64 );
             for ( const hashed_string& name : listName )
@@ -194,19 +194,19 @@ namespace sw
         }
 
         /** @brief 값의 표시 글입니다(언리얼 `UEnum::GetNameStringByValue`) — 열거자 `None` 도 "None" 이다. 모르는 값은 빈 글이다. 글은 이름 표의 영구 글이다. */
-        string_view toString( int64 val ) const
+        string_view toString( int64 rawValue ) const
         {
-            const auto iter = _mapValueToName.find( val );
+            const auto iter = _mapValueToName.find( rawValue );
             return iter != _mapValueToName.end() ? iter->second.toString() : string_view{}; // 모르는 값을 "None"(0 으로 읽힌다)으로 적지 않는다
         }
 
         /** @brief 비트플래그 값의 표시 글(`A | B`, 0 은 `None`)입니다. 텍스트 직렬화가 적는 글과 같다. */
-        string_view toStringFlags( int64 val ) const
+        string_view toStringFlags( int64 rawValue ) const
         {
             if ( _bIsBitFlag == SW_FALSE )
-                return toString( val );
-            const hashed_string name = getFlagsNameByValue( val );
-            return ( name.empty() && val != 0 ) ? string_view{} : name.toString(); // 이름이 덮지 못한 값은 빈 글이다(0 만 None)
+                return toString( rawValue );
+            const hashed_string name = getFlagsNameByValue( rawValue );
+            return ( name.empty() && rawValue != 0 ) ? string_view{} : name.toString(); // 이름이 덮지 못한 값은 빈 글이다(0 만 None)
         }
 
         /**

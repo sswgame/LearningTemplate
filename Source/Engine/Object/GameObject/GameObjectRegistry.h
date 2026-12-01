@@ -185,7 +185,7 @@ namespace sw
         /** @brief 앞서 발급한 objectID 를 그대로 써서 오브젝트를 다시 만듭니다(`GameObjectManager::createGameObjectWithID`). */
         GameObject* createGameObjectWithID( hashed_string name, uint64 objectID );
         /** @brief 등록된 GameObject 의 이름이 바뀐 것을 이름 맵에 반영합니다(`GameObject::setName`). */
-        void notifyNameChanged( GameObject* pObj, hashed_string oldName, hashed_string newName );
+        void notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName );
 
         /** @brief 이름으로 GameObject 를 찾습니다. */
         GameObject* findGameObjectByName( hashed_string name ) const;
@@ -228,8 +228,8 @@ namespace sw
         template <typename Func>
         void forEachGameObject( Func&& func ) const
         {
-            visitGameObjects( []( void* pContext, GameObject* pObj )
-            { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pObj ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
+            visitGameObjects( []( void* pContext, GameObject* pTarget )
+            { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pTarget ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
         }
 
         /**
@@ -266,7 +266,7 @@ namespace sw
         bool dispatchPendingBeginPlay() { return _beginPlayQueue.dispatch( *this ); }
 
         /** @brief GameObject 를 지연 삭제 큐에 넣습니다(`GameObjectManager::destroyGameObject`). */
-        void destroyGameObject( GameObject* pObj );
+        void destroyGameObject( GameObject* pTarget );
         /** @brief Component 를 지연 삭제 큐에 넣습니다. 처리할 때 핸들로 다시 찾으므로, 그 사이에 다른 경로가 먼저 해제해도 안전합니다. */
         void destroyComponent( Component* pComp );
         /**
@@ -303,7 +303,7 @@ namespace sw
 
     private:
         /** @brief `forEachGameObject` 의 몸체입니다(잠금 · 로그 미루기를 헤더에 두지 않는다). */
-        void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pObj ), void* pContext ) const;
+        void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const;
         /** @brief `forEachComponentOfType` 의 몸체입니다. */
         void visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const;
 
@@ -375,10 +375,10 @@ namespace sw
          *          때문이다. 대신 파괴 쪽은 맵 항목이 자기 것일 때만 지운다.
          */
         bool isNameTakenUnlocked( hashed_string name ) const SW_REQUIRES_LOCK( _mutex );
-        /** @brief 잠금 안에서 @p pObj 를 이름 @p name 의 밑 이름 색인에 올립니다. */
-        void addBaseNameUnlocked( hashed_string name, GameObject* pObj ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 잠금 안에서 @p pObj 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
-        void removeBaseNameUnlocked( hashed_string name, GameObject* pObj ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에 올립니다. */
+        void addBaseNameUnlocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
+        void removeBaseNameUnlocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         GameObjectManager*                             _pManager;                ///< 만든 오브젝트의 소유 매니저(`GameObject::_pOwnerManager`)

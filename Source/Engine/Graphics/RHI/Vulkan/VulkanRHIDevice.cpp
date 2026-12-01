@@ -766,8 +766,8 @@ namespace sw
 
     void* VulkanRHIDevice::getNativeTexturePointer( RHITextureHandle texture ) const
     {
-        const VulkanTextureRecord* pTex = resolveTexture( texture );
-        return ( pTex != nullptr && pTex->_imageView != VK_NULL_HANDLE ) ? reinterpret_cast<void*>( pTex->_imageView ) : nullptr;
+        const VulkanTextureRecord* pTextureRecord = resolveTexture( texture );
+        return ( pTextureRecord != nullptr && pTextureRecord->_imageView != VK_NULL_HANDLE ) ? reinterpret_cast<void*>( pTextureRecord->_imageView ) : nullptr;
     }
 
     void VulkanRHIDevice::reportBufferPlacement( RHIBufferHandle buffer ) const
@@ -4749,15 +4749,15 @@ namespace sw
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            VulkanTextureRecord* pTex                    = resolveTexture( key._arrColor[colorIndex] );
+            VulkanTextureRecord* pTextureRecord          = resolveTexture( key._arrColor[colorIndex] );
             const uint32         mip                     = key._arrColorMip[colorIndex];
-            const bool           bInvalidColorAttachment = pTex == nullptr || pTex->findAttachmentView( key._arrColorSlice[colorIndex], mip ) == VK_NULL_HANDLE || pTex->_bDepthStencil != SW_FALSE;
+            const bool           bInvalidColorAttachment = pTextureRecord == nullptr || pTextureRecord->findAttachmentView( key._arrColorSlice[colorIndex], mip ) == VK_NULL_HANDLE || pTextureRecord->_bDepthStencil != SW_FALSE;
             if ( bInvalidColorAttachment )
                 return false;
-            arrFbAttachment[colorIndex] = pTex->findAttachmentView( key._arrColorSlice[colorIndex], mip );
-            width                       = MathUtil::max( pTex->_width >> mip, 1u );
-            height                      = MathUtil::max( pTex->_height >> mip, 1u );
-            passKey.addColor( pTex->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._arrColorLoadOp[colorIndex] ) ),
+            arrFbAttachment[colorIndex] = pTextureRecord->findAttachmentView( key._arrColorSlice[colorIndex], mip );
+            width                       = MathUtil::max( pTextureRecord->_width >> mip, 1u );
+            height                      = MathUtil::max( pTextureRecord->_height >> mip, 1u );
+            passKey.addColor( pTextureRecord->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._arrColorLoadOp[colorIndex] ) ),
                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
             passKey._arrColorStoreOp[colorIndex] = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._arrColorStoreOp[colorIndex] ) );
         }
@@ -4765,18 +4765,18 @@ namespace sw
         uint32 attachCount = key._colorCount;
         if ( key._depth != nullptr )
         {
-            VulkanTextureRecord* pTex                    = resolveTexture( key._depth );
-            const bool           bInvalidDepthAttachment = pTex == nullptr || pTex->findAttachmentView( key._depthSlice, key._depthMip ) == VK_NULL_HANDLE || pTex->_bDepthStencil == SW_FALSE;
+            VulkanTextureRecord* pTextureRecord          = resolveTexture( key._depth );
+            const bool           bInvalidDepthAttachment = pTextureRecord == nullptr || pTextureRecord->findAttachmentView( key._depthSlice, key._depthMip ) == VK_NULL_HANDLE || pTextureRecord->_bDepthStencil == SW_FALSE;
             if ( bInvalidDepthAttachment )
                 return false;
-            arrFbAttachment[attachCount] = pTex->findAttachmentView( key._depthSlice, key._depthMip );
+            arrFbAttachment[attachCount] = pTextureRecord->findAttachmentView( key._depthSlice, key._depthMip );
             ++attachCount;
             if ( width == 0 )
             {
-                width  = MathUtil::max( pTex->_width >> key._depthMip, 1u );
-                height = MathUtil::max( pTex->_height >> key._depthMip, 1u );
+                width  = MathUtil::max( pTextureRecord->_width >> key._depthMip, 1u );
+                height = MathUtil::max( pTextureRecord->_height >> key._depthMip, 1u );
             }
-            passKey.setDepth( pTex->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._depthLoadOp ) ),
+            passKey.setDepth( pTextureRecord->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._depthLoadOp ) ),
                               VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL );
             passKey._depthStoreOp = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._depthStoreOp ) );
         }

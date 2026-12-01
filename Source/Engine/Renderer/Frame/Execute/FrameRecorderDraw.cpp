@@ -415,9 +415,9 @@ namespace sw
         const AttachmentNames& names = attachmentNames();
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
-            if ( pTex != nullptr && pTex->_srv != kInvalidDescriptorIndex )
-                (void)context._pCmd->bindTextureParameter( role, pTex->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
+            const RegisteredTexture* pRegistered = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
+            if ( pRegistered != nullptr && pRegistered->_srv != kInvalidDescriptorIndex )
+                (void)context._pCmd->bindTextureParameter( role, pRegistered->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
         }
     }
 

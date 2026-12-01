@@ -719,11 +719,11 @@ namespace sw
         const EnumInfo* pEnumInfo = codecs.findEnum( context );
         if ( pEnumInfo != nullptr )
         {
-            const int64 val = pEnumInfo->readValueFromMemory( pValuePointer );
+            const int64 enumValue = pEnumInfo->readValueFromMemory( pValuePointer );
             if ( pEnumInfo->_bIsBitFlag )
-                ss.append( pEnumInfo->toStringFlags( val ) );
+                ss.append( pEnumInfo->toStringFlags( enumValue ) );
             else
-                ss.append( pEnumInfo->toString( val ) );
+                ss.append( pEnumInfo->toString( enumValue ) );
             return;
         }
 

@@ -184,8 +184,8 @@ namespace sw
         void resizeForOverwrite( size_type count );
 
         constexpr bool has_inline_buffer() const;
-        T*             get_inline_ptr();
-        const T*       get_inline_ptr() const;
+        T*             get_inline_pointer();
+        const T*       get_inline_pointer() const;
         size_t         get_inline_cap() const;
         bool           is_inline( const T* p ) const;
         T*             do_allocate( size_t n );
@@ -247,7 +247,7 @@ namespace sw
     }
 
     template <typename T, typename Allocator>
-    inline T* vector<T, Allocator>::get_inline_ptr()
+    inline T* vector<T, Allocator>::get_inline_pointer()
     {
         if constexpr ( has_inline_allocator<Allocator>::value )
             return this->Allocator::get_inline_buffer();
@@ -255,7 +255,7 @@ namespace sw
     }
 
     template <typename T, typename Allocator>
-    inline const T* vector<T, Allocator>::get_inline_ptr() const
+    inline const T* vector<T, Allocator>::get_inline_pointer() const
     {
         if constexpr ( has_inline_allocator<Allocator>::value )
             return const_cast<vector*>( this )->Allocator::get_inline_buffer();
@@ -273,7 +273,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline bool vector<T, Allocator>::is_inline( const T* p ) const
     {
-        return has_inline_buffer() && p == get_inline_ptr();
+        return has_inline_buffer() && p == get_inline_pointer();
     }
 
     template <typename T, typename Allocator>
@@ -421,7 +421,7 @@ namespace sw
     {
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
     }
@@ -432,7 +432,7 @@ namespace sw
     {
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
     }
@@ -443,7 +443,7 @@ namespace sw
     {
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
         assign( count, value );
@@ -455,7 +455,7 @@ namespace sw
     {
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
         resize( count );
@@ -468,7 +468,7 @@ namespace sw
     {
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
         assign( first, last );
@@ -481,7 +481,7 @@ namespace sw
         SW_SCOPED_RACE_READ_OTHER( other );
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
         reserveInternal( other._size );
@@ -496,7 +496,7 @@ namespace sw
         SW_SCOPED_RACE_WRITE_OTHER( other );
         if ( other.is_inline( other._pData ) )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
             relocateRangeInternal( _pData, other._pData, other._size );
             _size       = other._size;
@@ -509,7 +509,7 @@ namespace sw
             _capacity = other._capacity;
             if ( other.has_inline_buffer() )
             {
-                other._pData    = other.get_inline_ptr();
+                other._pData    = other.get_inline_pointer();
                 other._capacity = other.get_inline_cap();
             }
             else
@@ -527,7 +527,7 @@ namespace sw
     {
         if ( has_inline_buffer() )
         {
-            _pData    = get_inline_ptr();
+            _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
         }
         assign( init.begin(), init.end() );
@@ -590,7 +590,7 @@ namespace sw
                 do_deallocate( _pData, _capacity );
                 if ( has_inline_buffer() )
                 {
-                    _pData    = get_inline_ptr();
+                    _pData    = get_inline_pointer();
                     _capacity = get_inline_cap();
                 }
                 else
@@ -610,7 +610,7 @@ namespace sw
                 _capacity = other._capacity;
                 if ( other.has_inline_buffer() )
                 {
-                    other._pData    = other.get_inline_ptr();
+                    other._pData    = other.get_inline_pointer();
                     other._capacity = other.get_inline_cap();
                 }
                 else
@@ -886,7 +886,7 @@ namespace sw
         {
             if ( has_inline_buffer() && _size <= get_inline_cap() )
             {
-                T* pNewData = get_inline_ptr();
+                T* pNewData = get_inline_pointer();
                 relocateRangeInternal( pNewData, _pData, _size );
                 do_deallocate( _pData, _capacity );
                 _pData    = pNewData;

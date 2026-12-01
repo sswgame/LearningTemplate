@@ -349,14 +349,14 @@ namespace sw
 
     bool Win32Window::processMessages()
     {
-        MSG msg{};
-        while ( PeekMessageW( &msg, nullptr, 0, 0, PM_REMOVE ) != 0 )
+        MSG windowMessage{};
+        while ( PeekMessageW( &windowMessage, nullptr, 0, 0, PM_REMOVE ) != 0 )
         {
-            if ( msg.message == WM_QUIT )
+            if ( windowMessage.message == WM_QUIT )
                 return false;
 
-            TranslateMessage( &msg );
-            DispatchMessageW( &msg );
+            TranslateMessage( &windowMessage );
+            DispatchMessageW( &windowMessage );
         }
         return _bShouldClose == SW_FALSE;
     }
@@ -367,9 +367,9 @@ namespace sw
         (void)MsgWaitForMultipleObjects( 0, nullptr, FALSE, timeoutMilliseconds, QS_ALLINPUT );
     }
 
-    void Win32Window::trackActivityMessage( UINT msg, WPARAM wParam )
+    void Win32Window::trackActivityMessage( UINT windowMessage, WPARAM wParam )
     {
-        if ( msg == WM_SIZE )
+        if ( windowMessage == WM_SIZE )
         {
             // SIZE_MAXHIDE · SIZE_MAXSHOW 는 다른 창의 소식이라 상태를 바꾸지 않는다.
             if ( wParam == SIZE_MINIMIZED )
@@ -377,11 +377,11 @@ namespace sw
             else if ( wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED )
                 setMinimizedState( false );
         }
-        else if ( msg == WM_ACTIVATEAPP )
+        else if ( windowMessage == WM_ACTIVATEAPP )
             setFocusState( wParam != FALSE );
-        else if ( msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED || ( msg == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA ) )
+        else if ( windowMessage == WM_DISPLAYCHANGE || windowMessage == WM_DPICHANGED || ( windowMessage == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA ) )
             notifyMonitorsChanged();
-        else if ( msg == WM_MOVE )
+        else if ( windowMessage == WM_MOVE )
         {
             // 창이 다른 모니터로 옮겨졌다(최소화한 창은 화면 밖이라 모니터가 없다 — 그때는 그대로 둔다). 화면 출력 능력(HDR)이 모니터마다 다르다.
             const HMONITOR hMonitor = MonitorFromWindow( _hWnd, MONITOR_DEFAULTTONULL );
@@ -453,10 +453,10 @@ namespace sw
         dispatchFileDrop( event );
     }
 
-    LRESULT CALLBACK Win32Window::wndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam )
+    LRESULT CALLBACK Win32Window::wndProc( HWND hWnd, UINT windowMessage, WPARAM wParam, LPARAM lParam )
     {
         Win32Window* pThis{ nullptr };
-        if ( msg == WM_NCCREATE )
+        if ( windowMessage == WM_NCCREATE )
         {
             CREATESTRUCTW* pCreate = reinterpret_cast<CREATESTRUCTW*>( lParam );
             pThis                  = reinterpret_cast<Win32Window*>( pCreate->lpCreateParams );
@@ -468,19 +468,19 @@ namespace sw
 
         if ( pThis != nullptr )
         {
-            pThis->trackActivityMessage( msg, wParam );
+            pThis->trackActivityMessage( windowMessage, wParam );
             if ( pThis->_customHandler.isBound() )
             {
                 NativeWindowEvent event{};
                 event.setNativeWindow( NativeSurfaceKind::Win32, hWnd );
-                event._message = msg;
+                event._message = windowMessage;
                 event._wParam  = wParam;
                 event._lParam  = lParam;
                 if ( pThis->_customHandler.get()( event ) )
                     return true;
             }
 
-            switch ( msg )
+            switch ( windowMessage )
             {
                 case WM_GETOBJECT:
                 {
@@ -586,6 +586,6 @@ namespace sw
         }
 
         // 창 클래스와 창을 W 버전으로 만들었으니 기본 처리도 W 버전이다. A 버전은 WM_NCCREATE 와 WM_SETTEXT 의 UTF-16 제목을 ANSI 로 읽어 첫 글자에서 끊는다.
-        return DefWindowProcW( hWnd, msg, wParam, lParam );
+        return DefWindowProcW( hWnd, windowMessage, wParam, lParam );
     }
 } // namespace sw

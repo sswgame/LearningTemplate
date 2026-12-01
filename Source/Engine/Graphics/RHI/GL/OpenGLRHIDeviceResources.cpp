@@ -288,7 +288,7 @@ namespace sw
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            glBufferSubData( GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( region._dstOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
+            glBufferSubData( GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( region._destinationOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
         }
         glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
         return RHISubmitResult::Accepted;
@@ -597,30 +597,30 @@ namespace sw
             return nullptr;
 
         ScopedOpenGLContext contextScope( this );
-        const uint32        mipLevels   = desc._mipLevels;
-        const GLenum        internalFmt = toGlInternalFormat( desc._format );
-        const bool          bDepth      = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
-        const GLenum        target      = ( desc._dimension == RHITextureDimension::TextureCube )    ? GL_TEXTURE_CUBE_MAP
-                                        : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? GL_TEXTURE_2D_ARRAY
-                                                                                                     : GL_TEXTURE_2D;
+        const uint32        mipLevels        = desc._mipLevels;
+        const GLenum        glInternalFormat = toGlInternalFormat( desc._format );
+        const bool          bDepth           = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
+        const GLenum        target           = ( desc._dimension == RHITextureDimension::TextureCube )    ? GL_TEXTURE_CUBE_MAP
+                                             : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? GL_TEXTURE_2D_ARRAY
+                                                                                                          : GL_TEXTURE_2D;
 
-        GLuint tex{ 0 };
-        glGenTextures( 1, &tex );
-        glBindTexture( target, tex );
+        GLuint glTexture{ 0 };
+        glGenTextures( 1, &glTexture );
+        glBindTexture( target, glTexture );
 
         if ( target == GL_TEXTURE_2D_ARRAY )
         {
-            glTexStorage3D( GL_TEXTURE_2D_ARRAY, static_cast<GLsizei>( mipLevels ), internalFmt, static_cast<GLsizei>( desc._width ),
+            glTexStorage3D( GL_TEXTURE_2D_ARRAY, static_cast<GLsizei>( mipLevels ), glInternalFormat, static_cast<GLsizei>( desc._width ),
                             static_cast<GLsizei>( desc._height ), static_cast<GLsizei>( desc._arraySize ) );
         }
         else if ( target == GL_TEXTURE_CUBE_MAP || glad_glTexStorage2D != nullptr )
         {
             // 큐브 맵의 저장소는 2D 와 같은 호출 하나로 면 여섯이 잡힌다.
-            glTexStorage2D( target, static_cast<GLsizei>( mipLevels ), internalFmt, static_cast<GLsizei>( desc._width ), static_cast<GLsizei>( desc._height ) );
+            glTexStorage2D( target, static_cast<GLsizei>( mipLevels ), glInternalFormat, static_cast<GLsizei>( desc._width ), static_cast<GLsizei>( desc._height ) );
         }
         else
         {
-            glTexImage2D( GL_TEXTURE_2D, 0, static_cast<GLint>( internalFmt ),
+            glTexImage2D( GL_TEXTURE_2D, 0, static_cast<GLint>( glInternalFormat ),
                           static_cast<GLsizei>( desc._width ), static_cast<GLsizei>( desc._height ),
                           0, toGlFormat( desc._format ), toGlType( desc._format ), nullptr );
         }
@@ -645,12 +645,12 @@ namespace sw
         glBindTexture( target, 0 );
 
         OpenGLRHIDevice::OpenGLTextureRecord record{};
-        record._texture         = tex;
+        record._texture         = glTexture;
         record._width           = desc._width;
         record._height          = desc._height;
         record._mipLevels       = mipLevels;
         record._format          = desc._format;
-        record._internalFormat  = static_cast<uint32>( internalFmt );
+        record._internalFormat  = static_cast<uint32>( glInternalFormat );
         record._target          = static_cast<uint32>( target );
         record._arraySize       = desc._arraySize;
         record._dimension       = desc._dimension;

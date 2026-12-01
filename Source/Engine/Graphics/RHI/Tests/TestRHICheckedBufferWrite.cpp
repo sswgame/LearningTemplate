@@ -52,7 +52,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
     const RHICheckedBufferRegions inside = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 264, arrData, arrRegion, 2, "test" );
     SW_REQUIRE_FALSE( inside.isEmpty() );
     SW_EXPECT_EQUAL( 2u, inside.getRegionCount() );
-    SW_EXPECT_TRUE( inside.getRegionSource( 1 ) == arrData + 64 ); // 원본은 조각의 `_srcOffset` 을 더한 자리다
+    SW_EXPECT_TRUE( inside.getRegionSource( 1 ) == arrData + 64 ); // 원본은 조각의 `_sourceOffset` 을 더한 자리다
 }
 
 /**

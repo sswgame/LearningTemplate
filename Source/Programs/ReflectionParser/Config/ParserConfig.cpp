@@ -98,18 +98,18 @@ namespace sw
             }
 
             /** @brief JSON 객체에서 pKey의 문자열 값을 destination에 덮어씁니다 (키 없으면 그대로). */
-            static void assignIfPresent( string& destination, const nlohmann::json& obj, const utf8* pKey )
+            static void assignIfPresent( string& destination, const nlohmann::json& jsonSection, const utf8* pKey )
             {
-                const auto it = obj.find( pKey );
-                if ( it != obj.end() && it->is_string() )
+                const auto it = jsonSection.find( pKey );
+                if ( it != jsonSection.end() && it->is_string() )
                     destination = it->get_ref<const std::string&>().c_str();
             }
 
             /** @brief JSON 객체에서 pKey의 uint 값을 읽습니다 (키 없으면 defaultValue). */
-            static uint32 getUintOrDefault( const nlohmann::json& obj, const utf8* pKey, uint32 defaultValue )
+            static uint32 getUintOrDefault( const nlohmann::json& jsonSection, const utf8* pKey, uint32 defaultValue )
             {
-                const auto it = obj.find( pKey );
-                if ( it != obj.end() && it->is_number_unsigned() )
+                const auto it = jsonSection.find( pKey );
+                if ( it != jsonSection.end() && it->is_number_unsigned() )
                     return it->get<uint32>();
                 return defaultValue;
             }
@@ -129,10 +129,10 @@ namespace sw
             }
 
             /** @brief 키가 있고 배열이면 목록을 통째로 바꿉니다. */
-            static void assignArrayIfPresent( vector<string>& outListValue, const nlohmann::json& obj, const utf8* pKey )
+            static void assignArrayIfPresent( vector<string>& outListValue, const nlohmann::json& jsonSection, const utf8* pKey )
             {
-                const auto it = obj.find( pKey );
-                if ( it != obj.end() && it->is_array() )
+                const auto it = jsonSection.find( pKey );
+                if ( it != jsonSection.end() && it->is_array() )
                     outListValue = collectStringArray( *it );
             }
 
@@ -142,38 +142,38 @@ namespace sw
                 const utf8*            _pKey;
             };
 
-            static void applyBindings( ParserConfig& config, const nlohmann::json& obj, std::initializer_list<StringBinding> listBinding )
+            static void applyBindings( ParserConfig& config, const nlohmann::json& jsonSection, std::initializer_list<StringBinding> listBinding )
             {
                 for ( const auto& [member, key] : listBinding )
                 {
-                    assignIfPresent( config.*member, obj, key );
+                    assignIfPresent( config.*member, jsonSection, key );
                 }
             }
 
-            static void applyClangFlagsSection( ParserConfig& config, const nlohmann::json& obj )
+            static void applyClangFlagsSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                applyBindings( config, obj, {
-                                                {         &ParserConfig::_flagIncludePrefix,      jsonkey::kFlagIncludePrefix},
-                                                {           &ParserConfig::_flagResourceDir,        jsonkey::kFlagResourceDir},
-                                                {          &ParserConfig::_flagForceInclude,       jsonkey::kFlagForceInclude},
-                                                {      &ParserConfig::_flagFmsCompatibility,   jsonkey::kFlagFmsCompatibility},
-                                                {         &ParserConfig::_flagFmsExtensions,      jsonkey::kFlagFmsExtensions},
-                                                {&ParserConfig::_flagFmsCompatVersionPrefix, jsonkey::kFlagFmsCompatVerPrefix},
+                applyBindings( config, jsonSection, {
+                                                        {         &ParserConfig::_flagIncludePrefix,      jsonkey::kFlagIncludePrefix},
+                                                        {           &ParserConfig::_flagResourceDir,        jsonkey::kFlagResourceDir},
+                                                        {          &ParserConfig::_flagForceInclude,       jsonkey::kFlagForceInclude},
+                                                        {      &ParserConfig::_flagFmsCompatibility,   jsonkey::kFlagFmsCompatibility},
+                                                        {         &ParserConfig::_flagFmsExtensions,      jsonkey::kFlagFmsExtensions},
+                                                        {&ParserConfig::_flagFmsCompatVersionPrefix, jsonkey::kFlagFmsCompatVerPrefix},
                 } );
             }
 
-            static void applyParsingSection( ParserConfig& config, const nlohmann::json& obj )
+            static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                assignArrayIfPresent( config._listComponentBaseType, obj, jsonkey::kParsingComponentBaseTypes );
-                assignArrayIfPresent( config._listTypeStripPrefix, obj, jsonkey::kParsingTypeStripPrefixes );
-                assignArrayIfPresent( config._listNameFieldSkipFolder, obj, jsonkey::kParsingNameFieldSkipFolders );
-                assignArrayIfPresent( config._listStateSkipPath, obj, jsonkey::kParsingStateSkipPaths );
+                assignArrayIfPresent( config._listComponentBaseType, jsonSection, jsonkey::kParsingComponentBaseTypes );
+                assignArrayIfPresent( config._listTypeStripPrefix, jsonSection, jsonkey::kParsingTypeStripPrefixes );
+                assignArrayIfPresent( config._listNameFieldSkipFolder, jsonSection, jsonkey::kParsingNameFieldSkipFolders );
+                assignArrayIfPresent( config._listStateSkipPath, jsonSection, jsonkey::kParsingStateSkipPaths );
             }
 
-            static void applyTuningSection( ParserConfig& config, const nlohmann::json& obj )
+            static void applyTuningSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                config._maxParallelParses         = getUintOrDefault( obj, jsonkey::kMaxParallelParses, config._maxParallelParses );
-                config._minTranslationUnitsForPch = getUintOrDefault( obj, jsonkey::kMinTranslationUnitsForPch, config._minTranslationUnitsForPch );
+                config._maxParallelParses         = getUintOrDefault( jsonSection, jsonkey::kMaxParallelParses, config._maxParallelParses );
+                config._minTranslationUnitsForPch = getUintOrDefault( jsonSection, jsonkey::kMinTranslationUnitsForPch, config._minTranslationUnitsForPch );
             }
 
             /**

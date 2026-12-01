@@ -22,9 +22,9 @@ namespace sw
                 return nullptr;
             }
 
-            static void report( const utf8* pCaller, RHITextureHandle src, RHITextureHandle dst, const utf8* pWhat, const utf8* pProblem )
+            static void report( const utf8* pCaller, RHITextureHandle sourceTexture, RHITextureHandle destinationTexture, const utf8* pWhat, const utf8* pProblem )
             {
-                SW_LOG_ERROR_ID( "RHI.BlitNotAllowed", "%#: blit %# -> %# is not allowed - %# is %#; skipped", pCaller, src.getPacked(), dst.getPacked(), pWhat, pProblem );
+                SW_LOG_ERROR_ID( "RHI.BlitNotAllowed", "%#: blit %# -> %# is not allowed - %# is %#; skipped", pCaller, sourceTexture.getPacked(), destinationTexture.getPacked(), pWhat, pProblem );
             }
         };
     } // namespace
@@ -60,24 +60,24 @@ namespace sw
         return destination;
     }
 
-    RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle src, const RHITextureInfo* pSourceInfo, RHITextureHandle dst, const RHITextureInfo* pDestinationInfo, bool bChannelSwizzle,
+    RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle sourceTexture, const RHITextureInfo* pSourceInfo, RHITextureHandle destinationTexture, const RHITextureInfo* pDestinationInfo, bool bChannelSwizzle,
                                                         const utf8* pCaller )
     {
         using Internal = RHICheckedTextureBlitInternal;
         RHICheckedTextureBlit blit;
-        if ( src == dst )
+        if ( sourceTexture == destinationTexture )
         {
-            Internal::report( pCaller, src, dst, "the destination", "the source itself" );
+            Internal::report( pCaller, sourceTexture, destinationTexture, "the destination", "the source itself" );
             return blit;
         }
         if ( const utf8* pProblem = Internal::findSideProblem( pSourceInfo ) )
         {
-            Internal::report( pCaller, src, dst, "the source", pProblem );
+            Internal::report( pCaller, sourceTexture, destinationTexture, "the source", pProblem );
             return blit;
         }
         if ( const utf8* pProblem = Internal::findSideProblem( pDestinationInfo ) )
         {
-            Internal::report( pCaller, src, dst, "the destination", pProblem );
+            Internal::report( pCaller, sourceTexture, destinationTexture, "the destination", pProblem );
             return blit;
         }
         const bool bFormatAllowed = isFormatPairAllowed( pSourceInfo->_format, pDestinationInfo->_format, bChannelSwizzle );
@@ -85,12 +85,12 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RHI.BlitNotAllowed",
                              "%#: blit %# -> %# needs the same size and the same format (or RGBA8 <-> BGRA8 where the device swizzles: %#) (format %# %#x%# -> format %# %#x%#); skipped", pCaller,
-                             src.getPacked(), dst.getPacked(), bChannelSwizzle, static_cast<uint32>( pSourceInfo->_format ), pSourceInfo->_width, pSourceInfo->_height,
+                             sourceTexture.getPacked(), destinationTexture.getPacked(), bChannelSwizzle, static_cast<uint32>( pSourceInfo->_format ), pSourceInfo->_width, pSourceInfo->_height,
                              static_cast<uint32>( pDestinationInfo->_format ), pDestinationInfo->_width, pDestinationInfo->_height );
             return blit;
         }
-        blit._source          = src;
-        blit._destination     = dst;
+        blit._source          = sourceTexture;
+        blit._destination     = destinationTexture;
         blit._format          = pSourceInfo->_format;
         blit._width           = pSourceInfo->_width;
         blit._height          = pSourceInfo->_height;

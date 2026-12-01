@@ -251,12 +251,12 @@ namespace sw
         template <typename T>
         static constexpr bool kIsValueType = std::is_same_v<T, bool> || std::is_same_v<T, int32> || std::is_same_v<T, float32> || std::is_same_v<T, string_view>;
 
-        /** @brief *_pData 에 @p val 을 쓰고 변경 콜백을 부릅니다. 변수 형식이 @p T 와 맞지 않으면 false 이고 값은 그대로입니다. */
+        /** @brief *_pData 에 @p assignedValue 을 쓰고 변경 콜백을 부릅니다. 변수 형식이 @p T 와 맞지 않으면 false 이고 값은 그대로입니다. */
         template <typename T>
-        bool setValue( T val )
+        bool setValue( T assignedValue )
         {
             static_assert( kIsValueType<T>, "setValue takes bool, int32, float32 or string_view" );
-            if ( setValueWithoutNotify<T>( val ) == false )
+            if ( setValueWithoutNotify<T>( assignedValue ) == false )
                 return false;
             notifyValueChanged();
             return true;
@@ -266,7 +266,7 @@ namespace sw
          * @details 변경 콜백 안에서 받아들이지 못한 요청을 되돌릴 때 쓴다(콜백을 부르는 `setValue` 로 되돌리면 같은 콜백이 다시 불린다). 형식은 `kIsValueType` 넷이다(.cpp 에서 구체화).
          */
         template <typename T>
-        bool setValueWithoutNotify( T val );
+        bool setValueWithoutNotify( T assignedValue );
         /** @brief 글로 다루는 형식(`String` · `DiskPath` · `Secret`)이면 true 입니다. 값 비교 · 위젯 · 설정이 이것으로 가른다. */
         [[nodiscard]] bool isTextType() const { return _type == GlobalVariableType::String || _type == GlobalVariableType::DiskPath || _type == GlobalVariableType::Secret; }
 

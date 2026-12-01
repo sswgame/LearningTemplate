@@ -46,16 +46,16 @@ namespace sw
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._dstOffset ) + region._sizeBytes > bufferBytes )
+            if ( static_cast<uint64>( region._destinationOffset ) + region._sizeBytes > bufferBytes )
             {
-                SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: region %# [%#, +%#) is outside the %#-byte buffer %#; the whole update is skipped", pCaller, regionIndex, region._dstOffset, region._sizeBytes,
+                SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: region %# [%#, +%#) is outside the %#-byte buffer %#; the whole update is skipped", pCaller, regionIndex, region._destinationOffset, region._sizeBytes,
                                  bufferBytes, buffer.getPacked() );
                 return regions;
             }
             // 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
-            if ( region._dstOffset % kRHIBufferCopyAlignment != 0 || region._sizeBytes % kRHIBufferCopyAlignment != 0 )
+            if ( region._destinationOffset % kRHIBufferCopyAlignment != 0 || region._sizeBytes % kRHIBufferCopyAlignment != 0 )
             {
-                SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: region %# [%#, +%#) of buffer %# is not %#-byte aligned; the whole update is skipped", pCaller, regionIndex, region._dstOffset,
+                SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: region %# [%#, +%#) of buffer %# is not %#-byte aligned; the whole update is skipped", pCaller, regionIndex, region._destinationOffset,
                                  region._sizeBytes, buffer.getPacked(), kRHIBufferCopyAlignment );
                 return regions;
             }

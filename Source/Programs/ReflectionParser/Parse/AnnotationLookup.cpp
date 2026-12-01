@@ -143,10 +143,10 @@ namespace sw
                         target._listCustomMeta.emplace_back( string( token ), "1" );
                         continue;
                     }
-                    const string_view key = StringUtil::trim( token.substr( 0, equalsPosition ) );
-                    const string_view val = StringUtil::trim( token.substr( equalsPosition + 1 ) );
+                    const string_view key       = StringUtil::trim( token.substr( 0, equalsPosition ) );
+                    const string_view metaValue = StringUtil::trim( token.substr( equalsPosition + 1 ) );
                     if ( key.empty() == false )
-                        target._listCustomMeta.emplace_back( string( key ), string( val ) );
+                        target._listCustomMeta.emplace_back( string( key ), string( metaValue ) );
                 }
             }
 

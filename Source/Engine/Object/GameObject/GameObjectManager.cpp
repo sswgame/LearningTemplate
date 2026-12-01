@@ -408,9 +408,9 @@ namespace sw
         return _pState->_registry.createGameObjectWithID( name, objectID );
     }
 
-    void GameObjectManager::notifyNameChanged( GameObject* pObj, hashed_string oldName, hashed_string newName )
+    void GameObjectManager::notifyNameChanged( GameObject* pTarget, hashed_string oldName, hashed_string newName )
     {
-        _pState->_registry.notifyNameChanged( pObj, oldName, newName );
+        _pState->_registry.notifyNameChanged( pTarget, oldName, newName );
     }
 
     void GameObjectManager::findGameObjectsByBaseName( string_view baseName, vector<GameObject*>& outListGameObject )
@@ -533,9 +533,9 @@ namespace sw
         return _pState->_sceneScope;
     }
 
-    void GameObjectManager::destroyGameObject( GameObject* pObj )
+    void GameObjectManager::destroyGameObject( GameObject* pTarget )
     {
-        _pState->_registry.destroyGameObject( pObj );
+        _pState->_registry.destroyGameObject( pTarget );
     }
 
     void GameObjectManager::destroyComponent( Component* pComp )
@@ -1245,9 +1245,9 @@ namespace sw
         vector<GameObject*> listUnstaged;
         _pState->_registry.releaseStagedGameObjects( listObjectID, listUnstaged );
         // 드러난 컴포넌트로 틱 항목을 다시 만든다 — 숨어 있는 동안 만든 항목에는 빠져 있다.
-        for ( GameObject* pObj : listUnstaged )
+        for ( GameObject* pTarget : listUnstaged )
         {
-            pObj->markTickOrderDirty();
+            pTarget->markTickOrderDirty();
         }
     }
 

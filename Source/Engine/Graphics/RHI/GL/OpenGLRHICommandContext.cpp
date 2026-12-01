@@ -823,10 +823,10 @@ namespace sw
         bindDrawPipeline( mode );
 
         // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawArrays 와 같다).
-        const GLuint buf = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
-        if ( buf == 0 || bindVertexInputsForDraw() == false )
+        const GLuint argumentBuffer = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
+        if ( argumentBuffer == 0 || bindVertexInputsForDraw() == false )
             return;
-        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, buf );
+        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
 
         constexpr GLsizei stride  = sizeof( RHIDrawIndirectCommand );
         const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
@@ -908,12 +908,12 @@ namespace sw
         const uint32          drawCount            = args.getCommandCount();
         const RHIBufferHandle countBuffer          = args.getCountBuffer();
         const uint32          countBufferOffset    = args.getCountOffset();
-        const GLuint          buf                  = _pDevice->_bInitialized != SW_FALSE ? _pDevice->resolveGlBuffer( args.getArgumentBuffer() ) : 0u;
+        const GLuint          argumentBuffer       = _pDevice->_bInitialized != SW_FALSE ? _pDevice->resolveGlBuffer( args.getArgumentBuffer() ) : 0u;
         GLenum                mode{ GL_TRIANGLES };
         GLenum                indexType{ GL_UNSIGNED_INT };
-        if ( buf == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
+        if ( argumentBuffer == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
             return;
-        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, buf );
+        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
         constexpr GLsizei stride  = sizeof( RHIDrawIndexedIndirectCommand );
         const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
         // drawIndirect 와 같은 순서 — 개수 버퍼(4.6) → 멀티(4.3) → 하나씩.
@@ -943,14 +943,14 @@ namespace sw
             return;
 
         const uint32 argumentBufferOffset = args.getArgumentOffset();
-        const GLuint buf                  = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
-        if ( buf == 0 )
+        const GLuint argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
+        if ( argumentBuffer == 0 )
             return;
         // dispatchCompute 와 같다 — 간접 디스패치도 컴퓨트 PSO 의 프로그램으로 한다. 앞서 그래픽스 PSO 가 건 프로그램이 남아 있으면
         // GL_INVALID_OPERATION("no active compute program")이 난다(D3D · Vulkan 은 컴퓨트 PSO 를 따로 걸어 이 차이가 없다).
         glUseProgram( resolveComputeProgram() );
         flushBindings( RHIBindPoint::Compute );
-        glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, buf );
+        glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, argumentBuffer );
         if ( glad_glDispatchComputeIndirect != nullptr )
             glDispatchComputeIndirect( static_cast<GLintptr>( argumentBufferOffset ) );
         glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, 0 );

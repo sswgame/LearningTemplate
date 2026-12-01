@@ -23,27 +23,27 @@ namespace sw
     template <typename Func>
     void GameObjectManager::forEachGameObject( const SceneIterationKey& /*key*/, Func&& func ) const
     {
-        getObjectStore().forEachGameObject( [&func]( const GameObject* pObj )
+        getObjectStore().forEachGameObject( [&func]( const GameObject* pVisited )
         {
-            func( pObj );
+            func( pVisited );
         } );
     }
 
     template <typename Func>
     void GameObjectManager::forEachComponent( const SceneIterationKey& key, Func&& func )
     {
-        forEachGameObject( key, [&func]( GameObject* pObj )
+        forEachGameObject( key, [&func]( GameObject* pVisited )
         {
-            pObj->forEachComponent( func );
+            pVisited->forEachComponent( func );
         } );
     }
 
     template <typename Func>
     void GameObjectManager::forEachComponent( const SceneIterationKey& key, Func&& func ) const
     {
-        forEachGameObject( key, [&func]( const GameObject* pObj )
+        forEachGameObject( key, [&func]( const GameObject* pVisited )
         {
-            pObj->forEachComponent( [&func]( const Component* pComp )
+            pVisited->forEachComponent( [&func]( const Component* pComp )
             {
                 func( pComp );
             } );

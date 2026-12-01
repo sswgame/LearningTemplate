@@ -73,9 +73,9 @@ namespace sw
             if ( pSceneComp != nullptr )
             {
                 // 위로 떠오른다 — 월드 위다(돌아가거나 커진 부모 아래에서도). 마커가 이 점을 따라간다.
-                float3 pos = pSceneComp->getWorldPosition();
-                pos._y += _floatSpeed * context.getDeltaTime().count();
-                pSceneComp->setWorldPosition( pos );
+                float3 worldPosition = pSceneComp->getWorldPosition();
+                worldPosition._y += _floatSpeed * context.getDeltaTime().count();
+                pSceneComp->setWorldPosition( worldPosition );
             }
         }
         scheduleRefresh();

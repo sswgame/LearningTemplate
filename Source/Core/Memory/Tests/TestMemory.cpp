@@ -70,10 +70,10 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
     // 2) TypedPoolAllocator 수명주기 및 생성/소멸 검증
     struct TestPoolObject
     {
-        int32 _val{ 0 };
+        int32 _value{ 0 };
         bool* _pDestructFlag{ nullptr };
         TestPoolObject( int32 value, bool* pFlag )
-            : _val{ value }
+            : _value{ value }
             , _pDestructFlag{ pFlag }
         {
         }
@@ -89,7 +89,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
 
     TestPoolObject* pObject = typedPool.create( 999, &bDestroyed );
     SW_REQUIRE_NOT_NULL( pObject );
-    SW_EXPECT_EQUAL( 999, pObject->_val );
+    SW_EXPECT_EQUAL( 999, pObject->_value );
     SW_EXPECT_FALSE( bDestroyed );
 
     typedPool.destroy( pObject );

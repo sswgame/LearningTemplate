@@ -330,10 +330,10 @@ namespace sw
         if ( _device == nullptr || _commandQueue == nullptr )
             return RHISubmitResult::Rejected;
 
-        const RHIBufferHandle buffer      = regions.getBuffer();
-        const uint32          regionCount = regions.getRegionCount();
-        ID3D12Resource*       pDest       = resolveBuffer( buffer );
-        if ( pDest == nullptr )
+        const RHIBufferHandle buffer               = regions.getBuffer();
+        const uint32          regionCount          = regions.getRegionCount();
+        ID3D12Resource*       pDestinationResource = resolveBuffer( buffer );
+        if ( pDestinationResource == nullptr )
             return RHISubmitResult::Rejected;
         // CopyBufferRegion 은 BeginRenderPass 구간 밖이어야 한다. 열린 패스의 위반은 공통 입구가 알리고 닫았고, 이어 그리려고 열어 둔 패스와 렌더 스레드가 없는 실행의 패스는 여기서 닫는다.
         if ( order == UploadOrder::FrameStream )
@@ -395,7 +395,7 @@ namespace sw
         {
             D3D12_RESOURCE_BARRIER toCopyDestination{};
             toCopyDestination.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            toCopyDestination.Transition.pResource   = pDest;
+            toCopyDestination.Transition.pResource   = pDestinationResource;
             toCopyDestination.Transition.StateBefore = stateBefore;
             toCopyDestination.Transition.StateAfter  = D3D12_RESOURCE_STATE_COPY_DEST;
             toCopyDestination.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
@@ -408,7 +408,7 @@ namespace sw
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            pList->CopyBufferRegion( pDest, region._dstOffset, slot._uploadHeap.Get(), cursor, region._sizeBytes );
+            pList->CopyBufferRegion( pDestinationResource, region._destinationOffset, slot._uploadHeap.Get(), cursor, region._sizeBytes );
             cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
         }
 
@@ -417,7 +417,7 @@ namespace sw
         // `transitionBuffer( UnorderedAccess )` 가 기록된 상태에서 옮긴다.
         D3D12_RESOURCE_BARRIER toShaderRead{};
         toShaderRead.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        toShaderRead.Transition.pResource   = pDest;
+        toShaderRead.Transition.pResource   = pDestinationResource;
         toShaderRead.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
         toShaderRead.Transition.StateAfter  = readState;
         toShaderRead.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
@@ -496,11 +496,11 @@ namespace sw
                 destination.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
                 destination.SubresourceIndex = firstSubresource + upload.getMip( mip )._mip;
 
-                D3D12_TEXTURE_COPY_LOCATION src{};
-                src.pResource       = ring.getSpanBuffer( span )._resource.Get();
-                src.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-                src.PlacedFootprint = arrFootprint[mip];
-                pList->CopyTextureRegion( &destination, 0, 0, 0, &src, nullptr );
+                D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+                sourceLocation.pResource       = ring.getSpanBuffer( span )._resource.Get();
+                sourceLocation.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+                sourceLocation.PlacedFootprint = arrFootprint[mip];
+                pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
             }
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
@@ -559,16 +559,16 @@ namespace sw
             destination.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
             destination.SubresourceIndex = desc._mip + desc._arraySlice * resourceDesc.MipLevels; // D3D12CalcSubresource 와 같은 순서
 
-            D3D12_TEXTURE_COPY_LOCATION src{};
-            src.pResource                          = ring.getSpanBuffer( span )._resource.Get();
-            src.Type                               = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-            src.PlacedFootprint.Offset             = span.getOffsetBytes();
-            src.PlacedFootprint.Footprint.Format   = resourceDesc.Format;
-            src.PlacedFootprint.Footprint.Width    = desc._width;
-            src.PlacedFootprint.Footprint.Height   = desc._height;
-            src.PlacedFootprint.Footprint.Depth    = 1;
-            src.PlacedFootprint.Footprint.RowPitch = rowPitch;
-            pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &src, nullptr );
+            D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+            sourceLocation.pResource                          = ring.getSpanBuffer( span )._resource.Get();
+            sourceLocation.Type                               = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+            sourceLocation.PlacedFootprint.Offset             = span.getOffsetBytes();
+            sourceLocation.PlacedFootprint.Footprint.Format   = resourceDesc.Format;
+            sourceLocation.PlacedFootprint.Footprint.Width    = desc._width;
+            sourceLocation.PlacedFootprint.Footprint.Height   = desc._height;
+            sourceLocation.PlacedFootprint.Footprint.Depth    = 1;
+            sourceLocation.PlacedFootprint.Footprint.RowPitch = rowPitch;
+            pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &sourceLocation, nullptr );
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
         },
@@ -697,15 +697,15 @@ namespace sw
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, true );
 
-            D3D12_TEXTURE_COPY_LOCATION src{};
-            src.pResource        = pTexture;
-            src.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-            src.SubresourceIndex = subresource;
+            D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+            sourceLocation.pResource        = pTexture;
+            sourceLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+            sourceLocation.SubresourceIndex = subresource;
             D3D12_TEXTURE_COPY_LOCATION destination{};
             destination.pResource       = ring.getSpanBuffer( span )._resource.Get();
             destination.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
             destination.PlacedFootprint = footprint;
-            pList->CopyTextureRegion( &destination, 0, 0, 0, &src, nullptr );
+            pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, false );
         }, [this]( D3D12RHIDevice::D3D12TransferJob& job )

@@ -98,8 +98,8 @@ namespace sw
     // 2) intern: 런타임은 TagID::request, 리터럴은 ""_tag
     // ------------------------------------------------------------------------------
     /** @brief 리터럴로 컴파일 타임 태그를 만듭니다. */
-    constexpr TagID operator""_tag( const utf8* pStr, size_t len )
+    constexpr TagID operator""_tag( const utf8* pStr, size_t characterCount )
     {
-        return TagID( TagID::computeID( pStr, len ), pStr );
+        return TagID( TagID::computeID( pStr, characterCount ), pStr );
     }
 } // namespace sw

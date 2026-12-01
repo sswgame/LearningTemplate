@@ -379,12 +379,12 @@ namespace sw
         if ( MemoryProfilerInternal::t_bIsInsideProfiler )
             return AllocationRecord{}; // 방어: 프로파일러 안에서 해시 맵이 할당할 때의 재귀를 막는다. 세지 않으므로 그 해제도 오지 않는다
 
-        uint32 tagIdx = static_cast<uint32>( tag );
-        if ( tagIdx >= static_cast<uint32>( MemoryTag::MaxTags ) )
-            tagIdx = 0;
+        uint32 tagSlot = static_cast<uint32>( tag );
+        if ( tagSlot >= static_cast<uint32>( MemoryTag::MaxTags ) )
+            tagSlot = 0;
 
         // 지금 스레드 슬롯에만 더한다 — 다른 스레드와 캐시 라인을 다투지 않는다. 최고치는 합을 읽는 쪽이 올린다(`computeTagLive`).
-        MemoryTagShardCounter& counter = _shard.getCurrentThreadShard()._arrTag[tagIdx];
+        MemoryTagShardCounter& counter = _shard.getCurrentThreadShard()._arrTag[tagSlot];
         counter._liveBytes.fetch_add( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_add( 1, std::memory_order_relaxed );
         counter._totalAllocatedBytes.fetch_add( size, std::memory_order_relaxed );
@@ -437,12 +437,12 @@ namespace sw
     {
         const uint64 callStackHash = born._callStackHash; // 해시는 할당 때 블록 헤더에 적혀 온다 — 주소로 다시 찾지 않는다
         // 추적 스위치는 보지 않는다 — 이 블록은 셀 때 켜져 있었다(할당기가 센 블록만 넘긴다). 꺼진 동안의 해제를 건너뛰면 살아 있는 양이 위로 어긋난다.
-        uint32 tagIdx = static_cast<uint32>( tag );
-        if ( tagIdx >= static_cast<uint32>( MemoryTag::MaxTags ) )
-            tagIdx = 0;
+        uint32 tagSlot = static_cast<uint32>( tag );
+        if ( tagSlot >= static_cast<uint32>( MemoryTag::MaxTags ) )
+            tagSlot = 0;
 
         // 지금 스레드 칸에서 뺀다. 할당한 스레드의 칸과 달라 이 칸은 음수가 될 수 있지만 합은 맞다.
-        MemoryTagShardCounter& counter = _shard.getCurrentThreadShard()._arrTag[tagIdx];
+        MemoryTagShardCounter& counter = _shard.getCurrentThreadShard()._arrTag[tagSlot];
         counter._totalFreedBytes.fetch_add( size, std::memory_order_relaxed );
         counter._liveBytes.fetch_sub( static_cast<int64>( size ), std::memory_order_relaxed );
         counter._liveCount.fetch_sub( 1, std::memory_order_relaxed );
@@ -497,21 +497,21 @@ namespace sw
 
     MemoryProfileStats MemoryProfiler::getStats( MemoryTag tag ) const
     {
-        uint32 tagIdx = static_cast<uint32>( tag );
-        if ( tagIdx >= static_cast<uint32>( MemoryTag::MaxTags ) )
-            tagIdx = 0;
+        uint32 tagSlot = static_cast<uint32>( tag );
+        if ( tagSlot >= static_cast<uint32>( MemoryTag::MaxTags ) )
+            tagSlot = 0;
 
         MemoryProfileStats stats{};
         for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
-            const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagIdx];
+            const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagSlot];
             stats._totalAllocatedBytes += counter._totalAllocatedBytes.load( std::memory_order_relaxed );
             stats._totalAllocationCount += counter._totalAllocationCount.load( std::memory_order_relaxed );
             stats._totalFreedBytes += counter._totalFreedBytes.load( std::memory_order_relaxed );
         }
-        computeTagLive( tagIdx, stats._currentAllocatedBytes, stats._currentAllocationCount );
+        computeTagLive( tagSlot, stats._currentAllocatedBytes, stats._currentAllocationCount );
 
-        const MemoryTagSummary& summary = _arrTagSummary[tagIdx];
+        const MemoryTagSummary& summary = _arrTagSummary[tagSlot];
         stats._peakAllocatedBytes       = summary._peakAllocatedBytes.load( std::memory_order_relaxed );
         stats._peakAllocationCount      = summary._peakAllocationCount.load( std::memory_order_relaxed );
         stats._budgetBytes              = summary._budgetBytes.load( std::memory_order_relaxed );

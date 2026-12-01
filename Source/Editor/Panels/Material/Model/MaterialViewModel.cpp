@@ -131,16 +131,16 @@ namespace sw::editor
 
     void MaterialViewModel::writeFloats( string& out, const float32* pValue, uint32 count )
     {
-        fixed_string<constant::buffer::kMax128> buf;
+        fixed_string<constant::buffer::kMax128> textBuffer;
         if ( count == 1 )
-            formatstring( buf.data(), buf.capacity(), "%g", pValue[0] );
+            formatstring( textBuffer.data(), textBuffer.capacity(), "%g", pValue[0] );
         else if ( count == 2 )
-            formatstring( buf.data(), buf.capacity(), "%g,%g", pValue[0], pValue[1] );
+            formatstring( textBuffer.data(), textBuffer.capacity(), "%g,%g", pValue[0], pValue[1] );
         else if ( count == 3 )
-            formatstring( buf.data(), buf.capacity(), "%g,%g,%g", pValue[0], pValue[1], pValue[2] );
+            formatstring( textBuffer.data(), textBuffer.capacity(), "%g,%g,%g", pValue[0], pValue[1], pValue[2] );
         else if ( count >= 4 )
-            formatstring( buf.data(), buf.capacity(), "%g,%g,%g,%g", pValue[0], pValue[1], pValue[2], pValue[3] );
-        out = buf.c_str();
+            formatstring( textBuffer.data(), textBuffer.capacity(), "%g,%g,%g,%g", pValue[0], pValue[1], pValue[2], pValue[3] );
+        out = textBuffer.c_str();
     }
 
     void MaterialViewModel::populateScene( Scene& scene )

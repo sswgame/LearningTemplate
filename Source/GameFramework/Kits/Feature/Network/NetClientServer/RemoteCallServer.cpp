@@ -251,24 +251,24 @@ namespace sw
         return iter != _mapSession.end() ? &iter->second : nullptr;
     }
 
-    bool RemoteCallServer::callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArg )
+    bool RemoteCallServer::callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
-        return sendClientCall( _targets.findTarget( targetID ), targetID, functionName, listArg );
+        return sendClientCall( _targets.findTarget( targetID ), targetID, functionName, listCallArgument );
     }
 
-    bool RemoteCallServer::callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listArg )
+    bool RemoteCallServer::callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
-        return sendClientCall( findCallTarget( RemoteCallTargets::kSessionTargetID, connectionID ), RemoteCallTargets::kSessionTargetID, functionName, listArg );
+        return sendClientCall( findCallTarget( RemoteCallTargets::kSessionTargetID, connectionID ), RemoteCallTargets::kSessionTargetID, functionName, listCallArgument );
     }
 
-    bool RemoteCallServer::sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArg )
+    bool RemoteCallServer::sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
         const FunctionInfo*               pFunction       = pTarget != nullptr ? RemoteCallWire::findFunction( *pTarget->_pType, functionName ) : nullptr;
         const bool                        bClientFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client );
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bClientFunction;
         const RemoteCallWire::WriteResult written =
-            bWritable ? RemoteCallWire::writeCall( _messageWriter, 0, targetID, RemoteCallWire::getWorldGeneration( _pRouter ), *pFunction, listArg, channel ) : RemoteCallWire::WriteResult::BadArgument;
+            bWritable ? RemoteCallWire::writeCall( _messageWriter, 0, targetID, RemoteCallWire::getWorldGeneration( _pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallWire::WriteResult::BadArgument;
         if ( written == RemoteCallWire::WriteResult::BadArgument )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ClientCallRefused", "Remote call to client function '%#' on target %# was not sent - no such target or Client function, or an argument does not fit its parameter",

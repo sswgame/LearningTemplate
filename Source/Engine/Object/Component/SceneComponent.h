@@ -124,7 +124,7 @@ namespace sw
         void foldStateHash( Hasher& inoutBuilder ) const override;
 
         /** @brief 로컬 위치를 설정합니다. */
-        void setLocalPosition( const float3& pos );
+        void setLocalPosition( const float3& newPosition );
         /** @brief 로컬 위치를 반환합니다. */
         float3 getLocalPosition() const;
 

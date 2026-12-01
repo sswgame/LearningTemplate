@@ -300,16 +300,16 @@ namespace sw
             sw::shared_ptr<internal::SharedFutureState<ReturnType>> pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
             TaskFuture<ReturnType>                                  nextFuture( pNextState );
 
-            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState, continuation = std::forward<F>( continuationFunc )]( const T& val )
+            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState, continuation = std::forward<F>( continuationFunc )]( const T& result )
             {
                 if constexpr ( std::is_void_v<ReturnType> )
                 {
-                    continuation( val );
+                    continuation( result );
                     pNextState->setValue();
                 }
                 else
                 {
-                    pNextState->setValue( continuation( val ) );
+                    pNextState->setValue( continuation( result ) );
                 }
             } ) );
 
@@ -327,9 +327,9 @@ namespace sw
                 return nextFuture;
             }
 
-            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState]( const T& val )
+            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState]( const T& result )
             {
-                pNextState->setValue( val );
+                pNextState->setValue( result );
             } ) );
 
             return nextFuture;
@@ -510,12 +510,12 @@ namespace sw
             if ( listFuture[futureIndex].isValid() == false )
                 continue;
 
-            listFuture[futureIndex].then( [pContext, futureIndex]( const T& val )
+            listFuture[futureIndex].then( [pContext, futureIndex]( const T& result )
             {
                 bool bDone = false;
                 {
                     ScopedLock<mutex> lock{ pContext->_mutex };
-                    pContext->_listResult[futureIndex] = val;
+                    pContext->_listResult[futureIndex] = result;
                     --pContext->_remaining;
                     if ( pContext->_remaining == 0 )
                         bDone = true;
@@ -560,11 +560,11 @@ namespace sw
             if ( listFuture[futureIndex].isValid() == false )
                 continue;
 
-            listFuture[futureIndex].then( [pContext]( const T& val )
+            listFuture[futureIndex].then( [pContext]( const T& result )
             {
                 bool expected = false;
                 if ( pContext->_bTriggered.compare_exchange_strong( expected, true ) )
-                    pContext->_promise.setValue( val );
+                    pContext->_promise.setValue( result );
             } );
         }
 

@@ -207,9 +207,9 @@ namespace sw
         }
 
         tryPlayerAttack( input );
-        updateCombatant( frameTime, input._playerPos._x, input._playerPos._y, result );
+        updateCombatant( frameTime, input._playerPosition._x, input._playerPosition._y, result );
         updateProjectiles( deltaTime );
-        resolvePlayerHits( input._playerPos._x, input._playerPos._y, result );
+        resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, result );
         refreshCleared( result );
         return result;
     }
@@ -278,7 +278,7 @@ namespace sw
             return;
 
         _attackCooldown.start( _settings._attackCooldownSeconds );
-        const AABB atk = playerAttackBox( input._playerPos._x, input._playerPos._y, input._facing );
+        const AABB atk = playerAttackBox( input._playerPosition._x, input._playerPosition._y, input._facing );
         for ( Combatant& combatant : _listCombatant )
         {
             if ( combatant._bAlive == SW_FALSE )

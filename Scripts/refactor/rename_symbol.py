@@ -77,6 +77,16 @@ THIRD_PARTY_ROOT = "ThirdParty/"   # 감싸기 CMake 만 우리 것이다 — �
 #: 바깥 헤더 식별자 색인. 앞 개명(0b6c27f0b7)이 ImGui · Vulkan · WebGPU 필드(io.MousePos · srcImage · SrcAlpha 따위) 35 개를 우리 이름으로 알고 바꿨다.
 EXTERNAL_HEADER_SUFFIX = {".h", ".hpp", ".hh", ".hxx", ".inl"}
 EXTERNAL_INDEX_PATH = "build/rename-symbol/external-identifiers.json"
+EXTERNAL_INDEX_VERSION = 2   # 색인에 담는 이름의 꼴이 바뀌면 올린다. 캐시 열쇠에 들어가 옛 캐시를 버린다
+#: 색인은 선언 이름만 담는다. 헤더의 낱말을 다 담으면 매개변수 이름(pSrc · val · argIndex)도 바깥 철자로 잡혀 우리 이름의 저장소 전체 개명이 거절된다.
+EXTERNAL_TOKEN = re.compile(r"[A-Za-z_]\w*|->|&&|::|\S")
+EXTERNAL_DIRECTIVE = re.compile(r"^[ \t]*#(?:\\\r?\n|[^\n])*", re.M)
+EXTERNAL_DEFINE = re.compile(r"#[ \t]*define[ \t]+([A-Za-z_]\w*)")
+FUNCTION_QUALIFIER_TOKENS = {"const", "volatile", "noexcept", "override", "final", "mutable", "&", "&&"}
+ATTRIBUTE_CALLS = {"alignas", "__declspec", "__attribute__", "DECLSPEC_ALIGN", "DECLSPEC_UUID",
+                   "DECLARE_INTERFACE", "DECLARE_INTERFACE_", "DECLARE_INTERFACE_IID_"}   # `struct alignas(16) {` 의 `)` 뒤는 함수 몸통이 아니다
+MACRO_CASE = re.compile(r"[A-Z][A-Z0-9_]*")   # `f() ABSL_ATTRIBUTE_LIFETIME_BOUND {` 의 한정어 매크로
+TYPE_KEYWORDS = {"struct", "class", "union", "enum", "typename"}
 MEMBER_ACCESS = re.compile(r"(?:\.|->)$")   # 띄어 쓰지 않는다(clang-format) — 띄우면 주석 속 문장 끝 `. ` 까지 멤버 접근으로 읽는다
 SHADER_SUFFIX = {".hlsl", ".hlsli"}
 SHADER_SHARED_HEADER = "shader_shared.hlsli"   # 이것을 include 하는 헤더는 셰이더와 C++ 가 같은 글을 컴파일한다
@@ -207,12 +217,96 @@ def hash_external_headers(list_header: Sequence[tuple[Path, str]]) -> str:
     return digest.hexdigest()
 
 
+def is_function_body_start(list_token: Sequence[str], index: int) -> bool:
+    """
+    `{` 앞이 `)` 면(`const` · `noexcept` · 대문자 매크로 한정어와 뒤따르는 반환 형식 `-> T` 는 건너뛴다) 함수 몸통입니다. 생성자 초기화 목록의 `:` 앞도 같이 봅니다.
+    `alignas(16)` 같은 속성 괄호는 뺍니다.
+    """
+    def skip_qualifier_tokens(position: int) -> int:
+        while position >= 0 and (list_token[position] in FUNCTION_QUALIFIER_TOKENS or MACRO_CASE.fullmatch(list_token[position])):
+            position -= 1
+        return position
+
+    position = skip_qualifier_tokens(index - 1)
+    if position >= 0 and list_token[position] != ")":
+        arrow = position
+        while arrow >= 0 and list_token[arrow] not in ("->", ";", "{", "}"):
+            arrow -= 1
+        if arrow >= 0 and list_token[arrow] == "->":
+            position = skip_qualifier_tokens(arrow - 1)
+    if position < 0 or list_token[position] != ")":
+        return False
+    depth = 0
+    while position >= 0:
+        depth += {")": 1, "(": -1}.get(list_token[position], 0)
+        if depth == 0:
+            break
+        position -= 1
+    return position <= 0 or list_token[position - 1] not in ATTRIBUTE_CALLS
+
+
+def is_parameter_name(list_token: Sequence[str], index: int) -> bool:
+    """괄호 안 식별자가 매개변수 이름(`const T* pSrc,` 의 pSrc)인지 봅니다. 형식 이름, 매크로 인자(`FOO(A, B)`), 함수 포인터 선언자(`(*Name)(`)는 아닙니다."""
+    after = list_token[index + 1] if index + 1 < len(list_token) else ""
+    if after not in (",", ")", "[", "="):
+        return False
+    if after == ")" and index + 2 < len(list_token) and list_token[index + 2] == "(":
+        return False
+    before = list_token[index - 1] if index else ""
+    return before in ("*", "&", "&&", ">") or (IDENTIFIER.fullmatch(before) is not None and before not in TYPE_KEYWORDS)
+
+
+def collect_external_declaration_names(text: str) -> set[str]:
+    """
+    주석 · 문자열을 지운 바깥 헤더 글에서 선언 이름(형식 · 함수 · 필드 · 열거자 · 전역 · 매크로)을 모읍니다. 함수 몸통 안의 지역 이름과 매개변수 이름은 뺍니다.
+    shortcut: 토큰 꼴로 가리는 어림이라 `#if` 갈래마다 몸통을 따로 연 헤더는 그 뒤 이름을 덜 담는다, 놓친 바깥 이름이 개명에 걸리면 libclang 선언 순회로 바꾼다.
+    """
+    names = {match.group(1) for match in map(EXTERNAL_DEFINE.match, EXTERNAL_DIRECTIVE.findall(text)) if match}   # 매크로는 이름만 담는다. 몸통과 인자는 선언이 아니다
+    list_token = EXTERNAL_TOKEN.findall(EXTERNAL_DIRECTIVE.sub(" ", text))
+    body_depth = paren_depth = 0
+    in_parens: set[str] = set()   # 이 선언의 괄호 안 이름. 매개변수는 SAL · decltype 괄호(`strlen(pSrc)`)에서 다시 쓰여 선언이 끝날 때 함께 뺀다
+    parameters: set[str] = set()
+    in_initializer = False   # 생성자 초기화 목록(`) : m_data{ cnt, val } {`) — 괄호 · 중괄호 인자를 건너뛰고 몸통까지 간다
+    for index, token in enumerate(list_token):
+        if body_depth:
+            body_depth += {"{": 1, "}": -1}.get(token, 0)
+        elif in_initializer:
+            if token == "{":
+                body_depth = 1
+                in_initializer = IDENTIFIER.fullmatch(list_token[index - 1]) is not None or list_token[index - 1] == ">"   # `name{` 는 멤버 초기화, `}{` · `){` 는 몸통
+            in_initializer = in_initializer and token != ";"
+        elif token == ":" and paren_depth == 0 and is_function_body_start(list_token, index):
+            names |= in_parens - parameters
+            in_parens.clear()
+            parameters.clear()
+            in_initializer = True
+        elif token in ("{", "}", ";"):
+            names |= in_parens - parameters
+            in_parens.clear()
+            parameters.clear()
+            paren_depth = 0   # 지운 전처리 줄이 괄호 짝을 깨도 다음 선언부터 다시 읽는다
+            body_depth = 1 if token == "{" and is_function_body_start(list_token, index) else 0
+        elif token == "(":
+            paren_depth += 1
+        elif token == ")":
+            paren_depth = max(0, paren_depth - 1)
+        elif not IDENTIFIER.fullmatch(token):
+            continue
+        elif paren_depth == 0:
+            names.add(token)
+        elif is_parameter_name(list_token, index):
+            parameters.add(token)
+        else:
+            in_parens.add(token)
+    return names | (in_parens - parameters)
+
+
 def build_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, str]:
-    """바깥 헤더의 주석 · 문자열 밖 식별자 → 처음 나온 헤더(기준 폴더에서 본 경로)."""
+    """바깥 헤더의 선언 이름(`collect_external_declaration_names`) → 처음 나온 헤더(기준 폴더에서 본 경로)."""
     index: dict[str, str] = {}
     for path, header in list_header:
         text = C_LITERAL_OR_COMMENT.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
-        for word in set(IDENTIFIER.findall(text)):
+        for word in collect_external_declaration_names(text):
             index.setdefault(word, header)
     return index
 
@@ -221,7 +315,7 @@ def load_external_index(main_root: Path) -> dict[str, str]:
     """바깥 식별자 색인. 메인 작업 폴더의 build/ 에 캐시하고, 헤더 폴더 목록이나 헤더 내용이 바뀌면 다시 만든다."""
     list_root = list_external_include_roots(main_root)
     list_header = list_external_headers(list_root)
-    key = [[include.as_posix() for include, _ in list_root], hash_external_headers(list_header)]
+    key = [EXTERNAL_INDEX_VERSION, [include.as_posix() for include, _ in list_root], hash_external_headers(list_header)]
     cache = main_root / EXTERNAL_INDEX_PATH
     try:
         saved = json.loads(cache.read_text(encoding="utf-8"))

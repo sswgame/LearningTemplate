@@ -896,11 +896,11 @@ namespace sw
             const bool bSeparateSource = sourceInput._role == EngineTextureRole::SourceColor && sourceInput._attachment != colorTarget;
             if ( bSeparateSource == false )
                 continue;
-            const RHITextureHandle src         = findTransient( sourceInput._attachment );
-            const RHITextureHandle destination = findTransient( colorTarget );
-            if ( src != nullptr && destination != nullptr )
+            const RHITextureHandle sourceTexture = findTransient( sourceInput._attachment );
+            const RHITextureHandle destination   = findTransient( colorTarget );
+            if ( sourceTexture != nullptr && destination != nullptr )
             {
-                context._pCmd->blitTexture( src, destination );
+                context._pCmd->blitTexture( sourceTexture, destination );
                 (void)markAttachmentCleared( colorTarget );
             }
             break;
@@ -937,11 +937,11 @@ namespace sw
         SW_ASSERT( pSourceInput != nullptr );
         if ( pSourceInput == nullptr )
             return;
-        const RHITextureHandle src         = findTransient( pSourceInput->_attachment );
-        const RHITextureHandle destination = findTransient( copyTarget );
-        if ( src == nullptr || destination == nullptr )
+        const RHITextureHandle sourceTexture = findTransient( pSourceInput->_attachment );
+        const RHITextureHandle destination   = findTransient( copyTarget );
+        if ( sourceTexture == nullptr || destination == nullptr )
             return;
-        input._context._pCmd->blitTexture( src, destination );
+        input._context._pCmd->blitTexture( sourceTexture, destination );
         (void)markAttachmentCleared( copyTarget );
     }
 
@@ -1162,11 +1162,11 @@ namespace sw
         if ( bReplaces == false )
         {
             // 출력을 원본으로 채운다 — 머티리얼은 그 위에 무게만큼 섞는다(무게 0.5 면 반만 바뀐다). 둘은 형식 · 크기가 같다(검증 3-6).
-            const RHITextureHandle src         = findTransient( pSourceInput->_attachment );
-            const RHITextureHandle destination = findTransient( target );
-            if ( src == nullptr || destination == nullptr )
+            const RHITextureHandle sourceTexture = findTransient( pSourceInput->_attachment );
+            const RHITextureHandle destination   = findTransient( target );
+            if ( sourceTexture == nullptr || destination == nullptr )
                 return;
-            context._pCmd->blitTexture( src, destination );
+            context._pCmd->blitTexture( sourceTexture, destination );
             (void)markAttachmentCleared( target );
         }
         registerDeclaredInputs( context, input._passDesc );
@@ -1321,10 +1321,10 @@ namespace sw
 
     void FrameRecorder::executePresentPass( const PassExecuteInput& input )
     {
-        FramePassContext&          context    = input._context;
-        const RenderGraphPassDesc& passDesc   = input._passDesc;
-        const hashed_string        sourceName = resolvePresentSource();
-        const RHITextureHandle     src        = sourceName.empty() ? nullptr : findTransient( sourceName );
+        FramePassContext&          context       = input._context;
+        const RenderGraphPassDesc& passDesc      = input._passDesc;
+        const hashed_string        sourceName    = resolvePresentSource();
+        const RHITextureHandle     sourceTexture = sourceName.empty() ? nullptr : findTransient( sourceName );
         // 출력은 뷰가 정한다(resolvePresentTarget. Canvas 와 같은 판단). 스크린샷 실행이면 백버퍼 대신 캡처 텍스처에 그리고,
         // Swapchain 을 쓰는 마지막 패스(보통 Canvas) 끝에서 백버퍼로 복사한다. 여기서 복사하면 뒤의 UI 가 캡처에 없다.
         const FrameViewTarget& activeView        = *_pActiveView;
@@ -1342,7 +1342,7 @@ namespace sw
                                               : bFullRect                                         ? RHIRenderPassLoadOp::DontCare
                                                                                                   : RHIRenderPassLoadOp::Clear;
         const float4&             outputClear = upscaleZoom > 0 ? FrameRendererUtil::kBlackClear : _state._clearColor;
-        if ( src != nullptr )
+        if ( sourceTexture != nullptr )
         {
             registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), sourceName );
             // 선언한 입력을 모두 바인딩한다. Present 가 후처리 체인을 겸하면 깊이(외곽선)와 AO 가 필요하고,

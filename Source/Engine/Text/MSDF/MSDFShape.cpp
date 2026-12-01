@@ -35,8 +35,8 @@ namespace sw
             static float64 length( Vec a ) { return MathUtil::sqrt( dot( a, a ) ); }
             static Vec     normalize( Vec a )
             {
-                const float64 len = length( a );
-                return len > 0.0 ? scale( a, 1.0 / len ) : Vec{};
+                const float64 segmentLength = length( a );
+                return segmentLength > 0.0 ? scale( a, 1.0 / segmentLength ) : Vec{};
             }
             static float2 toFloat2( Vec a ) { return float2{ static_cast<float32>( a._x ), static_cast<float32>( a._y ) }; }
 

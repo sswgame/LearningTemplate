@@ -94,7 +94,7 @@ namespace sw
     /** @brief 한 프레임의 플레이어 입력입니다(위치, 방향, 공격과 대시). */
     struct ActionCombatRoomFrameInput
     {
-        float2                 _playerPos{ 0.0f, 0.0f };
+        float2                 _playerPosition{ 0.0f, 0.0f };
         FacingDirection        _facing = FacingDirection::Right;
         uint8                  _bAttackPressed : 1;
         uint8                  _bDashPressed   : 1;

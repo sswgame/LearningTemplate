@@ -86,7 +86,7 @@ namespace
         static sw::ActionCombatRoomFrameInput makeInput( const sw::float2& position = sw::float2{ 0.0f, 0.0f }, sw::FacingDirection facing = sw::FacingDirection::Right, bool bAttack = false, bool bDash = false )
         {
             sw::ActionCombatRoomFrameInput input;
-            input._playerPos      = position;
+            input._playerPosition = position;
             input._facing         = facing;
             input._bAttackPressed = bAttack ? SW_TRUE : SW_FALSE;
             input._bDashPressed   = bDash ? SW_TRUE : SW_FALSE;

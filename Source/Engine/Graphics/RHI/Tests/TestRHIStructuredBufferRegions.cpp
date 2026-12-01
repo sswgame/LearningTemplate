@@ -18,8 +18,8 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, SingleChangedElement )
     arrCurrent[3] = 40;
     RHIStructuredBuffer::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), 0, listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listRegion[0]._srcOffset, 12u );
-    SW_EXPECT_EQUAL( listRegion[0]._dstOffset, 12u );
+    SW_EXPECT_EQUAL( listRegion[0]._sourceOffset, 12u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 12u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 4u );
 }
 
@@ -31,12 +31,12 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, MergesRunsWithinTheGap )
     vector<RHIBufferCopyRegion> listRegion;
     RHIStructuredBuffer::collectChangedRegions( arrPrevious, 8, arrCurrent, 8, sizeof( uint32 ), 2, listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listRegion[0]._dstOffset, 0u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 16u ); // 원소 0..3
 
     RHIStructuredBuffer::collectChangedRegions( arrPrevious, 8, arrCurrent, 8, sizeof( uint32 ), 1, listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( listRegion[1]._dstOffset, 12u );
+    SW_EXPECT_EQUAL( listRegion[1]._destinationOffset, 12u );
     SW_EXPECT_EQUAL( listRegion[1]._sizeBytes, 4u );
 }
 
@@ -48,11 +48,11 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, GrownTailAndNoPrevious )
     vector<RHIBufferCopyRegion> listRegion;
     RHIStructuredBuffer::collectChangedRegions( arrPrevious, 2, arrCurrent, 4, sizeof( uint32 ), 0, listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listRegion[0]._dstOffset, 8u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 8u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 8u );
 
     RHIStructuredBuffer::collectChangedRegions( nullptr, 0, arrCurrent, 4, sizeof( uint32 ), 0, listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( listRegion[0]._dstOffset, 0u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 16u );
 }

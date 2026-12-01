@@ -370,7 +370,7 @@ namespace sw
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes > 0 )
-                wgpuQueueWriteBuffer( _queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
+                wgpuQueueWriteBuffer( _queue, pRecord->_buffer, region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
         return RHISubmitResult::Accepted;
     }

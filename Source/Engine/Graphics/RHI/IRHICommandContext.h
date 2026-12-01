@@ -140,7 +140,7 @@ namespace sw
         void prepareTextureForRenderTarget( RHITextureHandle texture ) final;
         void prepareTextureForUnorderedAccess( RHITextureHandle texture ) final;
         void transitionTextures( const RHITextureTransition* pTransition, uint32 count ) final;
-        void blitTexture( RHITextureHandle src, RHITextureHandle dst ) final;
+        void blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture ) final;
         void transitionBuffer( RHIBufferHandle buffer, RHIBufferState newState ) final;
         void transitionBuffers( const RHIBufferTransition* pTransition, uint32 count ) final;
         void copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) final;

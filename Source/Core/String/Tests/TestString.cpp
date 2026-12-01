@@ -924,12 +924,12 @@ SW_TEST_CASE( StringTest, FixedStringUnorderedContainers )
  */
 SW_TEST_CASE( StringTest, FormatStringFloatFallbackNullTerminator )
 {
-    utf8 buf[sw::constant::buffer::kMax64]{ 0 };
-    sw::formatstring( buf, static_cast<uint32>( sizeof( buf ) ), "Value: %#", 123.456f );
-    sw::string formattedFloat( buf );
+    utf8 textBuffer[sw::constant::buffer::kMax64]{ 0 };
+    sw::formatstring( textBuffer, static_cast<uint32>( sizeof( textBuffer ) ), "Value: %#", 123.456f );
+    sw::string formattedFloat( textBuffer );
     SW_EXPECT_FALSE( formattedFloat.empty() );
     SW_EXPECT_TRUE( formattedFloat.find( "123.45" ) != sw::string::npos );
-    SW_EXPECT_EQUAL( '\0', buf[formattedFloat.size()] );
+    SW_EXPECT_EQUAL( '\0', textBuffer[formattedFloat.size()] );
 }
 
 /**

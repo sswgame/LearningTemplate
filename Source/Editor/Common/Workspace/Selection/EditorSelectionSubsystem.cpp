@@ -31,7 +31,7 @@ namespace sw::editor
         selectObjects( vector<GameObject*>{ pObject }, mode );
     }
 
-    void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listObj, SelectionMode mode )
+    void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode )
     {
         // 빼기만 하는 고르기는 사라진 핸들과 상관없으므로 선택 전체를 풀지 않는다 — 되돌리기 · 삭제가 오브젝트마다 빼기를 부른다.
         if ( mode != SelectionMode::Remove )
@@ -41,13 +41,13 @@ namespace sw::editor
         {
             _listSelectedObject.clear();
             _uniqueSelectedObject.clear();
-            _listSelectedObject.reserve( listObj.size() );
-            _uniqueSelectedObject.reserve( listObj.size() );
+            _listSelectedObject.reserve( listSelectedObject.size() );
+            _uniqueSelectedObject.reserve( listSelectedObject.size() );
         }
 
         // 뺀 핸들은 색인에서 바로 지우고 목록은 끝에 한 번만 접는다(빼기마다 목록을 훑으면 제곱이다). 같은 호출에서 다시 넣으면 목록의 원래 칸을 살린다.
         unordered_set<GameObjectHandle> uniqueRemoved;
-        for ( const GameObject* pObject : listObj )
+        for ( const GameObject* pObject : listSelectedObject )
         {
             if ( pObject == nullptr )
                 continue;

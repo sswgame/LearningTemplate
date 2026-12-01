@@ -156,11 +156,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p src 의 속성 · 글 · 남긴 조건 · 자식(푼 것)을 @p out 에 씁니다. 자식이 빠지면 쓰지 않습니다. */
-            [[nodiscard]] static bool writeResolved( const XMLNode& src, const Decision& decision, const XMLNode& out, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
+            /** @brief @p sourceNode 의 속성 · 글 · 남긴 조건 · 자식(푼 것)을 @p out 에 씁니다. 자식이 빠지면 쓰지 않습니다. */
+            [[nodiscard]] static bool writeResolved( const XMLNode& sourceNode, const Decision& decision, const XMLNode& out, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
                                                      bool& inoutbChanged, vector<string>& inoutListLoadTag )
             {
-                for ( XMLAttribute attribute = src.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     out.setAttribute( attribute.getName(), attribute.getValue() );
                 }
@@ -168,13 +168,13 @@ namespace sw
                 {
                     out.setAttribute( decision._listOverrideName[index].c_str(), string_view( decision._listOverrideValue[index] ) );
                 }
-                if ( StringUtil::isNullOrEmpty( src.getText() ) == false )
-                    out.setValue( src.getText() );
+                if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
+                    out.setValue( sourceNode.getText() );
                 for ( const XMLNode& kept : decision._listKept )
                 {
                     (void)out.appendClone( kept );
                 }
-                for ( XMLNode child = src.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;

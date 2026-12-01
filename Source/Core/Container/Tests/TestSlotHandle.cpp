@@ -88,18 +88,18 @@ SW_TEST_CASE( SlotHandleTableTest, ForEachAndIteration )
 
     // 1) forEach
     int32 sum{ 0 };
-    table.forEach( [&sum]( int32 val )
+    table.forEach( [&sum]( int32 element )
     {
-        sum += val;
+        sum += element;
     } );
     SW_EXPECT_EQUAL( 40, sum );
 
     // 2) forEachHandle (non-const)
     uint32 visitedCount{ 0 };
-    table.forEachHandle( [&visitedCount]( SlotHandle handle, int32& val )
+    table.forEachHandle( [&visitedCount]( SlotHandle handle, int32& element )
     {
         SW_EXPECT_TRUE( handle.isValid() );
-        val += 1;
+        element += 1;
         ++visitedCount;
     } );
     SW_EXPECT_EQUAL( 2u, visitedCount );
@@ -109,10 +109,10 @@ SW_TEST_CASE( SlotHandleTableTest, ForEachAndIteration )
     // 3) forEachHandle (const)
     const SlotHandleTable<int32>& constTable = table;
     int32                         constSum{ 0 };
-    constTable.forEachHandle( [&constSum]( SlotHandle handle, const int32& val )
+    constTable.forEachHandle( [&constSum]( SlotHandle handle, const int32& element )
     {
         SW_EXPECT_TRUE( handle.isValid() );
-        constSum += val;
+        constSum += element;
     } );
     SW_EXPECT_EQUAL( 42, constSum );
 }
@@ -162,9 +162,9 @@ SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
     // 홀수 인덱스는 여전히 유효해야 함
     for ( size_t index = 1; index < kCount; index += 2 )
     {
-        int32* pVal = table.get( listHandles[index] );
-        SW_REQUIRE_NOT_NULL( pVal );
-        SW_EXPECT_EQUAL( static_cast<int32>( index * 10 ), *pVal );
+        int32* pElement = table.get( listHandles[index] );
+        SW_REQUIRE_NOT_NULL( pElement );
+        SW_EXPECT_EQUAL( static_cast<int32>( index * 10 ), *pElement );
     }
 
     // 3) 250개 신규 재할당 (프리리스트 재사용 및 Generation 증가 검증)
@@ -184,9 +184,9 @@ SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
     // 신규 할당된 핸들은 정상 조회되어야 함
     for ( size_t index = 0; index < kCount / 2; ++index )
     {
-        int32* pVal = table.get( listReusedHandles[index] );
-        SW_REQUIRE_NOT_NULL( pVal );
-        SW_EXPECT_EQUAL( static_cast<int32>( 10000 + index ), *pVal );
+        int32* pElement = table.get( listReusedHandles[index] );
+        SW_REQUIRE_NOT_NULL( pElement );
+        SW_EXPECT_EQUAL( static_cast<int32>( 10000 + index ), *pElement );
     }
 }
 

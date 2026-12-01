@@ -215,12 +215,12 @@ namespace sw
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            // 원본은 조각마다 한 번 구해 두 분기가 같이 쓴다(전체 덮기 분기가 `_srcOffset` 을 빠뜨려 원본 앞쪽을 올린 적이 있다).
+            // 원본은 조각마다 한 번 구해 두 분기가 같이 쓴다(전체 덮기 분기가 `_sourceOffset` 을 빠뜨려 원본 앞쪽을 올린 적이 있다).
             const uint8* const pSource = regions.getRegionSource( regionIndex );
 
             // 상자 없는 UpdateSubresource 는 버퍼 전체(ByteWidth)를 원본에서 읽는다. 원본이 버퍼보다 짧으면 원본 뒤를 넘어 읽으므로 버퍼 전체를 덮는 조각일 때만 상자를 뺀다
             // (범위는 입구가 봤으니 크기가 같다는 뜻이다).
-            if ( region._dstOffset == 0 && region._sizeBytes == desc.ByteWidth )
+            if ( region._destinationOffset == 0 && region._sizeBytes == desc.ByteWidth )
             {
                 context->UpdateSubresource( pResource, 0, nullptr, pSource, region._sizeBytes, 0 );
                 continue;
@@ -228,8 +228,8 @@ namespace sw
 
             // 부분 갱신은 상자로 준다. 버퍼는 1차원이므로 x 만 쓰고 y · z 는 1 이다.
             D3D11_BOX box{};
-            box.left   = region._dstOffset;
-            box.right  = region._dstOffset + region._sizeBytes;
+            box.left   = region._destinationOffset;
+            box.right  = region._destinationOffset + region._sizeBytes;
             box.top    = 0;
             box.bottom = 1;
             box.front  = 0;
