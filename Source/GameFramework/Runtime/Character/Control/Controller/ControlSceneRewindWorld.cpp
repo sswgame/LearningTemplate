@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 
+#include "Core/Container/unordered_map.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -63,7 +64,10 @@ namespace sw
             return false;
         }
         const span<const uint8> physics{ bytes.data() + reader.getOffset(), reader.getRemainingByteCount() };
-        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot ) == false || _manager.getSubsystem<ScenePhysicsSubsystem>().restoreSimulationState( physics ) == false )
+        // 물리 상태는 바디를 주인 오브젝트 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
+        unordered_map<uint64, uint64> mapObjectID;
+        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) == false ||
+             _manager.getSubsystem<ScenePhysicsSubsystem>().restoreSimulationState( physics, mapObjectID ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );

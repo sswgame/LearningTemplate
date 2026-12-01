@@ -184,6 +184,7 @@ namespace sw
         , _contactLogCount{ 0 }
         , _stepCount{ 0 }
         , _pendingSimulationState3D{}
+        , _mapPendingObjectID{}
         , _pFloor{ make_unique<FloorTracking>( manager ) }
         , _openReadScopeCount{ 0 }
         , _debrisBudget{}
@@ -362,6 +363,7 @@ namespace sw
         _bFrameEventsPending = SW_FALSE;
         _stepTimer.reset();
         _pendingSimulationState3D.clear(); // 맡긴 상태는 비우기 전의 바디 것이다
+        _mapPendingObjectID.clear();
     }
 
     bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
@@ -377,7 +379,7 @@ namespace sw
         return true;
     }
 
-    bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes )
+    bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID )
     {
         ByteReader          reader{ bytes.data(), bytes.size() };
         const float32       accumulator = reader.readFloat32();
@@ -391,6 +393,7 @@ namespace sw
         _stepTimer._accumulator   = accumulator;
         _stepCount                = stepCount;
         _pendingSimulationState3D = bytes3D;
+        _mapPendingObjectID       = mapObjectID;
         return true;
     }
 
@@ -400,13 +403,16 @@ namespace sw
             return;
         vector<uint8> bytes;
         bytes.swap( _pendingSimulationState3D );
+        unordered_map<uint64, uint64> mapObjectID;
+        mapObjectID.swap( _mapPendingObjectID );
         IPhysicsScene3D* const pScene = getScene3D();
         if ( pScene == nullptr )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
             return;
         }
-        (void)pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() } ); // 지면 씬이 까닭을 남겼다 — 재생 해시 대조가 갈린 틱에서 멈춘다
+        // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
+        (void)pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ); // 지면 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
     }
 
     void ScenePhysicsSubsystem::registerCollider2D( BoxCollider2DComponent* pCollider )

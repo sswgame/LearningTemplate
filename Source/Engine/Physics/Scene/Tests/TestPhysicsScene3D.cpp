@@ -858,14 +858,32 @@ namespace
 {
     struct PhysicsSimulationStateTestInternal
     {
-        static constexpr uint32  kBoxCount = 4;
-        static constexpr float32 kFrame    = 1.0f / 60.0f;
+        static constexpr uint32  kBoxCount   = 4;
+        static constexpr uint64  kFloorID    = 100;
+        static constexpr uint64  kOtherRunID = 1000; ///< 다른 실행은 오브젝트 id 를 `kOtherRunID - 처음 id` 로 받는다(크기 차례도 뒤집힌다)
+        static constexpr float32 kFrame      = 1.0f / 60.0f;
+
+        /** @brief 처음 실행의 사용자 값 @p userData 가 이 실행에서 받는 값입니다. 다른 실행의 옮김은 제 역함수라 되돌릴 때도 같은 함수를 쓴다. */
+        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return bOtherRun ? kOtherRunID - userData : userData; }
+
+        /** @brief 처음 실행의 사용자 값 → 이 실행의 사용자 값 표입니다(`restoreSimulationState` 인자 — 씬 스냅숏 복원이 내는 오브젝트 id 표 자리). */
+        static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
+        {
+            unordered_map<uint64, uint64> mapUserData;
+            mapUserData[kFloorID] = toRunUserData( kFloorID, bOtherRun );
+            for ( uint64 userData = 1; userData <= kBoxCount; ++userData )
+            {
+                mapUserData[userData] = toRunUserData( userData, bOtherRun );
+            }
+            return mapUserData;
+        }
 
         /**
-         * @brief 바닥 하나와 쌓은 동적 상자 넷을 짓습니다(사용자 값: 바닥 100, 상자 1 ~ 4).
-         * @param bReverseOrder 참이면 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓는다 — Jolt 번호 · 엔진 핸들이 처음 씬과 달라 되돌리기가 바디를 다시 짓는다.
+         * @brief 바닥 하나와 쌓은 동적 상자 넷을 짓고 모든 바디의 유지 이벤트를 듣습니다(처음 실행의 사용자 값: 바닥 100, 상자 1 ~ 4).
+         * @param bOtherRun 참이면 다른 실행을 흉내 낸다. 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓고 사용자 값도 다르다(`toRunUserData`).
+         *        Jolt 번호 · 엔진 핸들 · 오브젝트 id 가 모두 처음 씬과 달라 되돌리기가 사용자 값을 옮기고 바디를 다시 짓는다.
          */
-        static bool buildStack( IPhysicsScene3D& scene, bool bReverseOrder, vector<PhysicsBodyHandle>& outListBox )
+        static bool buildStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outListBox )
         {
             PhysicsBodyDesc3D floor;
             floor._listShape.push_back( PhysicsShapeDesc3D{} );
@@ -873,30 +891,58 @@ namespace
             floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
             floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
             floor._type                      = PhysicsBodyType::Static;
-            floor._userData                  = 100;
-            if ( bReverseOrder )
+            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
+            if ( bOtherRun )
                 scene.destroyBody( scene.createBody( floor ) );
             if ( scene.createBody( floor ).isValid() == false )
                 return false;
+            scene.setContactStayListener( floor._userData, true );
             outListBox.assign( kBoxCount, PhysicsBodyHandle{} );
             for ( uint32 order = 0; order < kBoxCount; ++order )
             {
-                const uint32      index        = bReverseOrder ? kBoxCount - 1 - order : order;
+                const uint32      index        = bOtherRun ? kBoxCount - 1 - order : order;
                 PhysicsBodyDesc3D box          = floor;
                 box._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
                 box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
                 box._type                      = PhysicsBodyType::Dynamic;
                 box._mass                      = 1.0f;
-                box._userData                  = index + 1;
+                box._userData                  = toRunUserData( index + 1, bOtherRun );
                 outListBox[index]              = scene.createBody( box );
                 if ( outListBox[index].isValid() == false )
                     return false;
+                scene.setContactStayListener( box._userData, true );
             }
             return true;
         }
 
-        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outListPosition 끝에 붙입니다. */
-        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listBox, uint32 stepCount, vector<float3>& outListPosition )
+        /** @brief 접촉 이벤트 하나를 실행과 무관하게 적은 것입니다(스텝 · 단계 · 처음 실행의 사용자 값 쌍, 작은 값이 앞). */
+        struct ContactKey
+        {
+            uint32              _step{ 0 };
+            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
+            uint64              _userDataLow{ 0 };
+            uint64              _userDataHigh{ 0 };
+
+            bool operator==( const ContactKey& other ) const
+            {
+                return _step == other._step && _phase == other._phase && _userDataLow == other._userDataLow && _userDataHigh == other._userDataHigh;
+            }
+            bool operator<( const ContactKey& other ) const
+            {
+                if ( _step != other._step )
+                    return _step < other._step;
+                if ( _phase != other._phase )
+                    return static_cast<uint8>( _phase ) < static_cast<uint8>( other._phase );
+                return _userDataLow != other._userDataLow ? _userDataLow < other._userDataLow : _userDataHigh < other._userDataHigh;
+            }
+        };
+
+        /**
+         * @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outListPosition 끝에, 접촉 이벤트를 @p outListContact 끝에 붙입니다.
+         * @details 이벤트 순서는 바디 핸들 차례라 다시 지은 씬에서 다를 수 있다. 처음 실행의 사용자 값으로 적어 스텝 안에서 정렬한다.
+         */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listBox, bool bOtherRun, uint32 stepCount, vector<float3>& outListPosition,
+                                   vector<ContactKey>& outListContact )
         {
             for ( uint32 step = 0; step < stepCount; ++step )
             {
@@ -908,14 +954,35 @@ namespace
                     (void)scene.getBodyTransform( box, position, rotation );
                     outListPosition.push_back( position );
                 }
+                const size_t firstContact = outListContact.size();
+                for ( const PhysicsContactEvent3D& event : scene.getContactEvents() )
+                {
+                    const uint64 userDataA = toRunUserData( event._userDataA, bOtherRun );
+                    const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
+                    outListContact.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
+                }
+                std::sort( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
             }
+        }
+
+        /** @brief 두 자리 목록에서 비트까지 같지 않은 칸 수입니다. */
+        static uint32 countDiffering( const vector<float3>& listActual, const vector<float3>& listExpected )
+        {
+            uint32 differingCount = 0;
+            for ( size_t index = 0; index < listActual.size(); ++index )
+            {
+                const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
+                differingCount += bSame ? 0u : 1u;
+            }
+            return differingCount;
         }
     };
 } // namespace
 
 /**
- * @brief [PhysicsScene3DTest] 뜬 시뮬레이션 상태를 다른 차례로 지은 새 씬에 되돌리면 다음 300 스텝이 기록과 비트까지 같다 — 한 스레드 스텝과 잡 스텝 둘 다
- * @details 상자가 쌓여 닿은 뒤에 뜬다. 접촉 캐시(웜스타트)가 빠지면 첫 스텝의 충격량이 달라 자리가 갈린다. 리플레이 키(`ScenePhysicsSubsystem::writeSimulationState`)의 바탕이다.
+ * @brief [PhysicsScene3DTest] 뜬 시뮬레이션 상태를 다른 실행처럼 지은 새 씬(다른 차례 · 다른 오브젝트 id)에 되돌리면 다음 300 스텝의 자리와 접촉 이벤트가 기록과 같다
+ * @details 상자가 쌓여 닿은 뒤에 뜬다. 접촉 캐시(웜스타트)가 빠지면 첫 스텝의 충격량이 달라 자리가 갈리고, 접촉 추적기의 쌍이 빠지면 이어지는 접촉의 유지가
+ *          나오지 않거나 시작이 다시 나온다. 한 스레드 스텝과 잡 스텝 둘 다 본다. 리플레이 키(`ScenePhysicsSubsystem::writeSimulationState`)의 바탕이다.
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
 {
@@ -925,14 +992,18 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> listRecordedBox;
     SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, listRecordedBox ) );
-    vector<float3> listBeforeSave;
-    Internal::stepAndRecord( *pRecorded, listRecordedBox, 30, listBeforeSave );
+    vector<float3>               listBeforeSave;
+    vector<Internal::ContactKey> listContactBeforeSave;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 30, listBeforeSave, listContactBeforeSave );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
-    vector<float3> listExpected;
-    Internal::stepAndRecord( *pRecorded, listRecordedBox, 300, listExpected );
+    vector<float3>               listExpected;
+    vector<Internal::ContactKey> listExpectedContact;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 300, listExpected, listExpectedContact );
+    SW_REQUIRE_TRUE( listExpectedContact.empty() == false ); // 닿은 쌍의 유지가 나와야 쌍을 잃은 것을 가려낸다
+    SW_EXPECT_TRUE( listExpectedContact.front()._phase != PhysicsContactPhase::Begin );
 
-    // 0 은 늘 잡 시스템(워커)으로, 큰 값은 늘 호출 스레드로 스텝한다 — 기록은 기본값(작은 씬이라 한 스레드)이다.
+    // 0 은 늘 잡 시스템(워커)으로, 큰 값은 늘 호출 스레드로 스텝한다. 기록은 기본값(작은 씬이라 한 스레드)이다.
     for ( const uint32 serialStepMaxActiveBodies : { 0u, 1000000u } )
     {
         PhysicsSettings settings                  = system.getSettings();
@@ -941,17 +1012,13 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
         SW_REQUIRE_TRUE( pReplay != nullptr );
         vector<PhysicsBodyHandle> listReplayBox;
         SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, listReplayBox ) );
-        SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() } ) );
-        vector<float3> listActual;
-        Internal::stepAndRecord( *pReplay, listReplayBox, 300, listActual );
+        SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+        vector<float3>               listActual;
+        vector<Internal::ContactKey> listActualContact;
+        Internal::stepAndRecord( *pReplay, listReplayBox, true, 300, listActual, listActualContact );
         SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
-        uint32 differingCount = 0;
-        for ( size_t index = 0; index < listActual.size(); ++index )
-        {
-            const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
-            differingCount += bSame ? 0u : 1u;
-        }
-        SW_EXPECT_EQUAL( differingCount, 0u );
+        SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
+        SW_EXPECT_TRUE( listActualContact == listExpectedContact );
     }
 }
 
@@ -968,5 +1035,22 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     pSaved->destroyBody( listBox[0] );
-    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() } ) );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+}
+
+/** @brief [PhysicsScene3DTest] 뜰 때의 사용자 값이 옮김 표에 없으면(씬 스냅숏이 되살리지 않은 오브젝트) 오류를 남기고 거절한다. 옛 값을 그대로 쓰면 남의 바디와 짝지을 수 있다 */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateUserDataUnmapped" );
+    using Internal                           = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pSaved != nullptr );
+    vector<PhysicsBodyHandle> listBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, listBox ) );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
+    unordered_map<uint64, uint64> mapUserData = Internal::makeUserDataMap( false );
+    mapUserData.erase( Internal::kFloorID );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, mapUserData ) );
 }

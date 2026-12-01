@@ -142,7 +142,7 @@ namespace sw
         PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& ) override { return PhysicsSoftBodyHandle{}; }
         // 시뮬레이션 상태 입구도 2D 에서 컴파일 오류다(`supportsSimulationState`).
         bool saveValidSimulationState( vector<uint8>& ) const override { return false; }
-        bool restoreValidSimulationState( span<const uint8> ) override { return false; }
+        bool restoreValidSimulationState( span<const uint8>, const unordered_map<uint64, uint64>& ) override { return false; }
 
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
         PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;

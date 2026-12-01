@@ -6,7 +6,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Foundation/EngineParallel.h"
@@ -1746,13 +1745,24 @@ namespace sw
         outBytes.clear();
         vector<SimulationBody> listBody;
         collectSimulationBodies( listBody );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listBody.size() ) );
-        for ( const SimulationBody& body : listBody )
+        ByteWriter                    writer{ outBytes };
+        unordered_map<uint64, uint32> mapBodyIndex; // 핸들 → 짝 표 자리(접촉 쌍이 자리로 바디를 적는다)
+        mapBodyIndex.reserve( listBody.size() );
+        writer.writeUint32( static_cast<uint32>( listBody.size() ) );
+        for ( uint32 index = 0; index < static_cast<uint32>( listBody.size() ); ++index )
         {
-            ByteOrderCodec::appendUint64( outBytes, body._userData );
-            ByteOrderCodec::appendUint32( outBytes, body._ordinal );
-            ByteOrderCodec::appendUint32( outBytes, body._bodyID.GetIndexAndSequenceNumber() );
+            const SimulationBody& body = listBody[index];
+            writer.writeUint64( body._userData );
+            writer.writeUint32( body._ordinal );
+            writer.writeUint32( body._bodyID.GetIndexAndSequenceNumber() );
+            mapBodyIndex[body._body.packed()] = index;
         }
+        // 접촉 추적기의 닿은 쌍. 빠지면 되돌린 뒤 Jolt 캐시의 접촉은 유지로만 와서 추적기가 모르는 쌍이 되고, 떨어져도 끝이 나오지 않는다.
+        _contactTracker.writePairs( writer, [&mapBodyIndex]( PhysicsBodyHandle body )
+        {
+            const unordered_map<uint64, uint32>::const_iterator iter = mapBodyIndex.find( body.packed() );
+            return iter != mapBodyIndex.end() ? iter->second : PhysicsContactTracker<PhysicsDimension3D>::kNoBodyIndex;
+        } );
         // 짝 표에 든 바디(와 그 바디끼리의 접촉)만 싣는다 — 속 바디 · 소프트 바디는 캐릭터 · 천이 다시 짓는다.
         class Filter final : public JPH::StateRecorderFilter
         {
@@ -1780,7 +1790,7 @@ namespace sw
         return true;
     }
 
-    bool JoltPhysicsScene::restoreValidSimulationState( span<const uint8> bytes )
+    bool JoltPhysicsScene::restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
     {
         ByteReader   reader{ bytes.data(), bytes.size() };
         const uint32 savedCount = reader.readCount( kSimulationBodyEntryBytes );
@@ -1797,32 +1807,74 @@ namespace sw
                              static_cast<uint32>( listLive.size() ), savedCount );
             return false;
         }
-        // 짝 표는 같은 (사용자 값, 차례) 순으로 썼다 — 칸마다 같은 자리의 산 바디와 견준다.
-        vector<size_t>      listRebuild;
-        vector<JPH::BodyID> listSavedID( savedCount );
+        // 짝 표의 사용자 값은 뜰 때의 오브젝트 id 다. 지금 id 로 옮기면 크기 차례가 바뀔 수 있어, 옮긴 값으로 다시 정렬한 뒤 자리마다 산 바디와 견준다.
+        struct SavedBody
+        {
+            uint64      _userData{ 0 };
+            uint32      _ordinal{ 0 };
+            uint32      _savedIndex{ 0 }; ///< 짝 표에 쓴 자리(접촉 쌍이 이 자리로 바디를 적는다)
+            JPH::BodyID _bodyID{};
+        };
+        vector<SavedBody> listSaved( savedCount );
         for ( uint32 index = 0; index < savedCount; ++index )
         {
-            const uint64 userData      = reader.readUint64();
-            const uint32 ordinal       = reader.readUint32();
-            listSavedID[index]         = JPH::BodyID{ reader.readUint32() };
-            const SimulationBody& live = listLive[index];
-            if ( live._userData != userData || live._ordinal != ordinal )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateBodyMissing", "restoreSimulationState: no body for user data %# (#%#) - the scene does not match the saved one", userData, ordinal );
-                return false;
-            }
-            if ( live._bodyID == listSavedID[index] )
-                continue;
-            if ( hasJoint( live._body ) )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateJointBody", "restoreSimulationState: body of user data %# got another id and has a joint or vehicle - it cannot be rebuilt with the saved id", userData );
-                return false;
-            }
-            listRebuild.push_back( index );
+            listSaved[index]._userData   = reader.readUint64();
+            listSaved[index]._ordinal    = reader.readUint32();
+            listSaved[index]._savedIndex = index;
+            listSaved[index]._bodyID     = JPH::BodyID{ reader.readUint32() };
         }
         if ( reader.hasOverflowed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
+            return false;
+        }
+        for ( SavedBody& saved : listSaved )
+        {
+            const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
+            if ( iter == mapUserData.end() )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateUserDataUnmapped", "restoreSimulationState: saved user data %# has no counterpart in this scene - the scene snapshot did not restore that object", saved._userData );
+                return false;
+            }
+            saved._userData = iter->second;
+        }
+        std::sort( listSaved.begin(), listSaved.end(), []( const SavedBody& lhs, const SavedBody& rhs )
+        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        vector<size_t> listRebuild;
+        vector<uint32> listLiveIndex( savedCount ); // 짝 표 자리 → 산 바디 자리
+        for ( uint32 index = 0; index < savedCount; ++index )
+        {
+            const SavedBody&      saved = listSaved[index];
+            const SimulationBody& live  = listLive[index];
+            if ( live._userData != saved._userData || live._ordinal != saved._ordinal )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateBodyMissing", "restoreSimulationState: no body for user data %# (#%#) - the scene does not match the saved one", saved._userData,
+                                 saved._ordinal );
+                return false;
+            }
+            listLiveIndex[saved._savedIndex] = index;
+            if ( live._bodyID == saved._bodyID )
+                continue;
+            if ( hasJoint( live._body ) )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateJointBody", "restoreSimulationState: body of user data %# got another id and has a joint or vehicle - it cannot be rebuilt with the saved id", saved._userData );
+                return false;
+            }
+            listRebuild.push_back( index );
+        }
+        // 접촉 쌍은 바디를 다시 짓기 전에 읽는다. 깨진 바이트면 바디를 건드리지 않고 진다. 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
+        const bool bPairsRead = _contactTracker.readPairs( reader, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
+        {
+            if ( savedIndex >= listLiveIndex.size() )
+                return false;
+            const SimulationBody& live = listLive[listLiveIndex[savedIndex]];
+            inoutBody._body            = live._body;
+            inoutBody._userData        = live._userData;
+            return true;
+        } );
+        if ( bPairsRead == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateContactsUnread", "restoreSimulationState: the contact pairs of the state could not be read" );
             return false;
         }
         // 번호가 다른 바디는 모두 지운 뒤 다시 짓는다 — 하나씩 바꾸면 아직 지우지 않은 바디가 저장된 번호를 쥐고 있을 수 있다.
@@ -1843,7 +1895,7 @@ namespace sw
         for ( size_t rebuildIndex = 0; rebuildIndex < listRebuild.size(); ++rebuildIndex )
         {
             const size_t index = listRebuild[rebuildIndex];
-            if ( rebuildBodyWithID( listLive[index]._body, listSettings[rebuildIndex], listSavedID[index] ) == false )
+            if ( rebuildBodyWithID( listLive[index]._body, listSettings[rebuildIndex], listSaved[index]._bodyID ) == false )
                 return false;
         }
         JPH::StateRecorderImpl recorder;

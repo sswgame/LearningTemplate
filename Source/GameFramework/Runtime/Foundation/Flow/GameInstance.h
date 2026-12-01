@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -107,8 +108,9 @@ namespace sw
         /**
          * @brief Shipping/Gameplay: `captureSnapshot` 과 같은 목적으로 찍은 버퍼로부터 씬과 게임 상태를 즉시 복원합니다.
          * @details 검증에서 진 버퍼는 씬을 건드리지 않는다. 교체 중에 졌으면(씬이 일부만 섰다) 세이브 막기를 걸고, 다음 성공한 복원이 푼다(`readStateEnvelope`).
+         * @param pOutMapObjectID 있으면 성공 때 찍을 때 오브젝트 id → 지금 id 표를 담는다(`GameStateSnapshot::readEnvelope`).
          */
-        [[nodiscard]] bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes );
+        [[nodiscard]] bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
 
         /** @brief 활성 씬이 서버의 월드이면(클라이언트로 붙어 있거나 붙어 있던 씬) true 입니다. */
         [[nodiscard]] bool isInServerWorld() const;
@@ -305,7 +307,8 @@ namespace sw
          */
         /** @brief 봉투 하나를 찍습니다(`captureSnapshot` · `captureSceneForSave` 의 몸통). 세이브 목적이면 막기 문을 먼저 본다. */
         [[nodiscard]] bool                                   captureEnvelope( SerializePurpose purpose, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
-        [[nodiscard]] expected<void, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size );
+        [[nodiscard]] expected<void, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
+                                                                                unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
 
     private:
         /**

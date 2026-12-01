@@ -308,7 +308,114 @@ namespace sw
         /** @brief 지금 닿아 있다고 아는 바디 쌍의 수입니다. */
         uint32 getActivePairCount() const { return static_cast<uint32>( _mapPair.size() ); }
 
+        /** @brief `writePairs` 의 바디 자리 찾기가 짝 표에 없는 바디에 돌려주는 값입니다. */
+        static constexpr uint32 kNoBodyIndex = ~0u;
+
+        /**
+         * @brief 닿아 있는 쌍을 @p writer 에 씁니다(시뮬레이션 상태). 되돌린 뒤 이어지는 접촉이 시작으로 다시 나오지 않고, 떨어지면 끝이 나오게 한다.
+         * @details 바디는 @p findBodyIndex( handle ) 이 준 짝 표 자리(uint32)로 적는다. 다시 지은 씬은 핸들이 달라 핸들로는 짝이 맞지 않는다.
+         *          자리가 없는(`kNoBodyIndex`) 바디가 낀 쌍과 지운 바디의 쌍은 뺀다. 되돌린 씬에는 그 바디가 없다.
+         *          step 사이에만 부른다. 그때는 충격량이 0 이고 이번 step 깃발이 내려가 있어 셰이프 쌍 수, 마지막 점과 법선, 바디 정보만 실으면 된다.
+         *          쌍은 (자리, 자리) 순으로 써서 같은 상태면 같은 바이트다.
+         *          @p writer 는 `ByteWriter` 다. 형식을 템플릿 인자로 받아 이 헤더(물리 씬 헤더가 모두 끈다)가 `ByteReader.h` 를 포함하지 않게 한다.
+         */
+        template <typename TByteWriter, typename TFindBodyIndex>
+        void writePairs( TByteWriter& writer, const TFindBodyIndex& findBodyIndex ) const
+        {
+            struct SavedPair
+            {
+                uint32           _first;
+                uint32           _second;
+                const PairState* _pState;
+            };
+            vector<SavedPair> listPair;
+            listPair.reserve( _mapPair.size() );
+            for ( const auto& [key, state] : _mapPair )
+            {
+                const uint32 first  = findBodyIndex( state._first._body );
+                const uint32 second = findBodyIndex( state._second._body );
+                if ( state._bBodyRemoved == false && first != kNoBodyIndex && second != kNoBodyIndex )
+                    listPair.push_back( SavedPair{ first, second, &state } );
+            }
+            VectorUtil::sort( listPair, []( const SavedPair& lhs, const SavedPair& rhs )
+            { return lhs._first != rhs._first ? lhs._first < rhs._first : lhs._second < rhs._second; } );
+            writer.writeUint32( static_cast<uint32>( listPair.size() ) );
+            for ( const SavedPair& pair : listPair )
+            {
+                writeBody( writer, pair._first, pair._pState->_first );
+                writeBody( writer, pair._second, pair._pState->_second );
+                writer.writePod( pair._pState->_point );
+                writer.writePod( pair._pState->_normal );
+                writer.writeUint32( static_cast<uint32>( pair._pState->_subContactCount ) );
+                writer.writeUint32( static_cast<uint32>( pair._pState->_suspendedCount ) );
+            }
+        }
+
+        /**
+         * @brief `writePairs` 가 쓴 쌍으로 추적기를 다시 채웁니다(있던 쌍은 버린다). 쌍마다 지난 step 에 닿아 있던 것으로 이어져 다음 step 에 시작을 내지 않습니다.
+         * @param reader `ByteReader`(템플릿 인자인 까닭은 `writePairs`).
+         * @param resolveBody `bool( uint32 index, PhysicsContactBody& inoutBody )`. 짝 표 자리의 지금 핸들 · 사용자 값을 채우고, 없는 자리면 false 다.
+         * @return 바이트가 깨졌거나 없는 자리 · 겹친 쌍이 있으면 false 이고 추적기는 빈 채입니다(까닭은 부르는 쪽이 남긴다).
+         */
+        template <typename TByteReader, typename TResolveBody>
+        [[nodiscard]] bool readPairs( TByteReader& reader, const TResolveBody& resolveBody )
+        {
+            _mapPair.clear();
+            const uint32 pairCount = reader.readCount( kMinPairBytes );
+            for ( uint32 pairIndex = 0; pairIndex < pairCount && reader.hasOverflowed() == false; ++pairIndex )
+            {
+                PhysicsContactBody first;
+                PhysicsContactBody second;
+                const bool         bResolved       = readBody( reader, resolveBody, first ) && readBody( reader, resolveBody, second );
+                const Vector       point           = reader.template readPod<Vector>();
+                const Vector       normal          = reader.template readPod<Vector>();
+                const int32        subContactCount = static_cast<int32>( reader.readUint32() );
+                const int32        suspendedCount  = static_cast<int32>( reader.readUint32() );
+                if ( bResolved == false || reader.hasOverflowed() || subContactCount < 0 || suspendedCount < 0 || subContactCount + suspendedCount == 0 )
+                    break;
+                // A · B 는 지금 씬의 핸들 차례로 다시 정한다. 다시 지은 씬은 핸들 크기 차례가 뜰 때와 다를 수 있다.
+                const bool bSwap       = second._body < first._body;
+                PairState& state       = _mapPair[makeKey( first._body, second._body )];
+                state._first           = bSwap ? second : first;
+                state._second          = bSwap ? first : second;
+                state._point           = point;
+                state._normal          = bSwap ? -normal : normal;
+                state._subContactCount = subContactCount;
+                state._suspendedCount  = suspendedCount;
+                state._bWasActive      = true;
+                state._bReportStay     = isStayListener( state._first ) || isStayListener( state._second );
+            }
+            if ( reader.hasOverflowed() || _mapPair.size() != pairCount )
+            {
+                _mapPair.clear();
+                return false;
+            }
+            return true;
+        }
+
     private:
+        /** @brief `writePairs` 의 쌍 하나가 차지하는 가장 작은 바이트 수입니다(바디 둘의 자리 · 깃발 · 빈 표면 글, 점 · 법선, 셰이프 쌍 수 둘). */
+        static constexpr size_t kMinPairBytes = 2 * ( sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 ) ) + 2 * sizeof( Vector ) + 2 * sizeof( uint32 );
+
+        template <typename TByteWriter>
+        static void writeBody( TByteWriter& writer, uint32 index, const PhysicsContactBody& body )
+        {
+            writer.writeUint32( index );
+            writer.writeUint8( static_cast<uint8>( ( body._bTrigger ? 1u : 0u ) | ( body._bOverlapOnly ? 2u : 0u ) ) );
+            writer.writeString( body._surface.view() );
+        }
+
+        template <typename TByteReader, typename TResolveBody>
+        static bool readBody( TByteReader& reader, const TResolveBody& resolveBody, PhysicsContactBody& outBody )
+        {
+            const uint32 index    = reader.readUint32();
+            const uint8  flags    = reader.readUint8();
+            outBody._surface      = hashed_string{ reader.readStringView() };
+            outBody._bTrigger     = ( flags & 1u ) != 0;
+            outBody._bOverlapOnly = ( flags & 2u ) != 0;
+            return reader.hasOverflowed() == false && resolveBody( index, outBody );
+        }
+
         struct PairKey
         {
             uint64 _first{ 0 };

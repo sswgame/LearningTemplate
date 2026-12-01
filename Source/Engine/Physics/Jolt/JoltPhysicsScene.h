@@ -412,7 +412,7 @@ namespace sw
 
         PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
         bool                  saveValidSimulationState( vector<uint8>& outBytes ) const override;
-        bool                  restoreValidSimulationState( span<const uint8> bytes ) override;
+        bool                  restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) override;
 
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
