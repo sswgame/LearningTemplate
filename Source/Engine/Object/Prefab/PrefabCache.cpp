@@ -468,11 +468,11 @@ namespace sw
         return pGameObject;
     }
 
-    GameObject* PrefabCache::spawnDerived( GameObjectManager* pGameObjectManager, string_view assetRelativePath, const Component& spawner, const utf8* pInstanceName )
+    GameObject* PrefabCache::spawnDerived( GameObjectManager* pGameObjectManager, string_view assetRelativePath, const Component& spawner, uint64 orderKey, const utf8* pInstanceName )
     {
         GameObject* const pGameObject = spawn( pGameObjectManager, assetRelativePath, SpawnLifetime::Derived, pInstanceName );
         if ( pGameObject != nullptr )
-            pGameObjectManager->recordDerivedSpawn( *pGameObject, spawner );
+            pGameObjectManager->recordDerivedSpawn( *pGameObject, spawner, orderKey );
         return pGameObject;
     }
 

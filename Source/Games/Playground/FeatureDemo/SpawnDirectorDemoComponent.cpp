@@ -148,7 +148,7 @@ namespace sw
                 continue;
             fixed_string<constant::buffer::kMax64> name;
             formatstring( name.data(), name.capacity(), "Spawn.%#", spawnID );
-            const GameObject* pObject = spawnPrefab( manager, _spawnPrefab.path(), name.c_str() );
+            const GameObject* pObject = spawnPrefab( manager, _spawnPrefab.path(), spawnID, name.c_str() ); // 감독의 스폰 id 는 상태에 실리고 다시 쓰지 않는다
             if ( pObject != nullptr )
                 _listView.push_back( SpawnedView{ pObject->getHandle(), spawnID } );
         }

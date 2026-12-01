@@ -103,6 +103,9 @@ namespace sw
         GameObjectHandle _object{};      ///< 파생 오브젝트
         ComponentHandle  _spawner{};     ///< 세운 컴포넌트
         uint64           _orderKey{ 0 }; ///< 같은 주인 컴포넌트 안의 차례 열쇠(작을수록 앞)
+
+        /** @brief 한 주인이 세우는 종류 @p kind(위 32 비트)와 그 종류 안의 안정 정체 @p stableID(아래 32 비트)를 열쇠 하나로 묶습니다. */
+        static constexpr uint64 makeOrderKey( uint32 kind, uint32 stableID ) { return ( static_cast<uint64>( kind ) << 32 ) | stableID; }
     };
 
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
@@ -654,9 +657,10 @@ namespace sw
          * @brief @p derived 를 @p spawner 가 세운 파생 오브젝트로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 이미 적힌 것이면 주인과 차례를 새로 적습니다(풀에서 다시 꺼냄).
          * @details 스냅숏은 파생을 싣지 않고 (주인, 주인 안 차례)를 실행과 무관한 정체로 적는다. 복원은 주인이 상태로 다시 세운 것과 이 정체로 짝짓는다(리플레이 키의 물리 상태가 그 바디를 찾는다).
          *          언리얼이 스폰 액터에 Owner 와 NetGUID 를 스폰 경로에서 주는 자리라 세우는 공용 길(`PrefabCache::spawnDerived` · `GameModeComponent::spawnPrefab`)이 부른다.
-         *          열쇠를 주지 않으면 세운 차례다. 복원이 다시 세우는 차례가 세운 이력과 다른 주인(다시 조립하면 남긴 부품이 앞에 서는 외형)만 상태가 정한 열쇠를 준다.
+         *          @p orderKey 는 주인 상태에 실린 안정 정체(칸 id · 단조 스폰 번호처럼 지워도 다시 쓰지 않는 값)다. 세운 차례를 열쇠로 쓰면 상태 목록에서 지운 칸을
+         *          맨 끝 원소로 메우는(swap-and-pop) 주인의 복원 차례가 살아 있는 것의 세운 차례와 어긋나 짝이 바뀐다. 그래서 열쇠를 필수로 받는다.
+         *          한 주인 안에서 겹치면 짝 차례가 정해지지 않으니, 종류가 여럿이면 `DerivedSpawnRecord::makeOrderKey` 로 나눈다.
          */
-        void recordDerivedSpawn( GameObject& derived, const Component& spawner );
         void recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey );
         /**
          * @brief 적힌 파생 가운데 살아 있고(삭제 대기 아님) 켜진 것을 @p outListRecord 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다).

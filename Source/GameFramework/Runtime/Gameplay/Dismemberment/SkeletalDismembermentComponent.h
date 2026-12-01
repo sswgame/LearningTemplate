@@ -11,7 +11,7 @@
  *             절단이 따로 표면 상태를 갖지 않는다(예전에는 아무 머티리얼에도 올라가지 않는 사본에 피를 적었다). 외형의 영역은 몸의 피팅 표 순서이므로
  *             `_regionTablePath` 와 같은 표여야 하고, 외형에 표면 상태가 없거나 영역 수가 다르면 오류로 알린다(데이터를 채운다 — 폴백 없음).
  *          조각은 `Debris` 층이라 움직이는 바디 · 래그돌과 부딪혀 시뮬레이션을 바꾼다. 그래서 상태(`serializeState`)에 셰이프와 자른 순간의 포즈를 싣고, 복원이 그 자리에서
- *          자른 차례로 다시 세운다(`GameObjectManager::recordDerivedSpawn` — 리플레이 키의 물리 상태가 그 바디를 (이 컴포넌트, 차례)로 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
+ *          자른 차례로 다시 세운다(`GameObjectManager::recordDerivedSpawn` — 리플레이 키의 물리 상태가 그 바디를 (이 컴포넌트, 조각 칸 번호)로 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -112,8 +112,11 @@ namespace sw
     private:
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
         void handleFatalHit( const HitInfo& hit );
-        /** @brief 조각 @p inoutPiece 의 오브젝트(강체 · 메시)를 세우고 `_object` 에 적습니다. @p mesh 가 없으면 메시는 몸 메시가 선 뒤 `severCurrentMesh` 가 채운다. */
-        void spawnPiece( SeveredPiece& inoutPiece, shared_ptr<Mesh> mesh, const float3& impulse );
+        /**
+         * @brief 조각 @p inoutPiece 의 오브젝트(강체 · 메시)를 세우고 `_object` 에 적습니다. @p mesh 가 없으면 메시는 몸 메시가 선 뒤 `severCurrentMesh` 가 채운다.
+         * @details @p orderKey 는 `_listPiece` 의 칸 번호다(리플레이 키의 짝 열쇠, `GameObjectManager::recordDerivedSpawn`).
+         */
+        void spawnPiece( SeveredPiece& inoutPiece, uint64 orderKey, shared_ptr<Mesh> mesh, const float3& impulse );
         /**
          * @brief 유닛이 그릴 메시를 다시 정했습니다(의상 · 외형 조립) — 이미 자른(되돌린 것도) 영역을 새 메시에서도 자릅니다. 조각은 다시 띄우지 않습니다.
          * @details 자르기 전의 몸 메시(`_pIntactMesh`)도 새 메시가 된다 — 풀 반환이 옛 외형을 되돌려 걸지 않는다.

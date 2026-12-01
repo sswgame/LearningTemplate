@@ -299,7 +299,7 @@ namespace sw
             FarmAutoFarmerAIComponent* pAI     = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
             if ( pAI == nullptr )
             {
-                pObject           = spawnPrefab( manager, _autoFarmerPrefab, "FarmAutoFarmer" );
+                pObject           = spawnPrefab( manager, _autoFarmerPrefab, 0, "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
                 pAI               = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
                 _autoFarmerObject = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
             }

@@ -83,7 +83,7 @@ namespace sw
             if ( pAIObject == nullptr )
             {
                 // 조종자와 그 행동 트리는 프리팹 데이터다. 오브젝트 이름(`VoxelAutoPlay`)은 시나리오가 본다. 스폰한 것은 정리 목록에 든다.
-                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), "VoxelAutoPlay" );
+                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), 0, "VoxelAutoPlay" ); // 한 번에 하나라 열쇠 하나
                 if ( pAIObject == nullptr || pAIObject->getComponent<VoxelAutoPlayControllerComponent>() == nullptr )
                 {
                     SW_LOG_ERROR_ID( "VoxelGameMode.AutoPlayPrefabInvalid", "Auto play controller prefab '%#' did not spawn a VoxelAutoPlayControllerComponent", _autoPlayPrefab.path() );

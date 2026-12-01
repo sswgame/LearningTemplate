@@ -368,14 +368,14 @@ namespace sw
             return;
         // 자른 차례로 지금 세운다. 리플레이 키의 물리 상태는 다음 물리 프레임에 이 바디를 (주인, 차례)로 짝짓는다(`spawnPiece` 가 적는다).
         destroyPieces();
-        for ( SeveredPiece& piece : listRead )
+        for ( size_t pieceIndex = 0; pieceIndex < listRead.size(); ++pieceIndex )
         {
-            spawnPiece( piece, nullptr, float3{} );
+            spawnPiece( listRead[pieceIndex], static_cast<uint64>( pieceIndex ), nullptr, float3{} );
         }
         _listPiece = std::move( listRead );
     }
 
-    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, shared_ptr<Mesh> mesh, const float3& impulse )
+    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, uint64 orderKey, shared_ptr<Mesh> mesh, const float3& impulse )
     {
         GameObject* const                  pOwner   = getOwner();
         GameObjectManager* const           pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
@@ -387,9 +387,9 @@ namespace sw
         GameObject*         pPiece = pManager->createGameObject( hashed_string( pieceName.view() ) );
         RigidBodyComponent* pBody  = pPiece != nullptr ? pPiece->addComponent<RigidBodyComponent>() : nullptr;
         MeshComponent*      pDraw  = pPiece != nullptr ? pPiece->addComponent<MeshComponent>() : nullptr;
-        // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 자른 차례로 다시 세워 (이 컴포넌트, 차례)로 짝짓는다.
+        // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 다시 세워 (이 컴포넌트, 조각 칸 번호)로 짝짓는다.
         if ( pPiece != nullptr )
-            pManager->recordDerivedSpawn( *pPiece, *this );
+            pManager->recordDerivedSpawn( *pPiece, *this, orderKey );
         if ( pBody == nullptr || pDraw == nullptr )
             return;
         PhysicsShapeDesc3D hull;
@@ -591,7 +591,7 @@ namespace sw
         piece._listHullPoint       = std::move( hull._listPoint );
         shared_ptr<Mesh> pieceMesh = Mesh::create( MeshCPUAccess::Keep );
         pieceMesh->setVertices( std::move( listPieceVertex ) );
-        spawnPiece( piece, std::move( pieceMesh ), impulse );
+        spawnPiece( piece, static_cast<uint64>( _listPiece.size() ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
         _listPiece.push_back( std::move( piece ) );
 
         applySeveredRegion( *foundRegion );

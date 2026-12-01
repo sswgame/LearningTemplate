@@ -190,8 +190,8 @@ namespace sw
         void               requestWave( bool bAdvance );
         void               requestUnit( ArenaUnitKind kind, const float3& position, int32 level );
         [[nodiscard]] bool spawnUnit( GameObjectManager& manager, const SpawnRequest& request );
-        /** @brief 적 @p pawn 을 조종할 AI 조종자를 종류별 프리팹으로 스폰해 조종하게 합니다. 반환값은 스폰한 조종자의 오브젝트입니다(없으면 빈 핸들). */
-        GameObjectHandle spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, PawnComponent& pawn );
+        /** @brief 적 @p pawn(유닛 번호 @p unitID)을 조종할 AI 조종자를 종류별 프리팹으로 스폰해 조종하게 합니다. 반환값은 스폰한 조종자의 오브젝트입니다(없으면 빈 핸들). */
+        GameObjectHandle spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, uint32 unitID, PawnComponent& pawn );
         /** @brief 종류의 몸 프리팹 경로입니다. */
         const string& findUnitPrefabPath( ArenaUnitKind kind ) const;
         /** @brief 적 종류(졸개 · 시전자)의 AI 조종자 프리팹 경로입니다. 플레이어는 이 길을 쓰지 않는다(자동 전투 AI 는 따로 든다). */

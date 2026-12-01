@@ -226,19 +226,23 @@ namespace sw
 
         /** @brief 쌓인 스폰과 소리를 틱 뒤 한 번으로 미룹니다. 틱 밖이면 바로 처리합니다. */
         void scheduleFlush();
-        /** @brief 프리팹을 파생으로 스폰하고 이 디렉터가 세운 것으로 적어 정리할 목록에 넣습니다(`trackSpawned`). 게임 스레드에서 부르며, 프리팹을 읽지 못하면 nullptr 를 반환합니다. */
-        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, const utf8* pName );
+        /**
+         * @brief 프리팹을 파생으로 스폰하고 이 디렉터가 세운 것으로 적어 정리할 목록에 넣습니다(`trackSpawned`). 게임 스레드에서 부르며, 프리팹을 읽지 못하면 nullptr 를 반환합니다.
+         * @details @p orderKey 는 이 오브젝트를 다시 세우게 하는 상태 칸의 안정 정체다(칸 id · 단조 스폰 번호, `GameObjectManager::recordDerivedSpawn`).
+         *          종류가 여럿이면 `DerivedSpawnRecord::makeOrderKey` 로 나누고, 한 번에 하나만 사는 것(자동 플레이 조종자)은 종류 번호만 준다.
+         */
+        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, uint64 orderKey, const utf8* pName );
         /**
          * @brief 풀 정책 @p pool(데이터)대로 프리팹을 꺼냅니다. `_maxIdleCount` 가 0 이면 위 `spawnPrefab` 과 같고, 아니면 그 프리팹 경로의 풀(`PrefabPool`)에서 꺼낸다.
          * @details 풀에서 꺼낸 인스턴스는 스폰 상태로 되돌려 둔 것이다 — 자리 · 시작 호출은 꺼낸 쪽이 정한다. 돌려줄 때는 `releaseSpawned` 를 부른다.
          *          풀 계약을 어긴 프리팹(되돌리기를 모르는 컴포넌트)이면 오류를 남기고 nullptr 다. 풀은 `despawnViews` 가 모두 지운다(복원 · 플레이 끝).
-         *          꺼낼 때마다 이 디렉터가 세운 것으로 다시 적는다. 쉬는 인스턴스는 꺼져 있어 스냅숏의 차례에 들지 않는다.
+         *          꺼낼 때마다 이 디렉터가 세운 것으로 @p orderKey 와 함께 다시 적는다. 쉬는 인스턴스는 꺼져 있어 스냅숏의 차례에 들지 않는다.
          */
-        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, const utf8* pName, const PrefabPoolPolicy& pool );
+        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, uint64 orderKey, const utf8* pName, const PrefabPoolPolicy& pool );
         /** @brief `spawnPrefab( …, pool )` 로 꺼낸 오브젝트를 돌려주고 @p inoutHandle 을 비웁니다. 그 경로의 풀이 없으면(정책 0) 지웁니다. */
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
         /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`GameObjectManager::recordDerivedSpawn`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
-        void trackSpawned( GameObject& object );
+        void trackSpawned( GameObject& object, uint64 orderKey );
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /** @brief 스폰한 오브젝트 목록을 모두 지우고 비웁니다(모습을 통째로 다시 세울 때). */

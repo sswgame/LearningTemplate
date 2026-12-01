@@ -682,7 +682,7 @@ namespace sw
             if ( pAIObject == nullptr )
             {
                 // 조종자와 그 행동 트리는 프리팹 데이터다(스켈레톤 적의 `enemy_ai.prefab.xml` 과 같은 길). 스폰한 것은 정리할 목록에 든다.
-                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), "ShooterAutoPlay" );
+                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), DerivedSpawnRecord::makeOrderKey( kAutoPlaySpawnKind, 0 ), "ShooterAutoPlay" );
                 if ( pAIObject == nullptr || pAIObject->getComponent<ShooterAutoAimControllerComponent>() == nullptr )
                 {
                     SW_LOG_ERROR_ID( "ShooterGameMode.AutoPlayPrefabInvalid", "Auto play controller prefab '%#' did not spawn a ShooterAutoAimControllerComponent", _autoPlayPrefab.path() );
@@ -734,10 +734,12 @@ namespace sw
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )
     {
         // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다. 시드는 스폰 순번이라 같은 판은 같은 얼굴이 나온다.
-        const uint8                   kindIndex   = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
-        const ShooterEnemyKind&       kind        = findKind( kindIndex );
-        const uint32                  seed        = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, kind._preset.c_str(), kind._pool ); // 이름은 종류의 외형 프리셋(QuadShell · SkeletonMinion) - 시나리오 · 로그가 종류로 찾는다
+        const uint8             kindIndex   = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
+        const ShooterEnemyKind& kind        = findKind( kindIndex );
+        const uint32            seed        = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
+        const uint32            netObjectID = _enemyNetIDAllocator.allocate(); // 늘기만 하는 번호라 짝 열쇠로도 쓴다. 세우지 못하면 번호 하나를 버린다
+        // 이름은 종류의 외형 프리셋(QuadShell · SkeletonMinion) - 시나리오 · 로그가 종류로 찾는다
+        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, netObjectID ), kind._preset.c_str(), kind._pool );
         ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
         CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
         GameObjectHandle              handle      = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
@@ -774,7 +776,7 @@ namespace sw
         EnemyRecord record;
         record._object         = pObject->getHandle();
         record._spawnID        = request._spawnID;
-        record._netObjectID    = _enemyNetIDAllocator.allocate();
+        record._netObjectID    = netObjectID;
         record._appearanceSeed = seed;
         record._kindIndex      = kindIndex;
         pEnemy->setNetObjectID( record._netObjectID );
@@ -809,7 +811,8 @@ namespace sw
             return;
         }
         const ShooterEnemyKind&       kind        = findKind( replica._kindIndex );
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, kind._preset.c_str(), kind._pool ); // 이름은 서버 쪽과 같은 종류의 프리셋
+        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, replica._netObjectID ), kind._preset.c_str(),
+                                                                 kind._pool ); // 이름은 서버 쪽과 같은 종류의 프리셋
         ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
         CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( pEnemy == nullptr )
