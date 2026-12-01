@@ -149,7 +149,7 @@ namespace sw
         NetAddress         getLocalAddress() const override;
         void               update( float64 time ) override;
         /** @brief 안쪽 전송을 기다리되, 늦춘 패킷(보낼 · 받을 줄)이 때가 되는 시각에는 깹니다 — 안쪽 소켓은 그 시각을 모른다. */
-        bool waitForReceive( float64 timeoutSeconds ) override;
+        bool waitForReceive( Duration timeout ) override;
         void wake() override;
 
         NetEmulationStats getStats() const;

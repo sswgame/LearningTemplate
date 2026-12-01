@@ -67,7 +67,7 @@ namespace
         static vector<uint64> runReplication( bool bReference )
         {
             NetEndpointConfig settings;
-            settings._sendInterval = 1.0 / 60.0;
+            settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             settings._saltSeed     = 77;
             test::LoopbackCluster cluster( 31u );
             (void)cluster.addEndpoint( 4300, settings ); // 빈 클러스터라 포트가 겹치지 않는다

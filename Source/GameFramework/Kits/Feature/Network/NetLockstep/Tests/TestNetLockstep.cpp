@@ -29,7 +29,7 @@ namespace
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )
         {
             NetEndpointConfig settings;
-            settings._sendInterval = 1.0 / 60.0;
+            settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             for ( int32 index = 0; index <= clientCount; ++index )
             {
                 (void)cluster.addEndpoint( static_cast<uint16>( 4000 + index ), settings ); // 빈 클러스터라 포트가 겹치지 않는다

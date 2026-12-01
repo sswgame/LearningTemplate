@@ -53,7 +53,7 @@ namespace sw
     {
         ThreadName::setCurrentThreadName( "Net" );
         _pHost->bindUpdateThread();
-        const float64 maxWait = _settings._maxWaitSeconds > 0.0f ? static_cast<float64>( _settings._maxWaitSeconds ) : 0.0;
+        const Duration maxWait = _settings._maxWait > Duration::zero() ? _settings._maxWait : Duration::zero();
         while ( stopToken.isStopRequested() == false )
         {
             _pHost->update( getTime() );

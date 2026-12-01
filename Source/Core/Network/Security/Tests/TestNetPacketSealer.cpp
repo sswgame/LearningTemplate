@@ -385,7 +385,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     clientTransport._pRelay                        = nullptr;
     const test::RecordingTransport::Traffic probed = serverTransport.getTraffic( pOther->getLocalAddress() );
     SW_EXPECT_TRUE( probed._sentCount > 0 );
-    SW_EXPECT_TRUE( probed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval ) + 1 );
+    SW_EXPECT_TRUE( probed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval.toSeconds() ) + 1 );
     SW_EXPECT_TRUE( probed._sentBytes <= probed._receivedBytes );
 
     // 닫힌 연결에 쏟는 봉인된 패킷 — 봉인된 끊김 알림도 재요청 간격마다 하나다.
@@ -401,7 +401,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     }
     const test::RecordingTransport::Traffic closed = serverTransport.getTraffic( pClient->getLocalAddress() );
     SW_EXPECT_TRUE( closed._sentCount > 0 );
-    SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval ) + 1 );
+    SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval.toSeconds() ) + 1 );
     SW_EXPECT_TRUE( closed._sentBytes <= closed._receivedBytes );
     SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Disconnect ).size() <= payload.size() );
 }

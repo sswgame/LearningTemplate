@@ -78,9 +78,9 @@ namespace sw
             _pInner->update( time );
     }
 
-    bool NetSimTrafficCounter::waitForReceive( float64 timeoutSeconds )
+    bool NetSimTrafficCounter::waitForReceive( Duration timeout )
     {
-        return _pInner != nullptr ? _pInner->waitForReceive( timeoutSeconds ) : INetTransport::waitForReceive( timeoutSeconds );
+        return _pInner != nullptr ? _pInner->waitForReceive( timeout ) : INetTransport::waitForReceive( timeout );
     }
 
     void NetSimTrafficCounter::wake()
@@ -292,7 +292,7 @@ namespace sw
         NetEndpointConfig hostSettings = _settings._hostSettings;
         hostSettings._saltSeed         = mixNetSimSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
         // 송신 간격이 틱의 배수일 때 틱 시각(틱 × 간격)의 반올림 오차로 한 틱 늦게 나갈 수 있다. 반 틱 앞당겨서 "k 틱마다 한 번" 이 정확히 지켜지게 한다.
-        hostSettings._sendInterval = MathUtil::max( 0.0, hostSettings._sendInterval - _settings._tickInterval * 0.5 );
+        hostSettings._sendInterval = MathUtil::max( Duration::zero(), hostSettings._sendInterval - Duration::fromSeconds( _settings._tickInterval * 0.5 ) );
         Scene* pBorrowedScene      = nullptr;
         if ( _settings._pSceneSource != nullptr )
         {

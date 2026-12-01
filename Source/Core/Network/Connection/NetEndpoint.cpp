@@ -622,7 +622,7 @@ namespace sw
             _plainWriter.writeBits( _bDebugHold == SW_TRUE ? 1u : 0u, 1 ); // 디버거 대기 비트. 평문 첫 비트이므로 함께 봉인된다.
             const int32 maxBytes =
                 slot._sendCredit > 0.0 ? kNetMaxPacketSize - NetEndpointInternal::kHeaderSize - NetPacketSealer::kSecureHeadSize - NetSecurityConstant::kAEADTagSize : 0;
-            slot._connection->writePacket( nowSeconds, _plainWriter, maxBytes, _settings._keepAliveInterval, _settings._maxUnreliableAgeSeconds );
+            slot._connection->writePacket( nowSeconds, _plainWriter, maxBytes, _settings._keepAliveInterval.toSeconds(), _settings._maxUnreliableAge.toSeconds() );
             const bool bSealed = writeSealed( slot, PacketKind::Payload, _plainWriter.getBytes().data(), _plainWriter.getByteCount() );
             if ( bSealed )
                 sendFramed( slot, _protocolID );
@@ -639,7 +639,7 @@ namespace sw
         writer.writeBits( _bDebugHold == SW_TRUE ? 1u : 0u, 1 ); // 디버거 대기 비트.
         // 대역폭 토큰을 다 썼으면 헤더(확인과 연결 유지)만 보내고, 메시지는 다음 전송으로 미룬다.
         const int32 maxBytes = slot._sendCredit > 0.0 ? kNetMaxPacketSize - NetEndpointInternal::kHeaderSize : 0;
-        slot._connection->writePacket( nowSeconds, writer, maxBytes, _settings._keepAliveInterval, _settings._maxUnreliableAgeSeconds );
+        slot._connection->writePacket( nowSeconds, writer, maxBytes, _settings._keepAliveInterval.toSeconds(), _settings._maxUnreliableAge.toSeconds() );
         sendFramed( slot, _protocolID );
         if ( maxBytes > 0 )
             slot._sendCredit -= static_cast<float64>( getFramedSize() ); // 헤더만 담은 패킷(확인 · 연결 유지)은 제어 몫이라 빼지 않는다
@@ -653,7 +653,7 @@ namespace sw
             slot._sendThrottle.update( nowSeconds, *_settings._sendThrottle, maxRate, slot._connection->getStats() );
         const float64 rate = slot._sendThrottle.getBytesPerSecond( maxRate ); // 조절하지 않으면 늘 상한이다
         // 쌓아 둘 수 있는 토큰은 보내기 간격 두 번어치(최소 패킷 하나)다. 한가했다고 한꺼번에 몰아 보내 회선을 넘치게 하지 않기 위해서다.
-        const float64 capacity = MathUtil::max( static_cast<float64>( kNetMaxPacketSize ), rate * _settings._sendInterval * 2.0 );
+        const float64 capacity = MathUtil::max( static_cast<float64>( kNetMaxPacketSize ), rate * _settings._sendInterval.toSeconds() * 2.0 );
         if ( slot._lastCreditTime < 0.0 )
             slot._sendCredit = capacity;
         else
@@ -708,11 +708,11 @@ namespace sw
         _lastUpdateTime = nowSeconds;
     }
 
-    float64 NetEndpoint::computeTimeoutSeconds( const NetEndpointSlot& slot ) const
+    Duration NetEndpoint::computeTimeout( const NetEndpointSlot& slot ) const
     {
         if ( slot._bRemoteDebugHold == SW_FALSE || NetEndpointSecurityPolicy::getActive()._bHonorRemoteDebugHold == 0 )
-            return _settings._timeoutSeconds;
-        return MathUtil::max( _settings._timeoutSeconds, _settings._debugHoldTimeoutSeconds );
+            return _settings._timeout;
+        return MathUtil::max( _settings._timeout, _settings._debugHoldTimeout );
     }
 
     bool NetEndpoint::isDebugHoldAnnounced() const
@@ -721,9 +721,14 @@ namespace sw
         return _bDebugHold == SW_TRUE;
     }
 
-    float64 NetEndpoint::computeWaitSeconds( float64 nowSeconds, float64 nextUpdateTime, float64 maxWaitSeconds )
+    Duration NetEndpoint::computeWait( float64 nowSeconds, float64 nextUpdateTime, Duration maxWait )
     {
-        return MathUtil::clamp( nextUpdateTime - nowSeconds, 0.0, MathUtil::max( 0.0, maxWaitSeconds ) );
+        // 기한은 무한대일 수 있어(연결 없음 · 막 앞당김) 실수 초에서 자른 뒤 길이로 바꾼다.
+        const Duration upper    = MathUtil::max( Duration::zero(), maxWait );
+        const float64  untilDue = nextUpdateTime - nowSeconds;
+        if ( untilDue >= upper.toSeconds() )
+            return upper;
+        return untilDue > 0.0 ? Duration::fromSeconds( untilDue ) : Duration::zero();
     }
 
     NetEndpoint::PayloadTokenResult NetEndpoint::classifyPayloadToken( NetPeerRole role, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed )
@@ -741,21 +746,21 @@ namespace sw
         return bClientAwaitingAccept ? PayloadTokenResult::ResendResponse : PayloadTokenResult::RespondClosing;
     }
 
-    bool NetEndpoint::waitForReceive( float64 nowSeconds, float64 maxWaitSeconds )
+    bool NetEndpoint::waitForReceive( float64 nowSeconds, Duration maxWait )
     {
-        INetTransport* pTransport  = nullptr;
-        float64        waitSeconds = 0.0;
+        INetTransport* pTransport = nullptr;
+        Duration       wait{};
         {
             ScopedLock<mutex> lock{ _mutex };
-            pTransport  = _pTransport;
-            waitSeconds = computeWaitSeconds( nowSeconds, _nextUpdateTime, maxWaitSeconds );
-            _bWaiting   = SW_TRUE; // 이 뒤에 앞당기는 쪽은 깨운다(`requestWake`) — 앞이면 위의 자는 시간에 이미 들어갔다
+            pTransport = _pTransport;
+            wait       = computeWait( nowSeconds, _nextUpdateTime, maxWait );
+            _bWaiting  = SW_TRUE; // 이 뒤에 앞당기는 쪽은 깨운다(`requestWake`) — 앞이면 위의 자는 시간에 이미 들어갔다
         }
         bool bReceived = false;
         if ( pTransport != nullptr )
-            bReceived = pTransport->waitForReceive( waitSeconds );
+            bReceived = pTransport->waitForReceive( wait );
         else
-            ThreadUtil::sleep( Duration::fromSeconds( MathUtil::max( 0.0, maxWaitSeconds ) ) ); // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다)
+            ThreadUtil::sleep( MathUtil::max( Duration::zero(), maxWait ) ); // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다)
         ScopedLock<mutex> lock{ _mutex };
         _bWaiting       = SW_FALSE;
         _bWakeRequested = SW_FALSE;
@@ -906,12 +911,12 @@ namespace sw
                 {
                     if ( slot._connectStartTime < 0.0 )
                         slot._connectStartTime = nowSeconds;
-                    if ( nowSeconds - slot._connectStartTime > _settings._connectTimeout )
+                    if ( nowSeconds - slot._connectStartTime > _settings._connectTimeout.toSeconds() )
                     {
                         closeSlot( index, NetDisconnectReason::Timeout, false );
                         break;
                     }
-                    if ( slot._lastSendTime < 0.0 || nowSeconds - slot._lastSendTime >= _settings._connectRetryInterval )
+                    if ( slot._lastSendTime < 0.0 || nowSeconds - slot._lastSendTime >= _settings._connectRetryInterval.toSeconds() )
                     {
                         // 챌린지를 받았으면 응답을, 아니면 요청을 다시 보낸다.
                         if ( slot._serverSalt != 0 )
@@ -926,7 +931,7 @@ namespace sw
                 case NetConnectionState::Connected:
                 case NetConnectionState::Disconnecting:
                 {
-                    if ( nowSeconds - slot._lastReceiveTime > computeTimeoutSeconds( slot ) )
+                    if ( nowSeconds - slot._lastReceiveTime > computeTimeout( slot ).toSeconds() )
                     {
                         closeSlot( index, NetDisconnectReason::Timeout, false );
                         break;
@@ -947,7 +952,7 @@ namespace sw
                     const bool    bCanCarry     = slot._sendCredit > 0.0;
                     const bool    bHasData      = bCanCarry ? slot._connection->hasDataToSend( nowSeconds ) : slot._connection->isAckPending();
                     const float64 timeSinceSend = slot._lastSendTime < 0.0 ? 1.0e9 : nowSeconds - slot._lastSendTime;
-                    const bool    bDue          = timeSinceSend >= _settings._sendInterval && ( timeSinceSend >= _settings._keepAliveInterval || bHasData );
+                    const bool    bDue          = timeSinceSend >= _settings._sendInterval.toSeconds() && ( timeSinceSend >= _settings._keepAliveInterval.toSeconds() || bHasData );
                     if ( bDue == false )
                         break;
                     sendPayload( nowSeconds, slot );
@@ -965,23 +970,24 @@ namespace sw
                 }
             }
             if ( slot._state != NetConnectionState::Disconnected )
-                _slotTable.setDueTime( index, computeNextDueTime( nowSeconds, slot, _settings, computeTimeoutSeconds( slot ) ) );
+                _slotTable.setDueTime( index, computeNextDueTime( nowSeconds, slot, _settings, computeTimeout( slot ) ) );
         }
         // 디버거 확인 시각은 넣지 않는다 — 그 비트는 데이터 패킷에만 실리고, 연결이 있으면 유지 간격마다 돈다.
         _nextUpdateTime = _slotTable.getNextDueTime();
     }
 
-    float64 NetEndpoint::computeNextDueTime( float64 nowSeconds, const NetEndpointSlot& slot, const NetEndpointConfig& settings, float64 timeoutSeconds )
+    float64 NetEndpoint::computeNextDueTime( float64 nowSeconds, const NetEndpointSlot& slot, const NetEndpointConfig& settings, Duration timeout )
     {
         if ( slot._lastSendTime < 0.0 )
             return nowSeconds; // 아직 보낸 적이 없다 — 다음 갱신에서 다시 본다
         if ( slot._state == NetConnectionState::Connecting )
-            return MathUtil::min( slot._connectStartTime + settings._connectTimeout, slot._lastSendTime + settings._connectRetryInterval );
+            return MathUtil::min( slot._connectStartTime + settings._connectTimeout.toSeconds(), slot._lastSendTime + settings._connectRetryInterval.toSeconds() );
         // 한가한(보낼 것 · 확인할 것 · 확인을 기다리는 신뢰 메시지가 없는) 연결은 유지 간격, 아니면 보내기 간격마다 본다.
         // 신뢰 메시지의 재전송 시각과 토큰 충전은 시계로만 오므로, 그것이 남아 있는 동안은 보내기 간격마다 다시 묻는다.
-        const bool    bIdle     = slot._connection->hasDataToSend( nowSeconds ) == false && slot._connection->getPendingReliableCount() == 0;
-        const float64 sendAt    = slot._lastSendTime + ( bIdle ? MathUtil::max( settings._sendInterval, settings._keepAliveInterval ) : settings._sendInterval );
-        const float64 timeoutAt = slot._lastReceiveTime + timeoutSeconds;
+        const bool     bIdle     = slot._connection->hasDataToSend( nowSeconds ) == false && slot._connection->getPendingReliableCount() == 0;
+        const Duration interval  = bIdle ? MathUtil::max( settings._sendInterval, settings._keepAliveInterval ) : settings._sendInterval;
+        const float64  sendAt    = slot._lastSendTime + interval.toSeconds();
+        const float64  timeoutAt = slot._lastReceiveTime + timeout.toSeconds();
         if ( slot._state == NetConnectionState::Disconnecting )
             return MathUtil::min( MathUtil::min( sendAt, timeoutAt ), slot._lingerDeadline < 0.0 ? nowSeconds : slot._lingerDeadline );
         return MathUtil::min( sendAt, timeoutAt );
@@ -1384,7 +1390,7 @@ namespace sw
     {
         const NetAddress& from       = inoutReply.getAddress();
         const bool        bSameProbe = slot._probeToken != 0 && slot._probeAddress == from;
-        if ( slot._probeToken != 0 && nowSeconds - slot._probeTime < _settings._connectRetryInterval )
+        if ( slot._probeToken != 0 && nowSeconds - slot._probeTime < _settings._connectRetryInterval.toSeconds() )
             return;
         if ( bSameProbe == false ) // 왕복이 재요청 간격보다 길어도 앞서 보낸 확인의 답이 맞도록 같은 주소에는 같은 값을 쓴다
         {
@@ -1515,8 +1521,8 @@ namespace sw
         ClosingRecord           record;
         record._datagram.assign( pData, pData + datagram._size );
         record._address         = slot._address;
-        record._expireTime      = _lastUpdateTime + _settings._timeoutSeconds;
-        record._nextSendTime    = _lastUpdateTime + _settings._connectRetryInterval;
+        record._expireTime      = _lastUpdateTime + _settings._timeout.toSeconds();
+        record._nextSendTime    = _lastUpdateTime + _settings._connectRetryInterval.toSeconds();
         record._connectionToken = static_cast<uint32>( slot.getConnectionToken() );
         _listClosing.push_back( std::move( record ) );
     }
@@ -1532,7 +1538,7 @@ namespace sw
             uint8* pPacket = _pendingBatch.addReply( inoutReply, static_cast<int32>( record._datagram.size() ) );
             if ( pPacket == nullptr )
                 return;
-            record._nextSendTime = nowSeconds + _settings._connectRetryInterval;
+            record._nextSendTime = nowSeconds + _settings._connectRetryInterval.toSeconds();
             std::memcpy( pPacket, record._datagram.data(), record._datagram.size() );
             return;
         }
@@ -1580,8 +1586,8 @@ namespace sw
         if ( bQueued )
         {
             _sentKindStats.add( pData, size );
-            _slotTable.markDue( connectionID );                            // 보낼 것이 생겼다 — 다음 유지 시각을 기다리지 않는다
-            requestWake( pSlot->_lastSendTime + _settings._sendInterval ); // 보내기 간격이 차는 때 — 자는 네트워크 스레드가 그때 깬다
+            _slotTable.markDue( connectionID );                                        // 보낼 것이 생겼다 — 다음 유지 시각을 기다리지 않는다
+            requestWake( pSlot->_lastSendTime + _settings._sendInterval.toSeconds() ); // 보내기 간격이 차는 때 — 자는 네트워크 스레드가 그때 깬다
             return true;
         }
         const bool bCloseOnFull = pSlot != nullptr && bReliable && mode._kind == NetSendMode::Kind::CloseOnFull && pSlot->_connection->isReliableWindowFull( size );
@@ -1646,7 +1652,7 @@ namespace sw
                     slot._linger         = linger.getTimeout();
                     slot._lingerDeadline = -1.0;
                     _slotTable.markDue( connectionID );
-                    requestWake( slot._lastSendTime + _settings._sendInterval );
+                    requestWake( slot._lastSendTime + _settings._sendInterval.toSeconds() );
                 }
             }
             takePending( batch, listFinished );

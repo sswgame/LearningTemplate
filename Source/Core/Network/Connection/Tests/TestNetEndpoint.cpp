@@ -247,7 +247,7 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
 {
     NetEndpointConfig settings;
     settings._maxConnections = 1;
-    settings._timeoutSeconds = 1.0;
+    settings._timeout        = Duration::fromSeconds( 1 );
     settings._debugHold      = NetDebugHold::Off; // 디버거 아래에서 돌려도 원래 시간 초과를 본다
     LoopbackNetwork network;
     NetEndpoint     server;
@@ -379,11 +379,11 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
 {
     // 디버거 대기는 개발 빌드 기능이다 — 배포 구성은 `Tests/` 를 짓지 않으므로 이 케이스도 없다.
     NetEndpointConfig clientSettings;
-    clientSettings._timeoutSeconds          = 1.0;
-    clientSettings._debugHoldTimeoutSeconds = 10.0;
-    clientSettings._debugHold               = NetDebugHold::Off;
-    NetEndpointConfig serverSettings        = clientSettings;
-    serverSettings._debugHold               = NetDebugHold::Always;
+    clientSettings._timeout          = Duration::fromSeconds( 1 );
+    clientSettings._debugHoldTimeout = Duration::fromSeconds( 10 );
+    clientSettings._debugHold        = NetDebugHold::Off;
+    NetEndpointConfig serverSettings = clientSettings;
+    serverSettings._debugHold        = NetDebugHold::Always;
     LoopbackNetwork network;
     NetEndpoint     server;
     NetEndpoint     client;
@@ -549,7 +549,7 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
 SW_TEST_CASE( NetEndpointTest, ExpiredChallengeIsRejected )
 {
     NetEndpointConfig settings;
-    settings._connectTimeout = 60.0;
+    settings._connectTimeout = Duration::fromSeconds( 60 );
     LoopbackNetwork        network;
     NetEmulationTransport  slowLink( network.createEndpoint( 5000 ) );
     NetEmulationTransport  fineLink( network.createEndpoint( 5001 ) );
@@ -745,7 +745,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
 SW_TEST_CASE( NetEndpointTest, ReliableMessagesUpTo64KbArriveWholeOverABadLine )
 {
     NetEndpointConfig settings;
-    settings._sendInterval = 1.0 / 60.0;
+    settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
     test::LoopbackCluster cluster( 41u );
     NetTestUtil::addServerAndClient( cluster, settings );
     SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
@@ -939,20 +939,20 @@ SW_TEST_CASE( NetEndpointTest, NextDueTimeTakesEarliestOfRetryTimeoutAndSendInte
     NetEndpointSlot& slot = table.get( 0 );
 
     slot._lastSendTime = -1.0; // 아직 보낸 적이 없다 — 바로
-    SW_EXPECT_EQUAL( 10.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, 5.0 ) );
+    SW_EXPECT_EQUAL( 10.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromSeconds( 5 ) ) );
     slot._connectStartTime = 10.0;
     slot._lastSendTime     = 10.1; // 재요청이 연결 제한보다 이르다
-    SW_EXPECT_NEAR( 10.3, NetEndpoint::computeNextDueTime( 10.1, slot, settings, 5.0 ), 1.0e-9 );
+    SW_EXPECT_NEAR( 10.3, NetEndpoint::computeNextDueTime( 10.1, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 );
     slot._connectStartTime = 5.2; // 연결 제한이 재요청보다 이르다
-    SW_EXPECT_NEAR( 10.2, NetEndpoint::computeNextDueTime( 10.1, slot, settings, 5.0 ), 1.0e-9 );
+    SW_EXPECT_NEAR( 10.2, NetEndpoint::computeNextDueTime( 10.1, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 );
 
     slot._state           = NetConnectionState::Connected;
     slot._lastSendTime    = 10.0;
     slot._lastReceiveTime = 10.0;
-    SW_EXPECT_NEAR( 10.25, NetEndpoint::computeNextDueTime( 10.0, slot, settings, 5.0 ), 1.0e-9 ); // 한가하면 유지(하트비트) 간격
-    SW_EXPECT_NEAR( 10.1, NetEndpoint::computeNextDueTime( 10.0, slot, settings, 0.1 ), 1.0e-9 );  // 타임아웃이 더 이르다
+    SW_EXPECT_NEAR( 10.25, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 );       // 한가하면 유지(하트비트) 간격
+    SW_EXPECT_NEAR( 10.1, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromMilliseconds( 100 ) ), 1.0e-9 ); // 타임아웃이 더 이르다
     SW_REQUIRE_TRUE( slot._connection->sendMessage( NetChannelKind::ReliableOrdered, NetTestUtil::makeMessage( 1 ).data(), 4 ) );
-    SW_EXPECT_NEAR( 10.0 + 1.0 / 30.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, 5.0 ), 1.0e-9 ); // 보낼 것 · 재전송이 있으면 보내기 간격
+    SW_EXPECT_NEAR( 10.0 + 1.0 / 30.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, Duration::fromSeconds( 5 ) ), 1.0e-9 ); // 보낼 것 · 재전송이 있으면 보내기 간격
 }
 
 SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
@@ -1009,12 +1009,13 @@ SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
 
 SW_TEST_CASE( NetEndpointTest, WaitSecondsRunToTheNextUpdateWithinTheCap )
 {
-    SW_EXPECT_NEAR( 0.05, NetEndpoint::computeWaitSeconds( 10.0, 10.05, 0.1 ), 1.0e-9 );
-    SW_EXPECT_EQUAL( 0.1, NetEndpoint::computeWaitSeconds( 10.0, 10.25, 0.1 ) );                                    // 상한
-    SW_EXPECT_EQUAL( 0.0, NetEndpoint::computeWaitSeconds( 10.0, 9.0, 0.1 ) );                                      // 지난 기한은 바로
-    SW_EXPECT_EQUAL( 0.0, NetEndpoint::computeWaitSeconds( 10.0, std::numeric_limits<float64>::lowest(), 0.1 ) );   // 막 앞당긴 기한
-    SW_EXPECT_EQUAL( 0.1, NetEndpoint::computeWaitSeconds( 10.0, std::numeric_limits<float64>::infinity(), 0.1 ) ); // 연결 없음
-    SW_EXPECT_EQUAL( 0.0, NetEndpoint::computeWaitSeconds( 10.0, 11.0, -1.0 ) );                                    // 틀린 상한은 0
+    const Duration cap = Duration::fromMilliseconds( 100 );
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 10.05, cap ) == Duration::fromMilliseconds( 50 ) );
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 10.25, cap ) == cap );                                               // 상한
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 9.0, cap ) == Duration::zero() );                                    // 지난 기한은 바로
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, std::numeric_limits<float64>::lowest(), cap ) == Duration::zero() ); // 막 앞당긴 기한
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, std::numeric_limits<float64>::infinity(), cap ) == cap );            // 연결 없음
+    SW_EXPECT_TRUE( NetEndpoint::computeWait( 10.0, 11.0, Duration::fromSeconds( -1 ) ) == Duration::zero() );           // 틀린 상한은 0
 }
 
 SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )
@@ -1177,7 +1178,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     }
     const test::RecordingTransport::Traffic closed = serverTransport.getTraffic( pClient->getLocalAddress() );
     SW_EXPECT_TRUE( closed._sentCount > 0 );
-    SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval ) + 1 );
+    SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval.toSeconds() ) + 1 );
     SW_EXPECT_TRUE( closed._sentBytes <= closed._receivedBytes );
     const vector<uint8> disconnectPacket = serverTransport.findLastSent( PacketKind::Disconnect );
     SW_REQUIRE_TRUE( disconnectPacket.empty() == false );

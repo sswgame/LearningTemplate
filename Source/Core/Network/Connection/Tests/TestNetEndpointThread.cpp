@@ -128,7 +128,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     constexpr int32   kSenderCount      = 4;
     constexpr int32   kMessagePerSender = 300;
     NetEndpointConfig settings;
-    settings._sendInterval = 1.0 / 120.0;
+    settings._sendInterval = Duration::fromSeconds( 1 ) / 120;
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 2, settings ) );
     for ( int32 index = 0; index < cluster.getClientCount(); ++index )
@@ -230,7 +230,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
     constexpr int32   kChurnRound  = 6;
     NetEndpointConfig settings;
     settings._maxConnections = kClientCount; // 붙잡힌 슬롯을 놓아야 다시 붙는다 — 놓기 길도 경쟁에 든다
-    settings._sendInterval   = 1.0 / 120.0;
+    settings._sendInterval   = Duration::fromSeconds( 1 ) / 120;
     settings._debugHold      = NetDebugHold::Off;
     test::LoopbackCluster cluster( 5u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, kClientCount, settings ) );
@@ -309,7 +309,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectAsyncReportsEveryFailure )
 {
     NetEndpointConfig settings;
     settings._maxConnections = 1;
-    settings._connectTimeout = 0.3;
+    settings._connectTimeout = Duration::fromMilliseconds( 300 );
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 4, settings ) );
 
@@ -345,7 +345,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
 {
     // 타임아웃 0.5 초 — 게임 스레드가 1 초 멈춰도(로딩 · 긴 프레임) 네트워크 스레드가 유지 패킷을 주고받아 끊기지 않는다.
     NetEndpointConfig settings;
-    settings._timeoutSeconds = 0.5;
+    settings._timeout = Duration::fromMilliseconds( 500 );
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
@@ -367,7 +367,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, stats ) );
     // 확인이 게임 프레임을 기다리지 않는다 — 기다렸다면 왕복 시간이 멈춘 길이(1 초)에 닿는다. 상한은 절대 지연이 아니라 멈춤과 가르는 선이라
     // 부하 아래의 루프백 지연(수십 ms)에 넉넉하게 연결 타임아웃(0.5 초)으로 둔다.
-    SW_EXPECT_TRUE( stats._rtt > 0.0f && stats._rtt < static_cast<float32>( settings._timeoutSeconds ) );
+    SW_EXPECT_TRUE( stats._rtt > 0.0f && stats._rtt < static_cast<float32>( settings._timeout.toSeconds() ) );
     int32          received     = 0;
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
@@ -441,7 +441,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
 SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
 {
     NetEndpointConfig settings;
-    settings._sendInterval = 1.0 / 240.0; // 스레드가 2 ms 마다 돈다 — 조각 107 개가 0.5 초 안팎
+    settings._sendInterval = Duration::fromSeconds( 1 ) / 240; // 스레드가 2 ms 마다 돈다 — 조각 107 개가 0.5 초 안팎
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     NetEndpoint& client = cluster.getClient( 0 );

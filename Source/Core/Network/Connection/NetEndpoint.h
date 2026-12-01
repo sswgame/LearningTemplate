@@ -61,7 +61,7 @@
  *          인증기 없는 암호화(일회용 키라 중간자 공격은 막지 못한다)는 개발 빌드에서만 허용한다. Shipping 서버는 인증기 없이 암호화로 `listen` 할 수 없다.
  *
  *          디버거 대기(`NetEndpointConfig::_debugHold`, 개발 빌드만): 디버거가 붙은 엔드포인트는 데이터 패킷마다 1비트로 이 사실을 알린다.
- *          상대는 그 연결의 타임아웃을 `_debugHoldTimeoutSeconds` 로 늘리므로, 한쪽이 중단점에 멈춰도 다른 쪽이 연결을 끊지 않는다.
+ *          상대는 그 연결의 타임아웃을 `_debugHoldTimeout` 로 늘리므로, 한쪽이 중단점에 멈춰도 다른 쪽이 연결을 끊지 않는다.
  *          멈췄던 쪽은 `update` 사이의 빈 시간만큼 연결 시계를 앞으로 민다.
  *          Shipping 은 이 비트를 보내지도 믿지도 않는다. 비트를 켠 클라이언트가 슬롯을 계속 붙잡는 일을 막기 위해서다.
  */
@@ -145,7 +145,7 @@ namespace sw
     /**
      * @brief 이 엔드포인트가 중단점에 멈출 수 있다고 상대에게 알릴 시점을 정합니다.
      * @details 개발 빌드에서만 동작한다. Shipping 은 알리지 않고 상대의 알림도 무시한다(엔드포인트 보안 정책 `NetEndpointSecurityPolicy` — 개발 구성만 느슨한 값을 등록한다).
-     *          알리는 쪽은 데이터 패킷마다 1비트를 켠다. 받는 쪽은 그 연결의 타임아웃을 `NetEndpointConfig::_debugHoldTimeoutSeconds` 로 늘린다.
+     *          알리는 쪽은 데이터 패킷마다 1비트를 켠다. 받는 쪽은 그 연결의 타임아웃을 `NetEndpointConfig::_debugHoldTimeout` 로 늘린다.
      *          알리는 쪽 자신은 `update` 사이가 크게 벌어지면(프로세스가 멈췄다고 보고) 그만큼 시계가 멈춘 것으로 간주한다(가상 시계).
      */
     enum class NetDebugHold : uint8
@@ -158,21 +158,21 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 엔드포인트 설정입니다. 시간은 초입니다. */
+    /** @brief 엔드포인트 설정입니다. */
     struct NetEndpointConfig
     {
-        uint32  _gameID{ NetProtocol::kDefaultGameID }; ///< 게임마다 다르게 정한다. 다르면 연결을 Rejected 로 거절한다.
-        uint32  _wireVersion{ 0 };                      ///< 게임과 키트 계층의 버전(`NetWireVersion::combine`). 다르면 VersionMismatch 가 된다. Core 버전은 자동으로 섞인다.
-        uint64  _saltSeed{ 0 };                         ///< 챌린지 값의 시드. 0이면 운영체제 난수를 쓴다(위조 연결을 막는다). 테스트에서는 고정해도 된다.
-        float64 _timeoutSeconds{ 5.0 };
-        float64 _connectTimeout{ 5.0 };
-        float64 _connectRetryInterval{ 0.2 };
-        float64 _sendInterval{ 1.0 / 30.0 };                                         ///< 연결마다 패킷을 보내는 최소 간격.
-        float64 _keepAliveInterval{ 0.25 };                                          ///< 보낼 것(메시지, 재전송, 확인)이 없으면 이 간격으로만 보낸다(연결 유지와 RTT 측정).
-        float64 _debugHoldTimeoutSeconds{ 600.0 };                                   ///< 상대가 디버거 대기를 알린 연결의 타임아웃(개발 빌드만). 중단점에 오래 멈춰도 끊지 않는다.
-        float64 _maxUnreliableAgeSeconds{ NetConnection::kDefaultMaxUnreliableAge }; ///< 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간. 넘으면 버린다(0 = 상한 없음).
-        int32   _maxConnections{ 16 };
-        int32   _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
+        uint32   _gameID{ NetProtocol::kDefaultGameID }; ///< 게임마다 다르게 정한다. 다르면 연결을 Rejected 로 거절한다.
+        uint32   _wireVersion{ 0 };                      ///< 게임과 키트 계층의 버전(`NetWireVersion::combine`). 다르면 VersionMismatch 가 된다. Core 버전은 자동으로 섞인다.
+        uint64   _saltSeed{ 0 };                         ///< 챌린지 값의 시드. 0이면 운영체제 난수를 쓴다(위조 연결을 막는다). 테스트에서는 고정해도 된다.
+        Duration _timeout{ Duration::fromSeconds( 5 ) };
+        Duration _connectTimeout{ Duration::fromSeconds( 5 ) };
+        Duration _connectRetryInterval{ Duration::fromMilliseconds( 200 ) };
+        Duration _sendInterval{ Duration::fromSeconds( 1 ) / 30 };                                      ///< 연결마다 패킷을 보내는 최소 간격.
+        Duration _keepAliveInterval{ Duration::fromMilliseconds( 250 ) };                               ///< 보낼 것(메시지, 재전송, 확인)이 없으면 이 간격으로만 보낸다(연결 유지와 RTT 측정).
+        Duration _debugHoldTimeout{ Duration::fromSeconds( 600 ) };                                     ///< 상대가 디버거 대기를 알린 연결의 타임아웃(개발 빌드만). 중단점에 오래 멈춰도 끊지 않는다.
+        Duration _maxUnreliableAge{ Duration::fromSeconds( NetConnection::kDefaultMaxUnreliableAge ) }; ///< 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간. 넘으면 버린다(0 = 상한 없음).
+        int32    _maxConnections{ 16 };
+        int32    _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
         /**
          * @brief 송신 속도 조절(AIMD, `NetSendThrottle`)의 계수입니다. 비어 있으면 상한 고정 버킷입니다.
          * @details 게임 세션(`GameNetSessionSubsystem::initialize`)은 엔진 설정 `_netSendThrottle` 로 늘 채운다(틀리면 엔진 설정 읽기가 기동을 멈춘다).
@@ -462,11 +462,11 @@ namespace sw
         void update( float64 nowSeconds ) SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 받을 데이터그램이 생기거나, 다음 갱신 시각(`getNextUpdateTime` — 재전송 · 타임아웃 · 유지)이 되거나, 다른 스레드가 보낼 것을 넣거나(`wake`),
-         *        @p maxWaitSeconds 가 지날 때까지 잠듭니다. `update` 를 도는 스레드가 부릅니다(@p nowSeconds 는 `update` 와 같은 시계).
+         *        @p maxWait 가 지날 때까지 잠듭니다. `update` 를 도는 스레드가 부릅니다(@p nowSeconds 는 `update` 와 같은 시계).
          * @details 기다리는 동안만 보내기 · 연결이 전송을 깨운다 — 게임 스레드가 직접 `update` 하는 엔드포인트는 깨우기 시스템 호출을 내지 않는다.
          *          자는 시간을 정하는 것과 "기다리는 중" 표시를 한 잠금 안에서 해서, 그 사이에 넣은 메시지의 깨움을 잃지 않는다.
          */
-        bool waitForReceive( float64 nowSeconds, float64 maxWaitSeconds ) SW_EXCLUDES_LOCK( _mutex );
+        bool waitForReceive( float64 nowSeconds, Duration maxWait ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief `waitForReceive` 에서 자는 스레드를 깨웁니다(`NetEndpointThread::stop`). */
         void wake() SW_EXCLUDES_LOCK( _mutex );
         /** @brief 다음에 `update` 를 불러야 하는 시각입니다 — 살아 있는 연결의 가장 이른 기한. 연결이 없으면 양의 무한대이고, 아직 `update` 를 돈 적이 없으면 음의 무한대입니다. */
@@ -539,11 +539,11 @@ namespace sw
          * @brief 막 다녀간 살아 있는 슬롯을 다시 볼 시각입니다 — 타임아웃 · 연결 재요청 · 보낼 간격 중 이른 것. 시계 · 잠금이 없는 순수 함수다.
          * @details 한가하면 유지 간격, 보낼 것 · 확인을 기다리는 신뢰 메시지(재전송)가 있으면 보내기 간격이다. 받은 패킷 · 넣은 메시지는 `NetSlotTable::markDue` 로
          *          앞당기므로, 그 밖의 길로 보낼 것이 생겨도 늦는 것은 유지 간격까지다.
-         * @param timeoutSeconds 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
+         * @param timeout 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
          */
-        static float64 computeNextDueTime( float64 nowSeconds, const NetEndpointSlot& slot, const NetEndpointConfig& settings, float64 timeoutSeconds );
-        /** @brief 지금 @p nowSeconds 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWaitSeconds 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
-        static float64 computeWaitSeconds( float64 nowSeconds, float64 nextUpdateTime, float64 maxWaitSeconds );
+        static float64 computeNextDueTime( float64 nowSeconds, const NetEndpointSlot& slot, const NetEndpointConfig& settings, Duration timeout );
+        /** @brief 지금 @p nowSeconds 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWait 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
+        static Duration computeWait( float64 nowSeconds, float64 nextUpdateTime, Duration maxWait );
         /**
          * @brief 받은 패킷의 연결 값 @p token 을 슬롯 @p pSlot 과 견줘 받을지 정합니다. 평문 길(`handlePayloadPacket`)과 봉인 길(`queueSealedPacket`)이 함께 쓰는 판정이다.
          * @details 운영은 봉인 길, 시나리오 테스트는 평문 길을 타므로 판정을 길마다 따로 두면 한쪽만 고쳐져도 테스트가 잡지 못한다.
@@ -796,11 +796,11 @@ namespace sw
         void refillSendCredit( float64 nowSeconds, NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 디버거 대기를 알릴지 다시 정합니다(디버거는 1초마다 확인). 알리는 중에 `update` 사이가 벌어졌으면 그 시간만큼 연결 시계를 앞으로 밀습니다(가상 시계). */
         void updateDebugHold( float64 nowSeconds ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 이 연결의 타임아웃을 반환합니다. 상대가 디버거 대기를 알렸다면(개발 빌드) `_debugHoldTimeoutSeconds` 와 기본값 중 큰 쪽입니다. */
-        float64 computeTimeoutSeconds( const NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
-        void    closeSlot( int32 slotIndex, NetDisconnectReason reason, bool bNotifyRemote ) SW_REQUIRES_LOCK( _mutex );
-        bool    startConnect( const NetConnectDesc& desc ) SW_REQUIRES_LOCK( _mutex );
-        void    pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이 연결의 타임아웃을 반환합니다. 상대가 디버거 대기를 알렸다면(개발 빌드) `_debugHoldTimeout` 와 기본값 중 큰 쪽입니다. */
+        Duration computeTimeout( const NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
+        void     closeSlot( int32 slotIndex, NetDisconnectReason reason, bool bNotifyRemote ) SW_REQUIRES_LOCK( _mutex );
+        bool     startConnect( const NetConnectDesc& desc ) SW_REQUIRES_LOCK( _mutex );
+        void     pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 게임 스레드가 꺼낸 Disconnected 사건의 슬롯을 다시 줄 수 있게 합니다(`NetEndpointSlot::_bReleasePending`). */
         void releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent ) SW_REQUIRES_LOCK( _mutex );
         void finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );

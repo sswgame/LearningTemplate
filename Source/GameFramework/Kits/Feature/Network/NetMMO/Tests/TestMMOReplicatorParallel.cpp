@@ -46,7 +46,7 @@ namespace
         static vector<uint64> runMMO( TaskSubsystem* pTaskManager )
         {
             NetEndpointConfig settings;
-            settings._sendInterval = 1.0 / 20.0;
+            settings._sendInterval = Duration::fromMilliseconds( 50 );
             test::LoopbackCluster cluster( 21u );
             connectEndpointCluster( cluster, settings );
 

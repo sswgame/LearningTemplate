@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -404,9 +405,9 @@ namespace sw
         _pInner->update( time );
     }
 
-    bool NetEmulationTransport::waitForReceive( float64 timeoutSeconds )
+    bool NetEmulationTransport::waitForReceive( Duration timeout )
     {
-        float64 waitSeconds = timeoutSeconds;
+        float64 waitSeconds = timeout.toSeconds(); // 흉내 시계(`update` 의 시각)가 실수 초다
         {
             ScopedLock<mutex> lock{ _mutex };
             // 엔드포인트 스레드는 자기 기한까지만 잔다 — 늦춘 패킷의 때를 넘겨 자면 흉내 낸 지연에 잠든 시간이 더해진다. 시각은 마지막 `update` 기준이다.
@@ -419,7 +420,7 @@ namespace sw
                 waitSeconds = MathUtil::min( waitSeconds, incoming._deliverTime - _time );
             }
         }
-        return _pInner != nullptr && _pInner->waitForReceive( MathUtil::max( 0.0, waitSeconds ) );
+        return _pInner != nullptr && _pInner->waitForReceive( Duration::fromSeconds( MathUtil::max( 0.0, waitSeconds ) ) );
     }
 
     void NetEmulationTransport::wake()
