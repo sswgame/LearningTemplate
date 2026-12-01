@@ -295,12 +295,12 @@ namespace sw
         }
         else
         {
-            const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
-            if ( comparison.has_value() == false )
+            const string* pIsOneOf = step.findAttribute( "isOneOf" );
+            if ( pIsOneOf != nullptr )
             {
                 // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
                 bOk = false;
-                for ( const string_view choice : StringUtil::split( *pIsOneOf, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( const string_view choice : StringUtil::split( *pIsOneOf, ",", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     bOk = bOk || string_view{ valueText } == choice;
                 }
@@ -310,7 +310,7 @@ namespace sw
             }
             else
             {
-                const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, Internal::kWatchNearTolerance );
+                const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
                 if ( comparison.has_value() == false )
                 {
                     outMessage = AutomationStep::describeReason( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
