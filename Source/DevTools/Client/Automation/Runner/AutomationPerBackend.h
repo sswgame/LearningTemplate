@@ -8,7 +8,7 @@
  *          부모가 그 보고의 `records[]`(`<Record>`)를 시나리오마다 백엔드 사이에 견주고(`findRecordMismatches`), 하나라도 다르면 실행이 실패(10)다. 언리얼 자동화의 결정성 대조 자리다.
  *          자식 창은 2 열 바둑판으로 놓아(`-WinTile` · `-WinTileColumns`, 칸 간격은 자식 창이 제 틀 두께로 정한다, 넘겨받은 인자에 `-WinX` · `-WinTile` 이 있으면 두지 않는다) 백엔드마다 화면이 겹치지 않고 한 번에 보인다.
  *          자식마다 실행 뿌리(`<이 실행 뿌리>/<백엔드>`, `ProcessRoots::_run`, 환경 `SW_RUN_ROOT`)를 비워 준다. 자식의 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본)가 모두 그 아래다.
- *          자식은 로그가 정지 시한(`AutomationTimeLimits::kProcessStallSeconds`) 넘게 자라지 않거나 프로세스 시한(`kProcessKillSeconds` × 체인의 단계 수)을 넘기면 죽이고 시간 초과(12)로 센다.
+ *          자식은 로그가 정지 시한(`AutomationTimeLimits::kProcessStall`) 넘게 자라지 않거나 프로세스 시한(`kProcessKillSeconds` × 체인의 단계 수)을 넘기면 죽이고 시간 초과(12)로 센다.
  *          종료 코드: 하나라도 실패면 표 순서로 첫 실패 백엔드의 코드, 아니면 하나라도 통과면 0, 모두 건너뜀이면 13. 이 기계에서 못 도는 백엔드(77)는 건너뜀으로 센다.
  */
 #pragma once

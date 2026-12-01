@@ -26,6 +26,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -284,7 +285,7 @@ namespace sw::test
      *          자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다(`Saved/Logs` 에 쌓지 않는다). 자식 App 기동만 Debug 에서 몇 초다 — 부르는 케이스의 `._timeoutSeconds` 를
      *          자식 시한보다 넉넉히 준다. 등록되지 않은 역할 이름 · 띄우지 못한 자식은 실패로 적는다.
      */
-    SW_API ChildRunResult runChildRole( string_view roleName, string_view argument, float32 timeoutSeconds );
+    SW_API ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout );
     /**
      * @brief 자식 역할로 띄워진 이 프로세스가 받은 `--test-child-arg` 의 값입니다(없으면 빈 글).
      * @details 자식 역할 케이스 밖에서 부르면 실패다(평소 실행에서 빈 값으로 이어 가지 않는다).

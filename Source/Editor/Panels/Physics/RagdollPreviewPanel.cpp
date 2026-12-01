@@ -320,7 +320,7 @@ namespace sw::editor
         ScenePreviewPolicy policy = EditorPreviewPanel::getPreviewPolicy();
         policy._bPhysics          = true;
         policy._bPlay             = true; // 래그돌 · 강체의 onBeginPlay 가 돌아야 바디가 선다
-        policy._fixedStepOverride = RagdollPreviewPanelInternal::kFixedStepSeconds;
+        policy._fixedStepOverride = Duration::fromSeconds( RagdollPreviewPanelInternal::kFixedStepSeconds );
         return policy;
     }
 

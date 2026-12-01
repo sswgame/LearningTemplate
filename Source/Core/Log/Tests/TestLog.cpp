@@ -836,7 +836,7 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 namespace
 {
     /** @brief 자식 하나의 시한(초) — 기동 몇 초에 교착 판정 몫을 더한다. */
-    constexpr float32 kLogChildTimeoutSeconds = 120.0f;
+    constexpr sw::Duration kLogChildTimeout = sw::Duration::fromSeconds( 120 );
 
     /**
      * @class BlockedFolderLogOutput
@@ -914,7 +914,7 @@ namespace
     /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
     sw::test::ChildRunResult runDeadlockScenario( const utf8* pScenario )
     {
-        return sw::test::runChildRole( "LogTest.DeadlockChildRunsAScenario", pScenario, kLogChildTimeoutSeconds );
+        return sw::test::runChildRole( "LogTest.DeadlockChildRunsAScenario", pScenario, kLogChildTimeout );
     }
 } // namespace
 
@@ -1046,7 +1046,7 @@ SW_TEST_CHILD_ROLE( LogTest, ConsoleChildWritesAMarker )
  */
 SW_TEST_CASE( LogTest, ConsoleLogOutputReachesStandardOutput, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.ConsoleChildWritesAMarker", {}, kLogChildTimeoutSeconds );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.ConsoleChildWritesAMarker", {}, kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_CONSOLE_LOG_PROBE warning line" ), child.getOutputTail() );
 }
@@ -1084,7 +1084,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
  */
 SW_TEST_CASE( LogTest, LineWithoutABackendReachesStandardError, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "nobackend", kLogChildTimeoutSeconds );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "nobackend", kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_NOBACKEND_PROBE error line" ), child.getOutputTail() );
 }
@@ -1095,7 +1095,7 @@ SW_TEST_CASE( LogTest, LineWithoutABackendReachesStandardError, ._tags = "slow",
  */
 SW_TEST_CASE( LogTest, FailedLogAssertWritesStandardErrorBeforeStopping, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "assert", kLogChildTimeoutSeconds );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "assert", kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "[SW_LOG_ASSERT] bLogAssertProbeHolds" ), child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_ASSERT_PROBE message" ), child.getOutputTail() );
@@ -1124,7 +1124,7 @@ SW_TEST_CHILD_ROLE( LogTest, ListenerWithoutABackendChild )
  */
 SW_TEST_CASE( LogTest, RegisteringAListenerWithoutABackendIsReported, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.ListenerWithoutABackendChild", {}, kLogChildTimeoutSeconds );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.ListenerWithoutABackendChild", {}, kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "needs a global log backend" ), child.getOutputTail() );
 }

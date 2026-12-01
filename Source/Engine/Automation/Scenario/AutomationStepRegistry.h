@@ -6,6 +6,7 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/DevSourcePath.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -49,7 +50,7 @@ namespace sw
     {
         AutomationStepPrepareFunction _pPrepare{ nullptr };
         AutomationStepHoldFunction    _pHold{ nullptr };
-        float32                       _wallSeconds{ 0.0f };
+        Duration                      _wallBudget{};
         bool                          _bBeforeInput{ false };
         bool                          _bUsesDesktop{ false };
 
@@ -81,11 +82,11 @@ namespace sw
             options._bUsesDesktop         = true;
             return options;
         }
-        /** @brief 단계 하나가 시나리오 벽시계 상한에 @p wallSeconds 초를 더합니다(`AutomationStepRegistration::_wallSeconds`). */
-        [[nodiscard]] constexpr AutomationStepOptions withWallBudget( float32 wallSeconds ) const
+        /** @brief 단계 하나가 시나리오 벽시계 상한에 @p wallBudget 을 더합니다(`AutomationStepRegistration::_wallBudget`). */
+        [[nodiscard]] constexpr AutomationStepOptions withWallBudget( Duration wallBudget ) const
         {
             AutomationStepOptions options = *this;
-            options._wallSeconds          = wallSeconds;
+            options._wallBudget           = wallBudget;
             return options;
         }
     };
@@ -109,10 +110,10 @@ namespace sw
          */
         bool _bUsesDesktop{ false };
         /**
-         * @brief 이 단계 하나가 시나리오의 벽시계 상한에 더하는 초입니다(`AutomationStepOptions::withWallBudget`). 0 이면 더하지 않는다.
-         * @details 단계 하나가 몇 초씩 드는 종류(백엔드 교체)가 쓴다 — 상한이 그 수에 맞게 는다(`AutomationRunner::computeWallLimitSeconds`).
+         * @brief 이 단계 하나가 시나리오의 벽시계 상한에 더하는 시간입니다(`AutomationStepOptions::withWallBudget`). 0 이면 더하지 않는다.
+         * @details 단계 하나가 몇 초씩 드는 종류(백엔드 교체)가 쓴다. 상한이 그 수에 맞게 는다(`AutomationRunner::computeWallLimitSeconds`).
          */
-        float32 _wallSeconds{ 0.0f };
+        Duration _wallBudget{};
         /**
          * @brief 단계 구현이 렌더 결과(GPU 판독 · 그린 화면 · 창 캡처 · 뷰포트 고르기)를 읽으면 `Render` 입니다. 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`).
          * @details 앞의 `<WaitUntil>` 은 그리지 않는 프레임으로 기다리지 않는다(`AutomationRunner::canWaitWithoutDrawing`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
@@ -123,7 +124,7 @@ namespace sw
         [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepOptions& options,
                                                               AutomationReadSource source )
         {
-            return AutomationStepRegistration{ pKind, pRun, pValidate, options._pPrepare, options._pHold, options._bBeforeInput, options._bUsesDesktop, options._wallSeconds, source };
+            return AutomationStepRegistration{ pKind, pRun, pValidate, options._pPrepare, options._pHold, options._bBeforeInput, options._bUsesDesktop, options._wallBudget, source };
         }
 
         /**

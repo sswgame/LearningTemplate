@@ -763,7 +763,7 @@ namespace sw
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration != nullptr )
-                limitSeconds += pRegistration->_wallSeconds;
+                limitSeconds += static_cast<float32>( pRegistration->_wallBudget.toSeconds() );
             // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWallSeconds="30">`)가 더하던 몫이다.
             // 종류 이름을 보는 자리는 여기 하나다(등록의 고정 몫 `withWallBudget` 이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다).
             // 속성 글은 열거로 읽어 견준다(글로 견주면 철자가 `Render` 와 다른 비교 하나가 정착 몫을 빠뜨렸다). 기본값은 인자 구조체의 것 하나다.

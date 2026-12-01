@@ -29,7 +29,7 @@ namespace sw
     class SW_API ScopedProgressReport
     {
     public:
-        /** @brief 줄 간격입니다. 자동화 정지 시한(`AutomationTimeLimits::kProcessStallSeconds`)보다 짧아야 한다(그쪽 static_assert). */
+        /** @brief 줄 간격입니다. 자동화 정지 시한(`AutomationTimeLimits::kProcessStall`)보다 짧아야 한다(그쪽 static_assert). */
         static constexpr Duration kInterval = Duration::fromSeconds( 30 );
 
         /** @brief @p what(로그에 그대로 찍는 일의 이름)을 감싸 보고 스레드를 띄웁니다. */

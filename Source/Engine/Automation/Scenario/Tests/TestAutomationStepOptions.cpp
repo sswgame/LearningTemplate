@@ -31,16 +31,16 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
     SW_EXPECT_TRUE( plain._pHold == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
     SW_EXPECT_FALSE( plain._bUsesDesktop );
-    SW_EXPECT_NEAR( 0.0f, plain._wallSeconds, 0.0f );
+    SW_EXPECT_TRUE( plain._wallBudget == Duration::zero() );
     SW_EXPECT_TRUE( plain._source == AutomationReadSource::Simulation );
 
-    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepOptions{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( 7.0f ),
+    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepOptions{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
                                                                               AutomationReadSource::Render );
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
     SW_EXPECT_TRUE( full._pHold == &Util::hold );
     SW_EXPECT_TRUE( full._bBeforeInput );
     SW_EXPECT_TRUE( full._bUsesDesktop );
-    SW_EXPECT_NEAR( 7.0f, full._wallSeconds, 0.0f );
+    SW_EXPECT_TRUE( full._wallBudget == Duration::fromSeconds( 7 ) );
     SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
     const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepOptions{}.withHold( &Util::hold ), AutomationReadSource::Simulation );

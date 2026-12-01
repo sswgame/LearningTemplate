@@ -218,9 +218,9 @@ namespace sw
          * @brief 이 씬의 고정 스텝(초)을 엔진 설정 대신 @p seconds 로 둡니다. 0 이면 엔진 설정으로 돌아갑니다. 다음 스텝 전에 누적기를 다시 맞춥니다.
          * @details 미리보기 씬 정책(`ScenePreviewPolicy::_fixedStepOverride`)이 부른다. 서브스텝 수 · 프레임당 상한은 그대로 설정 표의 것이다. 음수는 거절하고 오류를 알린다.
          */
-        void setFixedStepOverride( float32 seconds );
+        void setFixedStepOverride( Duration step );
         /** @brief 덮어쓴 고정 스텝(초)입니다. 0 이면 엔진 설정을 씁니다. */
-        float32 getFixedStepOverride() const { return _fixedStepOverride; }
+        Duration getFixedStepOverride() const { return _fixedStepOverride; }
         /** @brief 고정 스텝 누적기입니다. 스텝 크기 · 프레임당 상한은 설정 표에서 옵니다. */
         const FixedStepTimer& getStepTimer() const { return _stepTimer; }
         /** @brief 마지막 프레임의 보간 비(0..1)입니다. */
@@ -440,7 +440,7 @@ namespace sw
         unique_ptr<FloorTracking>                               _pFloor;             ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
         uint32                                                  _openReadScopeCount; ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
         DebrisBudget                                            _debrisBudget;
-        float32                                                 _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
+        Duration                                                _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
         uint8                                                   _bConfigured         : 1;
         uint8                                                   _bFrameEventsPending : 1;   ///< 마지막 `step` 의 이벤트를 아직 나눠 주지 않았다(`deliverFrameEvents`)
         uint8                                                   _bStreamingHolds     : 1;   ///< 스트리밍하는 씬이라 바닥을 묻는 중이다(`updateStreamingHolds` — 스트리밍이 끝나면 한 번 모두 푼다)

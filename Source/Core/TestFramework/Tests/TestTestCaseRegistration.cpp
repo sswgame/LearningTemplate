@@ -81,7 +81,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRolesStayOutOfTheCaseList )
  */
 SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "marker42", 120.0f );
+    const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "marker42", Duration::fromSeconds( 120 ) );
     SW_EXPECT_FALSE( child._bTimedOut );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_EQUAL( 0, *child._exitCode );
@@ -94,7 +94,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._
 SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._tags = "slow", ._timeoutSeconds = 60.0f )
 {
     const Stopwatch            stopwatch;
-    const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "hang", 3.0f );
+    const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "hang", Duration::fromSeconds( 3 ) );
     SW_EXPECT_TRUE( child._bLaunched );
     SW_EXPECT_TRUE( child._bTimedOut );
     SW_REQUIRE_TRUE( child._exitCode.has_value() ); // 죽인 자식도 거둔다 — 종료 코드가 있다

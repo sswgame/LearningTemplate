@@ -184,7 +184,7 @@ namespace sw
         , _pFloor{ make_unique<FloorTracking>( manager ) }
         , _openReadScopeCount{ 0 }
         , _debrisBudget{}
-        , _fixedStepOverride{ 0.0f }
+        , _fixedStepOverride{}
         , _bConfigured{ SW_FALSE }
         , _bFrameEventsPending{ SW_FALSE }
         , _bStreamingHolds{ SW_FALSE }
@@ -433,21 +433,21 @@ namespace sw
         // 미리보기 씬 정책이 덮어쓰면 그 스텝이다(`setFixedStepOverride`).
         const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
         const uint32        subStepCount = pSettings->_subStepCount;
-        const float32       fixedStep    = _fixedStepOverride > 0.0f ? _fixedStepOverride : engineConfig._fixedDeltaTime;
+        const float32       fixedStep    = _fixedStepOverride > Duration::zero() ? static_cast<float32>( _fixedStepOverride.toSeconds() ) : engineConfig._fixedDeltaTime;
         // 쌓인 시간은 그대로 두고 스텝과 프레임당 상한(스텝 수 × 스텝 길이)만 바꾼다.
         _stepTimer._step         = fixedStep / static_cast<float32>( subStepCount );
         _stepTimer._maxFrameTime = _stepTimer._step * static_cast<float32>( engineConfig._maxFixedStepPerFrame * subStepCount );
         _bConfigured             = SW_TRUE;
     }
 
-    void ScenePhysicsSubsystem::setFixedStepOverride( float32 seconds )
+    void ScenePhysicsSubsystem::setFixedStepOverride( Duration step )
     {
-        if ( seconds < 0.0f )
+        if ( step < Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.FixedStepOverrideNegative", "Fixed step override %# is negative - the scene keeps its step", seconds );
+            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.FixedStepOverrideNegative", "Fixed step override %# is negative - the scene keeps its step", step.toSeconds() );
             return;
         }
-        _fixedStepOverride = seconds;
+        _fixedStepOverride = step;
         _bConfigured       = SW_FALSE; // 다음 스텝 전에 누적기를 이 스텝으로 다시 맞춘다
     }
 

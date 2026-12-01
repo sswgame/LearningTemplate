@@ -490,7 +490,7 @@ namespace sw::test
             /** @brief 이 실행 파일을 @p listArgument 로 자식으로 띄워 끝까지 기다립니다. 시한을 넘기면 죽이고 `_bTimedOut` 이다. 띄우지 못하면 실패로 적는다(케이스 안에서만 부른다). */
             /** @brief 자식이 여는 모듈 인자입니다 — 그 케이스가 등록된 이미지의 이름(`_pFile` 은 그 이미지의 글자다). 자식은 그 모듈과 의존만 연다(`--test-child-module`). */
             [[nodiscard]] static string makeChildModuleArgument( const TestCaseRegistration& testCase );
-            static void                 launchSelf( vector<string> listArgument, float32 timeoutSeconds, ChildRunResult& outResult );
+            static void                 launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult );
             /** @brief 격리 케이스(`._bIsolated`) 하나를 자식에서 돌리고 결과를 지금 케이스에 적습니다. 자식이 0 이 아닌 종료 코드면 출력 꼬리와 함께 실패다. */
             static void runIsolated( const TestCaseRegistration& testCase, float32 timeoutSeconds );
         };
@@ -716,7 +716,7 @@ namespace sw::test
         return _output.substr( start );
     }
 
-    ChildRunResult runChildRole( string_view roleName, string_view argument, float32 timeoutSeconds )
+    ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout )
     {
         ChildRunResult              result;
         const TestCaseRegistration* pRole = nullptr;
@@ -750,7 +750,7 @@ namespace sw::test
             childArgument.appendFormat( "-test-child-arg=%#", argument );
             listArgument.push_back( string( childArgument.view() ) );
         }
-        TestRunnerInternal::launchSelf( std::move( listArgument ), timeoutSeconds, result );
+        TestRunnerInternal::launchSelf( std::move( listArgument ), timeout, result );
         return result;
     }
 
@@ -761,7 +761,7 @@ namespace sw::test
         return string( argument.view() );
     }
 
-    void TestRunnerInternal::launchSelf( vector<string> listArgument, float32 timeoutSeconds, ChildRunResult& outResult )
+    void TestRunnerInternal::launchSelf( vector<string> listArgument, Duration timeout, ChildRunResult& outResult )
     {
         ChildRunResult&      result  = outResult;
         const ProcessCommand command = ProcessCommand::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
@@ -778,7 +778,7 @@ namespace sw::test
         }
         // 출력을 읽는 이 스레드는 자식이 말없이 멈추면 깨지 않는다 — 감시 스레드가 시한에 죽인다(`terminate` 는 다른 스레드가 읽는 중에도 안전한 계약).
         atomic<bool>   bTimedOut{ false };
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( static_cast<float64>( timeoutSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         thread         watchThread( ThreadTestAccess::getKey(), [&process, &bTimedOut, deadline]( const StopToken& stopToken )
                 {
             while ( stopToken.isStopRequested() == false )
@@ -833,7 +833,7 @@ namespace sw::test
         else if ( recording == BaselineWriteMode::All )
             listArgument.push_back( "-update-snapshots" );
         ChildRunResult child;
-        launchSelf( std::move( listArgument ), timeoutSeconds, child );
+        launchSelf( std::move( listArgument ), Duration::fromSeconds( timeoutSeconds ), child );
         countAssertion();
         if ( child._bLaunched == false )
             return; // 띄우지 못한 까닭은 위에서 적었다

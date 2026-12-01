@@ -114,7 +114,7 @@ namespace
     };
 
     /** @brief 닫기를 빠뜨린 출처의 자식 시한(초) — Debug 의 자식 App 기동(몇 초)을 덮는다. */
-    constexpr float32 kOpenSourceChildTimeoutSeconds = 120.0f;
+    constexpr sw::Duration kOpenSourceChildTimeout = sw::Duration::fromSeconds( 120 );
 } // namespace
 
 struct DummyListener
@@ -897,7 +897,7 @@ SW_TEST_CHILD_ROLE( DelegateTest, OpenSourceChild )
  */
 SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeoutSeconds );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SubscriptionSource destroyed without closeSubscriptions" ), child.getOutputTail() );
 }

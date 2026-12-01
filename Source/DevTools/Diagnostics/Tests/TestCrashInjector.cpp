@@ -118,7 +118,7 @@ SW_TEST_CASE_EACH( CrashInjectionTest, EveryCrashKindLeavesAReport, kArrCrashCas
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
 
     const test::ChildRunResult child =
-        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( param._kind, folder.str() ), kCrashChildTimeoutSeconds );
+        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( param._kind, folder.str() ), Duration::fromSeconds( kCrashChildTimeoutSeconds ) );
     SW_REQUIRE_TRUE_MSG( child._bLaunched && child._bTimedOut == false, param._pName );
     StringBuilder<constant::buffer::kMax1024> message;
     message.appendFormat( "%# - last output:%#", param._pName, child.getOutputTail() );
@@ -146,7 +146,7 @@ SW_TEST_CASE( CrashInjectionTest, StuckReportStillEndsAndKeepsTheStackFile, ._ta
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
 
     const test::ChildRunResult child =
-        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionKind::StderrHeld, folder.str(), kStuckReportDeadlineSeconds ), kCrashChildTimeoutSeconds );
+        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionKind::StderrHeld, folder.str(), kStuckReportDeadlineSeconds ), Duration::fromSeconds( kCrashChildTimeoutSeconds ) );
     SW_REQUIRE_TRUE( child._bLaunched && child._bTimedOut == false );
     SW_EXPECT_TRUE( ( child._exitCode.has_value() && *child._exitCode != 0 ) );
     StringBuilder<constant::buffer::kMax1024> message;
@@ -166,7 +166,7 @@ SW_TEST_CASE( CrashInjectionTest, FailedAssertNamesItsExpressionBeforeStopping, 
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
 
     const test::ChildRunResult child =
-        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionKind::AssertFailure, folder.str() ), kCrashChildTimeoutSeconds );
+        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionKind::AssertFailure, folder.str() ), Duration::fromSeconds( kCrashChildTimeoutSeconds ) );
     SW_REQUIRE_TRUE( child._bLaunched && child._bTimedOut == false );
     SW_EXPECT_TRUE( ( child._exitCode.has_value() && *child._exitCode != 0 ) );
     const bool                                bNamesExpression = child._output.find( "[SW_ASSERT] bProbeHolds" ) != string::npos;
