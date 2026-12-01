@@ -51,11 +51,11 @@ namespace sw
     /** @brief 구매 입력입니다. */
     struct EconomyPurchaseInput
     {
-        string _offerID{};
-        string _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
-        uint64 _accountID{ 0 };
-        int64  _nowMs{ 0 };
-        int32  _count{ 1 };
+        string           _offerID{};
+        string           _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
+        uint64           _accountID{ 0 };
+        UnixMilliseconds _now{};
+        int32            _count{ 1 };
     };
 } // namespace sw
 
@@ -67,7 +67,7 @@ namespace sw
         ReceiptValidationResult      _receipt{};
         const IAccountExternalLinks* _pExternalLinks{ nullptr }; ///< 구매자를 외부 로그인으로 묶는 제공자가 있으면 필수다(서비스가 기동 때 확인한다)
         uint64                       _accountID{ 0 };
-        int64                        _nowMs{ 0 };
+        UnixMilliseconds             _now{};
         uint8                        _bAcceptSandbox{ SW_FALSE };
     };
 } // namespace sw
@@ -77,11 +77,11 @@ namespace sw
     /** @brief 청약철회 입력입니다. */
     struct EconomyWithdrawInput
     {
-        string _storeName{};
-        string _transactionID{};
-        uint64 _accountID{ 0 };
-        int64  _nowMs{ 0 };
-        int64  _windowMs{ 0 }; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
+        string           _storeName{};
+        string           _transactionID{};
+        uint64           _accountID{ 0 };
+        UnixMilliseconds _now{};
+        int64            _windowMs{ 0 }; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
     };
 } // namespace sw
 
@@ -129,7 +129,7 @@ namespace sw
          *          받은 계정이 탈퇴로 지워졌으면(`LedgerResult::AccountDeleted` — 잔액은 탈퇴 때 소각됐다) 회수하지 않고 상태만 바꾼다.
          */
         static EconomyServiceResult revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
-                                                  EconomyRefundRecoveryMode recovery, int64 nowMs, vector<EconomyBalanceChange>& outListChange );
+                                                  EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<EconomyBalanceChange>& outListChange );
         /**
          * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 회수한 양은 `_listWithdrawn` 입니다.
          * @details 사유는 "iap.withdraw" 이고 분개 키는 `withdraw.<스토어>` 범위의 거래 id 토큰이라 다시 와도 한 번만 적용된다. 실제 결제 환불은 스토어나 결제 대행이 회수한 양으로 한다.

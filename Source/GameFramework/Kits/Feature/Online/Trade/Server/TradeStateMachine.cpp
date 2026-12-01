@@ -32,16 +32,16 @@ namespace sw
         return TradeResult::Ok;
     }
 
-    void TradeStateMachine::close( TradeSnapshot& inoutTrade, TradeState state, TradeCloseReason reason, int64 nowMs )
+    void TradeStateMachine::close( TradeSnapshot& inoutTrade, TradeState state, TradeCloseReason reason, UnixMilliseconds now )
     {
         if ( inoutTrade.isClosed() )
             return;
         inoutTrade._state       = state;
         inoutTrade._closeReason = reason;
-        inoutTrade._updatedMs   = nowMs;
+        inoutTrade._updatedMs   = now.count();
     }
 
-    TradeServiceResult TradeStateMachine::apply( TradeSnapshot& inoutTrade, const TradeCommand& command, const ITradePolicy& policy, int64 nowMs )
+    TradeServiceResult TradeStateMachine::apply( TradeSnapshot& inoutTrade, const TradeCommand& command, const ITradePolicy& policy, UnixMilliseconds now )
     {
         const optional<int32> foundSide = inoutTrade.findSideIndex( command._actorID );
         if ( foundSide.has_value() == false )
@@ -54,7 +54,7 @@ namespace sw
 
         if ( command._kind == TradeCommandKind::Cancel )
         {
-            close( inoutTrade, TradeState::Cancelled, command._reason, nowMs );
+            close( inoutTrade, TradeState::Cancelled, command._reason, now );
             return TradeResult::Ok;
         }
         if ( inoutTrade._state == TradeState::Invited )
@@ -65,12 +65,12 @@ namespace sw
             if ( command._kind == TradeCommandKind::Accept )
             {
                 inoutTrade._state     = TradeState::Open;
-                inoutTrade._updatedMs = nowMs;
+                inoutTrade._updatedMs = now.count();
                 return TradeResult::Ok;
             }
             if ( command._kind == TradeCommandKind::Decline )
             {
-                close( inoutTrade, TradeState::Cancelled, TradeCloseReason::Declined, nowMs );
+                close( inoutTrade, TradeState::Cancelled, TradeCloseReason::Declined, now );
                 return TradeResult::Ok;
             }
             return TradeResult::WrongState;
@@ -91,13 +91,13 @@ namespace sw
                     side._bLocked    = SW_FALSE; // 바뀐 제시는 양쪽이 다시 봐야 한다
                     side._bConfirmed = SW_FALSE;
                 }
-                inoutTrade._updatedMs = nowMs;
+                inoutTrade._updatedMs = now.count();
                 return TradeResult::Ok;
             }
             case TradeCommandKind::Lock:
             {
                 own._bLocked          = SW_TRUE;
-                inoutTrade._updatedMs = nowMs;
+                inoutTrade._updatedMs = now.count();
                 return TradeResult::Ok;
             }
             case TradeCommandKind::Confirm:
@@ -108,7 +108,7 @@ namespace sw
                 if ( command._seenOwnRevision != own._offerRevision || command._seenPeerRevision != peer._offerRevision )
                     return TradeResult::StaleOffer;
                 own._bConfirmed       = SW_TRUE; // 이미 확정이면 그대로 Ok 이다. 멱등이며 재시도를 위한 것이다
-                inoutTrade._updatedMs = nowMs;
+                inoutTrade._updatedMs = now.count();
                 return TradeResult::Ok;
             }
             case TradeCommandKind::Accept:

@@ -40,28 +40,28 @@ namespace sw
                 TradeCompletion& completion = done._completion;
                 completion._operation       = input._operation;
                 completion._requestTag      = input._requestTag;
-                const int64     nowMs       = input._nowMs.count();
-                TradeStoreLogic logic{ connection, policy, pLedgerPolicy, serverID, settings };
+                const UnixMilliseconds now  = input._nowMs;
+                TradeStoreLogic        logic{ connection, policy, pLedgerPolicy, serverID, settings };
                 switch ( input._operation )
                 {
                     case TradeOperation::Invite:
                     {
-                        completion._result = logic.invite( input._fromID, input._toID, input._seed, nowMs, completion._snapshot );
+                        completion._result = logic.invite( input._fromID, input._toID, input._seed, now, completion._snapshot );
                         break;
                     }
                     case TradeOperation::Expire:
                     {
-                        completion._result = logic.closeIfIdle( input._tradeID, nowMs, completion._snapshot );
+                        completion._result = logic.closeIfIdle( input._tradeID, now, completion._snapshot );
                         break;
                     }
                     case TradeOperation::Leave:
                     {
-                        completion._result = logic.closeForAccount( input._fromID, input._command._reason, nowMs, completion._snapshot );
+                        completion._result = logic.closeForAccount( input._fromID, input._command._reason, now, completion._snapshot );
                         break;
                     }
                     case TradeOperation::Recover:
                     {
-                        completion._result = logic.recoverOwned( nowMs, done._listChanged );
+                        completion._result = logic.recoverOwned( now, done._listChanged );
                         break;
                     }
                     case TradeOperation::Respond:
@@ -70,7 +70,7 @@ namespace sw
                     case TradeOperation::Confirm:
                     case TradeOperation::Cancel:
                     {
-                        completion._result = logic.applyCommand( input._tradeID, input._command, nowMs, completion._snapshot, completion._ledger );
+                        completion._result = logic.applyCommand( input._tradeID, input._command, now, completion._snapshot, completion._ledger );
                         break;
                     }
                 }

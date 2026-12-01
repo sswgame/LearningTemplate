@@ -69,7 +69,7 @@ namespace
         input._offerID    = string( offerID );
         input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, idempotencyLow );
         input._accountID  = kBuyer;
-        input._nowMs      = kNowMs;
+        input._now        = UnixMilliseconds{ kNowMs };
         EconomyPurchaseReply reply;
         return EconomyStoreLogic::purchase( database, currencies, offers, input, reply );
     }

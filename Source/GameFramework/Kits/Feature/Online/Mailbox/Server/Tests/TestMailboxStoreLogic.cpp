@@ -15,10 +15,11 @@ using namespace sw;
 
 namespace
 {
-    constexpr uint64 kRecipient = 22;
-    constexpr uint64 kStranger  = 33;
-    constexpr int64  kNowMs     = 1700000000000ll;
-    constexpr int64  kClaimedMs = 1000000; ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
+    constexpr uint64           kRecipient = 22;
+    constexpr uint64           kStranger  = 33;
+    constexpr int64            kNowMs     = 1700000000000ll;
+    constexpr UnixMilliseconds kNow{ kNowMs };
+    constexpr int64            kClaimedMs = 1000000; ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
 
     /** @brief 자산마다 같은 상한입니다(0 이하면 상한 없음). */
     class FixedCapPolicy final : public ILedgerPolicy
@@ -67,7 +68,7 @@ namespace
         input._mailKey            = mailKey;
         input._pPolicy            = &policy;
         input._accountID          = accountID;
-        input._nowMs              = kNowMs + 1000;
+        input._now                = kNow + 1000;
         input._claimedRetentionMs = kClaimedMs;
         MailboxClaimReply reply;
         return MailboxStoreLogic::claim( database, input, reply );
@@ -129,7 +130,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
     (void)sendReward( batch, "batch.b", "gold", 90 );
     (void)sendReward( batch, "batch.c", "gems", 3 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNowMs + 1000, kClaimedMs, 16, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + 1000, kClaimedMs, 16, 500, &policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 2 ); // 금 하나 + 보석, 남은 금 우편은 상한에 걸린다
     SW_EXPECT_TRUE( readBalance( batch, kRecipient, "gold" ) <= 100 );
     SW_EXPECT_EQUAL( readBalance( batch, kRecipient, "gems" ), int64( 3 ) );
@@ -148,10 +149,10 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
 
     const int64       purgeMs = kNowMs + 1000 + kClaimedMs;
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, purgeMs - 1, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, UnixMilliseconds{ purgeMs - 1 }, 16, stats );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
 
-    MailboxStoreLogic::sweepExpired( database, purgeMs, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, UnixMilliseconds{ purgeMs }, 16, stats );
     SW_EXPECT_EQUAL( stats._removedCount, 2 );
     SW_EXPECT_EQUAL( stats._failedCount, 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
@@ -171,7 +172,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
     input._mailKey   = mailKey;
     input._pPolicy   = &policy;
     input._accountID = kRecipient;
-    input._nowMs     = kNowMs + 1000;
+    input._now       = kNow + 1000;
     MailboxClaimReply reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::claim( database, input, reply ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 0 ) );
@@ -258,7 +259,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ExpiryBurnsWhenTheSenderIsDeleted )
     SW_REQUIRE_TRUE( database.commit( deletion ) == ServiceStoreResult::Ok );
 
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( database, kNowMs + 6000, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, kNow + 6000, 16, stats );
     SW_EXPECT_EQUAL( 0, stats._failedCount );
     SW_EXPECT_EQUAL( 0, stats._returnedCount );
     SW_EXPECT_EQUAL( 1, stats._discardedCount );
@@ -286,7 +287,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
         (void)sendReward( database, key.view(), "gold", 0, 0, kNowMs + index ); // 첨부 없는 최근 알림
     }
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNowMs + 1000, kClaimedMs, 16, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + 1000, kClaimedMs, 16, 500, &policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 3, reply._claimedCount );
     SW_EXPECT_FALSE( reply._bMoreRemaining );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 30 ) );
@@ -356,7 +357,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     mailKey.appendFormat( "%#%#", MailboxProtocol::kCampaignPrefix, ServiceKeyUtil::makeHex64( kCampaignID ) );
     input._mailKey            = string( mailKey.view() );
     input._accountID          = kRecipient;
-    input._nowMs              = kNowMs + 1000; // 끼운 일이 끝 시각을 kNowMs + 500 으로 당긴다
+    input._now                = kNow + 1000; // 끼운 일이 끝 시각을 kNowMs + 500 으로 당긴다
     input._claimedRetentionMs = kClaimedMs;
     MailboxClaimReply reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::claim( connection, input, reply ) == MailboxResult::Expired );
@@ -373,7 +374,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllCountComesFromSettings )
     (void)sendReward( database, "one.a", "gems", 1 );
     (void)sendReward( database, "one.b", "gems", 1 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNowMs + 1000, kClaimedMs, 1, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + 1000, kClaimedMs, 1, 500, &policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 1 );
     SW_EXPECT_TRUE( reply._bMoreRemaining == SW_TRUE );
 }
