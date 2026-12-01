@@ -183,7 +183,7 @@ namespace sw
         {
             if ( isRangeEncodable( minValue, maxValue ) == false || isIntegerInRange( value, minValue, maxValue ) == false )
                 return false;
-            writeRangedOffset( writer, static_cast<uint64>( static_cast<int64>( value ) - minValue ), minValue, maxValue );
+            writeRangedOffset( writer, static_cast<uint64>( value ) - static_cast<uint64>( minValue ), minValue, maxValue ); // 부호 없는 뺄셈이라 64 비트 폭에서도 넘치지 않는다
             return true;
         }
 
@@ -194,9 +194,9 @@ namespace sw
             if ( isRangeEncodable( minValue, maxValue ) == false )
                 return LayoutReadResult::OutOfRange;
             const uint64 offset = readRangedOffset( reader, minValue, maxValue );
-            if ( offset > static_cast<uint64>( maxValue - minValue ) )
+            if ( offset > static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue ) )
                 return LayoutReadResult::OutOfRange;
-            const int64 value = minValue + static_cast<int64>( offset );
+            const int64 value = static_cast<int64>( static_cast<uint64>( minValue ) + offset );
             if ( isRepresentable<T>( value ) == false )
                 return LayoutReadResult::OutOfRange;
             outValue = static_cast<T>( value );
@@ -296,7 +296,7 @@ namespace sw
         }
 
     private:
-        /** @brief 범위 비트 수로 쓸 수 있는 범위인지(뒤집히지 않았고 폭이 32 비트 이하인지) 봅니다. 필드 이름 범위는 실행 시간에 정해지므로 매번 봅니다. */
+        /** @brief 범위 비트 수로 쓸 수 있는 범위인지(뒤집히지 않았는지) 봅니다. 폭은 64 비트까지다. 필드 이름 범위는 실행 시간에 정해지므로 매번 봅니다. */
         static bool                 isRangeEncodable( int64 minValue, int64 maxValue ) noexcept;
         static void                 writeRangedOffset( BitWriter& writer, uint64 offset, int64 minValue, int64 maxValue );
         [[nodiscard]] static uint64 readRangedOffset( BitReader& reader, int64 minValue, int64 maxValue );

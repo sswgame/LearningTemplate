@@ -30,7 +30,7 @@ namespace sw
         /** @brief [@p minValue, @p maxValue] 를 담는 데 필요한 비트 수입니다. */
         static constexpr int32 computeBitsRequired( int64 minValue, int64 maxValue )
         {
-            uint64 range = static_cast<uint64>( maxValue - minValue );
+            uint64 range = static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue ); // 부호 있는 뺄셈은 양 끝이 int64 끝에 가까우면 넘친다
             int32  bits  = 0;
             while ( range > 0 )
             {
