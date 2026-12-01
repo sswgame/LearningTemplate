@@ -3,7 +3,7 @@
  * @brief RESP2 인코더와 증분 파서입니다. Valkey 와 Garnet 이 함께 지원하는 다섯 종류(`+` `-` `:` `$` `*`)만 다룹니다.
  * @details - 명령은 항상 벌크 문자열 배열로 보낸다(`*3\r\n$3\r\nSET\r\n…`). 인라인 명령은 쓰지 않는다.
  *          - 파서는 바이트가 몇 조각으로 나뉘어 와도, 한 바이트씩 와도 같은 값을 낸다. 끝나지 않은 값은 버퍼에 두고 `NeedMore` 를 반환한다.
- *          - 상한은 벌크 1 MiB, 줄 64 KiB, 배열 원소 2^20, 중첩 8이다. 넘으면 `Error` 를 반환하고 연결을 닫는다. 계약의 값 상한 64 KiB 보다 충분히 크다.
+ *          - 상한은 벌크 1 MiB, 줄 64 KiB, 배열 원소 2^20, 중첩 8이다. 넘으면 `Failed` 를 반환하고 연결을 닫는다(이후 `next` 도 Failed). 계약의 값 상한 64 KiB 보다 충분히 크다.
  */
 #pragma once
 #include "Core/Container/SecretBuffer.h"
@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
+
+#include "Engine/Network/StreamParseResult.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -78,17 +80,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파서가 한 단계를 진행한 결과입니다. */
-    enum class RESPParseResult : uint8
-    {
-        Complete = 0, ///< 값 하나를 꺼냈다
-        NeedMore,     ///< 아직 끝나지 않았으므로 더 받아야 한다
-        Error         ///< 프레임이 깨졌거나 상한을 넘었다. 연결을 닫으며 이후 `next` 도 Error 를 반환한다
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class RESPParser
      * @brief 증분 파서입니다. 받은 바이트를 `append` 하고 `next` 가 `NeedMore` 를 반환할 때까지 부릅니다. 한 스레드에서만 씁니다.
@@ -103,8 +94,8 @@ namespace sw
 
         RESPParser();
 
-        void            append( const uint8* pData, size_t size );
-        RESPParseResult next( RESPValue& outValue );
+        void              append( const uint8* pData, size_t size );
+        StreamParseResult next( RESPValue& outValue );
         /** @brief 버퍼와 오류 상태를 비웁니다. 다시 연결한 새 스트림을 시작할 때 부릅니다. */
         void reset();
 
@@ -113,10 +104,10 @@ namespace sw
 
     private:
         /** @brief @p inoutOffset 에서 값 하나를 읽습니다. 끝나지 않았으면 NeedMore 를 반환하고 @p inoutOffset 은 그대로 둡니다. */
-        RESPParseResult parseValue( size_t& inoutOffset, int32 depth, RESPValue& outValue );
+        StreamParseResult parseValue( size_t& inoutOffset, int32 depth, RESPValue& outValue );
         /** @brief CRLF 로 끝나는 줄 하나를 찾아 [@p outLineBegin, @p outLineEnd) 로 돌려줍니다. */
-        RESPParseResult findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd );
-        RESPParseResult fail( const utf8* pFailureText );
+        StreamParseResult findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd );
+        StreamParseResult fail( const utf8* pFailureText );
 
     private:
         SecretBuffer _buffer; ///< 받은 답(캐시 값). 앞을 덜 때 밀려 빈 꼬리를 지운다

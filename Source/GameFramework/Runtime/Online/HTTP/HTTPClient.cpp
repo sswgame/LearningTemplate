@@ -254,11 +254,11 @@ namespace sw
             _transport->close( handle, StreamCloseMode::Abort );
             return;
         }
-        const HTTPParseState state = call._parser.append( call._plainBytes.data(), call._plainBytes.size() );
+        const StreamParseResult state = call._parser.append( call._plainBytes.data(), call._plainBytes.size() );
         call._plainBytes.wipe();
-        if ( state == HTTPParseState::NeedMore )
+        if ( state == StreamParseResult::NeedMore )
             return;
-        finishLocked( call, state == HTTPParseState::Failed ? call._parser.getFailureText().c_str() : nullptr );
+        finishLocked( call, state == StreamParseResult::Failed ? call._parser.getFailureText().c_str() : nullptr );
         _transport->close( handle, StreamCloseMode::Graceful );
     }
 
@@ -271,8 +271,8 @@ namespace sw
         Call& call = *callIt->second;
         if ( call._requestID != 0 )
         {
-            const HTTPParseState state = call._parser.finishOnClose();
-            if ( state == HTTPParseState::Complete )
+            const StreamParseResult state = call._parser.finishOnClose();
+            if ( state == StreamParseResult::Complete )
                 finishLocked( call, nullptr );
             else
                 finishLocked( call, call._bOpened == SW_TRUE ? toString( reason ) : "could not connect" );

@@ -99,7 +99,7 @@ namespace
             Peer& peer = *peerIt->second;
             peer._parser.append( pData, static_cast<size_t>( size ) );
             RESPValue value;
-            while ( peer._parser.next( value ) == RESPParseResult::Complete )
+            while ( peer._parser.next( value ) == StreamParseResult::Complete )
             {
                 handleCommand( handle, peer, value );
             }

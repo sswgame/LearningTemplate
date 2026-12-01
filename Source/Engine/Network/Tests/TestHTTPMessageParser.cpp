@@ -20,15 +20,15 @@ static_assert( std::is_nothrow_move_constructible_v<sw::HTTPHeader> );
 
 namespace
 {
-    sw::HTTPParseState feed( sw::HTTPMessageParser& parser, sw::string_view text )
+    sw::StreamParseResult feed( sw::HTTPMessageParser& parser, sw::string_view text )
     {
         return parser.append( reinterpret_cast<const uint8*>( text.data() ), text.size() );
     }
 
     /** @brief 한 바이트씩 넣습니다 — 경계에서 끊긴 머리 · 청크를 이어 읽는지 본다. */
-    sw::HTTPParseState feedByteByByte( sw::HTTPMessageParser& parser, sw::string_view text )
+    sw::StreamParseResult feedByteByByte( sw::HTTPMessageParser& parser, sw::string_view text )
     {
-        sw::HTTPParseState state = sw::HTTPParseState::NeedMore;
+        sw::StreamParseResult state = sw::StreamParseResult::NeedMore;
         for ( const utf8 ch : text )
         {
             state = parser.append( reinterpret_cast<const uint8*>( &ch ), 1 );
@@ -49,7 +49,7 @@ SW_TEST_CASE( HTTPMessageParserTest, ReadsARequestFedByteByByte )
 {
     sw::HTTPMessageParser parser;
     parser.reset( sw::HTTPMessageKind::Request, 1024 );
-    SW_REQUIRE_TRUE( feedByteByByte( parser, "POST /token?x=1 HTTP/1.1\r\nHost: a.test\r\nContent-Length: 5\r\n\r\nhello" ) == sw::HTTPParseState::Complete );
+    SW_REQUIRE_TRUE( feedByteByByte( parser, "POST /token?x=1 HTTP/1.1\r\nHost: a.test\r\nContent-Length: 5\r\n\r\nhello" ) == sw::StreamParseResult::Complete );
     SW_EXPECT_TRUE( parser.getMethod() == sw::HTTPMethod::Post );
     SW_EXPECT_EQUAL( sw::string( "/token?x=1" ), parser.getTarget() );
     SW_REQUIRE_TRUE( sw::HTTPHeader::find( parser.getHeaders(), "host" ) != nullptr );
@@ -64,14 +64,14 @@ SW_TEST_CASE( HTTPMessageParserTest, ReadsChunkedAndUntilCloseResponses )
     sw::HTTPMessageParser chunked;
     chunked.reset( sw::HTTPMessageKind::Response, 1024 );
     SW_REQUIRE_TRUE( feedByteByByte( chunked, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nWiki\r\n5;ext=1\r\npedia\r\n0\r\n\r\n" ) ==
-                     sw::HTTPParseState::Complete );
+                     sw::StreamParseResult::Complete );
     SW_EXPECT_EQUAL( 200, chunked.getStatusCode() );
     SW_EXPECT_EQUAL( sw::string( "Wikipedia" ), bodyText( chunked ) );
 
     sw::HTTPMessageParser untilClose;
     untilClose.reset( sw::HTTPMessageKind::Response, 1024 );
-    SW_EXPECT_TRUE( feed( untilClose, "HTTP/1.1 200 OK\r\n\r\nstream" ) == sw::HTTPParseState::NeedMore );
-    SW_EXPECT_TRUE( untilClose.finishOnClose() == sw::HTTPParseState::Complete );
+    SW_EXPECT_TRUE( feed( untilClose, "HTTP/1.1 200 OK\r\n\r\nstream" ) == sw::StreamParseResult::NeedMore );
+    SW_EXPECT_TRUE( untilClose.finishOnClose() == sw::StreamParseResult::Complete );
     SW_EXPECT_EQUAL( sw::string( "stream" ), bodyText( untilClose ) );
 }
 
@@ -82,18 +82,18 @@ SW_TEST_CASE( HTTPMessageParserTest, RefusesOversizedMessages )
 {
     sw::HTTPMessageParser bigBody;
     bigBody.reset( sw::HTTPMessageKind::Request, 4 );
-    SW_EXPECT_TRUE( feed( bigBody, "POST / HTTP/1.1\r\nContent-Length: 5\r\n\r\nhello" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( bigBody, "POST / HTTP/1.1\r\nContent-Length: 5\r\n\r\nhello" ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser bigChunks;
     bigChunks.reset( sw::HTTPMessageKind::Response, 4 );
-    SW_EXPECT_TRUE( feed( bigChunks, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( bigChunks, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n" ) == sw::StreamParseResult::Failed );
 
     sw::string hugeHead = "GET / HTTP/1.1\r\nX-Fill: ";
     hugeHead.append( static_cast<size_t>( sw::HTTPConstant::kMaxHeaderBytes ), 'a' );
     hugeHead += "\r\n\r\n";
     sw::HTTPMessageParser oneShot;
     oneShot.reset( sw::HTTPMessageKind::Request, 1024 );
-    SW_EXPECT_TRUE( feed( oneShot, hugeHead ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( oneShot, hugeHead ) == sw::StreamParseResult::Failed );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kStatusHeaderTooLarge, oneShot.getFailureStatus() );
 }
 
@@ -108,14 +108,14 @@ SW_TEST_CASE( HTTPMessageParserTest, KeepsTheStrictestLimits )
     sw::string longTrailer = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n";
     for ( int32 line = 0; line < 20; ++line )
         longTrailer += "X-T: 1\r\n";
-    SW_EXPECT_TRUE( feed( trailer, longTrailer ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( trailer, longTrailer ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser raw;
     raw.reset( sw::HTTPMessageKind::Response, 8, 128 ); // 원시 상한 128 + 8 × 2
     sw::string padded = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
     for ( int32 chunk = 0; chunk < 8; ++chunk )
         padded += "1;a=bcdefghij\r\nx\r\n";
-    SW_EXPECT_TRUE( feed( raw, padded ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( raw, padded ) == sw::StreamParseResult::Failed );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kStatusContentTooLarge, raw.getFailureStatus() );
 
     sw::HTTPMessageParser longLine;
@@ -123,20 +123,20 @@ SW_TEST_CASE( HTTPMessageParserTest, KeepsTheStrictestLimits )
     sw::string extension = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1;";
     extension.append( 100, 'e' );
     extension += "\r\nx\r\n0\r\n\r\n";
-    SW_EXPECT_TRUE( feed( longLine, extension ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( longLine, extension ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser informational;
     informational.reset( sw::HTTPMessageKind::Response, 1024 );
-    SW_EXPECT_TRUE( feed( informational, "HTTP/1.1 100 Continue\r\n\r\n" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( informational, "HTTP/1.1 100 Continue\r\n\r\n" ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser noBody;
     noBody.reset( sw::HTTPMessageKind::Request, 0 );
-    SW_EXPECT_TRUE( feed( noBody, "POST / HTTP/1.1\r\nContent-Length: 1\r\n\r\nx" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( noBody, "POST / HTTP/1.1\r\nContent-Length: 1\r\n\r\nx" ) == sw::StreamParseResult::Failed );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kStatusContentTooLarge, noBody.getFailureStatus() );
 
     sw::HTTPMessageParser method;
     method.reset( sw::HTTPMessageKind::Request, 0 );
-    SW_EXPECT_TRUE( feed( method, "PUT / HTTP/1.1\r\n\r\n" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( method, "PUT / HTTP/1.1\r\n\r\n" ) == sw::StreamParseResult::Failed );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kStatusMethodNotAllowed, method.getFailureStatus() );
 }
 
@@ -148,19 +148,19 @@ SW_TEST_CASE( HTTPMessageParserTest, RefusesAmbiguousLengths )
 {
     sw::HTTPMessageParser twoLengths;
     twoLengths.reset( sw::HTTPMessageKind::Request, 1024 );
-    SW_EXPECT_TRUE( feed( twoLengths, "POST / HTTP/1.1\r\nContent-Length: 5\r\nContent-Length: 10\r\n\r\nhello" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( twoLengths, "POST / HTTP/1.1\r\nContent-Length: 5\r\nContent-Length: 10\r\n\r\nhello" ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser gzip;
     gzip.reset( sw::HTTPMessageKind::Request, 1024 );
-    SW_EXPECT_TRUE( feed( gzip, "POST / HTTP/1.1\r\nTransfer-Encoding: gzip\r\n\r\n" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( gzip, "POST / HTTP/1.1\r\nTransfer-Encoding: gzip\r\n\r\n" ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser negative;
     negative.reset( sw::HTTPMessageKind::Request, 1024 );
-    SW_EXPECT_TRUE( feed( negative, "POST / HTTP/1.1\r\nContent-Length: -1\r\n\r\n" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( negative, "POST / HTTP/1.1\r\nContent-Length: -1\r\n\r\n" ) == sw::StreamParseResult::Failed );
 
     sw::HTTPMessageParser badChunk;
     badChunk.reset( sw::HTTPMessageKind::Response, 1024 );
-    SW_EXPECT_TRUE( feed( badChunk, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n" ) == sw::HTTPParseState::Failed );
+    SW_EXPECT_TRUE( feed( badChunk, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n" ) == sw::StreamParseResult::Failed );
 
     // 변이: 이 파서가 따로 읽던 때는 CL 과 TE 가 함께 오면 TE 를 골라 받았고, 접힌 줄을 이름 앞 공백째 머리로 받았다. 공용 파서(HTTP1MessageHead)가 거절한다.
     for ( const utf8* pAmbiguous : { "POST / HTTP/1.1\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
@@ -169,13 +169,13 @@ SW_TEST_CASE( HTTPMessageParserTest, RefusesAmbiguousLengths )
     {
         sw::HTTPMessageParser ambiguous;
         ambiguous.reset( sw::HTTPMessageKind::Request, 1024 );
-        SW_EXPECT_TRUE_MSG( feed( ambiguous, pAmbiguous ) == sw::HTTPParseState::Failed, pAmbiguous );
+        SW_EXPECT_TRUE_MSG( feed( ambiguous, pAmbiguous ) == sw::StreamParseResult::Failed, pAmbiguous );
         SW_EXPECT_TRUE_MSG( ambiguous.getFailureText().empty() == false, pAmbiguous );
     }
 
     sw::HTTPMessageParser sameTwice; // 같은 값이 두 번이면 모순이 아니다
     sameTwice.reset( sw::HTTPMessageKind::Request, 1024 );
-    SW_EXPECT_TRUE( feed( sameTwice, "POST / HTTP/1.1\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\nok" ) == sw::HTTPParseState::Complete );
+    SW_EXPECT_TRUE( feed( sameTwice, "POST / HTTP/1.1\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\nok" ) == sw::StreamParseResult::Complete );
 }
 
 /**

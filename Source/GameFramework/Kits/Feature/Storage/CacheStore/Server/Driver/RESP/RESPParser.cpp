@@ -150,13 +150,13 @@ namespace sw
         _buffer.append( pData, size );
     }
 
-    RESPParseResult RESPParser::next( RESPValue& outValue )
+    StreamParseResult RESPParser::next( RESPValue& outValue )
     {
         if ( _bFailed == SW_TRUE )
-            return RESPParseResult::Error;
-        size_t                offset = _readOffset;
-        const RESPParseResult result = parseValue( offset, 0, outValue );
-        if ( result == RESPParseResult::Complete )
+            return StreamParseResult::Failed;
+        size_t                  offset = _readOffset;
+        const StreamParseResult result = parseValue( offset, 0, outValue );
+        if ( result == StreamParseResult::Complete )
             _readOffset = offset;
         if ( _readOffset == _buffer.size() )
         {
@@ -174,14 +174,14 @@ namespace sw
         _bFailed      = SW_FALSE;
     }
 
-    RESPParseResult RESPParser::parseValue( size_t& inoutOffset, int32 depth, RESPValue& outValue )
+    StreamParseResult RESPParser::parseValue( size_t& inoutOffset, int32 depth, RESPValue& outValue )
     {
         if ( depth > kMaxNestedDepth )
             return fail( "RESP value nests too deep" );
-        size_t                lineBegin  = 0;
-        size_t                lineEnd    = 0;
-        const RESPParseResult lineResult = findLine( inoutOffset, lineBegin, lineEnd );
-        if ( lineResult != RESPParseResult::Complete )
+        size_t                  lineBegin  = 0;
+        size_t                  lineEnd    = 0;
+        const StreamParseResult lineResult = findLine( inoutOffset, lineBegin, lineEnd );
+        if ( lineResult != StreamParseResult::Complete )
             return lineResult;
         const uint8* pBuffer   = _buffer.data();
         const uint8  marker    = pBuffer[lineBegin];
@@ -199,7 +199,7 @@ namespace sw
                 outValue._type = marker == '+' ? RespType::SimpleString : RespType::Error;
                 outValue._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
                 inoutOffset = afterLine;
-                return RESPParseResult::Complete;
+                return StreamParseResult::Complete;
             }
             case ':':
             {
@@ -207,7 +207,7 @@ namespace sw
                     return fail( "RESP integer is not a number" );
                 outValue._type = RespType::Integer;
                 inoutOffset    = afterLine;
-                return RESPParseResult::Complete;
+                return StreamParseResult::Complete;
             }
             case '$':
             {
@@ -218,19 +218,19 @@ namespace sw
                 {
                     outValue._type = RespType::Null;
                     inoutOffset    = afterLine;
-                    return RESPParseResult::Complete;
+                    return StreamParseResult::Complete;
                 }
                 if ( size > kMaxBulkSize )
                     return fail( "RESP bulk string exceeds the size limit" );
                 const size_t bodyEnd = afterLine + static_cast<size_t>( size );
                 if ( _buffer.size() < bodyEnd + 2 )
-                    return RESPParseResult::NeedMore;
+                    return StreamParseResult::NeedMore;
                 if ( pBuffer[bodyEnd] != '\r' || pBuffer[bodyEnd + 1] != '\n' )
                     return fail( "RESP bulk string is not terminated by CRLF" );
                 outValue._type = RespType::BulkString;
                 outValue._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
                 inoutOffset = bodyEnd + 2;
-                return RESPParseResult::Complete;
+                return StreamParseResult::Complete;
             }
             case '*':
             {
@@ -241,7 +241,7 @@ namespace sw
                 {
                     outValue._type = RespType::Null;
                     inoutOffset    = afterLine;
-                    return RESPParseResult::Complete;
+                    return StreamParseResult::Complete;
                 }
                 if ( count > kMaxArrayCount )
                     return fail( "RESP array exceeds the element limit" );
@@ -254,16 +254,16 @@ namespace sw
                 size_t elementOffset = afterLine;
                 for ( int64 elementIndex = 0; elementIndex < count; ++elementIndex )
                 {
-                    RESPValue             element;
-                    const RESPParseResult elementResult = parseValue( elementOffset, depth + 1, element );
-                    if ( elementResult != RESPParseResult::Complete )
+                    RESPValue               element;
+                    const StreamParseResult elementResult = parseValue( elementOffset, depth + 1, element );
+                    if ( elementResult != StreamParseResult::Complete )
                         return elementResult;
                     listElement.push_back( std::move( element ) );
                 }
                 outValue._type        = RespType::Array;
                 outValue._listElement = std::move( listElement );
                 inoutOffset           = elementOffset;
-                return RESPParseResult::Complete;
+                return StreamParseResult::Complete;
             }
             default:
             {
@@ -272,7 +272,7 @@ namespace sw
         }
     }
 
-    RESPParseResult RESPParser::findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd )
+    StreamParseResult RESPParser::findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd )
     {
         const size_t       limit   = _buffer.size();
         const uint8* const pBuffer = _buffer.data();
@@ -289,17 +289,17 @@ namespace sw
                 return fail( "RESP line exceeds the size limit" );
             outLineBegin = offset;
             outLineEnd   = index;
-            return RESPParseResult::Complete;
+            return StreamParseResult::Complete;
         }
         if ( static_cast<int64>( limit - offset ) > kMaxLineSize )
             return fail( "RESP line exceeds the size limit" );
-        return RESPParseResult::NeedMore;
+        return StreamParseResult::NeedMore;
     }
 
-    RESPParseResult RESPParser::fail( const utf8* pFailureText )
+    StreamParseResult RESPParser::fail( const utf8* pFailureText )
     {
         _bFailed      = SW_TRUE;
         _pFailureText = pFailureText;
-        return RESPParseResult::Error;
+        return StreamParseResult::Failed;
     }
 } // namespace sw

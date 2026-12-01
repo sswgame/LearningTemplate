@@ -24,13 +24,13 @@ namespace sw
             /** @brief 파서 상태를 응답으로 옮깁니다. @p bStreamEnded 면 닫힘을 먼저 알린다(길이 없는 본문의 끝 · 끝나기 전 닫힘의 거절). */
             static HTTPResponseParseStatus takeResponse( HTTPMessageParser& parser, bool bStreamEnded, HTTPResponse& outResponse )
             {
-                const HTTPParseState state = bStreamEnded ? parser.finishOnClose() : parser.getState();
-                outResponse._status        = 0;
+                const StreamParseResult state = bStreamEnded ? parser.finishOnClose() : parser.getState();
+                outResponse._status           = 0;
                 outResponse._error.clear();
                 outResponse._body.clear();
-                if ( state == HTTPParseState::NeedMore )
+                if ( state == StreamParseResult::NeedMore )
                     return HTTPResponseParseStatus::Incomplete;
-                if ( state == HTTPParseState::Failed )
+                if ( state == StreamParseResult::Failed )
                 {
                     outResponse._error = parser.getFailureText();
                     return HTTPResponseParseStatus::Rejected;

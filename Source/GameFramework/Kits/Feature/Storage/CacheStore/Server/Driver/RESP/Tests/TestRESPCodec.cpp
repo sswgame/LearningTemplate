@@ -13,7 +13,7 @@ namespace
         static void append( RESPParser& parser, string_view text ) { parser.append( reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
 
         /** @brief 글 전체를 한 번에 넣고 값 하나를 읽습니다. */
-        static RESPParseResult parseOne( string_view text, RESPValue& outValue )
+        static StreamParseResult parseOne( string_view text, RESPValue& outValue )
         {
             RESPParser parser;
             append( parser, text );
@@ -50,28 +50,28 @@ SW_TEST_CASE( RESPCodecTest, CommandIsAnArrayOfBulkStrings )
 SW_TEST_CASE( RESPCodecTest, ParsesEveryValueKind )
 {
     RESPValue value;
-    SW_REQUIRE_TRUE( Util::parseOne( "+OK\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( "+OK\r\n", value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value._type == RespType::SimpleString );
     SW_EXPECT_TRUE( value.isText( "OK" ) );
 
-    SW_REQUIRE_TRUE( Util::parseOne( "-ERR bad\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( "-ERR bad\r\n", value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value.isError() );
     SW_EXPECT_FALSE( value.isText( "ERR bad" ) ); // 오류는 "답이 그 글이다" 로 치지 않는다
     SW_EXPECT_EQUAL( string( value.getText() ), string( "ERR bad" ) );
 
-    SW_REQUIRE_TRUE( Util::parseOne( ":-42\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( ":-42\r\n", value ) == StreamParseResult::Complete );
     SW_EXPECT_EQUAL( value._integer, int64{ -42 } );
 
-    SW_REQUIRE_TRUE( Util::parseOne( "$0\r\n\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( "$0\r\n\r\n", value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value._type == RespType::BulkString );
     SW_EXPECT_TRUE( value._bytes.empty() );
 
-    SW_REQUIRE_TRUE( Util::parseOne( "$-1\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( "$-1\r\n", value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value.isNull() );
-    SW_REQUIRE_TRUE( Util::parseOne( "*-1\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( "*-1\r\n", value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value.isNull() );
 
-    SW_REQUIRE_TRUE( Util::parseOne( "*2\r\n*1\r\n:1\r\n$2\r\nhi\r\n", value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( Util::parseOne( "*2\r\n*1\r\n:1\r\n$2\r\nhi\r\n", value ) == StreamParseResult::Complete );
     SW_REQUIRE_EQUAL( value._listElement.size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( value._listElement[0]._listElement[0]._integer, int64{ 1 } );
     SW_EXPECT_TRUE( value._listElement[1].isText( "hi" ) );
@@ -87,23 +87,23 @@ SW_TEST_CASE( RESPCodecTest, ByteByByteGivesTheSameValues )
     for ( const char byte : text )
     {
         Util::append( parser, string_view( &byte, 1 ) );
-        const RESPParseResult result = parser.next( value );
-        SW_REQUIRE_TRUE( result != RESPParseResult::Error );
-        if ( result == RESPParseResult::Complete )
+        const StreamParseResult result = parser.next( value );
+        SW_REQUIRE_TRUE( result != StreamParseResult::Failed );
+        if ( result == StreamParseResult::Complete )
             listValue.push_back( std::move( value ) ); // 값은 옮기기만 한다(몸이 지우는 버퍼다)
     }
     SW_REQUIRE_EQUAL( listValue.size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( string( listValue[0]._listElement[0].getText() ), string( "he\r\no" ) );
     SW_EXPECT_EQUAL( listValue[0]._listElement[1]._integer, int64{ 7 } );
     SW_EXPECT_TRUE( listValue[1].isText( "next" ) );
-    SW_EXPECT_TRUE( parser.next( value ) == RESPParseResult::NeedMore );
+    SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
 
     RESPParser batch;
     Util::append( batch, text );
-    SW_EXPECT_TRUE( batch.next( value ) == RESPParseResult::Complete );
-    SW_EXPECT_TRUE( batch.next( value ) == RESPParseResult::Complete );
+    SW_EXPECT_TRUE( batch.next( value ) == StreamParseResult::Complete );
+    SW_EXPECT_TRUE( batch.next( value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value.isText( "next" ) );
-    SW_EXPECT_TRUE( batch.next( value ) == RESPParseResult::NeedMore );
+    SW_EXPECT_TRUE( batch.next( value ) == StreamParseResult::NeedMore );
 }
 
 // 깨진 프레임은 오류이고, 그 뒤로도 오류다. reset 하면 새 연결처럼 읽는다.
@@ -113,20 +113,20 @@ SW_TEST_CASE( RESPCodecTest, MalformedFramesFailAndStayFailed )
     for ( const string_view text : { string_view( "?x\r\n" ), string_view( "\r\n" ), string_view( "+a\rb\r\n" ), string_view( ":12a\r\n" ), string_view( ":+1\r\n" ), string_view( ": 1\r\n" ),
                                      string_view( "$-2\r\n" ), string_view( "$x\r\n" ), string_view( "$2\r\nabXY" ), string_view( "*-2\r\n" ), string_view( "*x\r\n" ), string_view( "*1\r\n?\r\n" ) } )
     {
-        SW_EXPECT_TRUE( Util::parseOne( text, value ) == RESPParseResult::Error );
+        SW_EXPECT_TRUE( Util::parseOne( text, value ) == StreamParseResult::Failed );
     }
 
     RESPParser parser;
     Util::append( parser, "?\r\n" );
-    SW_EXPECT_TRUE( parser.next( value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::Failed );
     SW_EXPECT_TRUE( parser.hasFailed() );
     SW_EXPECT_NOT_EQUAL( string( parser.getFailureText() ), string() );
     Util::append( parser, "+OK\r\n" );
-    SW_EXPECT_TRUE( parser.next( value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::Failed );
 
     parser.reset();
     Util::append( parser, "+OK\r\n" );
-    SW_EXPECT_TRUE( parser.next( value ) == RESPParseResult::Complete );
+    SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::Complete );
 }
 
 // 상한: 벌크 · 배열 · 중첩. 큰 배열 머리는 바이트가 오기 전에 메모리를 잡지 않고 기다린다.
@@ -135,13 +135,13 @@ SW_TEST_CASE( RESPCodecTest, LimitsAreEnforced )
     RESPValue                              value;
     fixed_string<constant::buffer::kMax32> header;
     formatstring( header.data(), header.capacity(), "$%#\r\n", RESPParser::kMaxBulkSize + 1 );
-    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::Failed );
     formatstring( header.data(), header.capacity(), "$%#\r\n", RESPParser::kMaxBulkSize );
-    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == RESPParseResult::NeedMore );
+    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::NeedMore );
     formatstring( header.data(), header.capacity(), "*%#\r\n", RESPParser::kMaxArrayCount + 1 );
-    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::Failed );
     formatstring( header.data(), header.capacity(), "*%#\r\n", RESPParser::kMaxArrayCount );
-    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == RESPParseResult::NeedMore );
+    SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::NeedMore );
 
     StringBuilder<constant::buffer::kMax256> nested;
     for ( int32 depth = 0; depth <= RESPParser::kMaxNestedDepth; ++depth )
@@ -149,7 +149,7 @@ SW_TEST_CASE( RESPCodecTest, LimitsAreEnforced )
         nested.append( "*1\r\n" );
     }
     nested.append( ":1\r\n" );
-    SW_EXPECT_TRUE( Util::parseOne( nested.view(), value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( Util::parseOne( nested.view(), value ) == StreamParseResult::Failed );
 }
 
 // 결함: 줄 상한이 줄 끝을 아직 못 봤을 때만 적용돼, 같은 바이트가 조각으로 오면 오류이고 한 번에 오면 통과했다.
@@ -161,17 +161,17 @@ SW_TEST_CASE( RESPCodecTest, LineLimitDoesNotDependOnChunking )
     StringBuilder<constant::buffer::kMax256> terminated;
     terminated.appendFormat( "%#\r\n", longLine.view() );
     RESPValue value;
-    SW_EXPECT_TRUE( Util::parseOne( terminated.view(), value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( Util::parseOne( terminated.view(), value ) == StreamParseResult::Failed );
 
     RESPParser chunked;
     Util::append( chunked, longLine.view() );
-    SW_EXPECT_TRUE( chunked.next( value ) == RESPParseResult::Error );
+    SW_EXPECT_TRUE( chunked.next( value ) == StreamParseResult::Failed );
 
     StringBuilder<constant::buffer::kMax256> fitting;
     fitting.append( '+' );
     fitting.append( string( static_cast<size_t>( RESPParser::kMaxLineSize ) - 1, 'a' ) );
     fitting.append( "\r\n" );
-    SW_EXPECT_TRUE( Util::parseOne( fitting.view(), value ) == RESPParseResult::Complete );
+    SW_EXPECT_TRUE( Util::parseOne( fitting.view(), value ) == StreamParseResult::Complete );
 }
 
 // 읽은 앞부분은 버퍼에서 당겨 지운다 - 값이 이어져도 그대로 읽힌다.
@@ -182,10 +182,10 @@ SW_TEST_CASE( RESPCodecTest, BufferCompactionKeepsTheRest )
     StringBuilder<constant::buffer::kMax8192> big;
     big.appendFormat( "$5000\r\n%#\r\n+partial", string( 5000, 'x' ) );
     Util::append( parser, big.view() );
-    SW_REQUIRE_TRUE( parser.next( value ) == RESPParseResult::Complete );
-    SW_EXPECT_TRUE( parser.next( value ) == RESPParseResult::NeedMore );
+    SW_REQUIRE_TRUE( parser.next( value ) == StreamParseResult::Complete );
+    SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
     Util::append( parser, "\r\n" );
-    SW_REQUIRE_TRUE( parser.next( value ) == RESPParseResult::Complete );
+    SW_REQUIRE_TRUE( parser.next( value ) == StreamParseResult::Complete );
     SW_EXPECT_TRUE( value.isText( "partial" ) );
 }
 
