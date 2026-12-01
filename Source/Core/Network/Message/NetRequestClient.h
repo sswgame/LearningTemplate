@@ -96,13 +96,13 @@ namespace sw
     /** @brief 서버 처리기에 넘기는 요청입니다. 본문은 콜백이 도는 동안만 유효합니다. */
     struct NetRequestContext
     {
-        NetRequestToken   _token{};
-        NetIdempotencyKey _idempotencyKey{};
-        LogTraceID        _traceID{};              ///< 요청 헤더의 추적 ID(없으면 서버가 만든다). 처리기는 {추적 ID, 주체} 로그 컨텍스트 안에서 불린다.
-        uint64            _principalID{ 0 };       ///< `NetRequestServer::setPrincipal` 로 붙인 주체(로그인한 계정). 없으면 0.
-        float64           _deadlineSeconds{ 0.0 }; ///< 서버 단조 시계(초)로 이 시각까지 답하지 않으면 클라이언트는 이미 포기한 것이다.
-        const uint8*      _pBody{ nullptr };
-        int32             _bodySize{ 0 };
+        NetRequestToken      _token{};
+        NetIdempotencyKey    _idempotencyKey{};
+        LogTraceID           _traceID{};        ///< 요청 헤더의 추적 ID(없으면 서버가 만든다). 처리기는 {추적 ID, 주체} 로그 컨텍스트 안에서 불린다.
+        uint64               _principalID{ 0 }; ///< `NetRequestServer::setPrincipal` 로 붙인 주체(로그인한 계정). 없으면 0.
+        MonotonicNanoseconds _deadline{};       ///< 서버 단조 시계로 이 시각까지 답하지 않으면 클라이언트는 이미 포기한 것이다.
+        const uint8*         _pBody{ nullptr };
+        int32                _bodySize{ 0 };
     };
 } // namespace sw
 

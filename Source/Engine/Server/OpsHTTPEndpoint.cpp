@@ -42,8 +42,6 @@ namespace sw
                 return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, TextCase::IgnoreCase ) && SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
             }
 
-            static int64 nowMonotonicMs() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; }
-
             /** @brief 서버 설정입니다. 몸은 받지 않는다(GET 만 답한다 — 몸이 있으면 413). */
             static HTTPServerConfig makeServerConfig( const OpsHTTPEndpointConfig& settings )
             {
@@ -114,7 +112,7 @@ namespace sw
         return _server.getListenPort();
     }
 
-    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
+    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                   const SecretText& bearerToken, HTTPServerResponse& outResponse )
     {
         using Internal = OpsHTTPEndpointInternal;
@@ -134,24 +132,24 @@ namespace sw
         }
         if ( target == "/healthz" && pHealthRegistry != nullptr )
         {
-            const bool bLive = pHealthRegistry->isLive( monotonicMs );
+            const bool bLive = pHealthRegistry->isLive( now );
             return Internal::writeText( bLive ? HTTPConstant::kStatusOk : HTTPConstant::kStatusServiceUnavailable, Internal::kTextContentType, bLive ? "ok\n" : "stalled\n", outResponse );
         }
         if ( target == "/readyz" && pHealthRegistry != nullptr )
         {
-            const bool bReady = pHealthRegistry->isReady( monotonicMs );
+            const bool bReady = pHealthRegistry->isReady( now );
             string     body   = bReady ? "ready\n" : "not ready\n";
             if ( bAuthorized )
             {
                 body.clear();
-                pHealthRegistry->writeReport( body, monotonicMs ); // 서비스별 상태는 토큰이 있을 때만 보인다
+                pHealthRegistry->writeReport( body, now ); // 서비스별 상태는 토큰이 있을 때만 보인다
             }
             return Internal::writeText( bReady ? HTTPConstant::kStatusOk : HTTPConstant::kStatusServiceUnavailable, Internal::kTextContentType, body, outResponse );
         }
         Internal::writeText( HTTPConstant::kStatusNotFound, Internal::kTextContentType, "not found\n", outResponse );
     }
 
-    int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
+    int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                          const SecretText& bearerToken, string& outResponse )
     {
         const HTTPServerConfig serverSettings = OpsHTTPEndpointInternal::makeServerConfig( OpsHTTPEndpointConfig{} );
@@ -166,7 +164,7 @@ namespace sw
         else if ( state != HTTPParseState::Complete || parser.takeRequest( request ) == false )
             response._statusCode = HTTPConstant::kStatusBadRequest;
         else
-            answer( request, pMetricRegistry, pHealthRegistry, monotonicMs, bearerToken, response );
+            answer( request, pMetricRegistry, pHealthRegistry, now, bearerToken, response );
         vector<uint8> bytes;
         HTTPServerResponse::write( response, bytes );
         outResponse.assign( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
@@ -175,6 +173,6 @@ namespace sw
 
     void OpsHTTPEndpoint::onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
     {
-        answer( request, _pMetricRegistry.get(), _pHealthRegistry.get(), OpsHTTPEndpointInternal::nowMonotonicMs(), _settings->_bearerToken, outResponse );
+        answer( request, _pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
     }
 } // namespace sw

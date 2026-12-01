@@ -15,9 +15,7 @@ namespace sw
     {
         struct DebugChannelInternal
         {
-            static constexpr int64 kPollSleepNanoseconds = 1 * constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond;
-
-            static int64 nowMilli() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; }
+            static constexpr Duration kPollSleep = Duration::fromMilliseconds( 1 );
         };
     } // namespace
 
@@ -224,8 +222,8 @@ namespace sw
             disconnect();
             return false;
         }
-        const int64 deadline = DebugChannelInternal::nowMilli() + timeoutMilli;
-        while ( DebugChannelInternal::nowMilli() < deadline )
+        const MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromMilliseconds( timeoutMilli );
+        while ( MonotonicClock::now() < deadline )
         {
             if ( isConnected() )
                 return true;
@@ -234,7 +232,7 @@ namespace sw
                 if ( _bClosed == SW_TRUE )
                     break;
             }
-            SystemMonotonicClock::sleep( Duration::fromNanoseconds( DebugChannelInternal::kPollSleepNanoseconds ) );
+            SystemMonotonicClock::sleep( DebugChannelInternal::kPollSleep );
         }
         disconnect();
         return false;
@@ -273,8 +271,8 @@ namespace sw
         line += '\n';
         (void)_transport->send( _handle, reinterpret_cast<const uint8*>( line.data() ), static_cast<int32>( line.size() ) );
         StringUtil::wipeSecret( line ); // 토큰을 실은 줄 — 보낸 뒤 지운다
-        const int64 deadline = DebugChannelInternal::nowMilli() + timeoutMilli;
-        while ( DebugChannelInternal::nowMilli() < deadline )
+        const MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromMilliseconds( timeoutMilli );
+        while ( MonotonicClock::now() < deadline )
         {
             {
                 ScopedLock<mutex> lock{ _mutex };
@@ -295,7 +293,7 @@ namespace sw
                 if ( _bClosed == SW_TRUE )
                     return false;
             }
-            SystemMonotonicClock::sleep( Duration::fromNanoseconds( DebugChannelInternal::kPollSleepNanoseconds ) );
+            SystemMonotonicClock::sleep( DebugChannelInternal::kPollSleep );
         }
         return false;
     }

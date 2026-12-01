@@ -36,7 +36,7 @@ namespace sw
          */
         AccountConnectAuthenticator( const LoginTicketAuthority* pAuthority, const hashed_string& serverID, span<const IConnectAdmission* const> listAdmission );
 
-        void setNow( UnixMilliseconds now ) { _nowCount.store( now.count(), std::memory_order_relaxed ); }
+        void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
 
         [[nodiscard]] bool findSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) override;
 
@@ -44,6 +44,6 @@ namespace sw
         hashed_string                    _serverID;
         const LoginTicketAuthority*      _pAuthority;
         vector<const IConnectAdmission*> _listAdmission; ///< 만든 뒤 바뀌지 않아 네트워크 스레드가 잠금 없이 읽는다
-        atomic<int64>                    _nowCount;      ///< 지금 시각(`UnixMilliseconds` 의 count). 원자 칸이라 정수로 들고 넣고 꺼낼 때 한 번 바꾼다
+        atomic<UnixMilliseconds>         _now;
     };
 } // namespace sw

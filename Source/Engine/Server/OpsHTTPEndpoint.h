@@ -15,6 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
@@ -65,17 +66,17 @@ namespace sw
 
         /**
          * @brief 받은 요청 하나에 답을 채웁니다(서버 처리기의 몸).
-         * @param monotonicMs 상태 판정 시각(단조 밀리초)
+         * @param now 상태 판정 시각(단조)
          * @param bearerToken 비지 않으면 요청 머리의 `Authorization: Bearer` 가 같아야 한다(길이에만 시간이 드는 비교). 틀리거나 없으면 `/metrics` 는 401,
          *                    탐침 경로(`/healthz` · `/readyz`)는 상태 코드와 짧은 글만 준다(kubelet 탐침은 비밀 머리를 실을 수 없어 서비스별 보고는 숨긴다)
          */
-        static void answer( const HTTPServerRequest& request, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
+        static void answer( const HTTPServerRequest& request, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                             const SecretText& bearerToken, HTTPServerResponse& outResponse );
         /**
          * @brief 요청 머리(빈 줄 앞까지) 하나를 서버와 같은 파서 · 상한으로 읽어 응답 전체를 @p outResponse 에 씁니다. 전송 없이 테스트한다.
          * @return HTTP 상태 코드
          */
-        static int32 makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
+        static int32 makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                    const SecretText& bearerToken, string& outResponse );
         /** @brief 토큰 없이 열어도 되는 바인드(루프백 · 사설)면 true 입니다. 모든 인터페이스 · 공용 주소는 토큰이 있어야 한다. */
         [[nodiscard]] static bool isBindAllowedWithoutToken( const NetAddress& bindAddress ) { return bindAddress.isLoopbackOrPrivate(); }

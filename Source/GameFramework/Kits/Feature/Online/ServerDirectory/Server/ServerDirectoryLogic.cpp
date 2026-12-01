@@ -176,7 +176,7 @@ namespace sw
         : _mutex{}
         , _listWindow{}
         , _kind{}
-        , _nowCount{ 0 }
+        , _now{}
         , _bLoaded{ SW_FALSE }
     {
     }
@@ -196,7 +196,7 @@ namespace sw
 
     bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
     {
-        const int64       nowMs = _nowCount.load( std::memory_order_relaxed );
+        const int64       nowMs = _now.load( std::memory_order_relaxed ).count(); // 점검 창의 시각은 저장 레코드의 밀리초 정수다
         ScopedLock<mutex> lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
