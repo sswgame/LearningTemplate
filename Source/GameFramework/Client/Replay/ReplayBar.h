@@ -3,6 +3,7 @@
  * @brief 리플레이 재생 막대입니다. 재생 틱을 슬라이더로 보이고 끌어 탐색하며, 1 초 되감기 · 일시정지 · 배속 · 자유 시점 · 기록 파일 불러오기 · 닫기 버튼을 받습니다.
  * @details 화면 문서(`Content/common/ui/replaybar.ui.xml` 모양)를 UI 시스템으로 열고 리플레이 세션(`ReplaySubsystem`)을 부린다. 막대는 세계를 돌리지 않는다.
  *          세션이 프레임마다 재생기를 돌리고(`ReplaySubsystem::update`), 막대는 세션의 재생 상태를 위젯에 맞추고 버튼을 세션 호출로 바꾼다.
+ *          여닫기는 `ReplayBarHostSubsystem` 이 재생 수명에 맞춰 한다.
  *          - 배속: 렌더 프레임 하나에 돌 기록 틱 수(1 → 2 → 4 → 8 → 1). 시간 배율을 쓰지 않는다(`ReplayPlayer` 의 배속 규칙). 일시정지는 0 틱이다.
  *          - 불러오기: 문서의 글 입력 `FilePath` 에 적은 절대 경로의 `.swreplay` 를 읽어(`ReplaySubsystem::readFile`) 튼다.
  *          막대 문서의 이름(`Scrub` · `TimeText` · `PlayPauseLabel` · `SpeedLabel` · `FilePath`)과 명령(`Replay.StepBack` · `Replay.TogglePause` · `Replay.Speed` ·
