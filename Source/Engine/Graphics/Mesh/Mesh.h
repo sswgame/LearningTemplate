@@ -484,6 +484,8 @@ namespace sw
         MeshCPUAccess getCPUAccess() const { return _cpuAccess.load( std::memory_order_acquire ); }
         /** @brief 이 메시를 읽은 `.mesh` 의 에셋 id 입니다. 절차 메시는 비어 있다. */
         const AssetID& getSourceAsset() const { return _sourceAsset; }
+        /** @brief `getSourceAsset` 의 해시(FNV1a64, 대소문자 무시)입니다. 절차 메시는 0 입니다. 실행과 무관해 불투명 배치 정렬이 메시 사이 차례를 이것으로 정한다. */
+        uint64 getSourceAssetHash() const { return _sourceAssetHash; }
         /** @brief CPU 정점을 지금 쥐고 있으면 `Keep` 으로 바꾸고 true 입니다. 이미 놓았으면 바꾸지 않고 false 입니다(파일을 다시 읽는 것은 `retainCPUVertices`). 어느 스레드에서 불러도 된다. */
         [[nodiscard]] bool tryRetainCPUVertices();
         /**
@@ -691,6 +693,7 @@ namespace sw
         uint32                _vertexCount{ 0 };             ///< LOD 0 정점 수 — CPU 정점을 놓아도 남는다
         uint32                _lodVertexCount{ 0 };          ///< 낮은 단계 정점 수의 합 — CPU 정점을 놓아도 남는다
         AssetID               _sourceAsset;                  ///< 되읽을 `.mesh`(절차 메시는 비어 있다)
+        uint64                _sourceAssetHash{ 0 };         ///< `getSourceAssetHash`
         mutable mutex         _cpuVertexMutex;               ///< 놓기 · 되돌리기 · `Keep` 으로 바꾸기를 한 번에 하나만 한다
         atomic<MeshCPUAccess> _cpuAccess;                    ///< `Keep` 이 되면 다시 바뀌지 않는다(읽는 쪽이 잠그지 않는 까닭)
         atomic<uint8>         _bHoldsCPUVertices{ SW_TRUE }; ///< CPU 정점을 지금 쥐고 있는가(`_cpuVertexMutex` 안에서 바꾼다)

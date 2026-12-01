@@ -336,6 +336,11 @@ namespace sw
         /** @brief 머티리얼 이름을 반환합니다. */
         const string& getName() const { return _desc._name; }
         /**
+         * @brief `initialize` 가 받은 에셋 id 의 해시(FNV1a64, 대소문자 무시)입니다. 에셋에서 읽지 않은 머티리얼은 0 입니다.
+         * @details 실행 · 주소 · 로드 차례와 무관한 값이라 불투명 배치 정렬이 머티리얼 사이 차례를 이것으로 정한다(`GPUSceneBuilder::SortKey::compareDrawOrder`).
+         */
+        uint64 getAssetIDHash() const { return _assetIDHash; }
+        /**
          * @brief GPUScene 머티리얼 데이터 버퍼(g_SwMaterials)의 원소 stride 입니다. 셰이더 리플렉션의 구조 버퍼 원소 크기입니다.
          * @details 0 이면 셰이더가 SW_MATERIAL_BEGIN/END 를 쓰지 않는다(레거시 MaterialCB). 백엔드마다 다를 수 있다.
          */
@@ -409,6 +414,7 @@ namespace sw
 
         /** @brief initialize 가 받은 에셋 경로입니다. 디바이스가 바뀌면 이 경로만으로 스스로 복원합니다. */
         string                               _assetPath;
+        uint64                               _assetIDHash; /**< `getAssetIDHash` — `_assetPath` 와 함께 쓴다. */
         MaterialDef                          _desc;
         MaterialData                         _data;
         atomic<uint8>                        _initState{ static_cast<uint8>( AsyncLoadState::Idle ) }; /**< `AsyncLoadState`. 캐시의 줄이 잠금 아래에서 읽는다. */
