@@ -58,7 +58,7 @@
  * [우선순위 공유] 셀 읽기 차례 · IO 우선순위와 텍스처 밉 차례 · IO 우선순위가 같은 값이다(`computePriorityAt` — 그 자리 셀을 덮는 원점 중 가장 급한 것).
  * 메시는 셀을 지을 때 컴포넌트가 읽기를 거므로 셀 짓기 차례(같은 키)를 따른다 — 메시 LOD 스트리밍은 없다.
  *
- * [로드 큐 디버그] 지난 갱신의 올릴 셀 줄(`_listScratchLoadKey`: 우선순위 → 거리 차례)을 개발 도구가 읽는다(개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount`, DevTools 의 `DevSceneStreamingAccess`).
+ * [로드 큐 디버그] 지난 갱신의 올릴 셀 줄(`_listScratchLoadKey`: 우선순위 → 거리 차례)을 개발 도구가 읽는다(개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount`, 엔진 개발 폴더의 `DevSceneStreamingAccess`).
  *
  * [셀 내용]
  * 쿠킹본에서 읽은 셀은 색인(좌표 · 레이어 · 내용 구간)만 들고(`SceneDocument::StreamingCell::hasFileContent`), 지은 뒤에는 읽은 엔티티를 버린다 — 다시 올리면 다시 읽는다.
@@ -241,7 +241,7 @@ namespace sw
         Priority computePriorityAt( const float3& position ) const;
 
     private:
-        friend struct DevSceneStreamingAccess; ///< 개발 도구의 로드 큐 · HLOD 세기(`DevTools/Diagnostics/DevSceneStreamingAccess.h`) — 런타임 공개 API 로 두지 않는다
+        friend struct DevSceneStreamingAccess; ///< 개발 도구의 로드 큐 · HLOD 세기(`Engine/Scene/Dev/DevSceneStreamingAccess.h`) — 런타임 공개 API 로 두지 않는다
 
         using CellState = StreamingCellState;
 

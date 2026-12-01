@@ -13,8 +13,8 @@
 namespace sw
 {
     /** @struct SceneIterationTestAccess @brief 테스트용 순회 열쇠를 냅니다. */
-    struct SceneIterationTestAccess
+    struct SceneIterationTestAccess : private KeyIssuer<SceneIterationKey>
     {
-        static SceneIterationKey getKey() { return SceneIterationKey{}; }
+        static SceneIterationKey getKey() { return issueKey(); }
     };
 } // namespace sw

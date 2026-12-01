@@ -4,11 +4,10 @@
 #include "Core/Container/span.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "DevTools/Diagnostics/DevSceneStreamingAccess.h"
-
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
