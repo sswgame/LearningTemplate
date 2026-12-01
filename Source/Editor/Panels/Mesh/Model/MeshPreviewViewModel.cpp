@@ -31,18 +31,22 @@ namespace sw::editor
 {
     MeshPreviewViewModel::MeshPreviewViewModel()
         : _previewMeshPath{}
-        , _status{}
         , _lodChoice{ kAutoLOD }
         , _bFramed{ SW_FALSE }
     {
     }
 
-    void MeshPreviewViewModel::resetForDocument()
+    ToolAssetLoadResult MeshPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
-        // 메시는 미리보기 메시 컴포넌트가 읽는다(비동기) — 읽기 실패는 컴포넌트가 로그로 남기고 표가 알린다.
-        _previewMeshPath.clear();
+        // 메시는 미리보기 메시 컴포넌트가 읽는다(비동기) — 읽기 실패는 컴포넌트가 로그로 남기고 상태 줄 · 표가 알린다(`syncSubject`).
+        outStatus = "Loaded";
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void MeshPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _previewMeshPath.clear(); // 다음 `syncSubject` 가 새 문서의 메시를 걸고 카메라를 다시 맞춘다
         _bFramed = SW_FALSE;
-        _status  = "Loaded";
     }
 
     void MeshPreviewViewModel::populateScene( Scene& scene )

@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include <algorithm>
@@ -143,6 +144,18 @@ namespace sw::editor
         _bItemDraft      = SW_FALSE;
         _listSelectedKey.clear();
         fitView(); // 새 문서는 전체를 본다
+    }
+
+    ToolAssetLoadResult SequenceEditModel::readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const
+    {
+        return EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 없는 파일은 빈 시퀀스(새 문서)다
+    }
+
+    void SequenceEditModel::applyDocument( string_view /*path*/, SequenceAsset&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _note  = std::move( staged._note );
+        _asset = std::move( staged );
+        resetSelection();
     }
 
     uint32 SequenceEditModel::applyAddBinding( string_view name )

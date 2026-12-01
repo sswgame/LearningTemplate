@@ -1071,17 +1071,14 @@ namespace sw::editor
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        // 읽지 못하면 그대로 둔다 — 결과를 돌려주므로 기반이 표시하고 저장을 막는다(표시 없이 돌아가면 프레임마다 다시 읽는다).
-        SequenceAsset             asset;
-        const ToolAssetLoadResult result = SequencerViewModel::loadSequence( asset, path );
-        if ( result == ToolAssetLoadResult::Loaded )
-        {
-            releasePreview(); // 앞 문서(아직 열린 경로)의 구간을 풀어, 그 구간 번호를 새 문서에 쓰지 않는다
-            applyAsset( asset );
-            _document.resetSelection();
-            _currentFrame = asset._frameMin;
-            _viewModel.resetContext( path );
-        }
+        // 읽지 못하면 문서 · 고름 · 미리보기가 그대로다 — 결과를 돌려주므로 기반이 표시하고 저장을 막는다(표시 없이 돌아가면 프레임마다 다시 읽는다).
+        const SequenceAsset       previous = captureAsset(); // 미리보기 구간은 앞 문서의 번호라 앞 문서로 푼다
+        const ToolAssetLoadResult result   = _document.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
+        _viewModel.releasePreview( previous, getLoadedAssetPath() ); // 열린 경로는 기반이 아직 앞 문서로 든다
+        _currentFrame = _document._asset._frameMin;
+        _viewModel.resetContext( path );
         return result;
     }
 

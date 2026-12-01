@@ -23,19 +23,31 @@ namespace sw::editor
         , _activePrefabPath{}
         , _spawnedPrefabPath{}
         , _playedClipPath{}
-        , _status{}
         , _body{}
         , _clipSeconds{ 0.0f }
-        , _bLoop{ SW_TRUE }
+        , _loopMode{ LoopMode::Loop }
     {
     }
 
-    void AnimationClipPreviewViewModel::resetForDocument()
+    ToolAssetLoadResult AnimationClipPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
-        // 클립은 몸의 애니메이터가 읽는다 — 읽기 실패는 playClip 이 상태 줄로 알린다. 다른 클립을 열었으니 몸에 다시 걸게 한다.
-        _playedClipPath.clear();
+        // 클립은 몸의 애니메이터가 읽는다 — 읽기 실패는 playClip 이 상태 줄로 알린다.
+        outStatus = "Loaded";
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void AnimationClipPreviewViewModel::applyDocument( string_view /*path*/, string&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _playedClipPath.clear(); // 다른 클립을 열었으니 몸에 다시 걸게 한다
         _clipSeconds = 0.0f;
-        _status      = "Loaded";
+    }
+
+    void AnimationClipPreviewViewModel::setLoopMode( LoopMode loopMode )
+    {
+        if ( _loopMode == loopMode )
+            return;
+        _loopMode = loopMode;
+        requestReplay();
     }
 
     void AnimationClipPreviewViewModel::resetForNewScene()
@@ -121,7 +133,7 @@ namespace sw::editor
             _status = string( statusBuilder.view() );
             return;
         }
-        if ( animator.play( clipName, _bLoop, 0.0f ) == false )
+        if ( animator.play( clipName, _loopMode == LoopMode::Loop, 0.0f ) == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "The body could not play the clip '%#' - see the log", stem );

@@ -149,8 +149,9 @@ namespace sw::editor
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorSelfTestMarks::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &_model.editLoop() } ) )
-                _model.requestReplay();
+            bool bLoop = _model.getLoopMode() == LoopMode::Loop;
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
+                _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         }
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 클립은 걸지 않는다
@@ -193,8 +194,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        _model.resetForDocument();
-        return ToolAssetLoadResult::Loaded;
+        return _model.loadDocument( path );
     }
 
     void AnimationClipPreviewPanel::populatePreviewScene( Scene& /*scene*/ )

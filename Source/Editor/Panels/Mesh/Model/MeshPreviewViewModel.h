@@ -11,6 +11,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+
 namespace sw
 {
     class MeshComponent;
@@ -43,8 +45,10 @@ namespace sw::editor
     /**
      * @class MeshPreviewViewModel
      * @brief 메시 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
+     * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 메시는 컴포넌트가 비동기로 읽으므로 읽기 단계는 늘 넘겨받고(새 값은 쓰지 않는다),
+     *          다음 `syncSubject` 가 메시를 다시 걸고 카메라를 다시 맞춘다.
      */
-    class MeshPreviewViewModel
+    class MeshPreviewViewModel : public EditorDocumentModel<string>
     {
     public:
         /// @brief "Auto"(화면 크기로 고른다)를 뜻하는 고른 단계 값입니다.
@@ -52,8 +56,6 @@ namespace sw::editor
 
         MeshPreviewViewModel();
 
-        /** @brief 문서를 (다시) 읽었다 — 다음 `syncSubject` 가 메시를 다시 걸고 카메라를 다시 맞춘다. 메시는 컴포넌트가 비동기로 읽는다. */
-        void resetForDocument();
         /** @brief 새 미리보기 씬 @p scene 에 메시 오브젝트 하나(`PreviewSubject`)를 스폰합니다. 메시 경로는 `syncSubject` 가 건다. */
         void populateScene( Scene& scene );
         /** @brief 다음 `syncSubject` 가 메시를 다시 걸게 합니다(다시 임포트한 메시 Reload). */
@@ -72,13 +74,15 @@ namespace sw::editor
         static void gatherLOD( Scene* pScene, MeshPreviewLODState& outState );
 
         /** @brief 라디오 단추가 직접 고치는 고른 LOD 단계입니다(`kAutoLOD` = 화면 크기로 고른다). */
-        int32&        editLODChoice() { return _lodChoice; }
-        const string& getStatus() const { return _status; }
+        int32& editLODChoice() { return _lodChoice; }
+
+    private:
+        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
 
     private:
         string _previewMeshPath; ///< 미리보기 메시에 건 경로(비면 다음 `syncSubject` 가 다시 건다)
-        string _status;
-        int32  _lodChoice;   ///< 고른 LOD 단계(-1 = Auto, 화면 크기로 고른다)
-        uint8  _bFramed : 1; ///< 읽힌 메시로 카메라를 한 번 맞췄다
+        int32  _lodChoice;       ///< 고른 LOD 단계(-1 = Auto, 화면 크기로 고른다)
+        uint8  _bFramed : 1;     ///< 읽힌 메시로 카메라를 한 번 맞췄다
     };
 } // namespace sw::editor

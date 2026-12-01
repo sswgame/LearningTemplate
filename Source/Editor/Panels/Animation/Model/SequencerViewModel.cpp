@@ -158,11 +158,6 @@ namespace sw::editor
         return EditorAssetType{ SequenceAsset::kAssetType };
     }
 
-    ToolAssetLoadResult SequencerViewModel::loadSequence( SequenceAsset& outAsset, string_view path )
-    {
-        return EditorToolAssetCommands::loadToolDocument( outAsset, path );
-    }
-
     bool SequencerViewModel::saveSequence( AssetWriter& writer, const SequenceAsset& asset, string_view path )
     {
         return EditorToolAssetCommands::saveToolDocument( writer, asset, path );
