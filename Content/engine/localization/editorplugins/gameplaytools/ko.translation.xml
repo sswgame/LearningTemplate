@@ -27,7 +27,6 @@
 		<entry key="EdAbilityCatalog.RemoveTip"
 		       text="다른 항목이 쓰는 항목은 지우지 않습니다. 그 참조를 먼저 바꾸세요."
 		       sourceHash="dd165e99ffa137c9" />
-		<entry key="EdAbilityCatalog.Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdAbilityCatalog.UsedBy" text="쓰는 곳" sourceHash="779c0036ee34fe7d" />
 		<entry key="EdAbilityCatalog.UsedByNothing"
 		       text="이 항목을 쓰는 곳이 없습니다."
@@ -39,9 +38,6 @@
 		<entry key="EdAbilityCatalog.ValidationFailed"
 		       text="런타임 로더가 저장한 파일을 읽지 못했습니다. 이유는 로그를 보세요."
 		       sourceHash="f82ad242c323c715" />
-		<entry key="EdAbilityCatalog.ValidationPassed"
-		       text="런타임 로더가 저장한 파일을 읽습니다."
-		       sourceHash="7ccb4a0f7b3336fe" />
 		<entry key="EdAbilityDebug.ColumnActive" text="실행 중" sourceHash="a45a194b58837e4f" />
 		<entry key="EdAbilityDebug.ColumnBase" text="기본값" sourceHash="c1a4e2a7a8e20d58" />
 		<entry key="EdAbilityDebug.ColumnCooldown" text="쿨다운" sourceHash="8b59db90be866528" />
