@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -94,8 +95,8 @@ namespace sw
         float32 _sightRange{ 14.0f };
         PROPERTY( Tooltip = "Distance to the killer under which a survivor bot runs away", Min = 0.0, Units = m )
         float32 _fleeRange{ 7.0f };
-        PROPERTY( Tooltip = "How long the killer remembers a survivor it lost", Min = 0.0, Units = s )
-        float32 _memorySeconds{ 5.0f };
+        PROPERTY( Tooltip = "How long the killer remembers a survivor it lost", Min = 0.0 )
+        Duration _memorySeconds{ Duration::fromSeconds( 5 ) };
         PROPERTY( Tooltip = "Match steps the killer spends on one generator of its patrol", Min = 1 )
         int32 _patrolSteps{ 180 };
     };

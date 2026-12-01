@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -37,8 +38,8 @@ namespace sw
         float32 _strobeRange{ 10.0f };
         PROPERTY( Name = "strobeAngle", Min = 1.0, Max = 89.0 )
         Radians _strobeHalfAngle{ Radians::fromDegrees( 40.0f ) }; ///< 스트로브 원뿔의 절반 각
-        PROPERTY( Name = "strobeCharge", Min = 0.0 )
-        float32 _strobeChargeTime{ 1.0f }; ///< 이만큼 모아야 스트로브가 터진다(덜 모으면 헛번쩍한다)
+        PROPERTY( Name = "strobeChargeSeconds", Min = 0.0 )
+        Duration _strobeChargeTime{ Duration::fromSeconds( 1 ) }; ///< 이만큼 모아야 스트로브가 터진다(덜 모으면 헛번쩍한다)
     };
 } // namespace sw
 
@@ -58,8 +59,8 @@ namespace sw
         float32 _alignThreshold{ 0.7f }; ///< 당기는 방향과 도망 반대 방향의 내적이 이 값 이상이면 "반대로 당긴다" 고 본다
         PROPERTY( Min = 0.0 )
         float32 _alignBonus{ 1.5f }; ///< 반대로 당길 때의 피해 배율
-        PROPERTY( Name = "surgeFill", Min = 0.01 )
-        float32 _surgeFillTime{ 2.0f }; ///< 반대로 이만큼 당기면 순간 흡입(서지) 게이지가 찬다
+        PROPERTY( Name = "surgeFillSeconds", Min = 0.01 )
+        Duration _surgeFillTime{ Duration::fromSeconds( 2 ) }; ///< 반대로 이만큼 당기면 순간 흡입(서지) 게이지가 찬다
         PROPERTY( Min = 0.0 )
         float32 _surgeDamage{ 40.0f };
         PROPERTY( Min = 0.0 )
@@ -82,19 +83,19 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _hp{ 40.0f };
         PROPERTY( Min = 0.0 )
-        float32 _hideTime{ 2.0f }; ///< 숨어 있다가 나타날 때까지의 시간
+        Duration _hideTimeSeconds{ Duration::fromSeconds( 2 ) }; ///< 숨어 있다가 나타날 때까지의 시간
         PROPERTY( Min = 0.0 )
-        float32 _appearTime{ 1.5f }; ///< 나타나 있다가 공격할 때까지의 시간
+        Duration _appearTimeSeconds{ Duration::fromSeconds( 1.5 ) }; ///< 나타나 있다가 공격할 때까지의 시간
         PROPERTY( Min = 0.05 )
-        float32 _attackTime{ 1.0f }; ///< 공격 동작의 시간이다(이 끝에 맞는다). 이 동안 심장이 드러나 손전등에 기절한다
+        Duration _attackTimeSeconds{ Duration::fromSeconds( 1 ) }; ///< 공격 동작의 시간이다(이 끝에 맞는다). 이 동안 심장이 드러나 손전등에 기절한다
         PROPERTY( Min = 0.0 )
         float32 _attackDamage{ 8.0f };
         PROPERTY( Min = 0.1 )
-        float32 _stunTime{ 3.0f };
+        Duration _stunTimeSeconds{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.0 )
         float32 _pull{ 1.0f }; ///< 끄는 힘 배율
         PROPERTY( Min = 0.1 )
-        float32 _fleeInterval{ 1.0f }; ///< 흡입 중 도망 방향을 바꾸는 간격
+        Duration _fleeIntervalSeconds{ Duration::fromSeconds( 1 ) }; ///< 흡입 중 도망 방향을 바꾸는 간격
         PROPERTY( Min = 0 )
         int32 _coins{ 10 }; ///< 잡으면 떨어뜨리는 동전
         PROPERTY()
@@ -149,7 +150,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 부(Boo) 하나입니다. 가구에 숨어 있다가 들키면 `_escapeTime` 안에 잡지 못할 때 다른 방으로 달아납니다. */
+    /** @brief 부(Boo) 하나입니다. 가구에 숨어 있다가 들키면 `_escapeTimeSeconds` 안에 잡지 못할 때 다른 방으로 달아납니다. */
     REFLECT()
     struct HidingGhostDef
     {
@@ -164,7 +165,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _hp{ 30.0f };
         PROPERTY( Min = 0.1 )
-        float32 _escapeTime{ 5.0f };
+        Duration _escapeTimeSeconds{ Duration::fromSeconds( 5 ) };
     };
 } // namespace sw
 
@@ -185,10 +186,10 @@ namespace sw
 {
     /**
      * @class GhostCatalog
-     * @brief `<GhostHunt><Flashlight range="8" angle="25" strobeRange="10" strobeAngle="40" strobeCharge="1"/>
-     *        <Vacuum range="4" stages="10 16 24" alignThreshold="0.7" alignBonus="1.5" surgeFill="2" surgeDamage="40" dragSpeed="2" dragReduction="0.75"/>
+     * @brief `<GhostHunt><Flashlight range="8" angle="25" strobeRange="10" strobeAngle="40" strobeChargeSeconds="1"/>
+     *        <Vacuum range="4" stages="10 16 24" alignThreshold="0.7" alignBonus="1.5" surgeFillSeconds="2" surgeDamage="40" dragSpeed="2" dragReduction="0.75"/>
      *        <Ghost id="goob" hp="40" .../><Room id="foyer" ghosts="goob,goob" key="parlorKey" lightFlag="lit.foyer"/><Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>
-     *        <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/><Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTime="5"/></GhostHunt>`
+     *        <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/><Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTimeSeconds="5"/></GhostHunt>`
      *        를 읽습니다.
      */
     class SW_KIT_API GhostCatalog : public XMLCatalog<GhostCatalog>

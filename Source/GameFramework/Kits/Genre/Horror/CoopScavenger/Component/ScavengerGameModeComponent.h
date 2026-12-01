@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -198,14 +199,14 @@ namespace sw
         int32 _cyclesToWin;
         PROPERTY( Category = "Expedition", DisplayName = "Ship Storage Slots", Min = 1 )
         int32 _storageSlotCount;
-        PROPERTY( Category = "Crew", DisplayName = "Step Time", Tooltip = "Time one area takes to cross with empty hands", Min = 0.01, Units = s )
-        float32 _stepSeconds;
+        PROPERTY( Category = "Crew", DisplayName = "Step Time", Tooltip = "Time one area takes to cross with empty hands", Min = 0.01 )
+        Duration _stepSeconds;
         PROPERTY( Category = "Crew", DisplayName = "Area Spacing", Tooltip = "Distance between neighbouring areas of the layout", Min = 0.1, Units = m )
         float32 _areaSpacing;
-        PROPERTY( Category = "Threat", DisplayName = "Threat Step Time", Min = 0.01, Units = s )
-        float32 _threatStepSeconds;
-        PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01, Units = s )
-        float32 _threatLifeSeconds;
+        PROPERTY( Category = "Threat", DisplayName = "Threat Step Time", Min = 0.01 )
+        Duration _threatStepSeconds;
+        PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01 )
+        Duration _threatLifeSeconds;
         PROPERTY( Category = "Threat", DisplayName = "Threat Damage", Tooltip = "Health a crew member loses when a threat steps into the same area", Min = 0.0 )
         float32 _threatDamage;
         PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )

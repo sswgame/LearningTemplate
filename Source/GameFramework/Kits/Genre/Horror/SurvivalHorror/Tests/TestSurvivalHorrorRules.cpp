@@ -26,7 +26,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kSurvivalHorrorXML = R"(<SurvivalHorrorCatalog>
-  <Rules maxHealth="100" maxSanity="100" darknessDrain="10" sanityRegen="5" sanityRegenDelay="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="10" batteryDrain="2" gridWidth="4" gridHeight="2"/>
+  <Rules maxHealth="100" maxSanity="100" darknessDrain="10" sanityRegen="5" sanityRegenDelaySeconds="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="10" batteryDrain="2" gridWidth="4" gridHeight="2"/>
   <Combine id="mixHerbs" a="herb" b="herb" out="mix"/>
   <Combine id="makeBig" a="ammo" b="calm" out="big"/>
   <Combine id="makeHuge" a="calm" b="board" out="big"/>
@@ -604,7 +604,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDrainsAndLightRegens )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDoesNotRegen )
 {
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
-    { rules._sanityRegenDelay = 0.0f; } ) );
+    { rules._sanityRegenDelaySeconds = Duration::zero(); } ) );
     _session.update( GameSeconds{ 1.0f }, true );
     SW_EXPECT_NEAR( 90.0f, _session.getSanity().getValue(), kHorrorTolerance );
     _session.update( GameSeconds{ 1.0f }, false );

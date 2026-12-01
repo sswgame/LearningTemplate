@@ -8,6 +8,7 @@
  *          시나리오: `game/playground/automation/cardgame.scenario.xml`.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -86,8 +87,8 @@ namespace sw
         CardBattleSettings _battleSettings;
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
         uint32 _seed;
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
-        float32 _autoPlayInterval;
+        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01 )
+        Duration _autoPlayIntervalSeconds;
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the battle", Min = 0 )
         int32 _winReward;
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )

@@ -3,7 +3,7 @@
  * @brief 트램펄린 아레나(바이킹 온 트램펄린 류)를 구현합니다. 둥근 트램펄린 위에서 튕기며 공중 공격과 내려찍기로 상대를 밀어 떨어뜨리면 점수를 얻습니다.
  * @details 키트 자체의 2.5D 물리를 쓴다. 수평은 XZ 이고 높이는 Y(트램펄린 면이 0)이다. 옆에서 보는 2D 게임은 Z 를 0 으로 두면 된다.
  *
- *          튕김: 면에 닿으면 잠깐(`_contactTime`) 눌려 있다가 튀어 오른다. 닿는 순간을 목표로 점프 입력을 기반 `TimingJudge` 로 판정해 창 안이면
+ *          튕김: 면에 닿으면 잠깐(`_contactTimeSeconds`) 눌려 있다가 튀어 오른다. 닿는 순간을 목표로 점프 입력을 기반 `TimingJudge` 로 판정해 창 안이면
  *          콤보가 하나 오르고, 튀는 높이는 `_baseBounceHeight + 콤보 x _comboHeightStep` 이다(콤보는 `_maxCombo` 에서 멈춘다).
  *          미리 누른 입력(닿기 전 창 안)도, 눌려 있는 동안의 입력(닿은 뒤 창 안)도 받는다. 창을 놓치면 콤보가 0 으로 돌아간다.
  *          공중 공격은 그 방향으로 짧게 돌진하고 닿은 상대를 밀어낸다. 내려찍기는 곧장 떨어져 닿는 위치 둘레를 밀어내고 콤보를 끊는다.
@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -58,11 +59,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _comboHeightStep{ 0.75f };
         PROPERTY( Min = 0.0 )
-        float32 _contactTime{ 0.12f }; ///< 면에 눌려 있는 시간이다. 늦은 판정 창은 이보다 길 수 없다
-        PROPERTY( Min = 0.001, Max = 1.0, Units = s, Tooltip = "A bounce pressed this close to the landing is Perfect" )
-        float32 _perfectWindow{ 0.05f };
-        PROPERTY( Min = 0.001, Max = 1.0, Units = s, Tooltip = "A bounce pressed this close to the landing is Good - not narrower than the Perfect window" )
-        float32 _goodWindow{ 0.1f };
+        Duration _contactTimeSeconds{ Duration::fromSeconds( 0.12 ) }; ///< 면에 눌려 있는 시간이다. 늦은 판정 창은 이보다 길 수 없다
+        PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Perfect" )
+        Duration _perfectWindowSeconds{ Duration::fromSeconds( 0.05 ) };
+        PROPERTY( Min = 0.001, Max = 1.0, Tooltip = "A bounce pressed this close to the landing is Good - not narrower than the Perfect window" )
+        Duration _goodWindowSeconds{ Duration::fromSeconds( 0.1 ) };
         PROPERTY( Min = 0.0 )
         float32 _spawnHeight{ 3.0f };
         PROPERTY( Min = 0.0 )
@@ -76,15 +77,15 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _attackDashSpeed{ 12.0f };
         PROPERTY( Min = 0.0 )
-        float32 _attackDuration{ 0.25f };
+        Duration _attackDurationSeconds{ Duration::fromSeconds( 0.25 ) };
         PROPERTY( Min = 0.0 )
-        float32 _attackCooldown{ 0.6f };
+        Duration _attackCooldownSeconds{ Duration::fromSeconds( 0.6 ) };
         PROPERTY( Min = 0.0 )
         float32 _attackRadius{ 0.8f }; ///< 몸 반지름에 더한다
         PROPERTY( Min = 0.0 )
         float32 _attackKnockback{ 9.0f };
         PROPERTY( Min = 0.0 )
-        float32 _stunTime{ 0.4f }; ///< 맞은 뒤 조작이 먹히지 않는 시간
+        Duration _stunTimeSeconds{ Duration::fromSeconds( 0.4 ) }; ///< 맞은 뒤 조작이 먹히지 않는 시간
         PROPERTY( Min = 0.0 )
         float32 _poundSpeed{ 25.0f };
         PROPERTY( Min = 0.0 )
@@ -100,7 +101,7 @@ namespace sw
         PROPERTY( Max = 0.0 )
         float32 _fallDepth{ -4.0f }; ///< 밖으로 떨어져 이 높이 아래가 되면 탈락한다
         PROPERTY( Min = 0.0 )
-        float32 _respawnDelay{ 2.0f };
+        Duration _respawnDelaySeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
         float32 _spawnInvulnerable{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -116,8 +117,8 @@ namespace sw
         float32 _botSafeRadiusRatio{ 0.7f }; ///< 무대 반지름의 이 비율 밖이면 가운데로 돌아온다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _botAttackRangeRatio{ 0.5f }; ///< 돌진 거리(속도 × 시간)의 이 비율에 몸 닿는 거리를 더해 친다
-        PROPERTY( Min = 0.0, Max = 1.0, Units = s )
-        float32 _botJumpLeadSeconds{ 0.03f }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        Duration _botJumpLeadSeconds{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
 } // namespace sw
 

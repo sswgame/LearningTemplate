@@ -25,9 +25,9 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kGhostHuntGameModeXML = R"(<GhostHunt currency="Coins">
-  <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
-  <Vacuum range="6" stages="20" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="0" dragReduction="0.5"/>
-  <Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="100" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
+  <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeChargeSeconds="1"/>
+  <Vacuum range="6" stages="20" alignThreshold="0.7" alignBonus="2" surgeFillSeconds="1" surgeDamage="50" dragSpeed="0" dragReduction="0.5"/>
+  <Ghost id="goob" hp="40" hideTimeSeconds="1" appearTimeSeconds="1" attackTimeSeconds="1" attackDamage="100" stunTimeSeconds="3" pull="1" fleeIntervalSeconds="1" coins="10"/>
   <Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
   <Room id="parlor" ghosts="goob" lightFlag="lit.parlor"/>
   <Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>

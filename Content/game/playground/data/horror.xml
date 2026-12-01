@@ -6,7 +6,7 @@
   세이브는 잉크 리본이 든다. 정신력 100 에서 좀비를 처음 보면 20, 다시 보면 10 이 깎이고, 빛 없는 어둠은 초당 5 를 깎는다. 일기(diary)의 단서 gateCode 가 있어야 정문 다이얼을 맞춘다.
 -->
 <SurvivalHorrorCatalog>
-	<Rules saveMode="InkRibbon" maxHealth="100" maxSanity="100" darknessDrain="5" sanityRegen="5" sanityRegenDelay="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="60" batteryDrain="1" gridWidth="4" gridHeight="2"/>
+	<Rules saveMode="InkRibbon" maxHealth="100" maxSanity="100" darknessDrain="5" sanityRegen="5" sanityRegenDelaySeconds="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="60" batteryDrain="1" gridWidth="4" gridHeight="2"/>
 	<Combine id="mixGreen" a="herbGreen" b="herbGreen" out="herbMix" count="1"/>
 	<Monster id="zombie" sanityLoss="20" speed="1" toughness="1" damage="1" horror="1"/>
 	<Lock id="redDoor" key="keyRed" flag="redDoorOpen"/>

@@ -307,7 +307,7 @@ namespace sw
     {
         if ( _pChart == nullptr )
             return 0.0f;
-        return _pChart->computeNoteY( noteBeat, now - _settings._globalOffset, hiSpeed, _settings._scrollMode );
+        return _pChart->computeNoteY( noteBeat, now - static_cast<float32>( _settings._globalOffsetSeconds.toSeconds() ), hiSpeed, _settings._scrollMode );
     }
 
     int32 RhythmPlaySession::findGradeCount( const hashed_string& grade ) const

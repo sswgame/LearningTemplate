@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -169,8 +170,8 @@ namespace sw
         int32 _ammoStrength;
         PROPERTY( Category = "Fight", DisplayName = "Damage Per Point", Tooltip = "Health or sanity one lost point of the fight costs", Min = 0.0 )
         float32 _damagePerPoint;
-        PROPERTY( Category = "Fight", DisplayName = "Turn Interval", Min = 0.01, Units = s )
-        float32 _turnSeconds;
+        PROPERTY( Category = "Fight", DisplayName = "Turn Interval", Min = 0.01 )
+        Duration _turnSeconds;
         PROPERTY( Category = "Result", DisplayName = "Win Reward", Tooltip = "Money the base game gets for getting out", Min = 0 )
         int32 _winReward;
         PROPERTY( Required, Category = "Sound", DisplayName = "SurvivalHorrorEventKind Sounds", Tooltip = "Sound event per SurvivalHorrorEventKind; an empty value is silent (every key must be written)" )

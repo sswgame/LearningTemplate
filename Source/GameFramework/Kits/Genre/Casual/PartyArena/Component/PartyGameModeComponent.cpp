@@ -27,7 +27,7 @@ namespace sw
         : _items{}
         , _botCount{ 2 }
         , _roundLimit{ 5 }
-        , _intermissionSeconds{ 2.0f }
+        , _intermissionSeconds{ Duration::fromSeconds( 2 ) }
         , _seed{ GameRandom::kDefaultSeed }
         , _winReward{ 0 }
         , _arenaSettings{}
@@ -214,7 +214,7 @@ namespace sw
             return;
         }
         _phase = PartyGamePhase::Intermission;
-        _phaseTimer.start( _intermissionSeconds );
+        _phaseTimer.start( static_cast<float32>( _intermissionSeconds.toSeconds() ) );
     }
 
     void PartyGameModeComponent::updateMatch( GameSeconds frameTime )

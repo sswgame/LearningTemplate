@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -98,8 +99,8 @@ namespace sw
         float32 _fixedStep;
         PROPERTY( Category = "Match", DisplayName = "Seed" )
         uint32 _seed;
-        PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0, Units = s )
-        float32 _killerReleaseSeconds;
+        PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0 )
+        Duration _killerReleaseSeconds;
         PROPERTY( Category = "Match", DisplayName = "Stage" )
         AsymmetricHorrorStage _stage;
         PROPERTY( Category = "Bot", DisplayName = "Bot" )

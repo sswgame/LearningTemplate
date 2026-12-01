@@ -26,12 +26,12 @@ namespace
 {
     // 아이템은 공통 아이템 카탈로그의 `KartItem` 조각이고, 카트 카탈로그는 순위별 뽑기 표만 둔다.
     constexpr const utf8* kKartItemCatalogXML = R"(<ItemCatalog>
-  <Item id="banana"><KartItem kind="Banana" projectile="banana_peel" spin="1" hitSpeedScale="0.5"/></Item>
-  <Item id="green"><KartItem kind="GreenShell" projectile="green_shell" spin="1"/></Item>
+  <Item id="banana"><KartItem kind="Banana" projectile="banana_peel" spinSeconds="1" hitSpeedScale="0.5"/></Item>
+  <Item id="green"><KartItem kind="GreenShell" projectile="green_shell" spinSeconds="1"/></Item>
   <Item id="red"><KartItem kind="RedShell" projectile="red_shell"/></Item>
   <Item id="blue"><KartItem kind="LeaderShell" projectile="blue_shell" ignoresShield="true"/></Item>
-  <Item id="boost"><KartItem kind="Booster" boost="2"/></Item>
-  <Item id="shield"><KartItem kind="Shield" shield="5"/></Item>
+  <Item id="boost"><KartItem kind="Booster" boostSeconds="2"/></Item>
+  <Item id="shield"><KartItem kind="Shield" shieldSeconds="5"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kKartItemsXML = R"(<KartItemCatalog>
@@ -73,20 +73,20 @@ namespace
         static sw::KartAISettings makeAISettings()
         {
             sw::KartAISettings settings;
-            settings._lookAheadBase     = 6.0f;
-            settings._lookAheadPerSpeed = 0.35f;
-            settings._steerGain         = 2.5f;
-            settings._racingLine        = 0.6f;
-            settings._cornerAngle       = 0.8f;
-            settings._cornerLookAhead   = 25.0f;
-            settings._driftStartAngle   = 0.9f;
-            settings._driftEndAngle     = 0.35f;
-            settings._brakeAngle        = 2.2f;
-            settings._brakeThrottle     = 0.4f;
-            settings._itemUseDelay      = 0.8f;
-            settings._itemMaxHold       = 8.0f;
-            settings._shellRange        = 45.0f;
-            settings._bananaRange       = 15.0f;
+            settings._lookAheadBase       = 6.0f;
+            settings._lookAheadPerSpeed   = 0.35f;
+            settings._steerGain           = 2.5f;
+            settings._racingLine          = 0.6f;
+            settings._cornerAngle         = 0.8f;
+            settings._cornerLookAhead     = 25.0f;
+            settings._driftStartAngle     = 0.9f;
+            settings._driftEndAngle       = 0.35f;
+            settings._brakeAngle          = 2.2f;
+            settings._brakeThrottle       = 0.4f;
+            settings._itemUseDelaySeconds = sw::Duration::fromSeconds( 0.8 );
+            settings._itemMaxHoldSeconds  = sw::Duration::fromSeconds( 8 );
+            settings._shellRange          = 45.0f;
+            settings._bananaRange         = 15.0f;
             return settings;
         }
 
@@ -96,16 +96,16 @@ namespace
             sw::KartRaceSettings settings;
             settings._ai                    = makeAISettings();
             settings._step                  = sw::constant::time::kDefaultFixedStepSeconds;
-            settings._countdownTime         = 3.0f;
-            settings._finishTimeout         = 30.0f;
+            settings._countdownSeconds      = sw::Duration::fromSeconds( 3 );
+            settings._finishTimeoutSeconds  = sw::Duration::fromSeconds( 30 );
             settings._gridFirstDistance     = 6.0f;
             settings._gridRowSpacing        = 6.0f;
-            settings._wrongWayDelay         = 1.0f;
+            settings._wrongWayDelaySeconds  = sw::Duration::fromSeconds( 1 );
             settings._wrongWaySpeed         = 2.0f;
             settings._kartRadius            = 1.0f;
             settings._itemBoxRadius         = 1.5f;
-            settings._itemBoxRespawn        = 2.0f;
-            settings._ownerGrace            = 0.5f;
+            settings._itemBoxRespawnSeconds = sw::Duration::fromSeconds( 2 );
+            settings._ownerGraceSeconds     = sw::Duration::fromSeconds( 0.5 );
             settings._dropBehindDistance    = 2.5f;
             settings._projectionRange       = 40.0f;
             settings._rubberBandDistance    = 120.0f;
@@ -164,8 +164,8 @@ namespace
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kKartItemCatalogXML, "KartTest" ) );
             SW_REQUIRE_TRUE( _rankTables.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
             SW_REQUIRE_TRUE( _projectiles.loadFromDetachedText( kKartProjectileXML, "KartTest" ) );
-            _settings._countdownTime = 0.0f;
-            _settings._bRubberBand   = false;
+            _settings._countdownSeconds = sw::Duration::zero();
+            _settings._bRubberBand      = false;
         }
 
         /** @brief @p race 를 이 판의 트랙 · 카탈로그로 엽니다(@p pTrack 이 비면 이 판의 트랙). */
@@ -979,8 +979,8 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysSamePath )
 SW_TEST_CASE_F( KartRaceTest, PhasesAndCountdown )
 {
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
-    _settings._countdownTime = 0.25f;
-    _settings._step          = 0.1f;
+    _settings._countdownSeconds = sw::Duration::fromSeconds( 0.25 );
+    _settings._step             = 0.1f;
     initializeRace( _race, _settings );
     _race.start();
     SW_EXPECT_EQUAL( sw::MatchPhase::Waiting, _race.getPhase() );
@@ -1156,7 +1156,7 @@ SW_TEST_CASE_F( KartRaceTest, CheckpointRightAfterTheFinishLineCountsInTheSameSt
  */
 SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
 {
-    _settings._finishTimeout = 0.05f;
+    _settings._finishTimeoutSeconds = sw::Duration::fromSeconds( 0.05 );
     open( KartTestUtil::makeRingDef( 1, {} ), 3 );
     _race.placeRacer( 2, _track.sample( -2.0f )._position, KartTestUtil::computeTrackYaw( _track, -2.0f ) ); // 격자 앞으로
     _race.step();
@@ -1189,7 +1189,7 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
  */
 SW_TEST_CASE_F( KartRaceTest, WrongWayTimerCountsOnlyUnbrokenReversing )
 {
-    _settings._wrongWayDelay = 10.0f;
+    _settings._wrongWayDelaySeconds = sw::Duration::fromSeconds( 10 );
     open( KartTestUtil::makeRingDef( 3, {} ), 1 );
     sw::KartRacerInput input;
     input._vehicle._throttle = 1.0f;
@@ -1214,7 +1214,7 @@ SW_TEST_CASE_F( KartRaceTest, WrongWayTimerCountsOnlyUnbrokenReversing )
  */
 SW_TEST_CASE_F( KartRaceTest, WrongWayDetection )
 {
-    _settings._wrongWayDelay = 0.5f;
+    _settings._wrongWayDelaySeconds = sw::Duration::fromSeconds( 0.5 );
     open( KartTestUtil::makeRingDef( 3, {} ), 1 );
     sw::KartRacerInput input;
     input._vehicle._throttle = 1.0f;
@@ -1261,7 +1261,7 @@ SW_TEST_CASE_F( KartRaceTest, PressesLatchUntilNextStep )
     SW_EXPECT_TRUE( racer( 0 )._motor.isBoosting() );
 
     sw::KartItemFragment hit;
-    hit._spinTime = 1.0f;
+    hit._spinTime = sw::Duration::fromSeconds( 1 );
     SW_REQUIRE_TRUE( _race.applyHit( 0, -1, {}, hit ) );
     _race.giveItem( 0, "boost" );
     _race.setInput( 0, pressed );
@@ -1298,7 +1298,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemUseAndShield )
     SW_EXPECT_TRUE( racer( 0 )._shieldTime.isActive() );
 
     sw::KartItemFragment hit;
-    hit._spinTime = 1.0f;
+    hit._spinTime = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_FALSE( _race.applyHit( 0, -1, {}, hit ) );
     SW_EXPECT_FALSE( racer( 0 )._spinTime.isActive() );
     SW_EXPECT_FALSE( racer( 0 )._shieldTime.isActive() );
@@ -1331,7 +1331,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_REQUIRE_TRUE( brokenItems.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="bare"><KartItem kind="GreenShell"/></Item>
   <Item id="lost"><KartItem kind="GreenShell" projectile="ghost_shell"/></Item>
-  <Item id="boost"><KartItem kind="Booster" boost="2"/></Item>
+  <Item id="boost"><KartItem kind="Booster" boostSeconds="2"/></Item>
   <Item id="potion"/>
 </ItemCatalog>)",
                                                        "KartTest" ) );
@@ -1457,7 +1457,7 @@ SW_TEST_CASE_F( KartRaceTest, LeaderShellChasesLeaderStillRacing )
     _race.giveItem( 2, "boost" );
     SW_EXPECT_FALSE( _race.useItem( 2 ) ); // 들어온 차는 경기 밖이다
     sw::KartItemFragment hit;
-    hit._spinTime = 1.0f;
+    hit._spinTime = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_FALSE( _race.applyHit( 2, -1, {}, hit ) );
 
     _race.placeRacer( 1, pointAhead( 0, 4.0f ), 0.0f ); // 경기 중인 차의 맨 앞으로 세운다
@@ -1482,7 +1482,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
     box._at              = 0.25f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     def._listItemBox.push_back( box );
-    _settings._itemBoxRespawn = 0.1f;
+    _settings._itemBoxRespawnSeconds = sw::Duration::fromSeconds( 0.1 );
     open( def, 1 );
     const sw::float3 boxPosition = _track.getItemBoxPositions()[0];
     const sw::float3 away        = _track.sample( _track.getLength() * 0.75f )._position;
@@ -1707,8 +1707,8 @@ SW_TEST_CASE_F( KartRaceTest, RaceDeterminism )
         def._listItemBox.push_back( box );
     }
     SW_REQUIRE_TRUE( _track.initialize( def ) );
-    _settings._bRubberBand    = true;
-    _settings._itemBoxRespawn = 0.5f;
+    _settings._bRubberBand           = true;
+    _settings._itemBoxRespawnSeconds = sw::Duration::fromSeconds( 0.5 );
 
     const auto setup = [this]( sw::KartRace& race )
     {

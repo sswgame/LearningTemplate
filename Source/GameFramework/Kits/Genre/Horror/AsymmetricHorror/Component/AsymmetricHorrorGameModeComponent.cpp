@@ -26,7 +26,7 @@ namespace sw
         : _killer{}
         , _fixedStep{ 1.0f / 30.0f }
         , _seed{ 7 }
-        , _killerReleaseSeconds{ 0.0f }
+        , _killerReleaseSeconds{}
         , _stage{}
         , _botSettings{}
         , _escapeReward{ 0 }
@@ -71,7 +71,7 @@ namespace sw
         _match.start();
         _bot.initialize( _botSettings );
         _listCommand.assign( _stage._listSurvivorStart.size(), AsymmetricHorrorCommand{} );
-        _killerRelease.start( _killerReleaseSeconds );
+        _killerRelease.start( static_cast<float32>( _killerReleaseSeconds.toSeconds() ) );
         return true;
     }
 
