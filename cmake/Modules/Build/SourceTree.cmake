@@ -81,6 +81,16 @@ endfunction()
 sw_escape_regex(_sw_repository_regex "${CMAKE_SOURCE_DIR}")
 set(SW_TEST_SOURCE_REGEX "^${_sw_repository_regex}/(Test/|Source/(.*/)?Tests/)")
 
+# 경로 목록 VAR 의 `..` 조각을 접는다. 층 표 생성기가 짝 `Test/Unit/` 소스를 모듈 폴더 기준 `../../Test/Unit/…` 로 내므로, 소스 목록(절대 경로)과 견주기 전에 쓴다.
+function(sw_normalize_source_paths VAR)
+	set(list_normalized "")
+	foreach(path IN LISTS ${VAR})
+		get_filename_component(path "${path}" ABSOLUTE)
+		list(APPEND list_normalized "${path}")
+	endforeach()
+	set(${VAR} "${list_normalized}" PARENT_SCOPE)
+endfunction()
+
 # 폴더 DIRECTORY(절대 경로)에 묶는 정규식 앞머리(OUT_VAR, `^` 로 시작). `Source/` 아래 폴더면 그 단위 테스트를 비춘 `Test/Unit/` 짝도 맞는다.
 # 모듈 폴더에 묶어 하위 모듈 · 층을 가르는 자리가 짝 폴더의 테스트도 같은 쪽으로 보내게 한다(sw_glob_source_tree 의 RECURSE 가 짝을 함께 고른다).
 function(sw_get_module_folder_regex OUT_VAR DIRECTORY)

@@ -82,6 +82,7 @@ set(list_engine_layer_source "")
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 	# 이 구성이 짓는 것(ENGINE_SOURCES — 짓지 않는 폴더 · RHI 백엔드 · Jolt 를 뺀 것)만 남긴다.
 	list(TRANSFORM SW_ENGINE_LAYER_${layer}_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/" OUTPUT_VARIABLE list_layer_source)
+	sw_normalize_source_paths(list_layer_source)
 	set(list_layer_excluded ${list_layer_source})
 	list(REMOVE_ITEM list_layer_excluded ${ENGINE_SOURCES})
 	if(list_layer_excluded)

@@ -38,6 +38,7 @@ set(list_game_framework_layer_source "")
 foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
 	# 이 구성이 짓는 것(list_game_framework_source — 서버 · 클라이언트 전용을 뺀 것)만 남긴다.
 	list(TRANSFORM SW_GAMEFRAMEWORK_LAYER_${layer}_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/Runtime/" OUTPUT_VARIABLE list_layer_source)
+	sw_normalize_source_paths(list_layer_source)
 	set(list_layer_excluded ${list_layer_source})
 	list(REMOVE_ITEM list_layer_excluded ${list_game_framework_source})
 	if(list_layer_excluded)

@@ -56,7 +56,7 @@
         "Write",
         "NotebookEdit"
       ],
-      "path": "/(Source|Scripts|cmake|Content|IntegrationTests|Config)/",
+      "path": "/(Source|Test|Scripts|cmake|Content|IntegrationTests|Config)/",
       "requiresAny": [
         "skill:ponytail"
       ],
@@ -267,7 +267,7 @@
         "Bash",
         "PowerShell"
       ],
-      "shell": "\\bgit\\s+(-C\\s+\\S+\\s+)?mv\\b[^|;&\\n]*\\b(Source|Content)/",
+      "shell": "\\bgit\\s+(-C\\s+\\S+\\s+)?mv\\b[^|;&\\n]*\\b(Source|Test|Content)/",
       "requiresAny": [
         "never"
       ],

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from common.cpp_text import strip_comments_and_strings
+from common.paths import is_test_path
 from lint.cpp_code import blank_preprocessor
 from lint.lint_scope import LintScope, make_file_scope, make_whole_scope, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
@@ -69,6 +70,7 @@ class RulePart:
     suffixes: tuple[str, ...] = ()
     skip_parts: frozenset[str] = frozenset()
     skip_roots: tuple[str, ...] = ()
+    skip_tests: bool = False
 
     def __init__(self, rule: "LintRule") -> None:
         self.rule = rule
@@ -80,7 +82,7 @@ class RulePart:
 
     def selects(self, path: str) -> bool:
         return (path.startswith(self.roots) and path.endswith(self.suffixes) and self.skip_parts.isdisjoint(path.split("/"))
-                and not path.startswith(self.skip_roots))
+                and not path.startswith(self.skip_roots) and not (self.skip_tests and is_test_path(path)))
 
     def inspect(self, file: SourceFile) -> Any:
         raise NotImplementedError(f"{self.id}.{self.key}: selects 가 참이면 inspect 를 채운다")
@@ -109,8 +111,9 @@ class LintRule(abc.ABC):
     # 파일 고르기 선언 — 기본 `selects` 가 읽는다. 경로 글만으로 못 정하는 규칙만 `selects` 를 덮어쓴다(확장자 튜플은 `common.project_constants`).
     roots: tuple[str, ...] = ()               # 고를 앞머리(저장소 기준, `Source/` 처럼 `/` 로 끝난다)
     suffixes: tuple[str, ...] = ()            # 고를 확장자 — 비면 아무 파일도 고르지 않는다(`evaluate` 만 쓰는 규칙)
-    skip_parts: frozenset[str] = frozenset()  # 경로 마디가 이것이면 뺀다(`ThirdParty` · `Tests`)
+    skip_parts: frozenset[str] = frozenset()  # 경로 마디가 이것이면 뺀다(`ThirdParty`)
     skip_roots: tuple[str, ...] = ()          # 이 앞머리 아래는 뺀다
+    skip_tests: bool = False                  # 테스트 소스(`is_test_path`)를 뺀다 — 테스트 경로 글자를 규칙마다 적지 않는다
     baseline_comment: str = ""               # 기준선(`tables` 의 `Baseline`)을 처음 만들 때의 머리 글
     # 판정 갈래 — 비지 않으면 기본 selects · inspect · evaluate · self_check 가 갈래마다 나눠 맡는다(같은 기전의 판정을 규칙 하나 · 표 하나로).
     parts: Sequence[type[RulePart]] = ()
@@ -129,7 +132,7 @@ class LintRule(abc.ABC):
         if self.parts:
             return any(part.selects(path) for part in self.list_part)
         return (path.startswith(self.roots) and path.endswith(self.suffixes) and self.skip_parts.isdisjoint(path.split("/"))
-                and not path.startswith(self.skip_roots))
+                and not path.startswith(self.skip_roots) and not (self.skip_tests and is_test_path(path)))
 
     def inspect(self, file: SourceFile) -> Any:
         """파일 하나에서 찾은 것(없으면 거짓 값). 갈래가 있으면 갈래 칸 → 찾은 것."""

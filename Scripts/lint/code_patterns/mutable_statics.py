@@ -230,8 +230,9 @@ class MutableStaticsPart(RulePart):
 
     roots = ("Source/",)
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset({"ThirdParty", "Tests"})
-    skip_roots = ("Source/Core/TestFramework/",)   # 테스트 고정물은 프로세스 수명 상태를 흉내 낸다 — 엔진 범위가 아니다
+    skip_parts = frozenset({"ThirdParty"})
+    skip_tests = True
+    skip_roots = ("Source/Core/TestFramework/",)   # 테스트 고정물은 프로세스 수명 상태를 흉내 낸다 — 엔진 범위가 아니다. `Test/Framework` 로 옮기면 skip_tests 가 덮는다
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
         list_macro = [] if file.path in MACRO_ALLOWED_FILES else find_macro_statics(file.text)
