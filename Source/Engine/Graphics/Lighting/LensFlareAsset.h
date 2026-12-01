@@ -20,18 +20,20 @@
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
 
-    /** @brief 플레어 원소의 모양입니다. 셰이더(lens_flare.hlsl)의 `kLensFlareShape*` 와 같은 번호입니다. */
+    /** @brief 플레어 원소의 모양입니다. 값은 셰이더(lens_flare.hlsl)의 `kLensFlareShape*` 와 같은 정의(binding_slots.hlsli)다. */
     ENUM()
     enum class LensFlareShape : uint8
     {
-        Glow,   ///< 가운데가 밝고 바깥으로 지수로 줄어드는 빛무리
-        Disc,   ///< 가장자리가 부드러운 원판(고스트)
-        Ring,   ///< 고리(헤일로)
-        Streak, ///< 가로로 긴 줄(아나모픽 줄무늬)
-        Image,  ///< 텍스처 스프라이트(원소의 `_texture` — rgb × 알파를 색에 곱한다)
+        Glow   = SW_LENS_FLARE_SHAPE_GLOW,   ///< 가운데가 밝고 바깥으로 지수로 줄어드는 빛무리
+        Disc   = SW_LENS_FLARE_SHAPE_DISC,   ///< 가장자리가 부드러운 원판(고스트)
+        Ring   = SW_LENS_FLARE_SHAPE_RING,   ///< 고리(헤일로)
+        Streak = SW_LENS_FLARE_SHAPE_STREAK, ///< 가로로 긴 줄(아나모픽 줄무늬)
+        Image  = SW_LENS_FLARE_SHAPE_IMAGE,  ///< 텍스처 스프라이트(원소의 `_texture` — rgb × 알파를 색에 곱한다)
     };
 
     /** @brief 플레어 원소 하나 — 축 위의 자리, 크기, 색, 모양입니다. */

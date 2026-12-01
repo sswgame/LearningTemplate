@@ -592,6 +592,23 @@
 #define SW_LAYER_BAKE_FLAG_MIRROR  0x80000u
 // 렌즈 플레어 가림 판정의 깊이 여유(lens_flare.hlsl · C++ LensFlareSpriteBuffer).
 #define SW_LENS_FLARE_DEPTH_BIAS 1.0e-4f
+// 렌즈 플레어 원소 모양(lens_flare.hlsl kLensFlareShape* · C++ LensFlareShape).
+#define SW_LENS_FLARE_SHAPE_GLOW   0u
+#define SW_LENS_FLARE_SHAPE_DISC   1u
+#define SW_LENS_FLARE_SHAPE_RING   2u
+#define SW_LENS_FLARE_SHAPE_STREAK 3u
+#define SW_LENS_FLARE_SHAPE_IMAGE  4u
+// 데칼이 덮는 G버퍼 칸 비트(decal.hlsl kDecalChannel* · C++ DecalChannels).
+#define SW_DECAL_CHANNEL_ALBEDO   1u
+#define SW_DECAL_CHANNEL_NORMAL   2u
+#define SW_DECAL_CHANNEL_MATERIAL 4u
+// 캔버스 사각형 종류와 플래그 비트(canvas.hlsl kCanvasQuad* · kCanvasFlag* · C++ CanvasQuadKind · CanvasQuadFlag).
+#define SW_CANVAS_QUAD_RECT                0u
+#define SW_CANVAS_QUAD_IMAGE               1u
+#define SW_CANVAS_QUAD_GLYPH               2u
+#define SW_CANVAS_QUAD_SHADOW              3u
+#define SW_CANVAS_FLAG_ROUNDED_CLIP        1u
+#define SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH 2u
 // 머티리얼 변위 테셀레이션(material_displacement.hlsli · C++ MaterialDisplacement) — 인수 상한, 뷰 깊이 하한, UV 넓이 하한, 무게중심 무게 하한.
 #define SW_DISPLACEMENT_MAX_TESS_FACTOR        64.0f
 #define SW_DISPLACEMENT_MIN_VIEW_DEPTH         0.05f
@@ -604,6 +621,10 @@
 #define SW_PARTICLE_ALIGNMENT_SHIFT 2u
 #define SW_PARTICLE_ALIGNMENT_MASK  3u
 #define SW_PARTICLE_ORDER_SHIFT     4u
+// 빌보드 정렬 값(particle.hlsl kParticleAlignment* · C++ VFXSpriteAlignment).
+#define SW_PARTICLE_ALIGNMENT_FACE_CAMERA      0u
+#define SW_PARTICLE_ALIGNMENT_VELOCITY_STRETCH 1u
+#define SW_PARTICLE_ALIGNMENT_HORIZONTAL       2u
 // 워크그룹 하나가 그룹 공유 메모리에서 바이토닉 정렬하는 원소 수와 스레드 수(절반 — 스레드 하나가 비교 · 교환 한 쌍).
 // instance_sort.hlsl · vfx_particle_sort.hlsl 이 bitonic_sort.hlsli 의 SW_SORT_* 로 넘기고, C++ kGPUSortMaxElements · VFXEmitterDef::kMaxGPUSortedParticles 가 같은 값을 받는다.
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.

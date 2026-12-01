@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowPlatform.h"
@@ -24,8 +25,8 @@ namespace sw
         , _lifecycleListeners{}
         , _closeQuery{}
         , _onFileDrop{}
-        , _width{ 1280 }
-        , _height{ 720 }
+        , _width{ constant::window::kDefaultClientWidth }
+        , _height{ constant::window::kDefaultClientHeight }
         , _bShouldClose{ SW_FALSE }
         , _bRecreating{ SW_FALSE }
         , _bVisibleRequested{ SW_FALSE }

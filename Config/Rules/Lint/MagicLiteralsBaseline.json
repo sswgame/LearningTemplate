@@ -537,7 +537,7 @@
     "Source/Engine/Window/SplashSubsystem.cpp": {"float": 1},
     "Source/Engine/Window/SplashWindow.h": {"integer": 2},
     "Source/Engine/Window/Web/WebWindow.cpp": {"float": 2, "hex": 1},
-    "Source/Engine/Window/Windows/Win32SplashWindow.cpp": {"minus-one": 1, "integer": 22},
+    "Source/Engine/Window/Windows/Win32SplashWindow.cpp": {"minus-one": 1, "integer": 13},
     "Source/Engine/Window/Windows/Win32Window.cpp": {"integer": 1},
     "Source/GameFramework/Developer/Character/AI/AIDebugSections.cpp": {"minus-one": 1, "integer": 1},
     "Source/GameFramework/Developer/Character/AI/Schedule/ScheduleWatches.cpp": {"minus-one": 4},

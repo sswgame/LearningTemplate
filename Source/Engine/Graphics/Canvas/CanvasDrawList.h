@@ -20,29 +20,30 @@
 
 #include "Engine/Text/GlyphAtlas.h"
 
+#include "binding_slots.hlsli"
 #include "canvas_quad.hlsli"
 
 namespace sw
 {
     class Texture2D;
 
-    /** @brief 사각형 종류입니다(셰이더 `kind`). 숫자는 `canvas.hlsl` 의 `kCanvasQuad*` 와 같아야 합니다. */
+    /** @brief 사각형 종류입니다(셰이더 `kind`). 값은 `canvas.hlsl` 의 `kCanvasQuad*` 와 같은 정의(binding_slots.hlsli)다. */
     enum class CanvasQuadKind : uint32
     {
-        Rect   = 0, ///< 단색, 둥근 모서리, 테두리(SDF)
-        Image  = 1, ///< 텍스처 × 색(둥근 모서리 마스크 가능)
-        Glyph  = 2, ///< SDF 글리프(아틀라스 R 채널). 굵게 표시와 외곽선은 임계값을 이동해 만든다.
-        Shadow = 3  ///< 둥근 상자의 흐린 그림자(SDF)
+        Rect   = SW_CANVAS_QUAD_RECT,  ///< 단색, 둥근 모서리, 테두리(SDF)
+        Image  = SW_CANVAS_QUAD_IMAGE, ///< 텍스처 × 색(둥근 모서리 마스크 가능)
+        Glyph  = SW_CANVAS_QUAD_GLYPH, ///< SDF 글리프(아틀라스 R 채널). 굵게 표시와 외곽선은 임계값을 이동해 만든다.
+        Shadow = SW_CANVAS_QUAD_SHADOW ///< 둥근 상자의 흐린 그림자(SDF)
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief `CanvasQuad::_flags` 의 비트입니다. 숫자는 `canvas.hlsl` 의 `kCanvasFlag*` 와 같아야 합니다. */
+    /** @brief `CanvasQuad::_flags` 의 비트입니다. 값은 `canvas.hlsl` 의 `kCanvasFlag*` 와 같은 정의(binding_slots.hlsli)다. */
     struct CanvasQuadFlag
     {
-        static constexpr uint32 kRoundedClip       = BitUtil::bit( 0 ); ///< `_clipRect` 와 `_params._w`(반지름)로 둥근 자르기를 셰이더가 한다. 사각 자르기는 일괄의 가위가 한다.
-        static constexpr uint32 kMultiChannelGlyph = BitUtil::bit( 1 ); ///< 글리프 사각형의 아틀라스 페이지가 MSDF(RGBA)다 — 셰이더가 RGB 의 중앙값을 거리값으로 쓴다(아니면 R 채널 하나).
+        static constexpr uint32 kRoundedClip       = SW_CANVAS_FLAG_ROUNDED_CLIP;        ///< `_clipRect` 와 `_params._w`(반지름)로 둥근 자르기를 셰이더가 한다. 사각 자르기는 일괄의 가위가 한다.
+        static constexpr uint32 kMultiChannelGlyph = SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH; ///< 글리프 사각형의 아틀라스 페이지가 MSDF(RGBA)다 — 셰이더가 RGB 의 중앙값을 거리값으로 쓴다(아니면 R 채널 하나).
     };
 } // namespace sw
 

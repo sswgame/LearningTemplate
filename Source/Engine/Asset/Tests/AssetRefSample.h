@@ -44,7 +44,7 @@ namespace sw
     /** @brief 접미사 없이 경로 규칙으로 가르는 카탈로그 종류입니다(`/data/crops.xml` 과 같은 모양). */
     struct AssetRefSampleCatalog
     {
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "AssetRefSampleCatalog", AssetPathRule{ "game/", {}, "/data/refsample.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "AssetRefSampleCatalog", AssetPathRule::game( "/data/refsample.xml" ), {} );
     };
 
     REFLECT()
