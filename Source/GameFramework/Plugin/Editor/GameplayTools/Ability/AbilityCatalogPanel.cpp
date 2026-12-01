@@ -11,11 +11,11 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Panels/Catalog/CatalogPanelBase.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
@@ -39,42 +39,44 @@ namespace sw::editor
      * @class AbilityCatalogPanel
      * @brief 파일 머리말 참고.
      */
-    class AbilityCatalogPanel final : public EditorDocumentPanel
+    class AbilityCatalogPanel final : public CatalogPanelBase
     {
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "ability_catalog";
 
-        using ValidationState = AbilityCatalogValidation;
-
         AbilityCatalogPanel();
 
         const utf8* getPanelTitle() const override { return "Ability Catalog"; }
-        /** @brief 떠 있는 도구 창입니다(문서 기반의 기본인 가운데 탭이 아니다 — 옮기기 전 자리를 지킨다). */
-        EditorDockSlot     getDefaultDockSlot() const override { return EditorDockSlot::Floating; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         const AbilityCatalogEditModel& getModel() const { return _model; }
-        ValidationState                getValidationState() const { return _validation; }
+        CatalogValidationState         getValidationState() const override { return _validation; }
 
     protected:
         /** @brief 이름이 `abilities.xml` 인 파일만 받습니다(런타임 카탈로그의 파일 이름 — 게임 폴더 밖의 사본도 받는다). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
-        /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기). */
-        void syncDocumentDirty() override
-        {
-            if ( _model.getDocument().isUnsaved() == false )
-                clearDocumentDirty();
-        }
+
+        const CatalogDocument& getCatalogDocument() const override { return _model.getDocument(); }
+        CatalogDocument&       editCatalogDocument() override { return _model.editDocument(); }
+        const string&          getCatalogStatus() const override { return _status; }
+        void                   setCatalogStatus( string_view status ) override { _status = string( status ); }
+        const vector<string>&  getValidationWarnings() const override { return _listWarning; }
+        /** @brief 런타임 로더 그대로 읽어 본다. 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 이 창이 따로 적지 않는다(이유는 로그에 남는다). */
+        void validateSavedFile() override;
+        /** @brief 이전 파일 되쓰기가 없어 덮기 전 글은 버린다. */
+        void onCatalogSaved( string /*replacedText*/ ) override { _model.editDocument().markSaved(); }
+        void onCatalogTextReplaced() override { _model.rebuild(); }
+        /** @brief 경로 칸입니다. 확정하면 문서 열기(포커스)로 넘긴다. */
+        void drawToolbarLead() override;
+        /** @brief 종류별 항목 목록(거르개 · 문제가 있는 항목은 빨간 표시 하나)과 더하기 단추입니다. */
+        void drawCatalogList() override;
+        /** @brief 고른 항목의 상세입니다. 읽지 못한 파일 · 깨진 원문이면 까닭만 보인다. */
+        void        drawCatalogEditor() override;
+        const utf8* getNoFileHint() const override { return SW_LOCKEY( "EdAbilityCatalog", "NoFileHint" ); }
 
     private:
-        /** @brief 경로 칸 · 열기 · 저장 · 되돌리기 · 실행 취소 줄과 검증 결과입니다. */
-        void drawFileRow();
-        /** @brief 종류별 항목 목록(거르개 · 문제가 있는 항목은 빨간 표시 하나)과 더하기 단추입니다. */
-        void drawEntryList();
         /** @brief 고른 항목의 쓰는 것 · 쓰이는 곳 · 문제 · 복제 · 지우기입니다. */
         void drawEntryDetail( int32 entry );
         /** @brief 참조 하나의 줄입니다 — 이름, 대상 고르기(그 종류의 id 목록), 대상으로 가기. */
@@ -83,22 +85,19 @@ namespace sw::editor
         void drawAddReferenceRows( int32 entry );
         /** @brief id 목록 콤보입니다. 골랐으면 true 이고 @p outID 에 고른 id 입니다. */
         bool drawIDCombo( const utf8* pID, AbilityEntryKind kind, string_view current, string& outID );
-        /** @brief 툴바 Revert — 마지막으로 저장한 글로 되돌립니다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
-        void revertToSavedText();
-        void validateText();
         /** @brief 편집 결과를 반영합니다. 성공이면 검증 결과를 지우고, 실패면 상태 줄에 이유를 적는다(미저장은 문서 스택의 판 번호다). */
         void reportEdit( bool bEdited );
 
     private:
         AbilityCatalogEditModel                 _model;
-        DataInheritanceAssetSource              _inheritanceSource; ///< 항목 `_base` 의 부모를 읽는 곳(같은 파일 · 상속 규칙 표)
-        fixed_string<constant::buffer::kMax256> _pathInput;         ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
+        fixed_string<constant::buffer::kMax256> _pathInput; ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
         fixed_string<constant::buffer::kMax64>  _filter;
         string                                  _status;
+        vector<string>                          _listWarning; ///< 검증 실패의 까닭 줄(로더는 까닭을 로그에만 남겨 안내 한 줄이다)
         vector<int32>                           _listScratchReference;
         vector<string>                          _listScratchID;
         int32                                   _selectedEntry;
-        ValidationState                         _validation;
+        CatalogValidationState                  _validation;
     };
 
     namespace
@@ -166,34 +165,26 @@ namespace sw::editor
                          &AbilityCatalogPanelInternal::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",
                          &AbilityCatalogPanelInternal::readIssueCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "AbilityCatalogValidation name of the last runtime-loader check of the Ability Catalog window",
+    SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "CatalogValidationState name of the last runtime-loader check of the Ability Catalog window",
                          &AbilityCatalogPanelInternal::readValidation, Simulation );
 
     AbilityCatalogPanel::AbilityCatalogPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, AbilityCatalogPanelInternal::kInitialSize )
+        : CatalogPanelBase( CatalogPanelDesc{ AbilityCatalogPanelInternal::kInitialSize, "abilityCatalog" } )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
-        , _inheritanceSource{}
         , _pathInput{}
         , _filter{}
         , _status{}
+        , _listWarning{}
         , _listScratchReference{}
         , _listScratchID{}
         , _selectedEntry{ -1 }
-        , _validation{ ValidationState::NotRun }
+        , _validation{ CatalogValidationState::None }
     {
-        _model.editDocument().setInheritanceSource( &_inheritanceSource ); // 항목 `_base` 의 부모를 이 창의 읽기 자리에서 찾는다
+        _model.editDocument().setInheritanceSource( &getInheritanceSource() ); // 항목 `_base` 의 부모를 이 창의 읽기 자리에서 찾는다
     }
 
-    void AbilityCatalogPanel::drawDocumentContent()
+    void AbilityCatalogPanel::drawCatalogEditor()
     {
-        updateFocusedDocument();
-        ensureDocumentLoaded();
-        drawFileRow();
-        if ( getLoadedAssetPath().empty() )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityCatalog", "NoFileHint" ) );
-            return;
-        }
         if ( isDocumentLoadFailed() )
         {
             // 모델은 앞 파일의 것이다 — 이 경로의 항목처럼 보이지 않게 까닭만 보인다(저장도 기반이 막았다).
@@ -205,43 +196,17 @@ namespace sw::editor
             AbilityCatalogPanelInternal::drawErrorText( _model.getDocument().getError() );
             return;
         }
-        constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( const EditorTableScope table = EditorWidgets::beginTable( "##AbilityCatalogSplit", {
-                                                                                                    {"##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f},
-                                                                                                    { "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
-        },
-                                                                       kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
-        {
-            ImGui::TableNextColumn();
-            drawEntryList();
-            ImGui::TableNextColumn();
-            if ( 0 <= _selectedEntry && _selectedEntry < static_cast<int32>( _model.getEntries().size() ) )
-                drawEntryDetail( _selectedEntry );
-            else
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityCatalog", "PickEntryHint" ) );
-        }
-        EditorWidgets::drawPanelStatus( _status.c_str() );
+        if ( 0 <= _selectedEntry && _selectedEntry < static_cast<int32>( _model.getEntries().size() ) )
+            drawEntryDetail( _selectedEntry );
+        else
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityCatalog", "PickEntryHint" ) );
     }
 
-    void AbilityCatalogPanel::drawFileRow()
+    void AbilityCatalogPanel::drawToolbarLead()
     {
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdAbilityCatalog", "File" ), SW_LOCKEY( "EdAbilityCatalog", "FileTip" ) );
         if ( EditorWidgets::drawAssetPathField( "##AbilityCatalogPath", _pathInput, "game/<game>/data/abilities.xml", ".xml", "abilityCatalog.path" )._bDeactivatedAfterEdit )
             requestOpenDocument( _pathInput.c_str() ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 미저장을 묻고 연다
-        const bool bOpen = getLoadedAssetPath().empty() == false;
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false );
-            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "abilityCatalog", nullptr );
-            drawUndoRedoButtons( "abilityCatalog", true ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Revert" ) } ) )
-                revertToSavedText();
-        }
-        // 검증 결과는 상태다 — 통과는 Success, 실패는 Error 이고 문장으로 말한다(자세한 이유는 로그).
-        if ( _validation == ValidationState::Passed )
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdAbilityCatalog", "ValidationPassed" ) );
-        else if ( _validation == ValidationState::Failed )
-            AbilityCatalogPanelInternal::drawErrorText( SW_LOCKEY( "EdAbilityCatalog", "ValidationFailed" ) );
     }
 
     bool AbilityCatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -261,54 +226,27 @@ namespace sw::editor
             return result;
         _pathInput     = string{ path }.c_str();
         _selectedEntry = _model.getEntries().empty() ? -1 : 0;
-        _validation    = ValidationState::NotRun;
+        _validation    = CatalogValidationState::None;
+        _listWarning.clear();
         SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );
         // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 `saveDocument` 가 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
         return ToolAssetLoadResult::Loaded;
     }
 
-    bool AbilityCatalogPanel::saveDocument( AssetWriter& writer )
+    void AbilityCatalogPanel::validateSavedFile()
     {
-        const string&            openPath     = getLoadedAssetPath();
-        const optional<DiskPath> absolutePath = getDocumentDiskPath();
-        if ( openPath.empty() || absolutePath.has_value() == false || _model.getDocument().isParsed() == false )
-        {
-            _status = "Nothing to save - open a well-formed file first";
-            return false;
-        }
-        if ( writer.writeText( *absolutePath, _model.getDocument().getText() ) != AssetWriteResult::Written )
-        {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Could not write '%#'", openPath );
-            _status = string( statusBuilder.view() );
-            return false;
-        }
-        _model.editDocument().markSaved();
-        StringBuilder<constant::buffer::kMax256> statusBuilder;
-        statusBuilder.appendFormat( "Saved %#", openPath );
-        _status = string( statusBuilder.view() );
-        validateText();
-        return true;
-    }
-
-    void AbilityCatalogPanel::revertToSavedText()
-    {
-        _model.editDocument().revert();
-        _model.rebuild();
-        _status = "Reverted to the saved text - Undo brings the edits back";
-    }
-
-    void AbilityCatalogPanel::validateText()
-    {
-        // 런타임 로더 그대로 읽어 본다 — 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 이 창이 따로 적지 않는다(이유는 로그에 남는다).
-        _validation = _model.validateWithRuntimeLoader( getLoadedAssetPath() ) ? ValidationState::Passed : ValidationState::Failed;
+        _listWarning.clear();
+        _validation = _model.validateWithRuntimeLoader( getLoadedAssetPath() ) ? CatalogValidationState::Passed : CatalogValidationState::Failed;
+        if ( _validation == CatalogValidationState::Failed )
+            _listWarning.push_back( SW_LOCKEY( "EdAbilityCatalog", "ValidationFailed" ) );
     }
 
     void AbilityCatalogPanel::reportEdit( bool bEdited )
     {
         if ( bEdited )
         {
-            _validation = ValidationState::NotRun;
+            _validation = CatalogValidationState::None;
+            _listWarning.clear();
             _status.clear();
         }
         else if ( _model.getDocument().getError().empty() == false )
@@ -317,8 +255,10 @@ namespace sw::editor
         }
     }
 
-    void AbilityCatalogPanel::drawEntryList()
+    void AbilityCatalogPanel::drawCatalogList()
     {
+        if ( hasFile() == false || isDocumentLoadFailed() || _model.getDocument().isParsed() == false )
+            return; // 항목이 없다 — 까닭은 오른쪽 편집이 보인다
         using Internal                           = AbilityCatalogPanelInternal;
         const vector<AbilityCatalogEntry>& list  = _model.getEntries();
         uint32                             shown = 0;

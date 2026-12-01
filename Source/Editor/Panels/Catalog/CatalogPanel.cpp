@@ -2,7 +2,6 @@
 
 #include "Editor/Panels/Catalog/CatalogPanel.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -10,7 +9,6 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -84,13 +82,12 @@ namespace sw::editor
 namespace sw::editor
 {
     CatalogPanel::CatalogPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, CatalogPanelInternal::kInitialSize )
+        : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", CatalogPanelInternal::kFileListWidth } )
         , _filter{}
         , _fileList{}
         , _listFileGroup{}
         , _indexJob{}
-        , _inheritanceSource{}
-        , _session{ getDocumentCommandStack(), &_inheritanceSource } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
+        , _session{ getDocumentCommandStack(), &getInheritanceSource() } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ false }
@@ -99,29 +96,7 @@ namespace sw::editor
         { _tableEditor.reset(); } ) ); // 되돌린 원문에서 표 편집기의 열린 칸 · 고른 곡선이 낡는다. Ctrl+Z · History 창 · 단추 어느 입구든 돈다
     }
 
-    void CatalogPanel::drawDocumentContent()
-    {
-        updateFocusedDocument();
-        ensureDocumentLoaded();
-        pollIndexJob();
-        drawToolbar();
-        ImGui::Separator();
-
-        EditorSectionDesc listDesc{};
-        listDesc._pID       = "##CatalogFileList";
-        listDesc._childSize = float2{ CatalogPanelInternal::kFileListWidth, 0.0f };
-        listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
-        if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
-            drawFileList();
-
-        ImGui::SameLine();
-        {
-            const EditorChromeScope groupScope = EditorChrome::beginGroup();
-            drawDocumentArea();
-        }
-    }
-
-    void CatalogPanel::pollIndexJob()
+    void CatalogPanel::updateCatalog()
     {
         vector<EditorAssetIndexEntry> listEntry;
         const EditorJobPoll           poll = _indexJob.take( listEntry );
@@ -134,7 +109,7 @@ namespace sw::editor
 
     void CatalogPanel::onPanelOpened()
     {
-        // 색인은 열 때 한 번 낸다 — 결과가 오기 전 목록은 "찾는 중" 뼈대다(`drawFileList`). 다시 연 패널은 앞 색인을 그대로 쓴다(새로 고침은 툴바).
+        // 색인은 열 때 한 번 낸다 — 결과가 오기 전 목록은 "찾는 중" 뼈대다(`drawCatalogList`). 다시 연 패널은 앞 색인을 그대로 쓴다(새로 고침은 툴바).
         if ( _bIndexLoaded == SW_FALSE )
             _indexJob.request();
     }
@@ -153,7 +128,7 @@ namespace sw::editor
         _fileList.setRows( std::move( listRow ) );
     }
 
-    void CatalogPanel::drawToolbar()
+    void CatalogPanel::drawToolbarLead()
     {
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
         {
@@ -161,24 +136,19 @@ namespace sw::editor
             _indexJob.request();
         }
         EditorAutomationMarks::record( "catalog.refresh" );
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( hasFile() == false );
-            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "catalog", nullptr );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
-                revertToSavedText();
-            EditorAutomationMarks::record( "catalog.revert" );
-            drawUndoRedoButtons( "catalog", true ); // 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
-                validateCurrentFile();
-            EditorAutomationMarks::record( "catalog.validate" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
-            EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode } );
-        }
     }
 
-    void CatalogPanel::drawFileList()
+    void CatalogPanel::drawToolbarTail()
+    {
+        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
+            validateSavedFile();
+        EditorAutomationMarks::record( "catalog.validate" );
+        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode } );
+    }
+
+    void CatalogPanel::drawCatalogList()
     {
         EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), -1.0f, false );
         EditorAutomationMarks::record( "catalog.filter" );
@@ -240,19 +210,17 @@ namespace sw::editor
         }
     }
 
-    void CatalogPanel::drawDocumentArea()
+    const utf8* CatalogPanel::getNoFileHint() const
     {
-        if ( hasFile() == false )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "PickACatalogFileOnTheLeft" ) );
-            return;
-        }
+        return SW_LOCKEY( "EdLabel", "PickACatalogFileOnTheLeft" );
+    }
 
+    void CatalogPanel::drawCatalogEditor()
+    {
         CatalogDocument& document = _session.editDocument();
         ImGui::Text( "%s", getLoadedAssetPath().c_str() );
         ImGui::SameLine();
         ImGui::TextDisabled( "[%s]%s", _session.getKindLabel().c_str(), document.isUnsaved() ? " *" : "" );
-        drawValidation();
         ImGui::Separator();
 
         if ( _bRawMode || document.isParsed() == false )
@@ -274,31 +242,15 @@ namespace sw::editor
             _session.setStatus( _tableEditor.getLastActionText() );
     }
 
-    void CatalogPanel::drawValidation()
+    void CatalogPanel::drawValidationDetail()
     {
-        if ( _session.getStatus().empty() == false )
-            ImGui::TextDisabled( "%s", _session.getStatus().c_str() );
-        const CatalogFileSession::ValidationState state = _session.getValidationState();
-        if ( state == CatalogFileSession::ValidationState::Passed )
-        {
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "Validation passed" );
-        }
-        else if ( state == CatalogFileSession::ValidationState::Failed )
-        {
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "ValidationFailedWarnings", TextArgumentList().addInteger( "warningCount", static_cast<int64>( _session.getWarnings().size() ) ) ).c_str() );
-            // 이번 저장 전 글이 없으면(방금 연 파일) 되쓸 것이 없다 — 같은 글을 되쓰는 단추를 보이지 않는다.
-            if ( _session.canRestorePrevious() )
-            {
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RestorePreviousFile" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
-                    restorePreviousFile();
-                EditorAutomationMarks::record( "catalog.restore" );
-            }
-            for ( const string& warning : _session.getWarnings() )
-            {
-                ImGui::BulletText( "%s", warning.c_str() );
-            }
-        }
+        // 이번 저장 전 글이 없으면(방금 연 파일) 되쓸 것이 없다 — 같은 글을 되쓰는 단추를 보이지 않는다.
+        if ( _session.canRestorePrevious() == false )
+            return;
+        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RestorePreviousFile" ) ) );
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
+            restorePreviousFile();
+        EditorAutomationMarks::record( "catalog.restore" );
     }
 
     bool CatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -316,63 +268,7 @@ namespace sw::editor
         return result;
     }
 
-    bool CatalogPanel::hasFile() const
-    {
-        return getLoadedAssetPath().empty() == false;
-    }
-
-    bool CatalogPanel::writeCurrentFile( AssetWriter& writer )
-    {
-        if ( hasFile() == false )
-            return false;
-        if ( _session.getDocument().isParsed() == false )
-        {
-            _session.setStatus( "Fix the XML before saving" );
-            return false;
-        }
-        const string&            assetID      = getLoadedAssetPath();
-        const optional<DiskPath> absolutePath = EditorPaths::getAssetPaths().toDiskPath( assetID );
-        if ( absolutePath.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID.c_str() );
-            _session.setStatus( "Could not write the file" );
-            return false;
-        }
-        // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다 — 밖에서 바뀐 글을 알고 덮어도 되쓸 수 있다.
-        string replacedText;
-        if ( FileUtil::readOptionalTextFile( *absolutePath, replacedText ) != ReadResult::Read )
-            replacedText = _session.getDocument().getSavedText(); // 지워진 파일은 다시 만든다
-        const AssetWriteResult written = writer.writeText( *absolutePath, _session.getDocument().getText() );
-        if ( written == AssetWriteResult::Refused )
-            return false; // 문이 이미 알렸다
-        if ( written == AssetWriteResult::Failed )
-        {
-            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID.c_str() );
-            _session.setStatus( "Could not write the file" );
-            return false;
-        }
-        _session.onSaved( std::move( replacedText ) );
-        SW_LOG_INFO_ID( "CatalogPanel.CatalogSaved", "Catalog saved %#", assetID.c_str() );
-        return true;
-    }
-
-    bool CatalogPanel::saveDocument( AssetWriter& writer )
-    {
-        if ( writeCurrentFile( writer ) == false )
-            return false;
-        validateCurrentFile();
-        return true;
-    }
-
-    void CatalogPanel::revertToSavedText()
-    {
-        _session.editDocument().revert();
-        _tableEditor.reset();
-        _session.setStatus( "Reverted to the saved text - Undo brings the edits back" );
-        SW_LOG_INFO_ID( "Catalog.Reverted", "Catalog reverted %#", getLoadedAssetPath().c_str() );
-    }
-
-    void CatalogPanel::validateCurrentFile()
+    void CatalogPanel::validateSavedFile()
     {
         _session.clearValidation();
         const string&       kindLabel = _session.getKindLabel();
@@ -395,7 +291,7 @@ namespace sw::editor
     {
         if ( hasFile() == false )
             return;
-        const optional<DiskPath> absolutePath = EditorPaths::getAssetPaths().toDiskPath( getLoadedAssetPath() );
+        const optional<DiskPath> absolutePath = getDocumentDiskPath();
         const AssetWriteResult   written      = absolutePath.has_value() ? getAssetWriter().writeText( *absolutePath, _session.getPreviousText() ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Refused )
             return; // 문이 이미 알렸다
@@ -407,15 +303,9 @@ namespace sw::editor
         }
         _session.onRestored();
         _tableEditor.reset();
-        validateCurrentFile();
+        validateSavedFile();
         _session.setStatus( "Restored the file as it was before saving" ); // 검증이 상태 줄을 비우므로 그 뒤에 적는다
         SW_LOG_INFO_ID( "CatalogPanel.CatalogRestored", "Catalog restored %#", getLoadedAssetPath().c_str() );
-    }
-
-    void CatalogPanel::syncDocumentDirty()
-    {
-        if ( _session.getDocument().isUnsaved() == false )
-            clearDocumentDirty();
     }
 
     SW_EDITOR_PANEL( CatalogPanel, CatalogPanel::kPanelID, EditorPanelCategory::Tool, 1710 );

@@ -16,19 +16,17 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Panels/Catalog/CatalogPanelBase.h"
 #include "Editor/Panels/Catalog/CatalogTableEditor.h"
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
-
-#include "Engine/Serialization/Inherit/DataInheritance.h"
 
 namespace sw::editor
 {
     /**
      * @class CatalogPanel
-     * @brief 카탈로그 파일 목록과 테이블 편집, 저장 · 검증을 한 창에 모은 에디터 창입니다.
+     * @brief 카탈로그 파일 목록과 테이블 편집을 채운 카탈로그 창입니다. 저장 · 되돌리기 · 검증 결과는 틀(`CatalogPanelBase`)이 그린다.
      */
-    class CatalogPanel final : public EditorDocumentPanel
+    class CatalogPanel final : public CatalogPanelBase
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -38,18 +36,13 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Catalog Editor"; }
 
-        EditorDockSlot     getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-
         /** @brief 목록의 파일 수입니다. 찾기가 끝나기 전에는 0 입니다(감시 값). */
         uint32 getFileCount() const { return static_cast<uint32>( _fileList.getRows().size() ); }
         /** @brief 열린 파일의 행 수입니다(감시 값). */
         uint32 countRows() const { return _session.getDocument().countRows(); }
         /** @brief 고치는 원문의 크기입니다(감시 값). */
-        size_t getTextByteCount() const { return _session.getDocument().getText().size(); }
-        /** @brief 마지막 검증의 결과입니다(감시 값). */
-        CatalogFileSession::ValidationState getValidationState() const { return _session.getValidationState(); }
+        size_t                 getTextByteCount() const { return _session.getDocument().getText().size(); }
+        CatalogValidationState getValidationState() const override { return _session.getValidationState(); }
 
     protected:
         /** @brief 카탈로그 종류 하나에 맞는 파일만 받습니다(목록에 서는 파일과 같은 규칙 — 종류가 겹치는 파일은 스키마 테스트가 잡는다). */
@@ -58,22 +51,26 @@ namespace sw::editor
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
         void onPanelOpened() override;
-        /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기 · 저장 전 글 되살리기). */
-        void syncDocumentDirty() override;
+
+        const CatalogDocument& getCatalogDocument() const override { return _session.getDocument(); }
+        CatalogDocument&       editCatalogDocument() override { return _session.editDocument(); }
+        const string&          getCatalogStatus() const override { return _session.getStatus(); }
+        void                   setCatalogStatus( string_view status ) override { _session.setStatus( status ); }
+        const vector<string>&  getValidationWarnings() const override { return _session.getWarnings(); }
+        /** @brief 열린 파일의 종류를 그 종류의 실제 로더로 읽습니다(`CatalogValidation::validate`). 툴바 Validate 도 부른다. */
+        void        validateSavedFile() override;
+        void        onCatalogSaved( string replacedText ) override { _session.onSaved( std::move( replacedText ) ); }
+        void        onCatalogTextReplaced() override { _tableEditor.reset(); }
+        void        updateCatalog() override;
+        void        drawToolbarLead() override;
+        void        drawToolbarTail() override;
+        void        drawValidationDetail() override;
+        void        drawCatalogList() override;
+        void        drawCatalogEditor() override;
+        const utf8* getNoFileHint() const override;
 
     private:
-        /** @brief 파일을 열었으면 true 입니다(문서 패널의 열린 경로가 있다). */
-        bool               hasFile() const;
-        void               pollIndexJob();
-        void               rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );
-        void               drawFileList();
-        void               drawDocumentArea();
-        void               drawToolbar();
-        void               drawValidation();
-        [[nodiscard]] bool writeCurrentFile( AssetWriter& writer );
-        void               validateCurrentFile();
-        /** @brief 툴바 Revert — 마지막으로 저장한 글로 되돌립니다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
-        void revertToSavedText();
+        void rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );
         void restorePreviousFile();
 
     private:
@@ -81,8 +78,7 @@ namespace sw::editor
         CatalogFileList                         _fileList;
         vector<CatalogFileGroup>                _listFileGroup; ///< 거르개에 맞는 파일의 재사용 버퍼
         EditorAssetIndexJob                     _indexJob;
-        DataInheritanceAssetSource              _inheritanceSource; ///< 항목 상속의 부모 파일을 읽는 곳(`_session` 의 문서가 가리킨다)
-        CatalogFileSession                      _session;
+        CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
         CatalogTableEditor                      _tableEditor;
         uint8                                   _bIndexLoaded : 1;
         bool                                    _bRawMode; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다

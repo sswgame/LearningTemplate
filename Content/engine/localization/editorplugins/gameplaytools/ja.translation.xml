@@ -27,7 +27,6 @@
 		<entry key="EdAbilityCatalog.RemoveTip"
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。"
 		       sourceHash="dd165e99ffa137c9" />
-		<entry key="EdAbilityCatalog.Revert" text="元に戻す(保存時)" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdAbilityCatalog.UsedBy" text="使われている場所" sourceHash="779c0036ee34fe7d" />
 		<entry key="EdAbilityCatalog.UsedByNothing"
 		       text="この項目を使う項目はありません。"
@@ -37,9 +36,6 @@
 		<entry key="EdAbilityCatalog.ValidationFailed"
 		       text="ランタイムローダーが保存したファイルを読み込めませんでした。理由はログを確認してください。"
 		       sourceHash="f82ad242c323c715" />
-		<entry key="EdAbilityCatalog.ValidationPassed"
-		       text="ランタイムローダーが保存したファイルを読み込みます。"
-		       sourceHash="7ccb4a0f7b3336fe" />
 		<entry key="EdAbilityDebug.ColumnActive" text="有効" sourceHash="a45a194b58837e4f" />
 		<entry key="EdAbilityDebug.ColumnBase" text="基本値" sourceHash="c1a4e2a7a8e20d58" />
 		<entry key="EdAbilityDebug.ColumnCooldown" text="クールダウン" sourceHash="8b59db90be866528" />
