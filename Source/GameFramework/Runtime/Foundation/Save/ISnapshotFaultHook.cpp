@@ -17,6 +17,7 @@ namespace sw
 
     ISnapshotFaultHook* ISnapshotFaultHook::find()
     {
+        // 선택 창구라 getDevRequired 가 아니다. GameFrameworkDev 는 매니페스트 공유 모듈이라 개발 구성에서도 빠진다(짓지 않았으면 loadSharedModule 이 건너뛰고, 테스트 자식은 keepOnly 가 뺀다).
         return SnapshotFaultHookInternal::getSlot().get();
     }
 

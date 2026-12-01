@@ -17,6 +17,7 @@ namespace sw
 
     IGameInstanceClientHook* IGameInstanceClientHook::find()
     {
+        // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 GameFramework/Client 를 짓지 않아 비어 있다.
         return GameInstanceClientHookInternal::getSlot().get();
     }
 
