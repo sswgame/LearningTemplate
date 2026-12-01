@@ -88,7 +88,6 @@ class Issue:
             "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
             "orphan-meta": f"{path}: 원본이 없다 — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
-            "unlisted-output": f"{path}: 임포트 산출물 자리의 파일인데 원본 .meta 의 산출물 표에 그 이름이 없다 — 원본을 다시 임포트한다(손으로 둔 파일이면 산출물 폴더 밖으로 옮긴다)",
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "kept-in-derived": f"{path}: 임포트 산출물 폴더에 손으로 적은 파일을 두지 않는다(산출물을 지울 때 함께 사라진다) — 산출물 폴더 밖(data/ 등)으로 옮긴다. 옮길 수 없으면 {RULES_PATH} 의 _listKeptDerived 와 .gitignore 예외에 함께 올린다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
@@ -407,7 +406,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
     map_guid: dict[str, str] = {}
     set_source = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SOURCE}
     set_sidecar = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SIDECAR}
-    map_source_meta: dict[str, Outputs] = {}   # 원본 에셋 id(소문자) → 산출물 표
+    map_source_meta: dict[str, tuple[str, Outputs]] = {}   # 원본 에셋 id(소문자) → (원본 GUID, 산출물 표)
     list_output: list[str] = []                # 정체성 없는 산출물 폴더 파일 — 원본이 모두 오른 뒤에 표와 견준다
 
     def register(guid: str, asset_id: str) -> None:
@@ -446,7 +445,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
                 list_issue.append(Issue("invalid-meta", asset_id))
                 continue
             register(meta[0], source_id)
-            map_source_meta[source_id.lower()] = meta[3]
+            map_source_meta[source_id.lower()] = (meta[0], meta[3])
             for (_, output_guid), output_id in zip(meta[3], list_output_id):   # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다(C++ 색인도 같다)
                 register(output_guid, output_id)
         elif (asset_id + META_EXTENSION).lower() not in set_sidecar:
@@ -455,13 +454,15 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
             else:
                 list_issue.append(Issue("missing-meta", asset_id))
     for output_id in list_output:
-        # 가까운 원본부터 — .meta 가 있는 첫 원본의 표에 이름이 없으면 결함이다(이름으로 짐작하지 않는다). 원본 .meta 가 없으면(공유 결과) 정체성이 없을 뿐이다.
+        # 가까운 원본부터. .meta 가 있는 첫 원본의 표에 이름이 없으면 임포트가 그 줄에 적을 GUID(원본 GUID + 이름)다 — C++ `AssetMeta::findOutputGUID`.
+        # 원본 .meta 가 없으면(공유 결과) 정체성이 없을 뿐이다.
         for source_id, output_name in iterate_imported_sources(output_id, rules.list_imported):
-            outputs = map_source_meta.get(source_id)
-            if outputs is None:
+            source_meta = map_source_meta.get(source_id)
+            if source_meta is None:
                 continue
+            source_guid, outputs = source_meta
             if output_name not in {name.lower() for name, _ in outputs}:
-                list_issue.append(Issue("unlisted-output", output_id))
+                register(make_output_guid(source_guid, output_name), output_id)
             break
     return list_issue, map_guid
 

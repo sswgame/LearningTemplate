@@ -396,7 +396,16 @@ namespace sw
             if ( StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ) )
                 return AssetGUID::tryParse( output._guid );
         }
-        return nullopt;
+        const optional<AssetGUID> sourceGUID = AssetGUID::tryParse( _guid );
+        if ( sourceGUID.has_value() == false )
+            return nullopt;
+        return AssetGUID::fromName( *sourceGUID, outputName );
+    }
+
+    bool AssetMeta::hasOutputRow( string_view outputName ) const
+    {
+        return std::any_of( _listOutput.begin(), _listOutput.end(), [outputName]( const AssetImportOutput& output )
+        { return StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ); } );
     }
 
     bool AssetMeta::saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride )
@@ -576,9 +585,6 @@ namespace sw
             case AssetIdentityIssueKind::OrphanMeta:
                 builder.appendFormat( "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it", _assetID );
                 return string( builder.view() );
-            case AssetIdentityIssueKind::UnlistedOutput:
-                builder.appendFormat( "%#: an import output that the .meta of its source does not list - import the source again", _assetID );
-                return string( builder.view() );
             case AssetIdentityIssueKind::InvalidMeta:
                 builder.appendFormat( "%#: the .meta is unreadable or names another source file", _assetID );
                 return string( builder.view() );
@@ -727,9 +733,11 @@ namespace sw
                 const auto itMeta = mapSourceMeta.find( AssetIDKey( source._sourceID ) );
                 if ( itMeta == mapSourceMeta.end() )
                     continue;
-                // 표의 줄은 서술을 읽을 때 이미 올렸다. 표에 이름이 없으면 짐작하지 않고 결함이다 — 표를 쓰기 전의 산출물이거나 임포트가 표를 맞추지 못했다.
-                if ( itMeta->second.findOutputGUID( source._outputName ).has_value() == false )
-                    outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::UnlistedOutput, *pOutputID, {} } );
+                // 표의 줄은 서술을 읽을 때 이미 올렸다. 줄이 없는 산출물(표를 쓰지 않은 자동 실행의 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
+                const optional<AssetGUID> derivedGUID = itMeta->second.findOutputGUID( source._outputName );
+                if ( itMeta->second.hasOutputRow( source._outputName ) == false && derivedGUID.has_value() )
+                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *derivedGUID, *pOutputID,
+                                            AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, AssetMeta::makePath( source._sourceID ), {} }, outListIssue );
                 break;
             }
         }
