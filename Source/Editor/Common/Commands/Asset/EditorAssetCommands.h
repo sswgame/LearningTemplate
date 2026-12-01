@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/EditorExports.h"
+
 namespace sw
 {
     class GameObject;
@@ -40,7 +42,7 @@ namespace sw::editor
      * @class EditorAssetCommands
      * @brief Content Browser, 뷰포트 드롭, 메뉴가 함께 쓰는 애셋 열기 · 스폰 동작입니다.
      */
-    class EditorAssetCommands
+    class SW_EDITOR_API EditorAssetCommands
     {
     public:
         /** @brief 등록된 애셋 에디터를 열거나 씬과 머티리얼을 처리합니다. */
