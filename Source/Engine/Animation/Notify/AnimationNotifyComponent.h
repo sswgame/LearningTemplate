@@ -169,7 +169,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Notify Table", Tooltip = "Notify name to handler table (*.notifies.xml)" )
-        AssetRef<AnimationNotifyTable> _notifyTablePath{};
+        AssetRef<AnimationNotifyTable> _notifyTablePath;
 
         SW_TRANSIENT AnimationNotifyListenerBinding _binding;
         SharedAssetRef<AnimationNotifyTable>        _table;

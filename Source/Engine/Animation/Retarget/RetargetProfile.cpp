@@ -59,6 +59,11 @@ namespace sw
 
 namespace sw
 {
+    RetargetProfileRootParams::RetargetProfileRootParams()
+        : _bMapSameNames{ SW_FALSE }
+    {
+    }
+
     RetargetProfile::RetargetProfile()
         : _listChain{}
         , _listBonePair{}

@@ -42,7 +42,7 @@ namespace sw
         PROPERTY( Tooltip = "Mesh section name (the imported material name, e.g. leaves_normaltree)" )
         string _sectionName{};
         PROPERTY( Tooltip = "A foliage.hlsl material (wind, fade and bend come from the component)" )
-        AssetRef<Material> _materialPath{};
+        AssetRef<Material> _materialPath;
     };
 
     /**
@@ -57,7 +57,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Mesh asset path or built-in shape name (GrassClump)" )
-        AssetRef<MeshAssetFormat> _meshID{};
+        AssetRef<MeshAssetFormat> _meshID;
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer material" )
@@ -80,7 +80,7 @@ namespace sw
         PROPERTY()
         vector<FoliageMesh> _listMesh{};
         PROPERTY( Tooltip = "Material of section-less meshes: foliage.material (casts shadows) or grass.material (no shadows). Empty uses the engine default foliage material" )
-        AssetRef<Material> _materialPath{}; ///< 구간 없는 메시의 머티리얼. 비면 엔진 기본 에셋 표의 `_foliageMaterial` 이다
+        AssetRef<Material> _materialPath; ///< 구간 없는 메시의 머티리얼. 비면 엔진 기본 에셋 표의 `_foliageMaterial` 이다
         PROPERTY( Tooltip = "Tint" )
         SRGBColor _tint{};
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Per-instance brightness variation" )

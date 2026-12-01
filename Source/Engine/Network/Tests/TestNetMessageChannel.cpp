@@ -40,7 +40,7 @@ namespace
     static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOtherTypes>() );
     static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOverlapTypes>() == false );
     static_assert( NetMessageChannelTestTypes::contains( 3u ) == false );
-    static_assert( kPawnTypeForTest == 1u && kPawnTypeForTest != 2u );
+    static_assert( kPawnTypeForTest.getValue() == 1u && kPawnTypeForTest.getValue() != 2u );
 
     constexpr NetObjectIDRange kArrDisjointRange[] = {
         {  1,  10},

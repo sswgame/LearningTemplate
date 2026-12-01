@@ -223,7 +223,7 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Shape" )
         WaterBodyShape _shape{ WaterBodyShape::Lake };
         PROPERTY( Category = "Water", DisplayName = "Material", Tooltip = "Empty uses the engine default water material" )
-        AssetRef<Material> _materialPath{}; ///< 비면 엔진 기본 에셋 표의 `_waterMaterial` 이다
+        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_waterMaterial` 이다
         PROPERTY( Category = "Water", DisplayName = "Surface Kind",
                   Tooltip = "Surface kind a foot or body in this liquid reports (empty: the table's water kind); a lava lake names Lava and its zone profile does the rest" )
         hashed_string _surfaceKind{};
@@ -259,7 +259,7 @@ namespace sw
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
         float32 _fogDensity{ 0.15f };
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Surface", Tooltip = "Surface mesh the cook baked for this water (written by the cook, empty in source scenes)" )
-        AssetRef<MeshAssetFormat> _bakedSurface{};
+        AssetRef<MeshAssetFormat> _bakedSurface;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section of this water in the baked surface mesh (written by the cook)" )
         hashed_string _bakedSection{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the surface" )

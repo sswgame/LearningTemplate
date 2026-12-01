@@ -73,7 +73,7 @@ namespace
             shared_ptr<MeshVertexAnimation> animation = make_shared<MeshVertexAnimation>();
             animation->_frameCount                    = frameCount;
             animation->_vertexCount                   = mesh->getVertexCount();
-            animation->_duration                      = 1.0f;
+            animation->_duration                      = Duration::fromSeconds( 1.0f );
             if ( animation->quantize( listPosition, listNormal ) == false )
                 return nullptr;
             mesh->setVertexAnimation( animation );

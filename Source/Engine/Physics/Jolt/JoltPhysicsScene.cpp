@@ -1724,10 +1724,10 @@ namespace sw
     {
         outListBody.clear();
         unordered_map<uint64, uint32> mapOrdinal;
-        _bodies.forEachHandle( [&outListBody, &mapOrdinal]( PhysicsBodyHandle body, const BodyRecord& record )
+        _bodies.forEachHandle( [&outListBody, &mapOrdinal]( SlotHandle slot, const BodyRecord& record )
         {
             if ( isSimulationStateBody( record ) )
-                outListBody.push_back( SimulationBody{ record._userData, mapOrdinal[record._userData]++, record._bodyID, body } );
+                outListBody.push_back( SimulationBody{ record._userData, mapOrdinal[record._userData]++, record._bodyID, PhysicsBodyHandle::fromSlot( slot ) } );
         } );
         std::sort( outListBody.begin(), outListBody.end(), []( const SimulationBody& lhs, const SimulationBody& rhs )
         { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );

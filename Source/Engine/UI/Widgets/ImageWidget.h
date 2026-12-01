@@ -62,7 +62,7 @@ namespace sw
     private:
         shared_ptr<const Texture2D> _image; ///< 칠할 이미지입니다(패킷이 수명을 가지며, 그리기 목록의 텍스처 참조입니다).
         PROPERTY( DisplayName = "Image", Tooltip = "Texture path; the canvas renderer resolves it on the render thread" )
-        AssetRef<Texture2D> _imagePath{};
+        AssetRef<Texture2D> _imagePath;
         PROPERTY( DisplayName = "Brush" )
         UIBrush _brush{};
         PROPERTY( DisplayName = "Image Size", Tooltip = "Desired size; 0 uses the texture size", Meta = "Units=ui" )

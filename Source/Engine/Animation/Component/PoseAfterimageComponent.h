@@ -78,7 +78,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Afterimage", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )
-        AssetRef<Material> _materialPath{};
+        AssetRef<Material> _materialPath;
         PROPERTY( Category = "Afterimage", DisplayName = "Opacity Over Life", Tooltip = "Opacity by life ratio (0 new, 1 gone); multiplied by the colour alpha" )
         FloatCurve _opacityOverLife{};
         PROPERTY( Category = "Afterimage", DisplayName = "Color", Tooltip = "Tint and starting alpha" )

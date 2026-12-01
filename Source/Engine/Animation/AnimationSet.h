@@ -42,15 +42,15 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        AssetRef<AnimationClip> _path{};
+        AssetRef<AnimationClip> _path; // `{}` 를 붙이면 앞선 선언만 아는 헤더에서 AssetRef<T> 생성자가 인스턴스화된다
         PROPERTY()
-        AssetRef<AnimationSet> _set{};
+        AssetRef<AnimationSet> _set;
         PROPERTY()
         string _source{};
         PROPERTY()
-        AssetRef<RetargetProfile> _retarget{}; ///< 다른 뼈대의 클립이면 그 리타깃 프로필(`.retarget.xml`). 가져오기(`--import-models`)가 구운 클립(`AnimationSet::makeRetargetedClipPath`)을 쓴다 — 언리얼 리타깃 배치처럼 구운 결과는 가져오기 산출물이다
+        AssetRef<RetargetProfile> _retarget; ///< 다른 뼈대의 클립이면 그 리타깃 프로필(`.retarget.xml`). 가져오기(`--import-models`)가 구운 클립(`AnimationSet::makeRetargetedClipPath`)을 쓴다 — 언리얼 리타깃 배치처럼 구운 결과는 가져오기 산출물이다
 
-        AnimationSetClipParams() = default;
+        AnimationSetClipParams(); // `AnimationClip` · `RetargetProfile` 이 완전한 .cpp 에서 짓는다
     };
 
     /**

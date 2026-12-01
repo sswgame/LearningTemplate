@@ -126,7 +126,7 @@ namespace sw
         PROPERTY( Category = "Light Probe", DisplayName = "Spacing", Min = 0.1, Tooltip = "Target distance between neighbouring probes", Units = m )
         float32 _spacing{ 2.0f };
         PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes asset path (written by the probe bake)" )
-        AssetRef<LightProbeGrid> _probeDataPath{};
+        AssetRef<LightProbeGrid> _probeDataPath;
         PROPERTY( Category = "Light Probe Bake", DisplayName = "Samples Per Probe", Min = 16, Max = 65536, Tooltip = "Uniform sphere rays each probe casts while baking" )
         uint32 _bakeSampleCount{ 256 };
         PROPERTY( Category = "Light Probe Bake", DisplayName = "Bounce Albedo", Min = 0.0, Max = 1.0, Tooltip = "Reflectance assumed for every surface a bake ray hits" )

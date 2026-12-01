@@ -219,7 +219,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "VFX", DisplayName = "Effect", Tooltip = "Particle effect (.vfx.xml)" )
-        AssetRef<VFXEffectDef> _effectPath{};
+        AssetRef<VFXEffectDef> _effectPath;
         SW_TRANSIENT vector<EmitterSimulation> _listSimulation;
         SW_TRANSIENT vector<shared_ptr<const vector<GPUParticle>>> _listPublished; ///< CPU 방출기마다 마지막 틱의 입자(GPU 방출기는 늘 nullptr)
         SW_TRANSIENT vector<SharedVectorPool<GPUParticle>> _listParticlePool;      ///< CPU 방출기마다 입자 배열(패킷이 다 놓은 배열을 다시 쓴다)

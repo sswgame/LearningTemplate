@@ -352,9 +352,9 @@ namespace sw
     private:
         Subscription _collisionSubscription; ///< 막는 접촉 시작 구독(`handleCollisionBegin`)
         PROPERTY( Category = "Fracture", DisplayName = "Profile", Tooltip = "Destruction profile (*.destruction.xml); empty uses the engine default" )
-        AssetRef<DestructionProfile> _profilePath{};
+        AssetRef<DestructionProfile> _profilePath;
         PROPERTY( Category = "Fracture", DisplayName = "Interior Material", Tooltip = "Material of the cut faces; empty uses the outer one" )
-        AssetRef<Material> _interiorMaterialPath{};
+        AssetRef<Material> _interiorMaterialPath;
         PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Static Layer", Tooltip = "Physics layer of pieces still attached to the anchors", NameSource = CollisionProfile )
         hashed_string _staticLayer{ "Static" };
         PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Chunk Layer", Tooltip = "Physics layer of falling chunks that keep collision", NameSource = CollisionProfile )

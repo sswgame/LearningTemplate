@@ -378,13 +378,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Terrain", DisplayName = "Heightfield", Tooltip = "Imported .heightfield asset" )
-        AssetRef<HeightfieldAsset> _heightfieldPath{};
+        AssetRef<HeightfieldAsset> _heightfieldPath;
         PROPERTY( Category = "Terrain", DisplayName = "Material", Tooltip = "Terrain material (terrain.hlsl). Empty uses the engine default terrain material" )
-        AssetRef<Material> _materialPath{}; ///< 비면 엔진 기본 에셋 표의 `_terrainMaterial` 이다
+        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_terrainMaterial` 이다
         PROPERTY( Category = "Terrain", DisplayName = "Layer Weights", Tooltip = "Layer weights asset (.layerweights, layers 0..7); read by client and dedicated server" )
-        AssetRef<LayerWeightsAsset> _layerWeightsPath{};
+        AssetRef<LayerWeightsAsset> _layerWeightsPath;
         PROPERTY( Category = "Terrain", DisplayName = "Detail Map", Tooltip = "Tileable detail, one channel per layer" )
-        AssetRef<Texture2D> _detailTexturePath{};
+        AssetRef<Texture2D> _detailTexturePath;
         PROPERTY( Category = "Terrain", DisplayName = "Layers", Tooltip = "Up to eight layers, one per splat channel (two RGBA splat maps)" )
         vector<TerrainLayer> _listLayer{};
         PROPERTY( Category = "Terrain", DisplayName = "Size", Units = m, Tooltip = "World extent along x and z (the terrain uses only its world position: rotation and scale are not applied)" )

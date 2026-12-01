@@ -175,7 +175,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "Animation graph asset used by this animator" )
-        AssetRef<AnimationGraphAsset>    _animationGraphPath{};
+        AssetRef<AnimationGraphAsset>    _animationGraphPath;
         SW_TRANSIENT AnimationGraphAsset _graph;
         PROPERTY( Category = "Animation", DisplayName = "Current Animation", Tooltip = "Currently playing animation name" )
         string _currentAnimation{};

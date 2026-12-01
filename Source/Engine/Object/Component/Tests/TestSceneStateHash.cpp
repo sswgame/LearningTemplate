@@ -5,6 +5,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 

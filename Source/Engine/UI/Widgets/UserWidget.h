@@ -35,6 +35,6 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Document", Tooltip = "UI document inserted as this widget's content" )
-        AssetRef<UIDocumentAsset> _document{};
+        AssetRef<UIDocumentAsset> _document;
     };
 } // namespace sw

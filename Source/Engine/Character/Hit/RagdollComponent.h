@@ -185,7 +185,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Ragdoll", DisplayName = "Physics Asset", Tooltip = "Bodies, joints and hit zones (*.physics.xml)" )
-        AssetRef<PhysicsAsset> _physicsAssetPath{};
+        AssetRef<PhysicsAsset> _physicsAssetPath;
         PROPERTY( Category = "Ragdoll", DisplayName = "Get Up Clip (Face Up)", Tooltip = "Clip played when getting up lying on the back" )
         hashed_string _getUpClipFaceUp{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Get Up Clip (Face Down)", Tooltip = "Clip played when getting up lying on the front (empty: the face-up clip)" )
