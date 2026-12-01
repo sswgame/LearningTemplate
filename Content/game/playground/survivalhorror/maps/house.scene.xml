@@ -119,7 +119,7 @@
 							</_listSpot>
 						</_stage>
 						<_investigator _speed="2"
-						               _actorID="0"
+						               _combatantID="0"
 						               _health="5"
 						               _sanity="5"
 						               _will="3"
