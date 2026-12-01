@@ -328,7 +328,7 @@ namespace sw
             if ( stats._liveBytes == 0 && stats._unknownSizeCount == 0 )
                 continue;
             const uint64 megabytesX10 = RHIMemoryTrackerInternal::toMegabytesX10( stats._liveBytes );
-            const uint64 sharePermill = summary._trackedBytes == 0 ? 0 : ( stats._liveBytes * 1000 ) / summary._trackedBytes;
+            const uint64 sharePermill = summary._trackedBytes == 0 ? 0 : (stats._liveBytes * constant::ratio::kPermille<uint64>) / summary._trackedBytes;
             SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %#.%# MB  %#.%#%%  %# resources  + %# of unknown size", getEnumName( kind ), megabytesX10 / 10, megabytesX10 % 10,
                             sharePermill / 10, sharePermill % 10, stats._liveCount, stats._unknownSizeCount );
         }

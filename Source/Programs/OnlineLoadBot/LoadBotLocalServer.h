@@ -39,7 +39,7 @@ namespace sw
     struct LoadBotLocalServerSettings
     {
         OnlineServerConfig  _config{};                       ///< `LoadBot.online.json` 에서 읽은 키트 목록 · 옵션 · 서버 값. 아래 부하 값이 그 위에 얹힌다
-        const ServerConfig* _pStoreConfig{ nullptr };        ///< 있으면 그 `_listStore` · `_listCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
+        const ServerConfig* _pStoreConfig{ nullptr };        ///< 있으면 그 `_mapStore` · `_mapCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
         string              _region{ "kr" };                 ///< 게임 서버 지역
         UnixMilliseconds    _startMs{ 0 };                   ///< 서비스 시각의 시작. 0 이면 지금 — 가짜 시계 테스트는 첫 `tick` 과 같은 값을 준다
         const IClock*       _pClock{ nullptr };              ///< 필수. 메모리 캐시 만료를 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock` 을 틱마다 민다). 빌려 쓴다

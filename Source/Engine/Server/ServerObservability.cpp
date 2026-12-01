@@ -210,7 +210,7 @@ namespace sw
         if ( bOverloaded && bWarnDue )
         {
             _lastLoadWarning = now;
-            SW_LOG_WARNING_ID( "Server.ServerTickLoadPercent", "Server tick load is %# percent of the tick budget (warn above %# percent) - the server is close to falling behind", static_cast<int32>( utilization * 100.0 ),
+            SW_LOG_WARNING_ID( "Server.ServerTickLoadPercent", "Server tick load is %# percent of the tick budget (warn above %# percent) - the server is close to falling behind", static_cast<int32>( utilization * constant::ratio::kPercent<float64> ),
                                _pServerConfig->_tickLoadWarnPercent );
         }
     }

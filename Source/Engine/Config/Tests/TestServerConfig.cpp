@@ -1,4 +1,4 @@
-// ServerConfig — 저장소의 서버 설정이 모두 엄격하게 읽히고, 저장소 · 캐시 항목 배열이 값 구조체 본문으로 읽힌다(nogpu). 비밀(`ServerSecret`)은 서버 코드라 `Config/Server/Tests` 가 본다.
+// ServerConfig — 저장소의 서버 설정이 모두 엄격하게 읽히고, 저장소 · 캐시 항목 표가 값 구조체 본문으로 읽히며, `_base` 위의 바깥 판이 키 단위로 합쳐진다(nogpu). 비밀(`ServerSecret`)은 서버 코드라 `Config/Server/Tests` 가 본다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -9,8 +9,14 @@
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 
+namespace
+{
+    constexpr const sw::utf8* kPolicyJSON = R"("_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_requestTimeoutMs": 5000, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
+                                               "_admin": { "_idleTimeoutSeconds": 300 })";
+} // namespace
+
 /**
- * @brief [ServerConfigTest] 저장소의 서버 설정이 모두 읽히고, 저장소 · 캐시 항목 배열이 값 구조체 본문으로 읽힌다
+ * @brief [ServerConfigTest] 저장소의 서버 설정이 모두 읽히고, 저장소 · 캐시 항목 표가 값 구조체 본문으로 읽힌다
  * @details 서버 설정은 Shipping 도 디스크에서 읽는다 — 틀린 키 · 모양은 배포 서버의 기동 실패다. 활성 게임만이 아니라 모든 파일을 본다.
  */
 SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
@@ -30,17 +36,55 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
         SW_EXPECT_TRUE_MSG( pConfig->_tickRateHz > 0 && pConfig->_gamePort > 0, filePath.c_str() );
     }
 
-    // 항목 배열은 값 구조체 본문의 배열이다(래핑 없음).
-    const sw::string    json = R"({ "_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_requestTimeoutMs": 5000, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
-                                  "_admin": { "_idleTimeoutSeconds": 300 },
-                                  "_listStore": [ { "_name": "accounts", "_driver": "sqlite", "_connection": "Saved/accounts.db" } ],
-                                  "_listCache": [ { "_name": "presence", "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } ] })";
+    // 항목 표는 이름 → 값 구조체 본문이다(래핑 없음).
+    sw::string json = "{ ";
+    json += kPolicyJSON;
+    json += R"(, "_mapStore": { "accounts": { "_driver": "sqlite", "_connection": "Saved/accounts.db" } },
+                 "_mapCache": { "presence": { "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } } })";
     sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_listStore.size() );
-    SW_EXPECT_EQUAL( sw::string( "sqlite" ), pConfig->_listStore[0]._driver );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_listCache.size() );
-    SW_EXPECT_EQUAL( sw::string( "SW_CACHE_AUTH" ), pConfig->_listCache[0]._secretEnvironment );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapStore.size() );
+    SW_EXPECT_EQUAL( sw::string( "sqlite" ), pConfig->_mapStore.at( "accounts" )._driver );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapCache.size() );
+    SW_EXPECT_EQUAL( sw::string( "SW_CACHE_AUTH" ), pConfig->_mapCache.at( "presence" )._secretEnvironment );
+}
+
+/**
+ * @brief [ServerConfigTest] 바깥 판(`Playground.external.json`)이 `_base` 위에 다른 칸만 덮는다 — 바탕의 칸 · 항목은 남고 덮은 항목만 바뀐다
+ * @details 항목 목록이 배열이면 덮어쓰기가 통째로 바꿔 바깥 판이 바탕의 사본이 된다. 표라서 키 단위로 합쳐진다.
+ */
+SW_TEST_CASE( ServerConfigTest, BaseLayerMergesStoreTableByKey )
+{
+    sw::ConfigSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Playground.external.json" ) );
+    const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
+    SW_REQUIRE_NOT_NULL( pConfig );
+    // 바탕(Playground.json)에서 온 칸
+    SW_EXPECT_EQUAL( 17790, pConfig->_gamePort );
+    SW_EXPECT_EQUAL( 64, pConfig->_ops._maxConnections );
+    SW_EXPECT_TRUE( pConfig->_mapStore.count( "local" ) == 1 && pConfig->_mapStore.at( "local" )._driver == "memory" );
+    // 바깥 판이 더한 항목
+    SW_REQUIRE_TRUE( pConfig->_mapStore.count( "main" ) == 1 );
+    SW_EXPECT_EQUAL( sw::string( "postgres" ), pConfig->_mapStore.at( "main" )._driver );
+    SW_EXPECT_EQUAL( sw::string( "SW_PLAYGROUND_DB_PASSWORD" ), pConfig->_mapStore.at( "main" )._secretEnvironment );
+    SW_REQUIRE_TRUE( pConfig->_mapCache.count( "main" ) == 1 );
+    SW_EXPECT_EQUAL( sw::string( "resp" ), pConfig->_mapCache.at( "main" )._driver );
+}
+
+/** @brief [ServerConfigTest] 옛 배열 꼴(`_listStore` · `_listCache`)은 모르는 키로 읽기 경계에서 거절된다 */
+SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
+{
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    for ( const sw::utf8* pOldKey : { "_listStore", "_listCache" } )
+    {
+        sw::string json = "{ ";
+        json += kPolicyJSON;
+        json += ", \"";
+        json += pOldKey;
+        json += R"(": [ { "_name": "local", "_driver": "memory" } ] })";
+        sw::ConfigSubsystem manager;
+        SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ), pOldKey );
+    }
 }

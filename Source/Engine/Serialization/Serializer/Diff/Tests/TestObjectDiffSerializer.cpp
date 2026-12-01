@@ -7,17 +7,18 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 // ObjectDiffSerializerTest — 기본값(CDO) 대비 델타: 바꾼 필드만 싣고, 새 기본 객체에 적용하면 바꾼 객체와 같으며, 깨진 델타는 적용하지 않는다.
-// 대상은 문자열 · 정수 · bool · 구조체 배열이 섞인 엔진 설정(`ServerConfig`, 직렬화와 같은 층)이다(nogpu).
+// 대상은 문자열 · 정수 · bool · 구조체 표가 섞인 엔진 설정(`ServerConfig`, 직렬화와 같은 층)이다(nogpu).
 
 namespace
 {
     bool isSame( const sw::ServerConfig& left, const sw::ServerConfig& right )
     {
-        if ( left._listStore.size() != right._listStore.size() )
+        if ( left._mapStore.size() != right._mapStore.size() )
             return false;
-        for ( size_t index = 0; index < left._listStore.size(); ++index )
+        for ( const auto& store : left._mapStore )
         {
-            if ( left._listStore[index]._name != right._listStore[index]._name || left._listStore[index]._driver != right._listStore[index]._driver )
+            const auto iter = right._mapStore.find( store.first );
+            if ( iter == right._mapStore.end() || store.second._driver != iter->second._driver )
                 return false;
         }
         return left._listenAddress == right._listenAddress && left._gamePort == right._gamePort && left._tickRateHz == right._tickRateHz &&
@@ -37,14 +38,11 @@ SW_TEST_CASE( ObjectDiffSerializerTest, AppliesOnlyChangedProperties )
 {
     const sw::ServerConfig defaults;
     sw::ServerConfig       modified;
-    modified._listenAddress = "10.0.0.5";
-    modified._gamePort      = 9000;
-    modified._bConsoleInput = false;
-    sw::ServerStoreEntry store;
-    store._name   = "accounts";
-    store._driver = "sql";
-    modified._listStore.push_back( store );
-    const sw::TypeInfo& type = *sw::ServerConfig::StaticType();
+    modified._listenAddress                = "10.0.0.5";
+    modified._gamePort                     = 9000;
+    modified._bConsoleInput                = false;
+    modified._mapStore["accounts"]._driver = "sql";
+    const sw::TypeInfo& type               = *sw::ServerConfig::StaticType();
 
     sw::vector<uint8> diff;
     SW_REQUIRE_TRUE( sw::ObjectDiffSerializer::serializeDiff( diff, &defaults, &modified, type, getContext() ) );

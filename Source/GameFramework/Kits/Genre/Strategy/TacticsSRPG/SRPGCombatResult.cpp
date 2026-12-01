@@ -13,6 +13,8 @@ namespace sw
     {
         struct SRPGCombatInternal
         {
+            static constexpr int32 kLastPercentRoll = constant::ratio::kPercent<int32> - 1; ///< 백분율 굴림(0 ~ 99)의 끝 값
+
             /** @brief 기대 피해(명중률 x 피해)를 반환합니다. 무기와 지원자를 고르는 점수로 씁니다. */
             static int32 computeExpected( const SRPGStrikePreview& preview ) { return preview._hit * preview._damage; }
 
@@ -70,7 +72,7 @@ namespace sw
                     if ( bCandidate == false )
                         continue;
                     const SRPGStrikePreview preview = field.computeStrike( attackerIndex, attackerCell, weaponIndex, index, ally._cell,
-                                                                           kSRPGPercentScale - settings._supportDefenseReduction );
+                                                                           constant::ratio::kPercent<int32> - settings._supportDefenseReduction );
                     if ( preview._critDamage >= ally._hp )
                         continue; // 대신 맞다가 쓰러질 수 있으면 나서지 않는다
                     if ( bestIndex.has_value() == false || ally._hp > bestHP )
@@ -96,7 +98,7 @@ namespace sw
                                             ally._bSupportUsed == SW_FALSE && SRPGBattlefield::computeDistance( ally._cell, attackerCell ) == 1;
                     if ( bCandidate == false )
                         continue;
-                    const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, kSRPGPercentScale );
+                    const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, constant::ratio::kPercent<int32> );
                     if ( preview.isValid() && ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) ) )
                         best = preview;
                 }
@@ -141,10 +143,10 @@ namespace sw
                 SRPGStrikeResult    result;
                 result._preview = preview;
                 result._role    = role;
-                result._bHit    = field.getRandom().nextInt( 0, kSRPGPercentScale - 1 ) < preview._hit ? SW_TRUE : SW_FALSE;
+                result._bHit    = field.getRandom().nextInt( 0, SRPGCombatInternal::kLastPercentRoll ) < preview._hit ? SW_TRUE : SW_FALSE;
                 if ( result._bHit == SW_TRUE )
                 {
-                    result._bCrit         = field.getRandom().nextInt( 0, kSRPGPercentScale - 1 ) < preview._crit ? SW_TRUE : SW_FALSE;
+                    result._bCrit         = field.getRandom().nextInt( 0, SRPGCombatInternal::kLastPercentRoll ) < preview._crit ? SW_TRUE : SW_FALSE;
                     result._damage        = result._bCrit == SW_TRUE ? preview._critDamage : preview._damage;
                     const bool bDestroyed = field.applyDamage( preview._defender, result._damage, preview._attacker );
                     result._bDestroyed    = bDestroyed ? SW_TRUE : SW_FALSE;
@@ -185,28 +187,29 @@ namespace sw
         const SRPGTerrainDef* pTerrain = findTerrainAt( defenderCell );
         const int32           aptitude = computeAptitude( attacker, attackerCell );
 
+        using constant::ratio::kPercent; // 공식이 모두 정수 백분율이다
         const int32 stat        = attacker.computeStat( SRPGCombatInternal::findWeaponStat( pWeapon->_kind ) );
-        int32       attackPower = pWeapon->_power * ( kSRPGPercentScale + stat ) / kSRPGPercentScale;
-        attackPower             = attackPower * aptitude / kSRPGPercentScale;
-        attackPower             = attackPower * attacker._morale / kSRPGPercentScale;
+        int32       attackPower = pWeapon->_power * ( kPercent<int32> + stat ) / kPercent<int32>;
+        attackPower             = attackPower * aptitude / kPercent<int32>;
+        attackPower             = attackPower * attacker._morale / kPercent<int32>;
         const int32 defensePower =
-            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kSRPGPercentScale + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kSRPGPercentScale;
-        const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kSRPGPercentScale;
+            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
+        const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kPercent<int32>;
 
         int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
-        hit = hit * aptitude / kSRPGPercentScale;
+        hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
             settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
 
         preview._attacker   = attackerIndex;
         preview._weapon     = weaponIndex;
         preview._defender   = defenderIndex;
-        preview._hit        = MathUtil::clamp( hit, 0, kSRPGPercentScale );
-        preview._crit       = MathUtil::clamp( crit, 0, kSRPGPercentScale );
+        preview._hit        = MathUtil::clamp( hit, 0, kPercent<int32> );
+        preview._crit       = MathUtil::clamp( crit, 0, kPercent<int32> );
         preview._damage     = damage;
-        preview._critDamage = damage * settings._critPercent / kSRPGPercentScale;
+        preview._critDamage = damage * settings._critPercent / kPercent<int32>;
         return preview;
     }
 
@@ -246,7 +249,7 @@ namespace sw
         if ( supportDefender.has_value() )
         {
             outForecast._attack = computeStrike( attackerIndex, attackerCell, weaponIndex, *supportDefender, findUnit( *supportDefender )->_cell,
-                                                 kSRPGPercentScale - getSettings()._supportDefenseReduction );
+                                                 constant::ratio::kPercent<int32> - getSettings()._supportDefenseReduction );
         }
         else
         {

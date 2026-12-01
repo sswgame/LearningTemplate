@@ -22,17 +22,18 @@ namespace sw
                 const SRPGUnit*          pReceiver = field.findUnit( attack._defender );
                 if ( pReceiver == nullptr )
                     return kNoScore;
+                using constant::ratio::kPercent; // 명중 · 보너스 · 위험이 모두 정수 백분율이다
                 const bool bKill = attack._damage >= pReceiver->_hp;
-                int32      score = attack._hit * MathUtil::min( attack._damage, pReceiver->_hp ) / kSRPGPercentScale;
+                int32      score = attack._hit * MathUtil::min( attack._damage, pReceiver->_hp ) / kPercent<int32>;
                 if ( bKill )
-                    score += attack._hit * settings._killBonus / kSRPGPercentScale;
+                    score += attack._hit * settings._killBonus / kPercent<int32>;
                 if ( pReceiver->_bCommander == SW_TRUE )
-                    score += attack._hit * settings._commanderBonus / kSRPGPercentScale;
+                    score += attack._hit * settings._commanderBonus / kPercent<int32>;
                 if ( forecast._counter.isValid() )
                 {
-                    int32 risk = forecast._counter._hit * MathUtil::min( forecast._counter._damage, unit._hp ) / kSRPGPercentScale * settings._counterRiskPercent / kSRPGPercentScale;
+                    int32 risk = forecast._counter._hit * MathUtil::min( forecast._counter._damage, unit._hp ) / kPercent<int32> * settings._counterRiskPercent / kPercent<int32>;
                     if ( bKill )
-                        risk = risk * ( kSRPGPercentScale - attack._hit ) / kSRPGPercentScale; // 격파하면 반격은 오지 않는다
+                        risk = risk * ( kPercent<int32> - attack._hit ) / kPercent<int32>; // 격파하면 반격은 오지 않는다
                     score -= risk;
                 }
                 return score;

@@ -4,18 +4,16 @@
     "_servicePort": 17793,
     "_bGameConnectTicket": true,
     "_bOnlineServices": true,
-    "_listStore": [
-        {
-            "_name": "local",
+    "_mapStore": {
+        "local": {
             "_driver": "memory"
         }
-    ],
-    "_listCache": [
-        {
-            "_name": "local",
+    },
+    "_mapCache": {
+        "local": {
             "_driver": "memory"
         }
-    ],
+    },
     "_ops": {
         "_maxConnections": 64,
         "_idleTimeoutSeconds": 10,

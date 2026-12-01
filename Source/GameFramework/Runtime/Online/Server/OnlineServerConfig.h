@@ -2,10 +2,10 @@
  * @file OnlineServerConfig.h
  * @brief 전용 서버가 띄우는 온라인 서비스(로그인, 채팅, 디렉터리, 매칭 …)의 운영 설정입니다. 서버 설정 파일 옆의 `<이름>.online.json` 에서 읽습니다.
  * @details - 서버 설정이 `Config/Server/Playground.json` 이면 온라인 설정은 `Config/Server/Playground.online.json` 입니다. 파일이 없으면 온라인 서비스를 띄우지 않습니다.
- *            서비스 포트는 서버 설정의 `_servicePort`, 저장소와 캐시 항목은 서버 설정의 `_listStore` · `_listCache` 를 이름으로 가리킵니다.
+ *            서비스 포트는 서버 설정의 `_servicePort`, 저장소와 캐시 항목은 서버 설정의 `_mapStore` · `_mapCache` 를 이름으로 가리킵니다.
  *          - 키트 표(`_mapKit`)는 키트 이름 → 키트 설정 객체입니다. 띄울 키트는 모두 적어야 합니다(비우면 기동 실패). 칸의 뜻과 범위는 키트의 설정 구조체(`<키트>KitConfig`)의 `PROPERTY` 가 정본입니다.
  *            언리얼 ini 의 서브시스템 섹션, Nakama 설정 파일의 런타임 항목에 해당합니다.
- *          - 다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적습니다(`readFile`, 합치기는 `PlatformConfigOverride::apply`). 키트 표가 객체라 키트 설정도 키 단위로 합쳐진다.
+ *          - 다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적습니다(`readFile`, 합치기는 `PlatformConfigOverride::applyBaseFile` — 서버 설정과 같은 한 곳). 키트 표가 객체라 키트 설정도 키 단위로 합쳐진다.
  *            바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 파일이 빈 값으로 명시해 끈다. 배포 구성은 그 칸이 남아 있으면 기동을 멈춘다(DevOnline 단위가 없다).
  *          - 비밀(티켓 키, DB 비밀번호)은 이 파일에 쓰지 않습니다. 설정에는 환경 변수 이름만 둡니다(`ServerSecret::read`).
  */
@@ -117,13 +117,10 @@ namespace sw
          */
         PROPERTY()
         map<string, string> _mapKit{};
-        /** @brief 바탕 파일(프로젝트 루트 상대 또는 절대)입니다. 비면 이 파일 하나가 전부다. 바탕은 다시 `_base` 를 두지 않는다(한 층). */
-        PROPERTY()
-        string _base{};
-        /** @brief 서버 설정 `_listStore` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 저장소도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
+        /** @brief 서버 설정 `_mapStore` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 저장소도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
         PROPERTY()
         string _storeName{};
-        /** @brief 서버 설정 `_listCache` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 캐시도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
+        /** @brief 서버 설정 `_mapCache` 에서 쓸 항목 이름입니다. 전용 서버는 필수이며, 프로세스 안 캐시도 `memory` 드라이버 항목으로 고릅니다(`OnlineServerRuntime::resolveStores`). */
         PROPERTY()
         string _cacheName{};
         /** @brief 이 서버의 디렉터리 등록 종류(`game`, `lobby`)입니다. */

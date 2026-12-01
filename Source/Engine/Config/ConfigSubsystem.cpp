@@ -263,6 +263,11 @@ namespace sw
         const ReadResult read = FileUtil::readOptionalTextFile( resolvedPath, outJSON );
         if ( read != ReadResult::Read )
             return read;
+        {
+            const string layerJSON = std::move( outJSON );
+            if ( PlatformConfigOverride::applyBaseFile( layerJSON, resolvedPath.c_str(), outJSON ) == false )
+                return ReadResult::Invalid;
+        }
         if ( resolvedOverridePath.empty() == false )
         {
             string           overrideJSON;

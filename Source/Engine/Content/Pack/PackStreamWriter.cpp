@@ -426,7 +426,7 @@ namespace sw
         const bool   bSlotLayout = _mapPreviousSlot.empty() == false;
         const uint64 regionBytes = _payloadEnd;
         const uint64 holeBytes   = regionBytes > _usedPayloadBytes ? regionBytes - _usedPayloadBytes : 0;
-        const bool   bCompact    = bSlotLayout && holeBytes * 100 > regionBytes * _desc._maxHolePercent;
+        const bool   bCompact    = bSlotLayout && holeBytes * constant::ratio::kPercent<uint64> > regionBytes * _desc._maxHolePercent;
 
         expected<PackWriteResult> written = writeIndexAndCommit();
         if ( written.has_value() && bCompact )

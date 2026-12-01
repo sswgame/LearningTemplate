@@ -5,13 +5,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
@@ -23,7 +21,6 @@ namespace sw
         {
             static constexpr string_view kJSONExtension   = ".json";
             static constexpr string_view kOnlineExtension = ".online.json";
-            static constexpr string_view kBaseKey         = "_base";
         };
     } // namespace
 } // namespace sw
@@ -83,36 +80,8 @@ namespace sw
 
     ReadResult OnlineServerConfig::readText( OnlineServerConfig& outConfig, string_view jsonText, const utf8* pSourceLabel )
     {
-        JSONDocument document;
-        if ( document.parse( jsonText, pSourceLabel ) == false || document.getRoot().isObject() == false )
-        {
-            SW_LOG_ERROR_ID( "OnlineServerConfig.NotObject", "Online config %#: not a JSON object", pSourceLabel );
-            return ReadResult::Invalid;
-        }
-        const JSONValue baseValue = document.getRoot().get( OnlineServerConfigInternal::kBaseKey );
-        if ( baseValue.isValid() == false )
-            return ConfigSubsystem::readConfigJSON( outConfig, jsonText, pSourceLabel ) ? ReadResult::Read : ReadResult::Invalid;
-        if ( baseValue.isString() == false || baseValue.asString().empty() )
-        {
-            SW_LOG_ERROR_ID( "OnlineServerConfig.BaseNotPath", "Online config %#: _base must be a file path", pSourceLabel );
-            return ReadResult::Invalid;
-        }
-        const AbsolutePath basePath = ConfigSubsystem::resolveConfigPath( baseValue.asString() );
-        string             baseText;
-        if ( FileUtil::readOptionalTextFile( basePath, baseText ) != ReadResult::Read )
-        {
-            SW_LOG_ERROR_ID( "OnlineServerConfig.BaseMissing", "Online config %#: the _base file '%#' could not be read", pSourceLabel, basePath.c_str() );
-            return ReadResult::Invalid;
-        }
-        // 바탕은 한 층이다. 사슬을 허락하면 어느 파일이 값을 정했는지 따라가기 어렵고 순환도 따로 막아야 한다.
-        JSONDocument baseDocument;
-        if ( baseDocument.parse( baseText, basePath.c_str() ) == false || baseDocument.getRoot().has( OnlineServerConfigInternal::kBaseKey ) )
-        {
-            SW_LOG_ERROR_ID( "OnlineServerConfig.BaseChained", "Online config %#: the _base file '%#' is not JSON or has its own _base (one layer only)", pSourceLabel, basePath.c_str() );
-            return ReadResult::Invalid;
-        }
         string merged;
-        if ( PlatformConfigOverride::apply( baseText, jsonText, pSourceLabel, merged ) == false )
+        if ( PlatformConfigOverride::applyBaseFile( jsonText, pSourceLabel, merged ) == false )
             return ReadResult::Invalid;
         return ConfigSubsystem::readConfigJSON( outConfig, merged, pSourceLabel ) ? ReadResult::Read : ReadResult::Invalid;
     }

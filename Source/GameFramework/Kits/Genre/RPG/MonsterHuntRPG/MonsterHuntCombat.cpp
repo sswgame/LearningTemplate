@@ -72,7 +72,7 @@ namespace sw
         }
         const float32 intensity = stats.getValue( _pCatalog->getCombat()._intensityStat );
         cast._element           = pSign->_element;
-        cast._power             = pSign->_basePower * MathUtil::max( 0.0f, 1.0f + intensity / 100.0f ) * ( bAlternate ? pSign->_altPowerScale : 1.0f );
+        cast._power             = pSign->_basePower * MathUtil::max( 0.0f, 1.0f + intensity / constant::ratio::kPercent<float32> ) * ( bAlternate ? pSign->_altPowerScale : 1.0f );
         if ( pChart != nullptr && pSign->_element.empty() == false )
             cast._status = pChart->rollStatus( pSign->_element, _random );
         return cast;

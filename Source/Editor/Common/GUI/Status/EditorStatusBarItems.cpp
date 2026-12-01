@@ -32,7 +32,7 @@ namespace sw::editor
                 if ( EditorStatusViewModel::gatherLightProbeBake( status ) == false )
                     return;
                 fixed_string<constant::buffer::kMax128> label;
-                formatstring( label.data(), label.capacity(), "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * 100.0f ) );
+                formatstring( label.data(), label.capacity(), "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##lightProbeBake" ) } ) )

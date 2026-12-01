@@ -571,8 +571,8 @@ namespace sw
         }
         const AutomationImageDifference&         difference = *compared;
         StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "%# vs %#: %#%% differing (at least %#%%)", params._first, params._second, AutomationStepArgsUtil::formatNumber( difference._differingFraction * 100.0 ),
-                           AutomationStepArgsUtil::formatNumber( static_cast<float64>( params._minDiffering ) * 100.0 ) );
+        line.appendFormat( "%# vs %#: %#%% differing (at least %#%%)", params._first, params._second, AutomationStepArgsUtil::formatNumber( difference._differingFraction * constant::ratio::kPercent<float64> ),
+                           AutomationStepArgsUtil::formatNumber( static_cast<float64>( params._minDiffering ) * constant::ratio::kPercent<float64> ) );
         SW_LOG_INFO_ID( "Automation.ImagesDiffer", "[Scenario] image %#", line.c_str() );
         _listMetricLine.emplace_back( line.view() );
         if ( difference._differingFraction < static_cast<float64>( params._minDiffering ) )
@@ -584,7 +584,7 @@ namespace sw
         if ( difference._differingFraction > static_cast<float64>( params._maxDiffering ) )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "the field changed the picture more than allowed (at most %#%%) - %#", AutomationStepArgsUtil::formatNumber( static_cast<float64>( params._maxDiffering ) * 100.0 ),
+            text.appendFormat( "the field changed the picture more than allowed (at most %#%%) - %#", AutomationStepArgsUtil::formatNumber( static_cast<float64>( params._maxDiffering ) * constant::ratio::kPercent<float64> ),
                                line.view() );
             context.recordFailure( step, text.view() );
         }
@@ -709,7 +709,8 @@ namespace sw
                 return "";
             };
             lineBuilder.appendFormat( "%# vs %#: %#%% differing (at most %#%%), mean distance %# (at most %#), largest deep region %# px (at most %#) - %#", file, goldenID,
-                                      AutomationStepArgsUtil::formatNumber( difference._differingFraction * 100.0 ), AutomationStepArgsUtil::formatNumber( limits._maxDifferingFraction * 100.0 ),
+                                      AutomationStepArgsUtil::formatNumber( difference._differingFraction * constant::ratio::kPercent<float64> ),
+                                      AutomationStepArgsUtil::formatNumber( limits._maxDifferingFraction * constant::ratio::kPercent<float64> ),
                                       AutomationStepArgsUtil::formatNumber( difference._meanDistance ), AutomationStepArgsUtil::formatNumber( limits._maxMeanDistance ),
                                       difference._largestDeepRegionPixels, limits._maxDeepRegionPixels, getResultName( evaluation ) );
         }
