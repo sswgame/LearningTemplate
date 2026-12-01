@@ -111,7 +111,8 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setDuration( float32 seconds )
     {
-        if ( expected<void> check = PairedAnimationEditModelInternal::validateNonNegative( seconds, "Duration" ); check.has_value() == false )
+        expected<void> check = PairedAnimationEditModelInternal::validateNonNegative( seconds, "Duration" );
+        if ( check.has_value() == false )
             return check;
         if ( seconds <= 0.0f )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Duration must be positive" } );
@@ -125,9 +126,9 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setRoleStart( uint32 roleIndex, float32 seconds )
     {
-        if ( expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]()
+        expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]()
         { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Start" ); } );
-             check.has_value() == false )
+        if ( check.has_value() == false )
             return check;
         if ( _content._listRole[roleIndex]._bAnchor )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The anchor role starts at 0", _content._listRole[roleIndex]._name.view() } );
@@ -155,7 +156,8 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setRoleOffset( uint32 roleIndex, const float3& offset, const Radians yaw )
     {
-        if ( expected<void> check = validateRoleIndex( roleIndex ); check.has_value() == false )
+        expected<void> check = validateRoleIndex( roleIndex );
+        if ( check.has_value() == false )
             return check;
         PairedAnimationRoleDef& role     = _content._listRole[roleIndex];
         const bool              bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
@@ -183,9 +185,9 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setRoleWarpEnd( uint32 roleIndex, float32 seconds )
     {
-        if ( expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]()
+        expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]()
         { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Warp end" ); } );
-             check.has_value() == false )
+        if ( check.has_value() == false )
             return check;
         PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor || role._align != PairedAnimationAlign::Warp )
@@ -216,7 +218,8 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::removeNotify( uint32 notifyIndex )
     {
-        if ( expected<void> check = validateNotifyIndex( notifyIndex ); check.has_value() == false )
+        expected<void> check = validateNotifyIndex( notifyIndex );
+        if ( check.has_value() == false )
             return check;
         commitEdit( "Remove Notify", [this, notifyIndex]()
         { _content._listNotify.erase( _content._listNotify.begin() + static_cast<ptrdiff_t>( notifyIndex ) ); } );
@@ -225,7 +228,8 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )
     {
-        if ( expected<void> check = validateNotifyIndex( notifyIndex ); check.has_value() == false )
+        expected<void> check = validateNotifyIndex( notifyIndex );
+        if ( check.has_value() == false )
             return check;
         const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
         if ( bTimeInRange == false )
@@ -237,7 +241,8 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setNotifyRole( uint32 notifyIndex, const hashed_string& role )
     {
-        if ( expected<void> check = validateNotifyIndex( notifyIndex ); check.has_value() == false )
+        expected<void> check = validateNotifyIndex( notifyIndex );
+        if ( check.has_value() == false )
             return check;
         bool bRoleKnown = false;
         for ( const PairedAnimationRoleDef& roleDef : _content._listRole )

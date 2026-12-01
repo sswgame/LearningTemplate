@@ -338,12 +338,14 @@ namespace sw
     expected<void> LoginLogic::initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicConfig& settings,
                                            const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] )
     {
-        if ( const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginPolicy&>( settings ) ); rangeError.empty() == false )
+        const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginPolicy&>( settings ) );
+        if ( rangeError.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
         PasswordHashQueueConfig hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
-        if ( expected<void> queued = _hashQueue.initialize( taskManager, hasher, hashSettings ); queued.has_value() == false )
+        expected<void> queued                     = _hashQueue.initialize( taskManager, hasher, hashSettings );
+        if ( queued.has_value() == false )
             return queued;
         _store.bindStore( &store );
         _pCrypto  = &crypto;

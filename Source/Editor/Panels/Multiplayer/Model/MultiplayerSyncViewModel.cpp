@@ -118,10 +118,11 @@ namespace sw::editor
                 const bool bServer = side == "server";
                 if ( bServer == false && side != "client" )
                     return DevCommandFailure::invalidArguments();
-                EditorStateHashCompare& compare = getCompare();
-                bool                    bDone   = false;
-                if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
-                    return DevCommandFailure::make( makeReply( loaded.error() ) );
+                EditorStateHashCompare& compare                 = getCompare();
+                bool                    bDone                   = false;
+                const expected<void>    loadSessionServerResult = loadSessionServer( 0 );
+                if ( loadSessionServerResult.has_value() == false )
+                    return DevCommandFailure::make( makeReply( loadSessionServerResult.error() ) );
                 if ( bServer )
                 {
                     const expected<void> loaded = loadSessionServer( 1 );
@@ -184,7 +185,8 @@ namespace sw::editor
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], filePath, reply ) == false )
                     return DevCommandFailure::make( reply );
                 EditorStateHashCompare& compare = getCompare();
-                if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
+                const expected<void>    loaded  = loadSessionServer( 0 );
+                if ( loaded.has_value() == false )
                     return DevCommandFailure::make( makeReply( loaded.error() ) );
                 if ( bSave )
                 {

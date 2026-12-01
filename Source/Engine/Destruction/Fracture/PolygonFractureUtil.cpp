@@ -393,7 +393,8 @@ namespace sw
         {
             Internal::appendPiece( listCell[pieces._listSiteOfPiece[listLeafOrder[leaf]]], leaf, boundsMin, boundsMax - boundsMin, outAsset );
         }
-        if ( const expected<void> valid = ValidationContext::validateToExpected( outAsset, {} ); valid.has_value() == false )
+        const expected<void> valid = ValidationContext::validateToExpected( outAsset, {} );
+        if ( valid.has_value() == false )
         {
             outAsset.clear();
             return unexpected( Error{ ErrorKind::InvalidArgument, "polygon fracture produced an invalid asset", valid.error().message() } );

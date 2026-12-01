@@ -93,7 +93,8 @@ namespace sw::editor
                 textBuilder.appendFormat( "%# case(s) finished", static_cast<uint32>( _listResult.size() ) );
                 if ( _listResult.empty() == false )
                     textBuilder.appendFormat( ", last %#", _listResult.back()._id );
-                if ( const test::TestStepContext* pContext = test::findRunningStepContext(); pContext != nullptr )
+                const test::TestStepContext* pContext = test::findRunningStepContext();
+                if ( pContext != nullptr )
                     textBuilder.appendFormat( ", running case at step %#", pContext->getStepIndex() );
                 if ( _stabilityWait.has_value() )
                     textBuilder.appendFormat( ", waiting for %#", _stabilityWait->describeWait() );

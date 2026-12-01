@@ -33,7 +33,8 @@ namespace sw::editor
 
     SubsystemInitResult CharacterEditorStoreSubsystem::initializeSubsystem()
     {
-        if ( const expected<void> opened = _channel.open( GameSelection::getName(), *LocalStoreLocation::tryUnderUserData( kDirectory ), nullptr ); opened.has_value() == false ) // 자리는 상수라 늘 풀린다
+        const expected<void> opened = _channel.open( GameSelection::getName(), *LocalStoreLocation::tryUnderUserData( kDirectory ), nullptr );
+        if ( opened.has_value() == false ) // 자리는 상수라 늘 풀린다
         {
             SW_LOG_ERROR_ID( "CharacterEditorStoreSubsystem.CharacterEditorStoreSubsystem", "Character editor local store could not open: %# (%#)", opened.error().message(), opened.error().detail() );
             return SubsystemInitResult::Failed;

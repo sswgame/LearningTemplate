@@ -149,7 +149,8 @@ namespace sw
             return false;
         }
 
-        if ( const expected<void> head = kPackFormat.check( _header._magic, _header._formatVersion ); head.has_value() == false )
+        const expected<void> head = kPackFormat.check( _header._magic, _header._formatVersion );
+        if ( head.has_value() == false )
         {
             closeLocked();
             lock.unlock();

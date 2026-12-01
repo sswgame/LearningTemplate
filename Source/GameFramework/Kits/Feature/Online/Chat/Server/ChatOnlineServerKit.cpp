@@ -75,8 +75,9 @@ namespace sw
 
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                ChatKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                ChatKitConfig  kitConfig;
+                expected<void> result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 const expected<optional<AbsolutePath>> bannedWordsPath = entry.resolveFile( kitConfig._bannedWordsFile, "_bannedWordsFile" );
                 if ( bannedWordsPath.has_value() == false )

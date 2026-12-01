@@ -55,7 +55,8 @@ namespace sw
                 { return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, PushProviderConfig::kTrustOption ); } );
                 if ( tls.has_value() == false )
                     return unexpected( tls.error() );
-                if ( const expected<SecureURL> sendURL = FCMPushProvider::makeSendURL( settings._sendBaseURL, settings._credentials._projectID ); sendURL.has_value() == false )
+                const expected<SecureURL> sendURL = FCMPushProvider::makeSendURL( settings._sendBaseURL, settings._credentials._projectID );
+                if ( sendURL.has_value() == false )
                     return unexpected( sendURL.error() ); // 서비스 계정의 프로젝트 id 가 보낼 주소의 출처를 바꾼다
                 return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }

@@ -86,7 +86,8 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 LiveOpsKitConfig kitConfig;
-                if ( expected<void> settings = entry.readSettings( kitConfig ); settings.has_value() == false )
+                expected<void>   settings = entry.readSettings( kitConfig );
+                if ( settings.has_value() == false )
                     return settings;
                 const expected<optional<AbsolutePath>> providersFile = entry.resolveFile( kitConfig._pushProvidersFile, "_pushProvidersFile" );
                 if ( providersFile.has_value() == false )
@@ -162,7 +163,8 @@ namespace sw
             /** @brief 설정 파일을 읽어 실제 푸시 제공자를 만들고 발송기에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
             [[nodiscard]] expected<void> createPushProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock )
             {
-                if ( expected<void> providers = _providerSet.initialize( providersFile, trustFile, clock ); providers.has_value() == false )
+                expected<void> providers = _providerSet.initialize( providersFile, trustFile, clock );
+                if ( providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _providerSet.getProviderCount(); ++index )
                 {

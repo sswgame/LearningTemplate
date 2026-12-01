@@ -47,8 +47,9 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& interfaces ) override
             {
                 EconomyKitConfig kitConfig;
-                if ( expected<void> settings = entry.readSettings( kitConfig ); settings.has_value() == false )
-                    return settings;
+                expected<void>   readSettingsResult = entry.readSettings( kitConfig );
+                if ( readSettingsResult.has_value() == false )
+                    return readSettingsResult;
                 const expected<optional<AbsolutePath>> providersFile = entry.resolveFile( kitConfig._receiptProvidersFile, "_receiptProvidersFile" );
                 if ( providersFile.has_value() == false )
                     return unexpected( providersFile.error() );
@@ -65,11 +66,13 @@ namespace sw
                     return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", offerPath } );
                 if ( kitConfig._bFakeReceipts )
                 {
-                    if ( expected<void> fake = registerFakeReceipts(); fake.has_value() == false )
+                    expected<void> fake = registerFakeReceipts();
+                    if ( fake.has_value() == false )
                         return fake;
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
-                if ( expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context._clock ); providers.has_value() == false )
+                expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context._clock );
+                if ( providers.has_value() == false )
                 {
                     _receiptRegistry.shutdown();
                     shutdown();
@@ -135,7 +138,8 @@ namespace sw
             /** @brief 설정 파일을 읽어 실제 영수증 제공자를 만들고 레지스트리에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
             [[nodiscard]] expected<void> createReceiptProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock )
             {
-                if ( expected<void> providers = _receiptProviders.initialize( providersFile, trustFile, clock ); providers.has_value() == false )
+                expected<void> providers = _receiptProviders.initialize( providersFile, trustFile, clock );
+                if ( providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _receiptProviders.getProviderCount(); ++index )
                 {

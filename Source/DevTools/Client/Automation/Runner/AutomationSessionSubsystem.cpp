@@ -244,7 +244,8 @@ namespace sw
         scenarioArgument                    = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
         _reportPath                         = reportPath;
         _workingFolder                      = FileUtil::getCurrentPath();
-        if ( const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); pWindow != nullptr )
+        const GenericWindow* const pWindow  = MainWindowSubsystem::findMainWindow();
+        if ( pWindow != nullptr )
         {
             _startWindowWidth  = pWindow->getWidth();
             _startWindowHeight = pWindow->getHeight();
@@ -336,7 +337,8 @@ namespace sw
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
         _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ) );
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
-        if ( const vector<string> listRejected = collectRejectedStaticRegistrations(); listRejected.empty() == false && _pRunner->isActive() )
+        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        if ( listRejected.empty() == false && _pRunner->isActive() )
         {
             for ( const string& rejectedLine : listRejected )
             {
@@ -756,7 +758,8 @@ namespace sw
             return;
         }
         // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
-        if ( const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( options._listPassThroughArgument ); shared.has_value() )
+        const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( options._listPassThroughArgument );
+        if ( shared.has_value() )
         {
             SW_LOG_ERROR_ID( "AutomationUserData.SharedStateArgument", "[Scenario] -scenario-backends would hand '%#' to every backend child - they would share one state folder; drop it",
                              shared->c_str() );

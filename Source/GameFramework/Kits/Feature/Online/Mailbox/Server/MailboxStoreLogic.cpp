@@ -510,10 +510,12 @@ namespace sw
                     return committed;
             }
         }
-        if ( const ServiceStoreResult sent = ServiceCommitRunner::erasePrefix( connection, ServiceMail::getSentTable(), prefix ); sent != ServiceStoreResult::Ok )
+        const ServiceStoreResult sent = ServiceCommitRunner::erasePrefix( connection, ServiceMail::getSentTable(), prefix );
+        if ( sent != ServiceStoreResult::Ok )
             return sent;
         vector<ServiceMailCampaign> listCampaign;
-        if ( const ServiceStoreResult read = ServiceMailCampaign::listCampaigns( connection, listCampaign ); read != ServiceStoreResult::Ok )
+        const ServiceStoreResult    read = ServiceMailCampaign::listCampaigns( connection, listCampaign );
+        if ( read != ServiceStoreResult::Ok )
             return read;
         ServiceTransaction claims;
         for ( const ServiceMailCampaign& campaign : listCampaign )
@@ -521,7 +523,8 @@ namespace sw
             claims.erase( ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( campaign._campaignID, accountID ) );
             if ( claims.getWrites().size() < static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 continue;
-            if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, claims ); committed != ServiceStoreResult::Ok )
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, claims );
+            if ( committed != ServiceStoreResult::Ok )
                 return committed;
             claims = ServiceTransaction{};
         }

@@ -81,8 +81,8 @@ namespace sw
         {
             shutdown();
             vector<TConfig> listConfig;
-            if ( expected<void> read = OnlineProviderFile::read<TConfig>( providersFile, trustFile, TConfig::kProvidersOption, TConfig::kTrustOption, &TConfig::readEntry, listConfig );
-                 read.has_value() == false )
+            expected<void>  read = OnlineProviderFile::read<TConfig>( providersFile, trustFile, TConfig::kProvidersOption, TConfig::kTrustOption, &TConfig::readEntry, listConfig );
+            if ( read.has_value() == false )
                 return read;
             const string_view trustText = OnlineProviderFile::getTrustText( trustFile );
             for ( const TConfig& config : listConfig )

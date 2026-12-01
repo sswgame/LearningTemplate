@@ -812,7 +812,8 @@ namespace sw
                         if ( c != '\r' )
                             outText.push_back( c ); // 체크아웃의 줄끝이 생성물 해시를 바꾸지 않게
                     }
-                    if ( const utf8* pProblem = findHLSLTextProblem( outText, true ); pProblem != nullptr )
+                    const utf8* pProblem = findHLSLTextProblem( outText, true );
+                    if ( pProblem != nullptr )
                     {
                         string message{ path };
                         message.append( ": " ).append( pProblem );
@@ -837,9 +838,10 @@ namespace sw
                 {
                     const string                 inputsText = readSettingText( kind, node, "Inputs" );
                     vector<MaterialGraphPinDecl> listPin;
-                    if ( const utf8* pProblem = findCustomPinProblem( inputsText, listPin ); pProblem != nullptr )
+                    const utf8*                  findCustomPinProblemResult = findCustomPinProblem( inputsText, listPin );
+                    if ( findCustomPinProblemResult != nullptr )
                     {
-                        report( scope, node._name, "BadCustom", pProblem );
+                        report( scope, node._name, "BadCustom", findCustomPinProblemResult );
                         return;
                     }
                     const MaterialGraphValueKind outputType = MaterialGraphNodeRegistry::parseValueType( readSettingText( kind, node, "Output" ) );

@@ -260,10 +260,14 @@ namespace sw::editor
         {
             _pDocument->clear();
         }
-        else if ( const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), staged._text, path ); opened.has_value() == false )
+        else
         {
-            _pDocument->clear();
-            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
+            const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), staged._text, path );
+            if ( opened.has_value() == false )
+            {
+                _pDocument->clear();
+                SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
+            }
         }
         _status = "Loaded";
     }

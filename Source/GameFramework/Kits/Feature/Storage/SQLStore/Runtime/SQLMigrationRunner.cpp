@@ -175,7 +175,8 @@ namespace sw
             [[nodiscard]] static expected<void> validateFolderMatchesList( string_view folder, const vector<ListEntry>& listEntry )
             {
                 vector<AssetID> listFilePath;
-                if ( expected<void> result = collectMigrationFiles( folder, listFilePath ); result.has_value() == false )
+                expected<void>  result = collectMigrationFiles( folder, listFilePath );
+                if ( result.has_value() == false )
                     return result;
                 for ( const AssetID& filePath : listFilePath )
                 {
@@ -209,10 +210,12 @@ namespace sw
     expected<void> SQLMigrationRunner::loadMigrations( string_view folder, string_view driverName, vector<SQLMigration>& outListMigration )
     {
         vector<SQLMigrationRunnerInternal::ListEntry> listEntry;
-        if ( expected<void> result = SQLMigrationRunnerInternal::readList( folder, listEntry ); result.has_value() == false )
+        expected<void>                                result = SQLMigrationRunnerInternal::readList( folder, listEntry );
+        if ( result.has_value() == false )
             return result;
-        if ( expected<void> result = SQLMigrationRunnerInternal::validateFolderMatchesList( folder, listEntry ); result.has_value() == false )
-            return result;
+        expected<void> validateFolderMatchesListResult = SQLMigrationRunnerInternal::validateFolderMatchesList( folder, listEntry );
+        if ( validateFolderMatchesListResult.has_value() == false )
+            return validateFolderMatchesListResult;
         for ( size_t stemIndex = 0; stemIndex < listEntry.size(); ++stemIndex )
         {
             const string&                             stem = listEntry[stemIndex]._stem;
@@ -258,7 +261,8 @@ namespace sw
     expected<void> SQLMigrationRunner::collectDialectDriverNames( string_view folder, vector<string>& inoutListName )
     {
         vector<AssetID> listFilePath;
-        if ( expected<void> result = SQLMigrationRunnerInternal::collectMigrationFiles( folder, listFilePath ); result.has_value() == false )
+        expected<void>  result = SQLMigrationRunnerInternal::collectMigrationFiles( folder, listFilePath );
+        if ( result.has_value() == false )
             return result;
         for ( const AssetID& filePath : listFilePath )
         {

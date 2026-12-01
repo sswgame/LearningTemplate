@@ -117,7 +117,8 @@ namespace sw
         using Internal                      = MaterialTagIndexInternal;
         vector<MaterialTagEntry> listSorted = _listEntry;
         Internal::sortByReference( listSorted );
-        if ( const expected<void> valid = Internal::validateReferences( listSorted, kFileName ); valid.has_value() == false )
+        const expected<void> valid = Internal::validateReferences( listSorted, kFileName );
+        if ( valid.has_value() == false )
             return unexpected( valid.error() );
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
@@ -163,7 +164,8 @@ namespace sw
         }
         vector<MaterialTagEntry> listSorted = index._listEntry;
         Internal::sortByReference( listSorted );
-        if ( const expected<void> valid = Internal::validateReferences( listSorted, sourceName ); valid.has_value() == false )
+        const expected<void> valid = Internal::validateReferences( listSorted, sourceName );
+        if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return index;
     }

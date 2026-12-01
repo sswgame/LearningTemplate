@@ -174,16 +174,18 @@ namespace sw
         {
             if ( bAllowOutside )
                 return root;
-            if ( expected<void> under = validateUnderBase( root, getBaseFolder().str() ); under.has_value() == false )
+            expected<void> under = validateUnderBase( root, getBaseFolder().str() );
+            if ( under.has_value() == false )
                 return unexpected( under.error() );
             return root;
         }
         if ( bAllowOutside )
             return string{}; // 사람이 고른 OS 사용자 폴더 그대로
         // 실행 뿌리는 실행마다 새 폴더다 — 옛 실행의 세이브가 없어 비울 것도, 거둘 형제도 없다(거두기는 `SavedCleanup`).
-        root = makeRunUserDataRoot( ProcessRoots::get()._run ).str();
-        if ( expected<void> under = validateUnderBase( root, getBaseFolder().str() ); under.has_value() == false )
-            return unexpected( under.error() ); // 부모가 실행 뿌리를 자동화 폴더 밖에 줬다
+        root                                   = makeRunUserDataRoot( ProcessRoots::get()._run ).str();
+        expected<void> validateUnderBaseResult = validateUnderBase( root, getBaseFolder().str() );
+        if ( validateUnderBaseResult.has_value() == false )
+            return unexpected( validateUnderBaseResult.error() ); // 부모가 실행 뿌리를 자동화 폴더 밖에 줬다
         if ( Process::trySetEnvironment( kUserDataRootVariable, root ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not set the user data root variable", root } );
         return root;
@@ -237,7 +239,8 @@ namespace sw
                     return reject( path.error() );
                 if ( path->empty() )
                     continue;
-                if ( expected<void> allowed = AutomationUserDataRoot::validateStatePath( name, *path, listPersonFolder ); allowed.has_value() == false )
+                expected<void> allowed = AutomationUserDataRoot::validateStatePath( name, *path, listPersonFolder );
+                if ( allowed.has_value() == false )
                     return reject( allowed.error() );
             }
         }

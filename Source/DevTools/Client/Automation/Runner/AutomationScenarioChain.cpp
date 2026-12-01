@@ -204,7 +204,8 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> text;
         text.appendFormat( "chain stage %#/%# %# (%#)", static_cast<uint64>( stageIndex + 1 ), static_cast<uint64>( _listPath.size() ), getEnumName( result ), scenarioName );
         // 진 단계 · 건너뛴 단계는 판정 값 한 줄이 까닭이다 — 끝 단계 이름이 까닭으로 남는 길이 없다.
-        if ( const string line = runResult.describe(); line.empty() == false )
+        const string line = runResult.describe();
+        if ( line.empty() == false )
             text.appendFormat( ": %#", line );
         if ( result != AutomationResult::Passed && _skippedStageCount > 0 )
             text.appendFormat( " - %# later stage(s) skipped", _skippedStageCount );

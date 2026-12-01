@@ -209,7 +209,8 @@ namespace sw::editor
             const DirectX::TexMetadata& metadata        = finalImage.GetMetadata();
             const uint32                mipCount        = static_cast<uint32>( metadata.mipLevels );
             uint64                      outputSizeBytes = 0;
-            if ( FileStat outputStat{}; FileUtil::getFileStat( outputPath, outputStat ) )
+            FileStat                    outputStat{};
+            if ( FileUtil::getFileStat( outputPath, outputStat ) )
                 outputSizeBytes = outputStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "TextureImporter.ImportedTextureButCannot", "Imported texture %# but cannot read its size", outputPath.str() );
@@ -222,8 +223,9 @@ namespace sw::editor
                 pOutResult->_outputSizeBytes    = outputSizeBytes;
                 pOutResult->_bSuccess           = SW_TRUE;
             }
-            uint64 sourceSizeBytes = 0;
-            if ( FileStat sourceStat{}; FileUtil::getFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
+            uint64   sourceSizeBytes = 0;
+            FileStat sourceStat{};
+            if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
                 sourceSizeBytes = sourceStat._sizeBytes;
             SW_LOG_INFO_ID( "TextureImporter.ImportedTextureFormatMips", "Imported texture: %# -> %# (Format: %#, Mips: %#, %# -> %# bytes)", sourcePath.str(), outputPath.str(),
                             static_cast<uint32>( metadata.format ), mipCount, sourceSizeBytes, outputSizeBytes );
@@ -916,7 +918,8 @@ namespace sw::editor
             pOutResult->_sourcePath = string( sourcePath.str() );
             pOutResult->_outputPath = string( outputPath.str() );
             pOutResult->_bSuccess   = SW_FALSE;
-            if ( FileStat sourceStat{}; FileUtil::getFileStat( sourcePath, sourceStat ) ) // 실패 보고다 - 원본이 없으면 크기 칸은 처음 값(0) 그대로
+            FileStat sourceStat{};
+            if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 실패 보고다 - 원본이 없으면 크기 칸은 처음 값(0) 그대로
                 pOutResult->_sourceSizeBytes = sourceStat._sizeBytes;
         }
 

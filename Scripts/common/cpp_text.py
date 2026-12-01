@@ -13,6 +13,9 @@ from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MAC
 
 STRIP_START = re.compile(r'//|/\*|R"|["\']')   # 지울 것이 시작할 수 있는 자리 — 그 사이 글자는 그대로 둔다
 RAW_STRING_HEAD = re.compile(r'R"([^(]*)\(')
+CHAR_PREFIX = re.compile(r"(?<!\w)(?:L|u8|u|U)$")   # `L'"'` 의 L 은 숫자 구분자(1'000)가 아니라 문자 상수 접두사다
+
+
 PREPROCESSOR_LINE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$", re.M)
 
 
@@ -124,7 +127,7 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
             end = size if end < 0 else end + len(head.group(1)) + 2
             blank(index + 1, end)
             index = end
-        elif char == '"' or (char == "'" and not (index > 0 and (text[index - 1].isalnum() or text[index - 1] == "_"))):
+        elif char == '"' or (char == "'" and (CHAR_PREFIX.search(text, max(0, index - 2), index) or not (index > 0 and (text[index - 1].isalnum() or text[index - 1] == "_")))):
             end = index + 1
             while end < size and text[end] != char and text[end] != "\n":
                 end += 2 if text[end] == "\\" else 1

@@ -1068,7 +1068,8 @@ namespace sw
         for ( size_t index = 0; index < listInput.size(); ++index )
         {
             unique_ptr<MergeSource> pSource = make_unique<MergeSource>();
-            if ( const expected<void> read = Internal::readMergeSource( listInput[index], index, *pSource ); read.has_value() == false )
+            const expected<void>    read    = Internal::readMergeSource( listInput[index], index, *pSource );
+            if ( read.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> reportBuilder;
                 reportBuilder.appendFormat( "input %# %#", index, read.error().message() );

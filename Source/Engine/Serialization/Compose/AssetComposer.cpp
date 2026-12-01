@@ -952,8 +952,9 @@ namespace sw
 
     bool AssetComposer::saveDelta( const AbsolutePath& absPath, const string_view fullText, const string_view parentFullText, const DataInheritanceSchema& schema, const string_view baseID, const AssetRereadFunction& reread )
     {
-        string deltaText;
-        if ( const expected<void> delta = makeCheckedDelta( fullText, parentFullText, schema, baseID, reread, deltaText ); delta.has_value() == false )
+        string               deltaText;
+        const expected<void> delta = makeCheckedDelta( fullText, parentFullText, schema, baseID, reread, deltaText );
+        if ( delta.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetSave.DeltaNotSaved", "'%#': %# '%#' - not saved", string{ absPath.str() }.c_str(), delta.error().message(), delta.error().detail() );
             return false;

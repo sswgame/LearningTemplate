@@ -354,7 +354,8 @@ namespace sw
         inoutListDecal.resize( keptCount );
         while ( inoutListDecal.empty() == false && inoutListDecal.size() >= maxCount )
         {
-            if ( GameObject* const pOldest = manager.resolveGameObject( inoutListDecal.front() ); pOldest != nullptr )
+            GameObject* const pOldest = manager.resolveGameObject( inoutListDecal.front() );
+            if ( pOldest != nullptr )
                 manager.destroyGameObject( pOldest );
             inoutListDecal.erase( inoutListDecal.begin() );
         }

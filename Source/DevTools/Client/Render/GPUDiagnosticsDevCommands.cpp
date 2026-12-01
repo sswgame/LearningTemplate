@@ -240,7 +240,8 @@ namespace sw
                     const RenderGraphPassDesc& pass = listPass[static_cast<size_t>( passIndex )];
                     for ( const string& input : pass._listInput )
                     {
-                        if ( RenderTargetInfo* pInfo = findTarget( input ); pInfo != nullptr )
+                        RenderTargetInfo* pInfo = findTarget( input );
+                        if ( pInfo != nullptr )
                         {
                             pInfo->_listConsumer.push_back( pass._name );
                             markUse( *pInfo, passIndex );
@@ -248,7 +249,8 @@ namespace sw
                     }
                     for ( const string& output : pass._listOutput )
                     {
-                        if ( RenderTargetInfo* pInfo = findTarget( output ); pInfo != nullptr )
+                        RenderTargetInfo* pInfo = findTarget( output );
+                        if ( pInfo != nullptr )
                         {
                             pInfo->_listProducer.push_back( pass._name );
                             markUse( *pInfo, passIndex );
@@ -256,7 +258,8 @@ namespace sw
                     }
                     if ( pass._depthAttachment.empty() == false )
                     {
-                        if ( RenderTargetInfo* pInfo = findTarget( pass._depthAttachment ); pInfo != nullptr )
+                        RenderTargetInfo* pInfo = findTarget( pass._depthAttachment );
+                        if ( pInfo != nullptr )
                         {
                             StringBuilder<constant::buffer::kMax128> producer;
                             producer.appendFormat( "%# (depth)", pass._name );

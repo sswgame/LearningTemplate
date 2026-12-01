@@ -238,7 +238,8 @@ namespace sw
                 attachModuleObjects( moduleName, heads._pObject );
             // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다. 크래시 처리기는 코어 범위(기동 단계 바깥)라
             // 바로 부르고, 기동 단계의 받는 쪽은 구독한다 — 이 길은 Reflection 초기화 안에서도 돌아 같은 범위를 찾으면 선언하지 않은 의존이다.
-            if ( CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>(); pCrashHandler != nullptr )
+            CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();
+            if ( pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
             getRegistrationHost().notifyModuleImagesChanged();
 
@@ -296,11 +297,13 @@ namespace sw
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
             getRegistrationHost().unmountModule( moduleName );
             // 기본 설정 값은 읽는 쪽(컴포넌트 · 서브시스템)이 모두 내려간 뒤, 소멸 코드가 든 이미지가 아직 있을 때 놓는다.
-            if ( EngineDefaultAssetsSubsystem* const pDefaultAssets = findSubsystem<EngineDefaultAssetsSubsystem>(); pDefaultAssets != nullptr )
+            EngineDefaultAssetsSubsystem* const pDefaultAssets = findSubsystem<EngineDefaultAssetsSubsystem>();
+            if ( pDefaultAssets != nullptr )
                 pDefaultAssets->releaseDefaultSettings( moduleName );
             getSubsystem<TypeRegistry>().unregisterTypesByModule( moduleName );
             getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
-            if ( CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>(); pCrashHandler != nullptr )
+            CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();
+            if ( pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
             getRegistrationHost().notifyModuleImagesChanged();
         }

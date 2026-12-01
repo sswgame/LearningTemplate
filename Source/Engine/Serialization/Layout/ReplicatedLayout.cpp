@@ -30,7 +30,8 @@ namespace sw
         if ( listWithBase.size() != ownCount )
             return unexpected( Error{ ErrorKind::Unsupported, "a base type has Replicated fields - a replicated schema covers the fields its type declares", type._fullyQualifiedName.c_str() } );
 
-        if ( expected<void> valid = LayoutSerializer::validateSchema( *pSchema ); valid.has_value() == false )
+        expected<void> valid = LayoutSerializer::validateSchema( *pSchema );
+        if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return pSchema;
     }

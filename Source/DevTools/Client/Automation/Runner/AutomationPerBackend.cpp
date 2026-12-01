@@ -733,13 +733,17 @@ namespace sw
                     text.appendFormat( "could not create the run root %#", child._runRoot.str() );
                     where = string( text.view() );
                 }
-                else if ( const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() ); dump.has_value() )
-                    where = *dump;
                 else
                 {
-                    StringBuilder<constant::buffer::kMax1024> text;
-                    text.appendFormat( "%#: %#", dump.error().message(), dump.error().detail() );
-                    where = string( text.view() );
+                    const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() );
+                    if ( dump.has_value() )
+                        where = *dump;
+                    else
+                    {
+                        StringBuilder<constant::buffer::kMax1024> text;
+                        text.appendFormat( "%#: %#", dump.error().message(), dump.error().detail() );
+                        where = string( text.view() );
+                    }
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
                 const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );

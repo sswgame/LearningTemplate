@@ -126,7 +126,8 @@ namespace sw
             static bool makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
             {
                 vector<wstring> listLine;
-                if ( LPWCH pBase = GetEnvironmentStringsW(); pBase != nullptr )
+                LPWCH           pBase = GetEnvironmentStringsW();
+                if ( pBase != nullptr )
                 {
                     for ( const utf16* pLine = pBase; *pLine != L'\0'; pLine += wcslen( pLine ) + 1 )
                     {

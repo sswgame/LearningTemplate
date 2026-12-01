@@ -55,7 +55,8 @@ namespace sw
 
     expected<void> FileWritePolicy::requireWriteAllowed( const AbsolutePath& path )
     {
-        if ( RuleSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get(); filter != nullptr )
+        RuleSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
+        if ( filter != nullptr )
         {
             const expected<void> evaluation = filter( path.str() );
             if ( evaluation.has_value() == false )

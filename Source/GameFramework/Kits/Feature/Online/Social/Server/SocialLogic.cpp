@@ -441,11 +441,13 @@ namespace sw
                 {
                     ServiceTransaction broken; // 지운 계정의 깨진 줄이다 — 지우기만 한다
                     broken.erase( Internal::getLinkTable(), link._key, link._version );
-                    if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken ); committed != ServiceStoreResult::Ok )
+                    const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken );
+                    if ( committed != ServiceStoreResult::Ok )
                         return committed;
                     continue;
                 }
-                if ( const ServiceStoreResult erased = SocialDeleteAccountInternal::erasePair( connection, accountID, otherID, &link ); erased != ServiceStoreResult::Ok )
+                const ServiceStoreResult erased = SocialDeleteAccountInternal::erasePair( connection, accountID, otherID, &link );
+                if ( erased != ServiceStoreResult::Ok )
                     return erased;
             }
         }
@@ -465,11 +467,13 @@ namespace sw
                 {
                     ServiceTransaction broken;
                     broken.erase( Internal::getBlockedByTable(), blocker._key, blocker._version );
-                    if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken ); committed != ServiceStoreResult::Ok )
+                    const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken );
+                    if ( committed != ServiceStoreResult::Ok )
                         return committed;
                     continue;
                 }
-                if ( const ServiceStoreResult erased = SocialDeleteAccountInternal::erasePair( connection, accountID, blockerID, nullptr ); erased != ServiceStoreResult::Ok )
+                const ServiceStoreResult erased = SocialDeleteAccountInternal::erasePair( connection, accountID, blockerID, nullptr );
+                if ( erased != ServiceStoreResult::Ok )
                     return erased;
             }
         }

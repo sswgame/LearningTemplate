@@ -283,9 +283,10 @@ namespace sw::editor
             return match;
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "TextureImportConfig override of '%#'", relativePath );
-        const string_view label = labelBuilder.view();
-        JSONDocument      doc;
-        if ( const expected<void> built = AssetImportPathFilter::makeOverrideObject( listOverride, { "name", "filter", "inherits" }, doc ); built.has_value() == false )
+        const string_view    label = labelBuilder.view();
+        JSONDocument         doc;
+        const expected<void> built = AssetImportPathFilter::makeOverrideObject( listOverride, { "name", "filter", "inherits" }, doc );
+        if ( built.has_value() == false )
         {
             match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
             return match;

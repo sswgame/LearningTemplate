@@ -1348,13 +1348,15 @@ namespace sw
                         transaction.erase( Internal::getGrantTable(), record._key, record._version );
                         if ( transaction.getWrites().size() < static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                             continue;
-                        if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
+                        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+                        if ( committed != ServiceStoreResult::Ok )
                             return committed;
                         transaction = ServiceTransaction{};
                     }
                     if ( transaction.getWrites().empty() == false )
                     {
-                        if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
+                        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+                        if ( committed != ServiceStoreResult::Ok )
                             return committed;
                     }
                     if ( static_cast<int32>( listGrant.size() ) < Internal::kGrantPageSize )
@@ -1370,8 +1372,9 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> journalPrefixBuilder;
                 journalPrefixBuilder.appendFormat( "%#/guild.share.%#.%#.", LedgerJournalKey::makeAccountScope( deletedID ), ServiceKeyUtil::makeHex64( guildID ),
                                                    ServiceKeyUtil::makeHex64( depositorID ) );
-                const string journalPrefix( journalPrefixBuilder.view() );
-                if ( const ServiceStoreResult burned = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now ); burned != ServiceStoreResult::Ok )
+                const string             journalPrefix( journalPrefixBuilder.view() );
+                const ServiceStoreResult burned = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
+                if ( burned != ServiceStoreResult::Ok )
                     return burned;
                 ServiceTransaction transaction;
                 transaction.erase( Internal::getDepositorTable(), Internal::makePairKey( guildID, depositorID ) );
@@ -1420,11 +1423,13 @@ namespace sw
                 const ServiceStoreResult memberRead = connection.readRecord( Internal::getMemberTable(), memberKey, memberRecord );
                 if ( guildRead == ServiceStoreResult::Unavailable || memberRead == ServiceStoreResult::Unavailable )
                     return ServiceStoreResult::Unavailable;
-                const bool bGuildOk  = guildRead == ServiceStoreResult::Ok && Internal::decodeGuild( guildRecord, guildID, info );
-                const bool bMemberOk = memberRead == ServiceStoreResult::Ok && Internal::decodeMember( memberRecord, selfMember );
-                if ( const ServiceStoreResult grants = eraseGrants( connection, guildID, accountID, false ); grants != ServiceStoreResult::Ok )
-                    return grants;
-                if ( const ServiceStoreResult share = burnShare( connection, guildID, accountID, accountID, now ); share != ServiceStoreResult::Ok )
+                const bool               bGuildOk          = guildRead == ServiceStoreResult::Ok && Internal::decodeGuild( guildRecord, guildID, info );
+                const bool               bMemberOk         = memberRead == ServiceStoreResult::Ok && Internal::decodeMember( memberRecord, selfMember );
+                const ServiceStoreResult eraseGrantsResult = eraseGrants( connection, guildID, accountID, false );
+                if ( eraseGrantsResult != ServiceStoreResult::Ok )
+                    return eraseGrantsResult;
+                const ServiceStoreResult share = burnShare( connection, guildID, accountID, accountID, now );
+                if ( share != ServiceStoreResult::Ok )
                     return share;
                 ServiceTransaction transaction;
                 transaction.erase( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
@@ -1438,8 +1443,9 @@ namespace sw
                     // 혼자 남은 길드장이다 — 공용 창고 · 남은 몫을 소각하고 길드를 해산한다(돌려줄 사람이 없다)
                     StringBuilder<constant::buffer::kMax128> storagePrefixBuilder;
                     storagePrefixBuilder.appendFormat( "%#/guild.storage.%#.", LedgerJournalKey::makeAccountScope( accountID ), guildKey );
-                    const string storagePrefix( storagePrefixBuilder.view() );
-                    if ( const ServiceStoreResult storage = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now ); storage != ServiceStoreResult::Ok )
+                    const string             storagePrefix( storagePrefixBuilder.view() );
+                    const ServiceStoreResult storage = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
+                    if ( storage != ServiceStoreResult::Ok )
                         return storage;
                     // 맡긴 몫을 끝까지 태운다 — 한 쪽만 보면 뒤의 몫이 해산한 길드에 남는다
                     ServiceStoreResult       burned = ServiceStoreResult::Ok;
@@ -1456,7 +1462,8 @@ namespace sw
                         return ServiceStoreResult::Unavailable;
                     if ( burned != ServiceStoreResult::Ok )
                         return burned;
-                    if ( const ServiceStoreResult grants = eraseGrants( connection, guildID, accountID, true ); grants != ServiceStoreResult::Ok )
+                    const ServiceStoreResult grants = eraseGrants( connection, guildID, accountID, true );
+                    if ( grants != ServiceStoreResult::Ok )
                         return grants;
                     transaction.erase( Internal::getGuildTable(), guildKey, guildRecord._version );
                     transaction.erase( Internal::getNameTable(), Internal::makeNameKey( info._name ) );
@@ -1494,8 +1501,9 @@ namespace sw
         // 받은 초대(`<나>/<길드>`)와 그 만료 색인
         while ( true )
         {
-            vector<ServiceRecord> listInvite;
-            if ( const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getInviteTable(), prefix, "", kPage, SortOrder::Ascending, listInvite )._result; listed != ServiceStoreResult::Ok )
+            vector<ServiceRecord>    listInvite;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getInviteTable(), prefix, "", kPage, SortOrder::Ascending, listInvite )._result;
+            if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listInvite.empty() )
                 break;
@@ -1507,15 +1515,16 @@ namespace sw
                 if ( Internal::decodeInviteExpiry( record, expires ) )
                     transaction.erase( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, record._key ) );
             }
-            if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+            if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
         // 낸 신청(역색인 `<나>/<길드>` → 신청 `<길드>/<나>`)
         while ( true )
         {
-            vector<ServiceRecord> listReverse;
-            if ( const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getAccountApplicationTable(), prefix, "", kPage, SortOrder::Ascending, listReverse )._result;
-                 listed != ServiceStoreResult::Ok )
+            vector<ServiceRecord>    listReverse;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getAccountApplicationTable(), prefix, "", kPage, SortOrder::Ascending, listReverse )._result;
+            if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listReverse.empty() )
                 break;
@@ -1525,7 +1534,8 @@ namespace sw
                 transaction.erase( Internal::getAccountApplicationTable(), record._key, record._version );
                 transaction.erase( Internal::getApplicationTable(), Internal::makeApplicationReverseKey( record._key ) ); // 역색인의 역은 신청 키다
             }
-            if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+            if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
         uint64                   guildID = 0;

@@ -407,7 +407,8 @@ namespace sw
                     _pGatherer->addKeyReference( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), _originName );
                     return;
                 }
-                if ( const expected<void> valid = TextFormatter::validatePattern( arrArgument[2] ); valid.has_value() == false )
+                const expected<void> valid = TextFormatter::validatePattern( arrArgument[2] );
+                if ( valid.has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
                     formatstring( issueText.data(), issueText.capacity(), "source text is not a valid message pattern: %#", valid.error().detail() );
@@ -624,7 +625,8 @@ namespace sw
                         _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, LogLevel::Error );
                         continue;
                     }
-                    if ( const expected<void> valid = TextFormatter::validatePattern( enumerator._displayName ); valid.has_value() == false )
+                    const expected<void> valid = TextFormatter::validatePattern( enumerator._displayName );
+                    if ( valid.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "DisplayName of '%#' is not a valid message pattern: %#", key, valid.error().detail() );
@@ -742,9 +744,10 @@ namespace sw
                 const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
                 for ( const string_view callText : GameActionCall::splitCallList( value ) )
                 {
-                    const ActionEntry* pEntry = nullptr;
-                    InstancedStruct    params;
-                    if ( const expected<void> read = GameActionCall::tryReadProperties( callText, pEntry, params ); read.has_value() == false )
+                    const ActionEntry*   pEntry = nullptr;
+                    InstancedStruct      params;
+                    const expected<void> read = GameActionCall::tryReadProperties( callText, pEntry, params );
+                    if ( read.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "action '%#' cannot be read for text gathering: %# (%#)", callText, read.error().message(), read.error().detail() );
@@ -912,7 +915,8 @@ namespace sw
             text._maxLength = maxLength;
         if ( bAdded == false )
             return;
-        if ( const expected<void> valid = TextFormatter::validatePattern( textOrKey ); valid.has_value() == false )
+        const expected<void> valid = TextFormatter::validatePattern( textOrKey );
+        if ( valid.has_value() == false )
         {
             fixed_string<constant::buffer::kMax512> issueText;
             formatstring( issueText.data(), issueText.capacity(), "text '%#' is not a valid message pattern: %#", textOrKey, valid.error().detail() );

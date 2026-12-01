@@ -1299,7 +1299,8 @@ namespace sw
             outListIndex.clear();
             for ( const string& appointmentID : listID )
             {
-                if ( const optional<int32> appointmentIndex = _pCatalog->findAppointmentIndex( hashed_string( appointmentID ) ); appointmentIndex.has_value() )
+                const optional<int32> appointmentIndex = _pCatalog->findAppointmentIndex( hashed_string( appointmentID ) );
+                if ( appointmentIndex.has_value() )
                     outListIndex.push_back( *appointmentIndex );
             }
         };

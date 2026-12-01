@@ -14,8 +14,9 @@ namespace sw
     {
         expected<shared_ptr<const void>> parseSheet( string_view text, string_view path, const AssetComposeContext& context )
         {
-            shared_ptr<UIStyleSheetAsset> sheet = make_shared<UIStyleSheetAsset>();
-            if ( expected<void> parsed = UIStyleSheetAsset::parse( text, path, context, *sheet ); parsed.has_value() == false )
+            shared_ptr<UIStyleSheetAsset> sheet  = make_shared<UIStyleSheetAsset>();
+            expected<void>                parsed = UIStyleSheetAsset::parse( text, path, context, *sheet );
+            if ( parsed.has_value() == false )
                 return unexpected( parsed.error() );
             return shared_ptr<const void>( std::move( sheet ) );
         }

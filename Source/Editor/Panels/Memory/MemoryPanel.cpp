@@ -354,7 +354,8 @@ namespace sw::editor
         {
             return;
         }
-        if ( ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs(); pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0 )
+        ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
+        if ( pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0 )
         {
             _viewModel.setSort( static_cast<uint32>( pSortSpecs->Specs[0].ColumnUserID ),
                                 pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );

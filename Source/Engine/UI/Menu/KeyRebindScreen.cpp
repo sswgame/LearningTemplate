@@ -127,14 +127,18 @@ namespace sw
     {
         WidgetTree& tree = getTree();
         // 상대 이름: 설정이면 그 메뉴 이름(텍스트 키이며 텍스트 위젯이 해석한다), 스키마 밖이면 액션 이름이다.
-        const UserSettingDef* pOther = otherSettingID.empty() ? nullptr : _pSettings->findSetting( otherSettingID );
-        if ( TextWidget* pTarget = tree.findWidget<TextWidget>( "ConflictTarget" ); pTarget != nullptr )
+        const UserSettingDef* pOther  = otherSettingID.empty() ? nullptr : _pSettings->findSetting( otherSettingID );
+        TextWidget*           pTarget = tree.findWidget<TextWidget>( "ConflictTarget" );
+        if ( pTarget != nullptr )
             pTarget->setText( pOther != nullptr && pOther->_textKey.empty() == false ? string_view( pOther->_textKey ) : string_view( otherAction.c_str() ) );
-        if ( Widget* pRow = tree.findWidgetByName( "ConflictRow" ); pRow != nullptr )
+        Widget* pRow = tree.findWidgetByName( "ConflictRow" );
+        if ( pRow != nullptr )
             pRow->setVisibility( WidgetVisibility::Visible );
-        if ( Widget* pButtons = tree.findWidgetByName( "ConflictButtons" ); pButtons != nullptr )
+        Widget* pButtons = tree.findWidgetByName( "ConflictButtons" );
+        if ( pButtons != nullptr )
             pButtons->setVisibility( WidgetVisibility::Visible );
-        if ( Widget* pPrompt = tree.findWidgetByName( "Prompt" ); pPrompt != nullptr )
+        Widget* pPrompt = tree.findWidgetByName( "Prompt" );
+        if ( pPrompt != nullptr )
             pPrompt->setVisibility( WidgetVisibility::Collapsed );
         // 스키마 밖 액션과 겹치면 맞바꿀 상대가 없다. 바꾸기를 숨기고 취소만 남긴다.
         Widget* pSwap = tree.findWidgetByName( "Swap" );

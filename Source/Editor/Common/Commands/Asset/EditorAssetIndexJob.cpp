@@ -18,7 +18,8 @@ namespace sw::editor
         // 경로 상태는 여기(에디터 스레드)서 찾아 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
         const AssetPaths* const pAssetPaths = &editor::getSubsystem<AssetPaths>();
         // 에디터의 에셋 색인이 찼으면 그것에서 바로 낸다(피커와 같은 규칙 — 첫 전체 스캔 전에만 디스크를 걷는다). 결과는 다음 `take` 가 꺼낸다.
-        if ( const EditorAssetIndex* const pIndex = EditorAssetClassifier::findReadyIndex(); pIndex != nullptr )
+        const EditorAssetIndex* const pIndex = EditorAssetClassifier::findReadyIndex();
+        if ( pIndex != nullptr )
         {
             vector<EditorAssetIndexEntry> listEntry;
             EditorAssetClassifier::collectEntries( *pAssetPaths, *pIndex, listEntry );
@@ -53,7 +54,8 @@ namespace sw::editor
         const uint32            generation  = beginRequest( {} );
         const AssetPaths* const pAssetPaths = &editor::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
         // 에셋 색인이 찼으면 그것으로 센다(첫 전체 스캔 전에만 디스크를 걷는다 — `EditorAssetClassifier::findReadyIndex`).
-        if ( const EditorAssetIndex* const pIndex = EditorAssetClassifier::findReadyIndex(); pIndex != nullptr )
+        const EditorAssetIndex* const pIndex = EditorAssetClassifier::findReadyIndex();
+        if ( pIndex != nullptr )
         {
             EditorAssetKindCounts counts{};
             EditorAssetClassifier::collectKindCounts( *pAssetPaths, *pIndex, counts );

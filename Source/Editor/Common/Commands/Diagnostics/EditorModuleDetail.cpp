@@ -60,15 +60,17 @@ namespace sw::editor
     {
         outListNewlyInactive.clear();
         outListNewlyActive.clear();
-        ModuleResolution before;
-        if ( const expected<void> resolved = catalog.resolve( context, before ); resolved.has_value() == false )
+        ModuleResolution     before;
+        const expected<void> resolved = catalog.resolve( context, before );
+        if ( resolved.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the module graph does not resolve", resolved.error().message() }.appendDetail( resolved.error().detail() ) );
         ModuleCatalog changed = catalog;
         if ( changed.setProjectOverride( context._projectModule, moduleName, bEnabled ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the project module has no manifest", context._projectModule } );
-        ModuleResolution after;
-        if ( const expected<void> resolved = changed.resolve( context, after ); resolved.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the toggle breaks the module graph", resolved.error().message() }.appendDetail( resolved.error().detail() ) );
+        ModuleResolution     after;
+        const expected<void> resolveResult = changed.resolve( context, after );
+        if ( resolveResult.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the toggle breaks the module graph", resolveResult.error().message() }.appendDetail( resolveResult.error().detail() ) );
         for ( const ModuleInactiveEntry& entry : after._listInactive )
         {
             if ( before.isActive( entry._name ) )

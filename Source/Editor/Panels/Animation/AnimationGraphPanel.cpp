@@ -321,7 +321,8 @@ namespace sw::editor
                       bConditioned ? 2.5f : 1.5f );
         }
         // 미리보기가 전이를 탔으면 그 링크에 흐름을 보인다(플레이 중 현재 전이 강조).
-        if ( const uint32 flowLinkID = _preview.takeFlowLinkID(); flowLinkID != 0 )
+        const uint32 flowLinkID = _preview.takeFlowLinkID();
+        if ( flowLinkID != 0 )
             ed::Flow( EditorNodeGraphID::toLinkID( flowLinkID ) );
     }
 

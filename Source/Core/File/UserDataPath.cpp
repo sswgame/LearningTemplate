@@ -55,8 +55,9 @@ namespace sw
 {
     AbsolutePath UserDataPath::getDataDirectory( string_view gameName )
     {
-        using Internal = UserDataPathInternal;
-        if ( AbsolutePath overridden = Internal::makeUnderRootOverride( gameName ); overridden.empty() == false )
+        using Internal          = UserDataPathInternal;
+        AbsolutePath overridden = Internal::makeUnderRootOverride( gameName );
+        if ( overridden.empty() == false )
             return overridden;
         AbsolutePath directory = findPlatformDataDirectory( gameName );
         if ( directory.empty() )
@@ -83,8 +84,9 @@ namespace sw
 
     AbsolutePath UserDataPath::getConfigDirectory( string_view gameName )
     {
-        using Internal = UserDataPathInternal;
-        if ( AbsolutePath overridden = Internal::makeUnderRootOverride( gameName ); overridden.empty() == false )
+        using Internal          = UserDataPathInternal;
+        AbsolutePath overridden = Internal::makeUnderRootOverride( gameName );
+        if ( overridden.empty() == false )
             return overridden;
         AbsolutePath directory = findPlatformConfigDirectory( gameName );
         if ( directory.empty() )

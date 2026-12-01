@@ -375,11 +375,13 @@ namespace sw
         using Internal   = ScheduleCatalogInternal;
         outTailEndMinute = -1;
         // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다.
-        bool bPropertiesValid = XMLFields::readProperties( node, outBlock, context, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
-        bPropertiesValid      = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
-        if ( const utf8* const pOnStart = node.findAttribute( "onStart" ); pOnStart != nullptr )
+        bool bPropertiesValid      = XMLFields::readProperties( node, outBlock, context, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
+        bPropertiesValid           = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
+        const utf8* const pOnStart = node.findAttribute( "onStart" );
+        if ( pOnStart != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnStart, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
-        if ( const utf8* const pOnEnd = node.findAttribute( "onEnd" ); pOnEnd != nullptr )
+        const utf8* const pOnEnd = node.findAttribute( "onEnd" );
+        if ( pOnEnd != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnEnd, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
         // 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
         bool bOvernight  = false;

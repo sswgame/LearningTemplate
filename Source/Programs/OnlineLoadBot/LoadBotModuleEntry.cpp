@@ -144,8 +144,9 @@ namespace sw
                 string text;
                 if ( FileUtil::readTextFile( loadPath, text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "cannot read the load declaration", loadPath.str() } );
-                AutomationScenario declaration;
-                if ( const expected<void> parsed = declaration.parse( text, loadPath.str() ); parsed.has_value() == false )
+                AutomationScenario   declaration;
+                const expected<void> parsed = declaration.parse( text, loadPath.str() );
+                if ( parsed.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error().message() }.appendDetail( parsed.error().detail() ) );
                 const AutomationLoad& load = declaration.getTestOptions()._load;
                 if ( load._bDeclared == false || load._clientCount == 0 )

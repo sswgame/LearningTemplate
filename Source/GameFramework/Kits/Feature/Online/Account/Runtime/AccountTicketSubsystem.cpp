@@ -92,7 +92,8 @@ namespace sw
     {
         shutdown();
         // 전송 · TLS 를 만들기 전에 거절한다 — 빈 요청은 연결도 보안 공급자도 건드리지 않는다.
-        if ( const expected<NetAddress> checked = validateRequest( request ); checked.has_value() == false )
+        const expected<NetAddress> checked = validateRequest( request );
+        if ( checked.has_value() == false )
             return unexpected( checked.error() );
         _pTransport = StreamTransportFactory::createPlatformTransport();
         if ( _pTransport == nullptr )
@@ -138,7 +139,8 @@ namespace sw
         settings._transportSettings._ioThreadCount = 0;                            // `poll` 의 `update` 가 전송을 돌린다
         settings._serverAddress                    = *loginAddress;
         settings._gameBuild                        = request._gameBuild;
-        if ( expected<void> result = _client.initialize( &transport, settings ); result.has_value() == false )
+        expected<void> result                      = _client.initialize( &transport, settings );
+        if ( result.has_value() == false )
             return result;
         _loginName   = std::move( request._loginName );
         _password    = std::move( request._password );

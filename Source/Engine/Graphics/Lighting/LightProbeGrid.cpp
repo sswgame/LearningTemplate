@@ -107,8 +107,9 @@ namespace sw
         using Internal = LightProbeGridInternal;
         if ( pData == nullptr || size < Internal::kHeaderBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "probe file is shorter than its header" } );
-        ByteReader reader{ pData, size };
-        if ( expected<void> head = Internal::kFormat.check( reader ); head.has_value() == false )
+        ByteReader     reader{ pData, size };
+        expected<void> head = Internal::kFormat.check( reader );
+        if ( head.has_value() == false )
             return unexpected( std::move( head.error() ) );
         LightProbeGridLayout layout{};
         layout._origin._x  = reader.readFloat32();
@@ -133,8 +134,9 @@ namespace sw
         } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "probe file length does not match its grid size, or it holds a non-finite value" } );
-        staged._layout = layout;
-        if ( expected<void> valid = ValidationContext::validateToExpected( staged, {} ); valid.has_value() == false )
+        staged._layout       = layout;
+        expected<void> valid = ValidationContext::validateToExpected( staged, {} );
+        if ( valid.has_value() == false )
             return valid;
         *this = std::move( staged );
         return {};

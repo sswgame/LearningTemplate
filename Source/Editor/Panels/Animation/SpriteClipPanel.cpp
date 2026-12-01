@@ -437,7 +437,8 @@ namespace sw::editor
             const float32 y = imageMin.y + side * static_cast<float32>( row ) / static_cast<float32>( sliceRows );
             pDrawList->AddLine( ImVec2( imageMin.x, y ), ImVec2( imageMin.x + side, y ), gridColor );
         }
-        if ( const SpriteClipFrame* pFrame = _model.editSelectedFrame(); pFrame != nullptr )
+        const SpriteClipFrame* pFrame = _model.editSelectedFrame();
+        if ( pFrame != nullptr )
         {
             const float4& uvRect = pFrame->_uvRect;
             pDrawList->AddRect( ImVec2( imageMin.x + uvRect._x * side, imageMin.y + uvRect._y * side ),

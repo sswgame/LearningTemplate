@@ -57,7 +57,8 @@ namespace sw::editor
 
     expected<void> AdminToolSubsystem::connectLive( string_view address, string_view gameBuild )
     {
-        if ( expected<void> opened = _connection.open( address, gameBuild ); opened.has_value() == false )
+        expected<void> opened = _connection.open( address, gameBuild );
+        if ( opened.has_value() == false )
         {
             useFake();
             StringBuilder<constant::buffer::kMax256> statusLine;

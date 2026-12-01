@@ -171,8 +171,9 @@ namespace sw
                     }
                     if ( field == UIStyleField::Transition )
                     {
-                        UIStyleTransition styleTransition{};
-                        if ( const expected<void> transition = UIStyleTransition::parse( assignment._text, styleTransition ); transition.has_value() == false )
+                        UIStyleTransition    styleTransition{};
+                        const expected<void> transition = UIStyleTransition::parse( assignment._text, styleTransition );
+                        if ( transition.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "Rule _transition: %# '%#'", transition.error().message(), transition.error().detail() );
@@ -191,7 +192,8 @@ namespace sw
                     const utf8* pSelector = element.findAttribute( kSelectorKey );
                     if ( StringUtil::isNullOrEmpty( pSelector ) )
                         return fail( element, "Rule needs _selector" );
-                    if ( const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector ); selector.has_value() == false )
+                    const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector );
+                    if ( selector.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "%# '%#'", selector.error().message(), selector.error().detail() );
@@ -212,7 +214,8 @@ namespace sw
                             formatstring( message.data(), message.capacity(), "Rule has unknown style property '%#'", pName );
                             return fail( element, message );
                         }
-                        if ( expected<void> added = addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue() ); added.has_value() == false )
+                        expected<void> added = addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue() );
+                        if ( added.has_value() == false )
                             return added;
                     }
                     for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
@@ -236,7 +239,8 @@ namespace sw
                                 formatstring( message.data(), message.capacity(), "<%#> has unknown attribute '%#'", pName, attribute.getName() );
                                 return fail( child, message );
                             }
-                            if ( expected<void> added = addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue() ); added.has_value() == false )
+                            expected<void> added = addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue() );
+                            if ( added.has_value() == false )
                                 return added;
                         }
                     }
@@ -347,7 +351,8 @@ namespace sw
             if ( position == start )
                 break;
             UIStyleSelectorPart part{};
-            if ( expected<void> parsed = UIStyleSheetInternal::parsePart( text.substr( start, position - start ), part, outSelector._specificity ); parsed.has_value() == false )
+            expected<void>      parsed = UIStyleSheetInternal::parsePart( text.substr( start, position - start ), part, outSelector._specificity );
+            if ( parsed.has_value() == false )
                 return parsed;
             outSelector._listPart.push_back( std::move( part ) );
         }
@@ -452,13 +457,15 @@ namespace sw
                 formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown element <%#>", pName );
                 return context.fail( child, message );
             }
-            if ( expected<void> parsed = context.parseRule( child ); parsed.has_value() == false )
+            expected<void> parsed = context.parseRule( child );
+            if ( parsed.has_value() == false )
                 return parsed;
         }
         // 변형은 시트의 규칙이 다 모인 뒤에 푼다 — 시트 어디에 적든 같다.
         for ( XMLNode child = root.findChild( Internal::kVariationElement ); child.isValid(); child = child.findNextSibling( Internal::kVariationElement ) )
         {
-            if ( expected<void> expanded = context.expandTypeVariation( child ); expanded.has_value() == false )
+            expected<void> expanded = context.expandTypeVariation( child );
+            if ( expanded.has_value() == false )
                 return expanded;
         }
         outSheet = std::move( sheet );

@@ -104,8 +104,9 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> locationBuilder;
                 locationBuilder.appendFormat( "%#:%#", culture, key );
-                const string location( locationBuilder.view() );
-                if ( const expected<void> valid = TextFormatter::validatePattern( translation._text ); valid.has_value() == false )
+                const string         location( locationBuilder.view() );
+                const expected<void> valid = TextFormatter::validatePattern( translation._text );
+                if ( valid.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> messageBuilder;
                     messageBuilder.appendFormat( "translation is not a valid message pattern: %#", valid.error().detail() );
@@ -144,7 +145,8 @@ namespace sw
                 outMemory.setCulture( culture );
                 if ( FileUtil::exists( path ) == false )
                     return true;
-                if ( const expected<void> read = outMemory.loadFromFile( path ); read.has_value() == false )
+                const expected<void> read = outMemory.loadFromFile( path );
+                if ( read.has_value() == false )
                 {
                     inoutReport._listIssue.push_back( { path.str(), describe( read.error() ), LogLevel::Error } );
                     return false;
@@ -259,7 +261,8 @@ namespace sw
                 const DiskPath   memoryPath              = makeMemoryPath( projectPath, culture );
                 TranslationTable translation;
                 translation.setCulture( culture );
-                if ( const expected<void> read = FileUtil::exists( path ) ? translation.loadFromFile( path ) : expected<void>{}; read.has_value() == false )
+                const expected<void> read = FileUtil::exists( path ) ? translation.loadFromFile( path ) : expected<void>{};
+                if ( read.has_value() == false )
                 {
                     inoutResult._report._listIssue.push_back( { path.str(), describe( read.error() ), LogLevel::Error } );
                     return;
@@ -344,17 +347,19 @@ namespace sw
             [[nodiscard]] static bool loadProjectSources( string_view projectPath, LocalizationProject& outProject, vector<SourceStringTable>& outListTable,
                                                           map<string, const SourceTextEntry*>& outMapSource, DiskPath& outAbsolutePath )
             {
-                outAbsolutePath = resolveAbsolutePath( projectPath );
-                if ( const expected<void> read = outProject.loadFromFile( outAbsolutePath ); read.has_value() == false )
+                outAbsolutePath                         = resolveAbsolutePath( projectPath );
+                const expected<void> loadFromFileResult = outProject.loadFromFile( outAbsolutePath );
+                if ( loadFromFileResult.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+                    SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", loadFromFileResult.error().message(), loadFromFileResult.error().detail() );
                     return false;
                 }
                 outListTable.assign( outProject._listStringTable.size(), SourceStringTable{} );
                 for ( size_t tableIndex = 0; tableIndex < outListTable.size(); ++tableIndex )
                 {
-                    const DiskPath tablePath = LocalizationProject::makeSiblingPath( outAbsolutePath, outProject._listStringTable[tableIndex] );
-                    if ( const expected<void> read = outListTable[tableIndex].loadFromFile( tablePath ); read.has_value() == false )
+                    const DiskPath       tablePath = LocalizationProject::makeSiblingPath( outAbsolutePath, outProject._listStringTable[tableIndex] );
+                    const expected<void> read      = outListTable[tableIndex].loadFromFile( tablePath );
+                    if ( read.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "LocalizationTools.StringTableNotLoaded", "String table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
                         return false;
@@ -389,7 +394,8 @@ namespace sw
                         outListTable[tableIndex].setCulture( project._sourceCulture );
                         continue;
                     }
-                    if ( const expected<void> read = outListTable[tableIndex].loadFromFile( tablePath ); read.has_value() == false )
+                    const expected<void> read = outListTable[tableIndex].loadFromFile( tablePath );
+                    if ( read.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "LocalizationTools.StringTableNotLoaded", "String table is not loaded: %# (%#)", read.error().message(), read.error().detail() );
                         return false;
@@ -610,13 +616,14 @@ namespace sw
 
     bool LocalizationTools::gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult )
     {
-        using Internal               = LocalizationToolsInternal;
-        outResult                    = LocalizationGatherResult{};
-        const DiskPath      absolute = Internal::resolveAbsolutePath( projectPath );
-        LocalizationProject project;
-        if ( const expected<void> read = project.loadFromFile( absolute ); read.has_value() == false )
+        using Internal                = LocalizationToolsInternal;
+        outResult                     = LocalizationGatherResult{};
+        const DiskPath       absolute = Internal::resolveAbsolutePath( projectPath );
+        LocalizationProject  project;
+        const expected<void> loadFromFileResult = project.loadFromFile( absolute );
+        if ( loadFromFileResult.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", read.error().message(), read.error().detail() );
+            SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %# (%#)", loadFromFileResult.error().message(), loadFromFileResult.error().detail() );
             return false;
         }
         outResult._projectName = project._name;
@@ -634,9 +641,10 @@ namespace sw
         vector<vector<SourceStringTable>> listDependencyTable( project._listDependency.size() );
         for ( size_t dependencyIndex = 0; dependencyIndex < project._listDependency.size(); ++dependencyIndex )
         {
-            const DiskPath      dependencyPath = Internal::resolveAbsolutePath( project._listDependency[dependencyIndex].get() );
-            LocalizationProject dependency;
-            if ( const expected<void> read = dependency.loadFromFile( dependencyPath ); read.has_value() == false )
+            const DiskPath       dependencyPath = Internal::resolveAbsolutePath( project._listDependency[dependencyIndex].get() );
+            LocalizationProject  dependency;
+            const expected<void> read = dependency.loadFromFile( dependencyPath );
+            if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationTools.DependencyProjectNotLoaded", "Localization project '%#' depends on '%#', which is not loaded: %# (%#)", project._name,
                                  project._listDependency[dependencyIndex].get(), read.error().message(), read.error().detail() );
@@ -799,7 +807,8 @@ namespace sw
             const DiskPath   translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
             TranslationTable translation;
             translation.setCulture( culture );
-            if ( const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{}; read.has_value() == false )
+            const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{};
+            if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationTools.ExportPoFailed", "[ExportPo] %# (%#)", read.error().message(), read.error().detail() );
                 bAllWritten = false;
@@ -850,7 +859,8 @@ namespace sw
             SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
             return false;
         }
-        if ( const expected<void> parsed = file.parse( text ); parsed.has_value() == false )
+        const expected<void> parsed = file.parse( text );
+        if ( parsed.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %# (%#)", poPath.str(), parsed.error().message(), parsed.error().detail() );
             return false;
@@ -876,7 +886,8 @@ namespace sw
         const DiskPath   translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
         TranslationTable translation;
         translation.setCulture( culture );
-        if ( const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{}; read.has_value() == false )
+        const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{};
+        if ( read.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.ImportPoFailed", "[ImportPo] %# (%#)", read.error().message(), read.error().detail() );
             return false;
@@ -963,7 +974,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
                 return false;
             }
-            if ( const expected<void> parsed = file.parse( text ); parsed.has_value() == false )
+            const expected<void> parsed = file.parse( text );
+            if ( parsed.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %# (%#)", poPath.str(), parsed.error().message(), parsed.error().detail() );
                 return false;

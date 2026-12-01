@@ -187,9 +187,10 @@ namespace sw::editor
     expected<void> ReflectedXMLDocument::load( const TypeInfo& type, string_view text, string_view sourceID )
     {
         // 새 칸에 읽고 다 읽었을 때만 바꾼다. 편집 알림 창구(`_pEditRecorder`)는 패널 것이라 기본값 문서(`StagedRead`) 대신 칸마다 옮긴다.
-        string         newText( text );
-        CatalogXMLText parsed;
-        if ( const expected<void> parseResult = parsed.parse( newText ); parseResult.has_value() == false )
+        string               newText( text );
+        CatalogXMLText       parsed;
+        const expected<void> parseResult = parsed.parse( newText );
+        if ( parseResult.has_value() == false )
             return unexpected( parseResult.error() );
         string         baseID     = DataInheritance::findBasePath( newText );
         const bool     bInherited = baseID.empty() == false;

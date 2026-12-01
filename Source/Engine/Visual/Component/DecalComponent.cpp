@@ -125,8 +125,12 @@ namespace sw
             return;
         if ( pOwner->getPrimarySceneComponent() == this )
             pOwner->destroy(); // 데칼 액터 — 오브젝트째(언리얼 DecalActor LifeSpan)
-        else if ( GameObjectManager* const pManager = pOwner->getMutableManager(); pManager != nullptr )
-            pManager->destroyComponent( this );
+        else
+        {
+            GameObjectManager* const pManager = pOwner->getMutableManager();
+            if ( pManager != nullptr )
+                pManager->destroyComponent( this );
+        }
     }
 
     void DecalComponent::writeDrawData( DecalDrawData& outData ) const

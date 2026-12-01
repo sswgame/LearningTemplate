@@ -186,7 +186,8 @@ namespace sw
             SW_LOG_ERROR_ID( "UIAnimationPlayer.AnimationNoWidgetNamed", "[UI] Animation '%#': no widget named '%#' — the track is skipped", animation._name.c_str(), track._widget.c_str() );
             return false;
         }
-        if ( const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), track._property, outTrack._property ); resolved.has_value() == false )
+        const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), track._property, outTrack._property );
+        if ( resolved.has_value() == false )
         {
             SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationTrackSkipped", "[UI] Animation '%#': %# '%#' — the track is skipped", animation._name.c_str(), resolved.error().message(),
                                resolved.error().detail() );
@@ -234,8 +235,9 @@ namespace sw
             SW_LOG_WARNING_ID( "UIAnimationPlayer.TweenWidgetNotTree", "[UI] Tween of '%#': widget %# is not in this tree", string( propertyPath ).c_str(), widget.getKey() );
             return false;
         }
-        ActiveTween tween{};
-        if ( const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), propertyPath, tween._property ); resolved.has_value() == false )
+        ActiveTween          tween{};
+        const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), propertyPath, tween._property );
+        if ( resolved.has_value() == false )
         {
             SW_LOG_WARNING_ID( "UIAnimationPlayer.Tween", "[UI] Tween: %# '%#'", resolved.error().message(), resolved.error().detail() );
             return false;

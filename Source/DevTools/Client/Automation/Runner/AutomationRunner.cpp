@@ -250,7 +250,8 @@ namespace sw
         const string_view scenarioPath = assetID.view();
         markWallStart();
         _reportWriter.setReportPath( reportPath );
-        if ( const expected<void> loaded = _scenario.loadFromPath( assetID ); loaded.has_value() == false )
+        const expected<void> loaded = _scenario.loadFromPath( assetID );
+        if ( loaded.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: %#", loaded.error().message(), loaded.error().detail() );
@@ -321,7 +322,8 @@ namespace sw
     {
         markWallStart();
         _reportWriter.setReportPath( reportPath );
-        if ( const expected<void> parsed = _scenario.parse( xmlText, "<text>" ); parsed.has_value() == false )
+        const expected<void> parsed = _scenario.parse( xmlText, "<text>" );
+        if ( parsed.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( "%#: %#", parsed.error().message(), parsed.error().detail() );
@@ -488,7 +490,8 @@ namespace sw
             _virtualInput = input.attachVirtualInput( _inputScript, _scenario.getInputMode() );
             // 배타 시나리오는 무인 실행이다. 사람이 같은 PC 에서 마우스를 움직여도 에디터 UI 까지 결과가 바뀌지 않게 장치 이벤트를 창 메시지 단계에서 버린다.
             input.setOSDeviceInputBlocked( _scenario.getInputMode() == VirtualInputMode::Exclusive );
-            if ( GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); pWindow != nullptr )
+            GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+            if ( pWindow != nullptr )
                 (void)pWindow->requestInputFocus(); // 청하지 않는 창 시스템(Windows · Wayland · 웹)은 OS 가 초점을 맡는다
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
             updateCrashContext( "started" );
@@ -501,7 +504,8 @@ namespace sw
         _evaluator.setFrameIndex( _run._frameIndex );
         if ( _run._holdFrameCount == 0 )
         {
-            if ( const uint32 advanceFrames = _scenario.findAdvanceSimulationFramesStartingAt( _run._frameIndex ); advanceFrames > 0 )
+            const uint32 advanceFrames = _scenario.findAdvanceSimulationFramesStartingAt( _run._frameIndex );
+            if ( advanceFrames > 0 )
                 advanceSimulation( advanceFrames );
         }
         // 액션 계층 단계(레지스트리의 `_bBeforeInput`)는 그 프레임의 입력 재생과 게임 틱 전에 넣는다.

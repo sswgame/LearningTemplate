@@ -81,7 +81,8 @@ namespace sw
         GameStateComponent* pState = GameStateComponent::openOnOwner( *this, settings );
         if ( pState != nullptr )
         {
-            if ( GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr; pManager != nullptr )
+            GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+            if ( pManager != nullptr )
                 (void)DecalRainWashSystem::getOrCreate( *pManager ); // 강수를 가진 쪽이 비 씻김도 붙인다 — 데칼(엔진)은 날씨를 모른다
         }
         if ( pState == nullptr || pState->isFreshGame() == false || _startWeather.empty() )
@@ -93,7 +94,8 @@ namespace sw
 
     void WeatherDirectorComponent::onEndPlay()
     {
-        if ( GameObject* const pOwner = getOwner(); pOwner != nullptr && pOwner->getManager() != nullptr )
+        GameObject* const pOwner = getOwner();
+        if ( pOwner != nullptr && pOwner->getManager() != nullptr )
             DecalRainWashSystem::release( *pOwner->getMutableManager() );
         Component::onEndPlay();
     }

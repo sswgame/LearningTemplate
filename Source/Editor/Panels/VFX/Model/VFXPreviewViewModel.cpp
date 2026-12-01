@@ -324,10 +324,14 @@ namespace sw::editor
         {
             _pDocument->clear();
         }
-        else if ( const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), staged._text, path ); opened.has_value() == false )
+        else
         {
-            _pDocument->clear();
-            SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
+            const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), staged._text, path );
+            if ( opened.has_value() == false )
+            {
+                _pDocument->clear();
+                SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
+            }
         }
         _status = "Loaded";
     }

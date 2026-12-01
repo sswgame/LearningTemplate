@@ -494,8 +494,12 @@ namespace sw
                     bDone = listBalance.empty();
                     if ( bDone )
                         transaction.erase( Ledger::getDeletionQueueTable(), account.makeKey() );
-                    else if ( const ServiceStoreResult staged = stageBurn( attempt, accountID, listBalance, timeMs, transaction ); staged != ServiceStoreResult::Ok )
-                        return staged;
+                    else
+                    {
+                        const ServiceStoreResult staged = stageBurn( attempt, accountID, listBalance, timeMs, transaction );
+                        if ( staged != ServiceStoreResult::Ok )
+                            return staged;
+                    }
                     const ServiceStoreResult committed = attempt.commit( transaction );
                     if ( committed == ServiceStoreResult::Conflict )
                         return nullopt;

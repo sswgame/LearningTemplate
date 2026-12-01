@@ -74,7 +74,8 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no editor context" );
-                if ( const expected<void> attached = attachToSession( *pSession ); attached.has_value() == false )
+                const expected<void> attached = attachToSession( *pSession );
+                if ( attached.has_value() == false )
                     return DevCommandFailure::make( describeAttachFailure( attached.error() ) );
                 EditorRemoteInspector& inspector = getInspector();
                 if ( listArgument.empty() )

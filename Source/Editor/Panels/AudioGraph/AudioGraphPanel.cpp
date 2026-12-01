@@ -375,7 +375,8 @@ namespace sw::editor
             _graphGrid.drawProperties( graphTarget, nullptr, { hashed_string( "_listNode" ) } );
         }
 
-        if ( AudioGraphNodeDef* pNode = _model.editSelectedNode(); pNode != nullptr )
+        AudioGraphNodeDef* pNode = _model.editSelectedNode();
+        if ( pNode != nullptr )
         {
             ImGui::SeparatorText( pNode->_name.c_str() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) } ) )

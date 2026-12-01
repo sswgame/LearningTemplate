@@ -257,7 +257,8 @@ namespace sw
             return this;
         for ( const unique_ptr<Widget>& child : getChildren() )
         {
-            if ( Widget* pFound = child->findDescendant( name ); pFound != nullptr )
+            Widget* pFound = child->findDescendant( name );
+            if ( pFound != nullptr )
                 return pFound;
         }
         return nullptr;

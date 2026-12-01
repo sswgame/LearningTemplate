@@ -94,7 +94,8 @@ namespace sw
                 bool          bHasOther = false;
                 for ( const auto& [keyword, ruleText] : mapRule )
                 {
-                    if ( const expected<void> compiled = ruleSet.compileRule( keyword, ruleText ); compiled.has_value() == false )
+                    const expected<void> compiled = ruleSet.compileRule( keyword, ruleText );
+                    if ( compiled.has_value() == false )
                         return unexpected( Error{ compiled.error().kind(), compiled.error().messageText(), pFieldName }.appendDetail( ": " ).appendDetail( compiled.error().detail() ) );
                     // 규칙 글은 CLDR 글을 보기째 붙여 넣은 것이어야 한다 — 보기가 규칙과 CLDR plurals.xml 의 대조다(`PluralRuleSet::verifySamples`).
                     PluralCategory category = PluralCategory::Other;
@@ -650,7 +651,8 @@ namespace sw
             SW_LOG_ERROR_ID( "CultureInfo.CultureTableCannotRead", "Culture table '%#' cannot be read", assetPath );
             return false;
         }
-        if ( const expected<void> loaded = loadFromDetachedText( text, assetPath ); loaded.has_value() == false )
+        const expected<void> loaded = loadFromDetachedText( text, assetPath );
+        if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "CultureInfo.CultureTableNotLoaded", "Culture table is not loaded: %# (%#)", loaded.error().message(), loaded.error().detail() );
             return false;

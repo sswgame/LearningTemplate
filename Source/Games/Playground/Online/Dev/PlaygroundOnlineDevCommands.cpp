@@ -70,9 +70,10 @@ namespace sw
                 {
                     return DevCommandFailure::make( kNoGameReply );
                 }
-                string loginName;
-                string password;
-                if ( const expected<void> read = readSeedAccount( number, loginName, password ); read.has_value() == false )
+                string               loginName;
+                string               password;
+                const expected<void> read = readSeedAccount( number, loginName, password );
+                if ( read.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> reply;
                     reply.appendFormat( "playground.online: %# (%#)", read.error().message(), read.error().detail() );

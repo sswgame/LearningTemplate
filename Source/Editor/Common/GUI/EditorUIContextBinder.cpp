@@ -205,7 +205,6 @@ namespace sw::editor
                     replyBuilder.appendFormat( "'%#' has no file to save - open or edit its document first", listArgument[0] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                if ( const expected<void> locked = EditorSaveFileLock::lock( listPath ); locked.has_value() == false )
                 {
                     return DevCommandFailure::make( AutomationStep::describeReason( locked.error() ) );
                 }
@@ -237,11 +236,14 @@ namespace sw::editor
             {
                 if ( listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
-                if ( const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock(); changedPath.has_value() )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' changed while it was locked", changedPath->str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
+                    if ( changedPath.has_value() )
+                    {
+                        StringBuilder<constant::buffer::kMax256> replyBuilder;
+                        replyBuilder.appendFormat( "'%#' changed while it was locked", changedPath->str() );
+                        return DevCommandFailure::make( replyBuilder.view() );
+                    }
                 }
                 return "unlocked and unchanged";
             }

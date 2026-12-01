@@ -20,8 +20,9 @@ namespace sw
 
     expected<void> SkyLightData::make( const SkyGradient& sky, const OctahedralRadianceMap* pHdriRadiance, const SkyLightConfig& config, SkyLightData& outData )
     {
-        outData._ambient = SH9Color{};
-        if ( expected<void> allocated = outData._reflection.allocate( float3{}, config._resolution, config._levelCount ); allocated.has_value() == false )
+        outData._ambient         = SH9Color{};
+        expected<void> allocated = outData._reflection.allocate( float3{}, config._resolution, config._levelCount );
+        if ( allocated.has_value() == false )
             return allocated;
         const bool bHdri = sky._mode == SkyMode::Hdri;
         if ( bHdri && ( pHdriRadiance == nullptr || pHdriRadiance->getMipCount() == 0 ) )
@@ -75,7 +76,8 @@ namespace sw
             _hdriRadiance.clear();
             if ( _hdriRadiancePath.empty() == false )
             {
-                if ( const expected<void> loaded = _hdriRadiance.loadFromAsset( AssetID{ _hdriRadiancePath.view() } ); loaded.has_value() == false )
+                const expected<void> loaded = _hdriRadiance.loadFromAsset( AssetID{ _hdriRadiancePath.view() } );
+                if ( loaded.has_value() == false )
                     SW_LOG_ERROR_ID( "SkyLight.HdriRadianceMapLoad", "HDRI radiance map '%#' could not be loaded (%#) - the sky gives no sky light", _hdriRadiancePath.c_str(), loaded.error().message() );
             }
         }

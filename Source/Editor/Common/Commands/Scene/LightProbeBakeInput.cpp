@@ -81,7 +81,8 @@ namespace sw
         // 한 번에 베이크도 나눠 베이크와 같은 길이다 — 결과가 같다(`LightProbeBakeJob`).
         outGrid.clear();
         LightProbeBakeJob job;
-        if ( expected<void> begun = job.begin( layout, input ); begun.has_value() == false )
+        expected<void>    begun = job.begin( layout, input );
+        if ( begun.has_value() == false )
             return begun;
         (void)job.step( job.getProbeCount() );
         if ( job.takeGrid( outGrid ) == false )

@@ -727,7 +727,8 @@ namespace sw::editor
 
     void GimmickGraphPanel::editConnect( uint32 fromNode, string_view fromPort, uint32 toNode, string_view toPort )
     {
-        if ( const expected<uint32> wireID = _model.addWire( fromNode, fromPort, toNode, toPort ); wireID.has_value() == false )
+        const expected<uint32> wireID = _model.addWire( fromNode, fromPort, toNode, toPort );
+        if ( wireID.has_value() == false )
         {
             _statusText = EditorDisplayNameUtil::makeStatusText( wireID.error() );
             return;
@@ -737,7 +738,8 @@ namespace sw::editor
 
     void GimmickGraphPanel::editRename( uint32 nodeID, const string& newID )
     {
-        if ( const expected<void> renamed = _model.renameNode( nodeID, hashed_string( newID ) ); renamed.has_value() == false )
+        const expected<void> renamed = _model.renameNode( nodeID, hashed_string( newID ) );
+        if ( renamed.has_value() == false )
         {
             _statusText = EditorDisplayNameUtil::makeStatusText( renamed.error() );
             return;
