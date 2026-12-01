@@ -26,22 +26,22 @@ namespace sw
 
 namespace sw
 {
-    ServiceStoreResult ServiceTTLRule::sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, int64 nowMs, int32 maxScanCount, int32 maxDeleteCount,
+    ServiceStoreResult ServiceTTLRule::sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
                                               ServiceTTLSweepReport& outReport )
     {
         outReport = ServiceTTLSweepReport{};
         if ( inoutRule.isValid() == false )
             return ServiceStoreResult::Invalid;
-        const int64 cutoffMs = nowMs - inoutRule._expireAfterMs;
+        const UnixMilliseconds cutoff = now - inoutRule._expireAfterMs;
         if ( inoutRule._ttlIndexTable.empty() == false )
         {
             if ( inoutRule._pBackfillSource != nullptr )
             {
-                const ServiceStoreResult backfilled = backfillTTLIndex( connection, inoutRule, nowMs, maxScanCount, outReport );
+                const ServiceStoreResult backfilled = backfillTTLIndex( connection, inoutRule, now, maxScanCount, outReport );
                 if ( backfilled != ServiceStoreResult::Ok )
                     return backfilled; // 채우지 못한 줄은 다음 회차가 이어서 넣는다 - 범위 읽기는 그 뒤에 해도 늦지 않다
             }
-            return sweepTTLIndex( connection, inoutRule, cutoffMs, maxScanCount, maxDeleteCount, outReport );
+            return sweepTTLIndex( connection, inoutRule, cutoff, maxScanCount, maxDeleteCount, outReport );
         }
         while ( outReport._scannedCount < maxScanCount && outReport._deletedCount < maxDeleteCount )
         {
@@ -63,9 +63,9 @@ namespace sw
                 if ( outReport._deletedCount + static_cast<int32>( listExpired.size() ) >= maxDeleteCount )
                     break; // 상한에 닿았다. 아직 보지 않은 레코드는 커서 뒤에 남겨 다음 회차가 이어서 본다
                 ++outReport._scannedCount;
-                pLastKey       = &record._key;
-                int64 recordMs = 0;
-                if ( inoutRule._pfnReadTime( record, recordMs ) && recordMs <= cutoffMs )
+                pLastKey = &record._key;
+                UnixMilliseconds recordTime{};
+                if ( inoutRule._pfnReadTime( record, recordTime ) && recordTime <= cutoff )
                     listExpired.push_back( &record );
             }
             size_t begin = 0;
@@ -123,7 +123,7 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult ServiceTTLRule::backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, int64 nowMs, int32 maxScanCount,
+    ServiceStoreResult ServiceTTLRule::backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                          ServiceTTLSweepReport& inoutReport )
     {
         using Internal = ServiceTTLRuleInternal;
@@ -144,10 +144,10 @@ namespace sw
             if ( bKnown == false || progress._version < *rule._backfillVersion )
             {
                 // 처음이거나 판이 올랐다(모르는 값도 처음부터 다시 훑는다 - 겹쳐 넣어도 같은 줄이다)
-                progress              = Internal::BackfillProgress{};
-                progress._version     = *rule._backfillVersion;
-                progress._activatedMs = nowMs;
-                progress._passStartMs = nowMs;
+                progress            = Internal::BackfillProgress{};
+                progress._version   = *rule._backfillVersion;
+                progress._activated = now;
+                progress._passStart = now;
             }
             // 한 트랜잭션에 진행 줄 하나가 함께 들어가므로 쓰기 상한보다 하나 적게 읽는다
             const int32              pageSize = MathUtil::min( ServiceTransaction::kMaxWriteCount - 1, maxScanCount - scannedCount );
@@ -174,13 +174,13 @@ namespace sw
             bool       bNewPass   = false;
             if ( bPassEnded == false )
                 progress._cursor = listRecord.back()._key;
-            else if ( progress._passStartMs >= progress._activatedMs + rule._backfillRolloutMs )
+            else if ( progress._passStart >= progress._activated + rule._backfillRolloutMs )
                 progress._state = ServiceTTLBackfillState::Done; // 배포 창이 지난 뒤 시작한 바퀴다 - 옛 판 서버가 쓴 레코드까지 주웠다
             else
             {
                 progress._cursor.clear(); // 창 안에 끝난 바퀴다. 아직 옛 판으로 쓰는 서버가 있을 수 있어 처음부터 다시 돈다
-                progress._passStartMs = nowMs;
-                bNewPass              = true;
+                progress._passStart = now;
+                bNewPass            = true;
             }
             transaction.put( getBackfillTable(), progressKey, progress, progressVersion ); // 없으면 "없어야 함"이다
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
@@ -195,25 +195,26 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    string ServiceTTLRule::makeTTLIndexKey( int64 timeMs, string_view target )
+    string ServiceTTLRule::makeTTLIndexKey( UnixMilliseconds time, string_view target )
     {
         StringBuilder<constant::buffer::kMax128> key; // 시각은 `ServiceKeyUtil::appendHex64` 와 같은 소문자 16 진 16자다
+        const int64                              timeMs = time.count();
         key.appendFormat( "%016llx/%#", static_cast<unsigned long long>( timeMs < 0 ? 0 : timeMs ), target );
         return string( key.view() );
     }
 
-    bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, int64& outTimeMs, string_view& outTarget )
+    bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget )
     {
         const size_t width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         uint64       timeMs = 0;
         if ( indexKey.size() <= width + 1 || indexKey[width] != '/' || ServiceKeyUtil::parseHex64( indexKey.substr( 0, width ), timeMs ) == false )
             return false;
-        outTimeMs = static_cast<int64>( timeMs );
+        outTime   = UnixMilliseconds{ static_cast<int64>( timeMs ) };
         outTarget = indexKey.substr( width + 1 );
         return true;
     }
 
-    ServiceStoreResult ServiceTTLRule::sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, int64 cutoffMs, int32 maxScanCount,
+    ServiceStoreResult ServiceTTLRule::sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
                                                       int32 maxDeleteCount, ServiceTTLSweepReport& outReport )
     {
         string cursor; // 회차 안에서만 쓴다 - Conflict 로 남긴 줄을 이번 회차에 다시 보지 않으려는 것이다
@@ -233,10 +234,10 @@ namespace sw
             {
                 if ( outReport._deletedCount >= maxDeleteCount )
                     return ServiceStoreResult::Ok;
-                int64       entryMs = 0;
-                string_view target;
-                const bool  bParsed = parseTTLIndexKey( entry._key, entryMs, target );
-                if ( bParsed && entryMs > cutoffMs )
+                UnixMilliseconds entryTime{};
+                string_view      target;
+                const bool       bParsed = parseTTLIndexKey( entry._key, entryTime, target );
+                if ( bParsed && entryTime > cutoff )
                     return ServiceStoreResult::Ok; // 시각 순이다. 여기부터는 아직 기간 안이다
                 ++outReport._scannedCount;
                 const string previous = cursor;
@@ -252,7 +253,7 @@ namespace sw
                     continue;
                 }
                 bool                     bEntryDone = true;
-                const ServiceStoreResult expired    = expireTTLIndexEntry( connection, rule, entry, target, cutoffMs, outReport, bEntryDone );
+                const ServiceStoreResult expired    = expireTTLIndexEntry( connection, rule, entry, target, cutoff, outReport, bEntryDone );
                 if ( expired != ServiceStoreResult::Ok && expired != ServiceStoreResult::Conflict )
                     return expired; // Conflict 는 다음 회차가 맨 앞에서 다시 본다
                 if ( expired == ServiceStoreResult::Ok && bEntryDone == false )
@@ -266,7 +267,7 @@ namespace sw
     }
 
     ServiceStoreResult ServiceTTLRule::expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                            string_view target, int64 cutoffMs, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone )
+                                                            string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone )
     {
         vector<ServiceRecord> listTarget;
         bool                  bEntryDone = true; // 색인 줄도 지울지다
@@ -281,8 +282,8 @@ namespace sw
             size_t     expiredCount = 0;
             for ( const ServiceRecord& record : listTarget )
             {
-                int64 recordMs = 0;
-                if ( rule._pfnReadTime != nullptr && ( rule._pfnReadTime( record, recordMs ) == false || recordMs > cutoffMs ) )
+                UnixMilliseconds recordTime{};
+                if ( rule._pfnReadTime != nullptr && ( rule._pfnReadTime( record, recordTime ) == false || recordTime > cutoff ) )
                     break; // 키 순서가 시각 순서다. 여기부터 남는다(읽지 못하는 것도 남긴다)
                 ++expiredCount;
             }
@@ -297,9 +298,9 @@ namespace sw
                 return read;
             if ( read == ServiceStoreResult::Ok )
             {
-                record._key         = string( target ); // 읽기는 키를 채우지 않는다. 시각 읽기가 키를 볼 수 있다
-                int64      recordMs = 0;
-                const bool bExpired = rule._pfnReadTime == nullptr || ( rule._pfnReadTime( record, recordMs ) && recordMs <= cutoffMs );
+                record._key = string( target ); // 읽기는 키를 채우지 않는다. 시각 읽기가 키를 볼 수 있다
+                UnixMilliseconds recordTime{};
+                const bool       bExpired = rule._pfnReadTime == nullptr || ( rule._pfnReadTime( record, recordTime ) && recordTime <= cutoff );
                 if ( bExpired )
                     listTarget.push_back( std::move( record ) );
             }

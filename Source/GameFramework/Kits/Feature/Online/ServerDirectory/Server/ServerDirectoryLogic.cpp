@@ -41,22 +41,22 @@ namespace sw
             }
 
             /** @brief 공지의 끝 시각을 읽습니다. 끝이 없는 공지(0)는 false 라 지우지 않는다. */
-            [[nodiscard]] static bool readAnnouncementEndMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readAnnouncementEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 ServiceAnnouncement announcement;
                 if ( ServerDirectoryLogicInternal::getAnnouncementTable().decode( record, announcement ) == false || announcement._end.count() == 0 )
                     return false;
-                outTimeMs = announcement._end.count();
+                outTime = announcement._end;
                 return true;
             }
 
             /** @brief 점검 창의 끝 시각을 읽습니다. 끝이 없는 점검(0)은 false 라 지우지 않는다. */
-            [[nodiscard]] static bool readMaintenanceEndMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readMaintenanceEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 MaintenanceWindow window;
                 if ( ServerDirectoryLogicInternal::getMaintenanceTable().decode( record, window ) == false || window._end.count() == 0 )
                     return false;
-                outTimeMs = window._end.count();
+                outTime = window._end;
                 return true;
             }
 

@@ -96,17 +96,17 @@ SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryAReten
     SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM, "", Util::kNow, transaction, resolved ) ==
                      ServiceStoreResult::Ok );
 
-    ServiceRecord record;
-    int64         timeMs = 0;
-    record._key          = resolved._reportKey;
-    SW_REQUIRE_TRUE( ServiceReportStore::readClosedTimeMs( record, timeMs ) );
-    SW_EXPECT_EQUAL( int64( 0x1234 ), timeMs );
+    ServiceRecord    record;
+    UnixMilliseconds time{};
+    record._key = resolved._reportKey;
+    SW_REQUIRE_TRUE( ServiceReportStore::readClosedTimeMs( record, time ) );
+    SW_EXPECT_EQUAL( int64( 0x1234 ), time.count() );
     record._key = openKey;
-    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, timeMs ) );
+    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
     record._key = "closed/not-a-time-at-all/0";
-    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, timeMs ) );
+    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
     record._key = "closed/12";
-    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, timeMs ) );
+    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
 }
 
 /** @brief [ServiceReportStoreTest] 처리는 열린 키를 지우고 닫힌 키에 처리 결과를 쓰며, 같은 판을 읽은 두 번째 GM 의 처리는 Conflict 다 */

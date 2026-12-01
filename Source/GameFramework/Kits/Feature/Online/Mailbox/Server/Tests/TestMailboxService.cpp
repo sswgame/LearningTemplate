@@ -290,12 +290,12 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( 1000 );
     ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNowMs + 5000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, UnixMilliseconds{ kNowMs + 5000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );                                          // 캠페인이 없는 옛 표식만 - 받을 캠페인이 없다
     SW_EXPECT_EQUAL( 2, database.countRecords( ServiceMailCampaign::getClaimTable() ) ); // 진행 중인 캠페인의 표식은 남는다(다시 받기를 막는다)
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNowMs + 12000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, UnixMilliseconds{ kNowMs + 12000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getClaimTable() ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, kNowMs + 12000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, UnixMilliseconds{ kNowMs + 12000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getCampaignTable() ) );
 }
 

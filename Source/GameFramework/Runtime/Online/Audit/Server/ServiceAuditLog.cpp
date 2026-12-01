@@ -40,7 +40,7 @@ namespace sw
         return s_table;
     }
 
-    bool ServiceAuditLog::readTimeMs( const ServiceRecord& record, int64& outTimeMs )
+    bool ServiceAuditLog::readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
         constexpr size_t kUniqueWidth = 32;
         constexpr size_t kTailWidth   = 1 + static_cast<size_t>( ServiceKeyUtil::kHexWidth ) + 1 + kUniqueWidth; // "/<시각>/<고유>"
@@ -51,7 +51,7 @@ namespace sw
         uint64 timeMs = 0;
         if ( ServiceKeyUtil::parseHex64( string_view( key ).substr( key.size() - kTailWidth + 1, static_cast<size_t>( ServiceKeyUtil::kHexWidth ) ), timeMs ) == false )
             return false;
-        outTimeMs = static_cast<int64>( timeMs );
+        outTime = UnixMilliseconds{ static_cast<int64>( timeMs ) };
         return true;
     }
 
@@ -123,7 +123,7 @@ namespace sw
             return;
         }
         const string key      = makeKey( entry, uniqueHigh, uniqueLow );
-        const string indexKey = ServiceTTLRule::makeTTLIndexKey( entry._time.count(), key );
+        const string indexKey = ServiceTTLRule::makeTTLIndexKey( entry._time, key );
         if ( ServiceTransaction::isValidKey( indexKey ) == false )
         {
             inoutTransaction.markMalformed(); // 색인에 들지 않는 긴 대상이다 — 쓸기가 못 지우는 줄을 남기지 않는다

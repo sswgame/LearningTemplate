@@ -272,11 +272,11 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
     ServiceTTLRule        rule = GuildLogic::makeInviteTTLRule( 1000 );
     ServiceTTLSweepReport report;
     const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeekMs;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 1500, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 1500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( inviteTable ) );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( expiryTable ) ); // 낡은 줄(수락된 초대 둘 · 다시 보내기 전 줄)만 지웠다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 3000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 3000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( inviteTable ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( expiryTable ) );
@@ -302,12 +302,12 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     ServiceTTLRule        rule = GuildLogic::makeApplicationTTLRule( 1000 );
     ServiceTTLSweepReport report;
     const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeekMs;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 1500, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 1500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // 처음 신청만 기간이 지났다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( applicationTable ) );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( expiryTable ) );  // 다시 낸 신청의 낡은 줄도 지웠다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( reverseTable ) ); // 지운 신청의 역색인도 같은 트랜잭션에서 지웠다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 3000, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ firstExpiryMs + 3000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( applicationTable ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( expiryTable ) );

@@ -75,10 +75,10 @@ namespace sw
          * @return 상태가 규칙 밖이거나 같은 id 의 아이템이 이미 있으면 Invalid 입니다.
          */
         [[nodiscard]] static LedgerResult stageCreate( IServiceStoreConnection& connection, const LedgerHolder& ownerHolder, const LedgerItemState& state, string_view journalKey,
-                                                       string_view reason, int64 nowMs, ServiceTransaction& inoutTransaction );
+                                                       string_view reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction );
         /** @brief 아이템 하나를 없앱니다. @p ownerHolder 의 1 개를 소각하고 상태 레코드를 지웁니다. */
         [[nodiscard]] static LedgerResult stageDestroy( IServiceStoreConnection& connection, const LedgerHolder& ownerHolder, string_view assetID, string_view journalKey,
-                                                        string_view reason, int64 nowMs, ServiceTransaction& inoutTransaction );
+                                                        string_view reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction );
         /** @brief 상태를 읽습니다. 없으면 NotFound, 손상이면 오류 로그와 Invalid 입니다. @p outVersion 은 바꿀 때의 조건입니다. */
         [[nodiscard]] static ServiceStoreResult readState( IServiceStoreConnection& connection, string_view assetID, LedgerItemState& outState, uint64& outVersion );
         /** @brief 바꾼 상태를 읽은 버전 @p version 을 조건으로 넣습니다. 규칙 밖이거나 쓸 수 없으면 false 이고 트랜잭션은 그대로입니다. */

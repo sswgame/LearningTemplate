@@ -443,31 +443,31 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
 {
     ReceiptPollWindow window( 100, 10, 0 );
-    SW_EXPECT_TRUE( window.tryBegin( 1000 ) );
-    SW_EXPECT_FALSE( window.tryBegin( 5000 ) ); // 진행 중
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
+    SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 5000 } ) ); // 진행 중
     SW_EXPECT_EQUAL( int64( 990 ), window.getFromMs() );
     SW_EXPECT_EQUAL( int64( 1000 ), window.getToMs() );
     window.finishFailed();
-    SW_EXPECT_FALSE( window.tryBegin( 1099 ) ); // 주기 전
-    SW_EXPECT_TRUE( window.tryBegin( 1100 ) );
+    SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 1099 } ) ); // 주기 전
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1100 } ) );
     SW_EXPECT_EQUAL( int64( 990 ), window.getFromMs() ); // 첫 조회가 실패해도 그대로다
     window.finishRead();
 
-    SW_EXPECT_TRUE( window.tryBegin( 1200 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1200 } ) );
     SW_EXPECT_EQUAL( int64( 1090 ), window.getFromMs() );
     window.continueFrom( 1150 );
-    SW_EXPECT_TRUE( window.tryBegin( 1201 ) ); // 잘린 조회는 주기를 기다리지 않는다
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1201 } ) ); // 잘린 조회는 주기를 기다리지 않는다
     SW_EXPECT_EQUAL( int64( 1150 ), window.getFromMs() );
     SW_EXPECT_EQUAL( int64( 1200 ), window.getToMs() );
     window.finishRead();
-    SW_EXPECT_TRUE( window.tryBegin( 1301 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1301 } ) );
     SW_EXPECT_EQUAL( int64( 1190 ), window.getFromMs() );
 
     // 끝까지 갔지만 읽지 못한 항목이 있으면 이어 읽던 자리가 아니라 구간의 처음부터다.
     window.continueFrom( 1250 );
-    SW_EXPECT_TRUE( window.tryBegin( 1302 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1302 } ) );
     window.finishIncomplete();
-    SW_EXPECT_TRUE( window.tryBegin( 1402 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1402 } ) );
     SW_EXPECT_EQUAL( int64( 1190 ), window.getFromMs() );
 }
 
@@ -475,9 +475,9 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
 {
     ReceiptPollWindow window( 100, 10, 500 );
-    SW_EXPECT_TRUE( window.tryBegin( 1000 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     window.finishFailed();
-    SW_EXPECT_TRUE( window.tryBegin( 9000 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 9000 } ) );
     SW_EXPECT_EQUAL( int64( 8500 ), window.getFromMs() );
 }
 
@@ -486,22 +486,22 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowRestoresAndKnowsWhatIsLost )
 {
     ReceiptPollWindow window( 100, 10, 500 );
     window.restore( 800 );
-    SW_EXPECT_TRUE( window.tryBegin( 1000 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     SW_EXPECT_EQUAL( int64( 790 ), window.getFromMs() ); // 재시작 전의 기준에서 잇는다
     SW_EXPECT_EQUAL( int64( 0 ), window.getLostMs() );
     window.finishRead();
     SW_EXPECT_EQUAL( int64( 1000 ), window.getLastReadMs() );
 
-    SW_EXPECT_TRUE( window.tryBegin( 2000 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2000 } ) );
     SW_EXPECT_EQUAL( int64( 1500 ), window.getFromMs() );
     SW_EXPECT_EQUAL( int64( 510 ), window.getLostMs() ); // 990 ~ 1500 은 스토어에 물을 수 없다
     window.continueFrom( 1700 );
-    SW_EXPECT_TRUE( window.tryBegin( 2001 ) );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2001 } ) );
     SW_EXPECT_EQUAL( int64( 0 ), window.getLostMs() );
 
     ReceiptPollWindow noLimit( 100, 10, 0 );
     noLimit.restore( 1 );
-    SW_EXPECT_TRUE( noLimit.tryBegin( 1000000 ) );
+    SW_EXPECT_TRUE( noLimit.tryBegin( UnixMilliseconds{ 1000000 } ) );
     SW_EXPECT_EQUAL( int64( 0 ), noLimit.getLostMs() );
 }
 

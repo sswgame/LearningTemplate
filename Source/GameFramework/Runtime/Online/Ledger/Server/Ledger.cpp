@@ -121,12 +121,12 @@ namespace sw
             }
 
             /** @brief 분개 레코드에서 이동 시각을 읽습니다(분개 쓸기 규칙 용). 분개 전체를 읽지 못하면 false 라 지우지 않는다 — 이월에 넣지 못하는 분개다. */
-            static bool readJournalTimeMs( const ServiceRecord& record, int64& outTimeMs )
+            static bool readJournalTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 LedgerJournalEntry entry;
                 if ( decodeJournal( record, entry, nullptr ) == false )
                     return false;
-                outTimeMs = entry._time.count();
+                outTime = entry._time;
                 return true;
             }
 
@@ -412,7 +412,7 @@ namespace sw
                 pending.put( Ledger::getJournalTable(), request._journalKey, encodeJournal( request, contentHash, outResult._listHolderBalance ),
                              ServiceRecord::kAbsentVersion );
                 // 소각 분개(`burnAccount`)도 이 길을 지나 같은 TTL 색인 줄을 넣는다 - 기간 뒤 분개 쓸기가 이월 · 내역과 함께 지운다
-                pending.put( getJournalExpiryTable(), ServiceTTLRule::makeTTLIndexKey( request._time.count(), request._journalKey ), ServiceRecord::kAnyVersion );
+                pending.put( getJournalExpiryTable(), ServiceTTLRule::makeTTLIndexKey( request._time, request._journalKey ), ServiceRecord::kAnyVersion );
                 const string* pLastHolderKey = nullptr;
                 for ( const Delta& delta : listDelta )
                 {

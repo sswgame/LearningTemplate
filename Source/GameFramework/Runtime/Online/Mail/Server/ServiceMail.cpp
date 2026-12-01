@@ -66,7 +66,7 @@ namespace sw
         return s_table;
     }
 
-    bool ServiceMail::readSentTimeMs( const ServiceRecord& record, int64& outTimeMs )
+    bool ServiceMail::readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
         // 값은 우편 키 `<받는 계정 16 진>/<만든 시각 16 진>.<멱등 키 해시 16 진>` 이다
         const size_t          width = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
@@ -78,7 +78,7 @@ namespace sw
         const bool        bShapeOk  = mailKey.size() == width * 3 + 2 && mailKey[width] == '/' && mailKey[width * 2 + 1] == '.';
         if ( bShapeOk == false || ServiceKeyUtil::parseHex64( mailKey.substr( width + 1, width ), createdMs ) == false )
             return false;
-        outTimeMs = static_cast<int64>( createdMs );
+        outTime = UnixMilliseconds{ static_cast<int64>( createdMs ) };
         return true;
     }
 
@@ -201,7 +201,7 @@ namespace sw
         record._state   = ServiceMailState::Unread;
         pending.put( getMailTable(), mailKey, encodeRecord( record ), ServiceRecord::kAbsentVersion );
         pending.put( getSentTable(), sentKey, ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
-        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created.count(), sentKey ), ServiceRecord::kAnyVersion );
+        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created, sentKey ), ServiceRecord::kAnyVersion );
         if ( message._expires.count() > 0 )
             pending.put( getExpiryTable(), makeExpiryKey( message._expires, mailKey ), ServiceRecord::kAbsentVersion );
         pending.put( getNotificationTable(), makeExpiryKey( message._created, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
@@ -262,7 +262,7 @@ namespace sw
 
     string ServiceMail::makeExpiryKey( UnixMilliseconds expires, string_view mailKey )
     {
-        return ServiceTTLRule::makeTTLIndexKey( expires.count(), mailKey ); // TTL 규칙의 TTL 색인과 같은 모양이다
+        return ServiceTTLRule::makeTTLIndexKey( expires, mailKey ); // TTL 규칙의 TTL 색인과 같은 모양이다
     }
 
     bool ServiceMail::parseRecipient( string_view mailKey, uint64& outAccountID )

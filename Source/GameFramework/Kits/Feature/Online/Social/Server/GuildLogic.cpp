@@ -279,25 +279,14 @@ namespace sw
                 return true;
             }
 
-            /** @brief 초대 레코드의 만료 시각을 읽습니다(보존 쓸기). TTL 규칙의 읽기 함수라 정수로 돌려준다. */
-            [[nodiscard]] static bool readInviteExpiryMs( const ServiceRecord& record, int64& outTimeMs )
-            {
-                UnixMilliseconds expires;
-                if ( decodeInviteExpiry( record, expires ) == false )
-                    return false;
-                outTimeMs = expires.count();
-                return true;
-            }
+            /** @brief 초대 레코드의 만료 시각을 읽습니다(보존 쓸기). */
+            [[nodiscard]] static bool readInviteExpiryMs( const ServiceRecord& record, UnixMilliseconds& outTime ) { return decodeInviteExpiry( record, outTime ); }
 
             /** @brief 가입 신청 레코드의 만료 시각을 읽습니다(TTL 쓸기). */
-            [[nodiscard]] static bool readApplicationExpiryMs( const ServiceRecord& record, int64& outTimeMs )
+            [[nodiscard]] static bool readApplicationExpiryMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 UnixMilliseconds applied;
-                UnixMilliseconds expires;
-                if ( decodeApplication( record, applied, expires ) == false )
-                    return false;
-                outTimeMs = expires.count();
-                return true;
+                return decodeApplication( record, applied, outTime );
             }
 
             /** @brief TTL 쓸기가 지우는 신청의 역색인 `<계정>/<길드>` 를 같은 트랜잭션에서 지웁니다 — 빼면 만료된 신청마다 역색인 줄이 탈퇴 때까지 남는다. */
@@ -506,7 +495,7 @@ namespace sw
                 const UnixMilliseconds expires = _request._nowMs + _policy._applicationLifetimeMs;
                 transaction.put( Internal::getApplicationTable(), selfKey, Internal::encodeApplication( _request._nowMs, expires ) );
                 // 해산한 길드 · 다시 오지 않는 신청자의 신청은 이 함수가 다시 돌지 않아 남는다 - TTL 색인 줄이 기간 뒤에 지운다. 다시 낸 신청은 새 줄이 맡는다
-                transaction.put( Internal::getApplicationExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires.count(), selfKey ), ServiceRecord::kAnyVersion );
+                transaction.put( Internal::getApplicationExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, selfKey ), ServiceRecord::kAnyVersion );
                 transaction.put( Internal::getAccountApplicationTable(), Internal::makeApplicationReverseKey( selfKey ) );
                 return connection.commit( transaction );
             }
@@ -680,7 +669,7 @@ namespace sw
                 const string           inviteKey = Internal::makePairKey( _request._targetID, guildID );
                 const UnixMilliseconds expires   = _request._nowMs + _policy._inviteLifetimeMs;
                 transaction.put( Internal::getInviteTable(), inviteKey, Internal::encodeInvite( _request._accountID, expires ) ); // 다시 보내면 덮어쓴다
-                transaction.put( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires.count(), inviteKey ), ServiceRecord::kAnyVersion );
+                transaction.put( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, inviteKey ), ServiceRecord::kAnyVersion );
                 _serviceResult._invitedID = _request._targetID;
                 return connection.commit( transaction );
             }
@@ -1529,7 +1518,7 @@ namespace sw
                 transaction.erase( Internal::getInviteTable(), record._key, record._version );
                 UnixMilliseconds expires;
                 if ( Internal::decodeInviteExpiry( record, expires ) )
-                    transaction.erase( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires.count(), record._key ) );
+                    transaction.erase( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, record._key ) );
             }
             if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
                 return committed;

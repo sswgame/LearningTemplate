@@ -38,7 +38,7 @@ namespace sw
         return s_table;
     }
 
-    bool ServiceReportStore::readClosedTimeMs( const ServiceRecord& record, int64& outTimeMs )
+    bool ServiceReportStore::readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
         const string_view key = record._key;
         if ( StringUtil::startsWith( key, ServiceReportInternal::kClosedPrefix ) == false )
@@ -46,7 +46,7 @@ namespace sw
         uint64 timeMs = 0;
         if ( ServiceKeyUtil::parseHex64( key.substr( ServiceReportInternal::kClosedPrefix.size(), static_cast<size_t>( ServiceKeyUtil::kHexWidth ) ), timeMs ) == false )
             return false;
-        outTimeMs = static_cast<int64>( timeMs );
+        outTime = UnixMilliseconds{ static_cast<int64>( timeMs ) };
         return true;
     }
 
@@ -151,16 +151,16 @@ namespace sw
         report._resolutionMemo = string( memo );
         inoutTransaction.erase( getTable(), reportKey, record._version ); // 그사이 다른 GM 이 처리했으면 Conflict
         ServiceRecord closedRecord;
-        closedRecord._key  = closedKey;
-        int64 closedTimeMs = 0;
-        if ( readClosedTimeMs( closedRecord, closedTimeMs ) == false )
+        closedRecord._key = closedKey;
+        UnixMilliseconds closedTime{};
+        if ( readClosedTimeMs( closedRecord, closedTime ) == false )
             return ServiceStoreResult::Invalid; // 열린 키 모양이 틀렸다 - 색인에 넣지 못하는 닫힌 신고는 만들지 않는다
         if ( inoutTransaction.tryPut( getTable(), closedKey, report, ServiceRecord::kAbsentVersion ) == false )
         {
             inoutTransaction.markMalformed(); // 지우기만 커밋되면 신고가 사라진다
             return ServiceStoreResult::Invalid;
         }
-        inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( closedTimeMs, closedKey ), ServiceRecord::kAnyVersion );
+        inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( closedTime, closedKey ), ServiceRecord::kAnyVersion );
         outReport = std::move( report );
         return ServiceStoreResult::Ok;
     }

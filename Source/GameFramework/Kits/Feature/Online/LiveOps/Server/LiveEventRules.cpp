@@ -39,7 +39,7 @@ namespace sw
             outWindowEnd   = definition._end;
             return true;
         }
-        const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), now.count() );
+        const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), now );
         if ( occurrenceMs.has_value() == false )
             return false;
         const UnixMilliseconds occurrence{ *occurrenceMs };

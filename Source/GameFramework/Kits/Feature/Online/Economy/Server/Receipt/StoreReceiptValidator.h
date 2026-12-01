@@ -118,7 +118,7 @@ namespace sw
         /** @brief 이번 조회의 시작점이 스토어 한계에 잘려 묻지 못하는 구간의 길이입니다. 잘리지 않았거나 잘린 조회를 잇는 중이면 0 입니다. */
         int64 getLostMs() const;
         /** @brief 주기가 됐고 진행 중인 조회가 없으면 새 조회를 시작하고 true 입니다. */
-        [[nodiscard]] bool tryBegin( int64 nowMs );
+        [[nodiscard]] bool tryBegin( UnixMilliseconds now );
         /** @brief 이번 조회의 시작 시각입니다. */
         int64 getFromMs() const;
         /** @brief 이번 조회의 끝 시각입니다. */
@@ -134,14 +134,14 @@ namespace sw
         void continueFrom( int64 cursorMs );
 
     private:
-        int64 _intervalMs;
-        int64 _lookbackMs;
-        int64 _maxAgeMs;
-        int64 _nextMs;   ///< 다음 조회 시각
-        int64 _lastMs;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
-        int64 _startMs;  ///< 지금 조회의 시작 시각
-        int64 _cursorMs; ///< 잘린 조회를 잇는 시각(0 이면 잇는 중이 아니다)
-        uint8 _bInFlight : 1;
+        int64            _intervalMs;
+        int64            _lookbackMs;
+        int64            _maxAgeMs;
+        UnixMilliseconds _next;     ///< 다음 조회 시각
+        int64            _lastMs;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
+        int64            _startMs;  ///< 지금 조회의 시작 시각
+        int64            _cursorMs; ///< 잘린 조회를 잇는 시각(0 이면 잇는 중이 아니다)
+        uint8            _bInFlight : 1;
     };
 } // namespace sw
 

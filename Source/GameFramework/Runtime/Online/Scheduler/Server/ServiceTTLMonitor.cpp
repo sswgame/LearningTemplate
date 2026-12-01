@@ -18,13 +18,13 @@ namespace sw
         };
 
         /** @brief 규칙 사본을 저장소 스레드에서 쓸습니다. 한 테이블이 실패해도 다른 테이블은 이어서 쓴다. */
-        ServiceTTLSweepResult sweepRules( IServiceStoreConnection& connection, vector<ServiceTTLRule> listRule, int64 nowMs )
+        ServiceTTLSweepResult sweepRules( IServiceStoreConnection& connection, vector<ServiceTTLRule> listRule, UnixMilliseconds now )
         {
             ServiceTTLSweepResult sweep;
             for ( ServiceTTLRule& rule : listRule )
             {
                 ServiceTTLSweepReport    report;
-                const ServiceStoreResult swept = ServiceTTLRule::sweep( connection, rule, nowMs, rule._maxScanPerSweep, rule._maxDeletePerSweep, report );
+                const ServiceStoreResult swept = ServiceTTLRule::sweep( connection, rule, now, rule._maxScanPerSweep, rule._maxDeletePerSweep, report );
                 sweep._deletedCount += report._deletedCount;
                 if ( report._deletedCount > 0 )
                     SW_LOG_INFO_ID( "ServiceTTLMonitor.TTLSweptTableDeleted", "TTL swept table '%#': deleted %# of %# scanned", rule._table.c_str(), report._deletedCount, report._scannedCount );
@@ -95,8 +95,8 @@ namespace sw
         _sweepJob.holdRun( run );
         if ( _sweepJob.tryStart( run._occurrenceMs ) == false )
             return;
-        _store.submit( [listRule = _listRule, nowMs = run._occurrenceMs.count()]( IServiceStoreConnection& connection )
-        { return sweepRules( connection, listRule, nowMs ); },
+        _store.submit( [listRule = _listRule, now = run._occurrenceMs]( IServiceStoreConnection& connection )
+        { return sweepRules( connection, listRule, now ); },
                        [this]( ServiceTTLSweepResult& sweep, ServiceStoreCompletion completion )
         {
             if ( completion.isCancelled() == false ) // 종료 때문에 취소된 일은 오류로 남기지 않는다

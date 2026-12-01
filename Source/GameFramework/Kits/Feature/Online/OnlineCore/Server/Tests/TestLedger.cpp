@@ -157,7 +157,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
 
     sw::ServiceTTLRule        rule = sw::Ledger::makeJournalTTLRule( kRetentionMs );
     sw::ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time.count() + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
     sw::vector<sw::ServiceRecord> listJournal;
     SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getJournalTable(), { "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
@@ -178,7 +178,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     later._time                     = grant._time + kRetentionMs * 2;
     SW_REQUIRE_TRUE( move( database, later, result ) == sw::LedgerResult::Ok );
     expectAuditBalanced( database );
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, later._time.count() + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, later._time + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, sweepReport._deletedCount );
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );
@@ -250,7 +250,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     // 소각 분개도 TTL 색인 줄을 넣는다 — 기간 뒤 분개 쓸기가 소각 분개까지 지우고(이월에 공급 합, 내역도 함께) 묘비는 남긴다
     sw::ServiceTTLRule        rule = sw::Ledger::makeJournalTTLRule( 1000 );
     sw::ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, 1700000010000ll, 1000, 1000, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, sw::UnixMilliseconds{ 1700000010000ll }, 1000, 1000, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::Ledger::getJournalTable() ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::Ledger::getHistoryTable() ) );
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::Ledger::getTombstoneTable() ) );

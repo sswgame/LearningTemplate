@@ -139,18 +139,18 @@ namespace sw
         if ( rule._bCheckClaims == SW_FALSE )
             return verified;
         SW_ASSERT( rule._pListAudience != nullptr );
-        string     issuer;
-        int64      expiresAt = 0;
-        int64      issuedAt  = 0;
-        bool       bAudience = false;
-        const bool bIssuerOk = verified.findText( "iss", issuer ) && issuer == rule._issuer;
+        string           issuer;
+        UnixMilliseconds expiresAt{};
+        UnixMilliseconds issuedAt{};
+        bool             bAudience = false;
+        const bool       bIssuerOk = verified.findText( "iss", issuer ) && issuer == rule._issuer;
         for ( const string& audience : *rule._pListAudience )
         {
             bAudience = bAudience || verified.hasAudience( audience );
         }
         // 시각은 범위를 확인한 밀리초로만 비교한다. iat 는 없어도 되지만, 있는데 범위 밖이면 토큰을 거절한다.
-        const bool bExpiresOk = verified.findNumericDateMs( "exp", expiresAt ) && rule._nowMs < expiresAt + rule._clockSkewMs;
-        const bool bIssuedOk  = verified.hasClaim( "iat" ) == false || ( verified.findNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._nowMs + rule._clockSkewMs );
+        const bool bExpiresOk = verified.findNumericDateMs( "exp", expiresAt ) && rule._now < expiresAt + rule._clockSkewMs;
+        const bool bIssuedOk  = verified.hasClaim( "iat" ) == false || ( verified.findNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._now + rule._clockSkewMs );
         const bool bClaimsOk  = bIssuerOk && bAudience && bExpiresOk && bIssuedOk;
         if ( bClaimsOk == false )
             return nullopt;
@@ -201,14 +201,14 @@ namespace sw
         return true;
     }
 
-    bool JWTVerified::findNumericDateMs( string_view claim, int64& outMs ) const
+    bool JWTVerified::findNumericDateMs( string_view claim, UnixMilliseconds& outTime ) const
     {
         // NumericDate 는 소수 초도 허용된다(RFC 7519 2절). 범위를 본 뒤 밀리초로 바꾸므로 곱셈이 넘치지 않는다.
         using Internal                  = JSONWebTokenInternal;
         const optional<float64> seconds = Internal::readBoundedNumber( _payload->getRoot().get( claim ), Internal::kMaxNumericDateSeconds );
         if ( seconds.has_value() == false )
             return false;
-        outMs = static_cast<int64>( *seconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        outTime = UnixMilliseconds{ static_cast<int64>( *seconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) };
         return true;
     }
 
