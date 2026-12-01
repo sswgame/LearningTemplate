@@ -45,7 +45,7 @@
 ## 4. 리플레이
 
 - 명령줄 재생(`-replay`) 중에 `ReplayBar` 를 열고, 재생 카메라에 포토 모드 조작 맵을 붙인다.
-- P9 결정성 남은 몫: 스트리밍 셀 · 데이터 레이어 오브젝트의 바디를 셀 파일 id 로 물리 상태에 짝짓는다(셀이 새 id 로 다시 지어 지금은 `PhysicsScene.SimulationStateUserDataUnmapped` 로 거절된다). Jolt 관절 구속 · `CharacterVirtual` 상태 · Box2D 월드 상태(API 가 없어 같은 차례로 다시 짓는 길을 정한다)를 키에 넣는다. DeterministicMathUtil 을 시뮬레이션 경로에 쓰고, 시뮬레이션이 벽시계 · 전역 난수를 읽지 못하게 형식으로 막는다. 서버 쪽 틱 인자를 세션 `finishServerTick` 으로 모은다.
+- P9 결정성 남은 몫: 스트리밍 셀 · 데이터 레이어 오브젝트의 바디를 셀 파일 id 로 물리 상태에 짝짓는다(셀이 새 id 로 다시 지어 지금은 `PhysicsScene.SimulationStateUserDataUnmapped` 로 거절된다). Jolt 관절 구속 · `CharacterVirtual` 상태 · Box2D 월드 상태(API 가 없어 같은 차례로 다시 짓는 길을 정한다)를 키에 넣는다. 시뮬레이션 폴더가 벽시계(`MonotonicClock` · `WallClock`)를 읽지 못하게 형식으로 막는다(지금 시뮬레이션 결과에 닿는 읽기는 없다). 물 · 보트(`WaterWaveMath` · `BoatComponent` · `NavMeshObstacleComponent`)의 초월 함수를 DeterministicMathUtil 로 바꾼다(asin 을 더한 뒤).
 - 테스트: Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원, Jolt 씬 단독 300 스텝(다른 차례 · 다른 오브젝트 id, 접촉 이벤트 포함)은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`, id 표는 `GameStateSnapshotTest.ReadReportsObjectIDMap`), shooter3d 녹화 → 재생 everyTick, D3D12 기록 → Vulkan · GL 재생 해시 같음, 자유 시점 유무 해시 같음. 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.
 
 ## 5. 컨테이너 · 문자열 최적화

@@ -5,6 +5,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -704,7 +705,7 @@ namespace sw
             for ( int32 direction = 0; direction < kSpotDirectionCount; ++direction )
             {
                 const float32 angle = MathUtil::kTwoPi * static_cast<float32>( direction ) / static_cast<float32>( kSpotDirectionCount );
-                const float3  spot{ feet._x + MathUtil::sin( angle ) * distance, feet._y, feet._z + MathUtil::cos( angle ) * distance };
+                const float3  spot{ feet._x + DeterministicMathUtil::sin( angle ) * distance, feet._y, feet._z + DeterministicMathUtil::cos( angle ) * distance };
                 if ( isSpotFree( spot ) )
                     return spot;
             }

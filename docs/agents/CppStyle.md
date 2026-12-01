@@ -136,7 +136,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 새로 짜기 전에 이 장치를 쓴다. 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
 
 - Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`.
-- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random `MathUtil::getRandom*`, deterministic `DeterministicRandom32` · `GameRandom`. Never `std::chrono` clocks · `rand`.
+- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`.
 - Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIOSubsystem`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
 - Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess`.
 - Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops.

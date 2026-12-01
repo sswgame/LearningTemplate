@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 
+#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -188,12 +189,12 @@ namespace sw
             _yaw += 2.0f * MathUtil::kPi;
 
         // 7) 옛 방향의 앞 · 옆 속도를 새 방향으로 다시 나눈다 — 돈 만큼 옆 성분이 생기고, 접지가 그것을 줄인다(미끄러짐).
-        const float32 oldSin   = MathUtil::sin( oldYaw );
-        const float32 oldCos   = MathUtil::cos( oldYaw );
+        const float32 oldSin   = DeterministicMathUtil::sin( oldYaw );
+        const float32 oldCos   = DeterministicMathUtil::cos( oldYaw );
         const float32 worldX   = oldSin * forwardSpeed + oldCos * lateralSpeed;
         const float32 worldZ   = oldCos * forwardSpeed - oldSin * lateralSpeed;
-        const float32 newSin   = MathUtil::sin( _yaw );
-        const float32 newCos   = MathUtil::cos( _yaw );
+        const float32 newSin   = DeterministicMathUtil::sin( _yaw );
+        const float32 newCos   = DeterministicMathUtil::cos( _yaw );
         float32       newAhead = worldX * newSin + worldZ * newCos;
         float32       newSide  = worldX * newCos - worldZ * newSin;
         if ( isAirborne() == false && _settings._grip._bEnabled )
@@ -274,7 +275,7 @@ namespace sw
 
     float3 KinematicVehicleMotor::computeForward() const
     {
-        return float3{ MathUtil::sin( _yaw ), 0.0f, MathUtil::cos( _yaw ) };
+        return float3{ DeterministicMathUtil::sin( _yaw ), 0.0f, DeterministicMathUtil::cos( _yaw ) };
     }
 
     float32 KinematicVehicleMotor::computeSlopeSin() const
@@ -289,12 +290,12 @@ namespace sw
 
     float32 KinematicVehicleMotor::getForwardSpeed() const
     {
-        return _velocity._x * MathUtil::sin( _yaw ) + _velocity._z * MathUtil::cos( _yaw );
+        return _velocity._x * DeterministicMathUtil::sin( _yaw ) + _velocity._z * DeterministicMathUtil::cos( _yaw );
     }
 
     float32 KinematicVehicleMotor::getLateralSpeed() const
     {
-        return _velocity._x * MathUtil::cos( _yaw ) - _velocity._z * MathUtil::sin( _yaw );
+        return _velocity._x * DeterministicMathUtil::cos( _yaw ) - _velocity._z * DeterministicMathUtil::sin( _yaw );
     }
 
     int32 KinematicVehicleMotor::getDriftTier() const
@@ -495,7 +496,7 @@ namespace sw
         _velocity                  = next._tangent * speed;
         const float32 horizontalSq = next._tangent._x * next._tangent._x + next._tangent._z * next._tangent._z;
         if ( horizontalSq > MathUtil::kEpsilon )
-            _yaw = MathUtil::atan2( next._tangent._x, next._tangent._z );
+            _yaw = DeterministicMathUtil::atan2( next._tangent._x, next._tangent._z );
         _bAirborne = SW_FALSE;
     }
 
