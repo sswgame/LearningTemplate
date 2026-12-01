@@ -48,7 +48,7 @@ namespace sw
     /**
      * @class IWaterSurfacePreview
      * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
-     * @details 메시 짓기는 도구의 일이라 개발 전용 폴더(`Engine/Environment/Water/Dev/WaterSurfaceBuilder`)가 정적 등록으로 하나 건다. 배포는 그 폴더를 짓지 않아 창구가 없고,
+     * @details 메시 짓기는 도구의 일이라 개발 전용 폴더(`EngineDev/Environment/Water/WaterSurfaceBuilder`)가 정적 등록으로 하나 건다. 배포는 그 폴더를 짓지 않아 창구가 없고,
      *          쿠킹이 구운 수면(`_bakedSurface`)만 읽는다(`ISplineRoadPreview` 와 같은 갈림).
      */
     class SW_API IWaterSurfacePreview

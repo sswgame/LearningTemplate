@@ -125,7 +125,7 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Developer/GameSettingsLaunchOverride.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Kits/Genre/RPG/ClassicJRPG/Dev/JRPGDevTools.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Network/Dev/FileserveClient.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/EngineDev/Network/FileserveClient.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Runtime/Developer/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Games/Playground/DevilComponent.cpp" ) == false );

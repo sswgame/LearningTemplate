@@ -4,7 +4,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Network/Dev/PlainHTTPClient.h"
+#include "EngineDev/Network/PlainHTTPClient.h"
 
 using namespace sw;
 

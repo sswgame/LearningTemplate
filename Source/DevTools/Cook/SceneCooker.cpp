@@ -36,7 +36,6 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/Dev/SceneCookTransform.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
@@ -48,6 +47,8 @@
 #include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/Component/PostProcessVolumeComponent.h"
 #include "Engine/Visual/LightShadowSettings.h"
+
+#include "EngineDev/Scene/SceneCookTransform.h"
 
 namespace sw
 {
