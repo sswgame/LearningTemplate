@@ -342,7 +342,8 @@ namespace sw
     class SW_API Component
     {
         friend class GameObject;
-        friend class GameObjectRegistry; ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납하고 버킷에서 뺀다
+        friend class GameObjectRegistry; ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
+        friend class ComponentPoolTable; ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
         friend class ComponentStableKey; ///< 고정 지역 id(`_localID`)를 굳히는 곳은 여기 하나다
 
     public:

@@ -1,6 +1,6 @@
 /**
  * @file GameObjectRegistry.cpp
- * @brief 씬 하나의 오브젝트 저장소입니다. 생성, 이름, id 테이블, 조회, 지연 파괴, 컴포넌트 풀, 플레이 수명을 맡습니다.
+ * @brief 씬 하나의 오브젝트 레지스트리와 컴포넌트 풀 표(`ComponentPoolTable`), 시작 대기열(`ComponentBeginPlayQueue`)입니다.
  */
 #include "pch.h"
 
@@ -8,6 +8,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/span.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringBuilder.h"
@@ -45,8 +46,7 @@ namespace sw
         , _pTickRegistry{ &tickScheduler.getTickRegistry() }
         , _pStructuralChangeBuffer{ &structuralChangeBuffer }
         , _poolGameObject{ 256, true }
-        , _mapComponentPool{}
-        , _listComponentPoolEntry{}
+        , _componentPoolTable{}
         , _listGameObject{}
         , _mapNameToObject{}
         , _mapNameSuffix{}
@@ -360,7 +360,7 @@ namespace sw
         const ScopedDeferredLog        deferredLog; // `visitGameObjects` 와 같은 까닭
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         const IterationScope           iterationScope{};
-        for ( const ComponentPoolEntry* pEntry : _listComponentPoolEntry )
+        for ( const ComponentPoolEntry* pEntry : _componentPoolTable.getEntries() )
         {
             if ( isTypeDerivedFrom( pEntry->_pType, pToType ) == false )
                 continue;
@@ -526,17 +526,7 @@ namespace sw
         {
             SW_ASSERT( IterationScope::isIterating() == false );
             UniqueLock<shared_mutex> lock{ _mutex };
-            vector<Component*>&      listBucket = pEntry->_listComponent;
-            const uint32             slot       = pComp->_poolEntrySlot;
-            SW_ASSERT( slot < listBucket.size() && listBucket[slot] == pComp );
-            Component* pBack      = listBucket.back();
-            listBucket[slot]      = pBack;
-            pBack->_poolEntrySlot = slot;
-            pComp->_poolEntrySlot = Component::kNotInPoolEntry;
-            listBucket.pop_back();
-            // 비면 타입 포인터를 놓는다(묘비). 모듈 언로드 뒤에 남은 버킷이 해제된 `TypeInfo` 를 가리키지 않는다.
-            if ( listBucket.empty() )
-                pEntry->_pType = nullptr;
+            _componentPoolTable.removeFromBucket( pComp );
         }
 
         // 컴포넌트 해체는 여기 하나다. 등록 해제, 파괴 콜백, 소유자 연결 해제, 소멸, 반납 순서로 진행한다.
@@ -705,12 +695,7 @@ namespace sw
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             _poolGameObject.clear();
-            for ( ComponentPoolEntry* pEntry : _listComponentPoolEntry )
-            {
-                // 오브젝트 소멸이 컴포넌트마다 `destroyComponentInstance` 를 지나 버킷을 비웠어야 한다. 남았으면 풀을 비우는 순간 매달린 포인터가 된다.
-                SW_ASSERT( pEntry->_listComponent.empty() && pEntry->_pType == nullptr );
-                pEntry->_pool.clear();
-            }
+            _componentPoolTable.clearPools();
         }
     }
 
@@ -910,26 +895,14 @@ namespace sw
 
     ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize )
     {
-        if ( pTypeInfo == nullptr || pTypeInfo->_fullyQualifiedName.empty() )
-            return nullptr;
-
         SW_ASSERT( IterationScope::isIterating() == false );
         UniqueLock<shared_mutex> lock{ _mutex };
-        auto                     iter = _mapComponentPool.find( pTypeInfo->_fullyQualifiedName );
-        if ( iter != _mapComponentPool.end() )
-            return iter->second.get();
-
-        unique_ptr<ComponentPoolEntry> pNewEntry          = make_unique<ComponentPoolEntry>( typeSize );
-        ComponentPoolEntry*            pRaw               = pNewEntry.get();
-        _mapComponentPool[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
-        _listComponentPoolEntry.push_back( pRaw );
-        return pRaw;
+        return _componentPoolTable.getOrCreate( pTypeInfo, typeSize );
     }
 
     void GameObjectRegistry::registerTypedComponent( Component* pComp )
     {
-        ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
-        if ( pEntry == nullptr )
+        if ( pComp->_pPoolEntry == nullptr )
         {
             // 항목이 없는 것은 타입 정보가 없어 힙에서 잡은 컴포넌트뿐이다. 타입이 있는데 항목이 없으면 순회에서 빠지므로 알린다.
             SW_ASSERT( pComp->_pTypeInfo == nullptr );
@@ -937,22 +910,74 @@ namespace sw
         }
         SW_ASSERT( IterationScope::isIterating() == false );
         UniqueLock<shared_mutex> lock{ _mutex };
-        SW_ASSERT( pComp->_poolEntrySlot == Component::kNotInPoolEntry );
+        _componentPoolTable.addToBucket( pComp );
+    }
+
+    uint32 GameObjectRegistry::getTypedComponentBucketCount() const
+    {
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        return _componentPoolTable.getTypedBucketCount();
+    }
+
+    ComponentPoolEntry* ComponentPoolTable::getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize )
+    {
+        if ( pTypeInfo == nullptr || pTypeInfo->_fullyQualifiedName.empty() )
+            return nullptr;
+        auto iter = _mapEntry.find( pTypeInfo->_fullyQualifiedName );
+        if ( iter != _mapEntry.end() )
+            return iter->second.get();
+
+        unique_ptr<ComponentPoolEntry> pNewEntry  = make_unique<ComponentPoolEntry>( typeSize );
+        ComponentPoolEntry*            pRaw       = pNewEntry.get();
+        _mapEntry[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
+        _listEntry.push_back( pRaw );
+        return pRaw;
+    }
+
+    void ComponentPoolTable::addToBucket( Component* pComp )
+    {
+        ComponentPoolEntry* pEntry = pComp->_pPoolEntry;
+        SW_ASSERT( pEntry != nullptr && pComp->_poolEntrySlot == Component::kNotInPoolEntry );
         if ( pEntry->_listComponent.empty() )
             pEntry->_pType = pComp->_pTypeInfo;
         pComp->_poolEntrySlot = static_cast<uint32>( pEntry->_listComponent.size() );
         pEntry->_listComponent.push_back( pComp );
     }
 
-    uint32 GameObjectRegistry::getTypedComponentBucketCount() const
+    void ComponentPoolTable::removeFromBucket( Component* pComp )
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        uint32                         count{ 0 };
-        for ( const ComponentPoolEntry* pEntry : _listComponentPoolEntry )
+        ComponentPoolEntry* pEntry     = pComp->_pPoolEntry;
+        vector<Component*>& listBucket = pEntry->_listComponent;
+        const uint32        slot       = pComp->_poolEntrySlot;
+        SW_ASSERT( slot < listBucket.size() && listBucket[slot] == pComp );
+        Component* pBack      = listBucket.back();
+        listBucket[slot]      = pBack;
+        pBack->_poolEntrySlot = slot;
+        pComp->_poolEntrySlot = Component::kNotInPoolEntry;
+        listBucket.pop_back();
+        // 비면 타입 포인터를 놓는다(묘비). 모듈 언로드 뒤에 남은 버킷이 해제된 `TypeInfo` 를 가리키지 않는다.
+        if ( listBucket.empty() )
+            pEntry->_pType = nullptr;
+    }
+
+    uint32 ComponentPoolTable::getTypedBucketCount() const
+    {
+        uint32 count{ 0 };
+        for ( const ComponentPoolEntry* pEntry : _listEntry )
         {
             if ( pEntry->_pType != nullptr )
                 ++count;
         }
         return count;
+    }
+
+    void ComponentPoolTable::clearPools()
+    {
+        for ( ComponentPoolEntry* pEntry : _listEntry )
+        {
+            // 오브젝트 소멸이 컴포넌트마다 `destroyComponentInstance` 를 지나 버킷을 비웠어야 한다. 남았으면 풀을 비우는 순간 매달린 포인터가 된다.
+            SW_ASSERT( pEntry->_listComponent.empty() && pEntry->_pType == nullptr );
+            pEntry->_pool.clear();
+        }
     }
 } // namespace sw
