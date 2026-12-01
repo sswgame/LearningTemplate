@@ -181,7 +181,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedDuringReadyNotificationIsS
     killer->_pReadyCount                                    = &readyCount;
     victim->_pReadyCount                                    = &readyCount;
     const int32 clientIndex                                 = rig._clients.connect( rig._server._port, { killer.get(), victim.get() } );
-    test::updateAll( { &rig._server }, rig._clients, 0 );
+    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_EXPECT_TRUE( rig._clients.getClient( clientIndex ).isReady() );
     SW_EXPECT_EQUAL( readyCount, 1 ); // 파괴한 쪽만 — 파괴된 키트는 부르지 않는다
@@ -205,7 +205,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, ResponsesFindTheirOwnDelegateOverLoopb
 {
     test::OnlineTestFixture rig;
     const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
-    test::updateAll( { &rig._server }, rig._clients, 0 );
+    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
     SW_REQUIRE_TRUE( rig._clients.getClient( clientIndex ).isReady() );
 
     CallTableClient tableClient;
@@ -219,7 +219,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, ResponsesFindTheirOwnDelegateOverLoopb
     (void)tableClient.send( test::TestLoginLogic::kLoginMethod, badBody, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &badRecorder ) );
     (void)tableClient.send( test::TestLoginLogic::kLoginMethod, goodBody, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &goodRecorder ) );
     SW_EXPECT_EQUAL( tableClient._callTable.getCount(), size_t( 2 ) );
-    test::updateAll( { &rig._server }, rig._clients, 0 );
+    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_REQUIRE_EQUAL( badRecorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( badRecorder._listErrorCode[0], OnlineError::kInvalidRequest );
@@ -254,7 +254,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, CancelledRequestsDropTheirAnswersWitho
 {
     test::OnlineTestFixture rig;
     const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
-    test::updateAll( { &rig._server }, rig._clients, 0 );
+    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
     SW_REQUIRE_TRUE( rig._clients.getClient( clientIndex ).isReady() );
 
     unique_ptr<CallTableClient> tableClient = make_unique<CallTableClient>();
@@ -265,7 +265,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, CancelledRequestsDropTheirAnswersWitho
     (void)tableClient->send( test::TestLoginLogic::kLoginMethod, body, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
     rig._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
     tableClient.reset();
-    test::updateAll( { &rig._server }, rig._clients, 0 );
+    test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_EXPECT_EQUAL( recorder._listErrorCode.size(), size_t( 0 ) );
     StreamConnectionHandle connection;

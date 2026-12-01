@@ -502,11 +502,11 @@ SW_TEST_CASE( PushKitAssemblyTest, KitOptionsSelectTheProviders )
         resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_listKit": [ { "_name": "liveops", "_settings": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoffMs": 1000, "_pushAccountBurst": 6, "_pushMaxTrackedAccountCount": 100000, "_pushAccountRefillIntervalMs": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } ] })", providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );
     };
-    const int64 nowMs = WallClock::nowUnixMilliseconds().count();
+    const UnixMilliseconds now = WallClock::nowUnixMilliseconds();
 
     {
         test::OnlineRuntimeFixture noTrust;
-        const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), nowMs );
+        const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), now );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
@@ -518,7 +518,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitOptionsSelectTheProviders )
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( R"(, "_pushTrustFile": "%#")", apns.getTrustFile() );
     {
-        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( string( textBuilder.view() ) ), nowMs );
+        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( string( textBuilder.view() ) ), now );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
     SW_EXPECT_TRUE( rig._runtime.getKitScope().find<IOfflinePushSender>() != nullptr );

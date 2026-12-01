@@ -17,9 +17,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kNowMs     = 1700000000000ll;
-    constexpr AccountID kAccountID = 42;
-    constexpr uint64    kSessionID = 7;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kAccountID = 42;
+    constexpr uint64           kSessionID = 7;
 
     /** @brief 몸을 만듭니다. */
     struct AccountClientTestUtil
@@ -61,7 +61,7 @@ namespace
         static vector<uint8> makeTicketBody()
         {
             AccountTicketReply reply;
-            reply._ticket._expiresAt = UnixMilliseconds{ kNowMs + 1000 };
+            reply._ticket._expiresAt = kNow + 1000;
             BitWriter writer;
             SW_EXPECT_TRUE( AccountProtocol::MessageTypes::write( writer, reply ) );
             return toBytes( writer );
@@ -176,7 +176,7 @@ namespace
 
         OnlineServiceClient& getClient() { return _rig._clients.getClient( _clientIndex ); }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, kNowMs ); }
+        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
         vector<AccountClientReply> takeAll()
         {
@@ -282,7 +282,7 @@ SW_TEST_CASE( AccountClientTest, TicketAndLinkRepliesFillTheirProperties )
     AccountClientFixture rig;
     rig._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeTicketBody() );
     (void)rig._account.issueGameTicket( "game" );
-    SW_EXPECT_EQUAL( kNowMs + 1000, rig.take()._ticket._expiresAt.count() );
+    SW_EXPECT_TRUE( rig.take()._ticket._expiresAt == kNow + 1000 );
 
     rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
     (void)rig._account.listLinks();

@@ -14,8 +14,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kNowMs     = 1700000000000ll;
-    constexpr AccountID kAccountID = 9;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kAccountID = 9;
 
     /** @brief 로그인에만 답하는 가짜 계정 서버입니다. `_result` 로 답한다. */
     class FakeGMAccountService final : public IOnlineServerService
@@ -82,7 +82,7 @@ namespace
 
         OnlineServiceClient& getClient() { return _rig._clients.getClient( _clientIndex ); }
 
-        void poll() { test::updateAll( { &_rig._server }, _rig._clients, kNowMs ); }
+        void poll() { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
         /** @brief Ready 알림을 흉내 내고 왕복을 돌린 뒤 응답을 꺼냅니다. */
         void readyAndSettle()

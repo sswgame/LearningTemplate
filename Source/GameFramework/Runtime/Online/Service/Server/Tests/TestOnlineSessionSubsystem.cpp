@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64 kNowMs = 1700000000000ll;
+    constexpr test::OnlineTestClock kClock{ UnixMilliseconds{ 1700000000000ll } };
 
     /** @brief 등록을 보는 가짜 키트 클라이언트입니다. 테스트 로그인과 같은 프로토콜 항목을 쓴다. */
     class SessionTestClient final : public OnlineClientService
@@ -96,8 +96,8 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectsAndDisconnects )
     }
     for ( int32 round = 0; round < 8; ++round )
     {
-        _session.updateAt( MonotonicMilliseconds{ kNowMs } );
-        rig._server.update( kNowMs );
+        _session.updateAt( kClock._clientTime );
+        rig._server.update( kClock._serverTime );
     }
     SW_EXPECT_TRUE( _session.isReady() );
 
@@ -121,8 +121,8 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnectio
     SW_REQUIRE_TRUE( _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( rig._server._port ) ).has_value() );
     for ( int32 round = 0; round < 8; ++round )
     {
-        _session.updateAt( MonotonicMilliseconds{ kNowMs } );
-        rig._server.update( kNowMs );
+        _session.updateAt( kClock._clientTime );
+        rig._server.update( kClock._serverTime );
     }
     SW_REQUIRE_TRUE( _session.isReady() );
 

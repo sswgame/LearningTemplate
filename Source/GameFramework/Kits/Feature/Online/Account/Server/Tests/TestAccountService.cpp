@@ -24,8 +24,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64       kNowMs    = 1700000000000ll;
-    constexpr const utf8* kPassword = "password123";
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr const utf8*      kPassword = "password123";
 
     /** @brief 결정적인 가짜 암호입니다. 바인딩을 보려는 테스트라 비용 없는 해시면 된다. */
     class FakeBindingCrypto final : public ILoginCrypto
@@ -207,10 +207,10 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 4 );
+                test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
                 (void)_loginLogic.waitForPasswordHashes( kHashWait );
             }
-            test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 4 );
+            test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
         }
 
         vector<AccountClientReply> takeAll( int32 index )
@@ -512,11 +512,11 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     // 서버가 로그인을 받아 로그인 로직에 넘길 때까지만 돌리고(해시 · 저장소 완료 전), 그 연결을 끊는다.
     for ( int32 round = 0; round < 16 && rig._loginLogic.getPendingCount() == 0; ++round )
     {
-        test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, kNowMs, 1 );
+        test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, test::OnlineTestClock{ kNow }, 1 );
     }
     const bool bPending = rig._loginLogic.getPendingCount() > 0;
     rig._pRig->_clients.drop( second );
-    test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, kNowMs, 2 ); // 서버가 끊김을 본다(해시는 아직 붙잡혀 있다)
+    test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, test::OnlineTestClock{ kNow }, 2 ); // 서버가 끊김을 본다(해시는 아직 붙잡혀 있다)
     rig._hasher._bHeld.store( false, std::memory_order_release );
     SW_REQUIRE_TRUE( bPending );
     rig.poll();
@@ -587,7 +587,7 @@ SW_TEST_CASE( AccountServiceTest, AdministrativeRevokeCarriesTheReasonCode )
     const AccountID         accountID = rig.signIn( client, "alice_01" );
     const LoginSessionToken token     = rig.getAccount( client ).getToken();
 
-    rig._accountService.getSessionControl().revokeAccountSessions( accountID, "gm.kick", UnixMilliseconds{ kNowMs } );
+    rig._accountService.getSessionControl().revokeAccountSessions( accountID, "gm.kick", kNow );
     const vector<AccountClientEvent> listEvent = rig.takeEvents( client );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_EQUAL( string( "gm.kick" ), listEvent[0]._reasonCode );
@@ -611,7 +611,7 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     test::OnlineTestServer   other( world._network, &world._database, &world._cacheDatabase, &world._hub, 2 );
     other.start();
     const auto pollBoth = [&]()
-    { test::updateAll( { &world._server, &other }, world._clients, kNowMs, 12 ); };
+    { test::updateAll( { &world._server, &other }, world._clients, test::OnlineTestClock{ kNow }, 12 ); };
     pollBoth();
 
     AccountRevoked notification;
@@ -740,7 +740,7 @@ SW_TEST_CASE( AccountServiceTest, GameTicketNeedsASession )
     (void)rig.getAccount( client ).issueGameTicket( "game-1" );
     const AccountClientReply reply = rig.take( client );
     SW_EXPECT_TRUE( reply._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( reply._ticket._expiresAt.count() > kNowMs );
+    SW_EXPECT_TRUE( reply._ticket._expiresAt > kNow );
 }
 
 /** @brief [AccountServiceTest] 다시 시도할 결과는 멱등 응답으로 기억하지 않는다 — 저장소 오류(공통 범주) 뒤 같은 키의 재시도가 서비스에 닿아 로그인된다. 업무 결과의 판정은 `AccountProtocol::isRetryable` 이다 */
