@@ -19,7 +19,8 @@
     "Judgement": "Result(판정의 결과 — 금지어 Verdict 와 같은 자리)",
     "Tally": "Stats · Count(형식은 이미 …Stats 다)",
     "Dirtied": "Dirty — markDirty(언리얼 MarkRenderStateDirty)",
-    "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)"
+    "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
+    "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms"
   },
   "_keepTerms": [
     "WorkGroup",
@@ -43,7 +44,9 @@
     "ShutdownNotice",
     "RequiredNameFields",
     "required-name-fields",
-    "ThirdPartyNotices"
+    "ThirdPartyNotices",
+    "_nextEphemeralPort",
+    "kFirstEphemeralPort"
   ],
   "_predicateWords": [
     "is",
