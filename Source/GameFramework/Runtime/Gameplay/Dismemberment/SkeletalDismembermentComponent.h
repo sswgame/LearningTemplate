@@ -10,6 +10,8 @@
  *          4. 같은 오브젝트 외형(`CharacterAppearanceComponent`)의 표면 상태(머티리얼로 올라가는 그 한 벌)의 그 영역에서 `_severedSurfaceChannel` 을 1 로 설정한다.
  *             절단이 따로 표면 상태를 갖지 않는다(예전에는 아무 머티리얼에도 올라가지 않는 사본에 피를 적었다). 외형의 영역은 몸의 피팅 표 순서이므로
  *             `_regionTablePath` 와 같은 표여야 하고, 외형에 표면 상태가 없거나 영역 수가 다르면 오류로 알린다(데이터를 채운다 — 폴백 없음).
+ *          조각은 `Debris` 층이라 움직이는 바디 · 래그돌과 부딪혀 시뮬레이션을 바꾼다. 그래서 상태(`serializeState`)에 셰이프와 자른 순간의 포즈를 싣고, 복원이 그 자리에서
+ *          같은 차례로 다시 세운다(`appendDerivedObjects` — 리플레이 키의 물리 상태가 그 바디를 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -28,6 +30,8 @@
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -50,12 +54,29 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        static constexpr FormatDesc kStateFormat{ "SDMP" };
+
+        /** @brief 떨어뜨린 조각 하나입니다. 상태 복원이 같은 바디로 다시 세울 값(셰이프 · 자른 순간의 포즈)을 함께 듭니다. */
+        struct SeveredPiece
+        {
+            GameObjectHandle _object{};        ///< 세운 조각 오브젝트(세우지 못했으면 무효 — 차례는 그대로 둔다)
+            hashed_string    _region{};        ///< 잘린 영역
+            float3           _center{};        ///< 자른 순간의 무게중심(월드). 바디가 처음 서는 자리다
+            vector<float3>   _listHullPoint{}; ///< 볼록 껍질 점(무게중심 기준)
+            vector<float4x4> _listPalette{};   ///< 자른 순간의 스킨 팔레트. 되돌린 뒤 조각 메시를 같은 포즈로 다시 만든다
+            float4x4         _unitWorld{};     ///< 자른 순간의 유닛 월드 행렬
+        };
 
         SkeletalDismembermentComponent();
         ~SkeletalDismembermentComponent() override = default;
 
+        /** @brief `ComponentStateCodec` 계약입니다. 조각의 셰이프 · 포즈를 쓰고, 읽으면 조각을 그 자리에서 같은 차례로 다시 세웁니다(메시는 몸 메시가 선 뒤). */
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 조각 오브젝트를 자른 차례대로 더합니다(`Component::appendDerivedObjects`). */
+        void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const override;
+
         void onBeginPlay() override;
-        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자릅니다(조각은 다시 떨어뜨리지 않는다). 그 뒤로는 할 일이 없습니다. */
+        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 그 뒤로는 할 일이 없습니다. */
         void onTick( TickContext& context ) override;
         /** @brief 떨어뜨린 조각을 지웁니다. 조각은 몸(시체)과 함께 사라진다 — 적을 걷는 게임(웨이브)에서 조각이 쌓이지 않는다(언리얼 고어 조각의 수명을 시체에 묶는 자리). */
         void onEndPlay() override;
@@ -81,8 +102,8 @@ namespace sw
         hashed_string findRegionOfBone( const hashed_string& bone ) const;
         /** @brief 잘린 영역들입니다. */
         const vector<hashed_string>& getSeveredRegions() const { return _listSeveredRegion; }
-        /** @brief 띄운 조각 오브젝트들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
-        const vector<GameObjectHandle>& getPieces() const { return _listPiece; }
+        /** @brief 띄운 조각들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
+        const vector<SeveredPiece>& getPieces() const { return _listPiece; }
         /** @brief 피를 올리는 표면 상태 — 같은 오브젝트 외형의 것입니다. 외형이 없거나 표면 상태가 꺼져 있으면 nullptr 입니다. */
         const CharacterSurfaceState* findSurfaceState() const;
         /** @brief 잘린 영역에 올리는 표면 채널 이름입니다. */
@@ -93,13 +114,15 @@ namespace sw
     private:
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
         void handleFatalHit( const HitInfo& hit );
+        /** @brief 조각 @p inoutPiece 의 오브젝트(강체 · 메시)를 세우고 `_object` 에 적습니다. @p mesh 가 없으면 메시는 몸 메시가 선 뒤 `severCurrentMesh` 가 채운다. */
+        void spawnPiece( SeveredPiece& inoutPiece, shared_ptr<Mesh> mesh, const float3& impulse );
         /**
          * @brief 유닛이 그릴 메시를 다시 정했습니다(의상 · 외형 조립) — 이미 자른(되돌린 것도) 영역을 새 메시에서도 자릅니다. 조각은 다시 띄우지 않습니다.
          * @details 자르기 전의 몸 메시(`_pIntactMesh`)도 새 메시가 된다 — 풀 반환이 옛 외형을 되돌려 걸지 않는다.
          */
         void handleSkinnedMeshResolved( const SkeletalMeshComponent& unit );
         void loadRegionTable();
-        /** @brief 유닛이 지금 그리는 메시에서 잘린 영역을 모두 자릅니다. 이미 이 컴포넌트가 건 메시거나 스킨 메시가 없으면 그대로입니다. */
+        /** @brief 유닛이 지금 그리는 메시에서 잘린 영역을 모두 자르고, 메시가 없는 조각(되돌린 것)에 그 영역의 조각 메시를 겁니다. 이미 이 컴포넌트가 건 메시거나 스킨 메시가 없으면 그대로입니다. */
         void severCurrentMesh( SkeletalMeshComponent& unit );
         /** @brief 자른 영역의 래그돌 바디를 끄고 표면 상태에 피를 올립니다. */
         void applySeveredRegion( uint32 regionIndex );
@@ -126,11 +149,11 @@ namespace sw
         vector<hashed_string> _listSeveredRegion;
 
         SharedAssetRef<FitTables> _pRegionTable; ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
-        SW_TRANSIENT vector<GameObjectHandle> _listPiece;
-        Subscription                          _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
-        Subscription                          _meshSubscription;     ///< 유닛 메시 사건 구독(`handleSkinnedMeshResolved`)
-        SW_TRANSIENT shared_ptr<Mesh> _pIntactMesh;                  ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
-        SW_TRANSIENT shared_ptr<Mesh> _pSeveredMesh;                 ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
+        SW_CODEC_STATE vector<SeveredPiece> _listPiece;
+        Subscription                        _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
+        Subscription                        _meshSubscription;     ///< 유닛 메시 사건 구독(`handleSkinnedMeshResolved`)
+        SW_TRANSIENT shared_ptr<Mesh> _pIntactMesh;                ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
+        SW_TRANSIENT shared_ptr<Mesh> _pSeveredMesh;               ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
         SW_TRANSIENT bool             _bTableLoaded;
         SW_TRANSIENT bool             _bRestorePending; ///< 되돌린 영역의 바디 · 피를 아직 적용하지 않았다
     };

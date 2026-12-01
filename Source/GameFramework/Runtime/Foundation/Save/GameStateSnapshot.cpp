@@ -9,7 +9,9 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Content/AssetRegistry.h"
+#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Reflection/PropertyMetadata.h"
@@ -132,10 +134,19 @@ namespace sw
             }
         };
 
+        /** @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::appendDerivedObjects`). id 는 둘 다 찍은 실행의 것입니다. */
+        struct DerivedObjectID
+        {
+            uint64 _objectID{ 0 };
+            uint64 _spawnerID{ 0 }; ///< 세운 주인 오브젝트
+            uint32 _ordinal{ 0 };   ///< 주인의 파생 목록 안 차례
+        };
+
         /** @brief 봉투 넷째 섹션(씬 몫)을 푼 것입니다. */
         struct ScenePart
         {
-            vector<Scene::SavedFileID>         _listFileID; ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
+            vector<Scene::SavedFileID>         _listFileID;  ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
+            vector<DerivedObjectID>            _listDerived; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
             SceneStreamingSubsystem::SaveState _streaming;
             SceneDataLayerSubsystem::SaveState _dataLayers;
             SceneSubLevelSubsystem::SaveState  _subLevels;
@@ -144,6 +155,14 @@ namespace sw
 
         struct ScenePartInternal
         {
+            /** @brief @p spawner 의 컴포넌트가 세운 파생 오브젝트를 컴포넌트 차례 · 세운 차례로 모읍니다. 이 차례가 정체의 번호입니다. */
+            static void collectDerived( const GameObject& spawner, vector<GameObjectHandle>& outListObject )
+            {
+                outListObject.clear();
+                spawner.forEachComponent( [&outListObject]( const Component* pComponent )
+                { pComponent->appendDerivedObjects( outListObject ); } );
+            }
+
             /**
              * @brief 씬 몫을 씁니다. 살아 있는 오브젝트의 파일 id 와 스트리밍 셀 · 레이어 · 하위 레벨 상태입니다. 씬이 없으면 빈 바이트입니다.
              * @details 파일 id 표는 셀 · 레이어 상태를 뜬 뒤에 모은다. 뜨기(`Scene::captureCellNodes`)가 id 없는 셀 오브젝트에 파일 id 를 주므로 먼저 모으면 그 오브젝트가 빠진다.
@@ -172,6 +191,23 @@ namespace sw
                 // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 순회 차례 대신 id 차례로 적는다.
                 VectorUtil::sort( listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
+                // 파생 오브젝트는 씬 섹션에 없다. 주인과 차례를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
+                vector<DerivedObjectID>  listDerived;
+                vector<GameObjectHandle> listHandle;
+                pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [pManager, &listDerived, &listHandle]( const GameObject* pSpawner )
+                {
+                    if ( pSpawner->isTransient() )
+                        return; // 주인도 파생이면 복원이 주인을 찾지 못한다
+                    collectDerived( *pSpawner, listHandle );
+                    for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( listHandle.size() ); ++ordinal )
+                    {
+                        const GameObject* const pDerived = pManager->resolveGameObject( listHandle[ordinal] );
+                        if ( pDerived != nullptr && pDerived->isPendingDestroy() == false )
+                            listDerived.push_back( DerivedObjectID{ pDerived->getObjectID(), pSpawner->getObjectID(), ordinal } );
+                    }
+                } );
+                VectorUtil::sort( listDerived, []( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
+                { return lhs._objectID < rhs._objectID; } );
 
                 Archive arch;
                 arch << static_cast<uint32>( listFileID.size() );
@@ -184,6 +220,11 @@ namespace sw
                 arch.writeSection( bytesStreaming.data(), static_cast<uint32>( bytesStreaming.size() ) );
                 arch.writeSection( bytesDataLayers.data(), static_cast<uint32>( bytesDataLayers.size() ) );
                 arch.writeSection( bytesSubLevels.data(), static_cast<uint32>( bytesSubLevels.size() ) );
+                arch << static_cast<uint32>( listDerived.size() );
+                for ( const DerivedObjectID& entry : listDerived )
+                {
+                    arch << entry._objectID << entry._spawnerID << entry._ordinal;
+                }
                 outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
             }
 
@@ -205,6 +246,16 @@ namespace sw
                 vector<uint8> bytesDataLayers;
                 vector<uint8> bytesSubLevels;
                 if ( arch.readSection( bytesStreaming ) == false || arch.readSection( bytesDataLayers ) == false || arch.readSection( bytesSubLevels ) == false || arch.isError() )
+                    return false;
+                const uint32 derivedCount = arch.readCount( sizeof( uint64 ) * 2 + sizeof( uint32 ) );
+                if ( arch.isError() )
+                    return false;
+                outPart._listDerived.resize( derivedCount );
+                for ( DerivedObjectID& entry : outPart._listDerived )
+                {
+                    arch >> entry._objectID >> entry._spawnerID >> entry._ordinal;
+                }
+                if ( arch.isError() )
                     return false;
                 return SceneStreamingSubsystem::readSaveState( bytesStreaming.data(), bytesStreaming.size(), outPart._streaming ) &&
                        SceneDataLayerSubsystem::readSaveState( bytesDataLayers.data(), bytesDataLayers.size(), outPart._dataLayers ) &&
@@ -251,6 +302,26 @@ namespace sw
                     const uint64 liveObjectID = scene.findObjectIDByFileID( entry._fileID );
                     if ( liveObjectID != 0 )
                         inoutMapObjectID.emplace( entry._objectID, liveObjectID );
+                }
+            }
+
+            /**
+             * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 (주인, 차례)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
+             * @details 주인이 그 자리에서 다시 세우지 않은 파생은 짝이 없다. 그 바디가 리플레이 키의 물리 상태에 있으면 물리 복원이 까닭을 남기고 거절한다.
+             */
+            static void mapDerived( GameObjectManager& manager, const vector<DerivedObjectID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
+            {
+                vector<GameObjectHandle> listHandle;
+                for ( const DerivedObjectID& entry : listDerived )
+                {
+                    const auto        spawnerIt = inoutMapObjectID.find( entry._spawnerID );
+                    const GameObject* pSpawner  = spawnerIt != inoutMapObjectID.end() ? manager.findGameObjectByID( spawnerIt->second ) : nullptr;
+                    if ( pSpawner == nullptr )
+                        continue;
+                    collectDerived( *pSpawner, listHandle );
+                    const GameObject* const pDerived = entry._ordinal < listHandle.size() ? manager.resolveGameObject( listHandle[entry._ordinal] ) : nullptr;
+                    if ( pDerived != nullptr )
+                        inoutMapObjectID.emplace( entry._objectID, pDerived->getObjectID() );
                 }
             }
         };
@@ -499,7 +570,10 @@ namespace sw
         }
         // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
         if ( pPartScene != nullptr )
+        {
             ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
+            ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );
+        }
         if ( pOutMapObjectID != nullptr )
             *pOutMapObjectID = std::move( mapObjectID );
         return {}; // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
