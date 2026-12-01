@@ -101,7 +101,7 @@ namespace sw
         }
         // 오래된 기억은 잊는다.
         VectorUtil::removeIf( _listTarget, [this]( const AIPerceivedTarget& target )
-        { return target._age > _settings._memoryDuration; } );
+        { return target._age > static_cast<float32>( _settings._memoryDurationSeconds.toSeconds() ); } );
     }
 
     const AIPerceivedTarget* AIPerception::findTarget( uint64 id ) const

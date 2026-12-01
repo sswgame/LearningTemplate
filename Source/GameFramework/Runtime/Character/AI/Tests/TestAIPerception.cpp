@@ -248,7 +248,7 @@ SW_TEST_CASE( AIPerceptionTest, SoundIsHeardNotSeen )
 SW_TEST_CASE( AIPerceptionTest, MemorySurvivesRestore )
 {
     AIPerceptionSettings settings;
-    settings._memoryDuration = 2.0f;
+    settings._memoryDurationSeconds = Duration::fromSeconds( 2 );
     AIPerception perception;
     perception.setSettings( settings );
     const float3 eye{ 0.0f, 1.6f, 0.0f };

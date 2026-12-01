@@ -87,9 +87,9 @@ namespace sw
     {
         _settings = settings;
         AIPerceptionSettings perception;
-        perception._sightRange     = settings._sightRange;
-        perception._loseSightRange = settings._sightRange + AsymmetricHorrorBotInternal::kLoseSightMargin;
-        perception._memoryDuration = static_cast<float32>( settings._memorySeconds.toSeconds() );
+        perception._sightRange            = settings._sightRange;
+        perception._loseSightRange        = settings._sightRange + AsymmetricHorrorBotInternal::kLoseSightMargin;
+        perception._memoryDurationSeconds = settings._memorySeconds;
         _perception.setSettings( perception );
         _perception.clearAll();
     }

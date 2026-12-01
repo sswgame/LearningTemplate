@@ -68,10 +68,10 @@ namespace sw
         }
 
         AIPerceptionSettings sense;
-        sense._sightRange     = _sightRange;
-        sense._loseSightRange = _loseSightRange;
-        sense._sightHalfAngle = _sightHalfAngle.radians();
-        sense._memoryDuration = static_cast<float32>( _memoryDurationSeconds.toSeconds() );
+        sense._sightRange            = _sightRange;
+        sense._loseSightRange        = _loseSightRange;
+        sense._sightHalfAngle        = _sightHalfAngle.radians();
+        sense._memoryDurationSeconds = _memoryDurationSeconds;
         _perception.setSettings( sense );
         _perception.clearAll();
 

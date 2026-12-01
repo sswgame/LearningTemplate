@@ -110,7 +110,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
     SW_EXPECT_EQUAL( 4, dish._heartQuarters );
     SW_EXPECT_EQUAL( 0, dish._effectTier );
     SW_EXPECT_TRUE( dish._effect.empty() );
-    SW_EXPECT_NEAR( 0.0f, dish._duration, kCookTolerance );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( dish._durationSeconds.toSeconds() ), kCookTolerance );
 
     const sw::vector<sw::hashed_string> arrOrder[] = {
         {kMelon, kApple},
@@ -122,7 +122,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
         SW_EXPECT_EQUAL( kChilly, dish._effect );
         SW_EXPECT_EQUAL( 1, dish._effectTier );
         SW_EXPECT_EQUAL( 6, dish._heartQuarters );
-        SW_EXPECT_NEAR( 110.0f, dish._duration, kCookTolerance ); // 50 + 30 × 2
+        SW_EXPECT_NEAR( 110.0f, static_cast<float32>( dish._durationSeconds.toSeconds() ), kCookTolerance ); // 50 + 30 × 2
         SW_EXPECT_TRUE( dish._bDubious == SW_FALSE );
     }
 }
@@ -140,10 +140,10 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 2, dish._effectTier );
     SW_EXPECT_NEAR( 2.0f, dish._potency, kCookTolerance );
-    SW_EXPECT_NEAR( 160.0f, dish._duration, kCookTolerance );
+    SW_EXPECT_NEAR( 160.0f, static_cast<float32>( dish._durationSeconds.toSeconds() ), kCookTolerance );
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 3, dish._effectTier );
-    SW_EXPECT_NEAR( 200.0f, dish._duration, kCookTolerance ); // 240 은 상한 200 에서 잘린다
+    SW_EXPECT_NEAR( 200.0f, static_cast<float32>( dish._durationSeconds.toSeconds() ), kCookTolerance ); // 240 은 상한 200 에서 잘린다
 }
 
 /**

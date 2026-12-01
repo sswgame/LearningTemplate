@@ -64,7 +64,7 @@ namespace sw
             return AdventureCookResult::TooManyIngredients;
         int32         heartQuarters = 0;
         float32       potency       = 0.0f;
-        float32       duration      = 0.0f;
+        Duration      duration{};
         hashed_string effect{};
         bool          bMixed = false;
         for ( const hashed_string& ingredientID : listIngredient )
@@ -86,7 +86,7 @@ namespace sw
             else if ( ( effect == pIngredient->_effect ) == false )
                 bMixed = true;
             potency += pIngredient->_potency;
-            duration += static_cast<float32>( pIngredient->_durationSeconds.toSeconds() );
+            duration += pIngredient->_durationSeconds;
         }
         if ( bMixed )
         {
@@ -103,7 +103,7 @@ namespace sw
         const AdventureCookEffectDef* pEffect = _effectCatalog.find( effect );
         outDish._effect                       = effect;
         outDish._potency                      = potency;
-        outDish._duration                     = duration + static_cast<float32>( _rules._durationPerIngredientSeconds.toSeconds() ) * static_cast<float32>( listIngredient.size() );
+        outDish._durationSeconds              = duration + _rules._durationPerIngredientSeconds * static_cast<int64>( listIngredient.size() );
         outDish._effectTier                   = 1;
         if ( pEffect != nullptr )
         {
@@ -111,7 +111,7 @@ namespace sw
                 outDish._effectTier = 3;
             else if ( potency >= pEffect->_tier2Potency )
                 outDish._effectTier = 2;
-            outDish._duration = MathUtil::min( outDish._duration, static_cast<float32>( pEffect->_maxDurationSeconds.toSeconds() ) );
+            outDish._durationSeconds = outDish._durationSeconds < pEffect->_maxDurationSeconds ? outDish._durationSeconds : pEffect->_maxDurationSeconds;
         }
         return AdventureCookResult::Ok;
     }
