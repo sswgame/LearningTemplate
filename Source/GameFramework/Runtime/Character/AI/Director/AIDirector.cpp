@@ -186,7 +186,7 @@ namespace sw
         const optional<int32> phaseIndex = _pProfile != nullptr ? _pProfile->findPhaseIndex( phaseID ) : optional<int32>{};
         if ( phaseIndex.has_value() == false )
             return false;
-        enterPhase( *phaseIndex, -1 );
+        enterPhase( *phaseIndex, constant::invalid_index::kInt32 );
         return true;
     }
 

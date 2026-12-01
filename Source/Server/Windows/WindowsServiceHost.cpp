@@ -76,10 +76,10 @@ namespace sw
         };
     } // namespace
 
-    int32 WindowsServiceHost::runIfRequested( int32 argc, utf8* pArgv[] )
+    optional<int32> WindowsServiceHost::runIfRequested( int32 argc, utf8* pArgv[] )
     {
         if ( CommandLine::isFlagGivenBeforeParse( argc, pArgv, CommandLineArgument::SERVICE ) == false )
-            return -1;
+            return nullopt;
         WindowsServiceHostInternal::enterExecutableDirectory();
         WindowsServiceHostInternal::s_argc   = argc;
         WindowsServiceHostInternal::s_ppArgv = pArgv;

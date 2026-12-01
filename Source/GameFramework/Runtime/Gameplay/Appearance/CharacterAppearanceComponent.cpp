@@ -1052,7 +1052,7 @@ namespace sw
             return static_cast<int32>( partIndex );
         }
         SW_LOG_WARNING_ID( "CharacterAppearance.AppearanceNoBodyPart", "Appearance '%#' has no body part (a Skinned part without an owner)", _presetID.c_str() );
-        return -1;
+        return constant::invalid_index::kInt32;
     }
 
     const AppearanceDatabase* CharacterAppearanceComponent::findDatabase() const

@@ -769,7 +769,7 @@ namespace sw::editor
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::TextUnformatted( def._pName );
         MeshModifiersPanelInternal::drawItemTooltip( def._pTooltip );
-        drawCurveField( session, modifier, paramIndex, -1, modifier.getParamValue( paramIndex )._curve );
+        drawCurveField( session, modifier, paramIndex, constant::invalid_index::kInt32, modifier.getParamValue( paramIndex )._curve );
     }
 
     void MeshModifiersPanel::drawCurveField( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve )

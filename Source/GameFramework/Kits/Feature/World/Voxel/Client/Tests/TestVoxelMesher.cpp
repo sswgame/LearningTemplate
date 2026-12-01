@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/set.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -114,7 +115,7 @@ namespace
                 if ( static_cast<float32>( offset._x ) == normal._x && static_cast<float32>( offset._y ) == normal._y && static_cast<float32>( offset._z ) == normal._z )
                     return face;
             }
-            return -1;
+            return constant::invalid_index::kInt32;
         }
 
         /**

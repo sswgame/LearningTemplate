@@ -114,8 +114,8 @@ namespace sw::editor
         [[nodiscard]] bool addSetMember( int32 entry, AbilityEntryKind memberKind, string_view id );
         /** @brief 종류의 새 항목(겹치지 않는 id)을 끝에 더하고 그 항목 번호를 돌려줍니다. 실패하면 이유를 돌려줍니다(문서 오류는 `getDocument().getError()`). */
         [[nodiscard]] expected<int32> addEntry( AbilityEntryKind kind );
-        /** @brief 항목을 복제합니다(`<id>_copy`). 새 항목 번호입니다. */
-        int32 duplicateEntry( int32 entry );
+        /** @brief 항목을 복제합니다(`<id>_copy`). 새 항목 번호이고, 번호가 틀리거나 문서가 복제를 받지 않으면 비어 있습니다. */
+        [[nodiscard]] optional<int32> duplicateEntry( int32 entry );
         /** @brief 지금 원문을 런타임 로더(`AbilityCatalog::loadFromDetachedText`)로 읽어 봅니다. 읽히면 true 입니다(실패 이유는 로더가 로그에 남긴다). @p assetPath 는 로그 · 상속 해석에 쓴다. */
         [[nodiscard]] bool validateWithRuntimeLoader( string_view assetPath ) const;
         /** @brief 항목을 지웁니다. 다른 항목이 가리키면(필수 참조) 지우지 않고 false 입니다 — 지우면 그 항목이 로드에서 풀리지 않는다. */

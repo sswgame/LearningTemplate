@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -492,7 +493,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewWithoutFramesShowsNothing )
     model.bindDocumentEditRecorder( modelRecorder );
     model.selectFrame( 0 );
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
-    SW_EXPECT_EQUAL( -1, model.getPreviewFrame() );
+    SW_EXPECT_EQUAL( constant::invalid_index::kInt32, model.getPreviewFrame() );
     model.togglePreview();
     model.advancePreview( 1.0f );
     SW_EXPECT_FALSE( model.isPreviewPlaying() );

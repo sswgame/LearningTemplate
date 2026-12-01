@@ -43,8 +43,7 @@ namespace sw::editor
             static constexpr float32 kMarchDistance = 2000.0f;
             static constexpr uint32  kRefineSteps   = 10;
             static constexpr float32 kLift          = 0.05f; ///< 선이 지형에 묻히지 않게 띄우는 높이
-            static constexpr uint32  kLayerCount    = SurfaceLayerWeights::kLayerCount;
-            static constexpr uint32  kMaxResolution = 4097; ///< 해상도 고르기의 상한(4096 셀 + 1). 높이 배열이 1,600 만 샘플(64 MB)이다
+            static constexpr uint32  kMaxResolution = 4097;  ///< 해상도 고르기의 상한(4096 셀 + 1). 높이 배열이 1,600 만 샘플(64 MB)이다
 
             /**
              * @brief 드래그 하나의 되돌리기 자료입니다. 닿은 사각형 안의 편집 전 · 후 값만 담습니다(행 우선, 사각형 너비).
@@ -483,7 +482,7 @@ namespace sw::editor
                 const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], options._radius ) == false;
                 const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], options._strength ) == false;
                 float32    layer        = static_cast<float32>( options._layerIndex );
-                const bool bLayerBad    = listArgument.size() > 3 && ( StringUtil::parseFloat( listArgument[3], layer ) == false || layer < 0.0f || layer >= static_cast<float32>( TerrainBrushToolInternal::kLayerCount ) );
+                const bool bLayerBad    = listArgument.size() > 3 && ( StringUtil::parseFloat( listArgument[3], layer ) == false || layer < 0.0f || layer >= static_cast<float32>( SurfaceLayerWeights::kLayerCount ) );
                 const bool bAnyBad      = bRadiusBad || bStrengthBad || bLayerBad;
                 if ( bAnyBad )
                     return false;

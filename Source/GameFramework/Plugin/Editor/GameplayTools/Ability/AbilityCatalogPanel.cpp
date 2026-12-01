@@ -523,9 +523,9 @@ namespace sw::editor
         ImGui::Separator();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
         {
-            const int32 copy = _model.duplicateEntry( entry );
-            reportEdit( copy >= 0 );
-            _selectedEntry = copy >= 0 ? copy : entry;
+            const optional<int32> copy = _model.duplicateEntry( entry );
+            reportEdit( copy.has_value() );
+            _selectedEntry = copy.value_or( entry );
         }
         EditorAutomationMarks::record( "abilityCatalog.duplicate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Remove" ) ) );

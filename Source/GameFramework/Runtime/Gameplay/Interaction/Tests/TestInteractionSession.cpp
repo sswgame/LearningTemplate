@@ -1,6 +1,7 @@
 // InteractionSessionTest — 연타 단계의 진행량은 누를 때 오르고 쉬면 줄며 0 에서 멈춘다(DepletingValue). 다 차면 끝난다(nogpu).
 #include "pch.h"
 
+#include "Core/Foundation/expected.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractionSession.h"
@@ -34,8 +35,8 @@ namespace
             return pDef;
         }
 
-        /** @brief 반응이 열릴 때까지 걸린 프레임 수입니다(열리지 않으면 -1). */
-        static int32 runUntilOpen( InteractionSession& session )
+        /** @brief 반응이 열릴 때까지 걸린 프레임 수입니다. 열리지 않으면 비어 있습니다. */
+        static optional<int32> runUntilOpen( InteractionSession& session )
         {
             for ( int32 frame = 0; frame < 240 && session.isActive(); ++frame )
             {
@@ -43,7 +44,7 @@ namespace
                     return frame;
                 session.update( GameSeconds{ 1.0f / 60.0f }, false, false );
             }
-            return -1;
+            return nullopt;
         }
     };
     using Util = InteractionSessionTestUtil;
@@ -78,9 +79,12 @@ SW_TEST_CASE( InteractionSessionTest, ReactionOpensAtADeterministicTime )
     InteractionSession second;
     SW_REQUIRE_TRUE( first.begin( Util::makeReactionDef(), 7u ) );
     SW_REQUIRE_TRUE( second.begin( Util::makeReactionDef(), 7u ) );
-    const int32 frame = Util::runUntilOpen( first );
-    SW_EXPECT_TRUE( 30 <= frame && frame <= 91 );
-    SW_EXPECT_EQUAL( frame, Util::runUntilOpen( second ) );
+    const optional<int32> frame = Util::runUntilOpen( first );
+    SW_REQUIRE_TRUE( frame.has_value() );
+    SW_EXPECT_TRUE( 30 <= *frame && *frame <= 91 );
+    const optional<int32> secondFrame = Util::runUntilOpen( second );
+    SW_REQUIRE_TRUE( secondFrame.has_value() );
+    SW_EXPECT_EQUAL( *frame, *secondFrame );
     first.update( GameSeconds{ 1.0f / 60.0f }, true, true );
     SW_EXPECT_TRUE( first.getState() == InteractionSessionState::Completed );
 }
@@ -95,7 +99,7 @@ SW_TEST_CASE( InteractionSessionTest, ReactionTooEarlyOrTooLateCancels )
 
     InteractionSession late;
     SW_REQUIRE_TRUE( late.begin( Util::makeReactionDef(), 1u ) );
-    SW_REQUIRE_TRUE( Util::runUntilOpen( late ) >= 0 );
+    SW_REQUIRE_TRUE( Util::runUntilOpen( late ).has_value() );
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         late.update( GameSeconds{ 1.0f / 60.0f }, false, false );

@@ -80,7 +80,7 @@ namespace sw
         const GhostRoomDef* pRoom    = _pCatalog->findRoom( roomID );
         const bool          bOnGraph = _pAreaGraph->findArea( roomID ) != nullptr;
         if ( pRoom == nullptr && bOnGraph == false )
-            return -1;
+            return constant::invalid_index::kInt32;
         if ( bOnGraph )
             (void)_pAreaGraph->enterArea( roomID );
         // 흡입은 틱 사이에 끝나므로, 잡고 바로 나가면 `clear` 가 잡은 이벤트를 지워 동전과 불이 사라졌다.

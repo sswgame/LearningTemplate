@@ -532,7 +532,7 @@ namespace sw::editor
         LoopMode loopMode{ LoopMode::Loop };
         findPreviewRange( firstFrame, frameCount, loopMode );
         if ( frameCount <= 0 )
-            return -1;
+            return constant::invalid_index::kInt32;
         float32 remainingSeconds = _previewSeconds;
         for ( int32 frameIndex = firstFrame; frameIndex < firstFrame + frameCount; ++frameIndex )
         {

@@ -71,7 +71,7 @@ namespace sw
             collectRangeCells( stand, minRange, maxRange, _topology._width, _topology._height, listRange );
             for ( const int2& cell : listRange )
             {
-                if ( _cellMarks.visit( computeIndex( cell ), -1 ) )
+                if ( _cellMarks.visit( computeIndex( cell ), constant::invalid_index::kInt32 ) )
                     outListCell.push_back( cell );
             }
         }

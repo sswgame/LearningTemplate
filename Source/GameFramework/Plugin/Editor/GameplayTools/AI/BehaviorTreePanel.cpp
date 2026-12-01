@@ -477,7 +477,7 @@ namespace sw::editor
                 _statusText = "Select the parent node first";
                 return;
             }
-            attachPastedSubtree( _model.pasteSubtree( parentID, text, -1 ) );
+            attachPastedSubtree( _model.pasteSubtree( parentID, text, constant::invalid_index::kInt32 ) );
         },
             [this]( const vector<uint32>& listNodeID )
         { attachPastedSubtree( _model.duplicateSubtree( listNodeID.front() ) ); } );

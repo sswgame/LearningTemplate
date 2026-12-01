@@ -629,7 +629,7 @@ namespace sw
         PrefabRootParams           rootParams;
         vector<PrefabInstanceNode> listNode;
         const bool                 bRootRead  = XMLFields::readProperties( root, rootParams, context, { "formatVersion", DataInheritance::kBaseAttribute } );
-        const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, -1, listNode, context ) &&
+        const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
                                 PrefabAssetInternal::areNodesWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )
@@ -691,7 +691,7 @@ namespace sw
         _name = root.get( "_name" ).asString();
 
         vector<PrefabInstanceNode> listNode;
-        if ( PrefabAssetInternal::readNodesFromJSON( root, -1, listNode, sourceName ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, sourceName ) == false )
+        if ( PrefabAssetInternal::readNodesFromJSON( root, constant::invalid_index::kInt32, listNode, sourceName ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, sourceName ) == false )
             return false;
 
         // 변형은 XML 과 같다 — 부모 경로와 다른 점(글 하나)만 적고, 읽으면 상태는 XML 이다(`makeInstanceState`).
@@ -1073,7 +1073,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateNotJSON", "Prefab '%#' state is not a JSON object; nothing written: %#", _name, absPath.str() );
                 return false;
             }
-            PrefabAssetInternal::writeNodesToJSON( doc.getRoot(), _listNestedInstance, -1 );
+            PrefabAssetInternal::writeNodesToJSON( doc.getRoot(), _listNestedInstance, constant::invalid_index::kInt32 );
             const expected<string> nestedText = doc.dump( 0 );
             if ( nestedText.has_value() == false )
             {

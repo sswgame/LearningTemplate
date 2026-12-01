@@ -197,7 +197,7 @@ namespace sw::editor
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleKindAll" ), kindFilter < 0 } ) )
-                _model.setKindFilter( -1 );
+                _model.setKindFilter( constant::invalid_index::kInt32 );
             for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
             {
                 if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( kind ), kindFilter == static_cast<int32>( kind ) } ) )
