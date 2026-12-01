@@ -308,7 +308,7 @@ class TidyCommand(Command):
         # `--` 뒤 인자(--fix 등)는 부작용이 있어 캐시를 쓰지 않는다.
         use_cache = not list_extra
 
-        lower_priority()
+        lower_priority(idle=True)
         started = time.monotonic()
         cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
         base_digest = make_base_digest(clang_tidy, compiler, tree_root, main_root, list_extra) if use_cache else ""
