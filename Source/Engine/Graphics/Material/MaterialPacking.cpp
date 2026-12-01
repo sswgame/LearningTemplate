@@ -455,6 +455,49 @@ namespace sw
             } );
 
             static bool isNumericPropertyType( MaterialPropertyKind type ) { return type < MaterialPropertyKind::Count && kArrKindRow[type]._bNumeric != 0; }
+
+            /** @brief `packFloatsIntoBuffer` · `packLinearColorIntoBuffer` 의 몸통입니다. @p bDecodeSRGB 면 앞 세 칸을 sRGB 에서 선형으로 푼다. */
+            static bool packFloats( const MaterialProperty& prop, const float32* pValue, uint32 count, bool bDecodeSRGB, vector<uint8>& buffer )
+            {
+                const MaterialPropertyKind shaderType = resolveShaderType( prop );
+                bool                       bFinite{ true };
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    bFinite = bFinite && std::isfinite( pValue[index] );
+                }
+                const bool bPlainFloats = isNumericPropertyType( prop._type ) && isFloatShaderType( shaderType );
+                const bool bRange       = prop._type == MaterialPropertyKind::Range && count == 1;
+                // 글로 읽어야 뜻이 같은 경우(불리언 · 열거 · 정수 칸, 글이 거절하는 NaN · 무한)는 글로 간다. 최단 왕복 글이라 float 칸은 어느 길이든 같은 비트다.
+                if ( bFinite == false || ( bPlainFloats == false && bRange == false ) )
+                    return MaterialPacking::packValueIntoBuffer( prop, MaterialPacking::formatFloats( pValue, count ), buffer );
+
+                const uint32 packSize = resolvePackSize( prop, shaderType );
+                if ( buffer.size() < prop._offset + packSize )
+                    buffer.resize( prop._offset + packSize, 0 );
+                uint8* pDst = buffer.data() + prop._offset;
+                if ( bRange )
+                {
+                    const float32 floatVal = prop._min < prop._max ? MathUtil::clamp( pValue[0], prop._min, prop._max ) : pValue[0];
+                    return writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
+                }
+
+                const uint32 need = MaterialPacking::computePackedSizeOf( shaderType );
+                if ( need == 0 || packSize < need )
+                    return false;
+                // 모자란 칸의 규칙은 `writeNumericValue` 와 같다(0, 색의 알파는 1).
+                float32      arrWord[16]{};
+                const uint32 wordCount = need / 4;
+                for ( uint32 index = 0; index < wordCount && index < count; ++index )
+                {
+                    arrWord[index] = pValue[index];
+                }
+                if ( count <= 3 && wordCount > 3 && prop._type == MaterialPropertyKind::Color )
+                    arrWord[3] = 1.0f;
+                if ( bDecodeSRGB )
+                    decodeSRGBWords( arrWord, MathUtil::min( wordCount, 3u ) );
+                Memory::copy( pDst, arrWord, need );
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -656,44 +699,17 @@ namespace sw
 
     bool MaterialPacking::packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer )
     {
-        const MaterialPropertyKind shaderType = MaterialPackingInternal::resolveShaderType( prop );
-        bool                       bFinite{ true };
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            bFinite = bFinite && std::isfinite( pValue[index] );
-        }
-        const bool bPlainFloats = MaterialPackingInternal::isNumericPropertyType( prop._type ) && MaterialPackingInternal::isFloatShaderType( shaderType );
-        const bool bRange       = prop._type == MaterialPropertyKind::Range && count == 1;
-        // 글로 읽어야 뜻이 같은 경우(불리언 · 열거 · 정수 칸, 글이 거절하는 NaN · 무한)는 글로 간다. 최단 왕복 글이라 float 칸은 어느 길이든 같은 비트다.
-        if ( bFinite == false || ( bPlainFloats == false && bRange == false ) )
-            return packValueIntoBuffer( prop, formatFloats( pValue, count ), buffer );
+        return MaterialPackingInternal::packFloats( prop, pValue, count, MaterialPackingInternal::isSRGBColor( prop ), buffer );
+    }
 
-        const uint32 packSize = MaterialPackingInternal::resolvePackSize( prop, shaderType );
-        if ( buffer.size() < prop._offset + packSize )
-            buffer.resize( prop._offset + packSize, 0 );
-        uint8* pDst = buffer.data() + prop._offset;
-        if ( bRange )
+    bool MaterialPacking::packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &arrLinear )[4], vector<uint8>& buffer )
+    {
+        if ( prop._type != MaterialPropertyKind::Color )
         {
-            const float32 floatVal = prop._min < prop._max ? MathUtil::clamp( pValue[0], prop._min, prop._max ) : pValue[0];
-            return MaterialPackingInternal::writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
-        }
-
-        const uint32 need = MaterialPacking::computePackedSizeOf( shaderType );
-        if ( need == 0 || packSize < need )
+            SW_LOG_ERROR_ID( "Material.LinearColorNotColor", "Material parameter '%#' is not a Color - a linear color goes only to a Color parameter", prop._name );
             return false;
-        // 모자란 칸의 규칙은 `writeNumericValue` 와 같다(0, 색의 알파는 1).
-        float32      arrWord[16]{};
-        const uint32 wordCount = need / 4;
-        for ( uint32 index = 0; index < wordCount && index < count; ++index )
-        {
-            arrWord[index] = pValue[index];
         }
-        if ( count <= 3 && wordCount > 3 && prop._type == MaterialPropertyKind::Color )
-            arrWord[3] = 1.0f;
-        if ( MaterialPackingInternal::isSRGBColor( prop ) )
-            MaterialPackingInternal::decodeSRGBWords( arrWord, MathUtil::min( wordCount, 3u ) );
-        Memory::copy( pDst, arrWord, need );
-        return true;
+        return MaterialPackingInternal::packFloats( prop, arrLinear, 4, false, buffer );
     }
 
     string MaterialPacking::formatFloats( const float32* pValue, uint32 count )

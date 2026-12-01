@@ -200,10 +200,10 @@ namespace sw
         [[nodiscard]] bool requestMatchEnd( uint32 killCount );
         /** @brief 플레이어가 맞았습니다. 감독의 긴장도 신호로 넣습니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void reportPlayerDamage( float32 amount );
-        /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). */
-        void spawnEffect( const float3& position, float32 size, const float4& color, Duration lifetimeSeconds );
-        /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. */
-        void spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, Duration lifetimeSeconds );
+        /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). @p linearColor 는 선형 HDR 색이라 1 을 넘으면 빛난다. */
+        void spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds );
+        /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. 색은 `spawnEffect` 처럼 선형 HDR 이다. */
+        void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         const vector<ShooterArenaBox>& getBoxes() const { return _listBox; }

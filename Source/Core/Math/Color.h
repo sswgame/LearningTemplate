@@ -6,9 +6,7 @@
  *          패킹 이름은 가장 높은 바이트부터 채널 순서로 읽습니다: `toRGBA` 는 `0xRRGGBBAA`, `toArgb` 는 `0xAARRGGBB`, `toAbgr` 는 `0xAABBGGRR` 입니다.
  *          `toAbgr` 는 리틀엔디안 메모리에서 바이트가 R, G, B, A 순으로 놓이는 값이라 `DXGI_FORMAT_R8G8B8A8_UNORM` 텍스처 · ImGui `IM_COL32` 와 같습니다.
  *          적는 색 규칙: 에셋 · 컴포넌트에 적는 색은 sRGB 다. 리플렉션 칸은 `SRGBColor` 형식으로 적고 선형 값은 그 형식의 `toLinear` 로만 얻는다.
- *          아직 `float4` · `float3` 로 남은 칸(`Meta = "Color"` · 머티리얼 Color · 파이프라인 배경 클리어 색)은 경계에서 `decodeSRGB` 로 한 번 푼다
- *          (유니티 선형 작업 공간의 `Material.SetColor` · `Light.color` 자리). HDR 로 적은 색(1 넘는 세기)은 선형이라 풀지 않는다.
- *          UI(Canvas · ImGui)는 감마 공간 그대로라 풀지 않는다.
+ *          HDR 로 적은 색(1 넘는 세기)은 선형이라 `float3` · `float4` 칸(`ColorHDR`)이고 풀지 않는다. UI(Canvas · ImGui)는 감마 공간 그대로라 풀지 않는다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"

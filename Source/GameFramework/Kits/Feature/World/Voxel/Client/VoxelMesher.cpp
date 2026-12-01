@@ -184,6 +184,7 @@ namespace sw
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
                                                 static_cast<float32>( tile / catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride };
                 const float32         faceShade = getFaceShadeValue( face );
+                const float4          linear    = block._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
 
                 constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
                 constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
@@ -198,7 +199,7 @@ namespace sw
                     vertex._position              = toFloat3( base + cornerOffset );
                     vertex._normal                = toFloat3( normal );
                     vertex._uv                    = tileBase + computeCornerLocalUV( face, cornerOffset, extent );
-                    vertex._color                 = float4{ block._color._r * shade, block._color._g * shade, block._color._b * shade, block._color._a };
+                    vertex._color                 = float4{ linear._x * shade, linear._y * shade, linear._z * shade, linear._w };
                 }
                 // 그늘이 0-2 대각선 쪽으로 쏠렸으면 1-3 대각선으로 자른다. 순환 순서라 감김 방향은 그대로이다.
                 const int32     firstCorner           = ( arrOcclusion[0] + arrOcclusion[2] < arrOcclusion[1] + arrOcclusion[3] ) ? 1 : 0;
