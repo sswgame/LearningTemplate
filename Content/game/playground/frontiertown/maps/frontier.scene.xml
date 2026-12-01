@@ -72,7 +72,7 @@
 					                       _bAutoPlay="false"
 					                       _cityDataPath="guid:78f5b7d531117fa25596b595bcd1ae3d"
 					                       _landSize="32"
-					                       _secondsPerDay="24"
+					                       _dayLengthSeconds="24"
 					                       _startHour="6"
 					                       _startingMoney="500"
 					                       _landmarkBuilding="temple"

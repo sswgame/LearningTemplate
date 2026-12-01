@@ -543,7 +543,7 @@
 					                          _weatherDataPath="guid:a22d406ba44b947011325e356b55aa55"
 					                          _regionID="frontier"
 					                          _regionBaseTemperature="22"
-					                          _secondsPerDay="1440"
+					                          _dayLengthSeconds="1440"
 					                          _witnessSightRange="12"
 					                          _startingMoney="20" _honorTierSound="WesternHonorTier">
 						<_arrEventSound>

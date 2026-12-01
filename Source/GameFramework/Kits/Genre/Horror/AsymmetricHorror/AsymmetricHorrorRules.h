@@ -95,7 +95,7 @@ namespace sw
         PROPERTY( Min = 0.1 )
         Duration _stageTimeSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0.0 )
-        float32 _struggleGrace{ 1.0f }; ///< 2단계(몸부림)에서 몸부림을 이만큼 넘게 멈추면 희생된다
+        Duration _struggleGraceSeconds{ Duration::fromSeconds( 1 ) }; ///< 2단계(몸부림)에서 몸부림을 이만큼 넘게 멈추면 희생된다
         PROPERTY( Min = 0.1 )
         Duration _wiggleTimeSeconds{ Duration::fromSeconds( 16 ) }; ///< 들린 채 몸부림으로 빠져나오기까지의 시간
         PROPERTY( Min = 0.0 )
