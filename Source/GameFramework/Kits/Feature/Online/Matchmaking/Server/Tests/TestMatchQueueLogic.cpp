@@ -44,7 +44,7 @@ namespace
             mode._modeID           = string( modeID );
             mode._teamCount        = 2;
             mode._teamSize         = teamSize;
-            mode._maxWaitMs        = kMaxWait;
+            mode._maxWaitMs        = Duration::fromMilliseconds( kMaxWait );
             mode._matchTimeLimitMs = kMatchTimeLimit;
             mode._ratingStat       = string( ratingStat );
             return mode;

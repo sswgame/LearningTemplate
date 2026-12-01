@@ -21,8 +21,8 @@ namespace
         definition._baseRatingWindow      = 100;
         definition._ratingWindowPerSecond = 25;
         definition._maxRatingWindow       = 300;
-        definition._regionRelaxMs         = 10000;
-        definition._maxWaitMs             = 60000;
+        definition._regionRelaxMs         = Duration::fromMilliseconds( 10000 );
+        definition._maxWaitMs             = Duration::fromMilliseconds( 60000 );
         definition._matchTimeLimitMs      = 600000;
         return definition;
     }
