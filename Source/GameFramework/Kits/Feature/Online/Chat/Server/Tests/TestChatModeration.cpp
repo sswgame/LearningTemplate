@@ -39,31 +39,31 @@ namespace
 /** @brief [ChatModerationTest] 한꺼번에 쓰기 수까지 받고 그다음은 기다릴 시간과 함께 거절하며, 간격이 지나면 하나를 다시 받는다 */
 SW_TEST_CASE( ChatModerationTest, SpamGuardLimitsBurstsAndRefillsPerInterval )
 {
-    ChatSpamGuard guard   = makeGuard( 3 );
-    int64         retryMs = 0;
-    SW_EXPECT_TRUE( guard.check( 7, "one", UnixMilliseconds{ 0 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "two", UnixMilliseconds{ 0 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "three", UnixMilliseconds{ 0 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "four", UnixMilliseconds{ 0 }, retryMs ) == ChatSpamResult::RateLimited );
-    SW_EXPECT_TRUE( retryMs > 0 && retryMs <= 1000 );
-    SW_EXPECT_TRUE( guard.check( 8, "other account", UnixMilliseconds{ 0 }, retryMs ) == ChatSpamResult::Allowed ); // 버킷은 계정마다다
-    SW_EXPECT_TRUE( guard.check( 7, "four", UnixMilliseconds{ 1000 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "five", UnixMilliseconds{ 1000 }, retryMs ) == ChatSpamResult::RateLimited );
+    ChatSpamGuard guard = makeGuard( 3 );
+    Duration      retryAfter;
+    SW_EXPECT_TRUE( guard.check( 7, "one", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "two", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "three", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "four", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::RateLimited );
+    SW_EXPECT_TRUE( retryAfter > Duration::zero() && retryAfter <= Duration::fromSeconds( 1 ) );
+    SW_EXPECT_TRUE( guard.check( 8, "other account", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed ); // 버킷은 계정마다다
+    SW_EXPECT_TRUE( guard.check( 7, "four", UnixMilliseconds{ 1000 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "five", UnixMilliseconds{ 1000 }, retryAfter ) == ChatSpamResult::RateLimited );
 }
 
 /** @brief [ChatModerationTest] 같은 글(정규화가 같으면 같다)은 창 안에서 상한까지만 받고, 창이 지나거나 계정을 잊으면 다시 받는다 */
 SW_TEST_CASE( ChatModerationTest, SpamGuardStopsRepeatsInsideTheWindow )
 {
-    ChatSpamGuard guard   = makeGuard( 100 );
-    int64         retryMs = 0;
-    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 0 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "Hello", UnixMilliseconds{ 100 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "H.E.L.L.O", UnixMilliseconds{ 200 }, retryMs ) == ChatSpamResult::Repeated );
-    SW_EXPECT_TRUE( guard.check( 7, "hello there", UnixMilliseconds{ 300 }, retryMs ) == ChatSpamResult::Allowed ); // 다른 글
-    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 10200 }, retryMs ) == ChatSpamResult::Allowed );     // 창이 지났다
+    ChatSpamGuard guard = makeGuard( 100 );
+    Duration      retryAfter;
+    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "Hello", UnixMilliseconds{ 100 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "H.E.L.L.O", UnixMilliseconds{ 200 }, retryAfter ) == ChatSpamResult::Repeated );
+    SW_EXPECT_TRUE( guard.check( 7, "hello there", UnixMilliseconds{ 300 }, retryAfter ) == ChatSpamResult::Allowed ); // 다른 글
+    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 10200 }, retryAfter ) == ChatSpamResult::Allowed );     // 창이 지났다
     guard.remove( 7 );
-    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 10300 }, retryMs ) == ChatSpamResult::Allowed );
-    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 10400 }, retryMs ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 10300 }, retryAfter ) == ChatSpamResult::Allowed );
+    SW_EXPECT_TRUE( guard.check( 7, "hello", UnixMilliseconds{ 10400 }, retryAfter ) == ChatSpamResult::Allowed );
 }
 
 /** @brief [ChatModerationTest] 반복 해시는 대소문자 · 전각 · 건너뛸 글자(구두점 · 0 폭 글자)를 정규화한다 */

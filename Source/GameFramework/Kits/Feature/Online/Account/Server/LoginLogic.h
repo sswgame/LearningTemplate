@@ -236,9 +236,10 @@ namespace sw
             PasswordHashAdmission() {}
         };
 
-        [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs );
+        /** @brief 주소 @p clientKey 의 시도 버킷에서 한 번을 씁니다. 없으면 false 이고 @p outLimited 의 기다릴 시간을 채웁니다. */
+        [[nodiscard]] bool consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited );
         /** @brief `consumeAttempt` 와 같은 버킷에서 한 번을 쓰고, 남았으면 해시 줄 증표를 냅니다. */
-        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs );
+        [[nodiscard]] optional<PasswordHashAdmission> consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
         void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag );
         /**

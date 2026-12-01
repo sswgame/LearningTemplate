@@ -96,7 +96,7 @@ namespace sw::editor
         if ( isSourceIndexValid( sourceIndex ) == false )
             return false;
         DebugChannelClient client;
-        if ( client.connect( remote, token, kChannelTimeoutMilliseconds ) == false )
+        if ( client.connect( remote, token, kChannelTimeout ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", remote.toString() );
@@ -109,7 +109,7 @@ namespace sw::editor
         textBuilder.appendFormat( "state.hashes 0 %#", kMaxRequestedTicks );
         if ( bSceneChannel == false )
             textBuilder.appendFormat( " %#", _hashChannel );
-        const bool bAnswered = client.request( textBuilder.view(), kChannelTimeoutMilliseconds, body );
+        const bool bAnswered = client.request( textBuilder.view(), kChannelTimeout, body );
         client.disconnect();
         if ( bAnswered == false )
         {
@@ -148,7 +148,7 @@ namespace sw::editor
             return false;
         }
         DebugChannelClient client;
-        if ( client.connect( origin._remote, origin._token, kChannelTimeoutMilliseconds ) == false )
+        if ( client.connect( origin._remote, origin._token, kChannelTimeout ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", origin._remote.toString() );
@@ -156,7 +156,7 @@ namespace sw::editor
             return false;
         }
         string     text;
-        const bool bAnswered = client.request( "state.objects", kChannelTimeoutMilliseconds, text );
+        const bool bAnswered = client.request( "state.objects", kChannelTimeout, text );
         client.disconnect();
         if ( bAnswered == false )
         {

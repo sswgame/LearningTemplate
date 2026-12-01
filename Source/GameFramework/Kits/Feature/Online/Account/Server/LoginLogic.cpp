@@ -518,7 +518,7 @@ namespace sw
     void LoginLogic::issueLoginNonce( uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
     {
         LoginGrant limited;
-        if ( consumeAttempt( clientKey, nowMs, limited._retryAfterMs ) == false )
+        if ( consumeAttempt( clientKey, nowMs, limited ) == false )
         {
             pushImmediate( LoginOperation::IssueLoginNonce, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
             return;
@@ -557,7 +557,7 @@ namespace sw
     void LoginLogic::registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
     {
         LoginGrant                            limited; // 가입도 비싼 비밀번호 해시를 돌린다 - 로그인과 같은 버킷으로 막지 않으면 해시로 서버를 묶을 수 있다
-        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited._retryAfterMs );
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited );
         if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::Register, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
@@ -589,7 +589,7 @@ namespace sw
             pushImmediate( LoginOperation::Login, requestTag, build, buildGrant );
             return;
         }
-        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, buildGrant._retryAfterMs );
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, buildGrant );
         if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
@@ -613,7 +613,7 @@ namespace sw
             pushImmediate( LoginOperation::GuestLogin, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant._retryAfterMs ) == false )
+        if ( consumeAttempt( clientKey, nowMs, buildGrant ) == false )
         {
             pushImmediate( LoginOperation::GuestLogin, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
@@ -636,7 +636,7 @@ namespace sw
             pushImmediate( LoginOperation::PlatformLogin, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant._retryAfterMs ) == false )
+        if ( consumeAttempt( clientKey, nowMs, buildGrant ) == false )
         {
             pushImmediate( LoginOperation::PlatformLogin, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
@@ -654,7 +654,7 @@ namespace sw
             pushImmediate( LoginOperation::Resume, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant._retryAfterMs ) == false )
+        if ( consumeAttempt( clientKey, nowMs, buildGrant ) == false )
         {
             pushImmediate( LoginOperation::Resume, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
@@ -701,7 +701,7 @@ namespace sw
     {
         // 해시 줄은 모든 계정이 같이 쓴다. 게스트(장치 비밀만으로 생긴다) 여럿이 연동을 쏟아 남의 로그인을 kBusy 로 막지 못하게 가입과 같은 제한을 건다.
         LoginGrant                            limited;
-        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited._retryAfterMs );
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited );
         if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::LinkCredential, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
@@ -1130,14 +1130,18 @@ namespace sw
         }
     }
 
-    bool LoginLogic::consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs )
+    bool LoginLogic::consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited )
     {
-        return _mapClientToAttemptBucket.tryConsume( clientKey, nowMs, outRetryAfterMs );
+        Duration   retryAfter;
+        const bool bAllowed = _mapClientToAttemptBucket.tryConsume( clientKey, nowMs, retryAfter );
+        if ( bAllowed == false )
+            outLimited._retryAfterMs = retryAfter.toMilliseconds(); // 응답 칸(와이어)은 밀리초 정수다
+        return bAllowed;
     }
 
-    optional<LoginLogic::PasswordHashAdmission> LoginLogic::consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs )
+    optional<LoginLogic::PasswordHashAdmission> LoginLogic::consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited )
     {
-        if ( consumeAttempt( clientKey, nowMs, outRetryAfterMs ) == false )
+        if ( consumeAttempt( clientKey, nowMs, outLimited ) == false )
             return nullopt;
         return PasswordHashAdmission{};
     }

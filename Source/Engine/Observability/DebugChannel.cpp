@@ -204,7 +204,7 @@ namespace sw
         disconnect();
     }
 
-    bool DebugChannelClient::connect( const NetAddress& remote, string_view token, int32 timeoutMilli )
+    bool DebugChannelClient::connect( const NetAddress& remote, string_view token, Duration timeout )
     {
         disconnect();
         _token     = SecretText( token ); // 상태 깃발은 위 disconnect 가 잠금 아래에서 내렸다
@@ -222,7 +222,7 @@ namespace sw
             disconnect();
             return false;
         }
-        const MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromMilliseconds( timeoutMilli );
+        const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
         while ( MonotonicClock::now() < deadline )
         {
             if ( isConnected() )
@@ -256,7 +256,7 @@ namespace sw
         return _bOpen == SW_TRUE && _bClosed == SW_FALSE;
     }
 
-    bool DebugChannelClient::request( string_view commandLine, int32 timeoutMilli, string& outBody )
+    bool DebugChannelClient::request( string_view commandLine, Duration timeout, string& outBody )
     {
         outBody.clear();
         if ( _transport == nullptr || isConnected() == false )
@@ -271,7 +271,7 @@ namespace sw
         line += '\n';
         (void)_transport->send( _handle, reinterpret_cast<const uint8*>( line.data() ), static_cast<int32>( line.size() ) );
         StringUtil::wipeSecret( line ); // 토큰을 실은 줄 — 보낸 뒤 지운다
-        const MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromMilliseconds( timeoutMilli );
+        const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
         while ( MonotonicClock::now() < deadline )
         {
             {

@@ -336,8 +336,8 @@ namespace sw
 
     bool PushNotificationDispatcher::notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds nowMs )
     {
-        int64 retryAfterMs = 0;
-        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, nowMs, retryAfterMs ) == false )
+        Duration retryAfter;
+        if ( _store.hasStore() == false || _accountBucketMap.tryConsume( accountID, nowMs, retryAfter ) == false )
         {
             ++_stats._rateLimitedCount;
             return false;

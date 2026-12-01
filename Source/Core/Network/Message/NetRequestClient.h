@@ -60,9 +60,9 @@ namespace sw
 {
     struct NetRequestOptions
     {
-        float64           _timeoutSeconds{ 10.0 }; ///< 클라이언트 시한. 서버에도 남은 시간을 실어 보낸다.
-        NetIdempotencyKey _idempotencyKey{};       ///< 상태를 바꾸는 요청(거래, 구매)은 반드시 채운다.
-        LogTraceID        _traceID{};              ///< 요청 추적 ID. 비어 있으면 보내는 스레드의 로그 컨텍스트(`LogContext::getCurrent`) 값을 싣는다.
+        Duration          _timeout{ Duration::fromSeconds( 10 ) }; ///< 클라이언트 시한. 서버에도 남은 시간을 실어 보낸다(와이어는 밀리초).
+        NetIdempotencyKey _idempotencyKey{};                       ///< 상태를 바꾸는 요청(거래, 구매)은 반드시 채운다.
+        LogTraceID        _traceID{};                              ///< 요청 추적 ID. 비어 있으면 보내는 스레드의 로그 컨텍스트(`LogContext::getCurrent`) 값을 싣는다.
     };
 } // namespace sw
 

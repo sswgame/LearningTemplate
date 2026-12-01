@@ -120,7 +120,7 @@ namespace sw
         {
             ChatSendReply reply;
             reply._message      = std::move( completion._message );
-            reply._retryAfterMs = completion._retryAfterMs;
+            reply._retryAfterMs = completion._retryAfter.toMilliseconds();
             reply._result       = result._result;
             (void)finishCall( callID, result, reply );
             return;
@@ -135,7 +135,7 @@ namespace sw
             return;
         }
         ChatResultReply reply; // Join · Leave · Report
-        reply._retryAfterMs = completion._retryAfterMs;
+        reply._retryAfterMs = completion._retryAfter.toMilliseconds();
         reply._result       = result._result;
         (void)finishCall( callID, result, reply );
     }

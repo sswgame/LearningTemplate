@@ -114,7 +114,7 @@ namespace sw::editor
         _dumpText.clear();
         _lastError.clear();
         _remoteAddress = remote;
-        if ( _client->connect( remote, token, kConnectTimeoutMilliseconds ) == false )
+        if ( _client->connect( remote, token, kConnectTimeout ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", remote.toString() );
@@ -158,7 +158,7 @@ namespace sw::editor
             _lastError = "not connected to a debug channel";
             return false;
         }
-        const bool bOk = _client->request( commandLine, kRequestTimeoutMilliseconds, outBody );
+        const bool bOk = _client->request( commandLine, kRequestTimeout, outBody );
         if ( bOk == false && _client->isConnected() == false )
             _lastError = "the debug channel closed the connection";
         else if ( bOk == false )

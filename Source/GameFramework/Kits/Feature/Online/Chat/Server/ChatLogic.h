@@ -94,7 +94,7 @@ namespace sw
         vector<ChatMessage> _listHistory{}; ///< History
         ChatMessage         _message{};     ///< Send · Whisper
         string              _nextCursor{};  ///< History
-        int64               _retryAfterMs{ 0 };
+        Duration            _retryAfter{};
         uint64              _requestTag{ 0 };
         ChatServiceResult   _result{ ChatResult::Ok };
         uint16              _method{ 0 };
@@ -222,7 +222,7 @@ namespace sw
         bool              isSanctionFresh( const Member& member, UnixMilliseconds nowMs ) const;
         void              startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds nowMs );
         void              submitSend( AccountID accountID, PendingSend&& send );
-        ChatServiceResult prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, int64& outRetryAfterMs );
+        ChatServiceResult prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, Duration& outRetryAfter );
         void              processSend( AccountID accountID, Member& member, const PendingSend& send );
         void              publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const;
         void              deliverToChannel( const ChatMessage& message );
@@ -231,7 +231,7 @@ namespace sw
         [[nodiscard]] bool isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const;
         void               queueHistory( const ChatMessage& message );
         void               completeMessage( uint16 method, uint64 requestTag, ChatMessage&& message );
-        void               completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, int64 retryAfterMs = 0 );
+        void               completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, Duration retryAfter = Duration::zero() );
         void               addLocalMember( AccountID accountID, Member& member, const string& channelID );
         void               removeLocalMember( AccountID accountID, Member& member, const string& channelID );
         bool               isWhisperParticipant( AccountID accountID, string_view channelID ) const;

@@ -131,7 +131,7 @@ namespace sw
         pending._onResponse        = std::move( onResponse );
         pending._handle            = handle;
         pending._method            = method;
-        pending._deadline          = _pClock->now() + Duration::fromSeconds( options._timeoutSeconds );
+        pending._deadline          = _pClock->now() + options._timeout;
         NetRequestStatus failure   = NetRequestStatus::Ok;
         uint64           requestID = 0;
         {
@@ -147,7 +147,7 @@ namespace sw
                 _writer.clear();
                 _writer.writeVarUint( requestID );
                 _writer.writeBits( method, 16 );
-                _writer.writeVarUint( static_cast<uint64>( options._timeoutSeconds * constant::time::kMillisecondsPerSecond ) );
+                _writer.writeVarUint( static_cast<uint64>( options._timeout.toMilliseconds() ) );
                 _writer.writeBool( options._idempotencyKey.isValid() );
                 if ( options._idempotencyKey.isValid() )
                     NetRequestInternal::writeID128( _writer, options._idempotencyKey );

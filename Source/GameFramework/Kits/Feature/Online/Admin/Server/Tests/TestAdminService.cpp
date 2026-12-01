@@ -202,9 +202,9 @@ namespace
             , _sink{}
             , _service{}
         {
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, kNowMs ) == AdminResult::Ok );
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, kNowMs ) == AdminResult::Ok );
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, kNowMs ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
             AdminServiceConfig settings;
             settings._sanctionLimit._supportMaxMs  = kSupportMaxSanctionMs;
             settings._sanctionLimit._operatorMaxMs = kOperatorMaxSanctionMs;

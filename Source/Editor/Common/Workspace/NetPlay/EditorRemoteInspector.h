@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
@@ -44,10 +45,10 @@ namespace sw::editor
     class SW_EDITOR_API EditorRemoteInspector
     {
     public:
-        /** @brief 연결이 열릴 때까지 기다리는 시한(밀리초)입니다. 루프백이라 짧다. */
-        static constexpr int32 kConnectTimeoutMilliseconds = 1000;
-        /** @brief 요청 하나의 답을 기다리는 시한(밀리초)입니다. 서버 틱이 느려도 채널은 루프마다 답한다. */
-        static constexpr int32 kRequestTimeoutMilliseconds = 2000;
+        /** @brief 연결이 열릴 때까지 기다리는 시한입니다. 루프백이라 짧다. */
+        static constexpr Duration kConnectTimeout = Duration::fromMilliseconds( 1000 );
+        /** @brief 요청 하나의 답을 기다리는 시한입니다. 서버 틱이 느려도 채널은 루프마다 답한다. */
+        static constexpr Duration kRequestTimeout = Duration::fromMilliseconds( 2000 );
         /** @brief 입력줄 결과로 보관하는 줄 수입니다. 넘으면 오래된 줄부터 버립니다. */
         static constexpr size_t kMaxConsoleLine = 400;
         /** @brief 이름 없는 오브젝트를 `scene.tree` 가 적는 글입니다. */
