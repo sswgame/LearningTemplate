@@ -43,7 +43,7 @@ namespace sw::editor
             static constexpr float32 kMarchDistance = 2000.0f;
             static constexpr uint32  kRefineSteps   = 10;
             static constexpr float32 kLift          = 0.05f; ///< 선이 지형에 묻히지 않게 띄우는 높이
-            static constexpr uint32  kLayerCount    = TerrainComponent::kMaxLayerCount;
+            static constexpr uint32  kLayerCount    = SurfaceLayerWeights::kLayerCount;
             static constexpr uint32  kMaxResolution = 4097; ///< 해상도 고르기의 상한(4096 셀 + 1). 높이 배열이 1,600 만 샘플(64 MB)이다
 
             /**

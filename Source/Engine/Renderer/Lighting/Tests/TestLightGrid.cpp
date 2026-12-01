@@ -118,14 +118,14 @@ SW_TEST_CASE( LightGridTest, FarClustersAndHiddenLightsAreCulled )
     SW_EXPECT_FALSE( Internal::containsLight( listFound, 0u ) );
 
     uint32 entryCount = 0;
-    for ( uint32 cluster = 0; cluster < sw::LightGrid::kClusterCount; ++cluster )
+    for ( uint32 cluster = 0; cluster < sw::shaderslot::lightgrid::kClusterCount; ++cluster )
     {
         entryCount += grid.getClusterLightCount( cluster );
     }
     SW_EXPECT_TRUE( entryCount > 0u );
     sw::fixed_string<sw::constant::buffer::kMax128> message;
     sw::formatstring( message.data(), message.capacity(), "작은 점광 하나가 클러스터 %# 개를 덮는다", entryCount );
-    SW_EXPECT_TRUE_MSG( entryCount < sw::LightGrid::kClusterCount / 8u, message );
+    SW_EXPECT_TRUE_MSG( entryCount < sw::shaderslot::lightgrid::kClusterCount / 8u, message );
     const sw::vector<uint32>& listWord  = grid.getWords();
     const uint32              indexBase = listWord[sw::shaderslot::lightgrid::kWordIndexBase];
     for ( uint32 entry = 0; entry < entryCount; ++entry )

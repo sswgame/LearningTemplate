@@ -246,12 +246,12 @@ namespace sw::editor
             return false;
         }
         const size_t texelCount = static_cast<size_t>( outData._width ) * outData._height;
-        outData._bytes.assign( texelCount * LayerWeightsAsset::kLayerCount, 0u );
+        outData._bytes.assign( texelCount * SurfaceLayerWeights::kLayerCount, 0u );
         for ( size_t texel = 0; texel < texelCount; ++texel )
         {
-            Memory::copy( outData._bytes.data() + texel * LayerWeightsAsset::kLayerCount, lowImage._bytes.data() + texel * 4, 4 );
+            Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount, lowImage._bytes.data() + texel * 4, 4 );
             if ( bHasHigh )
-                Memory::copy( outData._bytes.data() + texel * LayerWeightsAsset::kLayerCount + 4, highImage._bytes.data() + texel * 4, 4 );
+                Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount + 4, highImage._bytes.data() + texel * 4, 4 );
         }
         if ( outData.isValid() == false )
         {

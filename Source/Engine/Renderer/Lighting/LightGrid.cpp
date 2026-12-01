@@ -42,7 +42,7 @@ namespace sw
         outSlicing               = LightGridSlicing{};
         outSlicing._bPerspective = ( MathUtil::abs( viewProj._14 ) + MathUtil::abs( viewProj._24 ) + MathUtil::abs( viewProj._34 ) ) > MathUtil::kEpsilon ? SW_TRUE : SW_FALSE;
         outSlicing._nearDepth    = 1.0f;
-        outSlicing._sliceScale   = static_cast<float32>( kDimZ );
+        outSlicing._sliceScale   = static_cast<float32>( shaderslot::lightgrid::kDimZ );
         if ( outSlicing._bPerspective == SW_FALSE )
             return true;
 
@@ -56,7 +56,7 @@ namespace sw
         if ( bUsable == false )
             return false;
         outSlicing._nearDepth  = nearDepth;
-        outSlicing._sliceScale = static_cast<float32>( kDimZ ) / MathUtil::log2( farDepth / nearDepth );
+        outSlicing._sliceScale = static_cast<float32>( shaderslot::lightgrid::kDimZ ) / MathUtil::log2( farDepth / nearDepth );
         return true;
     }
 
@@ -121,14 +121,14 @@ namespace sw
         if ( bOffScreen )
             return false;
 
-        outRange._minX         = Internal::computeTile( minX - shaderslot::lightgrid::kNdcPad, kDimX );
-        outRange._maxX         = Internal::computeTile( maxX + shaderslot::lightgrid::kNdcPad, kDimX );
-        outRange._minY         = Internal::computeTile( minY - shaderslot::lightgrid::kNdcPad, kDimY );
-        outRange._maxY         = Internal::computeTile( maxY + shaderslot::lightgrid::kNdcPad, kDimY );
+        outRange._minX         = Internal::computeTile( minX - shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimX );
+        outRange._maxX         = Internal::computeTile( maxX + shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimX );
+        outRange._minY         = Internal::computeTile( minY - shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimY );
+        outRange._maxY         = Internal::computeTile( maxY + shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimY );
         const float32 minSlice = MathUtil::max( computeSlicePosition( minDepth ) - shaderslot::lightgrid::kSlicePad, 0.0f );
         const float32 maxSlice = MathUtil::max( computeSlicePosition( maxDepth ) + shaderslot::lightgrid::kSlicePad, 0.0f );
-        outRange._minZ         = MathUtil::min( static_cast<uint32>( minSlice ), kDimZ - 1u );
-        outRange._maxZ         = MathUtil::min( static_cast<uint32>( maxSlice ), kDimZ - 1u );
+        outRange._minZ         = MathUtil::min( static_cast<uint32>( minSlice ), shaderslot::lightgrid::kDimZ - 1u );
+        outRange._maxZ         = MathUtil::min( static_cast<uint32>( maxSlice ), shaderslot::lightgrid::kDimZ - 1u );
         return true;
     }
 
@@ -163,7 +163,7 @@ namespace sw
         }
 
         // 2) 클러스터마다 개수를 세고 시작을 정한 뒤 채운다(목록을 빈틈없이 압축한다).
-        _listClusterScratch.assign( kClusterCount, 0u );
+        _listClusterScratch.assign( shaderslot::lightgrid::kClusterCount, 0u );
         for ( const ClusterRange& range : _listRangeScratch )
         {
             for ( uint32 slice = range._minZ; slice <= range._maxZ; ++slice )
@@ -172,7 +172,7 @@ namespace sw
                 {
                     for ( uint32 tileX = range._minX; tileX <= range._maxX; ++tileX )
                     {
-                        ++_listClusterScratch[( slice * kDimY + tileY ) * kDimX + tileX];
+                        ++_listClusterScratch[( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX];
                     }
                 }
             }
@@ -182,7 +182,7 @@ namespace sw
         const uint32 indexBase   = grid::kIndexBase;
         uint32       entryCount  = globalCount;
         _listWord.assign( indexBase, 0u );
-        for ( uint32 cluster = 0; cluster < kClusterCount; ++cluster )
+        for ( uint32 cluster = 0; cluster < shaderslot::lightgrid::kClusterCount; ++cluster )
         {
             const uint32 count                                             = _listClusterScratch[cluster];
             _listWord[clusterBase + cluster * grid::kWordsPerCluster]      = entryCount;
@@ -203,7 +203,7 @@ namespace sw
                 {
                     for ( uint32 tileX = range._minX; tileX <= range._maxX; ++tileX )
                     {
-                        uint32& cursor                = _listClusterScratch[( slice * kDimY + tileY ) * kDimX + tileX];
+                        uint32& cursor                = _listClusterScratch[( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX];
                         _listWord[indexBase + cursor] = range._lightIndex;
                         ++cursor;
                     }
@@ -211,9 +211,9 @@ namespace sw
             }
         }
 
-        _listWord[grid::kWordDimX]        = kDimX;
-        _listWord[grid::kWordDimY]        = kDimY;
-        _listWord[grid::kWordDimZ]        = kDimZ;
+        _listWord[grid::kWordDimX]        = shaderslot::lightgrid::kDimX;
+        _listWord[grid::kWordDimY]        = shaderslot::lightgrid::kDimY;
+        _listWord[grid::kWordDimZ]        = shaderslot::lightgrid::kDimZ;
         _listWord[grid::kWordPerspective] = _slicing._bPerspective == SW_TRUE ? 1u : 0u;
         _listWord[grid::kWordNearDepth]   = Internal::makeFloatWord( _slicing._nearDepth );
         _listWord[grid::kWordSliceScale]  = Internal::makeFloatWord( _slicing._sliceScale );
@@ -233,11 +233,11 @@ namespace sw
         const float32 ndcX          = clip._x / clip._w;
         const float32 ndcY          = clip._y / clip._w;
         const float32 ndcZ          = clip._z / clip._w;
-        const uint32  tileX         = Internal::computeTile( ndcX, kDimX );
-        const uint32  tileY         = Internal::computeTile( ndcY, kDimY );
+        const uint32  tileX         = Internal::computeTile( ndcX, shaderslot::lightgrid::kDimX );
+        const uint32  tileY         = Internal::computeTile( ndcY, shaderslot::lightgrid::kDimY );
         const float32 slicePosition = computeSlicePosition( _slicing._bPerspective == SW_TRUE ? clip._w : ndcZ );
-        const uint32  slice         = MathUtil::min( static_cast<uint32>( MathUtil::max( slicePosition, 0.0f ) ), kDimZ - 1u );
-        return ( slice * kDimY + tileY ) * kDimX + tileX;
+        const uint32  slice         = MathUtil::min( static_cast<uint32>( MathUtil::max( slicePosition, 0.0f ) ), shaderslot::lightgrid::kDimZ - 1u );
+        return ( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX;
     }
 
     uint32 LightGrid::getGlobalLightCount() const
@@ -248,7 +248,7 @@ namespace sw
     uint32 LightGrid::getClusterLightCount( uint32 clusterIndex ) const
     {
         namespace grid = shaderslot::lightgrid;
-        if ( _listWord.empty() || clusterIndex >= kClusterCount )
+        if ( _listWord.empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
             return 0u;
         return _listWord[_listWord[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
     }

@@ -45,7 +45,7 @@ namespace sw
 
             static const hashed_string& getLayerColorName( uint32 layerIndex )
             {
-                static const hashed_string s_arrName[TerrainComponent::kMaxLayerCount] = { hashed_string( "_layer0Color" ), hashed_string( "_layer1Color" ), hashed_string( "_layer2Color" ),
+                static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Color" ), hashed_string( "_layer1Color" ), hashed_string( "_layer2Color" ),
                                                                                            hashed_string( "_layer3Color" ), hashed_string( "_layer4Color" ), hashed_string( "_layer5Color" ),
                                                                                            hashed_string( "_layer6Color" ), hashed_string( "_layer7Color" ) };
                 return s_arrName[layerIndex];
@@ -53,7 +53,7 @@ namespace sw
             /** @brief 레이어 @p layerIndex 의 규칙 띠 칸(terrain.hlsl `_layerNRule` — 경사 아래 · 위, 높이 아래 · 위)입니다. */
             static const hashed_string& getLayerRuleName( uint32 layerIndex )
             {
-                static const hashed_string s_arrName[TerrainComponent::kMaxLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
+                static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
                                                                                            hashed_string( "_layer3Rule" ), hashed_string( "_layer4Rule" ), hashed_string( "_layer5Rule" ),
                                                                                            hashed_string( "_layer6Rule" ), hashed_string( "_layer7Rule" ) };
                 return s_arrName[layerIndex];
@@ -61,7 +61,7 @@ namespace sw
             /** @brief 레이어 @p layerIndex 의 규칙 페이드 · 세기 · 반짝이 칸(terrain.hlsl `_layerNParams`)입니다. */
             static const hashed_string& getLayerParamsName( uint32 layerIndex )
             {
-                static const hashed_string s_arrName[TerrainComponent::kMaxLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),
+                static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),
                                                                                            hashed_string( "_layer3Params" ), hashed_string( "_layer4Params" ), hashed_string( "_layer5Params" ),
                                                                                            hashed_string( "_layer6Params" ), hashed_string( "_layer7Params" ) };
                 return s_arrName[layerIndex];
@@ -875,12 +875,12 @@ namespace sw
             return;
         // 없는 레이어(목록보다 뒤)는 색 흰색 · 디테일 0 · 나머지 기본 레이어 값이다 — 가중치가 0 이라 그림에 닿지 않지만 칸은 정의된 값으로 채운다.
         const TerrainLayer defaultLayer{};
-        float32            arrDetail[kMaxLayerCount]{};
-        float32            arrTriplanar[kMaxLayerCount]{};
-        float32            arrRoughness[kMaxLayerCount]{};
-        float32            arrPorosity[kMaxLayerCount]{};
-        float32            arrWetness[kMaxLayerCount]{};
-        for ( uint32 layerIndex = 0; layerIndex < kMaxLayerCount; ++layerIndex )
+        float32            arrDetail[SurfaceLayerWeights::kLayerCount]{};
+        float32            arrTriplanar[SurfaceLayerWeights::kLayerCount]{};
+        float32            arrRoughness[SurfaceLayerWeights::kLayerCount]{};
+        float32            arrPorosity[SurfaceLayerWeights::kLayerCount]{};
+        float32            arrWetness[SurfaceLayerWeights::kLayerCount]{};
+        for ( uint32 layerIndex = 0; layerIndex < SurfaceLayerWeights::kLayerCount; ++layerIndex )
         {
             const bool              bListed = layerIndex < _listLayer.size();
             const TerrainLayer&     layer   = bListed ? _listLayer[layerIndex] : defaultLayer;
