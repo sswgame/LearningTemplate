@@ -778,8 +778,8 @@ namespace sw
             const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout =
                 bDeclaresWait ? AutomationStepArgsUtil::parseWaitTimeout( step ) : expected<AutomationStepArgsUtil::WaitTimeoutArgs>( unexpected( Error{ ErrorKind::NotFound, "declares no wait" } ) );
             if ( timeout.has_value() ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
-                limitSeconds += timeout->_bWallSeconds ? timeout->_timeoutWallSeconds
-                              : timeout->_bSeconds     ? timeout->_timeoutSeconds
+                limitSeconds += timeout->_bWallSeconds ? static_cast<float32>( timeout->_wallTimeout.toSeconds() )
+                              : timeout->_bSeconds     ? static_cast<float32>( timeout->_gameTimeout.toSeconds() )
                                                        : static_cast<float32>( timeout->_timeoutFrames ) * scenario.getFixedDelta();
         }
         return static_cast<float32>( scaleWallSeconds( limitSeconds ) ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
@@ -1145,7 +1145,7 @@ namespace sw
         }
         const AutomationStepArgsUtil::WaitTimeoutArgs& timeout        = *parsedTimeout;
         const uint32                                   heldFrameCount = _run._holdFrameCount;
-        const uint32                                   timeoutFrames  = timeout._bSeconds ? convertSecondsToFrames( timeout._timeoutSeconds ) : timeout._timeoutFrames;
+        const uint32                                   timeoutFrames  = timeout._bSeconds ? convertSecondsToFrames( static_cast<float32>( timeout._gameTimeout.toSeconds() ) ) : timeout._timeoutFrames;
         StringBuilder<constant::buffer::kMax256>       waitingForText;
         waitingForText.appendFormat( "%# (%#)", step.describe(), message );
         const string_view waitingFor = waitingForText.view();
@@ -1173,7 +1173,7 @@ namespace sw
             return false;
         }
         const bool               bWasSimulationOnly = _run._bSimulationOnlyWait;
-        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._timeoutWallSeconds, waitingFor )
+        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, static_cast<float32>( timeout._wallTimeout.toSeconds() ), waitingFor )
                                                                             : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
         if ( hold == AutomationStepHold::Run && bReady == false && bWasSimulationOnly )
         {

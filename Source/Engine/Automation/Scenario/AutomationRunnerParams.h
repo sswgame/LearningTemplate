@@ -151,9 +151,9 @@ namespace sw
         PROPERTY()
         uint32 _timeoutFrames{ 0 };
         PROPERTY( Min = 0 )
-        float32 _timeoutSeconds{ 0.0f };
+        Duration _timeoutSeconds{};
         PROPERTY( Min = 0 )
-        float32 _timeoutWallSeconds{ 0.0f };
+        Duration _timeoutWallSeconds{};
     };
 
     /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */

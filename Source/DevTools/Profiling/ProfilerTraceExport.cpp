@@ -710,13 +710,13 @@ namespace sw
                         return false;
                 }
                 float64  seconds{ 0.0 };
-                Duration length; // 범위만 본다 — 큰 초를 나노초로 바꾸면 int64 를 넘는다
+                Duration length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
                 if ( StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0 || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
                 {
                     outReply = "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]";
                     return false;
                 }
-                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), seconds, recordPath, "Game", budget, outReply );
+                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget, outReply );
             }
             AbsolutePath path;
             uint32       frameCount = ProfilerTimeline::kFrameCapacity - 1;
@@ -894,7 +894,7 @@ namespace sw
         }
     } // namespace
 
-    bool ProfilerTraceExport::startRecording( FrameProfilerSubsystem& profiler, float64 seconds, const AbsolutePath& path, string_view processName, uint32 budget,
+    bool ProfilerTraceExport::startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path, string_view processName, uint32 budget,
                                               string& outReply )
     {
         ProfilerTraceSession& session = profiler.getTraceSession();
@@ -905,13 +905,14 @@ namespace sw
         }
         profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
         profiler.getTimeline().beginLongCapture( budget == 0 ? kDefaultEventBudgetPerThread : budget );
-        session._longRecordingEnd         = seconds > 0.0 ? optional<MonotonicNanoseconds>{ MonotonicClock::now() + Duration::fromSeconds( seconds ) } : nullopt;
+        const bool bTimed                 = length > Duration::zero();
+        session._longRecordingEnd         = bTimed ? optional<MonotonicNanoseconds>{ MonotonicClock::now() + length } : nullopt;
         session._longRecordingPath        = path;
         session._longRecordingProcessName = string( processName );
         session._bLongRecordingActive.store( true, std::memory_order_release );
         StringBuilder<constant::buffer::kMax128> reply;
-        if ( seconds > 0.0 )
-            reply.appendFormat( "recording %# s - the file is written when it ends", static_cast<int64>( seconds ) );
+        if ( bTimed )
+            reply.appendFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
         else
             reply.append( "recording until finished" );
         outReply = string( reply.view() );
