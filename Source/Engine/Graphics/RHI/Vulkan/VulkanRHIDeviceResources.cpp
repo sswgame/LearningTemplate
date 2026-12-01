@@ -38,6 +38,12 @@ namespace sw
             vkCmdPipelineBarrier( cmd, transition._srcStages, transition._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         }
 
+        /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
+        void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
+        {
+            vkCmdPipelineBarrier( cmd, queueTransfer._srcStages, queueTransfer._dstStages, 0, 0, nullptr, 0, nullptr, 1, &queueTransfer._barrier );
+        }
+
         /**
          * @brief 버퍼 ↔ 이미지 복사에서 버퍼 오프셋이 맞춰야 하는 단위입니다.
          * @details 사양은 컬러 포맷이면 텍셀 블록 바이트의 배수이자 4 의 배수, 깊이 aspect 면 4 의 배수를 요구한다. 블록 바이트는 1 · 4 · 8 · 12 · 16 이라
@@ -652,11 +658,25 @@ namespace sw
 
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       transferLock{ _transferMutex };
+        // 처음 올리는 텍스처는 전송 전용 패밀리의 복사 큐로 낸다(언리얼 Vulkan RHI 의 전송 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 acquire 로 넘겨받는다.
+        const bool bCopyQueue = isCopyQueueUpload( *pRecord );
         return RHITextureTransferDriver::runJob<VulkanRHIDevice::VulkanTransferJob>(
-            ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return beginTransferJob( job ); },
+            ring, span, _transferSerials, [this, bCopyQueue]( VulkanRHIDevice::VulkanTransferJob& job )
+        { return beginTransferJob( job, bCopyQueue ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
+            if ( bCopyQueue )
+            {
+                // 처음 쓰는 이미지라 이전 없이 복사 큐 패밀리가 갖는다(UNDEFINED 에서 출발 — 명세상 내용이 필요 없으면 소유권 이전을 건너뛴다).
+                // 복사 뒤 release 와 acquire 는 같은 레이아웃 · 패밀리 · 범위다. 그래픽스 큐 쪽 acquire 버퍼는 `submitToGraphicsQueue` 가 다음 제출 앞에 낸다.
+                recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+                vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
+                recordQueueTransferBarrier( job._commandBuffer, VulkanRHIBarrier::makeImageRelease( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                                    VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
+                recordQueueTransferBarrier( job._acquireCommandBuffer, VulkanRHIBarrier::makeImageAcquire( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                                           VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
+                return;
+            }
             // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
             recordLayoutDetour( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
             vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
@@ -706,7 +726,7 @@ namespace sw
         ScopedLock<mutex>       transferLock{ _transferMutex };
         return RHITextureTransferDriver::runJob<VulkanRHIDevice::VulkanTransferJob>(
             ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return beginTransferJob( job ); },
+        { return beginTransferJob( job, false ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 이미지 전체를 TRANSFER_DST 로 옮긴다(추적 레이아웃이 서브리소스마다면 서브리소스마다). 구간 밖 픽셀은 지금 레이아웃에서 보존된다(UNDEFINED 였다면 원래 정의되지 않았다).
@@ -834,7 +854,7 @@ namespace sw
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
         return RHITextureTransferDriver::runReadbackJob<VulkanRHIDevice::VulkanTransferJob>(
             ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
-        { return beginTransferJob( job ); },
+        { return beginTransferJob( job, false ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
         {
             // 읽기는 요청 시점까지 낸 프레임의 쓰기를 본다(계약 3). 그 쓰기는 추적 레이아웃의 쓰임 단계에서 끝났다(쓴 뒤 옮겼으면 그 전이가 이 단계로 이어 준다).

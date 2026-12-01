@@ -105,19 +105,17 @@ namespace sw
          * @note 장치 핸들과 락을 인자로 받습니다. `VulkanRHIDevice` 의 그 멤버들은 private 이고
          *       `VulkanRHIDevice` 만 friend 라, 이 클래스가 장치를 직접 알 수는 없습니다.
          *       일회성 풀 락은 이 객체가 사는 동안 잡고 있습니다(풀은 외부 동기화 대상이고 게임 스레드와 로더 스레드가 함께 업로드합니다).
-         *       큐 락은 제출과 대기 동안만 쥡니다.
+         *       큐 제출은 장치가 넘긴 함수가 큐 락 안에서 합니다(그래픽스 큐 제출은 모두 `VulkanRHIDevice::submitToGraphicsQueue` 를 거친다).
          */
         class VulkanOneShotCommands
         {
         public:
             /** @brief 일회성 풀 락을 잡고 커맨드 버퍼를 하나 할당해 기록을 시작합니다. 실패하면 `isValid()` 가 false 입니다. */
-            VulkanOneShotCommands( VkDevice device, VkCommandPool commandPool, mutex& poolMutex, VkQueue queue, mutex& queueMutex )
+            VulkanOneShotCommands( VkDevice device, VkCommandPool commandPool, mutex& poolMutex )
                 : _deferredLog{}
                 , _poolLock{ poolMutex }
-                , _queueMutex{ queueMutex }
                 , _device{ device }
                 , _commandPool{ commandPool }
-                , _queue{ queue }
                 , _commandBuffer{ VK_NULL_HANDLE }
             {
                 VkCommandBufferAllocateInfo allocInfo{};
@@ -161,9 +159,10 @@ namespace sw
              * @details 큐 전체를 비우는 `vkQueueWaitIdle` 대신 제출에 단 `VkFence` 를 기다린다. 대기 범위가 큐에 쌓인 이전 프레임 전체에서 내 제출로 줄고, 큐 락은 제출하는
              *          동안만 쥐며 대기는 락 밖에서 한다(다른 스레드의 프레임 제출을 막지 않는다). 일회성 풀 락은 커맨드 버퍼 기록과 해제에 필요하므로(Vulkan 사양의 외부 동기화 규칙)
              *          제출이 끝나면 놓고 대기한 뒤 다시 잡는다 — 해제는 소멸자가 한다.
-             *          호출 스레드는 자기 제출이 끝날 때까지 기다린다.
+             *          호출 스레드는 자기 제출이 끝날 때까지 기다린다. 제출은 @p submit ( const VkSubmitInfo&, VkFence ) → VkResult 가 한다(장치의 그래픽스 큐 제출 도우미).
              */
-            bool endSubmitAndWait()
+            template <typename FnSubmit>
+            bool endSubmitAndWait( FnSubmit&& submit )
             {
                 if ( isValid() == false )
                     return false;
@@ -185,10 +184,7 @@ namespace sw
                 submitInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
                 submitInfo.commandBufferCount = 1;
                 submitInfo.pCommandBuffers    = &_commandBuffer;
-                {
-                    ScopedLock<mutex> queueLock{ _queueMutex };
-                    _lastResult = vkQueueSubmit( _queue, 1, &submitInfo, fence );
-                }
+                _lastResult                   = submit( submitInfo, fence );
                 if ( _lastResult == VK_SUCCESS )
                 {
                     _poolLock.unlock();
@@ -205,10 +201,8 @@ namespace sw
         private:
             const ScopedDeferredLog _deferredLog; ///< 풀 잠금보다 먼저 — 잠금을 쥔 동안 남긴 줄은 놓은 뒤에 쓴다
             std::unique_lock<mutex> _poolLock;
-            mutex&                  _queueMutex;
             VkDevice                _device;
             VkCommandPool           _commandPool;
-            VkQueue                 _queue;
             VkCommandBuffer         _commandBuffer;
             VkResult                _lastResult{ VK_SUCCESS };
         };
@@ -1098,7 +1092,9 @@ namespace sw
     static_assert( VulkanRHIRequiredVersion::makeAPIVersion( 1, 3 ) == VK_MAKE_API_VERSION( 0, 1, 3, 0 ),
                    "VulkanRHIRequiredVersion::makeAPIVersion must encode like VK_MAKE_API_VERSION" );
     static_assert( VulkanPhysicalDeviceProbe::kShaderStageCompute == VK_SHADER_STAGE_COMPUTE_BIT && VulkanPhysicalDeviceProbe::kSubgroupBasic == VK_SUBGROUP_FEATURE_BASIC_BIT &&
-                       VulkanPhysicalDeviceProbe::kSubgroupBallot == VK_SUBGROUP_FEATURE_BALLOT_BIT && VulkanPhysicalDeviceProbe::kARMProprietaryDriverID == VK_DRIVER_ID_ARM_PROPRIETARY,
+                       VulkanPhysicalDeviceProbe::kSubgroupBallot == VK_SUBGROUP_FEATURE_BALLOT_BIT && VulkanPhysicalDeviceProbe::kARMProprietaryDriverID == VK_DRIVER_ID_ARM_PROPRIETARY &&
+                       VulkanPhysicalDeviceProbe::kQueueGraphics == VK_QUEUE_GRAPHICS_BIT && VulkanPhysicalDeviceProbe::kQueueCompute == VK_QUEUE_COMPUTE_BIT &&
+                       VulkanPhysicalDeviceProbe::kQueueTransfer == VK_QUEUE_TRANSFER_BIT && VulkanPhysicalDeviceProbe::kNoQueueFamily == VK_QUEUE_FAMILY_IGNORED,
                    "VulkanPhysicalDeviceProbe 의 비트 값이 vulkan_core.h 와 다르다" );
 
     static const vector<const utf8*> s_listValidationLayers = {
@@ -1697,11 +1693,25 @@ namespace sw
         // 셰이더는 -fspv-target-env=vulkan1.2 로 쿠킹하고, 그 타깃에서 DXC 는 HLSL `discard` 를 OpKill 로 낸다 — 기능을 켤 것이 없다.
         // 셰이더가 미분 읽기를 다 마친 뒤 버리므로(binding.hlsli 8-1 절) 1.3 의 shaderDemoteToHelperInvocation 없이 그림이 같다.
 
+        // 복사 큐: 전송 전용 패밀리가 있고 타임라인 세마포어(그래픽스 큐가 복사 큐를 기다린다)가 있을 때만 그 패밀리의 큐 하나를 더 받는다. 없으면(Android 대부분) 업로드는 그래픽스 큐다.
+        vector<uint32> listFamilyFlags( familyCount );
+        for ( uint32 family = 0; family < familyCount; ++family )
+        {
+            listFamilyFlags[family] = listFamily[family].queueFlags;
+        }
+        const uint32 copyFamily            = available12.timelineSemaphore == VK_TRUE ? VulkanPhysicalDeviceProbe::findTransferOnlyQueueFamily( listFamilyFlags.data(), familyCount )
+                                                                                      : VulkanPhysicalDeviceProbe::kNoQueueFamily;
+        const bool   bCopyQueue            = copyFamily != VulkanPhysicalDeviceProbe::kNoQueueFamily;
+        vulkan12Features.timelineSemaphore = bCopyQueue ? VK_TRUE : VK_FALSE;
+        VkDeviceQueueCreateInfo arrQueueCreateInfo[2]{ queueCreateInfo, queueCreateInfo };
+        arrQueueCreateInfo[1].queueFamilyIndex = copyFamily;
+        arrQueueCreateInfo[1].queueCount       = 1;
+
         VkDeviceCreateInfo createInfo{};
         createInfo.sType                = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
         createInfo.pNext                = &vulkan11Features; // → vulkan12Features → (진단 확장)
-        createInfo.pQueueCreateInfos    = &queueCreateInfo;
-        createInfo.queueCreateInfoCount = 1;
+        createInfo.pQueueCreateInfos    = arrQueueCreateInfo;
+        createInfo.queueCreateInfoCount = bCopyQueue ? 2u : 1u;
         createInfo.pEnabledFeatures     = &deviceFeatures;
         // VK_EXT_memory_budget 은 선택이다. 있으면 켜서 드라이버의 사용량 · 예산을 읽고(queryGPUMemoryBudgetInternal), 없으면 그 값은 "모름" 이다.
         vector<const utf8*>           listDeviceExtension( s_listDeviceExtensions.begin(), s_listDeviceExtensions.end() );
@@ -1832,6 +1842,13 @@ namespace sw
             vkGetDeviceQueue( _device, _graphicsQueueFamilyIndex, 1, &_asyncComputeQueue );
         else
             SW_LOG_INFO_ID( "Vulkan.AsyncComputeQueueUnavailable", "The graphics queue family has one queue - AsyncCompute passes run on the graphics queue" );
+        _copyQueue                 = VK_NULL_HANDLE;
+        _copyQueueFamilyIndex      = copyFamily;
+        _pGetSemaphoreCounterValue = bCopyQueue ? reinterpret_cast<void*>( vkGetDeviceProcAddr( _device, "vkGetSemaphoreCounterValue" ) ) : nullptr;
+        if ( bCopyQueue && _pGetSemaphoreCounterValue != nullptr )
+            vkGetDeviceQueue( _device, copyFamily, 0, &_copyQueue );
+        else
+            SW_LOG_INFO_ID( "Vulkan.CopyQueueUnavailable", "No transfer-only queue family with timeline semaphores - texture uploads go to the graphics queue" );
         _listAsyncSemaphorePool.assign( constant::render::kMaxFrameCountInFlight, vector<VkSemaphore>{} );
         initBreadcrumbs();
         return true;
@@ -2493,19 +2510,16 @@ namespace sw
         // 잃은 장치는 기다리지 않는다 — 끝나지 않을 일을 기다리게 되거나(TDR 중의 드라이버) 같은 손실만 다시 듣는다.
         if ( _device && isDeviceLost() == false )
         {
-            // 쌓인 업로드(워커 · 프레임 밖)도 내고 함께 기다린다 — 프레임 없이 기다리는 쪽(도구 · 테스트 · 크기 바꾸기)도 그 내용을 본다.
+            // 쌓인 업로드(워커 · 프레임 밖)와 복사 큐 업로드의 acquire 도 내고 함께 기다린다 — 프레임 없이 기다리는 쪽(도구 · 테스트 · 크기 바꾸기)도 그 내용을 본다.
             const UploadBatch uploadBatch = takeUploadBatch();
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       queueLock{ _queueMutex };
-                if ( uploadBatch._buffer != VK_NULL_HANDLE )
-                {
-                    VkSubmitInfo uploadInfo{};
-                    uploadInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-                    uploadInfo.commandBufferCount = 1;
-                    uploadInfo.pCommandBuffers    = &uploadBatch._buffer;
-                    reportQueueResult( static_cast<int32>( vkQueueSubmit( _graphicsQueue, 1, &uploadInfo, VK_NULL_HANDLE ) ), "waitIdle: upload vkQueueSubmit" );
-                }
+                VkSubmitInfo            uploadInfo{};
+                uploadInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+                uploadInfo.commandBufferCount = 1;
+                uploadInfo.pCommandBuffers    = &uploadBatch._buffer;
+                reportQueueResult( submitToGraphicsQueue( uploadBatch._buffer != VK_NULL_HANDLE ? &uploadInfo : nullptr, VK_NULL_HANDLE ), "waitIdle: upload vkQueueSubmit" );
                 reportQueueResult( static_cast<int32>( vkDeviceWaitIdle( _device ) ), "waitIdle: vkDeviceWaitIdle" );
             }
             retireUploadBatch( uploadBatch );
@@ -2568,12 +2582,17 @@ namespace sw
         // 보정 확장(VK_EXT_calibrated_timestamps) 없이 "지금 GPU 시계" 를 얻는 길: 타임스탬프 하나를 일회성 버퍼로 내고 큐가 빌 때까지
         // 기다린다. 돌아오는 순간의 값이 곧 지금이다(관찰 지연만큼 이르다). 큐를 비우므로 컨텍스트를 열 때 한 번만 부른다.
         {
-            VulkanOneShotCommands oneShot{ _device, _oneShotCommandPool, _oneShotMutex, _graphicsQueue, _queueMutex };
+            VulkanOneShotCommands oneShot{ _device, _oneShotCommandPool, _oneShotMutex };
             if ( oneShot.isValid() == false )
                 return false;
             vkCmdResetQueryPool( oneShot.get(), _clockQueryPool, 0, 1 );
             vkCmdWriteTimestamp( oneShot.get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, _clockQueryPool, 0 );
-            if ( oneShot.endSubmitAndWait() == false )
+            const auto submit = [this]( const VkSubmitInfo& submitInfo, VkFence fence )
+            {
+                ScopedLock<mutex> queueLock{ _queueMutex };
+                return static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, fence ) );
+            };
+            if ( oneShot.endSubmitAndWait( submit ) == false )
             {
                 reportQueueResult( static_cast<int32>( oneShot.getLastResult() ), "readGPUClockNanos: one-shot submit" );
                 return false;
@@ -2902,9 +2921,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         UniqueLock<mutex>       queueLock{ _queueMutex };
         // 기록하는 사이에 장치를 잃었으면(다른 스레드의 손실 · rhi.removeDevice) 내지 않는다. 버퍼는 위에서 닫았다.
-        const bool     bDeviceLost  = isDeviceLost();
-        const VkResult submitResult = bDeviceLost ? VK_ERROR_DEVICE_LOST : vkQueueSubmit( _graphicsQueue, 1, &submitInfo, _listInFlightFence[getFrameSlot()] );
-        reportQueueResult( static_cast<int32>( submitResult ), "endFrame: vkQueueSubmit" );
+        reportQueueResult( submitToGraphicsQueue( &submitInfo, _listInFlightFence[getFrameSlot()] ), "endFrame: vkQueueSubmit" );
         _listPendingAcquireWait.clear();
         // 이 링 슬롯의 쿼리 구간은 이제 "리셋 + 제출" 을 한 번은 거쳤다. 그 전에 읽으면 미정의다.
         if ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampPool != VK_NULL_HANDLE )
@@ -3092,7 +3109,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
-            VkResult                queueResult = isDeviceLost() ? VK_ERROR_DEVICE_LOST : vkQueueSubmit( _graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE );
+            VkResult                queueResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, VK_NULL_HANDLE ) );
             if ( queueResult == VK_SUCCESS )
                 queueResult = vkQueueWaitIdle( _graphicsQueue );
             reportQueueResult( static_cast<int32>( queueResult ), "executeCommandListImmediate" );
@@ -3161,8 +3178,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
-            const VkResult          flushResult = isDeviceLost() ? VK_ERROR_DEVICE_LOST : vkQueueSubmit( _graphicsQueue, 1, &flushInfo, VK_NULL_HANDLE );
-            reportQueueResult( static_cast<int32>( flushResult ), "vkQueueSubmit (pending graphics)" );
+            reportQueueResult( submitToGraphicsQueue( &flushInfo, VK_NULL_HANDLE ), "vkQueueSubmit (pending graphics)" );
         }
         _listPendingAcquireWait.clear();
         _listPendingComputeWait.clear();
@@ -3519,8 +3535,44 @@ namespace sw
             SW_LOG_ERROR_ID( "Vulkan.FailedCreateVulkanTransfer", "Failed to create the Vulkan transfer command pool" );
             return false;
         }
+        if ( _copyQueue != VK_NULL_HANDLE )
+        {
+            // 복사 큐의 풀과 두 타임라인 세마포어(복사 큐 신호 · acquire 배치 신호)다. https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-semaphores
+            poolInfo.queueFamilyIndex = _copyQueueFamilyIndex;
+            VkSemaphoreTypeCreateInfo typeInfo{};
+            typeInfo.sType         = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+            typeInfo.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+            typeInfo.initialValue  = 0;
+            VkSemaphoreCreateInfo semaphoreInfo{};
+            semaphoreInfo.sType   = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+            semaphoreInfo.pNext   = &typeInfo;
+            const bool bCopyReady = vkCreateCommandPool( _device, &poolInfo, nullptr, &_copyCommandPool ) == VK_SUCCESS &&
+                                    vkCreateSemaphore( _device, &semaphoreInfo, nullptr, &_copyTimeline ) == VK_SUCCESS &&
+                                    vkCreateSemaphore( _device, &semaphoreInfo, nullptr, &_acquireTimeline ) == VK_SUCCESS;
+            ScopedLock<mutex> queueLock{ _queueMutex };
+            _copyTimelineValue = 0;
+            if ( bCopyReady == false )
+            {
+                destroyCopyQueueObjects();
+                SW_LOG_WARNING_ID( "Vulkan.CopyQueueObjectsFailed", "Vulkan copy queue pool or timeline semaphores could not be created - texture uploads go to the graphics queue" );
+            }
+        }
         return createStagingRing( _uploadRing, desc._stagingRingBytes, desc._stagingSoloMaxBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "upload" ) &&
                createStagingRing( _readbackRing, desc._readbackRingBytes, desc._stagingSoloMaxBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "readback" );
+    }
+
+    void VulkanRHIDevice::destroyCopyQueueObjects()
+    {
+        if ( _copyCommandPool != VK_NULL_HANDLE )
+            vkDestroyCommandPool( _device, _copyCommandPool, nullptr );
+        if ( _copyTimeline != VK_NULL_HANDLE )
+            vkDestroySemaphore( _device, _copyTimeline, nullptr );
+        if ( _acquireTimeline != VK_NULL_HANDLE )
+            vkDestroySemaphore( _device, _acquireTimeline, nullptr );
+        _copyCommandPool = VK_NULL_HANDLE;
+        _copyTimeline    = VK_NULL_HANDLE;
+        _acquireTimeline = VK_NULL_HANDLE;
+        _copyQueue       = VK_NULL_HANDLE; // 큐는 장치가 놓는다 — 능력 · 업로드 고르기가 복사 큐를 더 보지 않게 한다
     }
 
     void VulkanRHIDevice::shutdownTransfers()
@@ -3537,6 +3589,7 @@ namespace sw
                     vkDestroyFence( _device, job._fence, nullptr );
             }
             _listFreeTransferJob.clear();
+            _listFreeCopyTransferJob.clear(); // 펜스가 없다
         }
         // 커맨드 버퍼는 풀과 함께 놓인다.
         if ( _transferCommandPool != VK_NULL_HANDLE )
@@ -3544,6 +3597,11 @@ namespace sw
             vkDestroyCommandPool( _device, _transferCommandPool, nullptr );
             _transferCommandPool = VK_NULL_HANDLE;
         }
+        {
+            ScopedLock<mutex> queueLock{ _queueMutex };
+            _listPendingAcquire.clear(); // acquire 버퍼는 위 풀과 함께 놓였다
+        }
+        destroyCopyQueueObjects();
         // 가져가지 않은 읽기는 링과 함께 사라진다. 그 뒤의 가져가기 · 버리기는 업로드 티켓처럼 아무 일도 하지 않는다.
         _readbackTable.clear();
         destroyStagingRing( _uploadRing );
@@ -3571,6 +3629,15 @@ namespace sw
         bufferInfo.size        = capacityBytes;
         bufferInfo.usage       = usageFlags;
         bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        // 업로드 링 구간은 그래픽스 큐와 복사 큐가 번갈아 읽는다. EXCLUSIVE 면 다른 패밀리가 이전 없이 잡은 구간의 내용이 poison 이고(명세 "Resource Sharing Mode"),
+        // 호스트 쓰기는 소유권을 넘기지 않는다. 그래서 복사 큐가 있으면 업로드 스테이징은 두 패밀리 CONCURRENT 다.
+        const uint32 arrUploadFamily[2] = { _graphicsQueueFamilyIndex, _copyQueueFamilyIndex };
+        if ( _copyQueue != VK_NULL_HANDLE && ( usageFlags & VK_BUFFER_USAGE_TRANSFER_SRC_BIT ) != 0 )
+        {
+            bufferInfo.sharingMode           = VK_SHARING_MODE_CONCURRENT;
+            bufferInfo.queueFamilyIndexCount = 2;
+            bufferInfo.pQueueFamilyIndices   = arrUploadFamily;
+        }
         // 되읽기는 CPU 가 읽는 자리(캐시 메모리를 먼저 고른다), 업로드는 쓰기 자리다 — 쓴 뒤 flush, 읽기 전 invalidate 는 제출 · 가져가기가 부른다.
         const VulkanBufferMemory placement = ( usageFlags & VK_BUFFER_USAGE_TRANSFER_DST_BIT ) != 0 ? VulkanBufferMemory::HostRead : VulkanBufferMemory::HostWrite;
         if ( _memoryAllocator.createBuffer( bufferInfo, placement, pName, outBuffer._buffer, outBuffer._memory ) == false )
@@ -3608,43 +3675,50 @@ namespace sw
         { destroyMappedStagingBuffer( rBuffer ); } );
     }
 
-    bool VulkanRHIDevice::beginTransferJob( VulkanTransferJob& outJob )
+    bool VulkanRHIDevice::beginTransferJob( VulkanTransferJob& outJob, bool bCopyQueue )
     {
         outJob = VulkanTransferJob{};
         {
-            ScopedLock<mutex> jobLock{ _transferJobMutex };
-            if ( _listFreeTransferJob.empty() == false )
+            ScopedLock<mutex>          jobLock{ _transferJobMutex };
+            vector<VulkanTransferJob>& listFree = bCopyQueue ? _listFreeCopyTransferJob : _listFreeTransferJob;
+            if ( listFree.empty() == false )
             {
-                outJob = _listFreeTransferJob.back();
-                _listFreeTransferJob.pop_back();
+                outJob = listFree.back();
+                listFree.pop_back();
             }
         }
 
         VkResult result{ VK_SUCCESS };
         if ( outJob._commandBuffer == VK_NULL_HANDLE )
         {
+            // 복사 큐 작업은 전송 패밀리 풀의 복사 버퍼와 그래픽스 패밀리 풀의 acquire 버퍼를 함께 든다. 끝은 acquire 타임라인으로 보므로 펜스가 없다.
+            const VkCommandPool         copyPool = bCopyQueue ? _copyCommandPool : _transferCommandPool;
             VkCommandBufferAllocateInfo allocInfo{};
             allocInfo.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-            allocInfo.commandPool        = _transferCommandPool;
+            allocInfo.commandPool        = copyPool;
             allocInfo.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
             allocInfo.commandBufferCount = 1;
             result                       = vkAllocateCommandBuffers( _device, &allocInfo, &outJob._commandBuffer );
-            if ( result != VK_SUCCESS )
+            if ( result == VK_SUCCESS && bCopyQueue )
             {
-                SW_LOG_ERROR_ID( "Vulkan.FailedAllocateVulkanTransfer", "Failed to allocate a Vulkan transfer command buffer (VkResult=%#)", static_cast<int32>( result ) );
-                return false;
+                allocInfo.commandPool = _transferCommandPool;
+                result                = vkAllocateCommandBuffers( _device, &allocInfo, &outJob._acquireCommandBuffer );
             }
-            VkFenceCreateInfo fenceInfo{};
-            fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-            result          = vkCreateFence( _device, &fenceInfo, nullptr, &outJob._fence );
+            else if ( result == VK_SUCCESS )
+            {
+                VkFenceCreateInfo fenceInfo{};
+                fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+                result          = vkCreateFence( _device, &fenceInfo, nullptr, &outJob._fence );
+            }
             if ( result != VK_SUCCESS )
             {
-                vkFreeCommandBuffers( _device, _transferCommandPool, 1, &outJob._commandBuffer );
-                SW_LOG_ERROR_ID( "Vulkan.FailedCreateVulkanTransfer2", "Failed to create a Vulkan transfer fence (VkResult=%#)", static_cast<int32>( result ) );
+                if ( outJob._commandBuffer != VK_NULL_HANDLE )
+                    vkFreeCommandBuffers( _device, copyPool, 1, &outJob._commandBuffer );
+                SW_LOG_ERROR_ID( "Vulkan.FailedAllocateVulkanTransfer", "Failed to allocate a Vulkan transfer command buffer or fence (VkResult=%#)", static_cast<int32>( result ) );
                 return false;
             }
         }
-        else
+        else if ( outJob._fence != VK_NULL_HANDLE )
         {
             // 다시 쓰는 작업의 펜스는 지난 제출에서 신호됐다(제출하지 못하고 돌아온 작업이면 신호되지 않은 채다 — 리셋은 둘 다 받는다).
             result = vkResetFences( _device, 1, &outJob._fence );
@@ -3655,6 +3729,8 @@ namespace sw
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         if ( result == VK_SUCCESS )
             result = vkBeginCommandBuffer( outJob._commandBuffer, &beginInfo ); // 풀이 RESET_COMMAND_BUFFER 라 지난 기록을 함께 지운다
+        if ( result == VK_SUCCESS && outJob.isCopyQueue() )
+            result = vkBeginCommandBuffer( outJob._acquireCommandBuffer, &beginInfo );
         if ( result == VK_SUCCESS )
             return true;
         SW_LOG_ERROR_ID( "Vulkan.FailedBeginVulkanTransfer", "Failed to begin a Vulkan transfer command buffer (VkResult=%#)", static_cast<int32>( result ) );
@@ -3662,10 +3738,12 @@ namespace sw
         return false;
     }
 
-    uint64 VulkanRHIDevice::submitTransferJob( const VulkanTransferJob& job, const utf8* pWhere )
+    uint64 VulkanRHIDevice::submitTransferJob( VulkanTransferJob& job, const utf8* pWhere )
     {
         VkResult result = vkEndCommandBuffer( job._commandBuffer );
-        uint64   serial{ 0 };
+        if ( result == VK_SUCCESS && job.isCopyQueue() )
+            result = vkEndCommandBuffer( job._acquireCommandBuffer );
+        uint64 serial{ 0 };
         if ( result == VK_SUCCESS )
         {
             VkSubmitInfo submitInfo{};
@@ -3676,7 +3754,34 @@ namespace sw
             // 기록하는 사이에 장치를 잃었으면(다른 스레드의 손실 · rhi.removeDevice) 내지 않는다.
             // 업로드 커맨드버퍼(`takeUploadBatch`)를 거치지 않아도 순서가 맞다 — 기록 즉시 큐에 내므로 이 텍스처를 읽는 어느 프레임 제출보다 앞이고,
             // 세그먼트 끝에 붙는 일이 없다. 텍스처 전송은 티켓마다 펜스로 끝을 알려야 해서(스트리밍 워터마크) 배치에 섞지 않는다.
-            result = isDeviceLost() ? VK_ERROR_DEVICE_LOST : vkQueueSubmit( _graphicsQueue, 1, &submitInfo, job._fence );
+            if ( job.isCopyQueue() == false )
+            {
+                result = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, job._fence ) );
+            }
+            else if ( isDeviceLost() )
+            {
+                result = VK_ERROR_DEVICE_LOST;
+            }
+            else
+            {
+                // 복사 타임라인에 다음 값을 신호하고 acquire 를 같은 락 안에서 쌓는다. 이 뒤의 그래픽스 큐 제출은 모두 그 acquire 를 앞에 끼운다(`submitToGraphicsQueue`).
+                const uint64                  copyValue = _copyTimelineValue + 1;
+                VkTimelineSemaphoreSubmitInfo timelineInfo{};
+                timelineInfo.sType                     = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
+                timelineInfo.signalSemaphoreValueCount = 1;
+                timelineInfo.pSignalSemaphoreValues    = &copyValue;
+                submitInfo.pNext                       = &timelineInfo;
+                submitInfo.signalSemaphoreCount        = 1;
+                submitInfo.pSignalSemaphores           = &_copyTimeline;
+                result                                 = vkQueueSubmit( _copyQueue, 1, &submitInfo, VK_NULL_HANDLE );
+                if ( result == VK_SUCCESS )
+                {
+                    _copyTimelineValue = copyValue;
+                    job._copyValue     = copyValue;
+                    _listPendingAcquire.push_back( job._acquireCommandBuffer );
+                    recordCopyQueueSubmit();
+                }
+            }
             // 시리얼은 큐에 낸 직후 같은 락 안에서 매긴다 — 락 밖에서 매기면 시리얼 순서가 큐 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다(계약 5).
             if ( result == VK_SUCCESS )
                 serial = _transferFenceQueue.enqueue( job );
@@ -3688,10 +3793,40 @@ namespace sw
         return 0;
     }
 
+    int32 VulkanRHIDevice::submitToGraphicsQueue( const VkSubmitInfo* pSubmitInfo, VkFence fence )
+    {
+        if ( isDeviceLost() )
+            return static_cast<int32>( VK_ERROR_DEVICE_LOST );
+        const uint32 callerCount = pSubmitInfo != nullptr ? 1u : 0u;
+        if ( _listPendingAcquire.empty() )
+        {
+            if ( callerCount == 0 && fence == VK_NULL_HANDLE )
+                return static_cast<int32>( VK_SUCCESS );
+            return static_cast<int32>( vkQueueSubmit( _graphicsQueue, callerCount, pSubmitInfo, fence ) );
+        }
+        // acquire 배치를 따로 앞에 둔다. 부르는 쪽의 배치(이진 세마포어 · 펜스)는 그대로 두고, 뒤 배치는 acquire 배리어의 뒤 범위로 복사 뒤에 선다.
+        const VulkanRHIBarrier::QueueAcquireSubmit acquire{ _listPendingAcquire, _copyTimeline, _acquireTimeline, _copyTimelineValue };
+        VkSubmitInfo                               arrSubmit[2] = { acquire._submit, callerCount != 0 ? *pSubmitInfo : VkSubmitInfo{} };
+        const VkResult                             result       = vkQueueSubmit( _graphicsQueue, 1 + callerCount, arrSubmit, fence );
+        if ( result == VK_SUCCESS )
+            _listPendingAcquire.clear();
+        return static_cast<int32>( result );
+    }
+
+    bool VulkanRHIDevice::isCopyQueueUpload( const VulkanTextureRecord& record ) const
+    {
+        if ( _copyQueue == VK_NULL_HANDLE || record._transferSerials._lastSerial.load( std::memory_order_acquire ) != 0 )
+            return false;
+        uint32 layout{ 0 };
+        return record._layout.tryLoadWhole( layout ) && layout == static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED );
+    }
+
     void VulkanRHIDevice::recycleTransferJob( const VulkanTransferJob& job )
     {
+        VulkanTransferJob freeJob = job;
+        freeJob._copyValue        = 0;
         ScopedLock<mutex> jobLock{ _transferJobMutex };
-        _listFreeTransferJob.push_back( job );
+        ( freeJob.isCopyQueue() ? _listFreeCopyTransferJob : _listFreeTransferJob ).push_back( freeJob );
     }
 
     void VulkanRHIDevice::retireFinishedTransfers()
@@ -3699,9 +3834,29 @@ namespace sw
         // 잃은 장치의 펜스는 묻지 않는다(isDeviceLost 설명). 워터마크가 멈추고 남은 티켓은 Failed 다.
         if ( _device != VK_NULL_HANDLE && isDeviceLost() == false )
         {
-            _transferFenceQueue.retireDone(
-                [this]( const VulkanTransferJob& job )
+            // 복사 큐 작업은 acquire 까지 돌아야 끝이다. 프레임 없이 폴링하는 쪽도 끝에 이르도록(계약 7) 쌓인 acquire 를 여기서 낸다.
+            uint64 acquiredValue{ 0 };
+            if ( _copyQueue != VK_NULL_HANDLE )
             {
+                {
+                    const ScopedDeferredLog deferredLog;
+                    ScopedLock<mutex>       queueLock{ _queueMutex };
+                    if ( _listPendingAcquire.empty() == false )
+                        reportQueueResult( submitToGraphicsQueue( nullptr, VK_NULL_HANDLE ), "retireFinishedTransfers: acquire vkQueueSubmit" );
+                }
+                const PFN_vkGetSemaphoreCounterValue pfnGetCounter = reinterpret_cast<PFN_vkGetSemaphoreCounterValue>( _pGetSemaphoreCounterValue );
+                const VkResult                       counterResult = pfnGetCounter( _device, _acquireTimeline, &acquiredValue );
+                if ( counterResult != VK_SUCCESS )
+                {
+                    reportQueueResult( static_cast<int32>( counterResult ), "retireFinishedTransfers: vkGetSemaphoreCounterValue" );
+                    acquiredValue = 0;
+                }
+            }
+            _transferFenceQueue.retireDone(
+                [this, acquiredValue]( const VulkanTransferJob& job )
+            {
+                if ( job.isCopyQueue() )
+                    return job._copyValue <= acquiredValue;
                 const VkResult status = vkGetFenceStatus( _device, job._fence );
                 if ( status == VK_ERROR_DEVICE_LOST )
                     reportQueueResult( static_cast<int32>( status ), "retireFinishedTransfers: vkGetFenceStatus" );

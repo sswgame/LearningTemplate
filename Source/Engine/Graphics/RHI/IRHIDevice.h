@@ -172,7 +172,9 @@ namespace sw
 
     /**
      * @struct RHINativeHandles
-     * @brief 백엔드 위에서 동작하는 외부 라이브러리(에디터의 ImGui 렌더러 백엔드)에 넘길 네이티브 핸들 묶음입니다.
+     * @brief 백엔드 위에서 동작하는 외부 라이브러리에 넘길 네이티브 핸들 묶음입니다(읽기 · 진단용).
+     * @details 큐 제출 잠금은 넘기지 않는다. Vulkan 그래픽스 큐 제출은 복사 큐 업로드의 acquire 를 앞에 끼우는 `VulkanRHIDevice::submitToGraphicsQueue` 한 곳만 지나야 하므로
+     *          바깥이 큐에 직접 내는 길을 두지 않는다. 에디터 UI 도 ImGui 렌더러 백엔드 대신 RHI 로 그린다(`editor::ImGuiRenderer`).
      * @details 모듈 경계(EditorModule, Engine, RHI_*)를 넘는 것은 이 POD 하나뿐이다. 구체 디바이스 클래스의 레이아웃이나 vtable 은 넘지 않는다.
      *          호출하는 쪽은 자기가 컴파일된 버전 번호(`_version`)와 크기(`_byteSize`)를 기본값 그대로 실어 보낸다.
      *          `IRHIDevice::queryNativeHandles` 는 이 값이 Engine 의 것과 다르면 채우지 않고 거절한다. 모두 `void*` 라 백엔드 헤더가 필요 없다.
@@ -188,7 +190,6 @@ namespace sw
         void*      _pDevice{ nullptr };                     ///< `getNativeDevice()` 와 같은 값(VkDevice, ID3D12Device, ID3D11Device, GL 표시 장치)
         void*      _pGraphicsQueue{ nullptr };              ///< `getNativeCommandQueue()` 와 같은 값(VkQueue, ID3D12CommandQueue)
         void*      _pRenderPass{ nullptr };                 ///< 백버퍼 렌더 패스(VkRenderPass, Vulkan)
-        void*      _pQueueMutex{ nullptr };                 ///< 그래픽스 큐 제출 잠금(`sw::mutex*`, Vulkan). 큐는 외부 동기화 대상이라 외부 라이브러리가 이 큐에 제출하거나 대기할 때 잡아야 한다.
         uint32     _queueFamily{ 0 };                       ///< 그래픽스 큐 패밀리 인덱스(Vulkan)
         uint32     _minImageCount{ 0 };                     ///< 스왑체인 최소 이미지 수(Vulkan)
         uint32     _imageCount{ 0 };                        ///< 스왑체인 이미지 수(Vulkan)

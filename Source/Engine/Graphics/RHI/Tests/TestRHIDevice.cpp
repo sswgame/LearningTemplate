@@ -700,6 +700,25 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
 }
 
 /**
+ * @brief [VulkanPhysicalDeviceProbeTest] 복사 큐는 TRANSFER 만 있는 패밀리에서 고른다. 그래픽스 · 컴퓨트를 함께 내는 패밀리는 고르지 않고, 없으면 `kNoQueueFamily` 다
+ * @details 데스크톱 NVIDIA · AMD 는 전송 전용 패밀리가 있고, 대부분의 모바일 GPU 는 없다. 변이: TRANSFER 비트만 보면 그래픽스 패밀리(0)를 고른다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, PicksTransferOnlyQueueFamily )
+{
+    using Probe                = VulkanPhysicalDeviceProbe;
+    constexpr uint32 kGraphics = Probe::kQueueGraphics | Probe::kQueueCompute | Probe::kQueueTransfer;
+    constexpr uint32 kCompute  = Probe::kQueueCompute | Probe::kQueueTransfer;
+    constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다
+
+    const uint32 arrDesktop[] = { kGraphics, kCompute, Probe::kQueueTransfer | kSparse };
+    SW_EXPECT_EQUAL( 2u, Probe::findTransferOnlyQueueFamily( arrDesktop, static_cast<uint32>( SW_COUNT_OF( arrDesktop ) ) ) );
+
+    const uint32 arrMobile[] = { kGraphics, kCompute };
+    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( arrMobile, static_cast<uint32>( SW_COUNT_OF( arrMobile ) ) ) );
+    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( nullptr, 0 ) );
+}
+
+/**
  * @brief [RHIDeviceFrameNumberTest] 장치 프레임 번호는 프레임을 열 때만 하나씩 오른다 — GPU 대기는 올리지 않는다
  * @details 핸들 재사용 키(`RHIFrameFenceRing::getReuseKey`)와 다르다. 프레임에 한 번인 일(PSO 생성 예산)이 이 번호로 가른다. 변이: 대기에서도 올리면 한 프레임에 예산을 두 번 연다.
  */
