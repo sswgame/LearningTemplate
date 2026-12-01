@@ -550,9 +550,9 @@ namespace sw
         markRenderStateDirty();
     }
 
-    void MeshComponent::setHighlight( InstanceHighlightStyle style, const float3& color )
+    void MeshComponent::setHighlight( InstanceHighlightStyle style, const float3& color, float32 opacity )
     {
-        const InstanceHighlight highlight{ style, color };
+        const InstanceHighlight highlight{ style, color, opacity };
         if ( _highlight == highlight )
             return;
         _highlight = highlight;
