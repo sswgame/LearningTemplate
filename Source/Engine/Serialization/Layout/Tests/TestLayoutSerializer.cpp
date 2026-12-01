@@ -317,6 +317,7 @@ SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
 
     LayoutDurationSample below;
     below._timeoutMs = Duration::fromMicroseconds( 499 );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 범위 판정은 거절 까닭을 오류로 남긴다
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
     BitWriter belowWriter;
     SW_EXPECT_FALSE( LayoutSerializer::write( below, belowWriter ) );
