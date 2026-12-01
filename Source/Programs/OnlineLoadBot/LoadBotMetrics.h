@@ -10,6 +10,7 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
@@ -69,9 +70,9 @@ namespace sw
         void setServerStats( const LoadBotServerStats& serverStats ) { _serverStats = serverStats; }
 
         void   summarize( vector<LoadBotActionSummary>& outListSummary ) const;
-        string formatTable( int64 elapsedMs ) const;
+        string formatTable( Duration elapsed ) const;
         /** @brief 보고서 JSON 글입니다. 시나리오 이름 등에 잘못된 UTF-8 이 있으면 오류입니다(`JSONDocument::dump`). */
-        [[nodiscard]] expected<string> formatJSON( const LoadBotScenario& scenario, int64 elapsedMs ) const;
+        [[nodiscard]] expected<string> formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const;
 
         int64 getCompletedCount( LoadBotAction action ) const;
         /** @brief 오류로 끝난 동작 수입니다(동작마다). */

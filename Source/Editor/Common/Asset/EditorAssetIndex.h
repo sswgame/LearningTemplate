@@ -11,6 +11,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
@@ -79,7 +80,7 @@ namespace sw::editor
         unordered_map<string, vector<string>>    _mapReferrer;           ///< 참조 대상 열쇠(`EditorAssetLink::_target`) → 그것을 적은 파일 id(겹치지 않는다) — 역방향 표
         unordered_map<string, AssetGUID>         _mapPathToGUID;         ///< 정체성이 있는 파일(머리 글 · `.meta` 를 가진 원본)
         unordered_map<AssetGUID, vector<string>> _mapGUIDToPath;         ///< 그 정체성을 적은 파일들(들어온 순서, 맨 앞이 주인) — 복사본이 같은 GUID 를 든 동안에도 원본 줄을 잃지 않는다
-        int64                                    _scanMilliseconds{ 0 }; ///< 전체 스캔에 걸린 시간(로그용)
+        Duration                                 _scanTime{};            ///< 전체 스캔에 걸린 시간(로그용)
         uint32                                   _scannedFileCount{ 0 }; ///< 읽은 텍스트 에셋 수
     };
 

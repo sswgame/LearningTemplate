@@ -150,7 +150,7 @@ namespace sw
             struct FormatResult
             {
                 shared_ptr<const ShaderReflectionData> _pReflection;         ///< 바이너리의 리플렉션. 바이트가 같은 바이너리는 한 벌을 함께 쓴다
-                int64                                  _reflectNanos{ 0 };   ///< 리플렉션 · 계약 검사에 쓴 시간
+                Duration                               _reflect{};           ///< 리플렉션 · 계약 검사에 쓴 시간
                 uint64                                 _bytecodeHash{ 0 };   ///< 컴파일한 바이트코드의 해시(실패면 0)
                 uint32                                 _violationCount{ 0 }; ///< 계약 검사가 센 위반 수(매니페스트에 넣을 때만 더한다)
                 bool                                   _bCooked{ false };    ///< 낡아서 새로 컴파일해 썼다
@@ -248,8 +248,8 @@ namespace sw
                     // 역할 계약은 요청마다다(같은 바이트코드라도 요청을 낸 패스 종류가 다르다) — 바이트코드 기억 밖에서 센다.
                     if ( entry._pReflection != nullptr )
                         outResult._violationCount += countRolesOutsideContract( *entry._pReflection, task._pRequest->_readableRoleMask, task._outPath.str() );
-                    outResult._pReflection  = std::move( entry._pReflection );
-                    outResult._reflectNanos = reflectWatch.getElapsed().toNanoseconds();
+                    outResult._pReflection = std::move( entry._pReflection );
+                    outResult._reflect     = reflectWatch.getElapsed();
                 }
             };
 
@@ -459,12 +459,12 @@ namespace sw
              */
             static void mergeResults( const vector<FormatTask>& listTask, vector<FormatResult>& inoutListResult, CookState& ioState )
             {
-                int64 reflectNanos{ 0 };
+                Duration reflect{};
                 for ( uint32 taskIndex = 0; taskIndex < static_cast<uint32>( listTask.size() ); ++taskIndex )
                 {
                     const FormatTask& task   = listTask[taskIndex];
                     FormatResult&     result = inoutListResult[taskIndex];
-                    reflectNanos += result._reflectNanos;
+                    reflect += result._reflect;
                     if ( result._bCooked )
                         ++ioState._summary._cookedCount;
                     if ( result._bCompileFailed )
@@ -488,7 +488,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "ShaderCooker.CookedShaderBinaryCould", "Cooked shader binary could not be read for the reflection manifest: %#", task._outPath.str() );
                     }
                 }
-                ioState._summary._reflectMs = static_cast<uint32>( reflectNanos / constant::time::kNanosecondsPerMillisecond );
+                ioState._summary._reflect = reflect;
             }
 
             /**
@@ -1032,11 +1032,11 @@ namespace sw
         vector<Internal::FormatResult> listResult;
         const Stopwatch                batchWatch;
         Internal::cookTasks( listTask, state, listResult );
-        state._summary._compileMs = static_cast<uint32>( batchWatch.getElapsed().toMilliseconds() );
+        state._summary._compile = batchWatch.getElapsed();
         Internal::logVariantOverlap( listTask, listResult );
         Internal::mergeResults( listTask, listResult, state );
         Internal::writeManifests( state );
-        state._summary._totalMs = static_cast<uint32>( totalWatch.getElapsed().toMilliseconds() );
+        state._summary._total = totalWatch.getElapsed();
 
         const ShaderCookSummary& summary = state._summary;
         if ( summary._contractViolationCount > 0 )
@@ -1044,7 +1044,7 @@ namespace sw
         if ( summary._failedCount > 0 )
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookingFailedItem", "Shader cooking failed for %# item(s) - they have no compile record, so the next cook retries them.", summary._failedCount );
         SW_LOG_INFO_ID( "ShaderCooker.ShaderCookingCompletedBinaries", "Shader cooking completed: %# binaries generated/updated, %# stale binaries removed (compile batch %# ms, of it reflection %# ms summed over workers, total %# ms).",
-                        summary._cookedCount, summary._removedCount, summary._compileMs, summary._reflectMs, summary._totalMs );
+                        summary._cookedCount, summary._removedCount, summary._compile.toMilliseconds(), summary._reflect.toMilliseconds(), summary._total.toMilliseconds() );
         return summary;
     }
 } // namespace sw

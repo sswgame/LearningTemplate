@@ -713,20 +713,20 @@ namespace sw
     {
         _bDraining = SW_TRUE;
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
-        const bool  bWait  = ServerAppInternal::shouldDrainFor( cause );
-        const int64 waitMs = bWait ? _pServerConfig->_drainWaitSeconds.toMilliseconds() : 0;
-        _drainDeadline     = now + Duration::fromMilliseconds( waitMs );
+        const bool     bWait = ServerAppInternal::shouldDrainFor( cause );
+        const Duration wait  = bWait ? _pServerConfig->_drainWaitSeconds : Duration::zero();
+        _drainDeadline       = now + wait;
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
         ServerShutdownNotice notification;
         notification._cause        = cause;
-        notification._graceSeconds = static_cast<uint32>( waitMs / constant::time::kMillisecondsPerSecond );
+        notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
         GameNetSessionSubsystem* pNetSession = engine::areEngineSubsystemsBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
-        if ( waitMs > 0 )
-            SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", waitMs / constant::time::kMillisecondsPerSecond, countDrainBlockers(),
+        if ( wait > Duration::zero() )
+            SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),
                             ShutdownSignal::getCauseName( cause ) );
     }
 
