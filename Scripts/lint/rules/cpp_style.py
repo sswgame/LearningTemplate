@@ -53,6 +53,7 @@ from pathlib import Path
 from typing import Mapping
 
 from common.git import search_tracked_files
+from common.paths import is_test_path
 from lint.cpp_code import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
@@ -472,7 +473,7 @@ def find_include_inside_brace_problems(raw: str, code: str) -> list[tuple[int, s
 
 def find_shared_test_temp_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """테스트의 임시 파일은 케이스별 폴더에 둔다 — 공용 임시 폴더의 고정 이름은 백엔드별 자식 프로세스끼리 부딪힌다."""
-    if "/Tests/" not in relative.replace("\\", "/"):
+    if not is_test_path(relative):
         return []
     index = code.find("getTempDirectory")
     if index < 0:
@@ -504,7 +505,7 @@ def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
 
 def find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """게임 수치(체력 · 내구도 · 정신력)는 `DepletingValue::take` 로 깎는다 — 0 고정과 소진 판정을 손으로 적으면 곳마다 갈린다(음수 체력이 저장 검사에 걸린다)."""
-    is_game_code = relative.startswith(("Source/GameFramework/", "Source/Games/")) and "/Tests/" not in relative
+    is_game_code = relative.startswith(("Source/GameFramework/", "Source/Games/")) and not is_test_path(relative)
     if not is_game_code:
         return []
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` 를 손으로 깎는다 — DepletingValue::take 를 쓴다") for match in MANUAL_DEPLETION.finditer(code)]
@@ -513,7 +514,7 @@ def find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, 
 def find_online_protocol_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """온라인 키트의 서버 · 클라이언트는 프로토콜 표로 선다 — 손 switch 와 메서드마다 다른 지표 · 보존이 되돌아오지 않게 한다."""
     normalized = relative.replace("\\", "/")
-    if normalized.startswith(ONLINE_KIT_FOLDER) is False or normalized.startswith(ONLINE_CORE_FOLDER) or "/Tests/" in normalized:
+    if normalized.startswith(ONLINE_KIT_FOLDER) is False or normalized.startswith(ONLINE_CORE_FOLDER) or is_test_path(normalized):
         return []
     list_problem: list[tuple[int, str]] = []
     for match in ONLINE_INTERFACE_PATTERN.finditer(code):
@@ -532,7 +533,7 @@ MANUAL_NET_MESSAGE_PATTERNS = (
 def find_net_message_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """게임 넷 메시지는 서술자 표로 선다 — 손 종류 상수 · 손 마스크 · 손 디스패치가 되돌아오지 않게 한다."""
     normalized = relative.replace("\\", "/")
-    if normalized.startswith(NET_MESSAGE_FOLDERS) is False or "/Tests/" in normalized:
+    if normalized.startswith(NET_MESSAGE_FOLDERS) is False or is_test_path(normalized):
         return []
     list_problem: list[tuple[int, str]] = []
     for pattern, message in MANUAL_NET_MESSAGE_PATTERNS:

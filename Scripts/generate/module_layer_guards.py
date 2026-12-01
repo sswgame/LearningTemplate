@@ -17,6 +17,7 @@ Engine(`Source/Engine`)과 GameFramework 런타임(`Source/GameFramework/Runtime
 
 from __future__ import annotations
 
+import posixpath
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -95,10 +96,14 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
     table = find_layer_table(module)
     rule_file = table.get_rule_file()
     map_layer: dict[str, int] = read_layer_table(module)["layer"]
-    source_dir = get_project_root() / "Source"
+    project_root = get_project_root()
+    source_dir = project_root / "Source"
     root_dir = source_dir / table._root_folder
+    mirror_dir = project_root / "Test" / "Unit" / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
     list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(source_dir)   # 같은 프로세스의 다른 층 표 · TargetLayers 와 한 번 훑은 목록을 나눠 쓴다
                      if path.suffix in CPP_LAYERED_SUFFIXES and path.is_relative_to(root_dir)]
+    list_mirror = [path.relative_to(mirror_dir).as_posix() for path in list_files_under(mirror_dir)
+                   if path.suffix in CPP_LAYERED_SUFFIXES] if mirror_dir.is_dir() else []
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
     for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
@@ -106,6 +111,12 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
             map_source.setdefault(layer, []).append(relative)
         else:
             map_header.setdefault(layer, []).append(f"{table._root_folder}/{relative}")
+    mirror_to_root = posixpath.relpath(mirror_dir.as_posix(), root_dir.as_posix())   # 소비하는 CMake 가 모듈 폴더 뒤에 붙이고 정규화한다
+    for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
+        if Path(relative).suffix in SOURCE_SUFFIX:
+            map_source.setdefault(layer, []).append(f"{mirror_to_root}/{relative}")
+        else:
+            map_header.setdefault(layer, []).append(f"Unit/{table._root_folder}/{relative}")   # `Test/` 가 include 뿌리라 `Unit/…` 꼴이다
     require_no_stale_keys(map_layer, root_dir, rule_file.name)
     return sorted(set(map_layer.values())), map_source, map_header
 

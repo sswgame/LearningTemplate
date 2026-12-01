@@ -6,7 +6,7 @@ Scripts/common/layer_table.py
 (언리얼 UBT 가 `ModuleRules` 한 모델로 검사와 생성을 함께 내는 자리).
 
 - Engine · GameFramework(`Runtime`) · Core: 키는 모듈 폴더 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 키가 이긴다.
-- Core 는 `[layer]` 와 `[sublayer]` 를 한 표로 읽고, 단위 테스트(`/Tests/`)와 `Source/Core` 바로 아래 .cpp 는 맨 위 층이다(테스트 틀을 쓴다). 바로 아래 헤더는 층이 없다.
+- Core 는 `[layer]` 와 `[sublayer]` 를 한 표로 읽고, 단위 테스트(`is_test_path`)와 `Source/Core` 바로 아래 .cpp 는 맨 위 층이다(테스트 틀을 쓴다). 바로 아래 헤더는 층이 없다.
   Core 의 CMake 는 이 판정을 다시 짓지 않고 생성기가 낸 `CoreLayers.cmake` 를 읽는다.
 - Editor: 층 이름은 `Common/<하위>`(Common 바로 아래 파일은 `Common`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>` 이다.
 """
@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .config_file import ConfigError, require_config, require_value
-from .paths import get_project_root
+from .paths import get_project_root, is_test_path
 
 EDITOR_ROOT_LAYER = "<root>"
 EDITOR_COMMON_FOLDER = "Common"
@@ -66,7 +66,7 @@ def find_core_layer(map_layer: dict[str, int], relative: str, is_source: bool) -
     top_layer = max(map_layer.values())
     if "/" not in relative:
         return top_layer if is_source else None
-    if "/Tests/" in f"/{relative}":
+    if is_test_path(f"Source/Core/{relative}"):
         return top_layer
     return find_layer(map_layer, relative)
 

@@ -12,7 +12,7 @@ Scripts/lint/rules/layers.py
    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
 
 파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다):
-- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`/Tests/`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
+- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`is_test_path`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
 - Engine · GameFramework(`Runtime`): `[layer]` 키(파일 또는 폴더 접두어).
 - Editor: 층 이름(`Common/<하위>` · `Common` · 최상위 폴더 · `<root>`)의 `[layer]`.
 

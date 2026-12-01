@@ -62,7 +62,7 @@ from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
             "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
-SKIP_PARTS = ("ThirdParty", "Tests")
+SKIP_PARTS = ("ThirdParty",)
 COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 SWITCH_PATTERN = re.compile(r"\bswitch\s*\([^\n]*\)\s*\{")
@@ -211,6 +211,7 @@ class HandWrittenPart(RulePart):
     roots = ("Source/",)
     suffixes = ENGINE_CPP_SUFFIXES
     skip_parts = frozenset(SKIP_PARTS)
+    skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str, str]]:
         return collect_violations(file)

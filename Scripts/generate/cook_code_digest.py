@@ -5,7 +5,7 @@
 
 쿠커마다 볼 폴더 · 파일은 `Config/Dev/CookCodeInputs.json` 이 정합니다. 없는 경로는 오류입니다(조용히 빠지면 지문이 그 코드를 못 본다).
 지문은 내용 전부(주석 포함)입니다 — 주석만 고쳐도 그 쿠커는 다시 굽는데, 쿠커가 어떤 변경이 출력에 닿는지 판단하지 않는 쪽이 안전합니다.
-테스트(`Tests/` 폴더)는 쿠커 출력에 닿지 않으므로 뺍니다. 줄 끝은 LF 로 맞춰 어느 체크아웃 · OS 에서나 같은 값입니다.
+테스트(`is_test_path`)는 쿠커 출력에 닿지 않으므로 뺍니다. 줄 끝은 LF 로 맞춰 어느 체크아웃 · OS 에서나 같은 값입니다.
 파일마다의 내용 지문은 빌드 트리의 캐시(`--cache`)에서 (mtime, 크기)가 같으면 다시 읽지 않습니다(`file_digest_cache.py` — 쿠커끼리 겹치는 파일도 한 번).
 
 임포터(`TextureImport` · `ModelImport` · `HeightfieldImport`)의 지문은 DDC 키에만 들어갑니다 — 어긋남 판정(`import.stamp`)은 그대로 사람이 올리는
@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Sequence
 
 from common.config_file import read_json
+from common.paths import is_test_path
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.file_digest_cache import FileDigestCache  # noqa: E402
 from generate.generator_output import GeneratorError, make_generated_header, write_generated_file  # noqa: E402
@@ -45,10 +46,10 @@ def _collect_files(repository_root: Path, list_input: Sequence[str]) -> list[str
         if not absolute_path.is_dir():
             raise ValueError(f"cook code input does not exist: {input_path}")
         for dir_path, list_dir_name, list_file_name in os.walk(absolute_path):
-            list_dir_name[:] = [name for name in list_dir_name if name != "Tests"]
             for file_name in list_file_name:
-                if file_name.endswith(SOURCE_EXTENSIONS):
-                    list_path.append((Path(dir_path) / file_name).relative_to(repository_root).as_posix())
+                relative = (Path(dir_path) / file_name).relative_to(repository_root).as_posix()
+                if file_name.endswith(SOURCE_EXTENSIONS) and not is_test_path(relative):
+                    list_path.append(relative)
     return sorted(set(list_path))
 
 

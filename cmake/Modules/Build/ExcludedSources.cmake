@@ -84,6 +84,7 @@ function(sw_read_source_folder_table TABLE KEY FOLDER_NAME OUT_VAR)
 endfunction()
 
 # 배포 구성이 짓지 않는 개발 전용 소스 — 기능 폴더의 단위 테스트(`Tests/`)와 개발 전용 단위 폴더(`Dev/` — 호스트의 개발 계층 · 서버 개발 조종 · 에디터 모듈 개발 경로).
+# `Tests/` 줄은 테스트를 `Test/Unit/` 으로 옮기기 전까지만 둔다. 옮긴 테스트는 배포 구성이 `Test/` 뿌리를 훑지 않아 빠진다(SourceTree.cmake).
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
 # `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Layers/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
@@ -131,6 +132,8 @@ endif()
 sw_escape_regex(source_root_regex "${CMAKE_SOURCE_DIR}")
 set(SW_EXCLUDED_SOURCE_PATTERNS "")
 foreach(pattern IN LISTS list_excluded_pattern)
+	# `Source/` 에 묶인 자리는 그 단위 테스트를 비춘 `Test/Unit/` 짝에도 맞는다(개발 구성의 모듈 글롭이 짝을 함께 고른다, SourceTree.cmake).
+	string(REGEX REPLACE "^/Source/" "/(Source|Test/Unit)/" pattern "${pattern}")
 	list(APPEND SW_EXCLUDED_SOURCE_PATTERNS "^${source_root_regex}(/.*)?${pattern}")
 endforeach()
 
@@ -189,7 +192,8 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_require_built_sources — 구성 끝(모든 타깃이 선 뒤) 한 번: 어느 타깃이든 이 구성이 짓지 않을 소스를 SOURCES 에 들고 있으면 멈춘다.
-#   팩토리를 거치지 않는 타깃(App · Server · Core · DevTools)이 거르기를 빠뜨리면 조용히 지어지므로 모든 타깃을 훑는다. 판정은 `Source/` 아래 .c · .cpp 만:
+#   팩토리를 거치지 않는 타깃(App · Server · Core · DevTools)이 거르기를 빠뜨리면 조용히 지어지므로 모든 타깃을 훑는다. 판정은 `Source/` · `Test/` 아래 .c · .cpp 만:
+#     - 배포 구성의 `Test/` 아래 전부
 #     - 적어 둔 "짓지 않는 소스"(SW_EXCLUDED_SOURCES)
 #     - 이 구성이 짓지 않는 소스의 표(SW_EXCLUDED_SOURCE_PATTERNS)
 # ------------------------------------------------------------------------------
@@ -201,11 +205,13 @@ function(sw_require_built_sources)
 		sw_get_target_compiled_sources(list_source_path ${target})
 		foreach(source_path IN LISTS list_source_path)
 			file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_path}")
-			if(NOT relative_path MATCHES "^Source/")
+			if(NOT relative_path MATCHES "^(Source|Test)/")
 				continue()
 			endif()
 			set(reason "")
-			if(source_path IN_LIST list_excluded)
+			if(SW_SHIPPING_BUILD AND relative_path MATCHES "^Test/")
+				set(reason "the shipping configuration builds nothing under Test/")
+			elseif(source_path IN_LIST list_excluded)
 				set(reason "declared as not built")
 			else()
 				foreach(pattern IN LISTS SW_EXCLUDED_SOURCE_PATTERNS)

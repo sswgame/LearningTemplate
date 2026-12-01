@@ -10,7 +10,7 @@ Scripts/lint/code_patterns/thread_owners.py
 
 - 모양: `std::thread`(형식으로 쓰는 곳 — `std::thread::id` 는 아니다) · `std::jthread` · `std::async` · `CreateThread` · `_beginthreadex` · `pthread_create`. 주석 · 문자열은 보지 않는다.
 - 목록의 키는 확장자 없는 경로(`.h` · `.cpp` 둘 다 맞는다)다. 까닭 빈 줄 · 더는 그 모양을 쓰지 않는 줄은 표 형식(`rule_tables.ExceptionTable`)이 낸다.
-- 테스트(`/Tests/`)는 경합을 일부러 만들므로 보지 않는다.
+- 테스트(`is_test_path`)는 경합을 일부러 만들므로 보지 않는다.
 
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
@@ -53,7 +53,7 @@ class ThreadOwnersPart(RulePart):
 
     roots = ("Source/",)
     suffixes = CPP_PAIR_SUFFIXES
-    skip_parts = frozenset({"Tests"})
+    skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[int]:
         return find_thread_lines(file)

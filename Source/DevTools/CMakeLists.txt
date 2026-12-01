@@ -26,7 +26,7 @@ sw_filter_configuration_sources(DEVTOOLS_SOURCES)
 # 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/HostDevLayer.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
 	set(devtools_lib_type STATIC)
-	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/Source/DevTools/ModuleReload/" "/Source/DevTools/Host/Client/")
+	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/(Source|Test/Unit)/DevTools/ModuleReload/" "/(Source|Test/Unit)/DevTools/Host/Client/")
 else()
 	set(devtools_lib_type SHARED)
 endif()
