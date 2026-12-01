@@ -709,8 +709,9 @@ namespace sw
                     else if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, recordPath, outReply ) == false )
                         return false;
                 }
-                float64 seconds{ 0.0 };
-                if ( StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0 )
+                float64  seconds{ 0.0 };
+                Duration length; // 범위만 본다 — 큰 초를 나노초로 바꾸면 int64 를 넘는다
+                if ( StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0 || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
                 {
                     outReply = "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]";
                     return false;

@@ -4,6 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -444,6 +445,19 @@ namespace sw
     ReadResult JSONValue::parseMember( string_view key, string& outValue ) const
     {
         return get( key ).readNode( key, outValue );
+    }
+
+    ReadResult JSONValue::parseMember( string_view key, Duration& outValue ) const
+    {
+        // 실수로 읽는다(0.5 초가 있다). 범위는 나노초 곱으로 본다.
+        float64          number{ 0.0 };
+        const ReadResult read = get( key ).readNode( key, number );
+        if ( read != ReadResult::Read )
+            return read;
+        if ( Duration::parseKeyUnit( key, number, outValue ) )
+            return ReadResult::Read;
+        SW_LOG_ERROR_ID( "JSON.DurationOutOfRange", "JSON member '%#' is not a time length (the key needs a unit suffix and the value must fit int64 nanoseconds)", key );
+        return ReadResult::Invalid;
     }
 
     ReadResult JSONValue::parseSelf( int32& outValue ) const

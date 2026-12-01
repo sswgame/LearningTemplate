@@ -133,14 +133,15 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'fcm' needs serviceAccountEnvironment" } );
             return {};
         }
-        outConfig._keyEnvironment               = OnlineProviderFile::readText( entry, "keyEnvironment" );
-        outConfig._keyID                        = OnlineProviderFile::readText( entry, "keyId" );
-        outConfig._teamID                       = OnlineProviderFile::readText( entry, "teamId" );
-        outConfig._topic                        = OnlineProviderFile::readText( entry, "topic" );
-        const optional<int64> refreshMinSeconds = entry.get( "tokenRefreshMinSeconds" ).read<int64>();
-        if ( refreshMinSeconds.has_value() == false || *refreshMinSeconds < Internal::kTokenRefreshFloorSeconds || *refreshMinSeconds > Internal::kTokenRefreshCeilingSeconds )
+        outConfig._keyEnvironment = OnlineProviderFile::readText( entry, "keyEnvironment" );
+        outConfig._keyID          = OnlineProviderFile::readText( entry, "keyId" );
+        outConfig._teamID         = OnlineProviderFile::readText( entry, "teamId" );
+        outConfig._topic          = OnlineProviderFile::readText( entry, "topic" );
+        Duration   refreshMin; // 없으면 0 이라 아래 범위 검사가 거절한다
+        const bool bRefreshRead = entry.readMember( "tokenRefreshMinSeconds", Requirement::Optional, refreshMin );
+        if ( bRefreshRead == false || refreshMin < Duration::fromSeconds( Internal::kTokenRefreshFloorSeconds ) || refreshMin > Duration::fromSeconds( Internal::kTokenRefreshCeilingSeconds ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 2400] (APNs refuses refreshes more often than every 20 minutes, and the token is re-signed every 40 minutes)" } );
-        outConfig._tokenRefreshMin  = Duration::fromSeconds( *refreshMinSeconds ); // 범위를 본 뒤에 바꾼다(큰 초를 먼저 나노초로 곱하면 넘쳐 범위 검사를 지나친다)
+        outConfig._tokenRefreshMin  = refreshMin;
         const bool bKeyMissing      = outConfig._keyEnvironment.empty() || outConfig._keyID.empty();
         const bool bIdentityMissing = outConfig._teamID.empty() || outConfig._topic.empty();
         if ( bKeyMissing || bIdentityMissing )
