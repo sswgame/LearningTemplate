@@ -153,12 +153,16 @@ namespace sw::editor
             Ready,   ///< 경로 칸을 채웠다
         };
 
+        /** @brief 위젯 · 기즈모를 끄는 중인지 읽는 함수입니다. 모델 여섯이 같은 형식을 쓴다(`EditorDocumentState::InteractionDelegate`). */
+        using InteractionDelegate = SocketEditModel::InteractionDelegate;
+
         /**
          * @brief @p writer 는 패널 문서의 쓰기 문(`EditorDocumentPanelBase::getAssetWriter`), @p stack 은 패널 문서의 스택(`getDocumentCommandStack`)이다. 둘 다 모델보다 오래 산다.
          * @details 파일 여럿(소켓 · 포즈 · 몸 데이터 셋 · 외형)의 편집이 창 스택 하나에 오른다(Ctrl+Z · History 창이 순서대로 되돌린다). 저장 지점은 파일마다 둔다.
          *          언리얼 에셋 편집기는 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot 은 history 마다 저장 지점을 둔다. 창 스택의 판 번호로는 파일을 가를 수 없어 파일마다 판정한다(`isUnsaved`).
+         *          @p readInteraction 은 위젯 · 기즈모를 끄는 중인지 읽는 창의 함수다(모델 여섯이 함께 쓴다). 끄는 동안의 편집은 모델마다 한 단계로 쥐었다가 `flushEdits` 가 올린다.
          */
-        CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack );
+        CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack, const InteractionDelegate& readInteraction );
         ~CharacterEditorViewModel();
         CharacterEditorViewModel( const CharacterEditorViewModel& )            = delete;
         CharacterEditorViewModel& operator=( const CharacterEditorViewModel& ) = delete;
@@ -329,6 +333,11 @@ namespace sw::editor
         /** @brief 고친 몸 데이터 파일을 쓰고 외형 데이터를 다시 읽습니다(미리보기 몸이 새 값으로 다시 입는다). 하나라도 못 쓰면 false 이고 상태 줄에 까닭이 있다. */
         [[nodiscard]] bool saveBodyData( AssetWriter& writer );
         bool               isBodyDataUnsaved() const { return _bodyShapes.isUnsaved() || _bodyProfiles.isUnsaved() || _visuals.isUnsaved(); }
+        /** @brief 세 몸 데이터 파일 가운데 마지막 편집이 글을 다시 쓰는 데 가장 오래 걸린 시간(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
+        uint32 getBodyDataSerializeMicros() const;
+
+        /** @brief 여섯 편집 모델의 쥔 끄는 구간을 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdits();
 
     private:
         /** @brief @p path 의 소켓 파일을 새 표에 읽습니다. 빈 경로 · 디스크에 없는 파일은 새 문서(`Missing`)이고, 읽지 못하면 `Malformed` 입니다. */

@@ -55,19 +55,20 @@ namespace sw::editor
             uint32  _socketCount{ 0 };
             uint32  _equippedSlotCount{ 0 };
             uint32  _presetCount{ 0 };
-            uint32  _exportCount{ 0 };            ///< 이 패널이 데이터 프리셋으로 내보낸 수
-            uint32  _previewAssembleCount{ 0 };   ///< 미리보기 몸을 조립한 수(미리보기 탭을 그릴 때 게시)
-            uint32  _clipPlaying{ 0 };            ///< 미리보기 몸이 고른 클립을 재생 중이면 1(미리보기 탭을 그릴 때 게시)
-            uint32  _penetrationMarkCount{ 0 };   ///< 지난 그리기에 뷰포트에 찍은 관통 점 수
-            uint32  _previewPickVertexCount{ 0 }; ///< 집기 오브젝트(몸 + 부품) 메시의 정점 수 합(미리보기 탭을 그릴 때 게시 — 부품이 빠지거나 몸이 다시 구워지면 바뀐다)
-            uint32  _bodyPickCount{ 0 };          ///< 뷰포트에서 몸 · 부품 표면을 맞힌 집기 수(층 배치 · 구간 고르기)
-            uint32  _boneGizmoPlaced{ 0 };        ///< 고른 본에 기즈모 표식을 놓았으면 1
-            uint32  _socketGizmoPlaced{ 0 };      ///< 고른 소켓에 기즈모 표식을 놓았으면 1
-            float32 _selectedSocketX{ 0.0f };     ///< 고른 소켓의 로컬 위치 x(m) — 시나리오가 기즈모 끌기 · 되돌리기를 본다
-            uint32  _statusSet{ 0 };              ///< 상태 줄에 글(오류 · 진행)이 있으면 1 — 시나리오가 편집 오류가 남지 않았는지 본다
-            uint32  _bodyLayerCount{ 0 };         ///< 외형 선택의 피부 층 수(몸 탭을 그릴 때 게시)
-            uint32  _bodyHiddenSlotCount{ 0 };    ///< 플레이어가 숨긴 슬롯 수(몸 탭을 그릴 때 게시)
-            uint32  _bodyDataDirty{ 0 };          ///< 몸 데이터 파일(채널 매핑 · 프로필 · 구간)에 저장하지 않은 편집이 있으면 1
+            uint32  _exportCount{ 0 };             ///< 이 패널이 데이터 프리셋으로 내보낸 수
+            uint32  _previewAssembleCount{ 0 };    ///< 미리보기 몸을 조립한 수(미리보기 탭을 그릴 때 게시)
+            uint32  _clipPlaying{ 0 };             ///< 미리보기 몸이 고른 클립을 재생 중이면 1(미리보기 탭을 그릴 때 게시)
+            uint32  _penetrationMarkCount{ 0 };    ///< 지난 그리기에 뷰포트에 찍은 관통 점 수
+            uint32  _previewPickVertexCount{ 0 };  ///< 집기 오브젝트(몸 + 부품) 메시의 정점 수 합(미리보기 탭을 그릴 때 게시 — 부품이 빠지거나 몸이 다시 구워지면 바뀐다)
+            uint32  _bodyPickCount{ 0 };           ///< 뷰포트에서 몸 · 부품 표면을 맞힌 집기 수(층 배치 · 구간 고르기)
+            uint32  _boneGizmoPlaced{ 0 };         ///< 고른 본에 기즈모 표식을 놓았으면 1
+            uint32  _socketGizmoPlaced{ 0 };       ///< 고른 소켓에 기즈모 표식을 놓았으면 1
+            float32 _selectedSocketX{ 0.0f };      ///< 고른 소켓의 로컬 위치 x(m) — 시나리오가 기즈모 끌기 · 되돌리기를 본다
+            uint32  _statusSet{ 0 };               ///< 상태 줄에 글(오류 · 진행)이 있으면 1 — 시나리오가 편집 오류가 남지 않았는지 본다
+            uint32  _bodyLayerCount{ 0 };          ///< 외형 선택의 피부 층 수(몸 탭을 그릴 때 게시)
+            uint32  _bodyHiddenSlotCount{ 0 };     ///< 플레이어가 숨긴 슬롯 수(몸 탭을 그릴 때 게시)
+            uint32  _bodyDataDirty{ 0 };           ///< 몸 데이터 파일(채널 매핑 · 프로필 · 구간)에 저장하지 않은 편집이 있으면 1
+            uint32  _bodyDataSerializeMicros{ 0 }; ///< 몸 데이터 편집 한 번이 글을 다시 쓰는 데 든 시간(마이크로초, 세 파일 중 큰 것 — 몸 탭을 그릴 때 게시)
         };
 
         /**
@@ -111,6 +112,11 @@ namespace sw::editor
         [[nodiscard]] bool isThumbnailCapturePending() const { return _thumbnailCaptureTicket != 0; }
 
     private:
+        /**
+         * @brief 편집 모델이 끄는 구간을 쥘지 읽는 함수입니다(`CharacterEditorViewModel` 생성자로 넘긴다). ImGui 활성 항목 · 기즈모 끌기 · 몸 표면 층 끌기를 함께 본다.
+         * @details 기즈모 끌기는 ImGui 항목이 아니라 위젯 상태만으로는 끌기 한 번이 프레임마다 단계가 된다. 언리얼이 기즈모를 누를 때 트랜잭션을 열고 놓을 때 닫는 자리다.
+         */
+        EditInteraction readEditInteraction() const;
         /** @brief 소켓 · 포즈 · 몸 데이터 파일이 미저장이면 true 입니다. 파일마다 저장 지점(편집 단계 번호)을 두어 창 스택 판 번호로는 알 수 없다(닫기 확인 · 종료 확인 · 제목 표시가 이 값까지 본다). */
         bool hasUnsavedEditsOutsideStack() const override;
         /**

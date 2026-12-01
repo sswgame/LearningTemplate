@@ -4,9 +4,11 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 
+#include "GameFramework/Plugin/Editor/CharacterEditor/Model/BonePoseEditModel.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 
 using namespace sw;
@@ -65,7 +67,7 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     SW_EXPECT_TRUE( Util::isNear( parentUnit, bones._listModel[1] ) );
 
     const float4x4 target = float4x4::makeTrs( float3{ 0.3f, 1.2f, -0.4f }, quaternion::makeFromYawPitchRoll( float3{ 0.2f, 0.1f, 0.0f } ), float3{ 1.0f } );
-    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit, EditInteraction::Commit ).has_value() );
+    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit ).has_value() );
     pGrip = model.findSocket( hashed_string( "grip" ) );
     float4x4 unit{};
     SW_REQUIRE_TRUE( model.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
@@ -75,20 +77,28 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     SW_EXPECT_TRUE( ( pGrip->_fieldMask & SocketFieldBit::kRotation ) != 0 );
 }
 
-// 한 번의 끌기(연속 편집 여러 번)는 되돌리기 한 단계다 — 위치 · 회전 · 크기를 칸마다 쌓지 않는다.
+// 기즈모 끌기 한 번(프레임마다 편집)은 되돌리기 한 단계다 — 끄는 동안은 쥐고, 놓은 뒤 `flushEdit` 가 한 단계로 올린다.
 SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
 {
     const CharacterBoneArray bones = Util::makeBones();
     CommandStack             modelStack{ kTestLimit };
-    SocketEditModel          model{ modelStack };
+    EditInteraction          interaction{ EditInteraction::Commit }; // 창의 읽기 함수 자리 — 기즈모를 끄는 중인지
+    SocketEditModel          model{ modelStack, SW_DELEGATE_LAMBDA( SocketEditModel::InteractionDelegate, [&interaction]()
+             { return interaction; } ) };
     Util::addGrip( model );
     const float3 before = model.findSocket( hashed_string( "grip" ) )->_translation;
+    interaction         = EditInteraction::Continuous; // 기즈모를 잡았다
     for ( uint32 step = 1; step <= 5; ++step )
     {
         const float4x4 target = float4x4::makeTrs( float3{ 0.1f * static_cast<float32>( step ), 1.0f, 0.0f }, quaternion::Identity, float3{ 1.0f } );
-        SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], EditInteraction::Continuous ).has_value() );
+        SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1] ).has_value() );
+        model.flushEdit(); // 창은 그리기마다 부른다 — 끄는 동안은 올리지 않는다
     }
-    model.endContinuousEdit();
+    SW_EXPECT_EQUAL( size_t{ 1 }, modelStack.getCommandCount() ); // 소켓 더하기만 올랐다
+    SW_EXPECT_FALSE( modelStack.undo() );                         // 쥔 동안은 되돌리기를 거절한다
+    interaction = EditInteraction::Commit;                        // 놓았다
+    model.flushEdit();
+    SW_EXPECT_EQUAL( size_t{ 2 }, modelStack.getCommandCount() );
     SW_EXPECT_TRUE( model.isUnsaved() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     const float3 after = model.findSocket( hashed_string( "grip" ) )->_translation;
@@ -98,12 +108,38 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
     SW_EXPECT_TRUE( model.findSocket( hashed_string( "grip" ) ) == nullptr );
 }
 
+// 본 기즈모 끌기 한 번은 프레임마다 위치 · 회전을 써도 되돌리기 한 단계다(창의 `applyGizmoWorld` 와 같은 순서).
+SW_TEST_CASE( BonePoseEditModelTest, GizmoDragIsOneUndoStep )
+{
+    CommandStack      modelStack{ kTestLimit };
+    EditInteraction   interaction{ EditInteraction::Continuous }; // 기즈모를 잡았다
+    BonePoseEditModel model{ modelStack, SW_DELEGATE_LAMBDA( BonePoseEditModel::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
+    Skeleton          skeleton;
+    (void)skeleton.addBone( hashed_string( "root" ), -1, BoneTransform{} );
+    model.setSkeleton( skeleton );
+    for ( uint32 step = 1; step <= 4; ++step )
+    {
+        const float32 amount = static_cast<float32>( step );
+        SW_REQUIRE_TRUE( model.setTranslation( hashed_string( "root" ), float3{ 0.1f * amount, 0.0f, 0.0f } ).value() );
+        SW_REQUIRE_TRUE( model.setRotationDegrees( hashed_string( "root" ), float3{ 5.0f * amount, 0.0f, 0.0f } ).value() );
+        model.flushEdit();
+    }
+    SW_EXPECT_EQUAL( size_t{ 0 }, modelStack.getCommandCount() );
+    interaction = EditInteraction::Commit; // 놓았다
+    model.flushEdit();
+    SW_EXPECT_EQUAL( size_t{ 1 }, modelStack.getCommandCount() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_FALSE( model.hasOverride( hashed_string( "root" ) ) );
+    SW_EXPECT_FALSE( model.isUnsaved() );
+}
+
 // 없는 소켓은 표를 바꾸지 않고 이유를 남긴다.
 SW_TEST_CASE( SocketEditModelTest, UnknownSocketIsRefused )
 {
     CommandStack         modelStack{ kTestLimit };
     SocketEditModel      model{ modelStack };
-    const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity, EditInteraction::Continuous );
+    const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
     SW_EXPECT_FALSE( modelStack.canUndo() );
@@ -117,7 +153,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SocketEditModel          model{ modelStack };
     Util::addGrip( model );
     const float4x4 target = float4x4::makeTrs( float3{ 0.25f, 1.5f, 0.1f }, quaternion::makeFromYawPitchRoll( float3{ 0.0f, 0.3f, 0.0f } ), float3{ 1.0f } );
-    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], EditInteraction::Commit ).has_value() );
+    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1] ).has_value() );
     CommandStack    reloadedStack{ kTestLimit };
     SocketEditModel reloaded{ reloadedStack };
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToString(), "test" ) );

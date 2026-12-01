@@ -1805,6 +1805,8 @@
     "pushCoalesce": "DocumentEditSpan — 문서 편집은 상호작용 구간(위젯 활성 ~ 해제) 하나가 한 단계다. 키 병합은 거래 구간 안에서 닿지 않았다(감사 P0-1, 2026-11-12)",
     "makeDocumentCoalesceKey": "DocumentEditSpan — 합치기 키가 없다(감사 P0-1, 2026-11-12)",
     "makeEditCoalesceKey": "UIPreviewViewModel::finishPropertyInteraction — 프로퍼티 편집도 상호작용 구간 하나가 한 항목이다(감사 P0-1, 2026-11-12)",
+    "endContinuousEdit": "flushEdit — 끄는 구간은 창이 생성자로 넘긴 읽기 함수(ImGui 활성 항목 · 기즈모 끌기)가 정하고 창이 그리기마다 flushEdit 을 부른다(2026-12-02)",
+    "beginFieldEdit": "SocketEditModel::commitField — 편집 기록은 DocumentEditRecorder::edit 하나로 한다(2026-12-02)",
     "findDocumentCommandStack": "getDocumentCommandStack — 문서 기록이 갈 스택은 늘 있다(nullptr 폴백 없음, 감사 P0-2, 2026-11-12)",
     "ServiceRetentionRule": "ServiceTTLRule — 기준 시각 + 기간이 지나면 지우는 장치는 TTL 계열이다(MongoDB TTL index · DynamoDB Time to Live · Redis EXPIRE)(2026-11-12)",
     "ServiceRetentionJob": "ServiceTTLMonitor — 매일 TTL 쓸기(MongoDB TTL monitor)(2026-11-12)",

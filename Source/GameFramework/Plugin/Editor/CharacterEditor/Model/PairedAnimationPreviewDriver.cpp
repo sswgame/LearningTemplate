@@ -56,7 +56,7 @@ namespace sw::editor
         clearSpawned();
     }
 
-    void PairedAnimationPreviewDriver::sync( Scene* pScene, PairedAnimationEditModel& model, bool bGizmoHasMouse, string& inoutStatus, bool& outEdited, expected<void>& outEdit )
+    void PairedAnimationPreviewDriver::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit )
     {
         outEdited                   = false;
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
@@ -84,11 +84,9 @@ namespace sw::editor
                                 MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > PairedAnimationPreviewDriverInternal::kMovedToleranceRadians;
             if ( bAligned && bMoved )
             {
-                outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw, EditInteraction::Continuous );
+                outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw ); // 끄는 동안은 모델이 한 구간으로 쥔다
                 outEdited = true;
             }
-            else if ( bMoved && bGizmoHasMouse == false )
-                model.endContinuousEdit();
 
             float3  target{};
             float32 targetYaw = 0.0f;

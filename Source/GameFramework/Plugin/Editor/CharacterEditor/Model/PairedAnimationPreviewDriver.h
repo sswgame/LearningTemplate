@@ -55,7 +55,7 @@ namespace sw::editor
          * @param inoutStatus 프리팹 · 클립을 못 읽었을 때 이유를 씁니다.
          * @param outEdited 기즈모가 옮긴 오프셋을 모델에 넣었으면 true 이고, 그 결과가 @p outEdit 입니다.
          */
-        void sync( Scene* pScene, PairedAnimationEditModel& model, bool bGizmoHasMouse, string& inoutStatus, bool& outEdited, expected<void>& outEdit );
+        void sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit );
 
     private:
         /** @brief 역할의 미리보기 오브젝트를 놓습니다(프리팹이 바뀌었으면 옛 것을 지우고). */

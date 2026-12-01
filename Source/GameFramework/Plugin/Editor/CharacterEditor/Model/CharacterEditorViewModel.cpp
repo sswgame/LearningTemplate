@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -51,13 +52,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack )
-        : _sockets{ stack }
-        , _pose{ stack }
-        , _appearance{ stack }
-        , _bodyShapes{ stack }
-        , _bodyProfiles{ stack }
-        , _visuals{ stack }
+    CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack, const InteractionDelegate& readInteraction )
+        : _sockets{ stack, readInteraction }
+        , _pose{ stack, readInteraction }
+        , _appearance{ stack, readInteraction }
+        , _bodyShapes{ stack, readInteraction }
+        , _bodyProfiles{ stack, readInteraction }
+        , _visuals{ stack, readInteraction }
         , _pReloadWatch{ make_unique<AssetReloadWatch<SocketSet>>() }
         , _fit{}
         , _pItems{}
@@ -102,6 +103,21 @@ namespace sw::editor
     }
 
     CharacterEditorViewModel::~CharacterEditorViewModel() = default;
+
+    uint32 CharacterEditorViewModel::getBodyDataSerializeMicros() const
+    {
+        return MathUtil::max( _bodyShapes.getLastSerializeMicros(), MathUtil::max( _bodyProfiles.getLastSerializeMicros(), _visuals.getLastSerializeMicros() ) );
+    }
+
+    void CharacterEditorViewModel::flushEdits()
+    {
+        _sockets.flushEdit();
+        _pose.flushEdit();
+        _appearance.flushEdit();
+        _bodyShapes.flushEdit();
+        _bodyProfiles.flushEdit();
+        _visuals.flushEdit();
+    }
 
     void CharacterEditorViewModel::ensurePackData()
     {

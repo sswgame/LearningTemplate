@@ -33,6 +33,8 @@ namespace sw::editor
 
         /** @brief 지난 프레임에 기즈모가 마우스를 가졌으면(위 · 드래그 중) true 입니다. 뷰포트의 오빗 입력을 막는 데 씁니다. */
         bool hasMouse() const { return _gizmo.isHovered() || _gizmo.isDragging(); }
+        /** @brief 기즈모를 끄는 중이면 true 입니다(위에 올리기만 한 것은 빠진다). 편집 모델이 끄는 구간을 쥘지 정하는 데 씁니다. */
+        bool isDragging() const { return _gizmo.isDragging(); }
         /**
          * @brief @p panel 의 뷰포트 이미지 위에 창 선택의 기즈모를 그리고 조작합니다. 창 선택이 묶이지 않았거나 이미지가 없으면 하지 않습니다.
          * @details 이미지를 끌지 않고 누른 클릭은 미리보기 씬을 집어 창 선택에 놓는다(수정 키는 `SelectionModeInfo::fromModifiers`, 빈 곳은 비움).

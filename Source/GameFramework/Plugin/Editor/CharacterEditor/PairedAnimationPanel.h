@@ -7,7 +7,7 @@
  *            미리보기는 부착을 하지 않는다 — 활 같은 프롭은 런타임에 손 소켓에 붙는다.
  *          - 스크럽: 역할 오브젝트의 애니메이터를 재생 속도 0 으로 두고, 단계마다 역할 클립(반복 없음)을 `seekCurrentTime` 으로 옮기거나(재생 중),
  *            종료 상태를 재생한다(나감). 시각 계산은 세션과 같은 규칙이다(모델).
- *          - 오프셋 기즈모: 창 선택에 놓인 정렬 역할 오브젝트를 기즈모로 옮기면, 다음 그리기에서 그 자리를 앵커 기준 오프셋 · 요로 바꿔 모델에 넣는다(연속 편집).
+ *          - 오프셋 기즈모: 창 선택에 놓인 정렬 역할 오브젝트를 기즈모로 옮기면, 다음 그리기에서 그 자리를 앵커 기준 오프셋 · 요로 바꿔 모델에 넣는다(끌기 한 번이 되돌리기 한 단계).
  *          - 역할 프리팹 경로는 이 창의 미리보기 설정이라 에셋에 저장하지 않는다.
  */
 #pragma once
@@ -47,6 +47,8 @@ namespace sw::editor
         const PairedAnimationEditModel& getModel() const { return _model; }
 
     private:
+        /** @brief 모델이 끄는 구간을 쥘지 읽는 함수입니다(생성자로 넘긴다). ImGui 활성 항목과 오프셋 기즈모 끌기를 함께 본다. */
+        EditInteraction     readEditInteraction() const;
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /**

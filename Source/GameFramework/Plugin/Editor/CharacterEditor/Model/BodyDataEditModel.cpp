@@ -4,23 +4,41 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 namespace sw::editor
 {
-    BodyDataEditModel::BodyDataEditModel( CommandStack& stack )
+    BodyDataEditModel::BodyDataEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _doc{}
         , _text{}
         , _diskPath{}
         , _error{}
         , _state{ stack }
         , _revision{ 0 }
+        , _lastSerializeMicros{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
-        { _text = snapshot; (void)reparse( _text ); } ) );
+        { _text = snapshot; (void)reparse( _text ); } ),
+                     std::move( readInteraction ) );
+    }
+
+    template <typename TMutate>
+    void BodyDataEditModel::commitEdit( string_view label, TMutate&& mutate )
+    {
+        (void)_state.getEditRecorder().edit( label, [this, &mutate]()
+        {
+            mutate();
+            const MonotonicNanoseconds start = MonotonicClock::now();
+            _text                            = _doc.saveToString(); // 편집마다 글 전체를 다시 쓴다 — 그 시간을 감시 값으로 둔다
+            _lastSerializeMicros             = static_cast<uint32>( ( MonotonicClock::now() - start ).toMicroseconds() );
+            ++_revision;
+            return true;
+        } );
     }
 
     bool BodyDataEditModel::openText( string_view text, const DiskPath& diskPath )
@@ -112,17 +130,15 @@ namespace sw::editor
         return node.isValid() ? string( node.getAttributeText( pAttribute ) ) : string{};
     }
 
-    bool BodyDataEditModel::setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value, EditInteraction interaction )
+    bool BodyDataEditModel::setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value )
     {
         if ( isOpen() == false || path.empty() )
             return false;
         const XMLNode existing = findElement( path, false );
         if ( existing.isValid() && existing.hasAttribute( pAttribute ) && StringUtil::equals( existing.getAttributeText( pAttribute ), value ) )
             return false;
-        const string  before = _text;
-        const XMLNode node   = findElement( path, true );
-        node.setAttribute( pAttribute, value );
-        commit( before, interaction == EditInteraction::Continuous ? string_view( makeCoalesceKey( path, pAttribute ) ) : string_view{} );
+        commitEdit( "Edit Body Data", [this, path, pAttribute, value]()
+        { findElement( path, true ).setAttribute( pAttribute, value ); } );
         return true;
     }
 
@@ -136,11 +152,12 @@ namespace sw::editor
             bChange = bChange || existing.hasAttribute( attribute._pName ) == false || StringUtil::equals( existing.getAttributeText( attribute._pName ), attribute._value ) == false;
         if ( bChange == false )
             return false;
-        const string  before = _text;
-        const XMLNode node   = findElement( path, true );
-        for ( const BodyDataAttribute& attribute : listAttribute )
-            node.setAttribute( attribute._pName, string_view( attribute._value ) );
-        commit( before, string_view{} );
+        commitEdit( "Edit Body Data", [this, path, listAttribute]()
+        {
+            const XMLNode node = findElement( path, true );
+            for ( const BodyDataAttribute& attribute : listAttribute )
+                node.setAttribute( attribute._pName, string_view( attribute._value ) );
+        } );
         return true;
     }
 
@@ -148,17 +165,9 @@ namespace sw::editor
     {
         if ( isOpen() == false || path.empty() || findElement( path, false ).isValid() )
             return false;
-        const string before = _text;
-        (void)findElement( path, true );
-        commit( before, string_view{} );
+        commitEdit( "Add Body Data Element", [this, path]()
+        { (void)findElement( path, true ); } );
         return true;
-    }
-
-    void BodyDataEditModel::commit( const string& before, string_view coalesceKey )
-    {
-        _state.record( before, coalesceKey );
-        _text = _doc.saveToString();
-        ++_revision;
     }
 
     bool BodyDataEditModel::reparse( const string& text )
@@ -170,16 +179,5 @@ namespace sw::editor
         }
         ++_revision;
         return true;
-    }
-
-    string BodyDataEditModel::makeCoalesceKey( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute )
-    {
-        StringBuilder<constant::buffer::kMax256> key;
-        for ( const BodyDataElementKey& part : path )
-        {
-            key.appendFormat( "%#[%#]/", part._element, part._keyValue );
-        }
-        key.append( pAttribute );
-        return string( key.view() );
     }
 } // namespace sw::editor

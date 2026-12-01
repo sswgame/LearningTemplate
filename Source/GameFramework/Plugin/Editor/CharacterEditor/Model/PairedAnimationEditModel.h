@@ -18,7 +18,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
@@ -57,8 +56,13 @@ namespace sw::editor
     class PairedAnimationEditModel : public EditorDocumentModel<PairedAnimationContentDef>
     {
     public:
-        /** @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
-        explicit PairedAnimationEditModel( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<PairedAnimationContentDef>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param readInteraction 위젯 · 기즈모를 끄는 중인지 읽습니다. 끄는 동안의 편집은 한 단계다(`flushEdit` 가 놓은 뒤 올린다). 묶지 않으면 편집마다 한 단계다.
+         */
+        explicit PairedAnimationEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
@@ -77,28 +81,28 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 실패하면 내용을 바꾸지 않고 되돌리기 기록도 남기지 않은 채 이유(`Error`)를 돌려줍니다.
-        // interaction 이 Continuous 면 같은 대상 · 같은 필드의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
+        // 위젯 · 기즈모 끌기 한 번은 되돌리기 한 단계입니다(생성자의 읽기 함수가 정한다).
 
-        [[nodiscard]] expected<void> setDuration( float32 seconds, EditInteraction interaction );
+        [[nodiscard]] expected<void> setDuration( float32 seconds );
         /** @brief 역할이 공유 타임라인에 들어오는 시각입니다. 앵커는 0 이어야 하므로 고칠 수 없습니다. */
-        [[nodiscard]] expected<void> setRoleStart( uint32 roleIndex, float32 seconds, EditInteraction interaction );
-        [[nodiscard]] expected<void> setRoleBlend( uint32 roleIndex, float32 enterSeconds, float32 exitSeconds, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRoleStart( uint32 roleIndex, float32 seconds );
+        [[nodiscard]] expected<void> setRoleBlend( uint32 roleIndex, float32 enterSeconds, float32 exitSeconds );
         /** @brief 정렬(`snap` · `warp`) 역할의 앵커 기준 자리(m)와 요입니다. 요는 [-π, π] 로 감는다. 정렬하지 않는 역할은 실패합니다. */
-        [[nodiscard]] expected<void> setRoleOffset( uint32 roleIndex, const float3& offset, Radians yaw, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRoleOffset( uint32 roleIndex, const float3& offset, Radians yaw );
         /**
          * @brief 미리보기에서 옮긴 역할 루트(@p rolePosition · @p roleYaw 라디안)를 앵커 루트(@p anchorPosition · @p anchorYaw) 기준 오프셋 · 요로 바꿔 넣습니다(오프셋 기즈모).
          * @details `computeRoleTarget` 의 역이다 — 넣은 뒤 같은 앵커로 목표를 구하면 그 자리가 나온다.
          */
-        [[nodiscard]] expected<void> setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw );
         /** @brief `warp` 역할의 워프 창 끝(역할 클립 시각)입니다. */
-        [[nodiscard]] expected<void> setRoleWarpEnd( uint32 roleIndex, float32 seconds, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRoleWarpEnd( uint32 roleIndex, float32 seconds );
         /** @brief 공유 알림을 끝에 더합니다. 시각은 0 이상 · 길이 이하, 역할은 있는 역할이어야 합니다. */
         [[nodiscard]] expected<void> addNotify( const hashed_string& name, const hashed_string& role, float32 time );
         [[nodiscard]] expected<void> removeNotify( uint32 notifyIndex );
-        [[nodiscard]] expected<void> setNotifyTime( uint32 notifyIndex, float32 time, EditInteraction interaction );
+        [[nodiscard]] expected<void> setNotifyTime( uint32 notifyIndex, float32 time );
         [[nodiscard]] expected<void> setNotifyRole( uint32 notifyIndex, const hashed_string& role );
-        /** @brief 연속 편집을 끝냅니다. 다음 편집은 새 되돌리기 단계를 만듭니다. */
-        void endContinuousEdit() { _state.endCoalescing(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
 
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 창 스택에는 미리보기 씬 편집도 오른다.
 
@@ -120,8 +124,9 @@ namespace sw::editor
     private:
         ToolAssetLoadResult readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, PairedAnimationContentDef&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 편집 직전에 부릅니다. */
-        void recordUndo( string_view coalesceKey );
+        /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부릅니다(부르는 쪽이 검사를 마쳤다 — 늘 바뀐 것으로 본다). 이 .cpp 만 쓴다. */
+        template <typename TMutate>
+        void commitEdit( string_view label, TMutate&& mutate );
         /** @brief 역할 인덱스가 범위 밖이면 오류입니다. */
         [[nodiscard]] expected<void> validateRoleIndex( uint32 roleIndex ) const;
         [[nodiscard]] expected<void> validateNotifyIndex( uint32 notifyIndex ) const;

@@ -13,7 +13,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -33,8 +32,13 @@ namespace sw::editor
     class BonePoseEditModel
     {
     public:
-        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
-        explicit BonePoseEditModel( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<ReferencePoseOverride>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
+         * @param readInteraction 위젯 · 기즈모를 끄는 중인지 읽습니다. 끄는 동안의 편집은 한 단계다(`flushEdit` 가 놓은 뒤 올린다). 묶지 않으면 편집마다 한 단계다.
+         */
+        explicit BonePoseEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         // --- 스켈레톤 ------------------------------------------------------------------------------------------------
 
@@ -58,12 +62,12 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 값 편집은 바꿨으면 true, 지금 값과 같으면 false(기록 없음), 실패하면(없는 본) 아무것도 바꾸지 않고 기록도 남기지 않은 채 이유(`Error`)입니다.
-        // interaction 이 Continuous 면 끌기 한 번을 되돌리기 한 단계로 합칩니다(`endContinuousEdit`).
+        // 위젯 · 기즈모 끌기 한 번은 되돌리기 한 단계입니다(생성자의 읽기 함수가 정한다).
 
-        [[nodiscard]] expected<bool> setTranslation( const hashed_string& bone, const float3& translation, EditInteraction interaction );
+        [[nodiscard]] expected<bool> setTranslation( const hashed_string& bone, const float3& translation );
         /** @brief 회전을 도(`makeFromYawPitchRoll` 와 같은 배치)로 정합니다. */
-        [[nodiscard]] expected<bool> setRotationDegrees( const hashed_string& bone, const float3& degrees, EditInteraction interaction );
-        [[nodiscard]] expected<bool> setScale( const hashed_string& bone, const float3& scale, EditInteraction interaction );
+        [[nodiscard]] expected<bool> setRotationDegrees( const hashed_string& bone, const float3& degrees );
+        [[nodiscard]] expected<bool> setScale( const hashed_string& bone, const float3& scale );
         /** @brief 본의 덮어쓰기를 지웁니다(임포트 값으로). 덮어쓰기가 없으면 오류입니다. */
         [[nodiscard]] expected<void> clearBone( const hashed_string& bone );
         /**
@@ -72,7 +76,8 @@ namespace sw::editor
          */
         [[nodiscard]] expected<hashed_string> mirrorBone( const hashed_string& bone, const MirrorNameRules& rules );
         void                                  setMirrorAxis( CoordinateAxis axis ) { _override.setMirrorAxis( axis ); }
-        void                                  endContinuousEdit() { _state.endCoalescing(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
 
         // --- 읽기 · 쓰기 · 되돌리기 ----------------------------------------------------------------------------------
 
@@ -93,8 +98,8 @@ namespace sw::editor
     private:
         /** @brief 본의 지금 값을 구합니다. 스켈레톤에 없으면 오류입니다. */
         [[nodiscard]] expected<BoneTransform> findCurrent( const hashed_string& bone ) const;
-        /** @brief 편집 직전에 부릅니다. @p fieldName 이 있으면 같은 본 · 필드의 연속 편집을 한 단계로 합칩니다. */
-        void recordUndo( const hashed_string& bone, string_view fieldName );
+        /** @brief 덮어쓰기 @p edit 를 편집 창구로 넣습니다(@p label 은 되돌리기 이름). */
+        void commitOverride( string_view label, const BoneOverride& edit );
 
     private:
         using CaptureDelegate = EditorDocumentState<ReferencePoseOverride>::CaptureDelegate;
