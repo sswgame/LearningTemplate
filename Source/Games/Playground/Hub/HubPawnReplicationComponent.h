@@ -44,6 +44,7 @@
 #include "GameFramework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 
 #include "Games/Playground/Hub/IHubServer.h"
+#include "Games/Playground/PlaygroundNetIDs.h"
 
 namespace sw
 {
@@ -129,17 +130,15 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
-        /** @brief 소유자 상태(`HubPawnState`)의 복제 스키마를 핸드셰이크에 올리는 번호입니다. 허브의 MMO 엔티티 종류(`HubEntityType`)와 겹치지 않는다. */
-        static constexpr uint32 kOwnerStateSchemaID = 4;
-        static constexpr uint32 kPawnTypeID         = 5;  ///< 폰 엔티티(`HubPawnPose`, id 는 아바타 번호)
-        static constexpr uint32 kMountTypeID        = 6;  ///< 말 엔티티(`HubPawnPose`)
-        static constexpr uint32 kMaxMount           = 8;  ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
-        static constexpr uint32 kMaxFloor           = 16; ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
-        /** @brief 말 n 의 엔티티 id 는 이 수 + n 입니다. 아바타 번호(`HubSimulation::kPlacementIDBase` 아래) 위다. */
-        static constexpr uint32 kMountEntityIDBase = 200000;
-        static constexpr uint32 kGimmickTypeID     = 7; ///< 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)
-        /** @brief 기믹 조각 엔티티 id 범위의 시작입니다. 말 번호 위이고 `GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit` 칸을 쓴다. */
-        static constexpr uint32 kGimmickEntityIDBase = 300000;
+        // 번호 · 범위는 `PlaygroundNetIDs` 표에서 받는다(겹침은 그 표의 static_assert 가 막는다).
+        static constexpr uint32 kOwnerStateSchemaID  = PlaygroundNetIDs::kHubPawnOwnerSchema;     ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
+        static constexpr uint32 kPawnTypeID          = PlaygroundNetIDs::kHubPawnType;            ///< 폰 엔티티(`HubPawnPose`, id 는 아바타 번호)
+        static constexpr uint32 kMountTypeID         = PlaygroundNetIDs::kHubMountType;           ///< 말 엔티티(`HubPawnPose`)
+        static constexpr uint32 kGimmickTypeID       = PlaygroundNetIDs::kHubGimmickType;         ///< 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)
+        static constexpr uint32 kMaxMount            = PlaygroundNetIDs::kHubMountIDs.getCount(); ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
+        static constexpr uint32 kMaxFloor            = 16;                                        ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
+        static constexpr uint32 kMountEntityIDBase   = PlaygroundNetIDs::kHubMountIDs._first;     ///< 말 n 의 엔티티 id 는 이 수 + n - 1 이다
+        static constexpr uint32 kGimmickEntityIDBase = PlaygroundNetIDs::kHubGimmickIDs._first;   ///< 기믹 조각 엔티티 id 범위의 시작
 
         HubPawnReplicationComponent();
         ~HubPawnReplicationComponent() override;

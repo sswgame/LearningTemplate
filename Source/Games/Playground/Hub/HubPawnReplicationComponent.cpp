@@ -46,9 +46,8 @@ namespace sw
         static_assert( HubPawnReplicationComponent::kMaxFloor == HubPawnReplicationComponent::kMaxMount * 2u, "HubPawnPose::_floorNumber 의 Max 를 kMaxFloor 와 맞춘다" );
         static_assert( HubPawnReplicationComponent::kMaxMount == 8, "HubPawnState · HubPawnPose 의 _mountNumber Max 를 kMaxMount 와 맞춘다" );
         static_assert( static_cast<uint8>( MountGait::Gallop ) == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
-        static_assert( HubPawnReplicationComponent::kGimmickEntityIDBase >= HubPawnReplicationComponent::kMountEntityIDBase + HubPawnReplicationComponent::kMaxMount,
-                       "기믹 조각 엔티티 id 는 말 엔티티 id 와 겹치지 않는다" );
-
+        static_assert( PlaygroundNetIDs::kGimmickEntitySpan == GimmickSnapshotCodec::kMaxCircuitCount * GimmickSnapshotCodec::kMaxChunksPerCircuit,
+                       "PlaygroundNetIDs 의 기믹 범위 폭을 코덱이 쓰는 엔티티 수와 맞춘다" );
         struct HubPawnReplicationComponentInternal
         {
             /** @brief 남의 폰 모습 오브젝트의 이름입니다(시나리오가 이 이름으로 자리를 읽는다). */

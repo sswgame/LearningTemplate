@@ -28,6 +28,7 @@
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
 #include "Games/Playground/Hub/HubSimulation.h"
+#include "Games/Playground/PlaygroundNetIDs.h"
 
 namespace sw
 {
@@ -112,9 +113,9 @@ namespace sw
     /** @brief 복제 엔티티의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
     struct HubEntityType
     {
-        static constexpr uint32 kAvatar   = 1;
-        static constexpr uint32 kCreature = 2;
-        static constexpr uint32 kHerb     = 3;
+        static constexpr uint32 kAvatar   = PlaygroundNetIDs::kHubAvatarType;
+        static constexpr uint32 kCreature = PlaygroundNetIDs::kHubCreatureType;
+        static constexpr uint32 kHerb     = PlaygroundNetIDs::kHubHerbType;
     };
 
     /**
