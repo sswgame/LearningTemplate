@@ -25,12 +25,12 @@ namespace sw
                 return text.size() <= kMaxFieldSize && URLTextUtil::isSafeText( text, "-_." );
             }
 
-            static HTTPClientRequest makeRequest( const SecureURL& url, int64 timeoutMs, string_view token, HTTPMethod method )
+            static HTTPClientRequest makeRequest( const SecureURL& url, Duration timeout, string_view token, HTTPMethod method )
             {
                 HTTPClientRequest request;
                 request._method    = method;
                 request._url       = url;
-                request._timeoutMs = timeoutMs;
+                request._timeoutMs = timeout.toMilliseconds(); // HTTP 요청 칸은 정수 밀리초다
                 request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( token ) );
                 request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
                 if ( method == HTTPMethod::Post )
@@ -48,11 +48,11 @@ namespace sw
 {
     GoogleReceiptValidator::GoogleReceiptValidator( GoogleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
-              settings._buyerRule, ReceiptPollWindow{ settings._voidedPollIntervalMs, settings._voidedLookbackMs, settings._voidedMaxAgeMs },
+              settings._buyerRule, ReceiptPollWindow{ settings._voidedPollInterval, settings._voidedLookback, settings._voidedMaxAge },
               pHTTPClient
     },
         _settings{ std::move( settings ) },
-        _tokenSource{ std::move( _settings._credentials ), GoogleReceiptSettings::kScope, pSecurity, pHTTPClient, Duration::fromMilliseconds( _settings._requestTimeoutMs ) }
+        _tokenSource{ std::move( _settings._credentials ), GoogleReceiptSettings::kScope, pSecurity, pHTTPClient, _settings._requestTimeout }
     {
     }
 
@@ -158,7 +158,7 @@ namespace sw
         const expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
         if ( sameOrigin.has_value() == false )
             return unexpected( sameOrigin.error() );
-        return Internal::makeRequest( *sameOrigin, _settings._requestTimeoutMs, _tokenSource.getToken(), method );
+        return Internal::makeRequest( *sameOrigin, _settings._requestTimeout, _tokenSource.getToken(), method );
     }
 
     void GoogleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds now, ReceiptOrderInfo& outInfo )
@@ -194,7 +194,7 @@ namespace sw
             outInfo._failureText = string( failureTextBuilder.view() );
         }
         outInfo._bNeedsDeliveryConfirm = acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
-        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeWindowMs;
+        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeWindow;
     }
 
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )

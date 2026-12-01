@@ -21,8 +21,8 @@ namespace sw
         struct AppleReceiptValidatorInternal
         {
             static constexpr size_t      kMaxTransactionIDSize  = 20;
-            static constexpr int64       kAuthLifetimeMs        = 20 * constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond;
-            static constexpr int64       kAuthRefreshMarginMs   = 5 * constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond;
+            static constexpr Duration    kAuthLifetime          = Duration::fromSeconds( 20 * constant::time::kSecondsPerMinute );
+            static constexpr Duration    kAuthRefreshMargin     = Duration::fromSeconds( 5 * constant::time::kSecondsPerMinute );
             static constexpr const utf8* kEnvironmentProduction = "Production";
             static constexpr const utf8* kEnvironmentSandbox    = "Sandbox";
         };
@@ -33,7 +33,7 @@ namespace sw
 {
     AppleReceiptValidator::AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
-              settings._buyerRule, ReceiptPollWindow{ settings._historyPollIntervalMs, settings._historyLookbackMs, settings.getHistoryMaxAgeMs() },
+              settings._buyerRule, ReceiptPollWindow{ settings._historyPollInterval, settings._historyLookback, settings.getHistoryMaxAge() },
               pHTTPClient
     },
         _settings{ std::move( settings ) },
@@ -90,10 +90,10 @@ namespace sw
     const HTTPHeader& AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
     {
         using Internal = AppleReceiptValidatorInternal;
-        if ( _authorization._value.empty() == false && now.count() + Internal::kAuthRefreshMarginMs < _authExpiresWallMs )
+        if ( _authorization._value.empty() == false && ( now + Internal::kAuthRefreshMargin ).count() < _authExpiresWallMs )
             return _authorization;
         const int64 issuedAtSec = now.toSeconds();
-        const int64 expiresMs   = now.count() + Internal::kAuthLifetimeMs;
+        const int64 expiresMs   = ( now + Internal::kAuthLifetime ).count();
         JSONWriter  writer;
         writer.beginObject();
         writer.key( "iss" );
@@ -139,7 +139,7 @@ namespace sw
             return unexpected( url.error() );
         HTTPClientRequest request;
         request._url       = std::move( *url );
-        request._timeoutMs = _settings._requestTimeoutMs;
+        request._timeoutMs = _settings._requestTimeout.toMilliseconds(); // HTTP 요청 칸은 정수 밀리초다
         request._listHeader.push_back( makeAuthorization( now ) );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( bRefundPage == false )

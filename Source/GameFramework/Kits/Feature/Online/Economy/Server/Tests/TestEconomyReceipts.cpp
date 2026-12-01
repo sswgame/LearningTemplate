@@ -29,19 +29,19 @@ namespace
     EconomyPolicy makeEconomyPolicy()
     {
         EconomyPolicy policy;
-        policy._withdrawalWindowMs     = 604800000;
-        policy._refundCursorRetryMs    = 30000;
-        policy._deliveryScanIntervalMs = 300000;
-        policy._deliveryAlarmMarginMs  = 86400000;
+        policy._withdrawalWindowMs     = Duration::fromMilliseconds( 604800000 );
+        policy._refundCursorRetryMs    = Duration::fromMilliseconds( 30000 );
+        policy._deliveryScanIntervalMs = Duration::fromMilliseconds( 300000 );
+        policy._deliveryAlarmMarginMs  = Duration::fromMilliseconds( 86400000 );
         policy._deliveryScanMaxCount   = 200;
         policy._auditMinuteOfDay       = 270;
         return policy;
     }
 
-    constexpr AccountID kBuyer    = 42;
-    constexpr AccountID kOther    = 43;
-    constexpr int64     kNowMs    = 1700000000000ll;
-    constexpr int64     kWindowMs = 1000;
+    constexpr AccountID kBuyer  = 42;
+    constexpr AccountID kOther  = 43;
+    constexpr int64     kNowMs  = 1700000000000ll;
+    constexpr Duration  kWindow = Duration::fromSeconds( 1 );
 
     constexpr int64 kFarDeadlineMs = kNowMs + 100000000; ///< 지급 알림의 기한 — 기한 경고를 보는 케이스만 가깝게 둔다
 
@@ -194,7 +194,7 @@ namespace
             input._transactionID = string( transactionID );
             input._accountID     = accountID;
             input._now           = UnixMilliseconds{ nowMs };
-            input._windowMs      = kWindowMs;
+            input._window        = kWindow;
             EconomyWithdrawReply reply;
             _lastServiceResult = EconomyStoreLogic::withdrawPurchase( _database, _currencies, input, reply );
             return reply;
@@ -463,8 +463,8 @@ namespace
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
             settings._pReceiptRegistry              = &_registry;
-            settings._deliveryScanIntervalMs        = 1000;
-            settings._deliveryAlarmMarginMs         = 100;
+            settings._deliveryScanIntervalMs        = Duration::fromMilliseconds( 1000 );
+            settings._deliveryAlarmMarginMs         = Duration::fromMilliseconds( 100 );
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( store, settings ) );
         }
@@ -613,11 +613,10 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
     // 401 일 뒤 운영과 같은 분개 쓸기 규칙 — 분개(감사 내역)는 지워지고 공급 합은 이월로 남는다
-    constexpr int64       kDayMs       = 24 * constant::time::kSecondsPerHour * constant::time::kMillisecondsPerSecond;
-    constexpr int64       kRetentionMs = 401 * kDayMs;
-    ServiceTTLRule        rule         = Ledger::makeJournalTTLRule( sw::Duration::fromMilliseconds( kRetentionMs ) );
+    constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
+    ServiceTTLRule        rule       = Ledger::makeJournalTTLRule( kRetention );
     ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + kRetentionMs }, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs } + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
     vector<ServiceRecord> listJournal;
     SW_REQUIRE_TRUE( rig._database.listRecords( Ledger::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
@@ -1065,12 +1064,12 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawRefusals )
     SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs, "tx-none" )._result == EconomyResult::NotPurchaser );
     (void)rig.withdraw( kInvalidAccountID );
     SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs + kWindowMs + 1 )._result == EconomyResult::WithdrawalExpired );
+    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs + kWindow.toMilliseconds() + 1 )._result == EconomyResult::WithdrawalExpired );
     SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
     rig.spend( kBuyer, 100 );
     rig.spend( kBuyer, 10, "cur.gold" );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs + kWindowMs )._result == EconomyResult::NothingToWithdraw ); // 기한 끝 시각은 안이다
+    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs + kWindow.toMilliseconds() )._result == EconomyResult::NothingToWithdraw ); // 기한 끝 시각은 안이다
 }
 
 /** @brief [EconomyReceiptsTest] 지갑과 내역: 지급 · 사용이 부호와 함께 최근 내역에 나온다 */
@@ -1359,7 +1358,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;
-    settings._refundCursorRetryMs           = 1000;
+    settings._refundCursorRetryMs           = Duration::fromMilliseconds( 1000 );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     EconomyService service;
     SW_EXPECT_TRUE( service.initialize( store, settings ) );

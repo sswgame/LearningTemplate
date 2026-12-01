@@ -61,11 +61,11 @@ namespace
                 baseURL.append( pBaseURL );
             else
                 baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
-            settings._baseURL              = SecureURL::parseFromConfig( baseURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
-            settings._reportPollIntervalMs = kPollMs;
-            settings._reportLookbackMs     = kLookbackMs;
-            settings._bSandbox             = bSandbox ? SW_TRUE : SW_FALSE;
-            settings._buyerRule._binding   = binding;
+            settings._baseURL            = SecureURL::parseFromConfig( baseURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
+            settings._reportPollInterval = Duration::fromMilliseconds( kPollMs );                // 테스트 시계가 정수 밀리초라 상수는 그 단위로 둔다
+            settings._reportLookback     = Duration::fromMilliseconds( kLookbackMs );
+            settings._bSandbox           = bSandbox ? SW_TRUE : SW_FALSE;
+            settings._buyerRule._binding = binding;
             if ( binding == ReceiptBuyerBinding::LinkedLogin )
                 settings._buyerRule._loginProvider = "steam";
             _pValidator = make_unique<SteamReceiptValidator>( settings, &_client );

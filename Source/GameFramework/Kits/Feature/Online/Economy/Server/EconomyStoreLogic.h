@@ -81,7 +81,7 @@ namespace sw
         string           _transactionID{};
         uint64           _accountID{ 0 };
         UnixMilliseconds _now{};
-        int64            _windowMs{ 0 }; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
+        Duration         _window{}; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
     };
 } // namespace sw
 

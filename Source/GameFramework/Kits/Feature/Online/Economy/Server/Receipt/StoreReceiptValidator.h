@@ -103,20 +103,20 @@ namespace sw
     /**
      * @class ReceiptPollWindow
      * @brief 환불 조회의 구간과 주기입니다. 끝까지 읽은 조회만 시작점을 옮깁니다.
-     * @details 저장소에 남은 기준이 없으면 첫 조회의 시각이 기준이 된다(첫 조회들이 실패해도 시작점이 뒤로 밀리지 않는다). 시작점은 `기준 - 겹침` 이고 스토어가 받는 가장 오랜 시각(`maxAgeMs`, 0 이면 제한 없음)으로 자른다.
-     *          잘린 만큼은 스토어에 물을 길이 없는 구간이다(`getLostMs`).
+     * @details 저장소에 남은 기준이 없으면 첫 조회의 시각이 기준이 된다(첫 조회들이 실패해도 시작점이 뒤로 밀리지 않는다). 시작점은 `기준 - 겹침` 이고 스토어가 받는 가장 오랜 시각(`maxAge`, 0 이면 제한 없음)으로 자른다.
+     *          잘린 만큼은 스토어에 물을 길이 없는 구간이다(`getLost`).
      */
     class SW_KIT_SERVER_API ReceiptPollWindow
     {
     public:
-        ReceiptPollWindow( int64 intervalMs, int64 lookbackMs, int64 maxAgeMs );
+        ReceiptPollWindow( Duration interval, Duration lookback, Duration maxAge );
 
         /** @brief 저장소에 남은 기준 시각을 넣습니다. 0 이면 기준이 없는 것입니다. */
         void restore( int64 lastReadMs ) { _lastMs = lastReadMs; }
         /** @brief 지금 기준 시각입니다. 끝까지 읽은 조회가 옮깁니다. */
         int64 getLastReadMs() const { return _lastMs; }
         /** @brief 이번 조회의 시작점이 스토어 한계에 잘려 묻지 못하는 구간의 길이입니다. 잘리지 않았거나 잘린 조회를 잇는 중이면 0 입니다. */
-        int64 getLostMs() const;
+        Duration getLost() const;
         /** @brief 주기가 됐고 진행 중인 조회가 없으면 새 조회를 시작하고 true 입니다. */
         [[nodiscard]] bool tryBegin( UnixMilliseconds now );
         /** @brief 이번 조회의 시작 시각입니다. */
@@ -134,9 +134,9 @@ namespace sw
         void continueFrom( int64 cursorMs );
 
     private:
-        int64            _intervalMs;
-        int64            _lookbackMs;
-        int64            _maxAgeMs;
+        Duration         _interval;
+        Duration         _lookback;
+        Duration         _maxAge;
         UnixMilliseconds _next;     ///< 다음 조회 시각
         int64            _lastMs;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
         int64            _startMs;  ///< 지금 조회의 시작 시각

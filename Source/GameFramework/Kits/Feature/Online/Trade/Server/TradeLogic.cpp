@@ -102,7 +102,7 @@ namespace sw
 
     void TradeLogic::initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicConfig& settings )
     {
-        SW_ASSERT( settings._idleTimeoutMs > 0 && settings._inviteTimeoutMs > 0 ); // 거래 키트 설정의 필수 칸이다 — 0 이면 열리자마자 시한이 끝난다
+        SW_ASSERT( settings._idleTimeout > Duration::zero() && settings._inviteTimeout > Duration::zero() ); // 거래 키트 설정의 필수 칸이다 — 0 이면 열리자마자 시한이 끝난다
         _store.bindStore( &store );
         _pPolicy       = pPolicy;
         _pLedgerPolicy = pLedgerPolicy;
@@ -225,7 +225,7 @@ namespace sw
             if ( bRetryLater && done._completion._operation == TradeOperation::Expire )
                 retryExpiry( tradeID, nowMs );
             if ( bRetryLater && done._completion._operation == TradeOperation::Recover )
-                _recoverAt = nowMs + TradeConstant::kExpiryRetryMs;
+                _recoverAt = nowMs + TradeConstant::kExpiryRetry;
             applyCompletion( std::move( done._completion ), done._listChanged );
         } );
     }
@@ -245,7 +245,7 @@ namespace sw
 
     void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds nowMs )
     {
-        _mapTradeToDeadline[tradeID] = nowMs + TradeConstant::kExpiryRetryMs; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        _mapTradeToDeadline[tradeID] = nowMs + TradeConstant::kExpiryRetry; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
     void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds nowMs, uint64 requestTag )
@@ -265,7 +265,7 @@ namespace sw
             _mapTradeToDeadline.erase( snapshot._tradeID );
             return;
         }
-        const int64 timeoutMs                  = snapshot._state == TradeState::Invited ? _settings._inviteTimeoutMs : _settings._idleTimeoutMs;
-        _mapTradeToDeadline[snapshot._tradeID] = snapshot._updated + timeoutMs;
+        const Duration timeout                 = snapshot._state == TradeState::Invited ? _settings._inviteTimeout : _settings._idleTimeout;
+        _mapTradeToDeadline[snapshot._tradeID] = snapshot._updated + timeout;
     }
 } // namespace sw

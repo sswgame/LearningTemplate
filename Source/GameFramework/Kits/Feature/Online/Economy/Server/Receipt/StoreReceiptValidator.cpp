@@ -36,10 +36,10 @@ namespace sw
 
 namespace sw
 {
-    ReceiptPollWindow::ReceiptPollWindow( int64 intervalMs, int64 lookbackMs, int64 maxAgeMs )
-        : _intervalMs{ intervalMs }
-        , _lookbackMs{ lookbackMs }
-        , _maxAgeMs{ maxAgeMs }
+    ReceiptPollWindow::ReceiptPollWindow( Duration interval, Duration lookback, Duration maxAge )
+        : _interval{ interval }
+        , _lookback{ lookback }
+        , _maxAge{ maxAge }
         , _next{}
         , _lastMs{ 0 }
         , _startMs{ 0 }
@@ -53,7 +53,7 @@ namespace sw
         if ( _bInFlight == SW_TRUE || now < _next )
             return false;
         _bInFlight = SW_TRUE;
-        _next      = now + _intervalMs;
+        _next      = now + _interval;
         if ( _cursorMs != 0 )
             return true; // 잘린 조회를 잇는다 — 끝 시각은 처음 정한 그대로다
         _startMs = now.count();
@@ -66,19 +66,19 @@ namespace sw
     {
         if ( _cursorMs != 0 )
             return _cursorMs;
-        const int64 fromMs = _lastMs - _lookbackMs;
-        if ( _maxAgeMs <= 0 )
+        const int64 fromMs = _lastMs - _lookback.toMilliseconds();
+        if ( _maxAge <= Duration::zero() )
             return fromMs;
-        const int64 oldestMs = _startMs - _maxAgeMs;
+        const int64 oldestMs = _startMs - _maxAge.toMilliseconds();
         return fromMs < oldestMs ? oldestMs : fromMs; // 스토어가 받지 않는 시작점은 그 조회를 영원히 400 으로 만든다
     }
 
-    int64 ReceiptPollWindow::getLostMs() const
+    Duration ReceiptPollWindow::getLost() const
     {
-        if ( _cursorMs != 0 || _maxAgeMs <= 0 )
-            return 0;
-        const int64 lostMs = ( _startMs - _maxAgeMs ) - ( _lastMs - _lookbackMs );
-        return lostMs > 0 ? lostMs : 0;
+        if ( _cursorMs != 0 || _maxAge <= Duration::zero() )
+            return Duration::zero();
+        const Duration lost = Duration::fromMilliseconds( _startMs - _lastMs ) + _lookback - _maxAge; // (시작 - 한계) - (기준 - 겹침)
+        return lost > Duration::zero() ? lost : Duration::zero();
     }
 
     void ReceiptPollWindow::finishRead()
@@ -523,9 +523,9 @@ namespace sw
         _pHTTPClient->update();
         if ( _bStopped == SW_FALSE && _bCursorRestored == SW_TRUE && _refundWindow.tryBegin( now ) )
         {
-            const int64 lostMs = _refundWindow.getLostMs();
-            if ( lostMs > 0 )
-                SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundGapBeyondStoreLimit", "The %# refund query cannot reach far enough back: %# minutes older than the store keeps were never read (polling stopped or failed for too long) - refunds in that span are missed, check them by hand", getStoreName(), lostMs / ( constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond ) );
+            const Duration lost = _refundWindow.getLost();
+            if ( lost > Duration::zero() )
+                SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundGapBeyondStoreLimit", "The %# refund query cannot reach far enough back: %# minutes older than the store keeps were never read (polling stopped or failed for too long) - refunds in that span are missed, check them by hand", getStoreName(), lost.toMilliseconds() / ( constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond ) );
             ReceiptCall call;
             call._kind = ReceiptCall::Kind::RefundPage;
             dispatch( std::move( call ), now );
