@@ -195,6 +195,26 @@ namespace sw::editor
          */
         static void drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos, const utf8* pGlyph, const Color& color, float32 sizeRatio );
     };
+
+    /**
+     * @class EditorPx
+     * @brief 96 DPI 기준의 논리 px 입니다. ImGui 에는 `toScreen()` 이 배율을 곱한 화면 px 로만 넘어갑니다.
+     * @details float 로 저절로 바뀌지 않아 배율을 빠뜨리거나 두 번 곱할 수 없다(언리얼 Slate 의 슬레이트 단위 자리).
+     *          글 칸 너비 · 열 자리처럼 글자 크기를 따르는 값은 `EditorChrome::measureColumns`(글자 칸 수)로 재고,
+     *          이 형식은 그림 · 점 · 선 굵기처럼 글자와 무관한 크기에 쓴다.
+     */
+    class EditorPx
+    {
+    public:
+        constexpr explicit EditorPx( float32 logical )
+            : _logical( logical ) {}
+
+        /** @brief 지금 DPI 배율을 곱한 화면 px 입니다. */
+        [[nodiscard]] float32 toScreen() const { return _logical * EditorThemeUtil::getDPIScale(); }
+
+    private:
+        float32 _logical;
+    };
 } // namespace sw::editor
 
 /** @brief 호출 자리마다 키(`SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`)를 한 번만 intern 해 두는 식입니다. */

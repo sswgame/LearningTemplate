@@ -979,7 +979,8 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) );
 
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##cb_search", _searchBuffer, SW_LOCKEY( "EditorContentBrowser", "SearchHint" ), 160.0f, false, "contentBrowser.search" );
+        constexpr float32 kSearchColumns = 23.0f; ///< 검색 칸의 글자 칸 수
+        EditorWidgets::drawSearchField( "##cb_search", _searchBuffer, SW_LOCKEY( "EditorContentBrowser", "SearchHint" ), EditorChrome::measureColumns( kSearchColumns ), false, "contentBrowser.search" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SearchTooltip" ) );
     }
 
@@ -1360,8 +1361,8 @@ namespace sw::editor
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
                             if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
                             {
-                                constexpr float32 kSelectionOutlinePx = 2.0f; ///< 기준 배율(DPI 1)의 px
-                                pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, kSelectionOutlinePx * EditorThemeUtil::getDPIScale() );
+                                constexpr EditorPx kSelectionOutline{ 2.0f };
+                                pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, kSelectionOutline.toScreen() );
                                 EditorAutomationMarks::record( "contentBrowser.synced" );
                             }
 

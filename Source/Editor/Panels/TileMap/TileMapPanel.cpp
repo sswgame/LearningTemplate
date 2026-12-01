@@ -630,10 +630,10 @@ namespace sw::editor
             return;
         }
         // 브러시마다 아틀라스 이미지의 그 셀을 보인다(유니티 Tile Palette). 이미지를 아직 못 읽었으면 이름만.
-        void*             pAtlasTexture   = tileSet.getAtlasPath().empty() ? nullptr : _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
-        constexpr float32 kSwatchSidePx   = 32.0f; ///< 기준 배율(DPI 1)의 px
-        const float32     swatchSide      = kSwatchSidePx * EditorThemeUtil::getDPIScale();
-        int32&            selectedBrushID = _document.editBrushIndex();
+        void*              pAtlasTexture = tileSet.getAtlasPath().empty() ? nullptr : _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
+        constexpr EditorPx kSwatchSide{ 32.0f };
+        const float32      swatchSide      = kSwatchSide.toScreen();
+        int32&             selectedBrushID = _document.editBrushIndex();
         for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
         {
             const TileBrush&    brush = listBrush[static_cast<size_t>( brushIndex )];

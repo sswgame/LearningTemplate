@@ -80,7 +80,8 @@ namespace sw::editor
 
     void RenderTargetPanel::drawToolbar()
     {
-        EditorWidgets::drawSearchField( "##rtsearch", _searchFilter, SW_LOCKEY( "EditorRenderTarget", "SearchHint" ), 260.0f );
+        constexpr float32 kSearchColumns = 37.0f; ///< 검색 칸의 글자 칸 수
+        EditorWidgets::drawSearchField( "##rtsearch", _searchFilter, SW_LOCKEY( "EditorRenderTarget", "SearchHint" ), EditorChrome::measureColumns( kSearchColumns ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Targets", TextArgumentList().addInteger( "targetCount", static_cast<int64>( _viewState._listTarget.size() ) ) ).c_str() );
 

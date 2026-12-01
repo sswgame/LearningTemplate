@@ -476,8 +476,8 @@ namespace sw::editor
         bool                  bOpen = false;
         if ( bCentered )
         {
-            constexpr float32 kMaxButtonWidthPx = 220.0f; ///< 기준 배율(DPI 1)의 px
-            const float32     buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, kMaxButtonWidthPx * EditorThemeUtil::getDPIScale() );
+            constexpr float32 kMaxButtonColumns = 31.0f; ///< 글자 칸 수
+            const float32     buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
             ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
             bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
             EditorAutomationMarks::record( pMarkPrefix );

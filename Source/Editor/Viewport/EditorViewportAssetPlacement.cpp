@@ -103,12 +103,13 @@ namespace sw::editor
     void EditorViewportAssetPlacement::drawGhost( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const string& assetPath,
                                                   const EditorPlacementGhost& ghost ) const
     {
-        const EditorPlacementHit& hit    = ghost._hit;
-        using Internal                   = EditorViewportAssetPlacementInternal;
-        const ImVec2      mousePos       = ImGui::GetMousePos();
-        constexpr float32 kLabelOffsetPx = 16.0f; ///< 기준 배율(DPI 1)의 px
-        const ImVec2      labelPos{ mousePos.x + kLabelOffsetPx * EditorThemeUtil::getDPIScale(), mousePos.y + kLabelOffsetPx * EditorThemeUtil::getDPIScale() };
-        const string      fileName{ PathText::getFileNamePart( assetPath ) };
+        const EditorPlacementHit& hit = ghost._hit;
+        using Internal                = EditorViewportAssetPlacementInternal;
+        const ImVec2       mousePos   = ImGui::GetMousePos();
+        constexpr EditorPx kLabelOffset{ 16.0f };
+        const float32      labelOffset = kLabelOffset.toScreen();
+        const ImVec2       labelPos{ mousePos.x + labelOffset, mousePos.y + labelOffset };
+        const string       fileName{ PathText::getFileNamePart( assetPath ) };
         EditorAutomationMarks::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )
@@ -129,9 +130,11 @@ namespace sw::editor
         float3 tangent{};
         float3 bitangent{};
         Internal::makeTangentBasis( hit._normal, tangent, bitangent );
-        const ImU32 markerColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) );
-        ImVec2      arrRing[Internal::kGhostRingSegments];
-        uint32      ringCount = 0;
+        const ImU32        markerColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) );
+        constexpr EditorPx kMarkerLineWidth{ 2.0f };
+        const float32      lineWidth = kMarkerLineWidth.toScreen();
+        ImVec2             arrRing[Internal::kGhostRingSegments];
+        uint32             ringCount = 0;
         for ( uint32 index = 0; index < Internal::kGhostRingSegments; ++index )
         {
             const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( Internal::kGhostRingSegments );
@@ -140,21 +143,21 @@ namespace sw::editor
                 ++ringCount;
         }
         if ( ringCount == Internal::kGhostRingSegments )
-            pDrawList->AddPolyline( arrRing, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, 2.0f );
+            pDrawList->AddPolyline( arrRing, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, lineWidth );
         ImVec2 base{};
         ImVec2 tip{};
         if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPos, canvasSize, base, tip ) )
         {
-            pDrawList->AddLine( base, tip, markerColor, 2.0f );
-            constexpr float32 kMarkerRadiusPx = 3.0f; ///< 기준 배율(DPI 1)의 px
-            pDrawList->AddCircleFilled( base, kMarkerRadiusPx * EditorThemeUtil::getDPIScale(), markerColor );
+            pDrawList->AddLine( base, tip, markerColor, lineWidth );
+            constexpr EditorPx kMarkerRadius{ 3.0f };
+            pDrawList->AddCircleFilled( base, kMarkerRadius.toScreen(), markerColor );
         }
 
         // 앞쪽 화살표: 놓기 전에 고른 회전(요)이 어디를 보게 하는지 — 고리 면 위에서 회전만큼 돈 접선 방향이다.
         const float3 facing = tangent * MathUtil::cos( _stats._yaw ) + bitangent * MathUtil::sin( _stats._yaw );
         ImVec2       facingTip{};
         if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * Internal::kGhostRingRadius, canvasPos, canvasSize, base, facingTip ) )
-            pDrawList->AddLine( base, facingTip, markerColor, 2.0f );
+            pDrawList->AddLine( base, facingTip, markerColor, lineWidth );
 
         const string text       = SW_LOCKEYFORMAT( "EdFormat", "PlacementOnSurface",
                                                    TextArgumentList().addText( "asset", fileName.c_str() ).addText( "surface", ghost._pSurfaceName ) );

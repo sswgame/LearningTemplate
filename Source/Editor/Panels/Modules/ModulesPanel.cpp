@@ -190,8 +190,8 @@ namespace sw::editor
 
     void ModulesPanel::drawFilters()
     {
-        constexpr float32 kComboWidthPx = 140.0f; ///< 기준 배율(DPI 1)의 px
-        const float32     comboWidth    = kComboWidthPx * EditorThemeUtil::getDPIScale();
+        constexpr float32 kComboColumns = 20.0f; ///< 글자 칸 수
+        const float32     comboWidth    = EditorChrome::measureColumns( kComboColumns );
         ImGui::SetNextItemWidth( comboWidth );
         const int32 kindFilter   = _model.getKindFilter();
         const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );

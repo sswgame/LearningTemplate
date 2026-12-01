@@ -32,14 +32,15 @@ namespace sw::editor
     {
         struct AdminToolPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize              = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr int64           kDefaultAmount            = 100;
-            static constexpr int64           kDefaultSanctionSeconds   = constant::time::kSecondsPerHour;
-            static constexpr int64           kDefaultWindowSeconds     = constant::time::kSecondsPerHour;
-            static constexpr float32         kShortFieldWidthPx        = 160.0f; ///< 기준 배율(DPI 1)의 px
-            static constexpr float32         kMediumFieldWidthPx       = 200.0f;
-            static constexpr float32         kMemoFieldWidthPx         = 240.0f;
-            static constexpr float32         kAnnouncementFieldWidthPx = 360.0f;
+            static constexpr EditorPanelSize kInitialSize            = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr int64           kDefaultAmount          = 100;
+            static constexpr int64           kDefaultSanctionSeconds = constant::time::kSecondsPerHour;
+            static constexpr int64           kDefaultWindowSeconds   = constant::time::kSecondsPerHour;
+            /** @brief 글 칸 너비(글자 칸 수)입니다. */
+            static constexpr float32 kShortFieldColumns        = 23.0f;
+            static constexpr float32 kMediumFieldColumns       = 28.0f;
+            static constexpr float32 kMemoFieldColumns         = 34.0f;
+            static constexpr float32 kAnnouncementFieldColumns = 52.0f;
         };
     } // namespace
 } // namespace sw::editor
@@ -122,12 +123,12 @@ namespace sw::editor
         }
 
         // 서버의 GM 포트(서버 설정 `_adminServicePort`)에 연결한다. 로그인은 `getConnection().bindLoginHook` 으로 끼운 쪽이 한다.
-        EditorWidgets::drawTextField( "GM port (host:port)", _gmAddressText, AdminToolPanelInternal::kMediumFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( "GM port (host:port)", _gmAddressText, EditorChrome::measureColumns( AdminToolPanelInternal::kMediumFieldColumns ) );
         // 계정 이름 · 비밀번호는 로그인을 맡은 쪽(조립)이 처리기를 걸었을 때만 받는다. 없으면 로그인 없이 연결하고 서버가 GM 명령을 거절한다는 것을 알린다.
         const bool bNeedsLogin = session.hasCredentialsHandler();
         if ( bNeedsLogin )
         {
-            EditorWidgets::drawTextField( "GM account", _loginNameText, AdminToolPanelInternal::kShortFieldWidthPx * EditorThemeUtil::getDPIScale() );
+            EditorWidgets::drawTextField( "GM account", _loginNameText, EditorChrome::measureColumns( AdminToolPanelInternal::kShortFieldColumns ) );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "GMPassword" ) );
             EditorChrome::setNextItemWidthColumns( 19.0f );
             EditorWidgets::inputText( SW_WIDGET_ID( "##GMpassword" ), _arrPassword, kPasswordCapacity, ImGuiInputTextFlags_Password );
@@ -159,7 +160,7 @@ namespace sw::editor
         AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Account" ) );
 
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AccountIdHex" ), "Account id (hex)" ), _accountText, AdminToolPanelInternal::kShortFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AccountIdHex" ), "Account id (hex)" ), _accountText, EditorChrome::measureColumns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorAutomationMarks::record( "admin.account" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Lookup" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Lookup" ) } ) )
@@ -211,11 +212,11 @@ namespace sw::editor
         AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "GrantRevoke" ) );
 
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AssetId" ), "Asset id" ), _assetText, AdminToolPanelInternal::kShortFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AssetId" ), "Asset id" ), _assetText, EditorChrome::measureColumns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Amount" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Amount" ), ImGuiDataType_S64, &_amount, nullptr, nullptr, nullptr, 0, "admin.amount" );
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MemoTicket" ), "Memo (ticket)" ), _memoText, AdminToolPanelInternal::kMemoFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MemoTicket" ), "Memo (ticket)" ), _memoText, EditorChrome::measureColumns( AdminToolPanelInternal::kMemoFieldColumns ) );
         EditorAutomationMarks::record( "admin.memo" );
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ), &_bRefund } );
 
@@ -255,7 +256,7 @@ namespace sw::editor
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Seconds" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Seconds" ), ImGuiDataType_S64, &_sanctionSeconds );
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ReasonCode" ), "Reason code" ), _reasonText, AdminToolPanelInternal::kShortFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ReasonCode" ), "Reason code" ), _reasonText, EditorChrome::measureColumns( AdminToolPanelInternal::kShortFieldColumns ) );
 
         AccountID  accountID     = kInvalidAccountID;
         const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );
@@ -283,7 +284,7 @@ namespace sw::editor
         AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "AuditLog" ) );
 
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SubjectPrefix" ), "Subject prefix" ), _auditSubjectText, AdminToolPanelInternal::kMediumFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SubjectPrefix" ), "Subject prefix" ), _auditSubjectText, EditorChrome::measureColumns( AdminToolPanelInternal::kMediumFieldColumns ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ListAudit" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ListAudit" ) } ) )
             session.requestAudit( _auditSubjectText );
@@ -376,8 +377,8 @@ namespace sw::editor
         AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "MaintenanceAnnouncement" ) );
 
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopeAllOrServerKind" ), "Scope (all or server kind)" ), _scopeText, AdminToolPanelInternal::kShortFieldWidthPx * EditorThemeUtil::getDPIScale() );
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MessageKey" ), "Message key" ), _maintenanceKeyText, AdminToolPanelInternal::kMediumFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopeAllOrServerKind" ), "Scope (all or server kind)" ), _scopeText, EditorChrome::measureColumns( AdminToolPanelInternal::kShortFieldColumns ) );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MessageKey" ), "Message key" ), _maintenanceKeyText, EditorChrome::measureColumns( AdminToolPanelInternal::kMediumFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "MaintenanceSeconds0UntilCleared" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Maintenanceseconds0untilcleared" ), ImGuiDataType_S64, &_maintenanceSeconds );
@@ -400,7 +401,7 @@ namespace sw::editor
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "AnnouncementSeconds0UntilRemoved" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Noticeseconds0untilremoved" ), ImGuiDataType_S64, &_announcementSeconds );
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AnnouncementText" ), "Notice text" ), _announcementText, AdminToolPanelInternal::kAnnouncementFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AnnouncementText" ), "Notice text" ), _announcementText, EditorChrome::measureColumns( AdminToolPanelInternal::kAnnouncementFieldColumns ) );
         const bool bAnnouncementReady = _memoText.empty() == false && _announcementID > 0;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAnnouncementReady == false );
@@ -438,7 +439,7 @@ namespace sw::editor
                 session.requestPutLiveEvent( _eventJSONText, _memoText );
             EditorAutomationMarks::record( "admin.liveevent.put" );
         }
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventId" ), "Event id" ), _eventIDText, AdminToolPanelInternal::kMediumFieldWidthPx * EditorThemeUtil::getDPIScale() );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventId" ), "Event id" ), _eventIDText, EditorChrome::measureColumns( AdminToolPanelInternal::kMediumFieldColumns ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "RemoveLiveEvent" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() || _eventIDText.empty() );

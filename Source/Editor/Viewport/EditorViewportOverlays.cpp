@@ -329,9 +329,9 @@ namespace sw::editor
 
     float2 EditorViewportOverlays::pushOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const
     {
-        constexpr float32 kItemSpacingPx = 4.0f; ///< 기준 배율(DPI 1)의 px
-        const float32     spacing        = kItemSpacingPx * EditorThemeUtil::getDPIScale();
-        float2            moved          = position;
+        constexpr EditorPx kBarSpacing{ 4.0f };
+        const float32      spacing = kBarSpacing.toScreen();
+        float2             moved   = position;
         // 바 수만큼만 되풀이한다 — 한 번 밀 때마다 겹친 바 하나를 넘는다.
         for ( size_t pass = 0; pass <= _listPlaced.size(); ++pass )
         {

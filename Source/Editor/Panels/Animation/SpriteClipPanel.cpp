@@ -334,9 +334,9 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSpriteClip", "PreviewEmpty" ) );
             return;
         }
-        const float4&     uvRect           = _model.getFrames()[static_cast<size_t>( frameIndex )]._uvRect;
-        constexpr float32 kThumbnailSidePx = 96.0f; ///< 기준 배율(DPI 1)의 px
-        const float32     side             = kThumbnailSidePx * EditorThemeUtil::getDPIScale();
+        const float4&      uvRect = _model.getFrames()[static_cast<size_t>( frameIndex )]._uvRect;
+        constexpr EditorPx kThumbnailSide{ 96.0f };
+        const float32      side = kThumbnailSide.toScreen();
         ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2( side, side ), ImVec2( uvRect._x, uvRect._y ), ImVec2( uvRect._x + uvRect._z, uvRect._y + uvRect._w ) );
     }
 
@@ -414,9 +414,9 @@ namespace sw::editor
             return;
         }
 
-        constexpr float32 kPreviewSidePx = 256.0f; ///< 기준 배율(DPI 1)의 px
-        const float32     side           = kPreviewSidePx * EditorThemeUtil::getDPIScale();
-        const ImVec2      imageMin       = ImGui::GetCursorScreenPos();
+        constexpr EditorPx kPreviewSide{ 256.0f };
+        const float32      side     = kPreviewSide.toScreen();
+        const ImVec2       imageMin = ImGui::GetCursorScreenPos();
         ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2( side, side ) );
         const bool bHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::recordRect( "spriteClip.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + side, imageMin.y + side } );

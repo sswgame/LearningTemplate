@@ -169,10 +169,9 @@ namespace sw::editor
     {
         const float32 buttonWidth = ImGui::GetFrameHeight();
         const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
-        // drawSearchField 는 width 뒤에 지우기 단추(22 * dpi)를 더 그린다 — 둘을 빼야 보기 옵션 단추가 패널 오른쪽 밖으로 밀려나지 않는다.
-        constexpr float32 kClearButtonWidthPx = 22.0f; ///< 기준 배율(DPI 1)의 px
-        const float32     clearWidth          = kClearButtonWidthPx * EditorThemeUtil::getDPIScale();
-        const float32     fieldWidth          = MathUtil::max( ImGui::GetContentRegionAvail().x - buttonWidth - clearWidth - spacing * 2.0f, 1.0f );
+        // drawSearchField 는 width 뒤에 지우기 단추(상태 아이콘이라 한 변이 프레임 높이)를 더 그린다. 둘을 빼야 보기 옵션 단추가 패널 오른쪽 밖으로 밀려나지 않는다.
+        const float32 clearWidth = ImGui::GetFrameHeight();
+        const float32 fieldWidth = MathUtil::max( ImGui::GetContentRegionAvail().x - buttonWidth - clearWidth - spacing * 2.0f, 1.0f );
         EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), fieldWidth );
         if ( pFieldTooltip != nullptr )
             EditorWidgets::drawTooltip( pFieldTooltip );
