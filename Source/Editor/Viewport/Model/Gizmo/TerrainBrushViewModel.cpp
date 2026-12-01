@@ -29,6 +29,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
+
 #include <cmath>
 
 namespace sw::editor
@@ -233,7 +235,7 @@ namespace sw::editor
                 if ( heightfield.isValid() == false )
                     return AssetWriteResult::Failed;
                 HeightfieldAsset data;
-                terrain.makeBaseHeightfieldAsset( data ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
+                TerrainHeightLayerStack::makeBaseHeightfieldAsset( terrain, data ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
                 return writer.saveAsset( filePath, data );
             }
 

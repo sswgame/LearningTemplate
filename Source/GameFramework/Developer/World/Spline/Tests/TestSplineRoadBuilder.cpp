@@ -27,6 +27,8 @@
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
 #include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
+#include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
+
 // 스플라인 길: 메시 정점 수 · 호 길이 UV · 구간 슬롯 · 뱅크, 지형 깎기(길 위 높이 = 곡선 높이, 바깥은 원래 땅), 쿠킹 변환(구운 메시 + 삼각 메시 충돌 — 씬 · 중첩 씬 · 프리팹 부품).
 
 using namespace sw;
@@ -426,7 +428,9 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     ISplineRoadPreview* const pPreview = ISplineRoadPreview::find();
     SW_REQUIRE_NOT_NULL( pPreview );
     pPreview->rebuild( *pRoad );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pTerrain->getHeightLayers().size() );
+    const TerrainHeightLayerStack* const pStack = TerrainHeightLayerStack::find( *pTerrain );
+    SW_REQUIRE_NOT_NULL( pStack );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pStack->getLayers().size() );
 
     vector<SceneCookObject> listObject;
     SceneCookTransform::collectSceneObjects( built, doc, listObject );
