@@ -339,8 +339,8 @@ namespace sw
         void                 setEnabled( bool bEnabled ) { _common._bEnabled = bEnabled; }
         const hashed_string& getWeightCurve() const { return _common._weightCurve; }
         const hashed_string& getWeightSlot() const { return _common._weightSlot; }
-        /** @brief 노드를 켜 두는 가장 높은 LOD 등급입니다. -1 이면 항상 켭니다. */
-        int32 getMaxLODGrade() const { return _common._maxLODGrade; }
+        /** @brief 노드를 켜 두는 가장 높은 LOD 등급입니다. 비면 항상 켭니다. */
+        const optional<int32>& getMaxLODGrade() const { return _common._maxLODGrade; }
         /** @brief 공통 키(name, weight, weight_curve, weight_slot, max_lod, enabled — 적지 않으면 켜짐)를 읽습니다(에셋이 호출합니다). */
         [[nodiscard]] bool parseCommon( RigXMLReader& reader );
 

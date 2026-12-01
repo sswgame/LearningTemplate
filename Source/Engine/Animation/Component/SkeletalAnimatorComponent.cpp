@@ -149,7 +149,7 @@ namespace sw
         _pOwner->accumulatePlayableCurves( playable, time, weight );
     }
 
-    SkeletalBlendSpaceState::SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, int32 maxLODGrade )
+    SkeletalBlendSpaceState::SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, optional<int32> maxLODGrade )
         : _stateName{ stateName }
         , _pDef{ &def }
         , _listClip{ std::move( listClip ) }

@@ -118,8 +118,8 @@ namespace sw
         int32         _endMinute{ 0 };
         PROPERTY( Name = "every", Min = 1 )
         int32 _wanderMinutes{ 20 }; ///< `Wander` 가 한 위치에 머무는 분
-        PROPERTY()
-        float32 _radius{ -1.0f }; ///< `Wander` 의 범위. 음수면 장소의 반지름
+        PROPERTY( Min = 0 )
+        optional<float32> _radius{}; ///< `Wander` 의 범위. 비면 장소의 반지름
     };
 } // namespace sw
 

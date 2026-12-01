@@ -398,8 +398,8 @@ namespace sw
             if ( pRule != nullptr )
                 _life += pRule->_lifeDelta;
             float32 weight = 1.0f;
-            if ( pRule != nullptr && pRule->_accuracyWeight >= 0.0f )
-                weight = pRule->_accuracyWeight;
+            if ( pRule != nullptr && pRule->_accuracyWeight.has_value() )
+                weight = *pRule->_accuracyWeight;
             else if ( listWindow.front()._score > 0 )
                 weight = static_cast<float32>( pWindow->_score ) / static_cast<float32>( listWindow.front()._score );
             _accuracyWeightSum += static_cast<float64>( MathUtil::clamp( weight, 0.0f, 1.0f ) );
