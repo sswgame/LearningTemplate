@@ -236,7 +236,7 @@ namespace sw
                 return false;
             }
             utf16 arrName[constant::buffer::kMax64]{};
-            swprintf_s( arrName, L"StructuredUploadAllocator%u", slotIndex );
+            (void)swprintf_s( arrName, L"StructuredUploadAllocator%u", slotIndex );
             slot._copyAllocator->SetName( arrName );
         }
         if ( slot._copyCommandList == nullptr )
@@ -247,7 +247,7 @@ namespace sw
                 return false;
             }
             utf16 arrListName[constant::buffer::kMax64]{};
-            swprintf_s( arrListName, L"StructuredUploadList%u", slotIndex );
+            (void)swprintf_s( arrListName, L"StructuredUploadList%u", slotIndex );
             slot._copyCommandList->SetName( arrListName ); // 디버그 레이어 글이 이 이름으로 업로드 리스트를 가리킨다
         }
         else if ( isHrSuccess( slot._copyCommandList->Reset( slot._copyAllocator.Get(), nullptr ), "Reset" ) == false )

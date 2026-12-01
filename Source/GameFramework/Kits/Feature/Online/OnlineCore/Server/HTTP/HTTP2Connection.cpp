@@ -526,7 +526,7 @@ namespace sw
 
     expected<void> HTTP2Connection::failConnection( const Error& error )
     {
-        failAll( error.message().data() ); // 문장은 리터럴이라 널로 끝난다
+        failAll( error.messageText() );
         return unexpected( error );
     }
 

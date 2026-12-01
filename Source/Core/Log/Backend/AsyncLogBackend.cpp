@@ -469,13 +469,13 @@ namespace sw
             // 출력 장치가 `write` 안에서 로그를 남겼다 — 장치의 락과 이 줄이 되돌아갈 `write` 가 맞물려 멈추므로 장치를 거치지 않고 stderr 로 바로 쓴다.
             utf8 arrLine[constant::buffer::kMax32]{};
             formatstring( arrLine, sizeof( arrLine ), "%#", event._line );
-            std::fputs( "[Logger] Log written from inside a log output, redirected to stderr: ", stderr );
-            std::fputs( event._pMessage != nullptr ? event._pMessage : "", stderr );
-            std::fputs( " -> ", stderr );
-            std::fputs( event._pFile != nullptr ? event._pFile : "", stderr );
-            std::fputs( ":", stderr );
-            std::fputs( arrLine, stderr );
-            std::fputs( "\n", stderr );
+            (void)std::fputs( "[Logger] Log written from inside a log output, redirected to stderr: ", stderr );
+            (void)std::fputs( event._pMessage != nullptr ? event._pMessage : "", stderr );
+            (void)std::fputs( " -> ", stderr );
+            (void)std::fputs( event._pFile != nullptr ? event._pFile : "", stderr );
+            (void)std::fputs( ":", stderr );
+            (void)std::fputs( arrLine, stderr );
+            (void)std::fputs( "\n", stderr );
             return;
         }
         // 잠금은 잎 잠금이다(결정 5-3) — 쥔 채 남긴 로그는 그 잠금을 다시 잡는 백엔드 · 장치 · 리스너와 맞물려 멈출 수 있다.

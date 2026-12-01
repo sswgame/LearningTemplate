@@ -18,7 +18,7 @@ namespace sw
         {
             const GlobalVariableInfo* pVariable = variables.findVariable( name );
             if ( pVariable == nullptr )
-                ::sw::internal::reportMissingRequiredSubsystem( name.data() ); // 등록이 빠진 결함 — Release 에서도 멈춘다
+                ::sw::internal::reportMissingRequiredSubsystem( string( name ).c_str() ); // 등록이 빠진 결함 — Release 에서도 멈춘다
             return *pVariable;
         }
     } // namespace

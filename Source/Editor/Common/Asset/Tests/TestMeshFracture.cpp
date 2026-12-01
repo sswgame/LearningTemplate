@@ -68,7 +68,7 @@ namespace
             vector<uint32>     listIndex;
             makeBox( float3{}, listVertex, listIndex );
             expected<FractureAsset> asset = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, listIndex, fractureSettings );
-            SW_EXPECT_TRUE_MSG( asset.has_value(), asset.has_value() ? "" : asset.error().message().data() );
+            SW_EXPECT_TRUE_MSG( asset.has_value(), asset.has_value() ? "" : asset.error().messageText() );
             return asset.has_value() ? std::move( *asset ) : FractureAsset{};
         }
 

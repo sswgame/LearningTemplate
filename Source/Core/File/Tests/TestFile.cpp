@@ -947,7 +947,7 @@ SW_TEST_CASE( FileTest, OpenFileSizeRewindsToTheStart )
     SW_EXPECT_TRUE( sw::PlatformFileUtil::seekTo( pFile, 3, SEEK_SET ) ); // 읽던 자리를 흉내 낸다
     SW_EXPECT_EQUAL( int64{ 5 }, sw::PlatformFileUtil::getOpenFileSizeAndRewind( pFile ) );
     SW_EXPECT_EQUAL( int64{ 0 }, sw::PlatformFileUtil::tellPosition( pFile ) );
-    std::fclose( pFile );
+    (void)std::fclose( pFile );
 }
 
 namespace

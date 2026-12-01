@@ -372,7 +372,7 @@ namespace sw
             if ( read.has_value() == false )
             {
                 // 문장은 리터럴(정적 수명)이라 그대로 옮기고, 대상 앞에 어느 범주의 글인지 붙인다.
-                return unexpected( Error{ read.error().kind(), read.error().message().data(), keyword }
+                return unexpected( Error{ read.error().kind(), read.error().messageText(), keyword }
                                        .appendDetail( " rule '" )
                                        .appendDetail( ruleText )
                                        .appendDetail( "': " )

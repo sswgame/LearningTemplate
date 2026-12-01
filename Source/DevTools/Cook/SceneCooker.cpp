@@ -285,7 +285,7 @@ namespace sw
             {
                 // 합치기를 켜지 않은 씬은 세우지 않는다 — 글에 설정 칸이 없으면 넘긴다. 작업 안에서 읽어 씬이 이 작업의 입력이 된다.
                 string text;
-                if ( AssetIO::readTextFile( scenePath, text ) == false || text.find( SceneHLODMeshCooker::kSettingMarker.data() ) == string::npos )
+                if ( AssetIO::readTextFile( scenePath, text ) == false || text.find( SceneHLODMeshCooker::kSettingMarker ) == string::npos )
                     return CookOutputResult::Skipped;
                 SceneDocument doc{};
                 if ( doc.loadFromDiskFile( scenePath ) == false )

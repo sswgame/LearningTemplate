@@ -71,7 +71,7 @@ namespace sw
             /** @brief 키트 @p kitName 의 @p pPhase 단계 오류에 키트 이름을 붙입니다(종류 · 문장은 키트가 준 그대로, 대상 앞에 "kit '<이름>' <단계>: "). */
             static Error makeKitError( const Error& inner, const string& kitName, const utf8* pPhase )
             {
-                Error error{ inner.kind(), inner.message().data(), "kit '" };
+                Error error{ inner.kind(), inner.messageText(), "kit '" };
                 error.appendDetail( kitName ).appendDetail( "' " ).appendDetail( pPhase ).appendDetail( ": " ).appendDetail( inner.detail() );
                 return error;
             }

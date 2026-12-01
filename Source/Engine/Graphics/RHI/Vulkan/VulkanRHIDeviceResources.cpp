@@ -375,7 +375,7 @@ namespace sw
         nameInfo.objectType = VK_OBJECT_TYPE_IMAGE;
         // VkImage 는 64 비트에서는 포인터, 32 비트에서는 uint64 다 — 바이트를 그대로 옮겨 두 경우를 함께 받는다.
         uint64 imageHandle = 0;
-        Memory::copy( &imageHandle, &pRecord->_image, sizeof( pRecord->_image ) );
+        Memory::copy( &imageHandle, static_cast<const void*>( &pRecord->_image ), sizeof( pRecord->_image ) );
         nameInfo.objectHandle = imageHandle;
         nameInfo.pObjectName  = pName;
         (void)pfnSetName( _device, &nameInfo ); // 진단 이름이다 — 실패해도 그리기는 그대로다

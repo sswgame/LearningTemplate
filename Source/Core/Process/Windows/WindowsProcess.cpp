@@ -240,7 +240,7 @@ namespace sw
                     LPPROC_THREAD_ATTRIBUTE_LIST pList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>( _attributeBytes.data() );
                     if ( InitializeProcThreadAttributeList( pList, 1, 0, &attributeListSize ) == FALSE )
                         return false;
-                    if ( UpdateProcThreadAttribute( pList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _arrHandle, inheritedHandleSize, nullptr, nullptr ) == FALSE )
+                    if ( UpdateProcThreadAttribute( pList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, static_cast<void*>( _arrHandle ), inheritedHandleSize, nullptr, nullptr ) == FALSE )
                     {
                         DeleteProcThreadAttributeList( pList );
                         return false;

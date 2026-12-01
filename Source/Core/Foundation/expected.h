@@ -151,6 +151,8 @@ namespace sw
 
         [[nodiscard]] ErrorKind        kind() const noexcept { return _kind; }
         [[nodiscard]] std::string_view message() const noexcept { return _pMessage; }
+        /** @brief 문장을 널로 끝나는 글로 줍니다. 문장을 새 `Error` 로 옮기거나 C 문자열을 받는 함수에 넘길 때 쓴다(`message().data()` 는 널 끝을 형식이 보장하지 않는다). */
+        [[nodiscard]] const utf8*      messageText() const noexcept { return _pMessage; }
         [[nodiscard]] std::string_view detail() const noexcept { return std::string_view{ _arrDetail, _detailSize }; }
 
     private:

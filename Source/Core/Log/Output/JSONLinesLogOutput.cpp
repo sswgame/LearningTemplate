@@ -43,7 +43,7 @@ namespace sw
     void JSONLinesLogOutput::close()
     {
         ScopedLock<mutex> lock{ _mutex };
-        std::fflush( stdout );
+        (void)std::fflush( stdout );
     }
 
     void JSONLinesLogOutput::write( const LogRecord& record )
@@ -51,17 +51,17 @@ namespace sw
         if ( record._json.empty() )
             return; // 백엔드가 이 장치를 알기 전에 만든 줄이다
         ScopedLock<mutex> lock{ _mutex };
-        std::fputs( record._json.c_str(), stdout );
+        (void)std::fputs( record._json.c_str(), stdout );
         // 수집기가 줄을 바로 봐야 한다 — 서버는 어차피 줄마다 비운다(`ConsoleLogOutput::setFlushEveryLine`). 여기서는 오류만 확실히 비운다.
         if ( record._level == LogLevel::Error )
-            std::fflush( stdout );
+            (void)std::fflush( stdout );
     }
 
     void JSONLinesLogOutput::writeWithoutWaiting( const LogRecord& record )
     {
         if ( record._json.empty() || _mutex.try_lock() == false )
             return;
-        std::fputs( record._json.c_str(), stdout );
+        (void)std::fputs( record._json.c_str(), stdout );
         _mutex.unlock();
     }
 
@@ -69,7 +69,7 @@ namespace sw
     {
         if ( _mutex.try_lock() == false )
             return;
-        std::fflush( stdout );
+        (void)std::fflush( stdout );
         _mutex.unlock();
     }
 

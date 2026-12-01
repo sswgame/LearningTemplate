@@ -513,7 +513,7 @@ namespace sw
         pResource->SetName( pName );
         Microsoft::WRL::ComPtr<IUnknown> owner;
         UINT                             byteCount = sizeof( IUnknown* );
-        if ( SUCCEEDED( pResource->GetPrivateData( __uuidof( D3D12OwnAllocationKey ), &byteCount, owner.GetAddressOf() ) ) && owner != nullptr )
+        if ( SUCCEEDED( pResource->GetPrivateData( __uuidof( D3D12OwnAllocationKey ), &byteCount, static_cast<void*>( owner.GetAddressOf() ) ) ) && owner != nullptr )
             static_cast<D3D12MA::Allocation*>( owner.Get() )->SetName( pName );
     }
 
@@ -574,8 +574,8 @@ namespace sw
         // 핸들 번호를 넣어 RHI 로그(핸들로 적는다)와 맞춰 볼 수 있게 한다. 크기 · 포맷은 같은 종류의 여러 할당을 가린다.
         const D3D12_RESOURCE_DESC desc = pResource->GetDesc();
         utf16                     arrName[constant::buffer::kMax128]{};
-        swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pKind, static_cast<uint64>( handle ), static_cast<uint64>( desc.Width ),
-                    static_cast<uint32>( desc.Height ), static_cast<uint32>( desc.Format ) );
+        (void)swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pKind, static_cast<uint64>( handle ), static_cast<uint64>( desc.Width ),
+                          static_cast<uint32>( desc.Height ), static_cast<uint32>( desc.Format ) );
         setResourceName( pResource, arrName );
     }
     #endif
@@ -1016,7 +1016,7 @@ namespace sw
             // 디버그 레이어의 "allocator is being reset [in use]" 메시지는 객체 이름을 찍는다. 이름이 없으면
             // 어느 얼로케이터가 문제인지 주소만 남아 추적이 안 된다.
             utf16 arrName[constant::buffer::kMax64]{};
-            swprintf_s( arrName, L"FrameStreamAllocator%u", frameIndex );
+            (void)swprintf_s( arrName, L"FrameStreamAllocator%u", frameIndex );
             _arrCommandAllocator[frameIndex]->SetName( arrName );
         }
 
@@ -1185,7 +1185,7 @@ namespace sw
 
             static void makeName( uint64 hash, utf16 ( &outName )[kNameLength] )
             {
-                swprintf_s( outName, L"%016llx", static_cast<unsigned long long>( hash ) );
+                (void)swprintf_s( outName, L"%016llx", static_cast<unsigned long long>( hash ) );
             }
         };
     } // namespace
@@ -1985,9 +1985,9 @@ namespace sw
         }
         const uint32 entryIndex = _cmdListEntryCreated++;
         utf16        arrName[constant::buffer::kMax64]{};
-        swprintf_s( arrName, L"PoolAllocator%u", entryIndex );
+        (void)swprintf_s( arrName, L"PoolAllocator%u", entryIndex );
         entry._allocator->SetName( arrName );
-        swprintf_s( arrName, L"PoolList%u", entryIndex );
+        (void)swprintf_s( arrName, L"PoolList%u", entryIndex );
         entry._list->SetName( arrName );
         // 빈 리스트 닫기가 실패하면 장치가 쓸 수 없는 상태다 — 빈 쌍을 돌려줘 부르는 쪽이 생성 실패로 다룬다.
         if ( isHrSuccess( entry._list->Close(), "ID3D12GraphicsCommandList::Close (pool entry)" ) == false )

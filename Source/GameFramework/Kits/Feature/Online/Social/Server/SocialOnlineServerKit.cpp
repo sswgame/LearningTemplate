@@ -84,7 +84,7 @@ namespace sw
                 _guildPolicy = kitConfig._guild;
                 if ( expected<void> table = _guildLogic.setLevelTable( kitConfig._listGuildLevelExperience ); table.has_value() == false )
                 {
-                    Error error{ table.error().kind(), table.error().message().data(), "_listGuildLevelExperience: " };
+                    Error error{ table.error().kind(), table.error().messageText(), "_listGuildLevelExperience: " };
                     error.appendDetail( table.error().detail() );
                     return unexpected( error );
                 }

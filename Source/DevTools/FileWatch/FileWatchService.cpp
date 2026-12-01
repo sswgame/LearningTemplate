@@ -228,7 +228,7 @@ namespace sw
             {
                 if ( key[index] != '/' )
                     continue;
-                probe.assign( key.data(), index );
+                probe.assign( key, 0, index );
                 if ( uniqueSetFolderKey.find( probe ) != uniqueSetFolderKey.end() )
                     return true;
             }
@@ -537,7 +537,7 @@ namespace sw
             {
                 if ( length != text.size() && text[length] != '/' )
                     continue;
-                probe.assign( text.data(), length );
+                probe.assign( text, 0, length );
                 const auto it = mapFolderToWatchIndex.find( probe );
                 if ( it == mapFolderToWatchIndex.end() )
                     continue;

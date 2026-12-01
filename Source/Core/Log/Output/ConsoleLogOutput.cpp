@@ -105,7 +105,7 @@ namespace sw
     void ConsoleLogOutput::close()
     {
         ScopedLock<mutex> lock{ _mutex };
-        std::fflush( stdout );
+        (void)std::fflush( stdout );
         _pCachedConsoleHandle = nullptr;
         _bHasConsole          = false;
     }
@@ -144,16 +144,16 @@ namespace sw
                 };
 
             SetConsoleTextAttribute( consoleHandle, arrLevelColor[static_cast<int32>( level )] );
-            std::fputs( pMessage, stdout );
+            (void)std::fputs( pMessage, stdout );
             if ( ConsoleLogOutputInternal::shouldFlush( level ) )
-                std::fflush( stdout );
+                (void)std::fflush( stdout );
             SetConsoleTextAttribute( consoleHandle, static_cast<WORD>( _defaultConsoleAttribute ) );
         }
         else
         {
-            std::fputs( pMessage, stdout );
+            (void)std::fputs( pMessage, stdout );
             if ( ConsoleLogOutputInternal::shouldFlush( level ) )
-                std::fflush( stdout );
+                (void)std::fflush( stdout );
             OutputDebugStringA( pMessage );
         }
 #elif defined( SW_PLATFORM_LINUX )
@@ -171,16 +171,16 @@ namespace sw
         const bool  bCanPrintAnsiColor = _bHasConsole && 0 <= index && index < static_cast<int32>( LogLevel::Count );
         if ( bCanPrintAnsiColor )
         {
-            std::fputs( arrAnsiColor[index], stdout );
-            std::fputs( pMessage, stdout );
-            std::fputs( kAnsiReset, stdout );
+            (void)std::fputs( arrAnsiColor[index], stdout );
+            (void)std::fputs( pMessage, stdout );
+            (void)std::fputs( kAnsiReset, stdout );
         }
         else
         {
-            std::fputs( pMessage, stdout );
+            (void)std::fputs( pMessage, stdout );
         }
         if ( ConsoleLogOutputInternal::shouldFlush( level ) )
-            std::fflush( stdout );
+            (void)std::fflush( stdout );
 #elif defined( SW_PLATFORM_ANDROID )
         // 앱의 표준 출력은 /dev/null 이다 — logcat 이 콘솔이다(언리얼 Android 도 __android_log). 수준은 Error · Warning · Info · Trace 순서다.
         static constexpr int32 arrPriority[] = { ANDROID_LOG_ERROR, ANDROID_LOG_WARN, ANDROID_LOG_INFO, ANDROID_LOG_VERBOSE };
@@ -188,9 +188,9 @@ namespace sw
         const int32            priority      = ( 0 <= index && index < static_cast<int32>( LogLevel::Count ) ) ? arrPriority[index] : ANDROID_LOG_INFO;
         __android_log_write( priority, "SW", pMessage );
 #elif defined( SW_PLATFORM_POSIX )
-        std::fputs( pMessage, stdout );
+        (void)std::fputs( pMessage, stdout );
         if ( ConsoleLogOutputInternal::shouldFlush( level ) )
-            std::fflush( stdout );
+            (void)std::fflush( stdout );
 #else
     #error "Unsupported platform"
 #endif

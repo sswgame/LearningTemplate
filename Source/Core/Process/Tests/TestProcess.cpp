@@ -359,7 +359,7 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
     {
         listParsed.push_back( sw::StringUtil::utf16ToUTF8( ppArgument[index] ) );
     }
-    LocalFree( ppArgument );
+    LocalFree( static_cast<HLOCAL>( ppArgument ) );
 
     const sw::string commandLine = command.toCommandLine();
     SW_REQUIRE_TRUE_MSG( command._listArgument.size() + 1 == listParsed.size(), commandLine );

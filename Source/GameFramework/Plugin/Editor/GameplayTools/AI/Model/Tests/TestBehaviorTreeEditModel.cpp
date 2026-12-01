@@ -36,18 +36,18 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, VariantSavesOnlyItsDifference )
     StringBuilder<constant::buffer::kMax512> treeText;
     treeText.appendFormat( "<BehaviorTree _base=\"%#\"><Selector id=\"root\" name=\"Guard\"/></BehaviorTree>", baseID );
     const expected<void> parsed = model.parse( treeText.view() );
-    SW_REQUIRE_TRUE_MSG( parsed.has_value(), parsed.has_value() ? "" : parsed.error().message().data() ); // 문장은 리터럴이라 널로 끝난다
+    SW_REQUIRE_TRUE_MSG( parsed.has_value(), parsed.has_value() ? "" : parsed.error().messageText() );
     SW_EXPECT_EQUAL( baseID, model.getBaseID() );
 
     const expected<string> saved = model.makeSaveText();
-    SW_REQUIRE_TRUE_MSG( saved.has_value(), saved.has_value() ? "" : saved.error().message().data() );
+    SW_REQUIRE_TRUE_MSG( saved.has_value(), saved.has_value() ? "" : saved.error().messageText() );
     SW_EXPECT_TRUE( saved->find( baseID ) != string::npos );
     SW_EXPECT_TRUE( saved->find( "Guard" ) != string::npos );
     SW_EXPECT_TRUE( saved->find( "rested" ) == string::npos ); // 물려받은 가지는 적지 않는다
 
     BehaviorTreeEditModel reread;
     const expected<void>  rereadResult = reread.parse( *saved );
-    SW_REQUIRE_TRUE_MSG( rereadResult.has_value(), rereadResult.has_value() ? "" : rereadResult.error().message().data() );
+    SW_REQUIRE_TRUE_MSG( rereadResult.has_value(), rereadResult.has_value() ? "" : rereadResult.error().messageText() );
     SW_EXPECT_EQUAL( model.write(), reread.write() );
     SW_EXPECT_EQUAL( baseID, reread.getBaseID() );
 

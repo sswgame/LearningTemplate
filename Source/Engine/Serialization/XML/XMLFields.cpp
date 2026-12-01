@@ -106,8 +106,9 @@ namespace sw
         // 1) 적힌 속성마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            const string_view attributeName{ attribute.getName() != nullptr ? attribute.getName() : "" };
-            const bool        bHandRead = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( attributeName.data() ) );
+            const utf8* const pAttributeName = attribute.getName() != nullptr ? attribute.getName() : "";
+            const string_view attributeName{ pAttributeName };
+            const bool        bHandRead = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( pAttributeName ) );
             if ( bHandRead )
                 continue;
             const PropertyInfo* pFound = nullptr;
