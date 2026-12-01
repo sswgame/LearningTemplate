@@ -861,7 +861,7 @@ namespace sw
         return rule;
     }
 
-    ServiceStoreResult ChatLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs )
+    ServiceStoreResult ChatLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )
     {
         (void)nowMs;
         using Internal         = ChatLogicInternal;

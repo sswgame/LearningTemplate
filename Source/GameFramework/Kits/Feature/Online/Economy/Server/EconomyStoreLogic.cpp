@@ -937,7 +937,7 @@ namespace sw
         } ) );
     }
 
-    ServiceStoreResult EconomyStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 /*nowMs*/ )
+    ServiceStoreResult EconomyStoreLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
     {
         StringBuilder<constant::buffer::kMax32> prefix;
         prefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );

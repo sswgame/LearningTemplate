@@ -180,6 +180,6 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionErasesPurchaseCounts )
     Fixture fixture;
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 1 ) == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( 1, fixture.database.countRecords( EconomyStoreLogic::getPurchaseCountTable() ) );
-    SW_REQUIRE_TRUE( EconomyStoreLogic::eraseAccount( fixture.database, kBuyer, 0 ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( EconomyStoreLogic::eraseAccount( fixture.database, kBuyer, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getPurchaseCountTable() ) );
 }

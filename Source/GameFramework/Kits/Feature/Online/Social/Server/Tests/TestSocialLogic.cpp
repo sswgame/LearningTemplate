@@ -478,7 +478,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
     (void)rig.takeNotifications();
 
-    SW_REQUIRE_TRUE( SocialLogic::eraseAccount( world._database, kAlice, kNowMs ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( SocialLogic::eraseAccount( world._database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
     const string aliceHex = ServiceKeyUtil::makeHex64( kAlice );
     for ( const utf8* pTable : { "social_link", "social_count", "social_blocked_by" } )
     {
@@ -492,5 +492,5 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     SW_EXPECT_TRUE( rig.links( kBob ).empty() );
     SW_EXPECT_TRUE( rig.links( kCarol ).empty() );
     SW_EXPECT_TRUE( rig.links( kBlocker ).empty() );
-    SW_EXPECT_TRUE( SocialLogic::eraseAccount( world._database, kAlice, kNowMs ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( SocialLogic::eraseAccount( world._database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
 }

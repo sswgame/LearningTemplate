@@ -417,7 +417,7 @@ namespace sw
         }
     }
 
-    ServiceStoreResult SocialLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 /*nowMs*/ )
+    ServiceStoreResult SocialLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
     {
         using Internal = SocialLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;

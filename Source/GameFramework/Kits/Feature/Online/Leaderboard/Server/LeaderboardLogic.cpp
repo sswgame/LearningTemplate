@@ -955,7 +955,7 @@ namespace sw
         return _boardCatalog.find( string( boardID ) );
     }
 
-    ServiceStoreResult LeaderboardLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const
+    ServiceStoreResult LeaderboardLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const
     {
         using Internal                                      = LeaderboardLogicInternal;
         const string                             accountHex = ServiceKeyUtil::makeHex64( accountID );
@@ -996,8 +996,8 @@ namespace sw
                 {
                     // 기간 끝 + 보존 기간이 지나지 않은 기간을 지금부터 거꾸로 걷는다(기간 시작은 초기화 시각마다다)
                     const int64 periodMs = board._reset == LeaderboardReset::Daily ? Internal::kDayMs : Internal::kWeekMs;
-                    for ( int64 periodStartMs = static_cast<int64>( computePeriodID( board, UnixMilliseconds{ nowMs } ) );
-                          periodStartMs > 0 && periodStartMs + periodMs + _pastScoreRetentionMs >= nowMs && erased == ServiceStoreResult::Ok; periodStartMs -= periodMs )
+                    for ( int64 periodStartMs = static_cast<int64>( computePeriodID( board, nowMs ) );
+                          periodStartMs > 0 && periodStartMs + periodMs + _pastScoreRetentionMs >= nowMs.count() && erased == ServiceStoreResult::Ok; periodStartMs -= periodMs )
                     {
                         erased = eraseScore( board, static_cast<uint64>( periodStartMs ) );
                     }

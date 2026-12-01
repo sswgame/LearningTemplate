@@ -290,7 +290,7 @@ namespace sw
         return string( prefix.view() );
     }
 
-    ServiceStoreResult PushNotificationDispatcher::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 /*nowMs*/ )
+    ServiceStoreResult PushNotificationDispatcher::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*nowMs*/ )
     {
         using Internal = PushNotificationDispatcherInternal;
         vector<ServiceRecord>    listRecord;

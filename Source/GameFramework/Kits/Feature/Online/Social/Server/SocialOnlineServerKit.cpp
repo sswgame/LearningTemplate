@@ -46,7 +46,7 @@ namespace sw
         public:
             SocialAfterDeleteAccount() = default;
 
-            [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const override
+            [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const override
             {
                 const ServiceStoreResult links = SocialLogic::eraseAccount( connection, accountID, nowMs );
                 return links == ServiceStoreResult::Ok ? GuildLogic::eraseAccount( connection, accountID, nowMs ) : links;
