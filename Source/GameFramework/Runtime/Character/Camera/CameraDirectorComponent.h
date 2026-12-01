@@ -231,7 +231,7 @@ namespace sw
          * @details 맵에 없는 액션 질의는 로그 없이 0 이다. 그래서 액션 이름을 바꾸면 그 프리셋의 조작이 조용히 멈춘다. 받지 않는 조작의 액션은 없어도 된다.
          */
         void warnMissingPresetActions( const InputMap& inputMap, const CameraInputDef& inputDef );
-        /** @brief 포토 모드 입력 맵(`_photoInputMap`)을 갱신하고 그 액션(`Photo.Move` 등)을 모아 자유 카메라에 넣습니다. */
+        /** @brief 포토 모드 조작(`_photoControls`)의 이번 프레임 입력을 자유 카메라에 넣습니다. */
         void gatherPhotoModeInput( float32 unscaledDeltaTime );
         /** @brief 씬의 흔들림 채널이 카메라 충격을 요청했습니다(카메라 매니저 없이 도는 게임도 흔들린다). */
         void onCameraShakeRequested( const CameraShakeRequest& request );
@@ -301,13 +301,12 @@ namespace sw
         SW_TRANSIENT bool               _bViewRequested;       ///< 지난 틱 뒤에 시점 요청이 왔다
         SW_TRANSIENT bool               _bViewOverride;
 
-        SW_TRANSIENT PhotoModeCamera _photoMode;
-        SW_TRANSIENT unique_ptr<InputMap> _photoInputMap;   ///< 포토 모드 동안만 있는 엔진 포토 모드 입력 맵(`enterPhotoMode` 가 읽고 `exitPhotoMode` 가 버린다)
-        SW_TRANSIENT bool                 _bPhotoModeCut;   ///< 포토 모드를 켜거나 끈 뒤 첫 쓰기에 컷 표시를 넣는다(TAA 기록을 버린다)
-        Subscription                      _photoPause;      ///< 포토 모드가 건 게임 시간 정지 요청
-        Subscription                      _photoLayerHide;  ///< 포토 모드가 건 UI 레이어 숨김 요청(`IUILayerVisibility`)
-        Subscription                      _photoCut;        ///< 포토 모드가 시퀀스 컷 · 킬캠 위에 쥔 컷 자리(`CameraRegistry::setCutCamera`)
-        Subscription                      _photoInputBlock; ///< 포토 모드 동안 게임 입력 레이어를 막는 칸(`InputSubsystem::pushSharedLayer`)
+        SW_TRANSIENT PhotoModeCamera   _photoMode;
+        SW_TRANSIENT PhotoModeControls _photoControls;  ///< 포토 모드 동안만 켜는 조작 맵과 게임 입력 막기(`enterPhotoMode` 가 켜고 `exitPhotoMode` 가 끈다)
+        SW_TRANSIENT bool              _bPhotoModeCut;  ///< 포토 모드를 켜거나 끈 뒤 첫 쓰기에 컷 표시를 넣는다(TAA 기록을 버린다)
+        Subscription                   _photoPause;     ///< 포토 모드가 건 게임 시간 정지 요청
+        Subscription                   _photoLayerHide; ///< 포토 모드가 건 UI 레이어 숨김 요청(`IUILayerVisibility`)
+        Subscription                   _photoCut;       ///< 포토 모드가 시퀀스 컷 · 킬캠 위에 쥔 컷 자리(`CameraRegistry::setCutCamera`)
 
         SharedAssetRef<CameraPresetCatalog> _pCatalog; ///< 공유 캐시의 한 벌(`SharedAssetCache<CameraPresetCatalog>`). 경로가 없으면 빈 표다
         SW_CODEC_STATE CameraDirector       _director;

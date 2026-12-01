@@ -112,6 +112,9 @@ namespace sw
         const bool bSeedSinkExposed = _gameScope.exposeMember<WorldSeedSink>( replay, replay.getWorldSeedSink() );
         SW_ASSERT( bSeedSinkExposed );
         (void)bSeedSinkExposed;
+        // 재생 막대는 UI 라 클라이언트 전용 부분이 세운다(전용 서버에는 없다).
+        if ( pClientHook != nullptr )
+            pClientHook->emplaceReplayBarHost( _gameScope, replay );
     }
 
     GameInstance::~GameInstance()

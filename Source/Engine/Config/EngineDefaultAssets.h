@@ -115,6 +115,8 @@ namespace sw
         PROPERTY( Required )
         DataPath _uiTooltip; ///< 툴팁 화면(`UITooltipSubsystem`)
         PROPERTY( Required )
+        DataPath _uiReplayBar; ///< 리플레이 재생 막대(`ReplayBar`, 재생이 시작되면 `ReplayBarHostSubsystem` 이 연다)
+        PROPERTY( Required )
         DataPath _uiDebugHUD; ///< 디버그 HUD 설정 창(`DebugHUDSubsystem`, 개발 빌드)
         PROPERTY( Required )
         DataPath _debugHUDSettingsSchema; ///< 디버그 HUD 설정 스키마(`DebugHUDSubsystem`, 개발 빌드)

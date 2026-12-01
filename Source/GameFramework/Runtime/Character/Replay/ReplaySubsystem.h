@@ -102,8 +102,8 @@ namespace sw
          * @brief 자유 시점을 켜거나 끕니다. 켜면 지금 화면 카메라의 자리 · 시선 · 시야각에서 재생 카메라를 세우고 컷 자리를 쥔다(언리얼 리플레이 관전자의 자유 카메라).
          * @details 재생 카메라는 파생 오브젝트(`GameObject::setTransient`)라 상태 해시 · 키 스냅샷이 건너뛴다. 기록과 견주는 상태에 끼면 재생이 거짓으로 갈라진다.
          *          키 복원(탐색)이 장면을 다시 지어 카메라가 사라지면 다음 프레임에 같은 자리로 다시 세운다.
-         *          shortcut: 카메라를 움직이는 입력이 없다(`setFreeCameraPose` 만). 포토 모드 조작 맵(`CameraDirectorComponent::enterPhotoMode`)을 재생 카메라에 붙일 때 고친다.
-         * @return 틀고 있지 않거나, 켤 때 시작할 화면 카메라가 없거나 재생 카메라를 세우지 못하면 실패입니다.
+         *          켠 동안 포토 모드 조작 맵(`PhotoModeControls`)으로 움직이고(실제 경과 시간, 게임 입력 레이어는 막는다), 키 · 패드 조작이 포토 모드와 같다.
+         * @return 틀고 있지 않거나, 켤 때 시작할 화면 카메라가 없거나, 조작 맵을 읽지 못하거나, 재생 카메라를 세우지 못하면 실패입니다.
          */
         [[nodiscard]] expected<void> setFreeCamera( bool bFreeCamera );
         /** @brief 재생 카메라를 씬 자리 @p position · 회전(라디안, 피치 · 요 · 롤) @p rotation 으로 옮깁니다. 자유 시점이 꺼져 있으면 실패입니다. */
@@ -168,8 +168,12 @@ namespace sw
         void finishLaunchPlayback( bool bReachedEnd );
         /** @brief 자유 시점이 켜져 있고 재생 카메라가 없으면(처음 · 키 복원 뒤) 기억한 자리에 세웁니다. 세우지 못하면 자유 시점을 끕니다. */
         void spawnFreeCamera();
-        /** @brief 재생 카메라를 없애고 컷 자리를 놓습니다. 장면이 바뀌었으면 사라진 장면을 만지지 않습니다. */
+        /** @brief 재생 카메라를 없애고 컷 자리와 조작 맵을 놓습니다. 장면이 바뀌었으면 사라진 장면을 만지지 않습니다. */
         void destroyFreeCamera();
+        /** @brief 자유 시점이 켜져 있으면 이번 프레임 조작을 재생 카메라에 적용합니다. */
+        void moveFreeCamera();
+        /** @brief 기억한 자유 시점 포즈를 재생 카메라에 씁니다. 카메라가 없으면(키 복원 직후) 할 일이 없습니다. */
+        void applyFreeCameraPose();
 
     private:
         GameInstance&         _instance;

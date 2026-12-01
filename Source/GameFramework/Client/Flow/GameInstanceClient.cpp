@@ -12,6 +12,7 @@
 
 #include "GameFramework/Client/Flow/GameSessionCommands.h"
 #include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
+#include "GameFramework/Client/Replay/ReplayBarHostSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/IGameInstanceClientHook.h"
 #include "GameFramework/Runtime/Foundation/Flow/ILoadingScreen.h"
@@ -40,6 +41,7 @@ namespace sw
         {
         public:
             ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenSubsystem>().getLoadingScreen(); }
+            void            emplaceReplayBarHost( SubsystemCollection& gameScope, ReplaySubsystem& replay ) override { gameScope.emplaceSubsystem<ReplayBarHostSubsystem>( replay ); }
 
             void bindSessionCommands( GameSceneSubsystem& flow ) override
             {

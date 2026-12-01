@@ -18,6 +18,7 @@ namespace sw
     class GameFeatureScope;
     class GameSceneSubsystem;
     class ILoadingScreen;
+    class ReplaySubsystem;
     class ScreenTransitionSubsystem;
     class SubsystemCollection;
     struct MinigameDefinition;
@@ -30,6 +31,8 @@ namespace sw
 
         /** @brief 게임 범위 @p gameScope 에 로딩 화면을 세우고 돌려줍니다(게임 인스턴스 생성자가 씬 흐름보다 먼저 부른다). */
         virtual ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) = 0;
+        /** @brief 게임 범위 @p gameScope 에 리플레이 재생 막대의 호스트를 세웁니다(게임 인스턴스 생성자가 리플레이 세션 @p replay 바로 뒤에 부른다). 재생이 시작되면 막대를 연다. */
+        virtual void emplaceReplayBarHost( SubsystemCollection& gameScope, ReplaySubsystem& replay ) = 0;
         /** @brief UI 가 있으면 씬 흐름 @p flow 의 세션 명령(타이틀로)을 UI 전역 명령 표에 겁니다(`onInitialize` 뒤). 거둘 때는 `GameSceneSubsystem::unregisterSessionCommands`. */
         virtual void bindSessionCommands( GameSceneSubsystem& flow ) = 0;
         /**

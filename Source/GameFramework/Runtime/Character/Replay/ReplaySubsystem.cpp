@@ -21,6 +21,8 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "GameFramework/Runtime/Character/Camera/CameraPose.h"
+#include "GameFramework/Runtime/Character/Camera/PhotoModeCamera.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayPlayer.h"
@@ -85,13 +87,13 @@ namespace sw
         GameObjectManager&      _manager;
         ReplayFile              _file;
         ControlSceneRewindWorld _world;
-        ReplayPlayer            _player;                ///< 파일 · 세계 주소를 빌린다(위 칸이 먼저 서고 늦게 사라진다)
-        GameObjectHandle        _freeCamera;            ///< 재생 카메라 오브젝트(자유 시점이 꺼져 있으면 빈 핸들)
-        Subscription            _freeCameraCut;         ///< 재생 카메라가 쥔 컷 자리
-        float3                  _freeCameraPosition;    ///< 재생 카메라의 씬 자리(키 복원 뒤 다시 세울 자리)
-        float3                  _freeCameraRotation;    ///< 재생 카메라의 회전(라디안)
-        float32                 _freeCameraFieldOfView; ///< 재생 카메라의 수직 시야각(라디안)
-        Subscription            _pauseRequest;          ///< 호스트의 씬 틱을 dt 0 으로 붙잡는다. 맨 먼저 풀린다
+        ReplayPlayer            _player;             ///< 파일 · 세계 주소를 빌린다(위 칸이 먼저 서고 늦게 사라진다)
+        GameObjectHandle        _freeCamera;         ///< 재생 카메라 오브젝트(자유 시점이 꺼져 있으면 빈 핸들)
+        Subscription            _freeCameraCut;      ///< 재생 카메라가 쥔 컷 자리
+        CameraPose              _freeCameraBase;     ///< 자유 시점을 켤 때 화면 카메라의 렌즈 · 후처리(움직임이 그 위에 자리 · 시선 · 시야각을 덮는다)
+        PhotoModeCamera         _freeCameraMotion;   ///< 재생 카메라의 자리 · 시선 · 시야각(키 복원 뒤 다시 세울 값이기도 하다)
+        PhotoModeControls       _freeCameraControls; ///< 재생 카메라를 움직이는 포토 모드 조작 맵
+        Subscription            _pauseRequest;       ///< 호스트의 씬 틱을 dt 0 으로 붙잡는다. 맨 먼저 풀린다
         uint8                   _bFreeCamera : 1;
 
         Playback( GameInstance& instance, GameObjectManager& manager, ReplayFile file )
@@ -101,9 +103,9 @@ namespace sw
             , _player{}
             , _freeCamera{}
             , _freeCameraCut{}
-            , _freeCameraPosition{ 0.0f, 0.0f, 0.0f }
-            , _freeCameraRotation{ 0.0f, 0.0f, 0.0f }
-            , _freeCameraFieldOfView{ CameraComponent::kDefaultFOVY }
+            , _freeCameraBase{}
+            , _freeCameraMotion{}
+            , _freeCameraControls{}
             , _pauseRequest{}
             , _bFreeCamera{ SW_FALSE }
         {
@@ -370,11 +372,12 @@ namespace sw
             pView = cameras.selectCamera( CameraRole::Game );
         if ( pView == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "the scene has no game camera to start the free camera from" } );
-        // shortcut: 뷰 카메라가 부모에 붙어 있으면 로컬 회전이라 시선이 어긋난다. 붙은 카메라를 쓰는 게임이 생기면 월드 회전으로 바꾼다.
-        playback._freeCameraPosition    = pView->getWorldPosition();
-        playback._freeCameraRotation    = pView->getLocalRotation();
-        playback._freeCameraFieldOfView = pView->getFieldOfViewY();
-        playback._bFreeCamera           = SW_TRUE;
+        // 조작 맵이 없으면 움직이지 못하는 자유 시점을 켜지 않는다(까닭은 조작이 남겼다).
+        if ( playback._freeCameraControls.start() == false )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the photo mode controls could not start (see the error above)" } );
+        playback._freeCameraBase = CameraPose::makePoseFromCamera( *pView ); // 월드 값이라 부모에 붙은 뷰 카메라도 같은 시선이다
+        playback._freeCameraMotion.begin( playback._freeCameraBase );
+        playback._bFreeCamera = SW_TRUE;
         spawnFreeCamera();
         if ( playback._bFreeCamera == SW_FALSE )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the free camera object could not be created (see the error above)" } );
@@ -385,17 +388,33 @@ namespace sw
     {
         if ( _pPlayback == nullptr || _pPlayback->_bFreeCamera == SW_FALSE )
             return unexpected( Error{ ErrorKind::NotFound, "the free camera is off" } );
-        Playback& playback             = *_pPlayback;
-        playback._freeCameraPosition   = position;
-        playback._freeCameraRotation   = rotation;
-        GameObject* const      pObject = playback._manager.resolveGameObject( playback._freeCamera );
-        CameraComponent* const pCamera = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
-        if ( pCamera != nullptr )
-        {
-            pCamera->setWorldPosition( position );
-            pCamera->setLocalRotation( rotation );
-        }
+        Playback&  playback = *_pPlayback;
+        CameraPose pose     = playback._freeCameraMotion.makePose( playback._freeCameraBase );
+        pose._position      = position;
+        pose._rotation      = quaternion::makeFromYawPitchRoll( rotation._y, rotation._x, rotation._z ); // 회전 칸은 `getEulerAngles` 차례(피치 · 요 · 롤)다
+        playback._freeCameraMotion.begin( pose );
+        applyFreeCameraPose();
         return {};
+    }
+
+    void ReplaySubsystem::applyFreeCameraPose()
+    {
+        Playback&              playback = *_pPlayback;
+        GameObject* const      pObject  = playback._manager.resolveGameObject( playback._freeCamera );
+        CameraComponent* const pCamera  = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
+        if ( pCamera != nullptr )
+            CameraPose::applyToCamera( *pCamera, playback._freeCameraMotion.makePose( playback._freeCameraBase ) );
+    }
+
+    void ReplaySubsystem::moveFreeCamera()
+    {
+        Playback& playback = *_pPlayback;
+        if ( playback._bFreeCamera == SW_FALSE )
+            return;
+        // 재생 중에는 게임 시간이 멈춰 있으니(호스트 정지) 실제 경과로 움직인다. 포토 모드와 같은 규칙이다.
+        const float32 unscaledDeltaTime = game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
+        playback._freeCameraMotion.applyInput( playback._freeCameraControls.read( unscaledDeltaTime ), unscaledDeltaTime );
+        applyFreeCameraPose();
     }
 
     bool ReplaySubsystem::isFreeCamera() const
@@ -414,15 +433,15 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "ReplaySubsystem.FreeCameraNotCreated", "Replay free camera: the camera object could not be created - the free camera is off" );
             playback._manager.destroyGameObject( pObject );
+            playback._freeCameraControls.stop();
+            playback._freeCameraMotion.end();
             playback._bFreeCamera = SW_FALSE;
             return;
         }
         // 파생 오브젝트라 상태 해시 · 키 스냅샷 · 세이브가 건너뛴다. 재생 카메라가 기록과 견주는 상태에 끼면 재생이 거짓으로 갈라진다.
         pObject->setTransient( true );
         pCamera->setRole( CameraRole::Game );
-        pCamera->setWorldPosition( playback._freeCameraPosition );
-        pCamera->setLocalRotation( playback._freeCameraRotation );
-        pCamera->setFieldOfViewY( playback._freeCameraFieldOfView );
+        CameraPose::applyToCamera( *pCamera, playback._freeCameraMotion.makePose( playback._freeCameraBase ) );
         playback._manager.getCameraRegistry().setCutCamera( playback._freeCameraCut, pCamera );
         playback._freeCamera = pObject->getHandle();
     }
@@ -430,6 +449,8 @@ namespace sw
     void ReplaySubsystem::destroyFreeCamera()
     {
         Playback& playback = *_pPlayback;
+        playback._freeCameraControls.stop();
+        playback._freeCameraMotion.end();
         playback._freeCameraCut.reset();
         // 장면이 바뀌었으면 그 장면의 오브젝트는 만지지 않는다(내려갔으면 함께 사라졌다).
         if ( ReplaySubsystemInternal::findActiveManager() == &playback._manager )
@@ -482,6 +503,7 @@ namespace sw
         }
         playback._player.update();
         spawnFreeCamera(); // 탐색의 키 복원이 장면을 다시 지었으면 재생 카메라를 다시 세운다
+        moveFreeCamera();
         if ( playback._player.hasDiverged() )
         {
             endPlayback( ReplayPlaybackEnd::Diverged ); // 재생기가 `Replay.Diverged` 를 남겼다

@@ -2,17 +2,22 @@
  * @file PhotoModeCamera.h
  * @brief 포토 모드의 자유 카메라(입력으로 움직이는 시점과 렌즈 값)를 계산하는 순수 로직을 정의합니다.
  * @details 2D(직교)와 3D(원근)가 같은 코어를 쓴다. 직교 시점은 이동과 줌(화면 높이)만 받고, 원근 시점은 둘러보기와 시야각 줌도 받는다.
- *          컴포넌트, 입력 맵, 시간 배율을 모른다. `CameraDirectorComponent` 가 입력을 모아 넣고 결과 포즈를 카메라에 쓴다.
+ *          `PhotoModeCamera` 는 컴포넌트, 입력 맵, 시간 배율을 모른다. 입력은 `PhotoModeControls`(엔진 포토 모드 조작 맵)가 모으고,
+ *          포토 모드(`CameraDirectorComponent`)와 리플레이 자유 시점(`ReplaySubsystem`)이 둘을 함께 쓴다.
  */
 #pragma once
+#include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 
 namespace sw
 {
+    class InputMap;
+
     /** @brief 포토 모드 한 프레임의 입력입니다. 단위는 입력 맵 값 그대로입니다. */
     struct PhotoModeInput
     {
@@ -96,5 +101,34 @@ namespace sw
         float32           _exposureOffset;
         uint8             _bOrthographic : 1;
         uint8             _bActive       : 1;
+    };
+
+    /**
+     * @class PhotoModeControls
+     * @brief 자유 카메라 조작입니다. 엔진 포토 모드 입력 맵(`EngineDefaultAssets::_photoModeInputMap`)을 읽어 들고, 켠 동안 게임 입력 레이어를 막아 폰에 새지 않게 합니다.
+     * @details 언리얼 `ASpectatorPawn` 의 입력 컴포넌트 자리다. 포토 모드와 리플레이 자유 시점이 같은 맵 · 같은 액션 계약(`Photo.Move` 등)을 쓴다. 게임 스레드에서만 씁니다.
+     */
+    class SW_GF_API PhotoModeControls
+    {
+    public:
+        PhotoModeControls();
+        ~PhotoModeControls();
+        PhotoModeControls( const PhotoModeControls& )            = delete;
+        PhotoModeControls& operator=( const PhotoModeControls& ) = delete;
+
+        /**
+         * @brief 맵을 읽고 게임 입력 레이어를 막습니다. 이미 켜져 있으면 다시 읽습니다.
+         * @return 엔진 기본 에셋이 없거나, 맵을 못 읽거나, 액션이 빠졌으면 까닭을 남기고 false 입니다(꺼진 채로 둔다).
+         */
+        [[nodiscard]] bool start();
+        /** @brief 맵을 버리고 입력 막기를 풉니다. 꺼져 있으면 할 일이 없습니다. */
+        void stop();
+        bool isStarted() const { return _pInputMap != nullptr; }
+        /** @brief 맵을 @p unscaledDeltaTime 만큼 갱신하고 이번 프레임 입력을 읽습니다. 꺼져 있거나 입력 시스템이 없으면 빈 입력입니다. 메뉴가 먹은 입력은 보지 않는다. */
+        PhotoModeInput read( float32 unscaledDeltaTime );
+
+    private:
+        unique_ptr<InputMap> _pInputMap;
+        Subscription         _inputBlock; ///< 켠 동안 게임 입력 레이어를 막는 칸(`InputSubsystem::pushSharedLayer`)
     };
 } // namespace sw

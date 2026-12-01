@@ -8,7 +8,6 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/IInputCaptureQuery.h"
@@ -41,36 +40,13 @@ namespace sw
     {
         struct CameraDirectorComponentInternal
         {
+            static constexpr FormatDesc kStateFormat{ "CAMC" };
             /** @brief 덮어쓴 시점 프리셋의 id 입니다. 카탈로그에 없으므로 저장하면 고정 포즈로 돌아온다. */
-            /** @brief 포토 모드 동안 게임 입력 레이어를 막는 칸의 이름입니다(액션이 없는 빈 레이어). */
-            static constexpr const utf8* kPhotoModeLayer = "PhotoMode";
-            static constexpr FormatDesc  kStateFormat{ "CAMC" };
             static constexpr const utf8* kOverridePresetID = "__viewOverride";
             /** @brief 덮어쓴 원근 시점의 가까운 면(m)입니다. 탑승 카메라가 바로 앞 레일을 자르지 않게 짧게 둔다. */
             static constexpr float32 kOverrideNearPlane = 0.1f;
             /** @brief 땅 고르기 광선의 길이를 먼 면의 몇 배까지 볼지입니다. 직교 시점은 카메라가 땅에서 멀리 떨어져 있어 먼 면보다 길게 본다. */
             static constexpr float32 kGroundRayFarPlaneScale = 3.0f;
-            /** @brief 포토 모드 입력 맵(`engine/input/photomode.input.xml`)의 액션 이름입니다. 맵 파일과 이 표가 계약이다. */
-            static constexpr const utf8* kPhotoMoveAction     = "Photo.Move";
-            static constexpr const utf8* kPhotoRiseAction     = "Photo.Rise";
-            static constexpr const utf8* kPhotoLookAction     = "Photo.Look";
-            static constexpr const utf8* kPhotoRollAction     = "Photo.Roll";
-            static constexpr const utf8* kPhotoZoomAction     = "Photo.Zoom";
-            static constexpr const utf8* kPhotoExposureAction = "Photo.Exposure";
-
-            /** @brief 맵에 포토 모드 액션이 모두 있으면 true 입니다. 없으면 빠진 이름마다 오류를 남긴다(맵에 없는 액션 질의는 로그 없이 0 이다). */
-            [[nodiscard]] static bool hasPhotoActions( const InputMap& inputMap, string_view mapPath )
-            {
-                bool bComplete = true;
-                for ( const utf8* pAction : { kPhotoMoveAction, kPhotoRiseAction, kPhotoLookAction, kPhotoRollAction, kPhotoZoomAction, kPhotoExposureAction } )
-                {
-                    if ( inputMap.getActionHandle( hashed_string( pAction ) ).isValid() )
-                        continue;
-                    SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeInputMap", "Photo mode input map '%#' has no action '%#'", mapPath, pAction );
-                    bComplete = false;
-                }
-                return bComplete;
-            }
 
             /** @brief 오브젝트의 월드 자리와 보는 쪽(요 · 피치)입니다. 씬 컴포넌트가 없으면 false 입니다. */
             [[nodiscard]] static bool readFacing( const GameObject& object, float3& outPosition, float32& outYaw, float32& outPitch )
@@ -125,12 +101,11 @@ namespace sw
         , _bViewRequested{ false }
         , _bViewOverride{ false }
         , _photoMode{}
-        , _photoInputMap{}
+        , _photoControls{}
         , _bPhotoModeCut{ false }
         , _photoPause{}
         , _photoLayerHide{}
         , _photoCut{}
-        , _photoInputBlock{}
         , _pCatalog{ make_shared<CameraPresetCatalog>() }
         , _director{}
         , _channelImpulse{}
@@ -177,11 +152,10 @@ namespace sw
         if ( _photoMode.isActive() )
         {
             _photoMode.end();
-            _photoInputMap.reset();
+            _photoControls.stop();
             _photoPause.reset();
             _photoLayerHide.reset();
             _photoCut.reset();
-            _photoInputBlock.reset();
         }
         CameraSystem::releaseIfUnused( manager );
         Component::onUnregister( manager );
@@ -261,34 +235,12 @@ namespace sw
     {
         if ( _photoMode.isActive() || _director.hasPose() == false )
             return false;
-        // 조작 맵은 엔진 데이터다. 읽지 못하면 움직이지 못하는 포토 모드를 켜지 않는다.
-        const EngineDefaultAssets* pDefaultAssets = game::findSubsystem<EngineDefaultAssets>();
-        if ( pDefaultAssets == nullptr )
+        // 조작 맵을 읽지 못하면 움직이지 못하는 포토 모드를 켜지 않는다(까닭은 조작이 남겼다).
+        if ( _photoControls.start() == false )
         {
-            SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeNeedsEngine", "Photo mode needs the engine default assets for its input map - not entered" );
+            SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeNoControls", "Photo mode was not entered: its controls could not start (see the error above)" );
             return false;
         }
-        const string_view    mapPath       = pDefaultAssets->_photoModeInputMap.get();
-        unique_ptr<InputMap> photoInputMap = make_unique<InputMap>();
-        if ( photoInputMap->loadFromAsset( AssetID{ mapPath } ) == false )
-        {
-            SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeInputMap2", "Photo mode input map '%#' could not be read - not entered", mapPath );
-            return false;
-        }
-        if ( CameraDirectorComponentInternal::hasPhotoActions( *photoInputMap, mapPath ) == false )
-        {
-            SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeInputMap3", "Photo mode input map '%#' lacks the photo actions listed above - not entered", mapPath );
-            return false;
-        }
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        photoInputMap->setInputManager( pInput );
-        // 게임이 멈춰도 조종자는 프레임마다 의도를 만든다 — 막지 않으면 자유 카메라를 돌리는 입력이 폰의 시선 · 발동으로도 샌다(세션 중에는 멈추지도 않는다).
-        if ( pInput != nullptr )
-        {
-            photoInputMap->shareAccessibilitySettings( pInput->getInputMap() ); // 축 반전 · 감도 · 데드존은 플레이어의 것이다
-            _photoInputBlock = pInput->pushSharedLayer( hashed_string( CameraDirectorComponentInternal::kPhotoModeLayer ), true );
-        }
-        _photoInputMap = std::move( photoInputMap );
         _photoMode.begin( _director.getPose() );
         _photoPause = game::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
         // UI 는 이 컴포넌트가 모른다 — 숨길 레이어는 속성(데이터)이 정하고, 숨기는 일은 레이어 숨김 창구(`IUILayerVisibility`, 구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
@@ -312,11 +264,10 @@ namespace sw
         if ( _photoMode.isActive() == false )
             return;
         _photoMode.end();
-        _photoInputMap.reset();
+        _photoControls.stop();
         _photoPause.reset();
         _photoLayerHide.reset();
         _photoCut.reset();
-        _photoInputBlock.reset();
         _bPhotoModeCut = true;
         updateCamera( 0.0f );
     }
@@ -618,26 +569,9 @@ namespace sw
 
     void CameraDirectorComponent::gatherPhotoModeInput( float32 unscaledDeltaTime )
     {
-        using Internal      = CameraDirectorComponentInternal;
-        const bool bNoInput = _bReadInput == false || _photoInputMap == nullptr;
-        if ( bNoInput || game::findSubsystem<InputSubsystem>() == nullptr )
+        if ( _bReadInput == false || _photoControls.isStarted() == false || game::findSubsystem<InputSubsystem>() == nullptr )
             return;
-        _photoInputMap->update( unscaledDeltaTime );
-        const GameInputView inputMap( *_photoInputMap, game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 보지 않는다
-        const hashed_string zoomAction( Internal::kPhotoZoomAction );
-        const hashed_string exposureAction( Internal::kPhotoExposureAction );
-        PhotoModeInput      input;
-        input._move = inputMap.getVector2D( hashed_string( Internal::kPhotoMoveAction ) );
-        input._rise = inputMap.getAxis1D( hashed_string( Internal::kPhotoRiseAction ) );
-        input._look = inputMap.getVector2D( hashed_string( Internal::kPhotoLookAction ) );
-        input._roll = inputMap.getAxis1D( hashed_string( Internal::kPhotoRollAction ) );
-        if ( inputMap.wasActionTriggered( zoomAction ) ) // 휠은 굴린 프레임, 패드 버튼 축은 누름 · 반복마다 한 칸
-            input._zoomNotches = inputMap.getAxis1D( zoomAction );
-        if ( inputMap.wasActionTriggered( exposureAction ) )
-        {
-            const float32 exposureInput = inputMap.getAxis1D( exposureAction );
-            input._exposureSteps        = exposureInput > 0.0f ? 1.0f : ( exposureInput < 0.0f ? -1.0f : 0.0f );
-        }
+        const PhotoModeInput input = _photoControls.read( unscaledDeltaTime );
         // 조절 값은 PROPERTY 가 기준이다 — 에디터에서 바꾼 값이 다음 프레임부터 바로 듣도록 매 프레임 옮긴다.
         PhotoModeSettings settings  = _photoMode.getSettings();
         settings._moveSpeed         = _photoMoveSpeed;
