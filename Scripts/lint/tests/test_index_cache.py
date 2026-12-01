@@ -50,9 +50,38 @@ class IndexCacheTest(unittest.TestCase):
             for shard in (root / CACHE_FOLDER / "probe").glob("*/shard-*.json"):
                 shard.unlink()   # 겹친 커밋 훅이 조각을 지웠다
             expect(map_text, sorted(map_text), "조각이 없어진")
-            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest.json"):
+            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.json"):
                 manifest.write_text('{"shards": ', encoding="utf-8")   # 쓰다 멈춘 manifest
             expect(map_text, sorted(map_text), "manifest 를 망가뜨린")
+
+    def test_other_worktree_does_not_overwrite_manifest(self) -> None:
+        """다른 워크트리가 제 트리로 커밋 훅을 돌려도 데운 이 트리는 다시 뽑지 않는다(공용 manifest 하나면 모두 다시 뽑아 `lint-shape` 가 졌다)."""
+        with tempfile.TemporaryDirectory() as folder:
+            main = Path(folder) / "main"
+            main.mkdir()
+            run_git(["init", "-q"], cwd=main)
+            run_git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "t"], cwd=main)
+            worktree = Path(folder) / "wt"
+            run_git(["worktree", "add", "-q", str(worktree)], cwd=main)
+            tree_main = {f"d{index % 5}/f{index}.txt": f"a w{index}" for index in range(60)}
+            tree_other = dict(tree_main, **{"d0/f0.txt": "b", "d1/f1.txt": "c"})
+
+            def count_extracted(root: Path, map_text: dict[str, str]) -> int:
+                list_read: list[str] = []
+
+                def read_texts(list_path: list[str]) -> dict[str, str | None]:
+                    list_read.extend(list_path)
+                    return {path: map_text.get(path) for path in list_path}
+
+                facts = open_facts(root, "probe", [], sorted(map_text), lambda _, text: text.split(), map_key={path: f"k{text}" for path, text in map_text.items()},
+                                   read_texts=read_texts, contribute=lambda _, list_word: list_word)
+                self.assertEqual(facts.summary, collections.Counter(word for text in map_text.values() for word in text.split()))
+                return len(list_read)
+
+            self.assertEqual(count_extracted(main, tree_main), len(tree_main), "처음 짓기")
+            self.assertEqual(count_extracted(worktree, tree_other), 2, "새 워크트리는 다른 manifest 에서 시작해 다른 파일만 뽑는다")
+            self.assertEqual(count_extracted(main, tree_main), 0, "다른 워크트리가 쓴 뒤에도 데운 트리는 다시 뽑지 않는다")
+            self.assertEqual(count_extracted(worktree, tree_other), 0, "제 manifest 로 다시 연다")
 
     def test_working_tree_key_is_blob_id(self) -> None:
         """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 조각을 낡았다고 보지 않는다."""
