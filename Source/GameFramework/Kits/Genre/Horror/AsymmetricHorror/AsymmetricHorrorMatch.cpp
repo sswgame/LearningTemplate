@@ -1152,17 +1152,17 @@ namespace sw
 
     void AsymmetricHorrorMatch::makeSnapshot( AsymmetricHorrorSnapshot& outSnapshot ) const
     {
-        outSnapshot                    = AsymmetricHorrorSnapshot{};
-        outSnapshot._tick              = _tick;
-        outSnapshot._phase             = _match.getPhase();
-        outSnapshot._killerPosition    = _killer._position;
-        outSnapshot._killerStun        = _killer._stunRemaining.getRemaining();
-        outSnapshot._killerCooldown    = _killer._attackCooldown.getRemaining();
-        outSnapshot._killerCarrying    = _killer._carrying;
-        outSnapshot._collapseRemaining = _collapseRemaining.getRemaining();
-        outSnapshot._bGatesPowered     = _bGatesPowered;
-        outSnapshot._bHatchOpen        = _bHatchOpen;
-        outSnapshot._bCollapseStarted  = _bCollapseStarted;
+        outSnapshot                          = AsymmetricHorrorSnapshot{};
+        outSnapshot._tick                    = _tick;
+        outSnapshot._phase                   = _match.getPhase();
+        outSnapshot._killerPosition          = _killer._position;
+        outSnapshot._killerStun              = _killer._stunRemaining.getRemaining();
+        outSnapshot._killerCooldownRemaining = _killer._attackCooldown.getRemaining();
+        outSnapshot._killerCarrying          = _killer._carrying;
+        outSnapshot._collapseRemaining       = _collapseRemaining.getRemaining();
+        outSnapshot._bGatesPowered           = _bGatesPowered;
+        outSnapshot._bHatchOpen              = _bHatchOpen;
+        outSnapshot._bCollapseStarted        = _bCollapseStarted;
         for ( const AsymmetricHorrorSurvivor& survivor : _listSurvivor )
         {
             AsymmetricHorrorSurvivorSnapshot entry;

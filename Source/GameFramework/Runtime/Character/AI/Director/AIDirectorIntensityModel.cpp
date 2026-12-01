@@ -31,7 +31,7 @@ namespace sw
         : _listSignalValue{}
         , _pDef{ nullptr }
         , _stress{ 0.0f }
-        , _calmSeconds{ AIDirectorIntensityInternal::kNeverFought }
+        , _calmElapsed{ AIDirectorIntensityInternal::kNeverFought }
     {
     }
 
@@ -45,7 +45,7 @@ namespace sw
     {
         _listSignalValue.assign( _pDef != nullptr ? _pDef->_listSignal.size() : 0, 0.0f );
         _stress      = 0.0f;
-        _calmSeconds = AIDirectorIntensityInternal::kNeverFought;
+        _calmElapsed = AIDirectorIntensityInternal::kNeverFought;
     }
 
     optional<int32> AIDirectorIntensityModel::findSignalIndex( const hashed_string& signalID ) const
@@ -57,7 +57,7 @@ namespace sw
 
     void AIDirectorIntensityModel::recordCombat()
     {
-        _calmSeconds = 0.0f;
+        _calmElapsed = 0.0f;
     }
 
     bool AIDirectorIntensityModel::addSignal( const hashed_string& signalID, float32 amount )
@@ -104,11 +104,11 @@ namespace sw
             _stress += perSecond * deltaTime;
             bCombatNow = bCombatNow || signal._bCombat;
         }
-        _calmSeconds = bCombatNow ? 0.0f : _calmSeconds + deltaTime;
-        if ( _calmSeconds > _pDef->_decayDelaySeconds.toSecondsFloat32() )
+        _calmElapsed = bCombatNow ? 0.0f : _calmElapsed + deltaTime;
+        if ( _calmElapsed > _pDef->_decayDelaySeconds.toSecondsFloat32() )
         {
             // 식기는 지연이 끝난 순간부터 센다 — 이번 프레임에 지연을 넘었으면 넘은 만큼만 식는다.
-            const float32 decayTime = MathUtil::min( deltaTime, _calmSeconds - _pDef->_decayDelaySeconds.toSecondsFloat32() );
+            const float32 decayTime = MathUtil::min( deltaTime, _calmElapsed - _pDef->_decayDelaySeconds.toSecondsFloat32() );
             _stress -= _pDef->_decayPerSecond * decayTime;
         }
         _stress = MathUtil::clamp( _stress, 0.0f, _pDef->_max );

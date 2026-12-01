@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/TypeFqn.h"
@@ -409,7 +410,7 @@ namespace sw
                 case ParkGuestState::Leaving:
                 {
                     guest._walkTimer -= deltaTime;
-                    const float32 progress = 1.0f - guest._walkTimer / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration );
+                    const float32 progress = 1.0f - guest._walkTimer / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDurationSeconds.toSecondsFloat32() );
                     guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
                     if ( guest._walkTimer > 0.0f )
                         break;
@@ -418,7 +419,7 @@ namespace sw
                     {
                         const float3 next = guest._listWalkPoint.front();
                         guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-                        startWalkLeg( guest, next, ThemeParkInternal::kMinDivisor );
+                        startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkInternal::kMinDivisor ) );
                         break;
                     }
                     if ( guest._state == ParkGuestState::Leaving )
@@ -587,16 +588,17 @@ namespace sw
         findWalkRoute( *_pWalkGrid, _pathfinder, guest._position, destination, guest._listWalkPoint );
         const float3 first = guest._listWalkPoint.front();
         guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-        startWalkLeg( guest, first, _settings._minWalkSeconds.toSecondsFloat32() ); // 걷기 남은 시간 _walkTimer 가 float 라 여기서 한 번 되돌린다
+        startWalkLeg( guest, first, _settings._minWalkSeconds );
         guest._state = ParkGuestState::Walking;
     }
 
-    void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, float32 minSeconds ) const
+    void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, Duration minSeconds ) const
     {
-        guest._walkFrom     = guest._position;
-        guest._walkTo       = to;
-        guest._walkDuration = MathUtil::max( minSeconds, float3::getDistance( guest._position, to ) / MathUtil::max( ThemeParkInternal::kMinWalkSpeed, _settings._walkSpeed ) );
-        guest._walkTimer    = guest._walkDuration;
+        guest._walkFrom            = guest._position;
+        guest._walkTo              = to;
+        const float32 walkSeconds  = MathUtil::max( minSeconds.toSecondsFloat32(), float3::getDistance( guest._position, to ) / MathUtil::max( ThemeParkInternal::kMinWalkSpeed, _settings._walkSpeed ) );
+        guest._walkDurationSeconds = Duration::fromSeconds( walkSeconds );
+        guest._walkTimer           = walkSeconds; // 남은 시간은 걸음마다 deltaTime 을 빼는 누적이라 float 초다
     }
 
     float3 ThemeParkSimulation::computeQueuePosition( ParkRide& inoutRide, size_t lineIndex )

@@ -64,10 +64,12 @@ namespace sw
         return _listRateLevel.empty() ? 0u : static_cast<uint32>( _listRateLevel.size() - 1 );
     }
 
-    float32 AnimationLODState::allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, float32 budgetMicroseconds,
+    float32 AnimationLODState::allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, Duration budget,
                                                uint32 maxUpdateRateDivisor )
     {
-        float32 expected = 0.0f;
+        // 비용 모형(`_meshCostMicroseconds`)이 마이크로초 실수라 예산도 그 단위로 견준다.
+        const float32 budgetMicroseconds = static_cast<float32>( budget.toKeyUnit( constant::time::kNanosecondsPerMicrosecond ) );
+        float32       expected           = 0.0f;
         for ( uint32 itemIndex = 0; itemIndex < itemCount; ++itemIndex )
         {
             expected += costPerEvaluationMicroseconds / static_cast<float32>( MathUtil::max( pItem[itemIndex]._updateRateDivisor, 1u ) );

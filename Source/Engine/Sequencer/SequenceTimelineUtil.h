@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -55,7 +56,7 @@ namespace sw
         int32                    _framesUntil{ 0 };                     ///< 대기 뷰: 컷 시작까지 남은 프레임
         float32                  _secondsUntil{ 0.0f };                 ///< 대기 뷰: 컷 시작까지 남은 시간(초)
         float32                  _durationSeconds{ 0.0f };              ///< 흔들림: 구간 길이(초)
-        float32                  _blendSeconds{ 0.0f };                 ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 에서 플레이어가 채운다)
+        Duration                 _blendSeconds{};                       ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 에서 플레이어가 채운다)
         int32                    _blendFrames{ 0 };                     ///< 컷 바뀜: 앞 컷에서 섞는 프레임(그 컷의 Ease In, 역방향이면 Ease Out). 0 이면 끊는다
         BlendCurve               _blendCurve{ BlendCurve::SmoothStep }; ///< 컷 바뀜: 섞는 곡선(그 컷의 이징 곡선)
         SequenceCameraSignalKind _kind{ SequenceCameraSignalKind::CutBegin };

@@ -3,20 +3,9 @@
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",
-                            "rebase", "budget", "^milliseconds$", "^kGraphMaxMilliseconds$", "^kMax(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$", "^clipSeconds$",
+                            "rebase", "^milliseconds$", "^kGraphMaxMilliseconds$", "^kMax(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$", "^clipSeconds$",
                             "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^interval$", "^tickInterval$", "^tickSeconds$", "^emitSeconds$"],
-    "_durationFloat": {
-        "Source/Engine/Character/PairedAnimation/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Kits/Genre/Horror/AsymmetricHorror/": "Duration 이전 전 (2 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Kits/Genre/Simulation/ThemePark/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Plugin/Editor/CharacterEditor/Model/": "Duration 이전 전 (4 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Runtime/Character/AI/Director/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Runtime/Character/Camera/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Runtime/Character/Combat/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Runtime/Gameplay/Ability/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/GameFramework/Runtime/World/Lifetime/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다"
-    },
+    "_durationFloat": {},
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
         "Source/DevTools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",

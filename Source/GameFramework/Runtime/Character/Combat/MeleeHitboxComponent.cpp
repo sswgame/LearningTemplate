@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/Math.h"
 
@@ -48,11 +49,11 @@ namespace sw
         /** @brief 칼날을 정합니다. 두 점은 이 오브젝트 기준이고 @p radius 는 두께(0 이면 선)입니다. 두 점이 같으면 칼날이 없어 `beginAttack` 이 오류를 냅니다. */
         void setBlade( const float3& bladeStart, const float3& bladeEnd, float32 radius );
         /**
-         * @brief 휘두르기를 시작합니다. @p duration 초 동안 판정이 켜지고, 0 이하면 다시 부를 때까지 켜져 있습니다.
+         * @brief 휘두르기를 시작합니다. @p duration 동안 판정이 켜지고, 0 이하면 다시 부를 때까지 켜져 있습니다.
          * @details 지금 칼날에 걸린 오브젝트는 이 호출 안에서 바로 맞는다. 틱 안에서 부르면 그 스윕은 틱 직후로 미뤄진다.
          */
         FUNCTION( Category = "Combat", Exec )
-        void beginAttack( int32 damage, float32 duration );
+        void beginAttack( int32 damage, Duration duration );
 
     private:
         /** @brief 공격자 계층의 맨 위 오브젝트입니다. 소유자가 없으면 nullptr 입니다. */
@@ -84,7 +85,7 @@ namespace sw
         PROPERTY()
         int32 _damage;
         PROPERTY()
-        float32 _duration;
+        Duration _durationSeconds;
         PROPERTY()
         float32 _currentDuration;
         PROPERTY()
@@ -109,7 +110,7 @@ namespace sw
         , _bladeEnd{}
         , _bladeRadius{ 0.0f }
         , _damage{ 0 }
-        , _duration{ 0.0f }
+        , _durationSeconds{}
         , _currentDuration{ 0.0f }
         , _bIsAttacking{ false }
     {
@@ -130,7 +131,7 @@ namespace sw
 
         requestSweep();
         _currentDuration += context.getDeltaTime().count();
-        if ( _duration > 0.0f && _currentDuration >= _duration )
+        if ( _durationSeconds > Duration::zero() && _currentDuration >= _durationSeconds.toSecondsFloat32() )
         {
             _bIsAttacking    = false;
             _currentDuration = 0.0f;
@@ -144,7 +145,7 @@ namespace sw
         _bladeRadius = radius;
     }
 
-    void MeleeHitboxComponent::beginAttack( int32 damage, float32 duration )
+    void MeleeHitboxComponent::beginAttack( int32 damage, Duration duration )
     {
         if ( ( _bladeEnd - _bladeStart ).getLengthSquared() <= 1.0e-12f )
         {
@@ -152,7 +153,7 @@ namespace sw
             return;
         }
         _damage          = damage;
-        _duration        = duration;
+        _durationSeconds = duration;
         _currentDuration = 0.0f;
         _bIsAttacking    = true;
         _listHitTarget.clear();

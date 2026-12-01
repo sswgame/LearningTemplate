@@ -86,7 +86,7 @@ namespace sw
         PROPERTY( Step = 0.01, Min = 0, Max = 10000 )
         float32 _killerStun{ 0.0f };
         PROPERTY( Step = 0.01, Min = 0, Max = 10000 )
-        float32 _killerCooldown{ 0.0f };
+        float32 _killerCooldownRemaining{ 0.0f }; ///< 공격 쿨다운의 남은 시간이라 걸음마다 줄어드는 float 초다
         PROPERTY()
         uint32 _tick{ 0 };
         PROPERTY( Min = -1, Max = 255 )

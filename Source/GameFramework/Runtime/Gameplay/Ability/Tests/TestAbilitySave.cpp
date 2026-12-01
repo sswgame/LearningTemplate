@@ -1,6 +1,7 @@
 // AbilitySystemTest(저장) — 어빌리티 컴포넌트의 상태 스냅샷: base 를 훅 없이 다 쓴 뒤 한 번에 자르기, 걸린 이펙트의 남은 시간 · 주기, 이펙트 밖 태그, 깨진 바이트 거절.
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -42,13 +43,13 @@ namespace
             return pAbilities;
         }
 
-        void addEffect( const utf8* pID, EffectDurationPolicy policy, float32 duration, float32 period, const hashed_string& attribute, float32 magnitude, TagID grantedTag )
+        void addEffect( const utf8* pID, EffectDurationPolicy policy, Duration duration, Duration period, const hashed_string& attribute, float32 magnitude, TagID grantedTag )
         {
             AbilityEffectDef def;
             def._id                            = hashed_string( pID );
             def._durationPolicy                = policy;
-            def._durationSeconds._baseValue    = duration;
-            def._periodSeconds                 = Duration::fromSeconds( period );
+            def._durationSeconds._baseValue    = duration.toSecondsFloat32();
+            def._periodSeconds                 = period;
             def._bExecutePeriodicOnApplication = SW_FALSE;
             if ( attribute.empty() == false )
             {
@@ -81,7 +82,7 @@ namespace
 SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsHealthAboveDefaultMax )
 {
     Rig rig;
-    rig.addEffect( "GE_ManaBuff", EffectDurationPolicy::Infinite, 0.0f, 0.0f, CombatAttributes::maxMana(), 100.0f, TagID{} );
+    rig.addEffect( "GE_ManaBuff", EffectDurationPolicy::Infinite, Duration::zero(), Duration::zero(), CombatAttributes::maxMana(), 100.0f, TagID{} );
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::maxHealth(), 200.0f ) ); // 레벨 업으로 오른 base
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::health(), 180.0f ) );
     SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_ManaBuff" ) ).isValid() ); // 버프로 오른 최대치
@@ -103,8 +104,8 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
     Rig         rig;
     const TagID cooldownTag = "Cooldown.Fire"_tag;
     const TagID looseTag    = "Test.Loose"_tag;
-    rig.addEffect( "GE_Cooldown", EffectDurationPolicy::HasDuration, 10.0f, 0.0f, hashed_string{}, 0.0f, cooldownTag );
-    rig.addEffect( "GE_Burn", EffectDurationPolicy::HasDuration, 6.0f, 1.0f, CombatAttributes::health(), -5.0f, TagID{} );
+    rig.addEffect( "GE_Cooldown", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 10.0f ), Duration::zero(), hashed_string{}, 0.0f, cooldownTag );
+    rig.addEffect( "GE_Burn", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 6.0f ), Duration::fromSeconds( 1.0f ), CombatAttributes::health(), -5.0f, TagID{} );
     SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
     SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
     rig._pSource->getOwnedTagCounts().updateCount( looseTag, 1 );
@@ -134,7 +135,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveDropsEffectsOfTransientOwners )
 {
     Rig         rig;
     const TagID lockTag = "Test.ChannelLock"_tag;
-    rig.addEffect( "GE_ChannelLock", EffectDurationPolicy::Infinite, 0.0f, 0.0f, hashed_string{}, 0.0f, lockTag );
+    rig.addEffect( "GE_ChannelLock", EffectDurationPolicy::Infinite, Duration::zero(), Duration::zero(), hashed_string{}, 0.0f, lockTag );
     AbilityEffectSpec spec = rig._pSource->makeOutgoingSpecByID( hashed_string( "GE_ChannelLock" ) );
     SW_REQUIRE_TRUE( spec.isValid() );
     spec._context._bTransientOwner = SW_TRUE;
@@ -150,7 +151,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveDropsEffectsOfTransientOwners )
 SW_TEST_CASE( AbilitySystemTest, ApplyEffectActionHoldsOneInfiniteEffectPerSource )
 {
     Rig rig;
-    rig.addEffect( "GE_Swamp", EffectDurationPolicy::Infinite, 0.0f, 0.0f, hashed_string{}, 0.0f, "Test.Swamp"_tag );
+    rig.addEffect( "GE_Swamp", EffectDurationPolicy::Infinite, Duration::zero(), Duration::zero(), hashed_string{}, 0.0f, "Test.Swamp"_tag );
     GameActionCall call;
     SW_REQUIRE_TRUE( GameActionCall::compileText( "ability.applyEffect(effect=GE_Swamp)", "test", call ) );
     const auto applyFrom = [&call, &rig]( const utf8* pSourceName )
@@ -171,7 +172,7 @@ SW_TEST_CASE( AbilitySystemTest, ApplyEffectActionHoldsOneInfiniteEffectPerSourc
 SW_TEST_CASE( AbilitySystemTest, SaveRejectsTruncatedOrUnknownStateWithoutChanges )
 {
     Rig rig;
-    rig.addEffect( "GE_Cooldown", EffectDurationPolicy::HasDuration, 10.0f, 0.0f, hashed_string{}, 0.0f, "Cooldown.Fire"_tag );
+    rig.addEffect( "GE_Cooldown", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 10.0f ), Duration::zero(), hashed_string{}, 0.0f, "Cooldown.Fire"_tag );
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
     SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
     Archive written;
