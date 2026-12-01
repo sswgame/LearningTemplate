@@ -1,10 +1,11 @@
-// MemoryBudgetMonitor — 예산 표 읽기 · 거절(모르는 태그 · 키 · 중복 · 0 크기, 거절하면 하나도 걸지 않는다), 엔진 설정의 예산 표가 걸리는지.
+// MemoryBudgetMonitor — 예산 표 읽기 · 거절(모르는 태그 · 키 · 중복 · 0 크기 · 옛 배열 꼴, 거절하면 하나도 걸지 않는다), 플랫폼 덮어쓰기의 태그 단위 합치기, 엔진 설정의 예산 표가 걸리는지.
 #include "pch.h"
 
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
@@ -20,8 +21,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, AppliesBudgetsFromJSON )
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Physics, 123 ); // 표에 없으니 지워진다
 
-    SW_REQUIRE_TRUE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 2 }, { "_tag": "UI", "_megabytes": 0.5 } ] })", profiler )
-                         .has_value() );
+    SW_REQUIRE_TRUE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 0.5 } } })", profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 2 * 1024 * 1024 }, profiler.getBudget( MemoryTag::Texture ) );
     SW_EXPECT_EQUAL( uint64{ 512 * 1024 }, profiler.getBudget( MemoryTag::UI ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, profiler.getBudget( MemoryTag::Physics ) );
@@ -36,9 +36,9 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsMalformedBudgetsWithoutApplyingAny
     profiler.setBudget( MemoryTag::Mesh, 777 );
 
     const utf8* const arrBadJSON[] = {
-        R"({ "_listBudget": [ { "_tag": "Textures", "_megabytes": 1 } ] })",
-        R"({ "_listBudget": [ { "_tag": "Mesh", "_megabytes": 1 }, { "_tag": "Mesh", "_megabytes": 2 } ] })",
-        R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 0 } ] })",
+        R"({ "_mapBudget": { "Textures": { "_megabytes": 1 } } })",
+        R"({ "_mapBudget": { "Mesh": { "_megabytes": 1 }, "MESH": { "_megabytes": 2 } } })", // 태그 이름은 대소문자를 무시한다
+        R"({ "_mapBudget": { "Texture": { "_megabytes": 0 } } })",
     };
     for ( const utf8* pJSON : arrBadJSON )
     {
@@ -49,15 +49,30 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsMalformedBudgetsWithoutApplyingAny
 }
 
 /**
- * @brief [MemoryBudgetMonitorTest] 모르는 키는 설정 읽기가 그 키를 알리고 거절한다
+ * @brief [MemoryBudgetMonitorTest] 모르는 키와 옛 배열 꼴(`_listBudget`)은 설정 읽기가 그 키를 알리고 거절한다
  */
 SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsUnknownKey )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Mesh, 777 );
-    SW_EXPECT_FALSE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 1, "_limit": 2 } ] })", profiler ).has_value() );
+    SW_EXPECT_FALSE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 1, "_limit": 2 } } })", profiler ).has_value() );
+    SW_EXPECT_FALSE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 1 } ] })", profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 777 }, profiler.getBudget( MemoryTag::Mesh ) );
+}
+
+/**
+ * @brief [MemoryBudgetMonitorTest] 플랫폼 덮어쓰기가 태그 하나의 예산만 바꾸고 바탕의 다른 태그 예산은 그대로 둔다
+ */
+SW_TEST_CASE( MemoryBudgetMonitorTest, PlatformOverrideChangesOneTagOnly )
+{
+    string merged;
+    SW_REQUIRE_TRUE( PlatformConfigOverride::apply( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 1 } } })",
+                                                    R"({ "_mapBudget": { "Texture": { "_megabytes": 4 } } })", "test override", merged ) );
+    MemoryProfiler profiler;
+    SW_REQUIRE_TRUE( MemoryBudgetMonitor::applyBudgetJSON( merged, profiler ).has_value() );
+    SW_EXPECT_EQUAL( uint64{ 4 * 1024 * 1024 }, profiler.getBudget( MemoryTag::Texture ) );
+    SW_EXPECT_EQUAL( uint64{ 1024 * 1024 }, profiler.getBudget( MemoryTag::UI ) );
 }
 
 /**

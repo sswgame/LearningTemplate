@@ -15,16 +15,16 @@
     "_patchTrustPublicKeyXHex": "",
     "_patchTrustPublicKeyYHex": "",
     "_textureFormats": {
-        "_listTarget": [
-            { "_name": "Desktop", "_listPlatform": [ "Windows", "Linux" ], "_listFamily": [ "BC" ] },
-            { "_name": "Android", "_listPlatform": [ "Android" ], "_listFamily": [ "ASTC", "ETC2" ] },
-            { "_name": "Web", "_listPlatform": [ "Web" ], "_listFamily": [ "BC", "ASTC", "ETC2" ] }
-        ],
-        "_listFamily": [
-            { "_name": "BC", "_suffix": "", "_color": "BC7_UNORM", "_normal": "BC5_UNORM", "_mask": "BC4_UNORM", "_hdr": "BC6H_UF16" },
-            { "_name": "ASTC", "_suffix": ".astc", "_color": "ASTC_4x4_UNORM", "_normal": "ASTC_4x4_UNORM", "_mask": "ASTC_4x4_UNORM", "_hdr": "R16G16B16A16_FLOAT" },
-            { "_name": "ETC2", "_suffix": ".etc2", "_color": "ETC2_RGBA8_UNORM", "_normal": "EAC_RG11_UNORM", "_mask": "EAC_R11_UNORM", "_hdr": "R16G16B16A16_FLOAT" }
-        ]
+        "_mapTarget": {
+            "Desktop": { "_listPlatform": [ "Windows", "Linux" ], "_listFamily": [ "BC" ] },
+            "Android": { "_listPlatform": [ "Android" ], "_listFamily": [ "ASTC", "ETC2" ] },
+            "Web": { "_listPlatform": [ "Web" ], "_listFamily": [ "BC", "ASTC", "ETC2" ] }
+        },
+        "_mapFamily": {
+            "BC": { "_suffix": "", "_color": "BC7_UNORM", "_normal": "BC5_UNORM", "_mask": "BC4_UNORM", "_hdr": "BC6H_UF16" },
+            "ASTC": { "_suffix": ".astc", "_color": "ASTC_4x4_UNORM", "_normal": "ASTC_4x4_UNORM", "_mask": "ASTC_4x4_UNORM", "_hdr": "R16G16B16A16_FLOAT" },
+            "ETC2": { "_suffix": ".etc2", "_color": "ETC2_RGBA8_UNORM", "_normal": "EAC_RG11_UNORM", "_mask": "EAC_R11_UNORM", "_hdr": "R16G16B16A16_FLOAT" }
+        }
     },
     "_audio": {
         "_reopenFirstDelayMs": 1000,
@@ -156,17 +156,17 @@
         "_adjustIntervalSeconds": 0.25
     },
     "_memoryBudget": {
-        "_listBudget": [
-            { "_tag": "Texture", "_megabytes": 1024 },
-            { "_tag": "Mesh", "_megabytes": 512 },
-            { "_tag": "Audio", "_megabytes": 256 },
-            { "_tag": "Animation", "_megabytes": 256 },
-            { "_tag": "Physics", "_megabytes": 128 },
-            { "_tag": "Navigation", "_megabytes": 64 },
-            { "_tag": "Scene", "_megabytes": 512 },
-            { "_tag": "UI", "_megabytes": 64 },
-            { "_tag": "Script", "_megabytes": 64 }
-        ]
+        "_mapBudget": {
+            "Texture": { "_megabytes": 1024 },
+            "Mesh": { "_megabytes": 512 },
+            "Audio": { "_megabytes": 256 },
+            "Animation": { "_megabytes": 256 },
+            "Physics": { "_megabytes": 128 },
+            "Navigation": { "_megabytes": 64 },
+            "Scene": { "_megabytes": 512 },
+            "UI": { "_megabytes": 64 },
+            "Script": { "_megabytes": 64 }
+        }
     },
     "_bBackgroundGamepadInput": false,
     "_deviceLostPolicy": "Quit",
