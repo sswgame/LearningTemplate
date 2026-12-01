@@ -726,11 +726,11 @@ namespace sw::editor
         pGamepad->setAxis( 1, stick._y );
     }
 
-    void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, float32 seconds )
+    void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length )
     {
         GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
         if ( pGamepad != nullptr )
-            pGamepad->playVibration( leftMotor, rightMotor, seconds );
+            pGamepad->playVibration( leftMotor, rightMotor, length );
     }
 
     void InputMapViewModel::stopGamepadVibration()

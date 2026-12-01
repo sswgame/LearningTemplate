@@ -1073,14 +1073,14 @@ namespace sw
         _listCommandHistory.push( entry );
     }
 
-    void InputActionBuffer::bufferAction( const hashed_string& action, float32 expirationSeconds )
+    void InputActionBuffer::bufferAction( const hashed_string& action, Duration expiration )
     {
         if ( action.empty() )
             return;
 
         BufferedActionItem item;
         item._action        = action;
-        item._remainingTime = expirationSeconds;
+        item._remainingTime = static_cast<float32>( expiration.toSeconds() );
         _listBufferedAction.push( item );
     }
 
@@ -1097,10 +1097,12 @@ namespace sw
         return false;
     }
 
-    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, float32 maxWindowSeconds ) const
+    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const
     {
         if ( listSequence.empty() || _listCommandHistory.size() < listSequence.size() )
             return false;
+
+        const float32 maxWindowSeconds = static_cast<float32>( maxWindow.toSeconds() ); // 이력 시각은 누적기와 같은 float
 
         const size_t seqCount = listSequence.size();
         size_t       matchIdx = seqCount;
@@ -1136,7 +1138,7 @@ namespace sw
         return matchIdx == 0;
     }
 
-    bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, float32 maxWindowSeconds ) const
+    bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const
     {
         string_view patternText = pattern.view();
         if ( patternText.empty() || _listCommandHistory.empty() )
@@ -1174,7 +1176,7 @@ namespace sw
         if ( listExpected.empty() )
             return false;
 
-        return wasCommandSequenceTriggered( listExpected, maxWindowSeconds );
+        return wasCommandSequenceTriggered( listExpected, maxWindow );
     }
 } // namespace sw
 

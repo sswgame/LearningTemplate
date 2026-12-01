@@ -16,6 +16,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -107,20 +108,20 @@ namespace sw
         /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
         void recordTriggered( const hashed_string& action );
 
-        void bufferAction( const hashed_string& action, float32 expirationSeconds = kDefaultBufferSeconds );
+        void bufferAction( const hashed_string& action, Duration expiration = kDefaultBuffer );
         bool consumeBufferedAction( const hashed_string& action );
 
         /** @brief 지정한 시간 창 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. */
-        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, float32 maxWindowSeconds = kDefaultSequenceWindowSeconds ) const;
-        bool wasCommandPatternTriggered( const hashed_string& pattern, float32 maxWindowSeconds = kDefaultPatternWindowSeconds ) const;
+        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow = kDefaultSequenceWindow ) const;
+        bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow = kDefaultPatternWindow ) const;
 
     private:
-        static constexpr uint32  kMaxBufferedActions           = 16;
-        static constexpr uint32  kMaxCommandHistory            = 32;
-        static constexpr float32 kHistorySeconds               = 2.0f;  ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
-        static constexpr float32 kDefaultBufferSeconds         = 0.2f;  ///< `bufferAction` 의 기본 선입력 유예(초)
-        static constexpr float32 kDefaultSequenceWindowSeconds = 0.35f; ///< `wasCommandSequenceTriggered` 의 기본 시간 창(초)
-        static constexpr float32 kDefaultPatternWindowSeconds  = 0.8f;  ///< `wasCommandPatternTriggered` 의 기본 시간 창(초)
+        static constexpr uint32   kMaxBufferedActions    = 16;
+        static constexpr uint32   kMaxCommandHistory     = 32;
+        static constexpr float32  kHistorySeconds        = 2.0f;                          ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
+        static constexpr Duration kDefaultBuffer         = Duration::fromSeconds( 0.2 );  ///< `bufferAction` 의 기본 선입력 유예
+        static constexpr Duration kDefaultSequenceWindow = Duration::fromSeconds( 0.35 ); ///< `wasCommandSequenceTriggered` 의 기본 시간 창
+        static constexpr Duration kDefaultPatternWindow  = Duration::fromSeconds( 0.8 );  ///< `wasCommandPatternTriggered` 의 기본 시간 창
 
         struct BufferedActionItem
         {
