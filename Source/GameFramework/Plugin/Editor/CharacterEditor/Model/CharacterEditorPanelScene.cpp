@@ -344,6 +344,7 @@ namespace sw::editor
                 _document.setStatus( "The gizmo target could not be created" );
                 return;
             }
+            pProxy->setTransient( true ); // 대리의 변환은 되돌리기 단계가 아니다 — 끌기는 모델 편집 한 단계로만 남는다(`EditorTransaction::recordModify`)
             _gizmoProxy   = pProxy->getHandle();
             _bGizmoPlaced = SW_FALSE;
         }

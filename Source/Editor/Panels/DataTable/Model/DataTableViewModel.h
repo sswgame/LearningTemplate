@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
@@ -71,8 +72,9 @@ namespace sw::editor
         /**
          * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 게임 데이터 표를 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
          * @param stack 현지화 레코드 단계가 쌓일 스택입니다(문서 패널의 스택). 한 번의 저장이 두 표를 함께 쓰므로 문서 하나 · 스택 하나다. 모델보다 오래 산다.
+         * @param readInteraction `flushRecordEdit` 가 쥔 레코드 편집을 올릴지 정할 때 읽는 위젯 상호작용입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다.
          */
-        DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack );
+        DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack, Delegate<EditInteraction()> readInteraction );
         ~DataTableViewModel();
         DataTableViewModel( const DataTableViewModel& )            = delete;
         DataTableViewModel& operator=( const DataTableViewModel& ) = delete;
@@ -115,7 +117,7 @@ namespace sw::editor
         /** @brief 칸이 활성이 됐습니다 — 이 레코드의 지금 값을 편집 전 값으로 쥔다(칸을 고치기 전에 부른다). */
         void beginRecordEdit( const LocalizationRecord& record );
         /** @brief 위젯이 풀렸으면 쥔 레코드 편집을 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
-        void flushRecordEdit( EditInteraction interaction );
+        void flushRecordEdit();
 
         // ------------------------------------------------------------------------------
         // 현지화 도구 — App 의 헤드리스 작업(`--gather-text` · `--check-text` · `--export-po` · `--import-po`)을 프로세스로 띄운다(소스 트리 전체를 읽어 UI 를 멈춘다).
@@ -226,6 +228,7 @@ namespace sw::editor
         unique_ptr<EditorExternalToolJob>  _pLocalizationToolJob;
         optional<LocalizationRecord>       _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
         string                             _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
+        Delegate<EditInteraction()>        _readInteraction;    ///< 생성자의 @p readInteraction
         string                             _localizationToolStatus;
         LocalizationTool                   _runningTool;
         const DocumentEditRecorder*        _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
