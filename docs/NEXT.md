@@ -4,7 +4,7 @@
 
 ## 0. 인계(다음 세션은 여기부터)
 
-- 다음 차례: ① 통합 검증 · push(0.1) → ② 결함 수정(0.2) → ③ 단일화(0.3) → ④ 리플레이(0.5) → ⑤ 컨테이너 최적화(0.6) → ⑥ Linux 검증(`linux-verify`) → ⑦ 에셋 GUID 데이터 이전(8 절).
+- 다음 차례: ① 통합 검증 · push(0.1) → ② 결함 수정(0.2) → ③ 단일화(0.3) → ④ 리플레이(0.5) → ⑤ 컨테이너 최적화(0.6) → ⑥ Linux 검증(`linux-verify`) → ⑦ RHI · 네트워크 구현(0.7).
 
 ### 0.1 통합 중
 
@@ -25,7 +25,9 @@
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
 - **모듈 관리(통합 확인):** configure 의 `[Module] N of M modules active` · `Bin/Modules` 목록 · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`. 서버 Dev 기동(개발 콘솔 · `-gv_serverStartPaused`), 게임 모듈 핫 리로드 뒤 상태 복원 로그(`SceneObjectStateRestored`).
-- **Engine:** 에셋 캐시 남은 몫: 텍스처 · 머티리얼(참조 횟수 수명), 프리팹 · UI 글(강한 참조 표). "Registry" 세 뜻. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로. 성능이 걱정인 U5 · U7 · U4 · U8 · V1 · A1 · S1 은 기준(잡음 2 배, 캐시 +5 %)을 넘을 때만 정책 칸을 남긴다.
+- **Engine:** 에셋 캐시 남은 몫: 텍스처 · 머티리얼(참조 횟수 수명), 프리팹 · UI 글(강한 참조 표). "Registry" 세 뜻. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로. 에셋 캐시를 합친 뒤 적중 경로 ns(`SharedAssetTable::request`, 스레드 1 · 8)가 5 % 넘게 느려지면 그 정책 칸만 따로 두고 숫자를 주석에 적는다.
+- **Renderer 패스 표:** `RenderPassKindInfo` 표 행에 뷰 켜짐 규칙 칸을 더해 `FrameViewResourcesInternal::isPassEnabledInView` 의 switch(`default: return true`)를 표 읽기로 바꾸고, 빈 칸은 `static_assert` 로 막는다. 실행 입구 `FrameRecorder::executePass` · `FramePassRecorder::executePass` 의 switch 도 표의 실행 칸으로 옮긴다. 합친 뒤 프레임당 판정 호출 수 × 호출 ns 가 프레임 시간의 0.05 % 를 넘는지 잰다.
+- **Renderer GPU 구간 풀:** `GPUMeshVertexPool` · `GPUMeshMorphPool` · `GPUVertexAnimationPool` 이 각자 짠 집합 비교 · `SpanAllocator` · 펜스 지연 반납 · 1.5 배 다시 꾸리기를 `GPUSpanPool` 하나로 모으고, 구간 종류 · 올리기 함수는 정책 인자로 받는다. 같은 입력열(메시 0 → 2000, 셀 교체, 가득 참)에서 올린 바이트 · repack 횟수가 같고 `update` μs 가 잡음 2 배 이내인지 본다.
 - **GameFramework:** 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 통합에서 본다.
 - **Editor:** 남은 편집 기록 입구 `EditorDocumentState::record`(편집 전 스냅숏, 모델 9 곳)와 `ProjectSettingsDocument::notifyEdited( label, interaction )` 를 `DocumentEditRecorder` 의 `edit` · `notifyEdited` 로 옮긴다. 스냅숏 정책은 `edit` 이 mutate 앞에서 전 값을 잡고 바뀐 때만 올리며, 알림만 받는 길은 끄는 구간의 시작과 끝에만 직렬화한다(`DocumentEditSpan` 과 같은 꼴). 옮기기 전에 ProjectSettings 큰 페이지 · BodyData 의 편집 한 번 직렬화 시간을 잰다. 그래프 편집기 틀(복사 · 붙여넣기 4 벌), 시간축 5, 컴포넌트 인스펙터 4, 카탈로그 패널 둘, `[panelViewExempt]` 의 Common/Widgets 미분리 파일.
 - **테스트 · 자동화:** 에디터 자체 테스트 케이스는 `Panels/<X>/Tests/` · `Common/GUI/Tests/` 로, `EditorSelfTestMarks` · `EditorSelfTestInput` 은 자동화 낱말로(126 파일), 자동화 훅 5 곳 → `Editor/Automation/`, 에디터를 모르는 셋은 DevTools 로. `Engine/Automation` 에 남은 2 파일(`AutomationResult.h` · `IAutomationRuntime.h`)과 `Engine/Config/GameAutoplay.*` 는 배포가 쓰는지 보고 DevTools · EngineDev 로 옮기거나 쓰는 근거를 적는다. 테스트를 맨 위 `Test/` 로 옮긴다(규칙 FolderLayout.md "테스트"): 판정 셋 · 모듈 글롭 짝 · `move-source --pairs-file` 은 준비됐다. 남은 것: (1) 이동 한 번 — 모든 `Source/**/Tests` → `Test/Unit/<경로>`, `Source/Core/TestFramework` → `Test/Framework`, `IntegrationTests` → `Test/Integration`(435 쌍, 1567 파일, include 글 74). (2) 옛 판 지우기 — `SW_DEV_ONLY_SOURCE_PATTERNS` 의 `/Tests/`, 판정 셋의 `Tests/` 갈래, `IntegrationTests` 뿌리, Core 의 TestFramework 빼기 줄, 개발 등록 매크로 오류 글의 `Tests/`. (3) 생성기 · 린트의 `Tests` 판정(`layer_table` · `module_layer_guards` 의 층 목록, `folder_layout` · `naming_words` · `skip_parts` · `cook_code_digest`)과 경로 키 기준선 · `EditorLayers.toml` 예외 줄을 `is_test_path` 와 새 경로로. (4) 배포 헤더가 테스트 헤더를 include 하는 곳(`ThreadTestAccess` 등)을 끊는다 — 배포는 `Test/` include 경로가 없다. `Mods/`(견본 모드)는 테스트 폴더 밖 콘텐츠 자리로. 경로 문자열에 기대는 곳(ModSession · 스킬 · 훅 · `TEST_RESULT=` · `SCENARIO_RESULT=`)을 함께 옮기고, 배포 이음매 다섯은 shipping-check 로 확인.
@@ -48,6 +50,15 @@
 - 벤치: 프리셋 `Ninja-Release-NoChecks` 로 `bench` 케이스를 5 번 중앙값으로 재어 `Ninja-Release-STL` 과 견준다(프리셋은 있다).
 - 후보(잡음보다 빨라진 것만 남긴다): 정수 · 포인터 · 열거형 키 `DefaultHash` 를 곱셈 한 번으로(해시 값이 저장 · 네트워크로 나가지 않는지 확인), `hashed_string` 읽기 인라인 · 리터럴 해시 컴파일 때, vector 의 `Memory::copy` · `move` 를 헤더 안 memcpy · memmove 로, small_vector 인라인 버퍼 통째 복사 · `_isUsed` 중복 · 기본 N=32 를 필수 인자로 · size · capacity 4 바이트, StringBuilder `ensureCapacity` 빠른 길 인라인, 해시 표 삽입 · 지우기 · `clear` 의 중복 일, `formatstring` 접두 바이트 루프.
 
+### 0.7 RHI · 네트워크(상용 엔진이 기본으로 갖춘 것, 한 줄이 작업자 하나)
+
+- **Vulkan 동적 오프셋:** 슬롯 세트(`VulkanRHIDevice::_slotSetLayout`)의 b 범위(b0..b2, `shaderslot::kConstantBufferSlotCount` 3)를 `VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC` 으로 바꾸고 `createSlotPool` 의 풀 크기도 같은 종류로 잡는다. `VulkanRHICommandContext::resolveSlot` 은 상수 칸을 (버퍼, 구간 크기)로만 견주고 오프셋(링 칸 · 페이지 구간)은 동적 오프셋 배열에 둔다. `flushBindings` 는 오프셋만 바뀐 드로우에서 세트를 새로 받지 않고 같은 세트를 `vkCmdBindDescriptorSets` 의 `pDynamicOffsets` 로 다시 건다. 장치 고르기는 `maxDescriptorSetUniformBuffersDynamic` 이 3 이상인지 본다(Vulkan 1.0 코어, 명세 최솟값 8). 확인: 같은 시나리오에서 `RT.Bind.descriptorSetFlushes` 가 줄고 골든은 그대로다.
+- **DX12 복사 큐:** `D3D12RHIDevice` 에 COPY 큐 · 펜스를 더하고 `beginTransferJob` 이 리스트 종류(DIRECT · COPY)를 받게 한다. `submitTextureUploadNative` 는 추적 상태가 COMMON 인 텍스처(스트리밍 밉 승격 `Texture2D::beginUploadMips` 가 새로 만든 것)만 COPY 리스트로 내고, 영역 업로드 · 되읽기는 지금처럼 DIRECT 다. 큐가 둘이면 끝나는 순서가 시리얼 순서와 갈리므로 `_transferFenceQueue` 워터마크를 큐마다 두고 작은 쪽을 쓴다. 능력 `RHICapabilities::_bCopyQueue`, 감시 값 `RHI.CopyQueueSubmits`. 확인: 두 큐 워터마크 단위 테스트, 텍스처 스트리밍 시나리오 골든 그대로.
+- **Vulkan 복사 큐:** `VulkanRHIDevice` 장치 생성이 전송 전용 큐 패밀리(TRANSFER 만, GRAPHICS · COMPUTE 없음)를 찾으면 `_transferCommandPool` 을 그 패밀리로 만들고 DX12 줄과 같은 범위의 업로드를 그 큐에 낸다. 소유권은 전송 쪽 release 배리어와, 티켓이 끝난 뒤 첫 사용 앞 그래픽스 쪽 acquire 배리어(업로드 배치 `takeUploadBatch`)로 넘긴다. 그런 패밀리가 없는 장치(Android 대부분)는 `_bCopyQueue` 거짓이고 지금 길 그대로다.
+- **기믹 복제 코덱:** `GimmickSnapshotCodec::encode` 가 `NetSnapshot` 에 직접 넣지 않고 `ReplicationServer::setEntity` 로 조각 엔티티를 내게 하고, `decode` 는 `ReplicationClient::getLatest` 의 스냅숏에서 묶음을 모은다. 단위 테스트: 문 회로가 있는 서버 씬에서 상태를 바꾸면 스냅숏 하나 뒤 클라이언트의 `GimmickStateSnapshot::computeHash` 가 서버와 같다.
+- **기믹 복제 연결:** 서버 틱(`HubPawnReplicationComponent` · `ShooterNetPawnComponent` 의 `endTick` 앞)이 `GimmickStateSnapshot::collect` 결과를 코덱으로 싣고, 클라이언트는 새 스냅숏을 받으면 `GimmickStateSnapshot::apply` 한다(언리얼이 레벨의 문 · 엘리베이터 액터를 복제하는 자리). 엔티티 id 범위는 두 게임의 다른 엔티티와 겹치지 않게 정한다. 기믹이 없는 씬은 실리는 엔티티가 없다.
+- **서버 링크 지연:** `CacheEndpoint` 가 `createPlatformTransport` 로 만들어 `RESPCacheStore::initialize` 에 넘기는 전송을, 개발 설정(Config/Dev)의 지연 값이 0 보다 크면 `DelayedStreamTransport` 로 감싼다. 서버 버스(`CacheServerBus`)가 그 위로 가므로 다중 서버 왕복에 지연이 걸린다(UDP 의 `NetEmulationTransport`, 언리얼 PktLag 자리). 배포 구성에는 컴파일하지 않는다. 확인: RESP 테스트에 지연 판 하나(왕복이 지연 × 2 이상, 조건 대기).
+
 ### 이름 바로잡기에서 남긴 몫
 
 - 에디터 Job 파일 · Commands 값 형식 옮기기(층 껍데기에 걸린다).
@@ -62,8 +73,7 @@
 ## 1. 다음 순서
 
 1. 2 절 통합 실행 → 3 절 Linux.
-2. 8 절 데이터 이전.
-3. 10 절 이름 · 폴더 바로잡기(물결 차례), 5 · 6 절 줄을 갈래로 나눠 병렬로.
+2. 10 절 이름 · 폴더 바로잡기(물결 차례), 0.7 줄을 갈래로 나눠 병렬로.
 
 ## 2. 통합 빌드에서 볼 것
 
@@ -89,27 +99,6 @@
 - **Fileserve 실기기:** `adb reverse` + `-fileserve` 기동.
 - **실장치:** Vulkan AMD 브레드크럼 · 128 타임스탬프 슬롯.
 
-## 5. 성능 구조(상용 엔진과 견줘 아직 정하지 않은 것)
-
-- **RHI 큰 것:** RHI 스레드, 복사 큐, SM6.6 동적 자원, Vulkan 동적 오프셋 · 푸시 디스크립터, RT · 메시 셰이더. 기능을 쓸 게임 요구가 생길 때.
-
-## 6. 설계 할 일
-
-### 에디터 · 도구
-
-- 에디터 체인 단계의 뷰 누수를 막는다(다시 보일 때).
-- 공유 DDC(D3) · T3 샤드 균형: 머신 · 외부 CI 가 정해진 뒤.
-
-### 게임플레이
-
-- MMO 키트 부하 목표 · 운영 비용(측정).
-- 허브 미니게임의 네트워크 판이 기믹(문 · 엘리베이터)을 쓰면 서버 스냅샷에 `GimmickSnapshotCodec` 의 엔티티 덧붙이기, 클라이언트에 그 스냅샷 적용을 건다.
-- 온라인 다중 서버 왕복 측정 시나리오가 서면 서버 사이 스트림을 `DelayedStreamTransport` 로 감싼다(온라인 저장 형식 작업 뒤).
-
-## 8. 에셋 정체성(GUID)
-
-- **3 단계 원본 저장소 떼기:** 데이터 이전(코드 `store:<SHA-256>` · `AssetSourceLocator` 위에서). 원본 2 GB 또는 LFS 비용이 문제일 때.
-
 ## 9. 감사 열린 항목
 
 줄 앞은 감사 ID 와 옛 번호 `[n]`(주석이 가리킨다, 다시 매기지 않는다).
@@ -124,7 +113,7 @@
 
 ## 11. 리소스
 
-- Sprite Fusion 타일셋(CC0, `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`), 1Bit Platformer 는 Kenney 원본, VFX 25 종(MIT, 시트로 굽기), PixelFX Piper 는 조건 확인 뒤.
+- Sprite Fusion 타일셋(CC0, `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`), 1Bit Platformer 는 Kenney 원본, VFX 25 종(MIT, 시트로 굽기).
 - 플레이스홀더 · 원시 도형 자리를 `-gv_screenshot` 으로 모아 CC0 팩으로(판정: 0).
 - 사격장 소총 자세: CC0 poly.pizza "SWAT"(`https://static.poly.pizza/713f6535-f4f3-4367-a4c6-ced126ae0936.glb`)를 `models_raw/quaternius` 에, UBC 리타깃 상체 층.
 
@@ -132,6 +121,6 @@
 
 에셋 손으로 받기(받으면 `/AssetLibrary/<출처>/<묶음>/` 에 두고 INDEX.md 에 줄을 더한다): KayKit itch 전용(Character Animations 등), 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle.
 
-영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신, 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소, 외부 CI 러너.
+영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신(받으면 D3 공유 DDC), 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소(받으면 원본을 `store:<SHA-256>` 로 옮긴다 — `AssetSourceLocator` 는 준비됐다), 외부 CI 러너(받으면 여러 머신 샤드 시간 균형 T3), 온라인 서버 호스팅(받으면 MMO 키트 운영 비용을 셈한다).
 
 판단을 받을 것: 훅 규칙 둘(하위 작업자의 메인 폴더 쓰기 금지, `py -3 -` 금지), Tony McMapface LUT. 네이버 액세스 토큰 로그인은 실제 서비스 테스트 때 공식 문서로 토큰 검증을 확인한 뒤 설정 거절(c655eb8efd)을 푼다.
