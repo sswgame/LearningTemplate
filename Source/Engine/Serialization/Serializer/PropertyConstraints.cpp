@@ -22,35 +22,45 @@ namespace sw
     {
         struct PropertyConstraintsInternal
         {
+            using RangeComponents = float64[PropertyInfo::kMaxRangeComponentCount];
+
             /**
-             * @brief 숫자 칸 하나를 float64 로 읽습니다. 숫자 타입이 아니면 false 입니다(범위 검사가 보지 않는 칸).
-             * @details 숫자 판정은 칸의 수 읽기(`PropertyInfo::readNumber`) 하나가 한다. 성분이 하나인 압축 타입(half · unorm · snorm)도 범위를 보고,
-             *          시간 길이는 칸 단위로 센 수라 Min · Max 와 같은 단위로 견준다.
+             * @brief 성분마다 @p range 밖이면 "경로 = 값 is outside [아래, 위]" 한 줄을 더합니다. 성분이 여럿이면 경로에 `.x` · `.y` … 를 붙인다.
+             * @details 성분은 칸의 범위 읽기(`PropertyInfo::readRangeComponents`) 하나가 정한다. 수 · 시각(틱 수) · 벡터 성분이고, 시간 길이는 칸 단위로 센 수다.
+             *          읽지 못하는 형식에 Min · Max 를 적은 칸은 등록이 멈추므로(`PropertyInfo::isDeclaredRangeReadable`) 여기까지 오지 않는다.
              */
-            [[nodiscard]] static bool readRangeNumber( const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, float64& outValue )
+            static void appendRangeError( const string& path, const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value,
+                                          const PropertyAllowedRange& range, vector<string>& outListError )
             {
-                return prop.readNumber( builtinIndex, value.get(), outValue ); // kNone 이면 false
+                static constexpr const utf8* kArrComponentName[PropertyInfo::kMaxRangeComponentCount] = { "x", "y", "z", "w" };
+                RangeComponents              arrComponent{};
+                const uint8                  count = prop.readRangeComponents( builtinIndex, value.get(), arrComponent );
+                for ( uint8 index = 0; index < count; ++index )
+                {
+                    if ( range.contains( arrComponent[index] ) )
+                        continue;
+                    const string                             lower = range._bHasMin ? to_string( range._min ) : string( "-" );
+                    const string                             upper = range._bHasMax ? to_string( range._max ) : string( "-" );
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    if ( count == 1 )
+                        textBuilder.appendFormat( "%# = %# is outside [%#, %#]", path, arrComponent[index], lower, upper );
+                    else
+                        textBuilder.appendFormat( "%#.%# = %# is outside [%#, %#]", path, kArrComponentName[index], arrComponent[index], lower, upper );
+                    outListError.push_back( string( textBuilder.view() ) );
+                }
             }
 
-            /** @brief @p value 가 @p range 밖이면 "경로 = 값 is outside [아래, 위]" 한 줄을 더합니다. */
-            static void appendRangeError( const string& path, const float64 value, const PropertyAllowedRange& range, vector<string>& outListError )
+            /** @brief @p value 의 성분이 모두 @p range 안인지입니다. 범위로 읽지 않는 형식이면 true 입니다. */
+            static bool isValueWithinRange( const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range )
             {
-                if ( range.contains( value ) )
-                    return;
-                const string                             lower = range._bHasMin ? to_string( range._min ) : string( "-" );
-                const string                             upper = range._bHasMax ? to_string( range._max ) : string( "-" );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# = %# is outside [%#, %#]", path, value, lower, upper );
-                outListError.push_back( string( textBuilder.view() ) );
-            }
-
-            /** @brief @p value(@p builtinIndex 의 숫자)가 @p range 안인지입니다. 숫자가 아니면 범위가 없으므로 true 입니다. */
-            static bool isNumberWithinRange( const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range )
-            {
-                float64 number = 0.0;
-                if ( readRangeNumber( prop, builtinIndex, value, number ) == false )
-                    return true;
-                return range.contains( number );
+                RangeComponents arrComponent{};
+                const uint8     count = prop.readRangeComponents( builtinIndex, value.get(), arrComponent );
+                for ( uint8 index = 0; index < count; ++index )
+                {
+                    if ( range.contains( arrComponent[index] ) == false )
+                        return false;
+                }
+                return true;
             }
 
             /**
@@ -88,17 +98,17 @@ namespace sw
                             // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
                             const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
                             const bool        bWithin       = pElement != nullptr ? isEveryValueWithinRange( *pElement, ObjectAddress{ pElementValue } )
-                                                                                  : isNumberWithinRange( prop, elementBuiltin, ValueAddress{ pElementValue }, range );
+                                                                                  : isValueWithinRange( prop, elementBuiltin, ValueAddress{ pElementValue }, range );
                             if ( bWithin == false )
                                 return false;
                         }
                         continue;
                     }
-                    // 숫자 칸은 범위를 선언했을 때만 본다. 숫자가 아닌 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
-                    float64 value = 0.0;
-                    if ( readRangeNumber( prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, value ) )
+                    // 범위로 읽는 칸은 범위를 선언했을 때만 본다. 그 밖의 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
+                    const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex;
+                    if ( prop.getRangeComponentCount( builtinIndex ) != 0 )
                     {
-                        if ( prop._metadata->hasAllowedRange() && prop._metadata->computeAllowedRange( pInstance ).contains( value ) == false )
+                        if ( prop._metadata->hasAllowedRange() && isValueWithinRange( prop, builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ) ) == false )
                             return false;
                         continue;
                     }
@@ -217,12 +227,11 @@ namespace sw
                 elementPathBuilder.appendFormat( "%#[%#]", path, elementIndex );
                 const string      elementPath{ elementPathBuilder.view() };
                 const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
-                float64           value         = 0.0;
                 // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
                 if ( pElement != nullptr )
                     collectRangeErrors( *pElement, ObjectAddress{ pElementValue }, elementPath, outListError, pListRestored );
-                else if ( Internal::readRangeNumber( prop, elementBuiltin, ValueAddress{ pElementValue }, value ) )
-                    Internal::appendRangeError( elementPath, value, range, outListError );
+                else
+                    Internal::appendRangeError( elementPath, prop, elementBuiltin, ValueAddress{ pElementValue }, range, outListError );
             }
             return;
         }
@@ -232,9 +241,9 @@ namespace sw
             collectRangeErrors( *pNested, ObjectAddress{ pValue }, path, outListError, pListRestored );
             return;
         }
-        float64 value = 0.0;
-        if ( prop._metadata->hasAllowedRange() && Internal::readRangeNumber( prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, value ) )
-            Internal::appendRangeError( path, value, prop._metadata->computeAllowedRange( pInstance ), outListError );
+        if ( prop._metadata->hasAllowedRange() )
+            Internal::appendRangeError( path, prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ),
+                                        outListError );
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
