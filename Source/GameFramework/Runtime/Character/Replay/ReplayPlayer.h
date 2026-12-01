@@ -72,6 +72,11 @@ namespace sw
          */
         Duration findTimeAtTick( uint32 tick ) const;
         /**
+         * @brief 기록 끝에서 기록 시간 @p length 만큼 앞의 틱입니다. 로컬 킬캠이 같은 기록의 마지막 N 초를 다시 틀 때 탐색 목표로 쓴다.
+         * @details 길이가 기록보다 길면 첫 틱, 0 이하면 끝 틱입니다. 틱 경계에 걸치면 그 시간을 덮는 틱(`findTickAtTime`)이라 구간이 @p length 보다 조금 길 수 있다.
+         */
+        uint32 findTickBeforeEnd( Duration length ) const;
+        /**
          * @brief 기록을 시작한 뒤 기록 시간 @p elapsed(틱마다의 기록 dt 합)에 돌고 있던 틱입니다. 0 이하면 첫 틱, 기록 길이를 넘으면 끝 틱입니다.
          * @details `replay.seek <초>` 가 초를 틱으로 바꾼다. 기록 dt 가 틱마다 달라 고정 dt 로 나누면 다른 틱에 선다.
          */

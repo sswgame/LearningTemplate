@@ -266,6 +266,13 @@ namespace sw
         return elapsed;
     }
 
+    uint32 ReplayPlayer::findTickBeforeEnd( Duration length ) const
+    {
+        if ( length <= Duration::zero() )
+            return _endTick;
+        return findTickAtTime( findTimeAtTick( _endTick ) - length );
+    }
+
     uint32 ReplayPlayer::findTickAtTime( Duration elapsed ) const
     {
         Duration tickEnd = Duration::zero();
