@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/PropertyNameSource.h"
@@ -24,6 +25,42 @@ namespace sw
 
             /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. */
             static bool hasNameSourceCheck( const PropertyInfo& prop ) { return kValidateNameSource != nullptr && prop._metadata->_nameSource.empty() == false; }
+
+            /** @brief @p type 의 사슬(기반 포함)에 올라온 데이터 검증 함수(`DataValidator`)가 하나라도 있으면 true 입니다. */
+            static bool hasRegisteredValidator( const TypeInfo& type )
+            {
+                for ( const DataValidator* pValidator : DataValidator::getEntries().getItems() )
+                {
+                    const TypeInfo* pTarget = pValidator->_pFindType();
+                    if ( pTarget != nullptr && type.isDerivedFrom( pTarget ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief 사슬의 한 단계 @p levelType 에 올라온 데이터 검증 함수를 부릅니다. 적은 프로퍼티가 그 형식에 없으면 등록 결함이라 오류로 적는다. */
+            static void runRegisteredValidators( const TypeInfo& levelType, const void* pInstance, ValidationContext& context )
+            {
+                for ( const DataValidator* pValidator : DataValidator::getEntries().getItems() )
+                {
+                    if ( pValidator->_pFindType() != &levelType )
+                        continue;
+                    hashed_string propertyName;
+                    if ( pValidator->_pPropertyName != nullptr )
+                    {
+                        propertyName = hashed_string{ pValidator->_pPropertyName };
+                        if ( levelType.findPropertyInHierarchy( propertyName ) == nullptr )
+                        {
+                            context.setScope( levelType._fullyQualifiedName, hashed_string{} );
+                            context.addError( "Reflection.DataValidatorUnknownProperty", "Data validator '%#' names property '%#', which %# does not have", pValidator->_pName,
+                                              pValidator->_pPropertyName, levelType._fullyQualifiedName.c_str() );
+                            continue;
+                        }
+                    }
+                    context.setScope( levelType._fullyQualifiedName, propertyName );
+                    pValidator->_pValidate( pInstance, context );
+                }
+            }
 
             /** @brief 값으로 든 반사 구조체의 타입입니다(내장 타입 · 열거형은 아니다). 없으면 nullptr 입니다. */
             static const TypeInfo* findNestedType( const hashed_string& typeName, const TypeResolver& resolver )
@@ -133,6 +170,8 @@ namespace sw
                         levelType._pReadValidate( pInstance, context );
                     if ( bReadOnly == false && levelType._pValidate != nullptr )
                         levelType._pValidate( pInstance, context );
+                    if ( bReadOnly == false )
+                        runRegisteredValidators( levelType, pInstance, context );
                 }
                 context.setScope( hashed_string{}, hashed_string{} );
                 return static_cast<uint32>( context.getIssues().size() - issueCountBefore );
@@ -266,8 +305,12 @@ namespace sw
 
     bool ReflectionValidation::hasValidator( const TypeInfo& type )
     {
-        return type.hasValidator();
+        // 올라온 검증 함수는 형식 등록 뒤(개발 모듈 적재)에 붙으므로 판정 비트에 넣지 않고 지금 본다.
+        // shortcut: 사슬만 본다 — 값으로 든 구조체에만 올라온 검증 함수는 바깥 형식에 다른 검증이 있을 때만 돈다. 그런 등록이 생기면 판정 비트를 등록 세대로 다시 구한다.
+        return type.hasValidator() || ReflectionValidationInternal::hasRegisteredValidator( type );
     }
+
+    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion, true )
 
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
