@@ -16,6 +16,7 @@
 namespace sw
 {
     class AssetPaths;
+    class CommandLine;
     class TaskArgs;
     class TaskSubsystem;
 } // namespace sw
@@ -43,6 +44,7 @@ namespace sw::editor
         vector<EditorAssetImportItem>     _listItem;
         const AssetPaths*                 _pAssetPaths{ nullptr };  ///< 임포터에 넘길 경로 상태(엔진 수명 — 잡보다 오래 산다). 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskSubsystem*                    _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
+        const CommandLine*                _pCommandLine{ nullptr }; ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명 — `AssetSourceBatch::_pCommandLine` 로 넘긴다)
         shared_ptr<AssetImportInputIndex> _pInputIndex;             ///< 입력 → 원본 역참조. 잡이 하나씩만 돌아 워커만 읽고 쓴다(잡이 먼저 사라져도 워커가 쥔다)
     };
 } // namespace sw::editor
@@ -87,8 +89,9 @@ namespace sw::editor
         /**
          * @brief 워커에 임포트를 요청합니다. @p assetPaths 는 임포터마다 넘긴다(에디터 스레드가 찾는다). 앞 잡이 아직 돌면 아무것도 하지 않고 false 입니다.
          * @param pTaskManager 원본을 나눠 돌 작업 시스템(선택 — 없으면 차례로 돈다). 워커는 에디터 서비스 범위를 읽지 않아 요청한 스레드가 넘긴다.
+         * @param commandLine 원본 `.meta` 를 쓸지 정하는 명령줄(`AssetImportSummary::writePendingMeta`). 같은 까닭으로 요청한 스레드가 넘긴다.
          */
-        [[nodiscard]] bool request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager );
+        [[nodiscard]] bool request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager, const CommandLine& commandLine );
 
         /**
          * @brief @p listItem 을 임포터마다 한 묶음으로 나눕니다(값은 입력 목록의 번호, 묶음 순서는 임포터가 처음 나온 순서, 묶음 안은 입력 순서). 묶음은 차례로 돌고 묶음 안의 병렬은 임포터가 합니다.

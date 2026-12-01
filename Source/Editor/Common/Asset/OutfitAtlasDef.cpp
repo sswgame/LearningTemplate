@@ -3,6 +3,7 @@
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -498,7 +499,8 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                const AssetImportSummary summary = AssetImportDigestUtil::importSources( assetPaths.getRootFolderPath(), importer, listArgument, nullptr, *derivedDataCache );
+                AssetImportSummary summary = AssetImportDigestUtil::importSources( assetPaths.getRootFolderPath(), importer, listArgument, nullptr, *derivedDataCache );
+                summary.writePendingMeta( editor::getSubsystem<CommandLine>() );
                 for ( const string& problem : summary._listProblem )
                 {
                     SW_LOG_ERROR_ID( "OutfitAtlasBaker.ImportProblem", "%#", problem.c_str() );

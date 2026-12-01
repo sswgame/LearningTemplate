@@ -109,13 +109,7 @@ namespace sw::editor
                     return AssetImportEntryInternal::kFailed;
                 }
 
-                // 원본 `.meta` 는 커밋하는 파일이라 자동 실행(테스트 · 고정 단계 `Import.assets`)은 쓰지 않는다. 모자란 표는 `--check-*`(ToolCheck.imports)가 알린다.
-                if ( editor::getSubsystem<CommandLine>().isAutomatedRun() == false )
-                    summary.writePendingMeta();
-                else if ( summary._listPendingMeta.empty() == false )
-                    SW_LOG_INFO_ID( "AssetImportEntry.MetaTableNotWritten", "%# source .meta output table(s) left unwritten (automated run) - run App --import-* without -unattended and commit them",
-                                    static_cast<uint32>( summary._listPendingMeta.size() ) );
-
+                summary.writePendingMeta( editor::getSubsystem<CommandLine>() );
                 for ( const string& problem : summary._listProblem )
                 {
                     SW_LOG_ERROR_ID( "AssetImportEntry.ImportProblem", "%#", problem.c_str() );

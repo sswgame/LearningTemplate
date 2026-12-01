@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/map.h"
 #include "Core/Container/unordered_map.h"
@@ -1091,9 +1092,7 @@ namespace sw::editor
     AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
                                                              TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {
-        AssetImportSummary summary = AssetImportDigestInternal::importFolders( contentRoot, importer, WriteMode::Apply, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
-        summary.writePendingMeta();
-        return summary;
+        return AssetImportDigestInternal::importFolders( contentRoot, importer, WriteMode::Apply, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
     }
 
     void AssetImportSummary::append( AssetImportSummary&& other )
@@ -1104,8 +1103,15 @@ namespace sw::editor
         _listPendingMeta.insert( _listPendingMeta.end(), std::make_move_iterator( other._listPendingMeta.begin() ), std::make_move_iterator( other._listPendingMeta.end() ) );
     }
 
-    void AssetImportSummary::writePendingMeta()
+    void AssetImportSummary::writePendingMeta( const CommandLine& commandLine )
     {
+        // 원본 `.meta` 는 커밋하는 파일이라 자동 실행(테스트 · 고정 단계 `Import.assets` · 시나리오)은 쓰지 않는다. 모자란 표는 `--check-*`(ToolCheck.imports)가 알린다.
+        if ( commandLine.isAutomatedRun() && _listPendingMeta.empty() == false )
+        {
+            SW_LOG_INFO_ID( "AssetImportDigest.MetaTableNotWritten", "%# source .meta output table(s) left unwritten (automated run) - run App --import-* without -unattended and commit them",
+                            static_cast<uint32>( _listPendingMeta.size() ) );
+            _listPendingMeta.clear();
+        }
         for ( const AssetMetaPendingWrite& pending : _listPendingMeta )
         {
             const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( pending._metaPath, pending._readText, pending._text );
@@ -1156,7 +1162,8 @@ namespace sw::editor
                 if ( Internal::splitRawPath( root.join( sourcePath ).str(), importer.getRawFolderName(), rawFolder, relativePath ) )
                     (void)VectorUtil::addUnique( batch._listDigestPath, FileUtil::toDiskPath( rawFolder ).join( importer.getDigestFileName() ) );
             }
-            const AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
+            AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
+            summary.writePendingMeta( *batch._pCommandLine );
             for ( const string& problem : summary._listProblem )
             {
                 SW_LOG_ERROR_ID( "AssetImportDigest.ChangedSourceNotImported", "Import failed: %#", problem.c_str() );

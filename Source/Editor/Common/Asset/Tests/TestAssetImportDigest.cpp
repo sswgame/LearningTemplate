@@ -1,6 +1,7 @@
 // AssetImportDigestUtil — 원본이 사라진 스탬프 줄의 결과(파일 · 옆 폴더)를 지우는지, 어긋난 원본을 DDC 에서 받는지. 가짜 임포터가 원본 하나를 결과 파일과 옆 폴더 하나로 쓴다.
 #include "pch.h"
 
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -627,11 +628,23 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
 }
 
 /**
- * @brief [AssetImportDigestTest] 전체 임포트(Apply)는 원본 `.meta` 를 그대로 두고 산출물 표를 대기 줄로 돌려준다. 대기 줄을 쓰면 표가 찬다
- * @details 자동 실행(`-unattended`)은 대기 줄을 버리고(커밋하는 파일을 테스트가 더럽히지 않는다) 대조(CheckOnly)가 모자란 표를 알린다. 사람이 돌린 임포트는 `writePendingMeta` 로 쓴다(`AssetImportEntry`).
+ * @brief [AssetImportDigestTest] 임포트(Apply · 범위 임포트)는 원본 `.meta` 를 그대로 두고 산출물 표를 대기 줄로 돌려준다. 자동 실행은 대기 줄을 버리고, 사람이 돌린 실행은 표를 채운다
+ * @details 쓸지는 `writePendingMeta` 의 명령줄 판정 하나가 정한다. 자동 실행(`-unattended`)이 남긴 모자란 표는 대조(CheckOnly)가 알린다.
  */
 SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
 {
+    CommandLine human;
+    human.initialize();
+    CommandLine automated;
+    automated.initialize();
+    utf8* argv[] = {
+        const_cast<utf8*>( "TestApp.exe" ),
+        const_cast<utf8*>( "-unattended" ),
+    };
+    automated.parse( 2, argv, test::makeScratchPath( "ImportOutputTableBase" ) );
+    SW_REQUIRE_TRUE( automated.isAutomatedRun() );
+    SW_REQUIRE_FALSE( human.isAutomatedRun() );
+
     const DerivedDataCache cache      = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
@@ -647,12 +660,23 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     AssetImportSummary summary = AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache );
     SW_REQUIRE_TRUE( summary.isClean() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listPendingMeta.size() );
+    summary.writePendingMeta( automated );
+    SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
     string metaText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
-    SW_EXPECT_TRUE( metaText == metaBefore ); // 자동 실행의 자리 — 대기 줄을 쓰지 않으면 바이트 그대로다
+    SW_EXPECT_TRUE( metaText == metaBefore );
     SW_EXPECT_FALSE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
-    summary.writePendingMeta(); // 사람이 돌린 임포트의 자리
+    // 범위 임포트(핫 리로드 · 콘솔 명령의 길)도 같은 대기 줄을 지난다
+    const vector<string> listScope{ "pack/textures_raw/a.png" };
+    summary = AssetImportDigestUtil::importSources( root, importer, listScope, nullptr, cache );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listPendingMeta.size() );
+    summary.writePendingMeta( automated );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
+    SW_EXPECT_TRUE( metaText == metaBefore );
+
+    summary = AssetImportDigestUtil::importSources( root, importer, listScope, nullptr, cache );
+    summary.writePendingMeta( human );
     SW_EXPECT_TRUE( summary.isClean() );
     SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
