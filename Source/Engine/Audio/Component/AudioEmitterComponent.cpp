@@ -6,6 +6,7 @@
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Presentation/ISoundPlayer.h"
 
 namespace sw
 {
@@ -42,7 +43,7 @@ namespace sw
     void AudioEmitterComponent::onEndPlay()
     {
         if ( _bStopOnEndPlay )
-            stopAll( -1.0f );
+            stopAll( ISoundPlayer::kEventFade );
         SceneComponent::onEndPlay();
     }
 
@@ -52,7 +53,7 @@ namespace sw
         if ( hasBegunPlay() == false || isPendingDestroy() )
             return;
         if ( isActive() == false )
-            stopAll( 0.0f );
+            stopAll( Duration::zero() );
         else if ( _bPlayOnBeginPlay && _event.empty() == false )
             (void)post( _event );
     }
@@ -81,7 +82,7 @@ namespace sw
         return pEngine->postEvent( eventName, getEmitterID() );
     }
 
-    void AudioEmitterComponent::stopAll( float32 fadeSeconds )
+    void AudioEmitterComponent::stopAll( Duration fadeSeconds )
     {
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine != nullptr )

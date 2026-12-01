@@ -63,10 +63,10 @@ namespace sw
         SoundPlayingID     postEvent( const PostEventDesc& desc ) override;
         void               setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) override;
         void               setParameter( const hashed_string& name, float32 value ) override;
-        void               stop( SoundPlayingID playingID, float32 fadeSeconds ) override;
+        void               stop( SoundPlayingID playingID, Duration fadeSeconds ) override;
         SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
         void               updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
-        void               releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds ) override;
+        void               releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
 
     private:
         /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
@@ -335,7 +335,7 @@ namespace sw
         float64                        _reopenSecondsLeft;     /**< 장치를 다시 열어 볼 때까지 남은 시간(초)입니다(`retryOpenOutput`). */
         ExponentialBackoff             _reopenBackoff;         /**< 장치 다시 열기의 간격입니다 — 성공하면 처음부터. `initialize` 가 설정의 첫 간격으로 만든다. */
         Duration                       _reopenMaxDelay;        /**< 장치 다시 열기 간격의 상한입니다(`EngineConfig::_audio._reopenMaxDelayMs`). */
-        float32                        _musicCrossfadeSeconds; /**< 곡을 바꿀 때의 크로스페이드 길이(초)입니다(`EngineConfig::_audio._musicCrossfadeSeconds`). */
+        Duration                       _musicCrossfadeSeconds; /**< 곡을 바꿀 때의 크로스페이드 길이입니다(`EngineConfig::_audio._musicCrossfadeSeconds`). */
         atomic<bool>                   _bOutputLost;           /**< 장치 출력이 죽었다는 알림입니다(`notifyOutputLost` — 아무 스레드). */
         AudioOutputDevice              _device;                /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
         float32                        _masterVolume;          /**< 마스터 볼륨 [0,1] 입니다. */

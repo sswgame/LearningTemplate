@@ -32,14 +32,14 @@ namespace sw
         }
         void           setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
         void           setParameter( const hashed_string&, float32 ) override {}
-        void           stop( SoundPlayingID, float32 ) override {}
+        void           stop( SoundPlayingID, Duration ) override {}
         SoundEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
         {
             outPlayingID = record( eventName, position._x );
             return SoundEmitterID{ _listPosted.size() };
         }
         void                         updateHeldEmitter( SoundEmitterID, const float3&, const hashed_string&, float32 ) override {}
-        void                         releaseHeldEmitter( SoundEmitterID, SoundPlayingID, float32 ) override {}
+        void                         releaseHeldEmitter( SoundEmitterID, SoundPlayingID, Duration ) override {}
         const vector<hashed_string>& getPosted() const { return _listPosted; }
         float32                      getLastX() const { return _lastX; }
         /** @brief @p eventName 을 낸 수입니다. */

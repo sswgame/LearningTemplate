@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/TypedID.h"
 #include "Core/Foundation/expected.h"
@@ -43,6 +44,9 @@ namespace sw
     class SW_API ISoundPlayer
     {
     public:
+        /** @brief `stop` · `releaseHeldEmitter` 에 넘기면 이벤트가 정한 페이드를 씁니다(음수 길이). */
+        static constexpr Duration kEventFade = Duration::fromSeconds( -1 );
+
         virtual ~ISoundPlayer() = default;
 
         /** @brief 클립 · 소리 그래프 하나를 비동기로 냅니다. 버스가 비면 sfx 입니다. 경로가 비었거나 에셋이 없으면 false 입니다. */
@@ -71,7 +75,7 @@ namespace sw
         /** @brief 전역 게임 파라미터(RTPC)를 겁니다. 라이브러리의 범위로 묶고 `_seekSpeed` 로 따라갑니다. 날씨 · 시간대처럼 자리 없는 값이 2D 소리를 움직입니다. */
         virtual void setParameter( const hashed_string& name, float32 value ) = 0;
         /** @brief 낸 소리를 멈춥니다. @p fadeSeconds 가 음수면 이벤트의 페이드입니다. 0 이나 끝난 번호는 아무 일도 하지 않습니다. */
-        virtual void stop( SoundPlayingID playingID, float32 fadeSeconds ) = 0;
+        virtual void stop( SoundPlayingID playingID, Duration fadeSeconds ) = 0;
         /**
          * @brief 부른 쪽이 쥐는 소리 자리 하나를 @p position 에 두고 이벤트를 냅니다 — 끌림 · 구름 같은 반복 소리가 자리 · 파라미터를 프레임마다 옮긴다(`updateHeldEmitter`).
          * @details 언리얼 SpawnSoundAtLocation 이 돌려주는 오디오 컴포넌트 · Wwise 게임 오브젝트 자리다. 반드시 `releaseHeldEmitter` 로 놓는다. 엔진이 없으면 0 이다.
@@ -81,7 +85,7 @@ namespace sw
         /** @brief 쥔 자리를 @p position 으로 옮기고 그 자리의 파라미터 @p parameter 를 @p value 로 겁니다(이벤트 데이터가 파라미터를 음량 · 음높이 곡선으로 바꾼다). */
         virtual void updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) = 0;
         /** @brief 쥔 자리의 소리 @p playingID 를 @p fadeSeconds 동안 줄여 멈추고 자리를 놓습니다. */
-        virtual void releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds ) = 0;
+        virtual void releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) = 0;
 
         SW_SUBSYSTEM_SLOT( ISoundPlayer, Optional );
     };

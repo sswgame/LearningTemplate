@@ -467,21 +467,21 @@ namespace sw
         return pushPlayCommand( std::move( command ) );
     }
 
-    void AudioEngine::stop( AudioPlayingID playingID, float32 fadeSeconds )
+    void AudioEngine::stop( AudioPlayingID playingID, Duration fadeSeconds )
     {
         Command command;
         command._type      = CommandKind::Stop;
         command._playingID = playingID;
-        command._value     = fadeSeconds;
+        command._fade      = fadeSeconds;
         pushCommand( std::move( command ) );
     }
 
-    void AudioEngine::stopEmitter( AudioEmitterID emitterID, float32 fadeSeconds )
+    void AudioEngine::stopEmitter( AudioEmitterID emitterID, Duration fadeSeconds )
     {
         Command command;
         command._type      = CommandKind::StopEmitter;
         command._emitterID = emitterID;
-        command._value     = fadeSeconds;
+        command._fade      = fadeSeconds;
         pushCommand( std::move( command ) );
     }
 
@@ -524,7 +524,7 @@ namespace sw
         return busIndex.has_value() && isBusHeldByGamePause( *busIndex );
     }
 
-    AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, float32 fadeSeconds )
+    AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
     {
         if ( pMusic == nullptr )
             return AudioPlayingID{};
@@ -542,7 +542,7 @@ namespace sw
         Command command;
         command._type   = CommandKind::StartMusic;
         command._pMusic = std::move( pMusic );
-        command._value  = fadeSeconds;
+        command._fade   = fadeSeconds;
         return pushPlayCommand( std::move( command ) );
     }
 
@@ -554,11 +554,11 @@ namespace sw
         pushCommand( std::move( command ) );
     }
 
-    void AudioEngine::stopMusic( float32 fadeSeconds )
+    void AudioEngine::stopMusic( Duration fadeSeconds )
     {
         Command command;
-        command._type  = CommandKind::StopMusic;
-        command._value = fadeSeconds;
+        command._type = CommandKind::StopMusic;
+        command._fade = fadeSeconds;
         pushCommand( std::move( command ) );
     }
 
@@ -904,12 +904,12 @@ namespace sw
             }
             case CommandKind::Stop:
             {
-                stopVoices( command._playingID, AudioEmitterID{}, command._value );
+                stopVoices( command._playingID, AudioEmitterID{}, command._fade );
                 break;
             }
             case CommandKind::StopEmitter:
             {
-                stopVoices( AudioPlayingID{}, command._emitterID, command._value );
+                stopVoices( AudioPlayingID{}, command._emitterID, command._fade );
                 break;
             }
             case CommandKind::StopAll:
@@ -1040,7 +1040,7 @@ namespace sw
             case CommandKind::StartMusic:
             {
                 _appliedPlayingID = MathUtil::max( _appliedPlayingID, command._playingID.getValue() );
-                _musicPlayer.start( *this, command._pMusic, command._playingID, command._value );
+                _musicPlayer.start( *this, command._pMusic, command._playingID, command._fade );
                 break;
             }
             case CommandKind::SetMusicSegment:
@@ -1050,7 +1050,7 @@ namespace sw
             }
             case CommandKind::StopMusic:
             {
-                _musicPlayer.stop( *this, command._value );
+                _musicPlayer.stop( *this, command._fade );
                 break;
             }
             case CommandKind::SetSnapshotIntensity:
@@ -1127,7 +1127,7 @@ namespace sw
         }
     }
 
-    void AudioEngine::stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, float32 fadeSeconds )
+    void AudioEngine::stopVoices( AudioPlayingID playingID, AudioEmitterID emitterID, Duration fadeSeconds )
     {
         for ( AudioVoiceSlot& slot : _voicePool )
         {
@@ -1136,13 +1136,13 @@ namespace sw
             const bool bMatches = ( playingID.isValid() && slot._playingID == playingID ) || ( emitterID.isValid() && slot._emitterID == emitterID );
             if ( bMatches == false )
                 continue;
-            float32 seconds = fadeSeconds;
-            if ( seconds < 0.0f )
+            Duration fade = fadeSeconds;
+            if ( fade < Duration::zero() )
             {
                 const bool bEvent = slot._instanceIndex.has_value() && _listInstance[*slot._instanceIndex]._pDesc != nullptr;
-                seconds           = bEvent ? static_cast<float32>( _listInstance[*slot._instanceIndex]._pDesc->_fadeOutSeconds.toSeconds() ) : 0.0f;
+                fade              = bEvent ? _listInstance[*slot._instanceIndex]._pDesc->_fadeOutSeconds : Duration::zero();
             }
-            const uint32 fadeFrames            = static_cast<uint32>( seconds * static_cast<float32>( AudioBlockView::kSampleRate ) );
+            const uint32 fadeFrames            = static_cast<uint32>( static_cast<float32>( fade.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
             const bool   bStopVoiceImmediately = slot._bWaitingForClip || fadeFrames == 0 || slot._bVirtual || slot._voice.isPaused(); // 멈춘 보이스는 페이드가 흐르지 않는다
             if ( bStopVoiceImmediately )
                 AudioVoicePool::free( slot );
@@ -1573,7 +1573,7 @@ namespace sw
 
     void AudioEngine::applyStopAll()
     {
-        _musicPlayer.stop( *this, 0.0f );
+        _musicPlayer.stop( *this, Duration::zero() );
         for ( AudioVoiceSlot& slot : _voicePool )
         {
             if ( slot._bInUse )
@@ -1727,7 +1727,7 @@ namespace sw
                 }
                 EventInstance& victim = _listInstance[*victimIndex];
                 victim._bStopping     = true;
-                stopVoices( victim._playingID, AudioEmitterID{}, static_cast<float32>( event._fadeOutSeconds.toSeconds() ) );
+                stopVoices( victim._playingID, AudioEmitterID{}, event._fadeOutSeconds );
             }
         }
         return true;

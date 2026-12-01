@@ -100,7 +100,7 @@ namespace sw
         , _reopenSecondsLeft{ 0.0 }
         , _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
         , _reopenMaxDelay{}
-        , _musicCrossfadeSeconds{ 0.0f }
+        , _musicCrossfadeSeconds{}
         , _bOutputLost{ false }
         , _device{}
         , _masterVolume{ 1.0f }
@@ -147,7 +147,7 @@ namespace sw
         _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
         _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( config._reopenFirstDelayMs );
         _reopenMaxDelay        = config._reopenMaxDelayMs;
-        _musicCrossfadeSeconds = static_cast<float32>( config._musicCrossfadeSeconds.toSeconds() );
+        _musicCrossfadeSeconds = config._musicCrossfadeSeconds;
         _reopenSecondsLeft     = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
 
         // 믹서 그래프는 엔진 데이터가 기준이다. 없거나 틀리면 코드 그래프로 대신하지 않고 기동이 실패한다.
@@ -492,7 +492,7 @@ namespace sw
 
         AudioClipPlayParams params;
         params._loopMode      = LoopMode::Loop;
-        params._fadeInSeconds = bCrossfade ? Duration::fromSeconds( _musicCrossfadeSeconds ) : Duration::zero();
+        params._fadeInSeconds = bCrossfade ? _musicCrossfadeSeconds : Duration::zero();
         _musicPath            = string( path );
         _musicPlayingID       = _pEngine->playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );
         return _musicPlayingID.isValid();
@@ -518,8 +518,8 @@ namespace sw
     void AudioSubsystem::stopMusic()
     {
         if ( _musicPlayingID.isValid() )
-            _pEngine->stop( _musicPlayingID, 0.0f );
-        _pEngine->stopMusic( 0.0f );
+            _pEngine->stop( _musicPlayingID, Duration::zero() );
+        _pEngine->stopMusic( Duration::zero() );
         _musicPlayingID = AudioPlayingID{};
         _musicPath.clear();
     }
@@ -826,7 +826,7 @@ namespace sw
             pEngine->setParameter( name, value );
     }
 
-    void AudioSoundPlayer::stop( SoundPlayingID playingID, float32 fadeSeconds )
+    void AudioSoundPlayer::stop( SoundPlayingID playingID, Duration fadeSeconds )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine != nullptr && playingID.isValid() )
@@ -856,7 +856,7 @@ namespace sw
         pEngine->setEmitterParameter( audioEmitterID, parameter, value );
     }
 
-    void AudioSoundPlayer::releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, float32 fadeSeconds )
+    void AudioSoundPlayer::releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds )
     {
         AudioEngine* pEngine = findEngine();
         if ( pEngine == nullptr || emitterID.isValid() == false )
