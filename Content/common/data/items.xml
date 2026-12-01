@@ -65,11 +65,11 @@
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
   <!-- 카트 경기 미니게임(game/playground kartracing/data/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 data/projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
-  <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spin="1" hitSpeedScale="0.5"/></Item>
-  <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spin="1"/></Item>
-  <Item id="red" name="Red Shell" category="KartItem"><KartItem kind="RedShell" projectile="kart_red" spin="1.2"/></Item>
-  <Item id="booster" name="Booster" category="KartItem"><KartItem kind="Booster" boost="1.5"/></Item>
-  <Item id="shield" name="Shield" category="KartItem"><KartItem kind="Shield" shield="6"/></Item>
+  <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spinSeconds="1" hitSpeedScale="0.5"/></Item>
+  <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spinSeconds="1"/></Item>
+  <Item id="red" name="Red Shell" category="KartItem"><KartItem kind="RedShell" projectile="kart_red" spinSeconds="1.2"/></Item>
+  <Item id="booster" name="Booster" category="KartItem"><KartItem kind="Booster" boostSeconds="1.5"/></Item>
+  <Item id="shield" name="Shield" category="KartItem"><KartItem kind="Shield" shieldSeconds="6"/></Item>
   <!-- 파티 아레나 미니게임(game/playground partyarena/data/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
   <Item id="spring" name="Spring" category="PartyItem"><PartyItem effect="SuperBounce"/></Item>
   <Item id="anvil" name="Anvil" category="PartyItem"><Stats duration="6" knockbackTaken="0.5" knockbackDealt="1.5"/><PartyItem effect="Heavy"/></Item>

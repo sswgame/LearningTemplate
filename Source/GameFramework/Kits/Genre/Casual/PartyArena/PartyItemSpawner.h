@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -73,9 +74,9 @@ namespace sw
 
         float3 _center{};
         PROPERTY( Min = 0.0 )
-        float32 _minInterval{ 4.0f };
-        PROPERTY( Min = "_minInterval" )
-        float32 _maxInterval{ 8.0f };
+        Duration _minIntervalSeconds{ Duration::fromSeconds( 4 ) };
+        PROPERTY( Min = "_minIntervalSeconds" )
+        Duration _maxIntervalSeconds{ Duration::fromSeconds( 8 ) };
         PROPERTY( Min = 0.0 )
         float32 _lifetime{ 10.0f }; ///< 0 이면 주울 때까지 남는다
         PROPERTY( Name = "radius", Min = 0.0 )

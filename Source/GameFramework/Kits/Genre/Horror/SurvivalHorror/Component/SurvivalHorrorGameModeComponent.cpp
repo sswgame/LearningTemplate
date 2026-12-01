@@ -35,7 +35,7 @@ namespace sw
         , _ammoItem{}
         , _ammoStrength{ 0 }
         , _damagePerPoint{ 10.0f }
-        , _turnSeconds{ 0.5f }
+        , _turnSeconds{ Duration::fromSeconds( 0.5 ) }
         , _winReward{ 0 }
         , _pCatalog{}
         , _pGraphAsset{}
@@ -300,7 +300,7 @@ namespace sw
         if ( _encounter.initialize( *pMonster, makeInvestigators(), _seed ) == false )
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
         _encounterSpot = static_cast<int32>( spotIndex );
-        _turn.start( _turnSeconds );
+        _turn.start( static_cast<float32>( _turnSeconds.toSeconds() ) );
         getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound : _fightSound );
         SW_LOG_INFO_ID( "SurvivalHorror.FightStarted", "[SurvivalHorror] fight with '%#' (%#)", pMonster->_id.c_str(), _bArmed == SW_TRUE ? "armed" : "unarmed" );
     }
@@ -309,7 +309,7 @@ namespace sw
     {
         if ( _turn.update( frameTime ) == false )
             return;
-        _turn.restart( _turnSeconds );
+        _turn.restart( static_cast<float32>( _turnSeconds.toSeconds() ) );
         const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
         _session.applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )

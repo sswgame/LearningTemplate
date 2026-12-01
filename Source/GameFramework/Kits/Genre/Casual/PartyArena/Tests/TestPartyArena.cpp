@@ -65,11 +65,11 @@ namespace
         PartyArenaRulesTest()
         {
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kPartyItemCatalogXML, "PartyArenaTest" ) );
-            _settings._step              = kPartyStep;
-            _settings._arenaRadius       = 2.0f;
-            _settings._spawnInvulnerable = 0.0f;
-            _settings._respawnDelay      = 0.5f;
-            _settings._attackDashSpeed   = 3.0f;
+            _settings._step                = kPartyStep;
+            _settings._arenaRadius         = 2.0f;
+            _settings._spawnInvulnerable   = 0.0f;
+            _settings._respawnDelaySeconds = Duration::fromSeconds( 0.5 );
+            _settings._attackDashSpeed     = 3.0f;
         }
 
         [[nodiscard]] bool open( float32 roundTime = 0.0f, int32 scoreLimit = 0 )
@@ -207,12 +207,12 @@ namespace
         static PartyItemSpawnSettings makeSettings()
         {
             PartyItemSpawnSettings settings;
-            settings._minInterval = 1.0f;
-            settings._maxInterval = 1.0f;
-            settings._lifetime    = 2.0f;
-            settings._spawnRadius = 5.0f;
-            settings._height      = 1.5f;
-            settings._maxActive   = 2;
+            settings._minIntervalSeconds = Duration::fromSeconds( 1 );
+            settings._maxIntervalSeconds = Duration::fromSeconds( 1 );
+            settings._lifetime           = 2.0f;
+            settings._spawnRadius        = 5.0f;
+            settings._height             = 1.5f;
+            settings._maxActive          = 2;
             return settings;
         }
 
@@ -334,7 +334,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, EarlyAndLatePressesFollowTheWindow )
     SW_REQUIRE_TRUE( bounceOnce( 0, false ) );
     SW_EXPECT_EQUAL( 0, body( 0 )._combo );
 
-    _settings._contactTime = 0.2f;
+    _settings._contactTimeSeconds = Duration::fromSeconds( 0.2 );
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Contact ) );
     step( 6 );
@@ -548,9 +548,9 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
  */
 SW_TEST_CASE_F( PartyArenaRulesTest, LandingEndsTheDash )
 {
-    _settings._baseBounceHeight = 0.0f;
-    _settings._comboHeightStep  = 0.0f;
-    _settings._contactTime      = 0.0f;
+    _settings._baseBounceHeight   = 0.0f;
+    _settings._comboHeightStep    = 0.0f;
+    _settings._contactTimeSeconds = Duration::zero();
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Contact ) );
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Air ) ); // 높이 0 으로 튀었다
@@ -920,10 +920,10 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRefusesBrokenSettings )
     PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
     settings._maxActive             = 0;
     SW_EXPECT_FALSE( spawner.initialize( settings, 7u ) );
-    settings              = PartyArenaTestUtil::makeSettings();
-    settings._maxInterval = 0.5f; // 최소보다 작다
+    settings                     = PartyArenaTestUtil::makeSettings();
+    settings._maxIntervalSeconds = Duration::fromSeconds( 0.5 ); // 최소보다 작다
     SW_EXPECT_FALSE( spawner.initialize( settings, 7u ) );
-    SW_EXPECT_NEAR( PartyItemSpawnSettings{}._minInterval, spawner.getSettings()._minInterval, kPartyTolerance );
+    SW_EXPECT_TRUE( PartyItemSpawnSettings{}._minIntervalSeconds == spawner.getSettings()._minIntervalSeconds );
 }
 
 /**
@@ -946,7 +946,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
   <Thing id="x"/>
 </PartyItems>)",
                                                    "PartyArenaTest" ) );
-    SW_EXPECT_NEAR( 2.0f, spawner.getSettings()._minInterval, kPartyTolerance );
+    SW_EXPECT_TRUE( spawner.getSettings()._minIntervalSeconds == Duration::fromSeconds( 2 ) );
     SW_EXPECT_EQUAL( 7, spawner.getSettings()._maxActive );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getEntries().size() );
     SW_EXPECT_TRUE( spawner.hasItem( hashed_string( "anvil" ) ) );
@@ -1136,14 +1136,14 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ArenaDeterminism )
 SW_TEST_CASE_F( PartyArenaRulesTest, BounceWindowsComeFromTheSettings )
 {
     SW_EXPECT_LOG( "TrampolineArena.TrampolineArenaRefusedWindows" );
-    TrampolineSettings inverted = _settings;
-    inverted._perfectWindow     = 0.2f;
-    inverted._goodWindow        = 0.1f;
+    TrampolineSettings inverted    = _settings;
+    inverted._perfectWindowSeconds = Duration::fromSeconds( 0.2 );
+    inverted._goodWindowSeconds    = Duration::fromSeconds( 0.1 );
     SW_EXPECT_FALSE( _arena.initialize( inverted, 2, 0.0f, 0, 5u, &_items ) );
 
     // 닿은 뒤 0.08 초에 누른 튕김은 기본 창(±0.05)에서 Good 이다(BounceTimingRaisesAndBreaksCombo). Perfect 창을 0.09 로 넓히면 같은 누름이 Perfect 다.
-    _settings._perfectWindow = 0.09f;
-    _settings._goodWindow    = 0.1f;
+    _settings._perfectWindowSeconds = Duration::fromSeconds( 0.09 );
+    _settings._goodWindowSeconds    = Duration::fromSeconds( 0.1 );
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Contact ) );
     step( 3 );

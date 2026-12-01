@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -106,8 +107,8 @@ namespace sw
         int32 _botCount;
         PROPERTY( Category = "Match", DisplayName = "Round Limit", Tooltip = "The series ends after this many rounds even without a winner", Min = 1 )
         int32 _roundLimit;
-        PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1, Units = s )
-        float32 _intermissionSeconds;
+        PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1 )
+        Duration _intermissionSeconds;
         PROPERTY( Category = "Match", DisplayName = "Seed" )
         uint32 _seed;
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the series", Min = 0 )

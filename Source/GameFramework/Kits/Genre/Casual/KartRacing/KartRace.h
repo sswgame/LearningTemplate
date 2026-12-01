@@ -17,6 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -156,26 +157,26 @@ namespace sw
         KartAISettings _ai{}; ///< AI 가 모는 차의 운전 수치. 비면 `KartRace::initialize` 가 거절한다
         PROPERTY( Required, Min = 0.001, Units = s )
         float32 _step{ 0.0f }; ///< 고정 걸음
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _countdownTime{ 0.0f };
-        PROPERTY( Required, Min = 0.0, Units = s, Tooltip = "Time after the first finish before the rest is ranked as it stands" )
-        float32 _finishTimeout{ 0.0f }; ///< 1등이 들어온 뒤 이 시간(초)이 지나면 남은 차를 지금 순위로 끝낸다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _countdownSeconds{};
+        PROPERTY( Required, Min = 0.0, Tooltip = "Time after the first finish before the rest is ranked as it stands" )
+        Duration _finishTimeoutSeconds{}; ///< 1등이 들어온 뒤 이 시간(초)이 지나면 남은 차를 지금 순위로 끝낸다
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _gridFirstDistance{ 0.0f }; ///< 결승선 뒤 첫 줄까지의 거리(m)
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _gridRowSpacing{ 0.0f }; ///< 줄 간격(m)이다. 한 줄에 두 대가 선다
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _wrongWayDelay{ 0.0f }; ///< 이 시간(초) 동안 거꾸로 달리면 역주행으로 본다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _wrongWayDelaySeconds{}; ///< 이 시간(초) 동안 거꾸로 달리면 역주행으로 본다
         PROPERTY( Required, Min = 0.0 )
         float32 _wrongWaySpeed{ 0.0f }; ///< 트랙 방향 속도가 이보다 크게 음수이면 거꾸로 달리는 것이다
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _kartRadius{ 0.0f }; ///< 아이템과 상자에 맞는 차의 반지름
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _itemBoxRadius{ 0.0f };
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _itemBoxRespawn{ 0.0f };
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _ownerGrace{ 0.0f }; ///< 쏜 차는 이 시간(초) 동안 자기 껍질에 맞지 않는다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _itemBoxRespawnSeconds{};
+        PROPERTY( Required, Min = 0.0 )
+        Duration _ownerGraceSeconds{}; ///< 쏜 차는 이 시간(초) 동안 자기 껍질에 맞지 않는다
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _dropBehindDistance{ 0.0f }; ///< 바나나를 놓는 거리(차 뒤쪽)
         PROPERTY( Required, Min = 0.0, Units = m )

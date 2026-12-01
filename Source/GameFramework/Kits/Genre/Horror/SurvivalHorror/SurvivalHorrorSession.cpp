@@ -34,7 +34,7 @@ namespace sw
                 RegenGaugeSettings settings;
                 settings._max            = rules._maxSanity;
                 settings._regenRate      = rules._sanityRegen;
-                settings._regenDelay     = rules._sanityRegenDelay;
+                settings._regenDelay     = static_cast<float32>( rules._sanityRegenDelaySeconds.toSeconds() );
                 settings._drainPerSecond = rules._darknessDrain;
                 return settings;
             }

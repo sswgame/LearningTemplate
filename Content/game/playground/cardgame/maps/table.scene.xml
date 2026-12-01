@@ -54,7 +54,7 @@
 					                             _deckID="starter"
 					                             _enemyID="slime"
 					                             _seed="7"
-					                             _autoPlayInterval="0.4"
+					                             _autoPlayIntervalSeconds="0.4"
 					                             _resultHoldSeconds="3"
 					                             _winReward="30" _playSound="CardBattlePlay" _hitSound="CardBattleHit" _blockSound="CardBattleBlock" _endTurnSound="CardBattleEndTurn"
 					                             _hurtSound="CardBattleHurt" _refusedSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost">

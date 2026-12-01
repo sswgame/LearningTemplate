@@ -135,7 +135,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
 {
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
     set( "_bAutoPlay", "true" );
-    set( "_autoPlayInterval", "0.1" );
+    set( "_autoPlayIntervalSeconds", "0.1" );
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->playCard( 0 ) ); // 사람이 하지 않는다

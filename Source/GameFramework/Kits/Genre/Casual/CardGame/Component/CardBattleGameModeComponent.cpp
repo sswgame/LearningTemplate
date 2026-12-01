@@ -22,7 +22,7 @@ namespace sw
         , _enemyID{}
         , _battleSettings{}
         , _seed{ GameRandom::kDefaultSeed }
-        , _autoPlayInterval{ 0.5f }
+        , _autoPlayIntervalSeconds{ Duration::fromMilliseconds( 500 ) }
         , _winReward{ 0 }
         , _pCatalog{}
         , _battle{}
@@ -58,7 +58,7 @@ namespace sw
         if ( openBattle( battle ) == false )
             return false;
         _battle = std::move( battle );
-        _autoPlayTimer.start( _autoPlayInterval );
+        _autoPlayTimer.start( static_cast<float32>( _autoPlayIntervalSeconds.toSeconds() ) );
         return true;
     }
 
@@ -158,7 +158,7 @@ namespace sw
         if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
         {
             stepAutoPlay();
-            _autoPlayTimer.start( _autoPlayInterval );
+            _autoPlayTimer.start( static_cast<float32>( _autoPlayIntervalSeconds.toSeconds() ) );
             settle();
         }
     }

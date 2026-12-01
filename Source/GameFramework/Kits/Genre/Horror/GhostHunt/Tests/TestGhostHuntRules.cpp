@@ -26,10 +26,10 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kGhostHuntXML = R"(<GhostHunt currency="Souls">
-  <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
-  <Vacuum range="4" stages="10 20" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>
-  <Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="8" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
-  <Ghost id="shy" hp="40" hideTime="1" appearTime="1" attackTime="1" stunTime="3" strobeOnly="true" coins="0"/>
+  <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeChargeSeconds="1"/>
+  <Vacuum range="4" stages="10 20" alignThreshold="0.7" alignBonus="2" surgeFillSeconds="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>
+  <Ghost id="goob" hp="40" hideTimeSeconds="1" appearTimeSeconds="1" attackTimeSeconds="1" attackDamage="8" stunTimeSeconds="3" pull="1" fleeIntervalSeconds="1" coins="10"/>
+  <Ghost id="shy" hp="40" hideTimeSeconds="1" appearTimeSeconds="1" attackTimeSeconds="1" stunTimeSeconds="3" strobeOnly="true" coins="0"/>
   <Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
   <Room id="parlor" ghosts="goob,goob" lightFlag="lit.parlor"/>
   <Room id="hall" lightFlag="lit.hall"/>
@@ -38,8 +38,8 @@ namespace
   <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/>
   <Furniture id="curtain" room="foyer" search="Vacuum"/>
   <Furniture id="desk" room="parlor"/>
-  <Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTime="5"/>
-  <Boo id="booB" room="hall" hp="10" escapeTime="5"/>
+  <Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTimeSeconds="5"/>
+  <Boo id="booB" room="hall" hp="10" escapeTimeSeconds="5"/>
 </GhostHunt>)";
 
     constexpr const utf8* kGhostHuntLootXML = R"(<LootCatalog><Table id="dresserLoot"><Always item="gold" chance="1"/></Table></LootCatalog>)";
@@ -252,7 +252,7 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
 {
     SW_EXPECT_TRUE( _catalog.getCurrency() == hashed_string( "Souls" ) );
     SW_EXPECT_NEAR( 8.0f, _catalog.getFlashlight()._range, kGhostTolerance );
-    SW_EXPECT_NEAR( 1.0f, _catalog.getFlashlight()._strobeChargeTime, kGhostTolerance );
+    SW_EXPECT_NEAR( 1.0f, static_cast<float32>( _catalog.getFlashlight()._strobeChargeTime.toSeconds() ), kGhostTolerance );
     SW_REQUIRE_EQUAL( size_t{ 2 }, _catalog.getVacuum()._listStagePower.size() );
     SW_EXPECT_NEAR( 20.0f, _catalog.getVacuum()._listStagePower[1], kGhostTolerance );
 

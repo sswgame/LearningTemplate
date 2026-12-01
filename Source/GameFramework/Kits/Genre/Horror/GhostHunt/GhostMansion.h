@@ -61,7 +61,7 @@ namespace sw
     enum class HidingGhostState : uint8
     {
         Hiding = 0, ///< 가구 속에 있다(가구가 없는 방이면 방 어딘가에 있고, 그 방에 들어가면 나온다)
-        Revealed,   ///< 들켰다. `_escapeTime` 안에 잡아야 한다
+        Revealed,   ///< 들켰다. `_escapeTimeSeconds` 안에 잡아야 한다
         Caught
     };
 

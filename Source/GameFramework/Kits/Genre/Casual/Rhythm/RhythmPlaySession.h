@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -63,8 +64,8 @@ namespace sw
         float32 _comboBonusPerCombo{ 0.0f }; ///< 맞힌 판정의 점수에 창 점수 x min( 콤보, 상한 ) x 이 값을 더한다
         PROPERTY( Required, Min = 0 )
         int32 _comboBonusCap{ 0 };
-        PROPERTY( Required, Units = s )
-        float32 _globalOffset{ 0.0f }; ///< 전역 오프셋(초)이다. 기기와 음향 지연을 보정하며, 노트의 판정 시각은 채보 시각에 이 값을 더한 것이다
+        PROPERTY( Required )
+        Duration _globalOffsetSeconds{}; ///< 전역 오프셋(초)이다. 기기와 음향 지연을 보정하며, 노트의 판정 시각은 채보 시각에 이 값을 더한 것이다
         PROPERTY( Required )
         RhythmScrollMode _scrollMode{ RhythmScrollMode::ConstantSpeed };
     };
@@ -184,8 +185,8 @@ namespace sw
             int32         _holdingNote{ constant::invalid_index::kInt32 };
         };
 
-        float32                  computeTargetTime( const RhythmNote& note ) const { return note._time + _settings._globalOffset; }
-        float32                  computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffset; }
+        float32                  computeTargetTime( const RhythmNote& note ) const { return note._time + static_cast<float32>( _settings._globalOffsetSeconds.toSeconds() ); }
+        float32                  computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + static_cast<float32>( _settings._globalOffsetSeconds.toSeconds() ); }
         void                     pressInternal( int32 lane, float32 time );
         void                     applyJudgment( int32 noteIndex, const TimingWindow* pWindow, float32 offset, bool bTail );
         const RhythmJudgeWindow* findWindow( const hashed_string& grade ) const;

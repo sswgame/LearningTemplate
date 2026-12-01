@@ -22,10 +22,10 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kAsymmetricGameModeXML = R"(<AsymmetricHorrorRules survivorSpeed="4" interactRange="2" generatorsRequired="1">
-  <Generator time="1" scales="1" skillCheckInterval="0" maxRepairers="2"/>
-  <Hook stageTime="5" stages="1" wiggleTime="30"/>
-  <Endgame gateTime="1" collapseTime="60" hatchRemaining="0"/>
-  <Killer id="trapper" speedRatio="1.25" lungeRange="2" hitCooldown="0.5" missCooldown="0.5" abilityDuration="1" carrySpeedScale="1"/>
+  <Generator time="1" scales="1" skillCheckIntervalSeconds="0" maxRepairers="2"/>
+  <Hook stageTimeSeconds="5" stages="1" wiggleTimeSeconds="30"/>
+  <Endgame gateTimeSeconds="1" collapseTimeSeconds="60" hatchRemaining="0"/>
+  <Killer id="trapper" speedRatio="1.25" lungeRange="2" hitCooldownSeconds="0.5" missCooldownSeconds="0.5" abilityDurationSeconds="1" carrySpeedScale="1"/>
 </AsymmetricHorrorRules>)";
 
     constexpr float32 kAsymmetricGameModeStep = 1.0f / 60.0f;
@@ -61,7 +61,7 @@ namespace
             const TypeInfo* const pType                                                                        = AsymmetricHorrorGameModeComponent::StaticType();
             *pType->findProperty( "_stage" )->getValuePtr<AsymmetricHorrorStage>( pDirector )                  = stage;
             *pType->findProperty( "_killer" )->getValuePtr<CatalogKey<AsymmetricHorrorKillerDef>>( pDirector ) = CatalogKey<AsymmetricHorrorKillerDef>( hashed_string( "trapper" ) );
-            *pType->findProperty( "_killerReleaseSeconds" )->getValuePtr<float32>( pDirector )                 = killerReleaseSeconds;
+            *pType->findProperty( "_killerReleaseSeconds" )->getValuePtr<Duration>( pDirector )                = Duration::fromSeconds( killerReleaseSeconds );
             *pType->findPropertyInHierarchy( "_resultHoldSeconds" )->getValuePtr<float32>( pDirector )         = 1000.0f; // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
             *pType->findProperty( "_escapeReward" )->getValuePtr<int32>( pDirector )                           = 10;
             *pType->findProperty( "_checkPassedSound" )->getValuePtr<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );

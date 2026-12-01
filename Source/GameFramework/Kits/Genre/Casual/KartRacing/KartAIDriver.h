@@ -4,6 +4,7 @@
  * @details 러버밴딩(1등과의 거리에 따른 최고 속도 배율)은 순위를 아는 `KartRace` 가 건다. 운전은 속도 상한을 모른다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -46,10 +47,10 @@ namespace sw
         float32 _brakeAngle{ 0.0f }; ///< 이보다(라디안) 급한 곡선에서는 페달을 늦춘다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _brakeThrottle{ 0.0f }; ///< 급한 곡선에서 밟는 페달(0..1)
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _itemUseDelay{ 0.0f }; ///< 아이템을 받고 이 시간(초) 동안은 들고 있는다
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _itemMaxHold{ 0.0f }; ///< 이 시간(초)보다 오래 들고 있지 않는다
+        PROPERTY( Min = 0.0 )
+        Duration _itemUseDelaySeconds{}; ///< 아이템을 받고 이 시간(초) 동안은 들고 있는다
+        PROPERTY( Min = 0.0 )
+        Duration _itemMaxHoldSeconds{}; ///< 이 시간(초)보다 오래 들고 있지 않는다
         PROPERTY( Min = 0.0, Units = m )
         float32 _shellRange{ 0.0f }; ///< 앞 차가 이 거리(m) 안에 있으면 껍질을 쏜다
         PROPERTY( Min = 0.0, Units = m )
@@ -60,7 +61,7 @@ namespace sw
         {
             const bool bLook  = _lookAheadBase > 0.0f && _lookAheadPerSpeed > 0.0f && _steerGain > 0.0f && _cornerAngle > 0.0f && _cornerLookAhead > 0.0f;
             const bool bDrift = _driftStartAngle > 0.0f && _driftEndAngle > 0.0f && _brakeAngle > 0.0f;
-            return bLook && bDrift && _itemMaxHold > 0.0f && _shellRange > 0.0f && _bananaRange > 0.0f;
+            return bLook && bDrift && _itemMaxHoldSeconds > Duration::zero() && _shellRange > 0.0f && _bananaRange > 0.0f;
         }
     };
 } // namespace sw
