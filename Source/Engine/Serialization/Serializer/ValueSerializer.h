@@ -105,8 +105,8 @@ namespace sw
                                                                                       BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
 
         /** @brief 값을 텍스트로 씁니다(중첩 타입은 중첩 문자열). 바깥 따옴표는 붙이지 않습니다. XML, JSON, SchemaMigrate 가 함께 쓰는 기본 조각입니다. @p value 는 값 하나 자체의 주소입니다. */
-        static void valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName,
-                                 const SerializeContext& context );
+        SW_API static void valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName,
+                                        const SerializeContext& context );
         /** @brief `valueToText` 의 묶음 판입니다. @p pBinding 은 @p typeName 에 묶은 사실이고 nullptr 이면 이름으로 찾습니다. */
         SW_API static void valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
                                         const SerializeContext& context );

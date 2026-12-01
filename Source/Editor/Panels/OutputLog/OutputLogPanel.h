@@ -13,7 +13,6 @@
 
 #include "DevTools/Console/DevConsole.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
@@ -27,7 +26,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief Logger 출력을 그대로 보여 주는 콘솔 창입니다. */
-    class SW_EDITOR_API OutputLogPanel : public EditorPanel
+    class OutputLogPanel : public EditorPanel
     {
     public:
         /** @brief 로그 사본의 할당 태그입니다 — 어느 스레드 · 어느 스코프에서 쓴 로그든 콘솔이 보관하는 사본은 에디터 몫이다. */

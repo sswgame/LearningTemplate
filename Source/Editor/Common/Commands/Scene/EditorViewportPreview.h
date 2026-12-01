@@ -6,8 +6,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw
 {
     struct FunctionInfo;
@@ -25,7 +23,7 @@ namespace sw::editor
      * @class EditorViewportPreview
      * @brief Animation / Dialogue / Sequencer / Material 미리보기를 씬 뷰에 반영합니다.
      */
-    class SW_EDITOR_API EditorViewportPreview
+    class EditorViewportPreview
     {
     public:
         /**

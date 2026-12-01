@@ -8,7 +8,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"
 
 struct ImGuiDockNode;
@@ -16,7 +15,7 @@ struct ImGuiDockNode;
 namespace sw::editor
 {
     /** @brief 메인 도크 레이아웃과 패널 가시성을 저장합니다. */
-    class SW_EDITOR_API EditorDockLayout
+    class EditorDockLayout
     {
     public:
         EditorDockLayout();
