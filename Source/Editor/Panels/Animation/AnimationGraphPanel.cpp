@@ -414,17 +414,16 @@ namespace sw::editor
         _graph._listLink.push_back( link );
     }
 
-    ToolAssetLoadResult AnimationGraphPanel::loadDocument( string_view path )
+    ToolAssetLoadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
     {
-        AnimationGraphAsset       data;
-        const ToolAssetLoadResult result = AnimationGraphEditModel::loadGraph( data, path );
-        if ( result == ToolAssetLoadResult::Malformed )
-            return result; // 열린 그래프 · 미리보기 · 고름이 그대로다
-        applyLoadedGraph( std::move( data ), result );
+        return AnimationGraphEditModel::loadGraph( outStaged, path );
+    }
+
+    void AnimationGraphPanel::onGraphApplied( string_view /*path*/ ) noexcept
+    {
         _preview.resetForDocument();
         _layerEditor.clearSelection();
         _poseDraftNodeID = 0;
-        return result;
     }
 
     void AnimationGraphPanel::applyDocumentText( string_view text )
