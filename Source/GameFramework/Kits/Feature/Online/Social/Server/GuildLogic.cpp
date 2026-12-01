@@ -1287,7 +1287,7 @@ namespace sw
         struct GuildDeleteAccountInternal
         {
             /** @brief 맡김 @p holder 의 잔액을 모두 소각합니다. 분개는 자산 `kMaxPostingCount` 개씩, 키는 @p journalPrefix + 첫 자산입니다. */
-            static ServiceStoreResult burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, const string& journalPrefix, int64 nowMs )
+            static ServiceStoreResult burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, const string& journalPrefix, UnixMilliseconds now )
             {
                 bool       bDone    = false;
                 const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
@@ -1303,7 +1303,7 @@ namespace sw
                     journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID );
                     request._journalKey = string( journalKey.view() );
                     request._reason     = "account.delete";
-                    request._time       = UnixMilliseconds{ nowMs };
+                    request._time       = now;
                     request._actorKind  = LedgerActorKind::System;
                     const size_t count  = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
                                                                                                                        : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
@@ -1377,14 +1377,14 @@ namespace sw
             }
 
             /** @brief 맡긴 사람 @p depositorID 의 몫을 소각하고 맡긴 사람 기록을 지웁니다. */
-            static ServiceStoreResult burnShare( IServiceStoreConnection& connection, uint64 guildID, AccountID depositorID, AccountID deletedID, int64 nowMs )
+            static ServiceStoreResult burnShare( IServiceStoreConnection& connection, uint64 guildID, AccountID depositorID, AccountID deletedID, UnixMilliseconds now )
             {
                 using Internal = GuildLogicInternal;
                 StringBuilder<constant::buffer::kMax128> journalPrefixBuilder;
                 journalPrefixBuilder.appendFormat( "%#/guild.share.%#.%#.", LedgerJournalKey::makeAccountScope( deletedID ), ServiceKeyUtil::makeHex64( guildID ),
                                                    ServiceKeyUtil::makeHex64( depositorID ) );
                 const string journalPrefix( journalPrefixBuilder.view() );
-                if ( const ServiceStoreResult burned = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, nowMs ); burned != ServiceStoreResult::Ok )
+                if ( const ServiceStoreResult burned = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now ); burned != ServiceStoreResult::Ok )
                     return burned;
                 ServiceTransaction transaction;
                 transaction.erase( Internal::getDepositorTable(), Internal::makePairKey( guildID, depositorID ) );
@@ -1417,7 +1417,7 @@ namespace sw
             }
 
             /** @brief 길드 @p guildID 에서 지운 계정 @p accountID 를 뺍니다. 몫을 소각하고, 길드장이면 넘기거나 해산합니다. */
-            static ServiceStoreResult eraseMembership( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, const ServiceRecord& selfGuildRecord, int64 nowMs )
+            static ServiceStoreResult eraseMembership( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, const ServiceRecord& selfGuildRecord, UnixMilliseconds now )
             {
                 using Internal                                    = GuildLogicInternal;
                 const string                             guildKey = ServiceKeyUtil::makeHex64( guildID );
@@ -1437,7 +1437,7 @@ namespace sw
                 const bool bMemberOk = memberRead == ServiceStoreResult::Ok && Internal::decodeMember( memberRecord, selfMember );
                 if ( const ServiceStoreResult grants = eraseGrants( connection, guildID, accountID, false ); grants != ServiceStoreResult::Ok )
                     return grants;
-                if ( const ServiceStoreResult share = burnShare( connection, guildID, accountID, accountID, nowMs ); share != ServiceStoreResult::Ok )
+                if ( const ServiceStoreResult share = burnShare( connection, guildID, accountID, accountID, now ); share != ServiceStoreResult::Ok )
                     return share;
                 ServiceTransaction transaction;
                 transaction.erase( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
@@ -1452,7 +1452,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> storagePrefixBuilder;
                     storagePrefixBuilder.appendFormat( "%#/guild.storage.%#.", LedgerJournalKey::makeAccountScope( accountID ), guildKey );
                     const string storagePrefix( storagePrefixBuilder.view() );
-                    if ( const ServiceStoreResult storage = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, nowMs ); storage != ServiceStoreResult::Ok )
+                    if ( const ServiceStoreResult storage = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now ); storage != ServiceStoreResult::Ok )
                         return storage;
                     // 맡긴 몫을 끝까지 태운다 — 한 쪽만 보면 뒤의 몫이 해산한 길드에 남는다
                     ServiceStoreResult       burned = ServiceStoreResult::Ok;
@@ -1462,7 +1462,7 @@ namespace sw
                         AccountID depositorID = kInvalidAccountID;
                         if ( ServiceKeyUtil::parseHex64( string_view( record._key ).substr( guildKey.size() + 1 ), depositorID ) == false )
                             return true;
-                        burned = burnShare( connection, guildID, depositorID, accountID, nowMs );
+                        burned = burnShare( connection, guildID, depositorID, accountID, now );
                         return burned == ServiceStoreResult::Ok;
                     } );
                     if ( listed != ServiceStoreResult::Ok )
@@ -1554,7 +1554,7 @@ namespace sw
             broken.erase( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
             return ServiceCommitRunner::commitOnce( connection, broken );
         }
-        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, nowMs.count() );
+        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, nowMs );
     }
 
     ServiceTTLRule GuildLogic::makeInviteTTLRule( int64 expireAfterMs )

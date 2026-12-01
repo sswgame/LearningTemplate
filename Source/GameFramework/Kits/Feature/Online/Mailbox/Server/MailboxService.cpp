@@ -30,7 +30,7 @@ namespace sw
             vector<ServiceMailCampaign> _listCampaign{}; ///< 목록 첫 페이지에 끼울 활성 캠페인이다
             const ILedgerPolicy*        _pPolicy{ nullptr };
             AccountID                   _accountID{ kInvalidAccountID };
-            int64                       _nowMs{ 0 };
+            UnixMilliseconds            _now{};
             int64                       _claimedRetentionMs{ 0 };
             int32                       _maxClaimAllCount{ 0 };
             int32                       _maxClaimAllScanCount{ 0 };
@@ -41,7 +41,7 @@ namespace sw
         {
             static MailboxServiceResult run( MailboxMethod::List, IServiceStoreConnection& connection, const MailboxListRequest& request, const MailboxCallInput& input, MailboxListReply& outReply )
             {
-                return MailboxStoreLogic::listMail( connection, input._accountID, input._nowMs, input._listCampaign, request, outReply );
+                return MailboxStoreLogic::listMail( connection, input._accountID, input._now, input._listCampaign, request, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::MarkRead, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -56,7 +56,7 @@ namespace sw
                 MailboxClaimInput claimInput;
                 claimInput._mailKey                      = request._mailKey;
                 claimInput._accountID                    = input._accountID;
-                claimInput._nowMs                        = input._nowMs;
+                claimInput._now                          = input._now;
                 claimInput._pPolicy                      = input._pPolicy;
                 claimInput._claimedRetentionMs           = input._claimedRetentionMs;
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, outReply );
@@ -67,7 +67,7 @@ namespace sw
             static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
                 (void)request;
-                return MailboxStoreLogic::claimAll( connection, input._accountID, input._nowMs, input._claimedRetentionMs, input._maxClaimAllCount, input._maxClaimAllScanCount, input._pPolicy, outReply );
+                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetentionMs, input._maxClaimAllCount, input._maxClaimAllScanCount, input._pPolicy, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -183,7 +183,7 @@ namespace sw
             _store.submit( [nowMs, batchCount]( IServiceStoreConnection& connection )
             {
                 MailboxSweepStats stats;
-                MailboxStoreLogic::sweepExpired( connection, nowMs.count(), batchCount, stats );
+                MailboxStoreLogic::sweepExpired( connection, nowMs, batchCount, stats );
                 return stats;
             }, [this]( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
             { completeSweep( stats, completion ); } );
@@ -276,7 +276,7 @@ namespace sw
         MailboxCallInput input;
         input._pPolicy              = _settings._pPolicy;
         input._accountID            = context._accountID;
-        input._nowMs                = context._nowMs.count();
+        input._now                  = context._nowMs;
         input._claimedRetentionMs   = _settings._claimedRetentionMs;
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;

@@ -34,7 +34,7 @@ namespace sw
                 return view;
             }
 
-            static bool isExpired( const ServiceMailMessage& message, int64 nowMs ) { return message._expiresMs > 0 && message._expiresMs <= nowMs; }
+            static bool isExpired( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._expiresMs > 0 && message._expiresMs <= now.count(); }
 
             static string makeAccountPrefix( uint64 accountID )
             {
@@ -117,7 +117,7 @@ namespace sw
                     ServiceMailCampaign campaign;
                     if ( read != ServiceStoreResult::Ok || ServiceMailCampaign::decode( campaignRecord, campaign ) == false )
                         return MailboxServiceResult::fail( OnlineError::kUnavailable );
-                    if ( campaign.isActive( input._nowMs ) == false )
+                    if ( campaign.isActive( input._now.count() ) == false )
                         return MailboxResult::Expired;
                     LedgerTransferRequest request;
                     if ( LedgerJournalKey::makeFromToken( "mail.campaign", claimKey, request._journalKey ) == false )
@@ -125,7 +125,7 @@ namespace sw
                     request._reason    = "mail.campaign";
                     request._memo      = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                     request._pPolicy   = input._pPolicy;
-                    request._time      = UnixMilliseconds{ input._nowMs };
+                    request._time      = input._now;
                     request._actorID   = input._accountID;
                     request._actorKind = LedgerActorKind::Player;
                     if ( ServiceMail::addAttachmentLegs( campaign._listAttachment, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
@@ -162,7 +162,7 @@ namespace sw
             }
 
             /** @brief 만료 인덱스 하나를 처리할 트랜잭션을 붙입니다. 실패하면 false 를 반환하며 그 인덱스는 다음 정리가 다시 봅니다. */
-            static bool stageExpiry( IServiceStoreConnection& connection, const ServiceRecord& index, string_view mailKey, int64 nowMs, ServiceTransaction& inoutTransaction,
+            static bool stageExpiry( IServiceStoreConnection& connection, const ServiceRecord& index, string_view mailKey, UnixMilliseconds now, ServiceTransaction& inoutTransaction,
                                      bool& outbReturned, bool& outbDiscarded, vector<MailboxBalanceChange>& outListChange )
             {
                 outbReturned  = false;
@@ -178,7 +178,7 @@ namespace sw
                 if ( mail._state == ServiceMailState::Claimed )
                 {
                     // 받은 뒤 보관 기간이 지났다. 첨부는 이미 받는 계정에 있고 수령 분개는 원장에 남으므로 우편만 지운다
-                    if ( isExpired( mail._message, nowMs ) )
+                    if ( isExpired( mail._message, now ) )
                         inoutTransaction.erase( ServiceMail::getMailTable(), mailKey, record._version );
                     return true;
                 }
@@ -194,7 +194,7 @@ namespace sw
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
                 request._reason    = outbReturned ? "mail.return" : "mail.expire";
-                request._time      = UnixMilliseconds{ nowMs };
+                request._time      = now;
                 request._actorKind = LedgerActorKind::System;
                 request._pPolicy   = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
@@ -256,7 +256,7 @@ namespace sw
 
 namespace sw
 {
-    MailboxServiceResult MailboxStoreLogic::listMail( IServiceStoreConnection& connection, uint64 accountID, int64 nowMs, const vector<ServiceMailCampaign>& listActiveCampaign,
+    MailboxServiceResult MailboxStoreLogic::listMail( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, const vector<ServiceMailCampaign>& listActiveCampaign,
                                                       const MailboxListRequest& request, MailboxListReply& outReply )
     {
         outReply = MailboxListReply{};
@@ -264,7 +264,7 @@ namespace sw
         {
             for ( const ServiceMailCampaign& campaign : listActiveCampaign )
             {
-                if ( campaign.isActive( nowMs ) == false )
+                if ( campaign.isActive( now.count() ) == false )
                     continue;
                 ServiceRecord            claimRecord;
                 const ServiceStoreResult claimed =
@@ -301,7 +301,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "MailboxStoreLogic.MailUnreadable", "Mail '%#' is unreadable", record._key );
                 continue;
             }
-            if ( MailboxStoreLogicInternal::isExpired( mail._message, nowMs ) )
+            if ( MailboxStoreLogicInternal::isExpired( mail._message, now ) )
                 continue; // 곧 정리될 우편이므로 목록에는 보이지 않는다
             mail._mailKey = record._key;
             outReply._listMail.push_back( MailboxStoreLogicInternal::makeView( mail ) );
@@ -344,7 +344,7 @@ namespace sw
                 return read;
             if ( mail._state == ServiceMailState::Claimed )
                 return MailboxResult::AlreadyClaimed;
-            if ( MailboxStoreLogicInternal::isExpired( mail._message, input._nowMs ) )
+            if ( MailboxStoreLogicInternal::isExpired( mail._message, input._now ) )
                 return MailboxResult::Expired;
             if ( input._claimedRetentionMs <= 0 )
                 return MailboxServiceResult::fail( OnlineError::kInvalidRequest ); // 받은 우편의 보관 기간은 설정 필수 값이다
@@ -362,7 +362,7 @@ namespace sw
                 request._reason    = "mail.claim";
                 request._memo      = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 request._pPolicy   = input._pPolicy;
-                request._time      = UnixMilliseconds{ input._nowMs };
+                request._time      = input._now;
                 request._actorID   = input._accountID;
                 request._actorKind = LedgerActorKind::Player;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )
@@ -378,7 +378,7 @@ namespace sw
                     return MailboxResult::AlreadyClaimed; // 분개와 상태는 한 트랜잭션이라 여기에 올 수 없다. 방어 코드이다
             }
             // 만료를 "받은 뒤 보관 기간" 으로 다시 건다. 만료 정리가 그때 받은 우편을 지우고, 목록은 그때부터 보이지 않는다
-            const int64 purgeMs = input._nowMs + input._claimedRetentionMs;
+            const int64 purgeMs = ( input._now + input._claimedRetentionMs ).count();
             if ( mail._message._expiresMs != purgeMs )
             {
                 if ( mail._message._expiresMs > 0 )
@@ -411,7 +411,7 @@ namespace sw
         } );
     }
 
-    MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, int64 nowMs, int64 claimedRetentionMs, int32 maxClaimCount, int32 maxScanCount,
+    MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, int64 claimedRetentionMs, int32 maxClaimCount, int32 maxScanCount,
                                                       const ILedgerPolicy* pPolicy, MailboxClaimReply& outReply )
     {
         outReply                           = MailboxClaimReply{};
@@ -434,7 +434,7 @@ namespace sw
                     break;
                 }
                 ++scannedCount;
-                claimOne( connection, record, accountID, nowMs, claimedRetentionMs, pPolicy, outReply, firstFailure );
+                claimOne( connection, record, accountID, now, claimedRetentionMs, pPolicy, outReply, firstFailure );
             }
             if ( outReply._bMoreRemaining == SW_TRUE || page.hasMore() == false )
                 break;
@@ -445,18 +445,18 @@ namespace sw
         return serviceResult;
     }
 
-    void MailboxStoreLogic::claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, int64 nowMs, int64 claimedRetentionMs,
+    void MailboxStoreLogic::claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, int64 claimedRetentionMs,
                                       const ILedgerPolicy* pPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
     {
         ServiceMailRecord mail;
         const bool        bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
-                                MailboxStoreLogicInternal::isExpired( mail._message, nowMs ) == false;
+                                MailboxStoreLogicInternal::isExpired( mail._message, now ) == false;
         if ( bClaimable == false )
             return;
         MailboxClaimInput input;
         input._mailKey                           = record._key;
         input._accountID                         = accountID;
-        input._nowMs                             = nowMs;
+        input._now                               = now;
         input._pPolicy                           = pPolicy;
         input._claimedRetentionMs                = claimedRetentionMs;
         const MailboxServiceResult result        = claim( connection, input, inoutReply );
@@ -528,7 +528,7 @@ namespace sw
         return claims.getWrites().empty() ? ServiceStoreResult::Ok : ServiceCommitRunner::commitOnce( connection, claims );
     }
 
-    void MailboxStoreLogic::sweepExpired( IServiceStoreConnection& connection, int64 nowMs, int32 maxCount, MailboxSweepStats& outStats )
+    void MailboxStoreLogic::sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats )
     {
         outStats = MailboxSweepStats{};
         vector<ServiceRecord> listIndex;
@@ -546,14 +546,14 @@ namespace sw
                 ++outStats._failedCount;
                 continue;
             }
-            if ( static_cast<int64>( expiresMs ) > nowMs )
+            if ( UnixMilliseconds{ static_cast<int64>( expiresMs ) } > now )
                 return; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
             const string_view            mailKey = string_view( index._key ).substr( width + 1 );
             ServiceTransaction           transaction;
             bool                         bReturned  = false;
             bool                         bDiscarded = false;
             vector<MailboxBalanceChange> listChange;
-            if ( MailboxStoreLogicInternal::stageExpiry( connection, index, mailKey, nowMs, transaction, bReturned, bDiscarded, listChange ) == false ||
+            if ( MailboxStoreLogicInternal::stageExpiry( connection, index, mailKey, now, transaction, bReturned, bDiscarded, listChange ) == false ||
                  ServiceCommitRunner::commitOnce( connection, transaction ) != ServiceStoreResult::Ok )
             {
                 ++outStats._failedCount;

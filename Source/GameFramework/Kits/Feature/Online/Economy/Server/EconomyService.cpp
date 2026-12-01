@@ -389,7 +389,7 @@ namespace sw
             return;
         }
         const AccountID                      accountID   = call._accountID;
-        const int64                          nowMs       = call._nowMs.count();
+        const UnixMilliseconds               now         = call._nowMs;
         const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;         // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
         const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
         switch ( methodIndex )
@@ -412,7 +412,7 @@ namespace sw
                 purchase._offerID    = call._purchase._offerID;
                 purchase._count      = call._purchase._count;
                 purchase._accountID  = accountID;
-                purchase._nowMs      = nowMs;
+                purchase._now        = now;
                 purchase._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey.getHigh(), call._idempotencyKey.getLow() );
                 submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, purchase]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
                 { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
@@ -439,7 +439,7 @@ namespace sw
                 withdraw._storeName     = call._withdraw._storeName;
                 withdraw._transactionID = call._withdraw._transactionID;
                 withdraw._accountID     = accountID;
-                withdraw._nowMs         = nowMs;
+                withdraw._now           = now;
                 withdraw._windowMs      = _settings._withdrawalWindowMs;
                 submitStoreCall<EconomyWithdrawReply>( callID, [pCurrencies, withdraw]( IServiceStoreConnection& connection, EconomyWithdrawReply& outReply )
                 { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
@@ -482,7 +482,7 @@ namespace sw
             redeem._receipt                                  = std::move( result );
             redeem._pExternalLinks                           = _settings._pExternalLinks;
             redeem._accountID                                = receiptCall._accountID;
-            redeem._nowMs                                    = _nowMs.count();
+            redeem._now                                      = _nowMs;
             redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
             const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
@@ -601,13 +601,13 @@ namespace sw
         for ( ReceiptRefundNotification& notification : listNotification )
         {
             const CurrencyCatalog*          pCurrencies = _settings._pCurrencyCatalog;
-            const int64                     nowMs       = _nowMs.count();
+            const UnixMilliseconds          now         = _nowMs;
             const EconomyRefundRecoveryMode recovery    = _settings._refundRecovery;
-            _store.submit( [pCurrencies, nowMs, recovery, notification = std::move( notification )]( IServiceStoreConnection& connection )
+            _store.submit( [pCurrencies, now, recovery, notification = std::move( notification )]( IServiceStoreConnection& connection )
             {
                 EconomyRefundResult done;
                 done._notification  = notification;
-                done._serviceResult = EconomyStoreLogic::revokeRefund( connection, *pCurrencies, notification, recovery, nowMs, done._listChange );
+                done._serviceResult = EconomyStoreLogic::revokeRefund( connection, *pCurrencies, notification, recovery, now, done._listChange );
                 return done;
             }, [this]( const EconomyRefundResult& done, ServiceStoreCompletion completion )
             { completeRefund( done._notification, done._serviceResult, done._listChange, completion ); } );

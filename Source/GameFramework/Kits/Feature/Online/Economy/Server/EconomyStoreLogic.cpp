@@ -444,7 +444,7 @@ namespace sw
                 outRequest._reason         = "shop.buy";
                 outRequest._memo           = offer._id;
                 outRequest._pPolicy        = &currencies.getLedgerPolicy();
-                outRequest._time           = UnixMilliseconds{ input._nowMs };
+                outRequest._time           = input._now;
                 outRequest._actorID        = input._accountID;
                 outRequest._actorKind      = LedgerActorKind::Player;
                 for ( const OfferPrice& price : offer._listPrice )
@@ -526,7 +526,7 @@ namespace sw
         const bool bInvalidPurchase = bCountOk == false || input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false;
         if ( bInvalidPurchase )
             return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( pOffer->isOnSale( input._nowMs ) == false )
+        if ( pOffer->isOnSale( input._now.count() ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotOnSale );
 
         // 재시도는 잔액과 한도 판정보다 먼저 지난 결과를 확인한다. 가상 화폐 분개 항목은 지금 잔액으로 짜므로 다시 짜면 처음과 다를 수 있다.
@@ -601,7 +601,7 @@ namespace sw
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
         request._reason    = "iap.redeem";
         request._pPolicy   = &currencies.getLedgerPolicy();
-        request._time      = UnixMilliseconds{ input._nowMs };
+        request._time      = input._now;
         request._actorID   = input._accountID;
         request._actorKind = LedgerActorKind::Player;
         LedgerTransferResult       serviceResult;
@@ -693,7 +693,7 @@ namespace sw
     }
 
     EconomyServiceResult EconomyStoreLogic::revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,
-                                                          EconomyRefundRecoveryMode recovery, int64 nowMs, vector<EconomyBalanceChange>& outListChange )
+                                                          EconomyRefundRecoveryMode recovery, UnixMilliseconds now, vector<EconomyBalanceChange>& outListChange )
     {
         using Internal = EconomyStoreLogicInternal;
         outListChange.clear();
@@ -802,7 +802,7 @@ namespace sw
             request._reason               = "refund.revoke";
             request._memo                 = redeem._memo;
             request._pPolicy              = &currencies.getLedgerPolicy();
-            request._time                 = UnixMilliseconds{ nowMs };
+            request._time                 = now;
             request._actorKind            = LedgerActorKind::System;
             request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
             const LedgerHolder    account = redeem._listPosting.front()._to;                                  // 지급 분개의 다리는 모두 받은 계정으로 간다
@@ -875,7 +875,7 @@ namespace sw
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired ); // 분개 보존 기간은 철회 기한보다 훨씬 길다
             if ( found != ServiceStoreResult::Ok )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-            if ( input._nowMs - redeem._time.count() > input._windowMs )
+            if ( input._now - redeem._time > Duration::fromMilliseconds( input._windowMs ) )
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired );
             LedgerTransferRequest                   request;
             StringBuilder<constant::buffer::kMax64> scope;
@@ -885,7 +885,7 @@ namespace sw
             request._reason    = "iap.withdraw";
             request._memo      = redeem._memo;
             request._pPolicy   = &currencies.getLedgerPolicy();
-            request._time      = UnixMilliseconds{ input._nowMs };
+            request._time      = input._now;
             request._actorID   = input._accountID;
             request._actorKind = LedgerActorKind::Player;
             outReply._listWithdrawn.clear();

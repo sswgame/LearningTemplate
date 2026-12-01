@@ -110,7 +110,7 @@ namespace
             input._receipt._status        = status;
             input._receipt._bSandbox      = bSandbox ? SW_TRUE : SW_FALSE;
             input._accountID              = accountID;
-            input._nowMs                  = kNowMs;
+            input._now                    = UnixMilliseconds{ kNowMs };
             input._bAcceptSandbox         = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             input._receipt._listItem.push_back( ReceiptLineItem{ string( productID ), 1 } );
             return redeemInput( connection, input );
@@ -125,7 +125,7 @@ namespace
             input._receipt._listItem      = std::move( listItem );
             input._receipt._status        = ReceiptStatus::Valid;
             input._accountID              = accountID;
-            input._nowMs                  = kNowMs;
+            input._now                    = UnixMilliseconds{ kNowMs };
             return redeemInput( _database, input );
         }
 
@@ -150,7 +150,7 @@ namespace
             input._receipt._buyerRule._loginProvider = "steam";
             input._pExternalLinks                    = pLinks;
             input._accountID                         = accountID;
-            input._nowMs                             = kNowMs;
+            input._now                               = UnixMilliseconds{ kNowMs };
             input._receipt._listItem.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             EconomyRedeemReply reply;
             return EconomyStoreLogic::redeemReceipt( _database, _currencies, _offers, input, reply );
@@ -170,7 +170,7 @@ namespace
             vector<EconomyBalanceChange> listChange;
             EconomyServiceResult         result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( connection, [&]( IServiceStoreConnection& entry )
-            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, kNowMs, listChange ); } );
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, UnixMilliseconds{ kNowMs }, listChange ); } );
             if ( pOutListChange != nullptr )
                 *pOutListChange = listChange;
             return result;
@@ -183,7 +183,7 @@ namespace
             vector<EconomyBalanceChange>    listChange;
             EconomyServiceResult            result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( _database, [&]( IServiceStoreConnection& entry )
-            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, kNowMs, listChange ); } );
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, UnixMilliseconds{ kNowMs }, listChange ); } );
             return result;
         }
 
@@ -193,7 +193,7 @@ namespace
             input._storeName     = "fake";
             input._transactionID = string( transactionID );
             input._accountID     = accountID;
-            input._nowMs         = nowMs;
+            input._now           = UnixMilliseconds{ nowMs };
             input._windowMs      = kWindowMs;
             EconomyWithdrawReply reply;
             _lastServiceResult = EconomyStoreLogic::withdrawPurchase( _database, _currencies, input, reply );

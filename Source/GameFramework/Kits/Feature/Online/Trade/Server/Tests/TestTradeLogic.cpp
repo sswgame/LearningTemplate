@@ -451,10 +451,10 @@ SW_TEST_CASE( TradeLogicTest, RecoveryUnderConflictsIsBusyNotDone )
     TradeStoreLogic           logic( unreliable, fixture._policy, nullptr, kServer, fixture._settings );
     unreliable._conflictCount = 1000;
     vector<TradeSnapshot> listClosed;
-    SW_EXPECT_TRUE( logic.recoverOwned( kNowMs, listClosed ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.recoverOwned( UnixMilliseconds{ kNowMs }, listClosed ).hasError( OnlineError::kBusy ) );
     SW_EXPECT_TRUE( listClosed.empty() );
     unreliable._conflictCount = 1;
-    SW_EXPECT_TRUE( logic.recoverOwned( kNowMs, listClosed ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( logic.recoverOwned( UnixMilliseconds{ kNowMs }, listClosed ) == TradeResult::Ok );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0].isClosed() );
 }
@@ -469,9 +469,9 @@ SW_TEST_CASE( TradeLogicTest, InviteUnderConflictsIsBusy )
     unreliable._conflictCount = 1000;
     TradeStoreLogic logic( unreliable, fixture._policy, nullptr, kServer, fixture._settings );
     TradeSnapshot   snapshot;
-    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNowMs, snapshot ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, UnixMilliseconds{ kNowMs }, snapshot ).hasError( OnlineError::kBusy ) );
     unreliable._conflictCount = 0;
-    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNowMs, snapshot ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, UnixMilliseconds{ kNowMs }, snapshot ) == TradeResult::Ok );
 }
 
 /** @brief [TradeLogicTest] 기동 복구가 저장소 실패로 지면 재시도 간격 뒤의 update 가 다시 해 거래를 닫는다 */
