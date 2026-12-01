@@ -160,7 +160,7 @@ namespace sw
     {
         if ( _dashCooldown.isActive() == false )
             return 1.0f;
-        return MathUtil::saturate( 1.0f - ( _dashCooldown.getRemaining() / _settings._dashCooldownSeconds ) );
+        return MathUtil::saturate( 1.0f - ( _dashCooldown.getRemaining() / static_cast<float32>( _settings._dashCooldownSeconds.toSeconds() ) ) );
     }
 
     float32 ActionCombatRoom::getBossHPFill() const
@@ -205,10 +205,10 @@ namespace sw
 
         if ( input._bDashPressed == SW_TRUE && _dashCooldown.isActive() == false )
         {
-            _dashCooldown.start( _settings._dashCooldownSeconds );
+            _dashCooldown.start( static_cast<float32>( _settings._dashCooldownSeconds.toSeconds() ) );
             // 줄이지 않는다. 그냥 대입하면 맞아서 얻은 0.7초짜리 무적이 대시 한 번에
             // 0.22초로 깎인다. 대시가 피해를 덜 받게 해야 하는데 오히려 더 받게 된다.
-            _invulnerable.extendTo( _settings._dashInvulnerableSeconds );
+            _invulnerable.extendTo( static_cast<float32>( _settings._dashInvulnerableSeconds.toSeconds() ) );
             result._bDashStarted = SW_TRUE;
         }
 
@@ -283,7 +283,7 @@ namespace sw
         if ( input._bAttackPressed == SW_FALSE )
             return;
 
-        _attackCooldown.start( _settings._attackCooldownSeconds );
+        _attackCooldown.start( static_cast<float32>( _settings._attackCooldownSeconds.toSeconds() ) );
         const AABB atk = playerAttackBox( input._playerPos._x, input._playerPos._y, input._facing );
         for ( Actor& actor : _listActor )
         {
@@ -356,7 +356,7 @@ namespace sw
             if ( queryOverlaps( hurt, kLayerPlayer, computeActorBounds( actor ), kLayerEnemy, _layers ) == false )
                 continue;
             outResult._damageToPlayer += _listMonsterDef[actor._defIndex]._stats._atk;
-            _invulnerable.start( _settings._hitInvulnerableSeconds );
+            _invulnerable.start( static_cast<float32>( _settings._hitInvulnerableSeconds.toSeconds() ) );
             return;
         }
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
@@ -366,7 +366,7 @@ namespace sw
             outResult._damageToPlayer += static_cast<int32>( projectile._damage ); // 쏠 때 탄 정의의 피해다. 룸의 피해는 정수라 소수는 버린다
             projectile._bAlive = SW_FALSE;
             _projectiles.removeDead();
-            _invulnerable.start( _settings._hitInvulnerableSeconds );
+            _invulnerable.start( static_cast<float32>( _settings._hitInvulnerableSeconds.toSeconds() ) );
             return;
         }
     }
