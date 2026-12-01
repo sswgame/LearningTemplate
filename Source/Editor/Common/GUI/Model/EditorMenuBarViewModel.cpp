@@ -2,6 +2,8 @@
 
 #include "Editor/Common/GUI/Model/EditorMenuBarViewModel.h"
 
+#include "Core/Foundation/Duration.h"
+
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -21,8 +23,8 @@ namespace sw::editor
     {
         struct EditorMenuBarViewModelInternal
         {
-            static constexpr float32 kSucceededToastSeconds = 4.0f; ///< 빌드 성공 알림이 떠 있는 시간
-            static constexpr float32 kFailedToastSeconds    = 6.0f; ///< 빌드 실패 알림은 더 오래 둔다(이유를 읽을 시간)
+            static constexpr Duration kSucceededToast = Duration::fromSeconds( 4 ); ///< 빌드 성공 알림이 떠 있는 시간
+            static constexpr Duration kFailedToast    = Duration::fromSeconds( 6 ); ///< 빌드 실패 알림은 더 오래 둔다(이유를 읽을 시간)
         };
     } // namespace
 
@@ -97,12 +99,12 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> secondsBuf;
                 formatstring( secondsBuf.data(), secondsBuf.capacity(), "%#", Fmt( static_cast<float64>( duration ), Format().precision( 2 ) ) );
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuf.c_str() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationKind::Success, EditorMenuBarViewModelInternal::kSucceededToastSeconds } );
+                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationKind::Success, EditorMenuBarViewModelInternal::kSucceededToast } );
             }
             else if ( state == BuildState::Failed )
             {
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingFailed", TextArgumentList().addText( "target", displayName ).addInteger( "code", compiler.getLastExitCode() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationKind::Error, EditorMenuBarViewModelInternal::kFailedToastSeconds } );
+                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationKind::Error, EditorMenuBarViewModelInternal::kFailedToast } );
             }
         }
 

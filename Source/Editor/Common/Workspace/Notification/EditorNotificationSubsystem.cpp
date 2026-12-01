@@ -39,7 +39,7 @@ namespace sw::editor
                 {
                     message.appendFormat( " %#", listArgument[index] );
                 }
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "notify.push", message.view(), NotificationKind::Info, durationSec } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "notify.push", message.view(), NotificationKind::Info, Duration::fromSeconds( durationSec ) } );
                 outReply = "pushed";
                 return true;
             }
@@ -62,7 +62,7 @@ namespace sw::editor
 
     void EditorNotificationSubsystem::push( const EditorNotificationDesc& desc )
     {
-        SW_ASSERT( desc._durationSec > 0.0f ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        SW_ASSERT( desc._duration > Duration::zero() ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
         if ( desc._key.empty() == false )
         {
             for ( NotificationItem& item : _listNotification )
@@ -79,8 +79,8 @@ namespace sw::editor
         item._title          = string{ desc._title };
         item._message        = string{ desc._message };
         item._type           = desc._type;
-        item._durationSec    = desc._durationSec;
-        item._elapsedSec     = 0.0f;
+        item._duration       = desc._duration;
+        item._elapsed        = Duration::zero();
         item._progress       = desc._progress;
         item._revealPath     = string{ desc._revealPath };
         item._key            = string{ desc._key };
@@ -100,13 +100,14 @@ namespace sw::editor
         if ( _listNotification.empty() )
             return;
 
+        const Duration delta = Duration::fromSeconds( deltaTime );
         for ( NotificationItem& item : _listNotification )
         {
             if ( item._key.empty() ) // 열쇠가 있는 알림은 닫힐 때까지 흐려지지 않는다
-                item._elapsedSec += deltaTime;
+                item._elapsed += delta;
         }
 
         VectorUtil::removeIf( _listNotification, []( const NotificationItem& item )
-        { return item._elapsedSec >= item._durationSec; } );
+        { return item._elapsed >= item._duration; } );
     }
 } // namespace sw::editor

@@ -3,6 +3,7 @@
 #include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
@@ -67,7 +68,7 @@ namespace sw::editor
             /** @brief 오브젝트를 화면에 담는 기본 반지름(m)입니다 — 더블클릭 초점. */
             static constexpr float32 kFocusRadius = 2.0f;
             /** @brief 씬을 열 때 띄우는 오류 토스트가 머무는 시간(초)입니다. */
-            static constexpr float32 kToastSeconds = 6.0f;
+            static constexpr Duration kToast = Duration::fromSeconds( 6 );
 
             /** @brief 상태줄 항목이 프레임 사이에 기억하는 값입니다. 패널이 닫혀도 상태줄은 그려지므로 패널 멤버가 아니라 에디터 범위의 상태 저장소가 소유한다. */
             struct State
@@ -115,7 +116,7 @@ namespace sw::editor
                 if ( counts._errorCount == 0 )
                     return;
                 const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, kToastSeconds } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, kToast } );
             }
 
             /** @brief 활성 씬의 오브젝트 @p objectID 입니다. 없으면 nullptr 입니다(지운 오브젝트 · 다른 씬의 결과). */
