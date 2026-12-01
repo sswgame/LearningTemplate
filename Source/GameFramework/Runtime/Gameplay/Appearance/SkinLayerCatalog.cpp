@@ -88,7 +88,7 @@ namespace sw
         def._rotation    = _rotation;
         def._bMirror     = _bMirror != SW_FALSE;
         def._bHidden     = _bHidden != SW_FALSE;
-        const bool bRead = AppearanceXMLUtil::readProperties( node, def, context, sourceName );
+        const bool bRead = AppearanceXMLUtil::overlayProperties( node, def, context, sourceName );
         _layer           = def._layer;
         _color           = def._color;
         _opacity         = def._opacity;

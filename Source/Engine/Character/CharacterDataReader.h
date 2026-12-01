@@ -64,9 +64,10 @@ namespace sw
         template <typename TDef>
         bool readProperties( const XMLNode& node, TDef& outDef, std::initializer_list<string_view> listHandRead = {} )
         {
-            return readProperties( node, &outDef, *TDef::StaticType(), listHandRead );
+            const TDef defaults{};
+            return readProperties( node, &outDef, &defaults, *TDef::StaticType(), listHandRead );
         }
-        bool readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead );
+        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead );
         /** @brief 테이블에 없는 속성마다 오류를 남깁니다. */
         template <size_t Count>
         void reportUnknownAttributes( const XMLNode& node, const utf8* const ( &arrKnown )[Count] )

@@ -28,7 +28,7 @@ namespace sw
             [[nodiscard]] static bool readBlend( const XMLNode& node, BlendCurveDef& inoutBlend, ValidationContext& context,
                                                  std::initializer_list<string_view> listHandRead = {} )
             {
-                bool    bValid  = XMLFields::readProperties( node, inoutBlend, context, listHandRead );
+                bool    bValid  = XMLFields::overlayProperties( node, inoutBlend, context, listHandRead );
                 XMLNode keyNode = node.findChild( "Key" );
                 if ( keyNode.isValid() )
                     inoutBlend._listCustomKey.clear();

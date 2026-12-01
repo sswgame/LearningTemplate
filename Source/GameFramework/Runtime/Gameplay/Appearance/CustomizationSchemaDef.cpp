@@ -95,7 +95,7 @@ namespace sw
                 CustomizationDriveDef drive;
                 drive._from = inoutParam._min;
                 drive._to   = inoutParam._max;
-                if ( AppearanceXMLUtil::readProperties( node, drive, context, sourceName, { "include", "exclude" } ) == false )
+                if ( AppearanceXMLUtil::overlayProperties( node, drive, context, sourceName, { "include", "exclude" } ) == false )
                     return;
                 AppearanceXMLUtil::readNameList( node, "include", drive._listInclude, context );
                 AppearanceXMLUtil::readNameList( node, "exclude", drive._listExclude, context );
