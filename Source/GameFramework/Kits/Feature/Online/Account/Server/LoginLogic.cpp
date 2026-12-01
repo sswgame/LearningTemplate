@@ -348,9 +348,9 @@ namespace sw
         _store.bindStore( &store );
         _pCrypto  = &crypto;
         _settings = settings;
-        _revocationScanJob.setPeriod( settings._revocationScanMs );
+        _revocationScanJob.setPeriod( settings._revocationScanMs.toMilliseconds() );
         _ticketAuthority.initialize( &crypto, arrTicketMasterKey );
-        _mapClientToAttemptBucket.initialize( settings._attemptBurst, Duration::fromMilliseconds( settings._attemptRefillMs ), kMaxTrackedClientCount );
+        _mapClientToAttemptBucket.initialize( settings._attemptBurst, settings._attemptRefillMs, kMaxTrackedClientCount );
         return {};
     }
 

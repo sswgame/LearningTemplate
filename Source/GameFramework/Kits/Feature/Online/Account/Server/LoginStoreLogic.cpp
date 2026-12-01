@@ -857,7 +857,7 @@ namespace sw
         const LoginServiceResult state = validateSession( token, nowMs, identity );
         if ( state != LoginResult::Ok )
             return state;
-        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, nowMs.count() + _settings._ticketLifetimeMs, outTicket );
+        const bool bIssued = _ticketAuthority.issueTicket( identity._accountID, token._sessionID, serverID, ( nowMs + _settings._ticketLifetimeMs ).count(), outTicket );
         return bIssued ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
@@ -1352,8 +1352,8 @@ namespace sw
             if ( account._failedCount >= _settings._maxFailedCount )
             {
                 account._failedCount   = 0;
-                account._lockedUntil   = now + Duration::fromMilliseconds( _settings._lockoutMs );
-                outGrant._retryAfterMs = _settings._lockoutMs;
+                account._lockedUntil   = now + _settings._lockoutMs;
+                outGrant._retryAfterMs = _settings._lockoutMs.toMilliseconds(); // 와이어 칸은 정수 밀리초다
                 result                 = LoginResult::AccountLocked;
             }
             ServiceTransaction transaction;

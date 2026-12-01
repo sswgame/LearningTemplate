@@ -103,14 +103,14 @@ namespace
     LoginLogicConfig makeLoginLogicSettings()
     {
         LoginLogicConfig settings;
-        settings._sessionLifetimeMs           = 43200000;
-        settings._reconnectGraceMs            = 120000;
-        settings._tombstoneLifetimeMs         = 600000;
-        settings._ticketLifetimeMs            = 60000;
-        settings._lockoutMs                   = 300000;
-        settings._attemptRefillMs             = 2000;
-        settings._deletionGraceMs             = 2592000000;
-        settings._revocationScanMs            = 60000;
+        settings._sessionLifetimeMs           = Duration::fromMilliseconds( 43200000 );
+        settings._reconnectGraceMs            = Duration::fromMilliseconds( 120000 );
+        settings._tombstoneLifetimeMs         = Duration::fromMilliseconds( 600000 );
+        settings._ticketLifetimeMs            = Duration::fromMilliseconds( 60000 );
+        settings._lockoutMs                   = Duration::fromMilliseconds( 300000 );
+        settings._attemptRefillMs             = Duration::fromMilliseconds( 2000 );
+        settings._deletionGraceMs             = Duration::fromMilliseconds( 2592000000ll );
+        settings._revocationScanMs            = Duration::fromMilliseconds( 60000 );
         settings._revocationBatchSize         = 16;
         settings._maxFailedCount              = 5;
         settings._maxConcurrentPasswordHashes = 2;

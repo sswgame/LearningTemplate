@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -19,21 +20,21 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1 )
-        int64 _sessionLifetimeMs{ 0 }; ///< 세션의 절대 수명이다. 지나면 비밀번호로 다시 로그인해야 한다
+        Duration _sessionLifetimeMs{}; ///< 세션의 절대 수명이다. 지나면 비밀번호로 다시 로그인해야 한다
         PROPERTY( Required, Min = 1 )
-        int64 _reconnectGraceMs{ 0 }; ///< 연결이 끊긴 뒤 토큰으로 돌아올 수 있는 시간이다
+        Duration _reconnectGraceMs{}; ///< 연결이 끊긴 뒤 토큰으로 돌아올 수 있는 시간이다
         PROPERTY( Required, Min = 1 )
-        int64 _tombstoneLifetimeMs{ 0 }; ///< 밀려난 세션이 `Revoked` 로 응답하는 시간이다
+        Duration _tombstoneLifetimeMs{}; ///< 밀려난 세션이 `Revoked` 로 응답하는 시간이다
         PROPERTY( Required, Min = 1 )
-        int64 _ticketLifetimeMs{ 0 }; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
+        Duration _ticketLifetimeMs{}; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
         PROPERTY( Required, Min = 1 )
-        int64 _lockoutMs{ 0 };
+        Duration _lockoutMs{};
         PROPERTY( Required, Min = 1 )
-        int64 _attemptRefillMs{ 0 }; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
+        Duration _attemptRefillMs{}; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
         PROPERTY( Required, Min = 1 )
-        int64 _deletionGraceMs{ 0 }; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
+        Duration _deletionGraceMs{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
         PROPERTY( Required, Min = 1 )
-        int64 _revocationScanMs{ 0 }; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
+        Duration _revocationScanMs{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
         PROPERTY( Required, Min = 1 )
         int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
         PROPERTY( Required, Min = 1 )
