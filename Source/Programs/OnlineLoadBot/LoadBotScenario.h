@@ -98,7 +98,7 @@ namespace sw
          * @details 예전에는 JSON 칸과 명령줄(`--bots` · `--ramp-up-seconds` · `--duration-seconds`)이 같은 값을 덮어써 칸 하나가 여러 뜻이었다.
          */
         Duration        _rampUp{};
-        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration        _durationSeconds{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
         int32           _botCount{ 0 };
         uint32          _seed{ 1 };
         LoadBotPacing   _pacing{ LoadBotPacing::Closed };                ///< `_pacing` 칸(필수) — 열린 루프면 지연을 보내려던 시각부터 잰다(`LoadBotSchedule`)

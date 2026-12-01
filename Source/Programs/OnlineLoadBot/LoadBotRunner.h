@@ -5,7 +5,7 @@
  *            `tick` 이 `pollIO` 를 돈다 — 실행기 스레드 하나.
  *          - 시계: 기본은 `MonotonicClock`(`getNow` 는 나노초 단조 시각). 테스트는 `setManualClock` 으로 바깥이 밀리초를 정한다(결정적 — 지연도 그 밀리초).
  *          - 받은 Message 프레임(알림)은 종류(첫 2 바이트)별로 센 뒤 그 봇에 넘긴다.
- *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `tick` 이 false 다.
+ *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_durationSeconds` 이 지나면 `tick` 이 false 다.
  *          - `constant_arrival_rate`: 길이 동안 초당 `_arrivalRatePerSecond` 개를 띄운다(`LoadBotArrivalSchedule`). 풀이 바닥나면 그 도착은 버린 수로 센다(k6 `dropped_iterations`).
  *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `tick` 이 false 다.
  */

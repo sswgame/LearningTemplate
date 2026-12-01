@@ -150,9 +150,9 @@ namespace sw
                 const AutomationLoad& load = declaration.getTestOptions()._load;
                 if ( load._bDeclared == false || load._clientCount == 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUpSeconds=\"S\" durationSeconds=\"S\"/> with clients > 0", loadPath.str() } );
-                inoutScenario._botCount = static_cast<int32>( load._clientCount );
-                inoutScenario._rampUp   = load._rampUp;
-                inoutScenario._duration = load._duration;
+                inoutScenario._botCount        = static_cast<int32>( load._clientCount );
+                inoutScenario._rampUp          = load._rampUp;
+                inoutScenario._durationSeconds = load._durationSeconds;
                 return {};
             }
 

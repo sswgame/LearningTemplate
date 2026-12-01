@@ -43,12 +43,12 @@ namespace sw
         Inverter,            ///< 자식의 성공과 실패를 뒤집는다
         ForceSuccess,        ///< 끝나면 늘 성공
         Repeat,              ///< 자식을 `_count` 번 돌린다(0 이면 실패할 때까지). 한 틱에 한 번만 돌린다
-        Cooldown,            ///< 끝난 뒤 `_duration` 동안은 실패
-        TimeLimit,           ///< `_duration` 안에 안 끝나면 중단하고 실패
+        Cooldown,            ///< 끝난 뒤 `_durationSeconds` 동안은 실패
+        TimeLimit,           ///< `_durationSeconds` 안에 안 끝나면 중단하고 실패
         BlackboardCondition, ///< 블랙보드 값이 조건에 맞을 때만 자식을 돌린다
         Action,              ///< 작업 함수
         Condition,           ///< 조건 함수(성공 또는 실패)
-        Wait,                ///< `_duration` 기다린다
+        Wait,                ///< `_durationSeconds` 기다린다
         MoveTo,              ///< 블랙보드 벡터 `_key` 로 러너의 `INavMover` 를 보낸다. 닿으면 성공, 경로가 없으면 실패
         SubTree              ///< 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다
     };
@@ -101,7 +101,7 @@ namespace sw
         GameActionCall       _action{};    ///< 데이터 트리의 작업 잎
         hashed_string        _key{};       ///< 이동 노드의 블랙보드 키, 하위 트리 노드의 슬롯 이름
         BehaviorTaskFunction _function{ nullptr };
-        Duration             _duration{};
+        Duration             _durationSeconds{};
         float32              _repathDistance{ 0.0f };
         optional<int32>      _parent{};      ///< 루트는 비어 있다
         optional<int32>      _firstChild{};  ///< 잎은 비어 있다

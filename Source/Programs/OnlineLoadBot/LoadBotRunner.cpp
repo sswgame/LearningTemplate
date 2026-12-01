@@ -46,14 +46,14 @@ namespace sw
         _scenario = scenario;
         _settings = settings;
         _runID    = WallClock::nowUnixMilliseconds().count();
-        if ( _scenario._botCount <= 0 || _scenario._duration <= Duration::zero() || _scenario._rampUp < Duration::zero() )
+        if ( _scenario._botCount <= 0 || _scenario._durationSeconds <= Duration::zero() || _scenario._rampUp < Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the load (bots, ramp-up, duration) is not set - it comes from the <Load> declaration (--load)" } );
         if ( _scenario._executor == LoadBotExecutor::ConstantArrivalRate )
         {
             // 도착률은 길이 동안 고른 속도다 — 늘리는 시간을 받으면 그 값이 무엇을 뜻하는지 숨는다(조용히 버리지 않는다)
             if ( _scenario._rampUp != Duration::zero() || _scenario._arrivalRatePerSecond <= 0 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs rampUpSeconds=\"0\" in <Load> and _arrivalRatePerSecond > 0" } );
-            _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._duration };
+            _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._durationSeconds };
         }
         StreamTransportConfig transportSettings;
         transportSettings._ioThreadCount  = 0;
@@ -130,7 +130,7 @@ namespace sw
         }
 
         const bool     bArrival  = _scenario._executor == LoadBotExecutor::ConstantArrivalRate;
-        const Duration runLength = bArrival ? _scenario._duration + _scenario._gracefulStop : _scenario._rampUp + _scenario._duration;
+        const Duration runLength = bArrival ? _scenario._durationSeconds + _scenario._gracefulStop : _scenario._rampUp + _scenario._durationSeconds;
         const bool     bAllDone  = bArrivalsDone && runningCount == 0;
         const bool     bTimedOut = now >= kRunStart + runLength;
         return bAllDone == false && bTimedOut == false;
