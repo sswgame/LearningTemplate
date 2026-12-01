@@ -18,26 +18,26 @@ namespace sw
         static constexpr uint8 kShooterKindBase = 16;
 
         /** @brief 기믹 조각 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
-        static constexpr uint32 kGimmickEntitySpan = 4096u * 16u;
+        static constexpr uint32 kGimmickNetObjectSpan = 4096u * 16u;
 
         // 허브 복제 서버(MMO 복제와 폰 복제가 아바타 · 놓인 것 번호를 같이 쓴다)
         static constexpr NetObjectIDRange kHubAvatarIDs{ 1, 100000 };
         static constexpr NetObjectIDRange kHubPlacementIDs{ 100000, 100000 + 1024 };
         static constexpr NetObjectIDRange kHubMountIDs{ 200000, 200000 + 8 };
-        static constexpr NetObjectIDRange kHubGimmickIDs{ 300000, 300000 + kGimmickEntitySpan };
+        static constexpr NetObjectIDRange kHubGimmickIDs{ 300000, 300000 + kGimmickNetObjectSpan };
         static constexpr NetObjectIDRange kListHubRange[] = { kHubAvatarIDs, kHubPlacementIDs, kHubMountIDs, kHubGimmickIDs };
 
         // 사격장 복제 서버
         static constexpr NetObjectIDRange kShooterPawnIDs{ 1, 1 + 8 };                           ///< 자리마다 몸 하나
         static constexpr NetObjectIDRange kShooterEnemyIDs{ kShooterPawnIDs._end, 0x40000000u }; ///< 적 id 할당기(`ShooterGameModeComponent`)가 여기서부터 낸다
-        static constexpr NetObjectIDRange kShooterGimmickIDs{ 0x40000000u, 0x40000000u + kGimmickEntitySpan };
+        static constexpr NetObjectIDRange kShooterGimmickIDs{ 0x40000000u, 0x40000000u + kGimmickNetObjectSpan };
         static constexpr NetObjectIDRange kListShooterRange[] = { kShooterPawnIDs, kShooterEnemyIDs, kShooterGimmickIDs };
     };
 
     /** @brief Playground 의 복제 타입 · 스키마 번호입니다(한 공간). 열거자를 더하면 `PlaygroundNetTypes` 목록에도 넣는다. */
     enum class PlaygroundNetObjectKind : uint8
     {
-        HubAvatar          = 1, ///< `HubEntityType::kAvatar`(MMO)
+        HubAvatar          = 1, ///< `HubNetObjectType::kAvatar`(MMO)
         HubCreature        = 2,
         HubHerb            = 3,
         HubPawnOwnerSchema = 4, ///< `HubPawnState` 소유자 상태 스키마(오브젝트 타입이 아니다)

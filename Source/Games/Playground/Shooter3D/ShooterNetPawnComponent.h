@@ -8,7 +8,7 @@
  *          - 서버: 접속마다 몸 하나다(언리얼 DM 의 접속마다 폰 · 유니티 NGO 플레이어 프리팹). 자리 0 은 씬의 플레이어 몸이고 나머지 자리(`_listGuestSpawn`)는 접속이 앉을 때 그 몸의 설정을 옮겨
  *            세우고 나가면 거둔다(`ServerPawn`). 걸음 · 스폰은 남의 오브젝트라 모두 틱 뒤(게임 스레드)에 한다. 틱마다 자리의 연결에서 다음 입력 틱을 꺼내
  *            (`ReplicationServer::popNextIntent`, 온 만큼 흐른 시간의 몫 안에서 — 오지 않았으면 그 자리) `ShooterBodyMovementComponent::simulate` 로 움직이고, 상태를 소유자 상태(그 입력 틱과 한 쌍)와
- *            엔티티로 싣는다. 꺼낸 의도는 원격 조종자(`RemoteControllerComponent`)에도 넣어 폰의 시선 · 감시 값이 그 의도를 따른다(사격 · 무기는 걸음이 한다). 엔티티 자리는 관심 영역 정책(`InterestReplicationPolicy`)에 알린다.
+ *            복제 객체로 싣는다. 꺼낸 의도는 원격 조종자(`RemoteControllerComponent`)에도 넣어 폰의 시선 · 감시 값이 그 의도를 따른다(사격 · 무기는 걸음이 한다). 복제 객체 자리는 관심 영역 정책(`InterestReplicationPolicy`)에 알린다.
  *          - 클라이언트: 틱마다 폰 의도를 보내고(`ReplicationClient::sendIntent`) 바로 같은 함수로 예측한다(`ClientPrediction::record`).
  *            새 소유자 상태가 오면 그 입력 틱의 기록과 비교해(`reconcile`) 다르면 남은 입력을 다시 시뮬레이션하고, 보정 전후 자리 차이를 `PredictionSmoother` 로 녹인다.
  *            발동은 한 프레임의 사건이다 — 입력 틱이 없던 프레임의 사건을 프레임마다 모아 다음 입력 틱에 싣는다(사건이 자기 시선 · 보던 시각을 든다).
@@ -18,9 +18,9 @@
  *          판정 결과(맞힌 발 수 · 체력)는 소유자 상태에 실어 클라이언트 HUD 가 서버의 값을 보인다(`ShooterPlayerComponent::applyServerReport`).
  *          근접은 주장을 확인한다. 클라이언트가 예측 스윕으로 맞힌 적을 의도 입력에 주장으로 싣고(`queueMeleeClaim`), 서버는 그 입력을 처리한 프레임의 자기 스윕 기록(`MeleeSweepHistory`)과
  *          클라이언트가 보던 틱으로 되감은 적 자리를 맞춰 인정하면 맞음을 전달한다. 휘두르지 않은 주장은 기록이 없어 거절된다.
- *          남의 몸도 엔티티로 복제한다 — 클라이언트는 자기 것이 아닌 몸(`ShooterPawnNetState`)을 보간해 몸 프리팹의 모습에 둔다. 다른 플레이어도 서버의 랙 보정 기록(캡슐)으로 맞고, 쓰러지면 잠시 뒤
+ *          남의 몸도 복제 객체로 복제한다 — 클라이언트는 자기 것이 아닌 몸(`ShooterPawnNetState`)을 보간해 몸 프리팹의 모습에 둔다. 다른 플레이어도 서버의 랙 보정 기록(캡슐)으로 맞고, 쓰러지면 잠시 뒤
  *          자기 자리에서 다시 태어난다. 매치는 정해진 횟수(`ShooterGameModeComponent::getMatchDownLimit`)만큼 쓰러진 사람의 판을 끝낸다(점수는 계정마다).
- *          적은 엔티티로 복제한다 — 서버가 산 적을 틱마다 싣고(자리는 관심 영역 정책에 알린다), 클라이언트의 감독이 받은 것을 보간해 복제 모습으로 그린다(`collectReplicatedEnemies`).
+ *          적은 복제 객체로 복제한다 — 서버가 산 적을 틱마다 싣고(자리는 관심 영역 정책에 알린다), 클라이언트의 감독이 받은 것을 보간해 복제 모습으로 그린다(`collectReplicatedEnemies`).
  */
 #pragma once
 #include "Core/Container/KeyedRingBuffer.h"
@@ -66,7 +66,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 적 하나의 엔티티 상태입니다. 칸 선언(`Replicated` · 범위 · `Step`)이 곧 바이트다 — 쓰기 · 읽기 짝을 손으로 맞추지 않는다(`ReplicatedLayout`).
+     * @brief 적 하나의 복제 객체 상태입니다. 칸 선언(`Replicated` · 범위 · `Step`)이 곧 바이트다 — 쓰기 · 읽기 짝을 손으로 맞추지 않는다(`ReplicatedLayout`).
      * @details 양자화는 범위 + 간격(`Step`)이고 비트 수는 그 둘에서 나온다 — 언리얼 Iris 의 범위 양자화 실수 서술자(범위 + 비트 수)와 같은 자리이되, 간격을 적어 정밀도가 단위(m · 라디안)로 읽힌다.
      *          자리 · 요는 클라이언트 보간 모습에만 쓰므로 양자화한다(명중은 서버의 랙 보정 기록이 정한다). 칸을 바꾸면 와이어 버전이 바뀐다(`PlaygroundGame::onRegisterReplicatedTypes`).
      */
@@ -94,7 +94,7 @@ namespace sw
         uint8 _teleportCount{ 0 }; ///< 순간 이동 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
     };
 
-    /** @brief 플레이어 몸 하나의 엔티티 상태입니다(남에게 보이는 모습). 보간해 그리기만 하므로 양자화한다 — 판정은 서버의 랙 보정 기록이 한다. */
+    /** @brief 플레이어 몸 하나의 복제 객체 상태입니다(남에게 보이는 모습). 보간해 그리기만 하므로 양자화한다 — 판정은 서버의 랙 보정 기록이 한다. */
     REFLECT()
     struct ShooterPawnNetState
     {
@@ -141,7 +141,7 @@ namespace sw
         uint32 _killCount{ 0 }; ///< 서버가 센 이 사람의 처치 수(적 · 다른 플레이어)
 
         PROPERTY( Replicated )
-        uint32 _pawnEntityID{ 0 }; ///< 이 사람의 몸 엔티티 — 클라이언트가 남의 몸과 가린다
+        uint32 _pawnNetObjectID{ 0 }; ///< 이 사람의 몸 복제 객체 — 클라이언트가 남의 몸과 가린다
 
         PROPERTY( Replicated, Min = 0, Max = 1 )
         uint8 _bOut{ SW_FALSE }; ///< 매치에서 정해진 횟수만큼 쓰러졌다 — 이 사람의 판이 끝났다
@@ -171,14 +171,14 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterNetPawnComponent );
 
         // 번호는 `PlaygroundNetTypes`, 범위는 `PlaygroundNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
-        static constexpr uint32          kPawnEntityID        = PlaygroundNetIDs::kShooterPawnIDs._first;     ///< 자리 0 의 몸 엔티티 id. 자리 n 의 몸은 이 수 + n 이다
-        static constexpr uint32          kMaxSeat             = PlaygroundNetIDs::kShooterPawnIDs.getCount(); ///< 한 서버의 자리 상한
-        static constexpr uint32          kEnemyEntityIDBase   = PlaygroundNetIDs::kShooterEnemyIDs._first;
-        static constexpr uint32          kGimmickEntityIDBase = PlaygroundNetIDs::kShooterGimmickIDs._first;
-        static constexpr NetObjectTypeID kPawnTypeID          = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterPawn>();        ///< 플레이어 몸의 복제 엔티티 타입
-        static constexpr NetObjectTypeID kEnemyTypeID         = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterEnemy>();       ///< 적의 복제 엔티티 타입
-        static constexpr NetObjectTypeID kOwnerStateSchemaID  = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterOwnerSchema>(); ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(엔티티 타입이 아니다)
-        static constexpr NetObjectTypeID kGimmickTypeID       = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterGimmick>();     ///< 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)
+        static constexpr uint32          kPawnNetObjectID        = PlaygroundNetIDs::kShooterPawnIDs._first;     ///< 자리 0 의 몸 복제 객체 id. 자리 n 의 몸은 이 수 + n 이다
+        static constexpr uint32          kMaxSeat                = PlaygroundNetIDs::kShooterPawnIDs.getCount(); ///< 한 서버의 자리 상한
+        static constexpr uint32          kEnemyNetObjectIDBase   = PlaygroundNetIDs::kShooterEnemyIDs._first;
+        static constexpr uint32          kGimmickNetObjectIDBase = PlaygroundNetIDs::kShooterGimmickIDs._first;
+        static constexpr NetObjectTypeID kPawnTypeID             = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterPawn>();        ///< 플레이어 몸의 복제 객체 타입
+        static constexpr NetObjectTypeID kEnemyTypeID            = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterEnemy>();       ///< 적의 복제 객체 타입
+        static constexpr NetObjectTypeID kOwnerStateSchemaID     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterOwnerSchema>(); ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(복제 객체 타입이 아니다)
+        static constexpr NetObjectTypeID kGimmickTypeID          = PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterGimmick>();     ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
         /** @brief 조종을 맡고 아직 입력을 받지 못했다. 클라이언트 입력 틱은 1 부터다. */
         static constexpr uint32 kInputTickUnknown = 0;
 
@@ -229,7 +229,7 @@ namespace sw
         /** @brief @p from 에서 가장 가까운 남의 몸의 발입니다(클라이언트). 보이는 남이 없으면 비어 있습니다. */
         optional<AbsolutePosition> findNearestRemotePawn( const AbsolutePosition& from ) const;
         /** @brief 입력 틱 @p commandTick 의 예측 스윕이 맞힌 적을 다음 입력에 실어 서버로 주장합니다(클라이언트, 틱 뒤). */
-        void queueMeleeClaim( uint32 enemyEntityID, uint32 commandTick );
+        void queueMeleeClaim( uint32 enemyNetObjectID, uint32 commandTick );
         /** @brief 입력에 실어 보낸 맞음 주장 수입니다(클라이언트). */
         uint32 getSentClaimCount() const { return _sentClaimCount; }
         /** @brief 인정한 맞음 주장 수입니다(서버). */
@@ -276,7 +276,7 @@ namespace sw
             GameObjectHandle _object{};
             AbsolutePosition _position{};
             float3           _floorLocalPosition{}; ///< 바닥 기준으로 그린 자리(`_floorNumber` 일 때)
-            uint32           _entityID{ 0 };
+            uint32           _netObjectID{ 0 };
             uint8            _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(0 이면 없다)
             uint8            _weaponIndex{ 0 };
             uint8            _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
@@ -294,7 +294,7 @@ namespace sw
         /** @brief 끊긴 연결의 자리를 비우고 새 연결을 빈 자리에 앉힙니다. */
         void assignSeats( INetPeers& peers );
         void stepServerPawn( GameObjectManager& manager, ServerPawn& pawn, const ShooterGameModeComponent& gameMode );
-        /** @brief 몸의 엔티티 · 관심 자리를 싣습니다(`endTick` 앞). 판을 두지 않는 몸은 싣지 않습니다. */
+        /** @brief 몸의 복제 객체 · 관심 자리를 싣습니다(`endTick` 앞). 판을 두지 않는 몸은 싣지 않습니다. */
         void publishPawnStates( const GameObjectManager& manager );
         /** @brief 이번 틱에 입력이 온 자리에 소유자 상태를 보냅니다(`endTick` 뒤). */
         void sendOwnerStates( const GameObjectManager& manager );
@@ -311,7 +311,7 @@ namespace sw
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
         float32           getTickSeconds() const { return _tickIntervalSeconds.toSecondsFloat32(); }
-        uint32            makePawnEntityID( const ServerPawn& pawn ) const { return kPawnEntityID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
+        uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
         const ServerPawn* findServerPawn( GameObjectHandle object ) const;
         // 클라이언트
         /** @brief 받은 남의 몸을 모습에 옮기고, 새로 보이는 것을 세우고, 사라진 것을 거둡니다(틱 뒤 · 게임 스레드). */
@@ -323,7 +323,7 @@ namespace sw
         const ShooterGameModeComponent* findGameMode() const;
         /** @brief 역할을 놓고 몸을 혼자 하는 길로 되돌립니다(게임 스레드) — 플레이를 마칠 때, 또는 세션이 닫혀 처리기 등록이 풀렸을 때. */
         void stopRole();
-        /** @brief 이번 서버 틱의 산 적 · 산 플레이어를 랙 보정 기록에, 적을 복제 엔티티에 적습니다. */
+        /** @brief 이번 서버 틱의 산 적 · 산 플레이어를 랙 보정 기록에, 적을 복제 객체에 적습니다. */
         void recordBodies( const GameObjectManager& manager );
         /** @brief 기다린 맞음 주장 가운데 그 프레임의 스윕이 기록된 것을 확인합니다. */
         void resolveClaims( GameObjectManager& manager, ServerPawn& pawn );
@@ -378,12 +378,12 @@ namespace sw
         SW_TRANSIENT vector<int32> _listConnectionScratch;
         SW_TRANSIENT vector<LagRecord> _listLagScratch;
         SW_TRANSIENT vector<ShooterFloorStep> _listFloorScratch;
-        SW_TRANSIENT vector<uint32> _listEnemyEntityID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
-        SW_TRANSIENT vector<uint32>         _listEntityScratch;
+        SW_TRANSIENT vector<uint32> _listEnemyNetObjectID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
+        SW_TRANSIENT vector<uint32>         _listNetObjectScratch;
         SW_TRANSIENT LagCompensationHistory _lagHistory;          ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
         SW_TRANSIENT uint32                 _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
         SW_TRANSIENT uint32                 _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
-        SW_TRANSIENT uint32                 _pawnEntityID;        ///< 클라이언트 — 서버가 알려 준 내 몸의 엔티티(0 이면 아직)
+        SW_TRANSIENT uint32                 _pawnNetObjectID;     ///< 클라이언트 — 서버가 알려 준 내 몸의 복제 객체(0 이면 아직)
         SW_TRANSIENT uint32                 _gimmickTick;         ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
         SW_TRANSIENT uint32                 _rewoundShotCount;    ///< 서버 — 랙 보정으로 판정한 광선 수
         SW_TRANSIENT uint32                 _rewoundHitCount;     ///< 서버 — 되감아 맞힌 광선 수

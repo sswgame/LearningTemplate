@@ -52,7 +52,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 엔티티 하나의 화면 시각 표본입니다 — 앞뒤 상태와 그 사이의 자리. */
+    /** @brief 복제 객체 하나의 화면 시각 표본입니다 — 앞뒤 상태와 그 사이의 자리. */
     template <typename TState>
     struct NetStateSample
     {
@@ -66,7 +66,7 @@ namespace sw
 {
     /**
      * @class ReplicationClient
-     * @brief 받은 스냅샷을 틱 순서로 보관하고, `sampleState` 로 화면 시각의 엔티티 표본을 돌려줍니다.
+     * @brief 받은 스냅샷을 틱 순서로 보관하고, `sampleState` 로 화면 시각의 복제 객체 표본을 돌려줍니다.
      * @details 위치와 회전을 섞는 일은 게임이 한다(`NetSampleRatio` 의 규칙으로).
      */
     class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetClientServerMessage::Snapshot>
@@ -98,23 +98,23 @@ namespace sw
          * @brief 폰을 조종하는 게임의 입력입니다 — 의도 하나와 이 입력 틱의 근접 맞음 주장을 한 형식으로 써서 `sendInput` 으로 보냅니다.
          * @details 바이트를 게임이 직접 짓지 않으므로 서버의 `ReplicationServer::popIntent` 와 형식이 어긋날 수 없습니다. 주장의 `_frame` 은 입력 틱이다 — 서버 프레임은 서버만 안다.
          *          쓰지 못하거나 주장이 `NetClientServerMessage::kMaxClaimsPerIntent` 를 넘으면 알리고 false 입니다.
-         * @param pawnEntityID 이 의도를 낸 폰의 엔티티 id 입니다(폰이 하나인 게임은 0). 버튼 비트는 폰 스키마의 차례라, 빙의가 바뀌는 사이(탈것에 타고 내림)의 의도를
+         * @param pawnNetObjectID 이 의도를 낸 폰의 복제 객체 id 입니다(폰이 하나인 게임은 0). 버튼 비트는 폰 스키마의 차례라, 빙의가 바뀌는 사이(탈것에 타고 내림)의 의도를
          *        서버가 다른 폰의 버튼으로 읽지 않게 한다 — 언리얼이 확인되지 않은 폰(`AcknowledgedPawn`)의 이동을 받지 않는 자리다.
          */
-        [[nodiscard]] bool sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> listClaim, uint32 pawnEntityID = 0 );
+        [[nodiscard]] bool sendIntent( uint32 tick, const ControlIntent& intent, vector_reference<const MeleeHitClaim> listClaim, uint32 pawnNetObjectID = 0 );
 
         /**
-         * @brief 종류가 @p typeID 인 엔티티의 화면 시각 표본입니다 — 앞뒤 스냅샷의 상태를 칸 선언(`ReplicatedLayout`)으로 읽고, 순간 이동 번호(`_teleportCount`)까지 보아 잇는 규칙을 정합니다.
+         * @brief 종류가 @p typeID 인 복제 객체의 화면 시각 표본입니다 — 앞뒤 스냅샷의 상태를 칸 선언(`ReplicatedLayout`)으로 읽고, 순간 이동 번호(`_teleportCount`)까지 보아 잇는 규칙을 정합니다.
          * @details 섞는 것은 `NetStateSample::_ratio` 의 연산으로만 한다 — 서버의 되감기(`LagCompensationHistory`)와 같은 규칙이다. `TState` 에 `_teleportCount` 가 없으면 컴파일되지 않는다.
          * @return 그 시각에 없거나(아직 생기지 않음 포함) 종류가 다르거나 깨졌으면 비어 있습니다.
          */
         template <typename TState>
-        [[nodiscard]] optional<NetStateSample<TState>> sampleState( uint32 entityID, NetObjectTypeID typeID ) const
+        [[nodiscard]] optional<NetStateSample<TState>> sampleState( uint32 netObjectID, NetObjectTypeID typeID ) const
         {
             const NetObjectState* pFrom = nullptr;
             const NetObjectState* pTo   = nullptr;
             NetSampleRatio        ratio = NetSampleRatio::makeHeld();
-            if ( findSample( entityID, typeID, pFrom, pTo, ratio ) == false )
+            if ( findSample( netObjectID, typeID, pFrom, pTo, ratio ) == false )
                 return nullopt;
             NetStateSample<TState> sample{ TState{}, TState{}, ratio };
             BitReader              fromReader( pFrom->_buffer.data(), static_cast<int32>( pFrom->_buffer.size() ) );
@@ -126,11 +126,11 @@ namespace sw
             sample._ratio.breakAt( sample._from._teleportCount, sample._to._teleportCount );
             return sample;
         }
-        /** @brief 렌더 시각에 보이는 엔티티 id 를 모읍니다. 앞 스냅샷을 기준으로 합니다. */
-        void collectVisibleNetObjects( vector<uint32>& outListEntity ) const;
+        /** @brief 렌더 시각에 보이는 복제 객체 id 를 모읍니다. 앞 스냅샷을 기준으로 합니다. */
+        void collectVisibleNetObjects( vector<uint32>& outListNetObject ) const;
 
         const NetSnapshot* getLatest() const;
-        /** @brief 가장 새 스냅샷에 실린 내 엔티티의 상태와 그 입력 틱입니다. 클라이언트 예측의 `reconcile` 에 넘깁니다. 서버가 아직 정하지 않았으면 nullptr 입니다. */
+        /** @brief 가장 새 스냅샷에 실린 내 복제 객체의 상태와 그 입력 틱입니다. 클라이언트 예측의 `reconcile` 에 넘깁니다. 서버가 아직 정하지 않았으면 nullptr 입니다. */
         const NetOwnerState* findOwnerState() const;
         /** @brief 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수이고, 프레임 안에서 바뀌지 않습니다. 스냅샷을 받기 전에는 0 입니다. */
         float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
@@ -144,8 +144,8 @@ namespace sw
     private:
         void resetHistory();
         void findBracket( const NetSnapshot*& pOutFrom, const NetSnapshot*& pOutTo, NetSampleRatio& outRatio ) const;
-        /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 엔티티를 찾습니다. 그 시각에 없으면 false 입니다. */
-        [[nodiscard]] bool findSample( uint32 entityID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
+        /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 복제 객체를 찾습니다. 그 시각에 없으면 false 입니다. */
+        [[nodiscard]] bool findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
         KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다

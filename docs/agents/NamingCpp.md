@@ -119,7 +119,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 
 #### Acronyms
 
-- Capitals everywhere: `UISubsystem`, `GPUScene`, `updateUI`, `entityID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
+- Capitals everywhere: `UISubsystem`, `GPUScene`, `updateUI`, `netObjectID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
 - Two capital acronyms never touch (`RHIUI…`).
 - Lower-case extensions and paths, `gv_` prefixes and third-party names keep their spelling.
 - A new acronym goes to `_acronyms` and is rewritten everywhere in one commit; third-party spellings and serialized keys go to `_acronymKeep` with a reason. Lint `naming-words` enforces.

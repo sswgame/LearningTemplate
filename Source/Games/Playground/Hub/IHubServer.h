@@ -110,27 +110,27 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 복제 엔티티의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
-    struct HubEntityType
+    /** @brief 복제 객체의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
+    struct HubNetObjectType
     {
-        // MMO 엔티티 칸(`MMONetObject::_typeID`)과 상태 칸이 와이어 값으로 들므로 수로 둔다. 값은 표에서만 나온다.
+        // MMO 복제 객체 칸(`MMONetObject::_typeID`)과 상태 칸이 와이어 값으로 들므로 수로 둔다. 값은 표에서만 나온다.
         static constexpr uint32 kAvatar   = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubAvatar>().getValue();
         static constexpr uint32 kCreature = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubCreature>().getValue();
         static constexpr uint32 kHerb     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubHerb>().getValue();
     };
 
     /**
-     * @brief 복제 엔티티 하나의 상태 바이트입니다 — 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 위치는 MMO 엔티티 칸(`MMONetObject::_position`)이 싣는다.
+     * @brief 복제 객체 하나의 상태 바이트입니다 — 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 위치는 MMO 복제 객체 칸(`MMONetObject::_position`)이 싣는다.
      * @details 예전에는 서버 링크가 갈래 · 값을 손으로 쓰고 클라이언트가 같은 차례로 손으로 읽었다(차례가 어긋나도 컴파일됐다).
      *          갈래는 범위 비트(2 비트), 값은 가변 길이다. 칸을 바꾸면 와이어 버전이 바뀐다(`PlaygroundGame::onRegisterReplicatedTypes`).
      */
     REFLECT()
-    struct HubEntityNetState
+    struct HubNetObjectState
     {
         REFLECT_BODY();
 
         PROPERTY( Replicated, Min = 1, Max = 3 )
-        uint32 _typeID{ HubEntityType::kAvatar }; ///< `HubEntityType`(kAvatar ~ kHerb). 범위는 `HubServerLink.cpp` 의 static_assert 가 상수와 맞춘다
+        uint32 _typeID{ HubNetObjectType::kAvatar }; ///< `HubNetObjectType`(kAvatar ~ kHerb). 범위는 `HubServerLink.cpp` 의 static_assert 가 상수와 맞춘다
 
         PROPERTY( Replicated )
         int32 _stateValue{ 0 }; ///< 아바타는 레벨, 짐승은 체력, 버섯은 1
@@ -140,7 +140,7 @@ namespace sw
     struct HubAvatarSession
     {
         AbsolutePosition _position{};                                      ///< 아바타의 지금 자리(들일 때는 저장된 자리)
-        uint32           _avatarID{ 0 };                                   ///< 복제 엔티티 id 로도 쓴다
+        uint32           _avatarID{ 0 };                                   ///< 복제 객체 id 로도 쓴다
         int32            _connectionID{ constant::invalid_index::kInt32 }; ///< 그 아바타를 조종하는 연결
     };
 

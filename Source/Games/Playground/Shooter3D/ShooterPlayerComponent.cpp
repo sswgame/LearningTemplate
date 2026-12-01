@@ -957,7 +957,7 @@ namespace sw
                 const GameObject*            pTarget = manager.resolveGameObject( hit._target );
                 const ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
                 if ( bPredicted && pEnemy != nullptr )
-                    pNetPawn->queueMeleeClaim( pEnemy->getNetEntityID(), swing._step );
+                    pNetPawn->queueMeleeClaim( pEnemy->getNetObjectID(), swing._step );
             }
             bool bHitLanded = bPredicted == false && hitCount > 0;
             if ( pNetPawn != nullptr && pNetPawn->isServer() )

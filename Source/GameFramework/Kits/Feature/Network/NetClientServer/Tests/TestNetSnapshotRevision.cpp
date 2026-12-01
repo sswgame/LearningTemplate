@@ -12,7 +12,7 @@
 
 #include <type_traits>
 
-// 엔티티 상태 판 번호 — 서버는 바뀐 엔티티에만 새 판을 주고, 연결별 보낸 기록은 (엔티티, 판)만 들며, 델타는 판이 바뀐 엔티티의 바뀐 조각만 싣는다.
+// 복제 객체 상태 판 번호 — 서버는 바뀐 복제 객체에만 새 판을 주고, 연결별 보낸 기록은 (복제 객체, 판)만 들며, 델타는 판이 바뀐 복제 객체의 바뀐 조각만 싣는다.
 
 using namespace sw;
 
@@ -20,22 +20,22 @@ namespace
 {
     struct NetSnapshotRevisionTestInternal
     {
-        static NetObjectState makeEntity( uint32 entityID, uint32 typeID, uint8 value, uint64 revision )
+        static NetObjectState makeNetObject( uint32 netObjectID, uint32 typeID, uint8 value, uint64 revision )
         {
-            NetObjectState entity;
-            entity._entityID = entityID;
-            entity._typeID   = typeID;
-            entity._buffer.assign( 4, value );
-            entity._revision = revision;
-            return entity;
+            NetObjectState netObject;
+            netObject._netObjectID = netObjectID;
+            netObject._typeID      = typeID;
+            netObject._buffer.assign( 4, value );
+            netObject._revision = revision;
+            return netObject;
         }
 
         static vector<uint8> makeBytes( uint8 value, size_t count ) { return vector<uint8>( count, value ); }
 
-        static uint64 findRevision( const ReplicationServer& server, uint32 entityID )
+        static uint64 findRevision( const ReplicationServer& server, uint32 netObjectID )
         {
-            const NetObjectState* pEntity = server.getWorldSnapshot().findNetObject( entityID );
-            return pEntity != nullptr ? pEntity->_revision : 0u;
+            const NetObjectState* pNetObject = server.getWorldSnapshot().findNetObject( netObjectID );
+            return pNetObject != nullptr ? pNetObject->_revision : 0u;
         }
     };
 
@@ -80,14 +80,14 @@ namespace
             }
         }
 
-        /** @brief 엔티티 열 개(id 1~10, 32 바이트)를 싣고 보냅니다. @p changedEntityID 만 값이 @p changedValue 입니다(0 이면 바뀐 것 없음). */
+        /** @brief 복제 객체 열 개(id 1~10, 32 바이트)를 싣고 보냅니다. @p changedEntityID 만 값이 @p changedValue 입니다(0 이면 바뀐 것 없음). */
         void sendTick( uint32 tick, uint32 changedEntityID, uint8 changedValue )
         {
             _server.beginTick( tick );
-            for ( uint32 entityID = 1; entityID <= 10; ++entityID )
+            for ( uint32 netObjectID = 1; netObjectID <= 10; ++netObjectID )
             {
-                const uint8 value = entityID == changedEntityID ? changedValue : static_cast<uint8>( entityID );
-                _server.setNetObject( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
+                const uint8 value = netObjectID == changedEntityID ? changedValue : static_cast<uint8>( netObjectID );
+                _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
             }
             _server.endTick();
             _server.sendSnapshots();
@@ -96,7 +96,7 @@ namespace
     };
 } // namespace
 
-/** @brief [NetSnapshotRevisionTest] 종류 · 바이트가 같으면 판을 물려받고, 바뀌거나 지웠다 다시 만든 엔티티는 겹치지 않는 새 판을 받는다. */
+/** @brief [NetSnapshotRevisionTest] 종류 · 바이트가 같으면 판을 물려받고, 바뀌거나 지웠다 다시 만든 복제 객체는 겹치지 않는 새 판을 받는다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedEntities )
 {
     static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
@@ -134,23 +134,23 @@ SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedEntities )
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 1 ) > first );
 }
 
-/** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 엔티티만 싣고, 기록은 (엔티티, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
+/** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 복제 객체만 싣고, 기록은 (복제 객체, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
 {
-    static_assert( std::is_trivially_copyable<NetSentObject>::value && sizeof( NetSentObject ) <= 16, "보낸 기록은 상태 바이트 없이 (엔티티, 판)만 든다" );
+    static_assert( std::is_trivially_copyable<NetSentObject>::value && sizeof( NetSentObject ) <= 16, "보낸 기록은 상태 바이트 없이 (복제 객체, 판)만 든다" );
     using Internal = NetSnapshotRevisionTestInternal;
     vector<NetObjectState> listWorld;
-    listWorld.push_back( Internal::makeEntity( 1, 1, 11, 10 ) ); // 기준과 같은 판
-    listWorld.push_back( Internal::makeEntity( 2, 1, 22, 21 ) ); // 판이 바뀌었다
-    listWorld.push_back( Internal::makeEntity( 3, 1, 33, 30 ) ); // 새 엔티티
+    listWorld.push_back( Internal::makeNetObject( 1, 1, 11, 10 ) ); // 기준과 같은 판
+    listWorld.push_back( Internal::makeNetObject( 2, 1, 22, 21 ) ); // 판이 바뀌었다
+    listWorld.push_back( Internal::makeNetObject( 3, 1, 33, 30 ) ); // 새 복제 객체
     const vector<uint32> listRelevant{ 0, 1, 2 };
     const vector<int32>  listOrder{ 0, 1, 2 };
     const NetOwnerState  ownerState;
     NetSentSnapshot      baseline;
     baseline._tick = 5;
-    baseline._listEntity.push_back( NetSentObject{ 10, 1 } );
-    baseline._listEntity.push_back( NetSentObject{ 20, 2 } );
-    baseline._listEntity.push_back( NetSentObject{ 90, 9 } ); // 사라진 엔티티
+    baseline._listNetObject.push_back( NetSentObject{ 10, 1 } );
+    baseline._listNetObject.push_back( NetSentObject{ 20, 2 } );
+    baseline._listNetObject.push_back( NetSentObject{ 90, 9 } ); // 사라진 복제 객체
 
     const NetDeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
     BitWriter            writer;
@@ -162,26 +162,26 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
     SW_EXPECT_EQUAL( NetSnapshot::kNetObjectWritten, listCurrent[1] );
     SW_EXPECT_EQUAL( NetSnapshot::kNetObjectWritten, listCurrent[2] );
     SW_EXPECT_EQUAL( uint32{ 6 }, written._tick );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, written._listEntity.size() );
-    SW_EXPECT_TRUE( written._listEntity[0]._entityID == 1 && written._listEntity[0]._revision == 10 );
-    SW_EXPECT_TRUE( written._listEntity[1]._entityID == 2 && written._listEntity[1]._revision == 21 );
-    SW_EXPECT_TRUE( written._listEntity[2]._entityID == 3 && written._listEntity[2]._revision == 30 );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, written._listNetObject.size() );
+    SW_EXPECT_TRUE( written._listNetObject[0]._netObjectID == 1 && written._listNetObject[0]._revision == 10 );
+    SW_EXPECT_TRUE( written._listNetObject[1]._netObjectID == 2 && written._listNetObject[1]._revision == 21 );
+    SW_EXPECT_TRUE( written._listNetObject[2]._netObjectID == 3 && written._listNetObject[2]._revision == 30 );
 
     // 받는 쪽: 기준(틱 5)의 바이트 위에 복원하면 서버 월드와 같다.
     NetSnapshot clientBaseline;
     clientBaseline._tick = 5;
-    clientBaseline._listEntity.push_back( Internal::makeEntity( 1, 1, 11, 0 ) );
-    clientBaseline._listEntity.push_back( Internal::makeEntity( 2, 1, 2, 0 ) );
-    clientBaseline._listEntity.push_back( Internal::makeEntity( 9, 1, 99, 0 ) );
+    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 1, 1, 11, 0 ) );
+    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 2, 1, 2, 0 ) );
+    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 9, 1, 99, 0 ) );
     BitReader   reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
     NetSnapshot restored;
     SW_REQUIRE_TRUE( NetSnapshot::readDelta( reader, &clientBaseline, restored ) );
     SW_EXPECT_EQUAL( uint32{ 6 }, restored._tick );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, restored._listEntity.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, restored._listNetObject.size() );
     for ( size_t index = 0; index < listWorld.size(); ++index )
     {
-        SW_EXPECT_EQUAL( listWorld[index]._entityID, restored._listEntity[index]._entityID );
-        SW_EXPECT_TRUE( listWorld[index]._buffer == restored._listEntity[index]._buffer );
+        SW_EXPECT_EQUAL( listWorld[index]._netObjectID, restored._listNetObject[index]._netObjectID );
+        SW_EXPECT_TRUE( listWorld[index]._buffer == restored._listNetObject[index]._buffer );
     }
 }
 
@@ -197,9 +197,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
         rig._server.endTick();
         rig._server.sendSnapshots();
         rig.pollUntilDelivered();
-        const NetObjectState* pEntity = rig._client.getLatest() != nullptr ? rig._client.getLatest()->findNetObject( 1 ) : nullptr;
-        SW_REQUIRE_NOT_NULL( pEntity );
-        SW_EXPECT_TRUE( pEntity->_buffer == bytes );
+        const NetObjectState* pNetObject = rig._client.getLatest() != nullptr ? rig._client.getLatest()->findNetObject( 1 ) : nullptr;
+        SW_REQUIRE_NOT_NULL( pNetObject );
+        SW_EXPECT_TRUE( pNetObject->_buffer == bytes );
     };
     send( 1 );
     send( 2 );
@@ -224,18 +224,18 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     SW_EXPECT_TRUE( rig._receivedBytes > idleBytes + 60 );
 }
 
-/** @brief [NetSnapshotRevisionTest] 기준에 없는 엔티티를 가리키는 조각 · 잘린 조각은 깨진 델타다. */
+/** @brief [NetSnapshotRevisionTest] 기준에 없는 복제 객체를 가리키는 조각 · 잘린 조각은 깨진 델타다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
 {
-    const auto writeChunkMessage = []( BitWriter& writer, uint32 entityID, bool bTruncated )
+    const auto writeChunkMessage = []( BitWriter& writer, uint32 netObjectID, bool bTruncated )
     {
         writer.writeVarUint( 6u ); // 틱
         writer.writeVarUint( 6u ); // 기준 틱 5
         writer.writeBool( false ); // 소유자 상태 없음
         writer.writeVarUint( 0u ); // 입력 틱
-        writer.writeVarUint( 0u ); // 사라진 엔티티 없음
+        writer.writeVarUint( 0u ); // 사라진 복제 객체 없음
         writer.writeBool( true );
-        writer.writeVarUint( entityID );
+        writer.writeVarUint( netObjectID );
         writer.writeBool( true ); // 조각
         writer.writeBool( true ); // 첫 조각이 바뀌었다
         if ( bTruncated == false )
@@ -244,11 +244,11 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
     };
     NetSnapshot baseline;
     baseline._tick = 5;
-    baseline._listEntity.push_back( NetSnapshotRevisionTestInternal::makeEntity( 2, 1, 9, 0 ) );
-    const auto read = [&baseline, &writeChunkMessage]( uint32 entityID, bool bTruncated, NetSnapshot& outRestored )
+    baseline._listNetObject.push_back( NetSnapshotRevisionTestInternal::makeNetObject( 2, 1, 9, 0 ) );
+    const auto read = [&baseline, &writeChunkMessage]( uint32 netObjectID, bool bTruncated, NetSnapshot& outRestored )
     {
         BitWriter writer;
-        writeChunkMessage( writer, entityID, bTruncated );
+        writeChunkMessage( writer, netObjectID, bTruncated );
         BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
         return NetSnapshot::readDelta( reader, &baseline, outRestored );
     };
@@ -259,7 +259,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
     SW_EXPECT_FALSE( read( 2, true, restored ) );
 }
 
-/** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 엔티티 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
+/** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 복제 객체 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
 {
     NetSnapshotRevisionTestRig rig;
@@ -271,11 +271,11 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConnection.size() );
     SW_EXPECT_EQUAL( uint32{ 1 }, rig._server.getAckedTick( listConnection.front() ) );
 
-    rig.sendTick( 2, 4, 200 ); // 엔티티 4 만 바뀐다
+    rig.sendTick( 2, 4, 200 ); // 복제 객체 4 만 바뀐다
     const size_t changedBytes = rig._receivedBytes;
     rig.sendTick( 3, 4, 200 ); // 바뀐 것 없음
     const size_t idleBytes = rig._receivedBytes;
-    SW_EXPECT_TRUE( changedBytes > idleBytes + 32 );      // 바뀐 엔티티 하나의 상태가 실렸다
+    SW_EXPECT_TRUE( changedBytes > idleBytes + 32 );      // 바뀐 복제 객체 하나의 상태가 실렸다
     SW_EXPECT_TRUE( changedBytes < idleBytes + 32 + 16 ); // 그 하나뿐이다
     SW_EXPECT_TRUE( fullBytes > idleBytes + 10 * 32 );    // 첫 스냅샷은 기준 없이 열 개 모두
     const NetSnapshot* pLatest = rig._client.getLatest();
@@ -283,16 +283,16 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
     const NetObjectState* pChanged = pLatest->findNetObject( 4 );
     SW_REQUIRE_NOT_NULL( pChanged );
     SW_EXPECT_TRUE( pChanged->_buffer == NetSnapshotRevisionTestInternal::makeBytes( 200, 32 ) );
-    SW_EXPECT_EQUAL( size_t{ 10 }, pLatest->_listEntity.size() );
+    SW_EXPECT_EQUAL( size_t{ 10 }, pLatest->_listNetObject.size() );
 }
 
-/** @brief [NetSnapshotRevisionTest] 예산이 소유자 상태만으로 차도 우선도가 가장 높은 엔티티 하나는 실린다 — 막힌 회선에서 남의 폰이 굶지 않는다. */
-SW_TEST_CASE( NetSnapshotRevisionTest, OneEntityGoesEvenWhenTheOwnerStateFillsTheBudget )
+/** @brief [NetSnapshotRevisionTest] 예산이 소유자 상태만으로 차도 우선도가 가장 높은 복제 객체 하나는 실린다 — 막힌 회선에서 남의 폰이 굶지 않는다. */
+SW_TEST_CASE( NetSnapshotRevisionTest, OneNetObjectGoesEvenWhenTheOwnerStateFillsTheBudget )
 {
     using Internal = NetSnapshotRevisionTestInternal;
     vector<NetObjectState> listWorld;
-    listWorld.push_back( Internal::makeEntity( 1, 1, 11, 10 ) );
-    listWorld.push_back( Internal::makeEntity( 2, 1, 22, 21 ) );
+    listWorld.push_back( Internal::makeNetObject( 1, 1, 11, 10 ) );
+    listWorld.push_back( Internal::makeNetObject( 2, 1, 22, 21 ) );
     const vector<uint32> listRelevant{ 0, 1 };
     const vector<int32>  listOrder{ 1, 0 }; // 2 가 먼저다
     NetOwnerState        ownerState;
@@ -303,6 +303,6 @@ SW_TEST_CASE( NetSnapshotRevisionTest, OneEntityGoesEvenWhenTheOwnerStateFillsTh
     NetSentSnapshot      written;
     vector<uint8>        listCurrent;
     NetSnapshot::writeDelta( writer, source, nullptr, 133, written, listCurrent );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, written._listEntity.size() );
-    SW_EXPECT_EQUAL( uint32{ 2 }, written._listEntity[0]._entityID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, written._listNetObject.size() );
+    SW_EXPECT_EQUAL( uint32{ 2 }, written._listNetObject[0]._netObjectID );
 }

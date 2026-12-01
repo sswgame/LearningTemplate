@@ -8,7 +8,7 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
-// 복제 휴면 — 판이 오르지 않은 엔티티는 연결마다의 평가에서 빠지고(평가 수가 깨어 있는 수에 비례), 받는 쪽에는 그대로 남으며, 바뀌면 깨어 다음 스냅샷에 실린다.
+// 복제 휴면 — 판이 오르지 않은 복제 객체는 연결마다의 평가에서 빠지고(평가 수가 깨어 있는 수에 비례), 받는 쪽에는 그대로 남으며, 바뀌면 깨어 다음 스냅샷에 실린다.
 
 using namespace sw;
 
@@ -20,21 +20,21 @@ namespace
     public:
         mutable size_t _evaluateCount{ 0 }; // 테스트 계측 — 한 스레드에서만 부른다
 
-        bool evaluateNetObject( int32 connectionID, const NetObjectState& entity, float32& outPriority ) const override
+        bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const override
         {
             (void)connectionID;
-            (void)entity;
+            (void)netObject;
             ++_evaluateCount;
             outPriority = 1.0f;
             return true;
         }
     };
 
-    /** @brief 서버 하나(휴면 문턱 4 틱)와 클라이언트 하나를 루프백으로 잇습니다. 엔티티 1~100 중 1~5 만 틱마다 바뀐다. */
+    /** @brief 서버 하나(휴면 문턱 4 틱)와 클라이언트 하나를 루프백으로 잇습니다. 복제 객체 1~100 중 1~5 만 틱마다 바뀐다. */
     struct ReplicationDormancyTestRig
     {
-        static constexpr uint32 kEntityCount  = 100;
-        static constexpr uint32 kChangedCount = 5;
+        static constexpr uint32 kNetObjectCount = 100;
+        static constexpr uint32 kChangedCount   = 5;
 
         test::LoopbackCluster  _cluster{ 13u };
         DormancyCountingPolicy _policy;
@@ -74,15 +74,15 @@ namespace
             }
         }
 
-        /** @brief 틱 하나를 싣고 보내 닿게 합니다. @p wokenEntityID 가 0 이 아니면 그 엔티티의 값도 이번 틱에 바꾼다. @return 이번 틱의 평가 횟수 */
-        size_t sendTick( uint32 tick, uint32 wokenEntityID )
+        /** @brief 틱 하나를 싣고 보내 닿게 합니다. @p wokenNetObjectID 가 0 이 아니면 그 복제 객체의 값도 이번 틱에 바꾼다. @return 이번 틱의 평가 횟수 */
+        size_t sendTick( uint32 tick, uint32 wokenNetObjectID )
         {
             _server.beginTick( tick );
-            for ( uint32 entityID = 1; entityID <= kEntityCount; ++entityID )
+            for ( uint32 netObjectID = 1; netObjectID <= kNetObjectCount; ++netObjectID )
             {
-                const bool  bChanged = entityID <= kChangedCount || entityID == wokenEntityID;
-                const uint8 value    = static_cast<uint8>( bChanged ? tick : entityID );
-                _server.setNetObject( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::First>(), vector<uint8>{ value, static_cast<uint8>( entityID ) } );
+                const bool  bChanged = netObjectID <= kChangedCount || netObjectID == wokenNetObjectID;
+                const uint8 value    = static_cast<uint8>( bChanged ? tick : netObjectID );
+                _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestKind::First>(), vector<uint8>{ value, static_cast<uint8>( netObjectID ) } );
             }
             _server.endTick();
             const size_t before = _policy._evaluateCount;
@@ -94,12 +94,12 @@ namespace
     };
 } // namespace
 
-/** @brief [ReplicationDormancyTest] 안 바뀐 엔티티는 문턱 뒤 휴면에 들어 평가가 깨어 있는 수만큼이 되고, 받는 쪽에서는 지워지지 않는다. */
-SW_TEST_CASE( ReplicationDormancyTest, QuietEntitiesLeaveEvaluationButStayOnClient )
+/** @brief [ReplicationDormancyTest] 안 바뀐 복제 객체는 문턱 뒤 휴면에 들어 평가가 깨어 있는 수만큼이 되고, 받는 쪽에서는 지워지지 않는다. */
+SW_TEST_CASE( ReplicationDormancyTest, QuietNetObjectsLeaveEvaluationButStayOnClient )
 {
     ReplicationDormancyTestRig rig;
     using Rig = ReplicationDormancyTestRig;
-    SW_EXPECT_EQUAL( size_t{ Rig::kEntityCount }, rig.sendTick( 1, 0 ) ); // 새 연결의 첫 스냅샷은 전부 평가한다
+    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, rig.sendTick( 1, 0 ) ); // 새 연결의 첫 스냅샷은 전부 평가한다
     size_t lastEvaluated = 0;
     for ( uint32 tick = 2; tick <= 10; ++tick )
     {
@@ -108,10 +108,10 @@ SW_TEST_CASE( ReplicationDormancyTest, QuietEntitiesLeaveEvaluationButStayOnClie
     SW_EXPECT_EQUAL( size_t{ Rig::kChangedCount }, lastEvaluated ); // 연결당 평가 수 = 깨어 있는(바뀐) 수(전체 100 이 아니다)
     const NetSnapshot* pLatest = rig._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
-    SW_EXPECT_EQUAL( size_t{ Rig::kEntityCount }, pLatest->_listEntity.size() ); // 휴면 엔티티는 받는 쪽 기준에 그대로 있다
+    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_listNetObject.size() ); // 휴면 복제 객체는 받는 쪽 기준에 그대로 있다
 }
 
-/** @brief [ReplicationDormancyTest] 휴면 엔티티는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
+/** @brief [ReplicationDormancyTest] 휴면 복제 객체는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
 SW_TEST_CASE( ReplicationDormancyTest, ChangedEntityWakesAndIsSentNextSnapshot )
 {
     ReplicationDormancyTestRig rig;
@@ -129,5 +129,5 @@ SW_TEST_CASE( ReplicationDormancyTest, ChangedEntityWakesAndIsSentNextSnapshot )
     SW_REQUIRE_NOT_NULL( pWoken );
     SW_REQUIRE_EQUAL( size_t{ 2 }, pWoken->_buffer.size() );
     SW_EXPECT_EQUAL( uint8{ 11 }, pWoken->_buffer[0] );
-    SW_EXPECT_EQUAL( size_t{ Rig::kEntityCount }, pLatest->_listEntity.size() );
+    SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_listNetObject.size() );
 }

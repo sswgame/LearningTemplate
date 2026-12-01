@@ -21,7 +21,7 @@ namespace sw
         /** @brief 스냅샷에서 읽은 조각 하나입니다. */
         struct GimmickChunk
         {
-            const NetObjectState* _pEntity{ nullptr };
+            const NetObjectState* _pNetObject{ nullptr };
             uint64                _ownerKey{ 0 };
             uint8                 _index{ 0 };
             uint8                 _count{ 0 };
@@ -31,7 +31,7 @@ namespace sw
 
 namespace sw
 {
-    uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstEntityID, NetObjectTypeID typeID )
+    uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID )
     {
         uint32        notSent = 0;
         vector<uint8> chunk;
@@ -61,7 +61,7 @@ namespace sw
                 chunk.push_back( static_cast<uint8>( chunkIndex ) );
                 chunk.push_back( static_cast<uint8>( chunkCount ) );
                 chunk.insert( chunk.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
-                server.setNetObject( firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
+                server.setNetObject( firstNetObjectID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
             }
         }
         if ( notSent > 0 )
@@ -70,23 +70,23 @@ namespace sw
         return notSent;
     }
 
-    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, NetObjectTypeID typeID, GimmickStateSnapshot& outState )
+    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState )
     {
         outState._listEntry.clear();
-        const uint64 rangeEnd = static_cast<uint64>( firstEntityID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
+        const uint64 rangeEnd = static_cast<uint64>( firstNetObjectID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
 
         vector<GimmickChunk> listChunk;
-        for ( const NetObjectState& entity : snapshot._listEntity )
+        for ( const NetObjectState& netObject : snapshot._listNetObject )
         {
-            const bool bInRange    = firstEntityID <= entity._entityID && entity._entityID < rangeEnd;
-            const bool bSkipEntity = bInRange == false || entity._typeID != typeID || entity._buffer.size() < kChunkHeaderBytes;
-            if ( bSkipEntity )
+            const bool bInRange       = firstNetObjectID <= netObject._netObjectID && netObject._netObjectID < rangeEnd;
+            const bool bSkipNetObject = bInRange == false || netObject._typeID != typeID || netObject._buffer.size() < kChunkHeaderBytes;
+            if ( bSkipNetObject )
                 continue;
             GimmickChunk chunk;
-            chunk._pEntity  = &entity;
-            chunk._ownerKey = ByteReader( entity._buffer.data(), entity._buffer.size() ).readUint64();
-            chunk._index    = entity._buffer[8];
-            chunk._count    = entity._buffer[9];
+            chunk._pNetObject = &netObject;
+            chunk._ownerKey   = ByteReader( netObject._buffer.data(), netObject._buffer.size() ).readUint64();
+            chunk._index      = netObject._buffer[8];
+            chunk._count      = netObject._buffer[9];
             listChunk.push_back( chunk );
         }
         VectorUtil::sort( listChunk, []( const GimmickChunk& lhs, const GimmickChunk& rhs )
@@ -113,7 +113,7 @@ namespace sw
                 vector<uint8> bytes;
                 for ( size_t index = begin; index < end; ++index )
                 {
-                    const vector<uint8>& buffer = listChunk[index]._pEntity->_buffer;
+                    const vector<uint8>& buffer = listChunk[index]._pNetObject->_buffer;
                     bytes.insert( bytes.end(), buffer.begin() + kChunkHeaderBytes, buffer.end() );
                 }
                 GimmickStateEntry entry;
@@ -129,17 +129,17 @@ namespace sw
         return skipped;
     }
 
-    void GimmickSnapshotCodec::encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstEntityID, NetObjectTypeID typeID )
+    void GimmickSnapshotCodec::encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
     {
         GimmickStateSnapshot state;
         state.collect( manager );
-        (void)encode( server, state, firstEntityID, typeID ); // 싣지 못한 회로는 encode 가 알렸다
+        (void)encode( server, state, firstNetObjectID, typeID ); // 싣지 못한 회로는 encode 가 알렸다
     }
 
-    uint32 GimmickSnapshotCodec::applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstEntityID, NetObjectTypeID typeID )
+    uint32 GimmickSnapshotCodec::applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
     {
         GimmickStateSnapshot state;
-        (void)decode( snapshot, firstEntityID, typeID, state );
+        (void)decode( snapshot, firstNetObjectID, typeID, state );
         return state.apply( manager );
     }
 } // namespace sw
